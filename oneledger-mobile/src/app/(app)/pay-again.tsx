@@ -128,7 +128,7 @@ export default function PayAgain() {
         value={amountText}
         onChangeText={setAmountText}
         keyboardType="number-pad"
-        placeholder="e.g. 5000"
+        placeholder="Enter amount"
         returnKeyType="done"
         error={error ?? undefined}
         editable={!submitting}

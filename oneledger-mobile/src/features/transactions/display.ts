@@ -32,6 +32,20 @@ export function isPending(transaction: Pick<TransactionRow, "status" | "settleme
 
 const REVIEW_STATUSES = ["provisional", "suggested", "conflict"];
 
+/**
+ * A list-friendly name. Mobile-money messages write people as "Anselme MVUKIYEHE";
+ * shouting surnames make a list hard to scan, so a name that mixes normal and
+ * all-capital words has the capital ones softened. A name written entirely in
+ * capitals (usually a business) is left exactly as recorded.
+ */
+export function rowName(name: string): string {
+  const words = name.split(/\s+/).filter(Boolean);
+  if (!words.some((w) => /\p{Ll}/u.test(w))) return name;
+  return words
+    .map((w) => (w.length > 3 && /\p{Lu}/u.test(w) && !/\p{Ll}|\d/u.test(w) ? w.charAt(0) + w.slice(1).toLowerCase() : w))
+    .join(" ");
+}
+
 export function needsReview(
   transaction: Pick<TransactionRow, "category_decision_status">,
 ): boolean {

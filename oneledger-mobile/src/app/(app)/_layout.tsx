@@ -32,6 +32,7 @@ export default function AppLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         {/* Screens whose body has no ScreenHeader get their title here. */}
         <Stack.Screen name="transaction/[id]" options={{ title: "Transaction" }} />
+        <Stack.Screen name="cash-flow" options={{ title: "Cash flow" }} />
         <Stack.Screen name="category/[id]" options={{ title: "Choose a category" }} />
         <Stack.Screen name="shortcuts" options={{ title: "Record MoMo on iPhone" }} />
         <Stack.Screen name="connect" options={{ presentation: "modal", headerShown: false }} />

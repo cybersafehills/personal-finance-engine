@@ -6,7 +6,7 @@ import { Badge, Text } from "@/components/ds";
 import { formatDateTime, formatTime } from "@/lib/kigali-time";
 import { radii, space } from "@/theme/tokens";
 
-import { displayName, isFailed, isPending, needsReview } from "./display";
+import { displayName, isFailed, isPending, needsReview, rowName } from "./display";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { formatMoney, type SupportedCurrency } from "@/lib/money";
 import type { TransactionRow } from "./queries";
@@ -38,28 +38,21 @@ export function TransactionItem({
   const amount = Number(transaction.amount_rwf);
   const formatted = !Number.isSafeInteger(amount) ? "Amount unavailable" : supported ? formatMoney(BigInt(Math.abs(amount)), currency as SupportedCurrency) : `${currency} ${Math.abs(amount).toLocaleString("en-US")}`;
   const sign = pending || failed || transaction.direction === "neutral" ? "" : transaction.direction === "in" ? "+" : "−";
-  const heading = <Text variant="bodyStrong" numberOfLines={1} style={compact ? styles.compactName : undefined}>
-          {name}
-        </Text>;
-  const metadata = <View style={styles.meta}>
-          <Text variant="caption" color="textMuted" style={compact ? styles.compactMeta : undefined}>
-            {showDate
-              ? formatDateTime(transaction.occurred_at)
-              : formatTime(transaction.occurred_at)}
-            {transaction.category ? ` · ${transaction.category}` : compact ? " · Uncategorized" : ""}
-          </Text>
-          {!transaction.category && !compact ? <Badge variant="attention">Uncategorized</Badge> : null}
-          {failed ? <Badge variant="attention">{transaction.settlement_state === "reversed" || transaction.status === "reversed" ? "Reversed" : transaction.status === "cancelled" ? "Cancelled" : "Failed"}</Badge> : null}
-          {pending ? <Badge variant="neutral">{transaction.status === "unknown" || transaction.settlement_state === "unknown" ? "Unconfirmed" : "Pending"}</Badge> : null}
-          {!hidden && transaction.fee_rwf > 0 ? <Text variant="caption" color="textMuted" style={compact ? styles.compactMeta : undefined}>{`${compact ? " · " : ""}Fee ${supported ? formatMoney(BigInt(transaction.fee_rwf), currency as SupportedCurrency) : `${currency} ${transaction.fee_rwf}`}`}</Text> : null}
-          {needsReview(transaction) ? <Badge variant="attention">Review</Badge> : null}
-          {transaction.sync_state === "failed" ? (
-            <Badge variant="attention">Not sent</Badge>
-          ) : transaction.sync_state && transaction.sync_state !== "synced" ? (
-            <Badge variant="neutral">Saved on this phone</Badge>
-          ) : null}
-        </View>;
-  const amountText = <Text variant="bodyStrong" tabular color={pending || failed ? "textMuted" : transaction.direction === "in" ? "moneyPositive" : "textPrimary"} accessibilityLabel={hidden ? "Amount hidden" : undefined} style={[styles.amount, compact && styles.compactAmount]}>{hidden ? "••••••" : `${sign}${formatted}`}</Text>;
+  // At most one status per row, the most urgent first. Everything else is on the detail screen.
+  const status: { variant: "attention" | "neutral"; label: string } | null = failed
+    ? { variant: "attention", label: transaction.settlement_state === "reversed" || transaction.status === "reversed" ? "Reversed" : transaction.status === "cancelled" ? "Cancelled" : "Failed" }
+    : pending
+      ? { variant: "neutral", label: transaction.status === "unknown" || transaction.settlement_state === "unknown" ? "Unconfirmed" : "Pending" }
+      : transaction.sync_state === "failed"
+        ? { variant: "attention", label: "Not sent" }
+        : transaction.sync_state && transaction.sync_state !== "synced"
+          ? { variant: "neutral", label: "Saved on this phone" }
+          : needsReview(transaction)
+            ? { variant: "attention", label: "Review" }
+            : null;
+  const shown = rowName(name);
+  const letters = shown.split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
+  const when = showDate ? formatDateTime(transaction.occurred_at) : formatTime(transaction.occurred_at);
   return (
     <Pressable
       accessibilityRole="button"
@@ -69,33 +62,34 @@ export function TransactionItem({
       }
       style={({ pressed }) => [styles.row, compact && styles.compact, pressed && styles.pressed]}
     >
-      {compact ? <>
-        <View style={styles.icon}><Feather name={transaction.direction === "in" ? "arrow-down-left" : transaction.direction === "out" ? "arrow-up-right" : "repeat"} size={19} color={colors.textPrimary} /></View>
-        <View style={styles.text}><View style={styles.compactTop}>{heading}{amountText}</View>{metadata}</View>
-      </> : <><View style={styles.text}>{heading}{metadata}</View>{amountText}</>}
+      <View style={[styles.icon, transaction.direction === "in" && styles.iconIn]} accessible={false}>
+        {letters ? <Text variant="bodyStrong" color={transaction.direction === "in" ? "moneyPositive" : "textSecondary"}>{letters}</Text> : <Feather name={transaction.direction === "in" ? "arrow-down-left" : "arrow-up-right"} size={19} color={colors.textPrimary} />}
+      </View>
+      <View style={styles.text}>
+        <Text variant="bodyStrong" numberOfLines={1}>{shown}</Text>
+        <View style={styles.meta}>
+          <Text variant="caption" color="textMuted" numberOfLines={1} style={styles.metaText}>
+            {transaction.category ?? "Uncategorized"}
+          </Text>
+          {status ? <Badge variant={status.variant}>{status.label}</Badge> : null}
+        </View>
+      </View>
+      <View style={styles.right}>
+        <Text variant="bodyStrong" tabular numberOfLines={1} color={pending || failed ? "textMuted" : transaction.direction === "in" ? "moneyPositive" : "textPrimary"} accessibilityLabel={hidden ? "Amount hidden" : undefined}>{hidden ? "••••••" : `${sign}${formatted}`}</Text>
+        <Text variant="caption" color="textMuted" numberOfLines={1}>{when}</Text>
+      </View>
     </Pressable>
   );
 }
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
-  row: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space[3],
-    paddingHorizontal: space[3],
-    paddingVertical: space[2],
-    borderRadius: radii.control,
-  },
+  row: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radii.control },
+  compact: { paddingHorizontal: 0, minHeight: 64 },
   pressed: { backgroundColor: colors.background },
-  text: { flex: 1, gap: 2 },
-  meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[1] },
-  compact: { paddingHorizontal: 0, paddingVertical: 8, minHeight: 60, gap: 12 },
   icon: { width: 44, height: 44, borderRadius: radii.pill, backgroundColor: colors.background, alignItems: "center", justifyContent: "center" },
-  compactName: { flex:1,minWidth:0 },
-  compactTop: {flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8},
-  compactMeta: { fontSize:12, lineHeight:17 },
-  compactAmount: { maxWidth:"45%" },
-  amount: { flexShrink: 1, maxWidth: "48%", textAlign: "right" },
+  iconIn: { backgroundColor: colors.moneyPositiveBg },
+  text: { flex: 1, minWidth: 0, gap: 2 },
+  meta: { flexDirection: "row", alignItems: "center", gap: space[1] },
+  metaText: { flexShrink: 1 },
+  right: { flexShrink: 0, maxWidth: "46%", alignItems: "flex-end", gap: 2 },
 }));

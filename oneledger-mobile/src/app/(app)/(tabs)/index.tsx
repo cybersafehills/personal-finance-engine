@@ -10,8 +10,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Chip, EmptyState, Text } from "@/components/ds";
 import { fetchWallets, fetchBudgets } from "@/api/mobile-api";
 import { useSession } from "@/features/auth/SessionProvider";
-import { HomeHeader, HeroBalance, TodayStats, CashFlow, Spending, WalletPanel, HomeSection, HomeLink } from "@/features/home/HomeCards";
-import { BudgetOutlook } from "@/features/home/BudgetOutlook";
+import { HomeHeader, HeroBalance, TodayStats, Spending, WalletPanel, HomeSection, HomeLink } from "@/features/home/HomeCards";
+import { BudgetRing } from "@/features/home/BudgetRing";
+import { QuickTransfer } from "@/features/home/QuickTransfer";
+import { ReportBanner } from "@/features/home/ReportBanner";
+import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
+import type { Wallet } from "@/features/wallets/types";
 import { SaveOnSavingsCard } from "@/features/save-on/SaveOnSavingsCard";
 import { IntelligenceCard } from "@/features/insights/IntelligenceCard";
 import { useOutlookData } from "@/features/insights/useOutlookData";
@@ -30,6 +34,9 @@ import { kigaliDateKey } from "@/lib/kigali-time";
 
 export default function Home() {
   const styles = useStyles();
+  const { payOn, assistedOn } = useNavigationChrome();
+  const quickOn = payOn && assistedOn;
+  const [shownWallet, setShownWallet] = useState<Wallet | null>(null);
   const onScroll=useChromeScroll();
   const { colors } = useTheme();
   const { session } = useSession();
@@ -104,16 +111,16 @@ export default function Home() {
       {walletsQuery.error && wallets ? <Text variant="caption" color="attention">Couldn&apos;t refresh wallet balances. Showing the last fetched figures.</Text> : null}
       {analytics.error && analytics.data ? <Text variant="caption" color="attention">Couldn&apos;t refresh analytics. Showing the last fetched summary.</Text> : null}
       {currencyOptions.length > 1 ? <View style={styles.currencies}>{currencyOptions.map((c) => <Chip key={c} label={c} selected={currency === c} onPress={() => setChoice({ space: activeId, currency: c })} />)}</View> : null}
-      <HeroBalance key={`${session?.user.id}:${activeId}`} preferenceScope={`${session?.user.id ?? "unknown"}.${activeId}`} wallets={wallets} currency={currency} fallback={balanceQuery.data ?? null} loading={!wallets && balanceQuery.loading} />
-      <BudgetOutlook result={budget.data} currency={currency} now={now} error={budget.error} />
+      <HeroBalance key={`${session?.user.id}:${activeId}`} preferenceScope={`${session?.user.id ?? "unknown"}.${activeId}`} wallets={wallets} currency={currency} fallback={balanceQuery.data ?? null} loading={!wallets && balanceQuery.loading} hideAdd={quickOn} onWalletChange={setShownWallet} cornerCurrency={currency} corner={<BudgetRing result={budget.data} currency={currency} now={now} error={budget.error} />} />
       <TodayStats currency={currency} today={currencyBlock(insights?.today,currency)} available={insights?.today.ok === true} pending={merged.todayPending && !analytics.error} />
+      {session ? <ReportBanner userId={session.user.id} spaceId={activeId} /> : null}
+      {quickOn ? <QuickTransfer spaceId={activeId} accountId={wallets?.find((w) => w.id === shownWallet?.id)?.id} accountName={wallets?.find((w) => w.id === shownWallet?.id)?.name} /> : null}
       <GuidesHomeCard loaded={!walletsQuery.loading && !recentQuery.loading && !walletsQuery.error && !recentQuery.error} />
       <PartnerHomePlacement ready={!homeBlock} blockedBy={homeBlock}/>
-      <HomeSection guideId="home-recent" title="Recent transactions" dense action={<HomeLink label="View all" onPress={() => router.navigate({ pathname: "/transactions", params: { focusSearch:"", category: "", accountId:"", walletName:"", period: "all", reset: String(Date.now()) } })} />}>
+      <HomeSection guideId="home-recent" title="Recent transactions" plain action={<HomeLink label="View all" onPress={() => router.navigate({ pathname: "/transactions", params: { focusSearch:"", category: "", accountId:"", walletName:"", period: "all", reset: String(Date.now()) } })} />}>
         {recentQuery.error ? <View style={{ gap: 8 }}><Text color="attention">Couldn&apos;t refresh transactions.</Text><Button label="Try again" variant="secondary" onPress={recentQuery.refresh} /></View> : null}
         {recentQuery.loading ? <Text color="textMuted">Loading transactions…</Text> : !recentQuery.data?.recent.length && !recentQuery.error ? <EmptyState title="No transactions yet" description="New transactions will appear here as they are recorded." /> : <View>{recentQuery.data?.recent.slice(0, 3).map((t) => <TransactionItem key={t.id} transaction={t} showDate compact />)}</View>}
       </HomeSection>
-      <CashFlow pace={outlook.data?.facts?.baseline ?? null} currency={currency} current={current} available={currentResult?.ok === true} message={analyticsMessage} />
       {/* Forecast and spending pace are RWF-only on the server, so other currencies don't show them. */}
       {currency === "RWF" ? <IntelligenceCard key={`insights.${activeId}`} outlook={outlook.data} error={outlook.error} /> : null}
       {/* Save On summary: only once it has saved (or is saving) something. */}

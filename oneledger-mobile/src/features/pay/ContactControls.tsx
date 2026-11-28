@@ -1,7 +1,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import { Pressable, StyleSheet } from "react-native";
 
-
+import { Text } from "@/components/ds/Text";
 import { pickPhoneContact, type PickedContact } from "./phone-contacts";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
@@ -49,14 +49,16 @@ export function ContactPickButton({
         else if (!result.cancelled) onProblem(result.message);
       }}
       hitSlop={8}
-      style={styles.round}
+      style={styles.contacts}
     >
-      <Feather name="book-open" size={16} color={colors.accent} />
+      <Feather name="users" size={18} color={colors.onSolid} />
+      <Text variant="label" color="onSolid">Contacts</Text>
     </Pressable>
   );
 }
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
+  contacts: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.accentSolid },
   round: {
     width: 28,
     height: 28,

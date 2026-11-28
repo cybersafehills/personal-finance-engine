@@ -501,3 +501,25 @@ and approval, supplier and duplicate handling, comments.
 - Unavailable services cannot be dialled; deprecated ones say so and link to the
   current code.
 
+## Amendment (2026-11-28): one-tap Pay from the dial pad (mobile only)
+
+- The Pay button opens a dial pad (`pay-new`) when assisted pay is on. The user
+  picks Person, Merchant or Service, types the number and amount, and taps one
+  **Pay** button. That single explicit tap prepares the draft and opens the dialer.
+  The separate review step before dialling is removed on mobile; the web is unchanged.
+- The recipient and amount are shown next to that button, which is the review.
+- When a link or scan filled in the number or name and it is unchanged, the tap only
+  prepares; the status screen shows the code and dialing takes a second tap.
+- It dials only a fresh `draft` with a server-built code. Anything else (no route,
+  a code that couldn't be built, an already handed-off intent, a dialer error) goes
+  to the status screen, which keeps the code visible with share/copy.
+- Unchanged: OneLedger sends no money and never asks for a PIN; opening the dialer
+  is a hand-off, not proof of payment.
+- Not yet verified on a device: whether iOS dials `tel:` codes containing `*` and `#`.
+  If it silently does nothing, the app cannot tell, and the status screen's code is
+  the fallback.
+- With **Send over eKash** on, the Pay screen also accepts a bank account (typed,
+  pasted or from contacts) under the eKash screen's rules. A plain send, to a wallet
+  or an account, dials the same client-built `*182*1*2*<receiver>*<amount>#` code as
+  "Use eKash": there is no server draft or payment status for it.
+

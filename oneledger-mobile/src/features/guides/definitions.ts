@@ -38,8 +38,8 @@ function tool(id: string, title: string, route: string, pageAnchor: string, body
 export function guideDefinitions(ios: boolean): GuideDefinition[] {
   const home = section("home", "Home", [
     { id: "home-wallet", anchor: "overview", route: "/", title: "Your money at a glance", body: "See your balances and recent activity here. Tap the eye on a wallet to hide its amount." },
-    { id: "home-add", anchor: "add-transaction", route: "/", title: "Cash counts, too", body: "Use Add transaction for cash or missing activity. Recording it does not send money." },
-    { id: "home-cash-flow", anchor: "home-cash-flow", route: "/", title: "Follow money in and money out", body: "Compare money received and spent. A monthly comparison needs enough recorded activity." },
+    { id: "home-add", anchor: "add-transaction", route: "/", title: "Cash counts, too", body: "Use the Add or Record button for cash or missing activity. Recording it does not send money." },
+    { id: "home-cash-flow", anchor: "home-cash-flow", route: "/", title: "Follow money in and money out", body: "Under the trend graph, open cash flow details to compare money received and spent. Expand Trends if it is closed." },
     { id: "home-recent", anchor: "home-recent", route: "/", title: "Your latest activity", body: "Recent transactions give you a quick check. View all opens the full list, where you can search and filter." },
     { id: "home-spending", anchor: "home-spending", route: "/", title: "Understand your spending", body: "Expand this section to see spending by category. Pin it to keep it open." },
     { id: "home-trends", anchor: "home-trends", route: "/", title: "Look beyond today", body: "Expand Trends to compare activity over time. New accounts may not have enough data yet." },

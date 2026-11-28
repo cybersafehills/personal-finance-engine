@@ -67,7 +67,7 @@ function Mark({ phase }: { phase: PayPhase }) {
   return (
     <Animated.View
       testID={success ? "status-tick" : "status-cross"}
-      style={[styles.disc, { backgroundColor: success ? colors.accent : colors.notificationBadge, transform: [{ scale: pop }] }]}
+      style={[styles.disc, { backgroundColor: success ? colors.moneyPositiveSolid : colors.notificationBadge, transform: [{ scale: pop }] }]}
     >
       <Feather name={success ? "check" : "x"} size={40} color={colors.onSolid} />
     </Animated.View>

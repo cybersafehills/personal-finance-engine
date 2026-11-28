@@ -19,6 +19,7 @@ jest.mock("@/features/pay/recipients", () => ({
   getTrustedRecipients: () => Promise.resolve([]),
   getRecentRecipients: () => Promise.resolve([]),
 }));
+jest.mock("@/features/pay/quick-contacts", () => ({ loadQuickContacts: () => Promise.resolve([]) }));
 jest.mock("@/features/pay/activity", () => ({ getPaymentTemplate: () => Promise.resolve(null) }));
 jest.mock("@/features/pay/payment-accounts", () => ({ loadPayableAccounts: () => mockAccounts() }));
 
@@ -67,7 +68,8 @@ beforeEach(() => {
 afterEach(() => setPayConfigCache(null));
 
 async function fill(recipient: string, amount: string) {
-  await fireEvent.changeText(await screen.findByLabelText("Mobile number"), recipient);
+  // Over eKash the box takes accounts too, and says so.
+  await fireEvent.changeText(await screen.findByLabelText(/^(Mobile number|Phone or account number)$/), recipient);
   await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), amount);
 }
 
@@ -128,7 +130,8 @@ describe("Pay a person with Save On", () => {
     setPayConfigCache({ paySplits: false });
     await render(<PayNew />);
     await fill("078 123 4567", "25000000");
-    expect(screen.queryByRole("button", { name: "Send over eKash" })).toBeNull();
+    // eKash itself is always offered (it also reaches bank accounts); only Save On's parts are hidden.
+    expect(screen.getByRole("button", { name: "Send over eKash" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "How Save On works" })).toBeNull();
     await new Promise((r) => setTimeout(r, 600));
     expect(mockOffer).not.toHaveBeenCalled();

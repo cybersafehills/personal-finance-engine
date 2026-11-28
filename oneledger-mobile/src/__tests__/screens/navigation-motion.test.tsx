@@ -26,10 +26,16 @@ it("compacts on downward travel, restores on upward travel and resets on pushed 
  expect(screen.getByText("true:true:false")).toBeTruthy();
  mockPath="/settings";await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
  expect(screen.getByText("false:false:false")).toBeTruthy();
- await fireEvent.press(screen.getByRole("button",{name:"Pay"}));expect(router.push).toHaveBeenLastCalledWith("/pay-sheet");
+ await fireEvent.press(screen.getByRole("button",{name:"Pay"}));expect(router.push).toHaveBeenLastCalledWith("/pay-new");
  await fireEvent(screen.getByRole("button",{name:"Pay"}),"longPress");expect(router.push).toHaveBeenLastCalledWith({pathname:"/scan"});
  mockPath="/";await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
  expect(screen.getByText("true:true:false")).toBeTruthy();
+});
+it("opens the Pay menu instead of the dial pad when payments can't be prepared here",async()=>{
+ mockConfig.mockResolvedValue({...all,assistedPay:false});
+ await render(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
+ await fireEvent.press(await screen.findByRole("button",{name:"Pay"}));
+ expect(router.push).toHaveBeenLastCalledWith("/pay-sheet");
 });
 it("keeps Pay centred on every tab and shows its caption only while centred in the tab dock",async()=>{
  const tree=await render(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);

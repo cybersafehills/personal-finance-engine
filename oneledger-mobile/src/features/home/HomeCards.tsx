@@ -33,23 +33,24 @@ export function HomeHeader({ name, unread }: { name: string; unread: number }) {
   </View>;
 }
 
-export function HomeSection({ title, subtitle, action, children, collapsible = false, dense = false, pinScope, sectionId, guideId }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; collapsible?: boolean; dense?: boolean; pinScope?:string; sectionId?:string; guideId?:string }) {
+export function HomeSection({ title, subtitle, action, children, collapsible = false, dense = false, plain = false, pinScope, sectionId, guideId }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; collapsible?: boolean; dense?: boolean; /** No card around it: a plain section on the page. */ plain?: boolean; pinScope?:string; sectionId?:string; guideId?:string }) {
   const styles=useStyles();const {colors}=useTheme();
   const [localExpanded,setLocalExpanded]=useState(false);
   const pin=usePinnedSection(pinScope,sectionId);
   const expanded=pinScope ? pin.expanded : localExpanded;
   const toggle=()=>pinScope ? pin.toggle() : setLocalExpanded(!localExpanded);
-  const heading=<View style={{flex:1,gap:3}}><Text variant="heading" style={styles.sectionTitle}>{title}</Text>{subtitle?<Text variant="caption" color="textMuted" style={styles.small}>{subtitle}</Text>:null}</View>;
+  const heading=<View style={{flex:1,gap:3,minHeight:44,justifyContent:"center"}}><Text variant="heading" style={styles.sectionTitle}>{title}</Text>{subtitle?<Text variant="caption" color="textMuted" style={styles.small}>{subtitle}</Text>:null}</View>;
   const guideHeading=guideId?<GuideAnchor id={guideId} style={{flex:1}}>{heading}</GuideAnchor>:heading;
-  return <Card style={[styles.section,dense&&styles.denseSection]}>
+  const Frame = plain ? View : Card;
+  return <Frame style={plain ? styles.plainSection : [styles.section,dense&&styles.denseSection]}>
     {collapsible ? <View style={styles.sectionHeading}><Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{expanded}} onPress={toggle} style={styles.collapseTitle}>{guideHeading}</Pressable>{action}{pinScope?<Pressable accessibilityRole="button" accessibilityLabel={`${pin.pinned?"Unpin":"Pin"} ${title}`} accessibilityState={{selected:pin.pinned}} onPress={()=>pin.pin(!pin.pinned)} hitSlop={{left:4,right:4}} style={styles.sectionControl}><MaterialCommunityIcons name={pin.pinned?"pin":"pin-off"} size={17} color={colors.accent}/></Pressable>:null}<Pressable accessibilityRole="button" accessibilityLabel={`${expanded?"Collapse":"Expand"} ${title}`} onPress={toggle} hitSlop={{left:4,right:4}} style={styles.sectionControl}><Feather name={expanded?"chevron-up":"chevron-down"} size={17} color={colors.textMuted}/></Pressable></View>:<View style={styles.sectionHeading}>{guideHeading}{action}</View>}
     {pinScope&&pin.error?<Text variant="caption" color="attention">{pin.error}</Text>:null}
     {!collapsible||expanded?children:null}
-  </Card>;
+  </Frame>;
 }
 export function HomeLink({ label, onPress }: { label: string; onPress(): void }) {
   const styles = useStyles();
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.linkButton, pressed && styles.pressed]}><Text variant="caption" color="textMuted">{label} →</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.linkButton, pressed && styles.pressed]}><Text variant="label" color="accent" style={styles.linkText}>{label}</Text></Pressable>;
 }
 
 export { WalletCarousel as HeroBalance } from "./WalletCarousel";
@@ -70,10 +71,10 @@ export function CashFlow({ currency, current, available, message, pace = null }:
   const money = (amount: bigint) => amountsHidden ? "••••••" : compactMoney(amount,currency);
   const income=current?.moneyInMinor ?? 0n, expense=current?.moneyOutMinor ?? 0n;
   const retained=retainedPercent(income,expense);
-  return <HomeSection guideId="home-cash-flow" title="Cash flow" dense action={<Text variant="caption" color="textMuted">{currency}</Text>}>
-    <View style={styles.monthlyFooter}><Text variant="caption" color="textMuted" style={styles.small}>This month so far</Text>
+  return <HomeSection title="This month" dense action={<Text variant="caption" color="textMuted">{currency}</Text>}>
+    <View style={styles.monthlyFooter}>
       {available ? <>
-        <View style={styles.cashColumns}>{[{label:"Income",amount:income},{label:"Spent",amount:expense}].map(item => <View key={item.label} style={{flex:1,gap:3}}><View style={{flexDirection:"row",flexWrap:"wrap",alignItems:"baseline",gap:5}}><Text variant="caption" color="textMuted" style={styles.small}>{item.label}</Text><Text variant="bodyStrong" style={styles.monthlyAmount} tabular>{money(item.amount)}</Text></View></View>)}</View>
+        <View style={styles.cashColumns}>{[{label:"Income",amount:income},{label:"Spent",amount:expense}].map(item => <View key={item.label} style={{flex:1,gap:2}}><Text variant="caption" color="textMuted" style={styles.small}>{item.label}</Text><Text variant="title" tabular adjustsFontSizeToFit numberOfLines={1}>{money(item.amount)}</Text></View>)}</View>
         <View style={styles.retentionTrack} accessibilityRole="progressbar" accessibilityLabel="Share of what you received that you kept this month" accessibilityValue={!amountsHidden && retained !== null ? {min:0,max:100,now:Math.round(Math.max(0,Math.min(100,retained)))} : undefined}><View style={[styles.retentionFill,{width:`${amountsHidden || retained===null ? 0 : Math.max(0,Math.min(100,retained))}%`}]}/></View>
         <Text variant="caption" color="textMuted" style={styles.small}>{amountsHidden ? "Amounts hidden" : retained===null ? "No money received yet this month" : retained<0 ? `You spent ${compactMoney(expense-income,currency)} more than you received this month` : `You kept ${Math.round(retained)}% of what you received this month`}</Text>
         {pace ? <Pressable accessibilityRole="button" accessibilityLabel={`${paceStory(pace, amountsHidden).title}. See your spending this month.`} onPress={() => router.push({ pathname: "/forecast", params: { section: "pace" } })} style={styles.paceLink}><Text variant="caption" color="accent" style={styles.small}>{`Spending is ${paceStory(pace, amountsHidden).title.toLowerCase()} · See details →`}</Text></Pressable> : null}
@@ -122,10 +123,10 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   paceLink: { minHeight: 32, justifyContent: "center" },
   comparisonNote:{fontSize:12,lineHeight:16},
   denseSection: { padding:14,gap:6 },
+  plainSection: { gap:4 },
   dailyPrimary: { flexDirection:"row",gap:12 },
   dailyCard: { flex:1,gap:2,paddingHorizontal:16,paddingVertical:12,borderRadius:20,borderCurve:"continuous",backgroundColor:c.background },
   monthlyFooter: { backgroundColor:c.background,padding:12,borderRadius:16,gap:6 },
-  monthlyAmount: { fontSize:15,lineHeight:21 },
   sectionTitle: { fontSize: 17, lineHeight: 22 },
   small: { fontSize: 13, lineHeight: 18 },
   collapseTitle:{flex:1,minWidth:0,minHeight:44,justifyContent:"center"},
@@ -140,6 +141,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   notificationDot: { position: "absolute", width: 8, height: 8, right: 12, top: 11, backgroundColor: c.notificationBadge, borderRadius: 4 },
   section: { padding: 16, gap: 12 },
   sectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 2 },
+  linkText: { textDecorationLine: "underline" },
   linkButton: { minHeight: 44, paddingHorizontal: 4, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   pressed: { backgroundColor: c.background },
   cashColumns: { flexDirection: "row", gap: 12 },

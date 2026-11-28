@@ -10,6 +10,10 @@
 
 // Creative surfaces intentionally retain their art direction in both themes.
 const creativeColors = {
+  // The budget ring sits on the green balance card in both themes, so these never flip.
+  budgetRingOk: "#8ff0b8",
+  budgetRingWatch: "#ffd75e",
+  budgetRingOver: "#ffd2c6",
   iconMoneyStart: "#075c54",
   iconMoneyEnd: "#118568",
   iconLearningStart: "#99400c",
@@ -52,6 +56,8 @@ export const lightColors = {
   surface: "#ffffff",
   borderSubtle: "#e8e8ea",
   borderStrong: "#d4d4d8",
+  /** Hint text in an empty box: clearly lighter than anything typed, still readable (3:1). */
+  placeholder: "#8b8b94",
 
   textPrimary: "#18181b",
   textSecondary: "#34343b",
@@ -115,6 +121,7 @@ export const darkColors: Palette = {
   surface: "#16181d",
   borderSubtle: "#26282f",
   borderStrong: "#3b3e48",
+  placeholder: "#7d818e",
 
   textPrimary: "#f3f4f6",
   textSecondary: "#d1d3db",
