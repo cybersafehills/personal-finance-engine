@@ -5,7 +5,7 @@ import { AppState, Share, View } from "react-native";
 
 import { fetchPayIntent, recordPayHandoff, settlePayIntent } from "@/api/mobile-api";
 import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
-import { PAY_COPY, stateLabel } from "@/features/pay/messages";
+import { closedNotice, PAY_COPY, stateLabel } from "@/features/pay/messages";
 import { PaymentStatus } from "@/features/pay/PaymentStatus";
 import { SuccessSheet } from "@/features/pay/SuccessSheet";
 import { SaveOnPlanPanel } from "@/features/save-on/SaveOnPlanPanel";
@@ -163,8 +163,8 @@ export default function PayReview() {
         {recipientNumber(intent) ? ` · ${recipientNumber(intent)}` : ""}
         {intent.merchantCode ? ` · code ${intent.merchantCode}` : ""}
       </Text>
-      {/* A settled payment says so in its own words; the state badge is only for before that. */}
-      {phase === null || phase === "waiting" ? <Badge variant="neutral">{stateLabel(intent.state)}</Badge> : null}
+      {/* Every state is labelled; your own confirmation never reads as the provider's. */}
+      <Badge variant="neutral">{stateLabel(intent.state, { verified: intent.verified, manuallyConfirmed: !intent.verified })}</Badge>
     </View>
   );
 
@@ -180,7 +180,7 @@ export default function PayReview() {
     </Card>
   );
 
-  // It went through: the pop-up with the tick, over the screen.
+  // It went through: the pop-up over the screen.
   if (phase === "success") {
     return (
       <Screen>
@@ -189,6 +189,25 @@ export default function PayReview() {
         <SuccessSheet intent={intent} amount={amountText(intent)} recipient={recipient} number={recipientNumber(intent) ?? null} onDone={() => router.back()}>
           {panel}
         </SuccessSheet>
+      </Screen>
+    );
+  }
+
+  // Only a draft may be dialled from here. The server sends the code in every state,
+  // so offering it for a payment that needs reconciliation (or was cancelled) could
+  // get the same money sent twice.
+  if (!phase && intent.state !== "draft") {
+    return (
+      <Screen>
+        <ScreenHeader title="Payment status" />
+        {summary}
+        {panel}
+        <Card style={{ gap: space[2] }}>
+          <Text variant="label" color="textSecondary">
+            {closedNotice(intent.state)}
+          </Text>
+        </Card>
+        <Button label="Done" fullWidth onPress={() => router.back()} />
       </Screen>
     );
   }

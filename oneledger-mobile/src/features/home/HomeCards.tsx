@@ -65,7 +65,7 @@ export function TodayStats({ currency, today, available, pending = false }: { cu
   </View>;
 }
 
-export function CashFlow({ currency, current, available, message, pace = null }: { currency: SupportedCurrency; current: CurrencyOverview | null; available: boolean; message: string; pace?: Baseline | null }) {
+export function CashFlow({ currency, current, available, message, pace = null, chart }: { currency: SupportedCurrency; current: CurrencyOverview | null; available: boolean; message: string; pace?: Baseline | null; chart?: ReactNode }) {
   const { amountsHidden } = usePrivacy();
   const styles = useStyles();
   const money = (amount: bigint) => amountsHidden ? "••••••" : compactMoney(amount,currency);
@@ -81,6 +81,7 @@ export function CashFlow({ currency, current, available, message, pace = null }:
         <Text variant="caption" color="textMuted" style={styles.comparisonNote}>Moves between your own accounts are not counted.</Text>
       </> : <Text variant="caption" color="textMuted">{message}</Text>}
     </View>
+    {chart}
   </HomeSection>;
 }
 
