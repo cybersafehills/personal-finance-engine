@@ -364,6 +364,7 @@ test.describe("mobile API", () => {
         "bills",
         "businessSurfaces",
         "developer",
+        "fold",
         "insights",
         "insightsCenter",
         "integrations",
