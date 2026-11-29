@@ -10668,10 +10668,9 @@ ph_check "anon can execute none of the new functions" "0" "$(psql -d pfe_rls -t 
 ph_check "the avatar bucket keeps only its three owner policies" "profile_avatars_delete_own,profile_avatars_insert_own,profile_avatars_read_own" "$(psql -d pfe_rls -t -A -c "select string_agg(policyname, ',' order by policyname collate \"C\") from pg_policies where schemaname='storage' and policyname like 'profile_avatars%';")"
 
 # --- erasure removes the sender's share rows and keeps the recipient's history ---
-# PH_T has a share row and no SMS-verified payment. (Erasing a user who has ANY
-# SMS-verified payment intent already fails without this migration:
-# payment_intents_verified_needs_link vs. the ON DELETE SET NULL link. See
-# docs/transfer-profile-photos.md.)
+# PH_T has a share row and no SMS-verified payment. (Erasing a user with a
+# verified payment intent is covered under "Verified-intent deletion" below,
+# fixed by 20270131000000.)
 ph_check "the second payer has a share row before erasure" "1" "$(psql -d pfe_rls -t -A -c "select count(*) from public.payment_request_payers where payer_user_id = '$PH_T';")"
 if psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; select public.execute_account_deletion('$PH_T');" >$ARTIFACT_DIR/pfe_ph_erase.log 2>&1; then
   ph_check "erasing a payer removes their share rows" "0" "$(psql -d pfe_rls -t -A -c "select count(*) from public.payment_request_payers where payer_user_id = '$PH_T';")"
