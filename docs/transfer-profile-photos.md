@@ -142,7 +142,9 @@ photo until its next refresh (lists refresh every 60 s while focused).
    assisted payments; follow its accuracy review first.
 3. **`SITE_URL` must have the same origin as the app's API base URL.** The app
    only accepts request links from that origin.
-4. Ship the app update (JavaScript only; no new native module).
+4. Ship the app update as a **new native build**. The feature adds no native
+   module, but it shipped with an Expo SDK package update (`expo` 58.1 and six
+   patch releases), so don't assume an over-the-air update is enough.
 
 `PAYMENT_REQUESTS_WORKSPACE_ALLOWLIST` limits who can create requests; the pay
 and photo endpoints check the global flags. Kill switch: unset
