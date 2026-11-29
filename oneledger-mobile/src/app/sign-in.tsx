@@ -131,7 +131,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: space[6], paddingBottom: space[4] },
   header: { gap: space[2], marginTop: space[6], marginBottom: space[2] },
   heading: { marginTop: space[6], fontSize: 30, lineHeight: 36 },
-  forgot: { alignItems: "flex-end" },
+  forgot: { flexDirection: "row", justifyContent: "flex-end", marginRight: -space[3] },
   grow: { flexGrow: 1 },
   notice: {
     flexDirection: "row",

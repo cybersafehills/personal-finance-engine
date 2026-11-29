@@ -186,7 +186,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   message: { backgroundColor: colors.surface, borderRadius: 16, padding: space[4], marginRight: space[8], gap: space[2] },
   line: { height: 9, borderRadius: 5, backgroundColor: colors.borderSubtle },
   centre: { alignItems: "center" },
-  recorded: { flexDirection: "row", alignItems: "center", gap: space[3] },
+  recorded: { flexDirection: "row", alignItems: "center", gap: space[3], marginHorizontal: space[5] },
   recordedText: { flex: 1 },
   budget: { backgroundColor: colors.surface, borderRadius: 20, padding: space[4], gap: space[2] },
   budgetHead: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: space[2] },
