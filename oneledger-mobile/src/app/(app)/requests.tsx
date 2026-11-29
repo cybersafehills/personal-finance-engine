@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { View } from "react-native";
 import { PrivatePressable as Pressable } from "@/features/privacy/PrivatePressable";
 
+import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
 import { listRequests } from "@/features/requests/actions";
 import { statusBadge } from "@/features/requests/input";
@@ -21,8 +22,10 @@ export default function Requests() {
   return (
     <Screen>
       <ScreenHeader title="Payment requests" subtitle="Ask someone to pay you with a link" />
-      <Button label="New request" onPress={() => router.push("/request-new")} fullWidth />
-      <Button label="Pay someone's request" variant="secondary" onPress={() => router.push("/request-pay")} fullWidth />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+        <View style={{ flexGrow: 1 }}><Button label="New request" onPress={() => router.push("/request-new")} fullWidth /></View>
+        <View style={{ flexGrow: 1 }}><Button label="Pay someone's request" variant="secondary" onPress={() => router.push("/request-pay")} fullWidth /></View>
+      </View>
 
       {loading && !data ? (
         <Text variant="label" color="textMuted">
@@ -32,7 +35,7 @@ export default function Requests() {
         <EmptyState title={data.message} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
       ) : data && data.ok ? (
         data.requests.length === 0 ? (
-          <EmptyState variant="setup" title="No payment requests yet" description="Create one to get a link you can send on WhatsApp or by text." />
+          <EmptyState variant="setup" illustration={<FoldFigure pose="guide" height={112} />} title="No payment requests yet" description="Create one to get a link you can send on WhatsApp or by text." />
         ) : (
           data.requests.map((r) => {
             const b = statusBadge(r.status);

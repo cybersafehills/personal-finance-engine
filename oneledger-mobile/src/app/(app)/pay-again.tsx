@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { createPayIntent } from "@/api/mobile-api";
 import { Button, Card, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { loadPayAgainOffer } from "@/features/pay/context";
+import { Payee, SafetyNote } from "@/features/pay/FlowParts";
 import { createKeyTracker } from "@/features/pay/key";
 import { PAY_COPY } from "@/features/pay/messages";
 import { formatLocalMsisdn } from "@/features/pay/target";
@@ -103,19 +104,13 @@ export default function PayAgain() {
         subtitle={PAY_COPY.feeNotice}
       />
 
-      <Card style={{ gap: space[2] }}>
-        <Text variant="caption" color="textMuted">
-          Recipient
-        </Text>
-        <Text variant="heading">
-          {target.name ?? (target.type === "pay_person" ? "This number" : "This merchant")}
-        </Text>
-        {/* The whole number, not a masked one: this is the one place to check it before paying. */}
-        <Text variant="label" color="textSecondary" tabular>
-          {target.type === "pay_person"
-            ? formatLocalMsisdn(target.msisdn)
-            : `Merchant code ${target.merchantCode}`}
-        </Text>
+      {/* The whole number, not a masked one: this is the one place to check it before paying. */}
+      <Card style={{ gap: space[3], paddingVertical: space[4] }}>
+        <Payee
+          name={target.name ?? (target.type === "pay_person" ? "This number" : "This merchant")}
+          detail={target.type === "pay_person" ? formatLocalMsisdn(target.msisdn) : `Merchant code ${target.merchantCode}`}
+          merchant={target.type !== "pay_person"}
+        />
         {account ? (
           <Text variant="label" color="textMuted">
             Pay from {account.name}
@@ -134,9 +129,7 @@ export default function PayAgain() {
         editable={!submitting}
       />
 
-      <Text variant="caption" color="textMuted">
-        {PAY_COPY.handoffNotice}
-      </Text>
+      <SafetyNote>{PAY_COPY.handoffNotice}</SafetyNote>
 
       <View style={{ gap: space[2] }}>
         <Button label="Prepare payment" fullWidth loading={submitting} onPress={submit} />
