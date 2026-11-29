@@ -41,8 +41,8 @@ import "./globals.css";
 // cold-start / network wait before the web content paints; with them it
 // shows the same white field + centred mark as the in-app splash, so the
 // opening experience is branded end to end. Regenerate with
-// scripts/generate-ios-launch-assets.py (it prints this array) whenever
-// app/icon.png changes or a new device resolution ships.
+// scripts/generate-brand-assets.mjs (keep its DEVICES list in step) whenever
+// the logo changes or a new device resolution ships.
 const IOS_STARTUP_IMAGES = [
   { device: [320, 568, 2] },
   { device: [375, 667, 2] },

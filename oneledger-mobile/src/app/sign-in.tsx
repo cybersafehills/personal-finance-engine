@@ -2,6 +2,7 @@ import * as Linking from "expo-linking";
 import { useState } from "react";
 import { View } from "react-native";
 
+import { SteadyMark } from "@/components/brand/SteadyMark";
 import { Button, Card, Screen, Text, TextField } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useLock } from "@/features/lock/LockProvider";
@@ -37,7 +38,10 @@ export default function SignIn() {
   return (
     <Screen centered edges={["top", "left", "right", "bottom"]}>
       <View style={{ gap: space[1] }}>
-        <Text variant="title" color="brandNavy" accessibilityRole="header">
+        <View style={{ marginBottom: space[2] }}>
+          <SteadyMark width={104} animated />
+        </View>
+        <Text variant="title" color="textPrimary" accessibilityRole="header">
           OneLedger
         </Text>
         <Text color="textSecondary">Sign in to see your money.</Text>

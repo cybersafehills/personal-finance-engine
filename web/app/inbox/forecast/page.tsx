@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { getIntelligenceInsights } from "../../../lib/intelligence/insights";
+import { FoldFigure } from "../../../components/brand/FoldFigure";
+import { isFoldEnabled } from "../../../lib/brand/flags";
 import { OwnAccountPrompt } from "../../../components/people/OwnAccountPrompt";
 import { PageHeader } from "../../../components/PageHeader";
 import { ForecastChart } from "../../../components/ForecastChart";
@@ -57,6 +59,17 @@ export default async function ForecastPage() {
         backHref="/inbox"
         backLabel="Inbox"
       />
+
+      {/* Reflective, not alarming: never beside a run-out warning. */}
+      {isFoldEnabled() && !entries.some((e) => e.forecast.mayGoNegative) && (
+        <div className="flex items-center gap-3">
+          <FoldFigure pose="thinking" height={96} />
+          <p className="text-sm text-text-secondary">
+            This looks ahead from your recorded balance and recent pace. It is
+            an estimate, not a promise.
+          </p>
+        </div>
+      )}
 
       {entries.map(({ walletId, name, balanceAsOf, forecast }) => (
         <div key={walletId} className="flex flex-col gap-6">

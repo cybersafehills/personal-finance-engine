@@ -2,6 +2,8 @@ import { router } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
 
+import { FoldFigure } from "@/components/brand/FoldFigure";
+import { foldPoseForNotification } from "@/components/brand/fold";
 import {
   Button,
   EmptyState,
@@ -99,6 +101,7 @@ export default function NotificationsScreen() {
           ) : (
             <EmptyState
               variant="setup"
+              illustration={<FoldFigure pose="seated" height={88} />}
               title="Nothing yet"
               description="Budget alerts, member changes and other updates will show up here."
             />
@@ -150,6 +153,7 @@ function Row({
 }) {
   const { colors } = useTheme();
   const unread = row.readAt === null;
+  const fold = foldPoseForNotification(row.eventKey);
   return (
     <View
       style={{
@@ -167,6 +171,7 @@ function Row({
         onPress={() => onOpen(row)}
         style={{ gap: space[1] }}
       >
+        {fold ? <FoldFigure pose={fold} height={44} /> : null}
         <Text variant="bodyStrong">{row.title}</Text>
         {row.body ? (
           <Text variant="label" color="textSecondary">

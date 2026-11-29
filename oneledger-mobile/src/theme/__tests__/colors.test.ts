@@ -42,7 +42,7 @@ describe.each(Object.entries(palettes))("%s palette: contrast", (_name, p) => {
   });
 
   it("white content is readable on every fill that carries text (4.5:1)", () => {
-    for (const fill of ["accentSolid", "accentSolidPressed", "moneyPositiveSolid", "moneyPositiveSolidPressed", "notificationBadge", "brandNavy"] as const) {
+    for (const fill of ["accentSolid", "accentSolidPressed", "moneyPositiveSolid", "moneyPositiveSolidPressed", "notificationBadge", "brandNavy", "brandOlive"] as const) {
       expect([fill, contrastRatio(p.onSolid, p[fill]) >= 4.5]).toEqual([fill, true]);
     }
   });

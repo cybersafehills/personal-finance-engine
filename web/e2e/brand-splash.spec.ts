@@ -11,6 +11,19 @@ import { test, expect } from "./fixtures";
 
 const SPLASH = ".oneledger-splash";
 
+/**
+ * The splash leaves at hydration, which on a fast machine is almost at once.
+ * To inspect it, withhold the app's scripts: the server-rendered overlay and
+ * its inline CSS then stay exactly as the first frame paints them.
+ */
+async function holdSplash(page: import("@playwright/test").Page) {
+  await page.route(/\/_next\/static\/.*\.js(\?.*)?$/, (route) => route.abort());
+}
+
+/** Resolves once every splash animation has finished. */
+const settled = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)).then(() => true));
+
 test.beforeEach(async ({ page }) => {
   await page.context().clearCookies();
 });
@@ -18,6 +31,7 @@ test.beforeEach(async ({ page }) => {
 test("appears on a fresh load, centred, then removes itself from the DOM", async ({
   page,
 }) => {
+  await holdSplash(page);
   await page.goto("/login", { waitUntil: "domcontentloaded" });
 
   // Present in the first paint (server-rendered), covering the viewport.
@@ -36,8 +50,12 @@ test("appears on a fresh load, centred, then removes itself from the DOM", async
   // Optically centred (allow generous slack for safe-area padding).
   expect(Math.abs(logoCenterX - viewport.width / 2)).toBeLessThan(8);
   expect(Math.abs(logoCenterY - viewport.height / 2)).toBeLessThan(8);
-  expect(logoBox.width).toBeGreaterThanOrEqual(64);
-  expect(logoBox.width).toBeLessThanOrEqual(112);
+  expect(logoBox.width).toBeGreaterThanOrEqual(112);
+  expect(logoBox.width).toBeLessThanOrEqual(176);
+  expect(logoBox.width / logoBox.height).toBeCloseTo(236 / 138, 1);
+
+  await page.unrouteAll();
+  await page.reload();
 
   // Exits on its own and is fully detached (not merely transparent).
   await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 4000 });
@@ -53,7 +71,7 @@ test("does not replay on internal navigation", async ({ page }) => {
   await page.getByRole("link", { name: "Create one" }).click();
   await expect(page).toHaveURL(/\/signup$/);
 
-  // Give it well past MIN_VISIBLE_MS to (not) reappear.
+  // Give it time to (not) reappear.
   await page.waitForTimeout(1200);
   await expect(page.locator(SPLASH)).toHaveCount(0);
   await expect(
@@ -70,37 +88,64 @@ test("does not intercept input once it has gone", async ({ page }) => {
   await expect(page).toHaveURL(/\/signup$/);
 });
 
-test("exits within the hard cap even when the client is slow to initialise", async ({
-  page,
-}) => {
+test("still clears when the client is slow to initialise", async ({ page }) => {
   // Simulate a slow device: heavy CPU throttle so hydration is delayed.
   const client = await page.context().newCDPSession(page);
   await client.send("Emulation.setCPUThrottlingRate", { rate: 6 });
 
   await page.goto("/login", { waitUntil: "domcontentloaded" });
-  await expect(page.locator(SPLASH)).toBeVisible();
-
-  // The exit timers are anchored to hydration, so worst case is
-  // (slow hydration) + HARD_CAP_MS (2000) + exit (320). It must still
-  // clear on its own well within the spec's intent - never trapped.
   await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 12_000 });
 
   await client.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
-test("respects prefers-reduced-motion: static logo, still clears", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("the assembly runs once, is short, and ends on the finished mark", async ({ page }) => {
+  await holdSplash(page);
   await page.goto("/login", { waitUntil: "domcontentloaded" });
 
-  const logo = page.locator(`${SPLASH} .oneledger-splash__logo`);
-  await expect(logo).toBeVisible();
-  // No entrance animation is applied under reduced motion.
-  const animationName = await logo.evaluate(
-    (el) => getComputedStyle(el).animationName,
+  const timings = await page.evaluate(() =>
+    document.getAnimations().map((a) => {
+      const t = a.effect!.getComputedTiming();
+      return { end: Number(t.endTime), iterations: t.iterations };
+    })
   );
-  expect(animationName).toBe("none");
+  expect(timings).toHaveLength(4);
+  const total = Math.max(...timings.map((t) => t.end));
+  expect(total).toBeGreaterThanOrEqual(500);
+  expect(total).toBeLessThanOrEqual(750);
+  expect(timings.every((t) => t.iterations === 1)).toBe(true);
 
+  await settled(page);
+  const logo = page.locator(`${SPLASH} .oneledger-splash__logo`);
+  const assembled = await logo.screenshot();
+  // Reduced motion removes the animation outright: the resting artwork.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect(Buffer.compare(assembled, await logo.screenshot())).toBe(0);
+});
+
+test("turning on reduced motion mid-assembly shows the finished mark at once", async ({ page }) => {
+  await holdSplash(page);
+  await page.goto("/login", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.pause()));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+
+  const parts = await page.locator(`${SPLASH} .steady path`).evaluateAll((paths) =>
+    paths.map((p) => `${getComputedStyle(p).opacity} ${getComputedStyle(p).transform}`)
+  );
+  expect(parts).toEqual(Array(4).fill("1 none"));
+});
+
+test("prefers-reduced-motion from the start: static logo, still clears", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await holdSplash(page);
+  await page.goto("/login", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(`${SPLASH} .oneledger-splash__logo`)).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+
+  await page.unrouteAll();
+  await page.reload();
   await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 3000 });
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
@@ -112,14 +157,15 @@ test("critical CSS is inlined in <head> and sizes the overlay on the first frame
   // in the app's async render-blocking stylesheet, a slow load paints a
   // blank frame and a collapsed 0x0 overlay before it arrives. They must
   // be in an inline <head> <style>.
+  await holdSplash(page);
   const res = await page.goto("/login", { waitUntil: "commit" });
   const html = (await res!.text()).split("</head>")[0];
   expect(html).toContain("<style");
   expect(html).toMatch(/\.oneledger-splash\s*\{[^}]*position:\s*fixed/);
-  expect(html).toContain("@keyframes oneledger-splash-logo-in");
-  // The mark is inlined too - no separate request that could leave the
-  // white field empty for a beat on a slow link.
-  expect(html).toContain("data:image/png;base64");
+  expect(html).toContain("@keyframes steady-insert");
+  // The mark is inline SVG in the document - no separate request that could
+  // leave the white field empty for a beat on a slow link.
+  expect(await (await page.request.get("/login")).text()).toContain('class="steady-cradle"');
 
   // And it actually takes effect: the overlay fills the viewport, never
   // shrink-wraps its logo.
@@ -161,6 +207,7 @@ test("iOS PWA launch images are wired up and publicly served", async ({
 });
 
 test("no horizontal overflow or scrollbar while the splash is up", async ({ page }) => {
+  await holdSplash(page);
   await page.goto("/login", { waitUntil: "domcontentloaded" });
   await expect(page.locator(SPLASH)).toBeVisible();
 

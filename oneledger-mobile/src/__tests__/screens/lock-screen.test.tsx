@@ -39,7 +39,7 @@ describe("Lock screen", () => {
 
   it("covers the app in the app switcher with no controls and no prompt", async () => {
     await render(<LockScreen mode="cover" />);
-    expect(screen.getByText("OneLedger")).toBeTruthy();
+    expect(screen.getByLabelText("OneLedger")).toBeTruthy();
     expect(screen.queryByText("Unlock")).toBeNull();
     expect(screen.queryByText("Sign out")).toBeNull();
     expect(mockUnlock).not.toHaveBeenCalled();

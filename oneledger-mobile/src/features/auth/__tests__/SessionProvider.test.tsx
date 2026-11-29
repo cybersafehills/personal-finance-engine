@@ -3,6 +3,8 @@ import { useEffect } from "react";
 
 import { supabase } from "@/api/supabase";
 
+import { endGreeting, getGreeting } from "@/features/brand/signin-greeting";
+
 import { SessionProvider, useSession } from "../SessionProvider";
 
 const mockSignInWithPassword = jest.fn();
@@ -229,5 +231,49 @@ describe("SessionProvider: signOut", () => {
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(ctx.session).toBeNull();
     expect(ctx.mfaRequired).toBe(false);
+  });
+});
+
+describe("SessionProvider: the welcome-back greeting is armed by explicit sign-in only", () => {
+  const signInOk = { ok: true, accessToken: "a", refreshToken: "r", mfaRequired: false };
+  beforeEach(endGreeting);
+
+  it("not by restoring a stored session, nor by a token refresh", async () => {
+    auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+    await mountSession();
+    const onChange = auth.onAuthStateChange.mock.calls[0][0];
+    await act(async () => {
+      onChange("SIGNED_IN", SESSION);
+      onChange("TOKEN_REFRESHED", SESSION);
+    });
+    expect(getGreeting()).toBe("idle");
+  });
+
+  it("by a successful sign-in, and cleared by sign-out", async () => {
+    mockSignInWithPassword.mockResolvedValue(signInOk);
+    await mountSession();
+    await act(() => ctx.signIn("me@example.com", "pw"));
+    expect(getGreeting()).toBe("pending");
+    await act(() => ctx.signOut());
+    expect(getGreeting()).toBe("idle");
+  });
+
+  it("cleared when the session ends for any other reason (account switch)", async () => {
+    mockSignInWithPassword.mockResolvedValue(signInOk);
+    await mountSession();
+    await act(() => ctx.signIn("me@example.com", "pw"));
+    await act(async () => auth.onAuthStateChange.mock.calls[0][0]("SIGNED_OUT", null));
+    expect(getGreeting()).toBe("idle");
+  });
+
+  it("not when sign-in fails, at the server or when adopting the session", async () => {
+    await mountSession();
+    mockSignInWithPassword.mockResolvedValue({ ok: false, message: "no" });
+    await act(() => ctx.signIn("me@example.com", "pw"));
+    expect(getGreeting()).toBe("idle");
+    mockSignInWithPassword.mockResolvedValue(signInOk);
+    auth.setSession.mockResolvedValue({ error: new Error("bad") });
+    await act(() => ctx.signIn("me@example.com", "pw"));
+    expect(getGreeting()).toBe("idle");
   });
 });

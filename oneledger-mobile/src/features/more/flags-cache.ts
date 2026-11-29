@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { fetchMoreFlags } from "@/api/mobile-api";
+import { setFoldAllowedByServer } from "@/components/brand/flags";
 import { useQuery } from "@/hooks/useQuery";
 import { deviceStore } from "@/lib/device-store";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
@@ -53,7 +54,10 @@ export function useMoreFlags(): MoreFlags | null {
   useEffect(() => { void hydrateMoreFlags(); }, []);
   useEffect(() => { rememberMoreFlags(activeId, fresh); }, [activeId, fresh]);
   const stored = useSyncExternalStore(subscribe, () => (activeId ? bySpace[activeId] : undefined) ?? null, () => null);
-  return fresh ?? stored;
+  const flags = fresh ?? stored;
+  // An older server says nothing about Fold: leave it on.
+  useEffect(() => { if (flags) setFoldAllowedByServer(flags.fold !== false); }, [flags]);
+  return flags;
 }
 
 /** Keeps the remembered flags warm from the app shell, so even the first visit to More has them. */

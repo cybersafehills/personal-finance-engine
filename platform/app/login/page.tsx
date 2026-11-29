@@ -13,7 +13,7 @@ export default async function LoginPage({
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4">
       <div className="rounded-card border border-border bg-surface p-6 shadow-card">
         <div className="mb-5 flex items-center gap-3">
-          <Image src="/brand/mark.png" alt="" width={36} height={36} priority />
+          <Image src="/brand/steady-tile.svg" alt="" width={36} height={36} className="rounded-md" unoptimized priority />
           <div>
             <h1 className="text-base font-semibold">OneLedger Platform Console</h1>
             <p className="text-xs text-text-3">Authorised staff only</p>

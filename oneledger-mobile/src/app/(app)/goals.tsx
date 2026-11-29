@@ -1,6 +1,7 @@
 import { useCallback, type ReactNode } from "react";
 import { Platform, View } from "react-native";
 
+import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Badge, Button, Card, EmptyState, ProgressBar, Screen, ScreenHeader, Text } from "@/components/ds";
 import {
   goalTypeLabel,
@@ -52,6 +53,7 @@ export default function Goals() {
       ) : data && data.length === 0 ? (
         <EmptyState
           variant="setup"
+          illustration={<FoldFigure pose="seated" height={88} />}
           title="No goals yet"
           description={canManage ? "Create a goal to start tracking your progress." : undefined}
         />

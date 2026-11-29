@@ -3,6 +3,8 @@ import { useCallback, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { fetchInsights, fetchWallets } from "@/api/mobile-api";
+import { FoldFigure } from "@/components/brand/FoldFigure";
+import { useFoldEnabled } from "@/components/brand/flags";
 import {
   Badge,
   Button,
@@ -62,6 +64,7 @@ export default function Insights() {
   const { data: wallets } = useQuery(loadWallets);
   const walletList = wallets && wallets.ok ? wallets.wallets : [];
   const forecastEnabled = useForecastEnabled();
+  const foldOn = useFoldEnabled();
 
   const key = `${period.from}|${period.to}|${walletId ?? "all"}`;
   const load = useCallback(
@@ -127,6 +130,15 @@ export default function Insights() {
           />
         ) : (
           <>
+            {/* Only beside a real review: there is activity and it loaded. */}
+            {foldOn ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+                <FoldFigure pose="spending-review" height={80} enter />
+                <Text variant="label" color="textSecondary" style={{ flex: 1 }}>
+                  A look back at the activity recorded for this period.
+                </Text>
+              </View>
+            ) : null}
             {result.overview.currencies.map((c) => (
               <CurrencySection key={c.currency} c={c} multi={result.overview.currencies.length > 1} />
             ))}

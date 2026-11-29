@@ -1,38 +1,34 @@
 import Image from "next/image";
-import primaryLogo from "../../public/brand/oneledger/logo/oneledger-logo-primary.png";
-import monochromeLogo from "../../public/brand/oneledger/logo/oneledger-logo-monochrome-dark.png";
-import mark from "../../public/brand/oneledger/mark/oneledger-mark.png";
-
-const VARIANTS = {
-  primary: primaryLogo,
-  monochrome: monochromeLogo,
-  mark: mark,
-} as const;
-
-type Variant = keyof typeof VARIANTS;
+import { brandAsset, type LogoTheme, type LogoVariant } from "./brand-assets";
 
 export function OneLedgerLogo({
-  variant = "primary",
+  variant = "horizontal",
+  theme = "olive-lime",
   height = 24,
   className,
   decorative = false,
 }: {
-  variant?: Variant;
-  /** Rendered height in pixels; width is derived from the source aspect ratio. */
+  variant?: LogoVariant;
+  /** olive-lime on light surfaces, reverse on dark; black/white for one colour. */
+  theme?: LogoTheme;
+  /** Rendered height in pixels; width follows the artwork's aspect ratio. */
   height?: number;
   className?: string;
-  /** Set when adjacent visible text already reads "OneLedger" so a screen reader wouldn't need to hear it twice. */
+  /** Set when adjacent text or a labelled parent already says "OneLedger". */
   decorative?: boolean;
 }) {
-  const src = VARIANTS[variant];
+  const asset = brandAsset(variant, theme);
   return (
     <Image
-      src={src}
+      src={asset.src}
       alt={decorative ? "" : "OneLedger"}
       aria-hidden={decorative || undefined}
       height={height}
-      width={Math.round((height * src.width) / src.height)}
+      width={Math.round((height * asset.width) / asset.height)}
       className={className}
+      // A trusted checked-in SVG, served as is (no image optimiser, so
+      // `dangerouslyAllowSVG` stays off).
+      unoptimized
       priority
     />
   );
