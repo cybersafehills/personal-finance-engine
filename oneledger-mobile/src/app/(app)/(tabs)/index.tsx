@@ -23,7 +23,7 @@ import { SaveOnSavingsCard } from "@/features/save-on/SaveOnSavingsCard";
 import { IntelligenceCard } from "@/features/insights/IntelligenceCard";
 import { useOutlookData } from "@/features/insights/useOutlookData";
 import { useChromeScroll } from "@/components/shell/useChromeScroll";
-import { QuickActions } from "@/features/home/QuickActions";
+import { WalletStrip } from "@/features/home/WalletStrip";
 import { HomeTrends } from "@/features/home/HomeTrends";
 import { currencyBlock, loadHomeInsights, profileName } from "@/features/home/live-data";
 import { getCurrentBalance, getTransactions } from "@/features/transactions/queries";
@@ -39,7 +39,7 @@ import { kigaliDateKey } from "@/lib/kigali-time";
 
 export default function Home() {
   const styles = useStyles();
-  const { payOn, assistedOn, payConfig } = useNavigationChrome();
+  const { payOn, assistedOn } = useNavigationChrome();
   const quickOn = payOn && assistedOn;
   const [shownWallet, setShownWallet] = useState<Wallet | null>(null);
   const onScroll=useChromeScroll();
@@ -119,8 +119,6 @@ export default function Home() {
       {analytics.error && analytics.data ? <Text variant="caption" color="attention">Couldn&apos;t refresh analytics. Showing the last fetched summary.</Text> : null}
       {currencyOptions.length > 1 ? <View style={styles.currencies}>{currencyOptions.map((c) => <Chip key={c} label={c} selected={currency === c} onPress={() => setChoice({ space: activeId, currency: c })} />)}</View> : null}
       <HeroBalance key={`${session?.user.id}:${activeId}`} preferenceScope={`${session?.user.id ?? "unknown"}.${activeId}`} wallets={wallets} currency={currency} fallback={balanceQuery.data ?? null} loading={!wallets && balanceQuery.loading} hideAdd={quickOn} onWalletChange={setShownWallet} cornerCurrency={currency} corner={<BudgetRing result={budget.data} currency={currency} now={now} error={budget.error} />} />
-      {/* Scan to pay, one tap from Home. Request payment is already on the balance card. */}
-      <QuickActions config={payConfig ? { ...payConfig, paymentRequests: false } : null} />
       <TodayStats currency={currency} today={currencyBlock(insights?.today,currency)} available={insights?.today.ok === true} pending={merged.todayPending && !analytics.error} />
       {session ? <ReportBanner userId={session.user.id} spaceId={activeId} /> : null}
       {quickOn ? <QuickTransfer spaceId={activeId} accountId={wallets?.find((w) => w.id === shownWallet?.id)?.id} accountName={wallets?.find((w) => w.id === shownWallet?.id)?.name} /> : null}
@@ -137,7 +135,8 @@ export default function Home() {
       <SaveOnSavingsCard compact />
       <Spending key={`spending.${session?.user.id}.${activeId}`} scope={`${session?.user.id}.${activeId}`} current={current} available={currentResult?.ok === true} message={analyticsMessage} />
       <HomeTrends key={`trends.${session?.user.id}.${activeId}`} scope={`${session?.user.id}.${activeId}`} currency={currency} nowIso={now.toISOString()} day={day}/>
-      {wallets?.length ? null : <WalletPanel wallets={wallets} message={walletsMessage} />}
+      {/* Each wallet's own balance, at the very bottom of Home. */}
+      {wallets?.length ? <HomeSection guideId="home-wallets" title="Your wallets" plain><WalletStrip wallets={wallets} /></HomeSection> : <WalletPanel wallets={wallets} message={walletsMessage} />}
     </GuideScrollView>
   </SafeAreaView>;
 }

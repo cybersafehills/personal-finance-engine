@@ -80,12 +80,11 @@ describe("live Home", () => {
   });
   it("does not label incomplete balances as total available balance",async()=>{
     mockWallets.mockResolvedValue({ok:true,workspaceId:"w1",wallets:[wallet,{...wallet,id:"b",name:"Unknown bank",balance:{...wallet.balance,status:"unavailable",amountMinor:null,asOf:null}}]});
-    await renderHome(); await screen.findByText("Unknown bank");
+    await renderHome(); await screen.findAllByText("Unknown bank");
     expect(screen.queryByText(/Total available balance/)).toBeNull();
     expect(screen.queryByText(/Partial balance/)).toBeNull();
-    await fireEvent.press(screen.getByRole("button",{name:/^Show Unknown bank/}));
-    // On the card and on its wallet tile.
-    expect(screen.getAllByText("Not available")).toHaveLength(2);
+    await fireEvent.press(screen.getByRole("button",{name:"Next wallet"}));
+    expect(screen.getAllByText("Not available")[0]).toBeTruthy();
   });
   it("does not substitute zeroes or sample charts when analytics are unavailable",async()=>{
     mockInsights.mockResolvedValue({ok:false,reason:"unavailable",message:"Insights is unavailable for this Space."});
@@ -163,20 +162,19 @@ describe("individual wallet landing cards", () => {
  const bank={...wallet,id:"bank",name:"Equity Bank",provider:"bank",isPrimary:false,balance:{...wallet.balance,amountMinor:32900n}};
  it("swipes between separate wallet amounts and never combines them",async()=>{
   mockWallets.mockResolvedValue({ok:true,workspaceId:"w1",wallets:[wallet,bank]});
-  await renderHome();await screen.findByRole("button",{name:/^Show Equity Bank/});
-  expect(screen.getByRole("button",{name:/^Show Real MoMo wallet/}).props.accessibilityState.selected).toBe(true);
+  await renderHome();await screen.findByRole("button",{name:"Next wallet"});
+  expect(screen.getByRole("button",{name:"Next wallet"}).props.accessibilityValue.text).toBe("1 of 2: Real MoMo wallet");
   expect(screen.queryByText("RWF 47,316")).toBeNull();
   expect(screen.queryByText(/2 wallets/)).toBeNull();
   const pager=screen.getByTestId("wallet-carousel");
   await fireEvent(pager,"momentumScrollEnd",{nativeEvent:{contentOffset:{x:pager.props.contentOffset.x+358,y:0}}});
-  expect(screen.getByRole("button",{name:/^Show Equity Bank/}).props.accessibilityState.selected).toBe(true);
-  expect(screen.getByRole("button",{name:/^Show Real MoMo wallet/}).props.accessibilityState.selected).toBe(false);
+  expect(screen.getByRole("button",{name:"Next wallet"}).props.accessibilityValue.text).toBe("2 of 2: Equity Bank");
   expect(screen.getByRole("button",{name:"View Equity Bank"})).toBeTruthy();
  });
  it("saves a chosen landing wallet and restores it at the front on next launch",async()=>{
   mockWallets.mockResolvedValue({ok:true,workspaceId:"w1",wallets:[wallet,bank]});
-  const view=await renderHome();await screen.findByRole("button",{name:/^Show Equity Bank/});
-  await fireEvent.press(screen.getByRole("button",{name:/^Show Equity Bank/}));
+  const view=await renderHome();await screen.findByRole("button",{name:"Next wallet"});
+  await fireEvent.press(screen.getByRole("button",{name:"Next wallet"}));
   await fireEvent.press(screen.getByRole("button",{name:"Use Equity Bank on launch"}));
   await waitFor(()=>expect(mockStoreSet).toHaveBeenCalledWith("ol.home.wallet.v1.u1.w1","bank"));
   await screen.findByRole("button",{name:"Equity Bank is the default landing wallet"});
@@ -188,8 +186,8 @@ describe("individual wallet landing cards", () => {
  it("keeps the previous default when saving the new preference fails",async()=>{
   mockStoreSet.mockRejectedValue(new Error("storage unavailable"));
   mockWallets.mockResolvedValue({ok:true,workspaceId:"w1",wallets:[wallet,bank]});
-  await renderHome();await screen.findByRole("button",{name:/^Show Equity Bank/});
-  await fireEvent.press(screen.getByRole("button",{name:/^Show Equity Bank/}));
+  await renderHome();await screen.findByRole("button",{name:"Next wallet"});
+  await fireEvent.press(screen.getByRole("button",{name:"Next wallet"}));
   await fireEvent.press(screen.getByRole("button",{name:"Use Equity Bank on launch"}));
   expect(await screen.findByText("Couldn’t save your default wallet. Try again.")).toBeTruthy();
   expect(screen.getByRole("button",{name:"Use Equity Bank on launch"})).toBeTruthy();

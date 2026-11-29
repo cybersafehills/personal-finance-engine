@@ -16,7 +16,6 @@ import { formatDateTime } from "@/lib/kigali-time";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { BalanceTrend } from "./BalanceTrend";
 import { landingWalletKey, landingWallets } from "./wallet-order";
-import { WalletStrip } from "./WalletStrip";
 
 type Props = { /** The budget ring, shown on cards in its currency. */ corner?: ReactNode; cornerCurrency?: SupportedCurrency; /** Told which wallet is on show. */ onWalletChange?: (wallet: Wallet | null) => void; /** Home has its own "record" tile below, so the card leaves it out. */ hideAdd?: boolean; wallets: Wallet[] | null; currency: SupportedCurrency; fallback: CurrentBalance | null; loading: boolean; preferenceScope?: string };
 export function WalletCarousel({ wallets, fallback, loading, preferenceScope, corner, cornerCurrency, onWalletChange, hideAdd = false }: Props) {
@@ -41,6 +40,8 @@ export function WalletCarousel({ wallets, fallback, loading, preferenceScope, co
   },[preferenceScope]);
   const ordered = landingWallets(wallets ?? [],preferredId);
   const selectedIndex = Math.max(0,ordered.findIndex(w => w.id === selectedId));
+  const dotStart=Math.max(0,Math.min(selectedIndex-2,ordered.length-5));
+  const visibleDots=ordered.slice(dotStart,dotStart+5);
   function choose(index: number) {
     interacted.current=true;
     setSelectedId(ordered[index].id);
@@ -62,10 +63,10 @@ export function WalletCarousel({ wallets, fallback, loading, preferenceScope, co
   useEffect(() => { onWalletChange?.(selected ?? null); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownId, selected?.name]);
   return <View style={{gap:4}} onLayout={({nativeEvent:{layout}}) => setWidth(Math.max(1,layout.width))}>
+    {ordered.length>1?<View testID="wallet-controls" style={styles.controls}><Pressable accessibilityRole="button" accessibilityLabel="Next wallet" accessibilityHint="Swipe the card or tap to switch wallets" accessibilityValue={{text:`${selectedIndex+1} of ${ordered.length}: ${selected.name}`}} onPress={()=>choose((selectedIndex+1)%ordered.length)} hitSlop={{top:8,bottom:8}} style={styles.dots}>{visibleDots.map((w,i)=><View key={w.id} style={[styles.dot,i+dotStart===selectedIndex&&styles.activeDot]}/>)}</Pressable></View>:null}
     {ordered.length ? <ScrollView testID="wallet-carousel" ref={pager} horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} onScrollBeginDrag={() => {interacted.current=true;}} contentOffset={{x:selectedIndex*width,y:0}} onMomentumScrollEnd={({nativeEvent}) => {interacted.current=true;const index=Math.max(0,Math.min(ordered.length-1,Math.round(nativeEvent.contentOffset.x/width)));setSelectedId(ordered[index].id);}}>
       {ordered.map((wallet,i) => <View key={wallet.id} style={{width}} accessibilityElementsHidden={i!==selectedIndex} importantForAccessibility={i===selectedIndex ? "auto" : "no-hide-descendants"}><WalletBalanceCard hideAdd={hideAdd} corner={!cornerCurrency || wallet.currency === cornerCurrency ? corner : undefined} guideEnabled={i === selectedIndex} wallet={wallet} loading={loading} defaultOnLaunch={i===0} saving={saving} onMakeDefault={preferenceScope?()=>void saveDefault(wallet.id):undefined} /></View>)}
     </ScrollView> : <WalletBalanceCard hideAdd={hideAdd} corner={corner} fallback={wallets === null ? fallback : null} loading={loading} />}
-    {ordered.length ? <WalletStrip wallets={ordered} selectedIndex={selectedIndex} onSelect={choose} /> : null}
     {error ? <Text variant="caption" color="attention">{error}</Text> : null}
   </View>;
 }

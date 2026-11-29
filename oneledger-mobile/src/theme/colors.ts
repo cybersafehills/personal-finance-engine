@@ -96,11 +96,11 @@ export const lightColors = {
   navSelectedInk: "#384717",
   navIconStart: "#384717",
   navIconEnd: "#5a7020",
-  homeGradientStart: "#384717",
-  homeGradientEnd: "#4a5d1f",
+  homeGradientStart: "#24471f",
+  homeGradientEnd: "#325a2c",
   /** The balance card (white text across the whole gradient) and the Pay button. */
-  heroStart: "#384717",
-  heroEnd: "#2a3611",
+  heroStart: "#24471f",
+  heroEnd: "#1b3617",
   payStart: "#384717",
   payEnd: "#2a3611",
   /** Money in / money out bars on Home. */
@@ -170,11 +170,11 @@ export const darkColors: Palette = {
   navSelectedInk: "#d8ea7e",
   navIconStart: "#e4f29c",
   navIconEnd: "#bed742",
-  homeGradientStart: "#384717",
-  homeGradientEnd: "#627a26",
+  homeGradientStart: "#24471f",
+  homeGradientEnd: "#3f7536",
   /** The balance card (white text across the whole gradient) and the Pay button. */
-  heroStart: "#384717",
-  heroEnd: "#4a5d1f",
+  heroStart: "#24471f",
+  heroEnd: "#325a2c",
   payStart: "#4a5d1f",
   payEnd: "#384717",
   /** Money in / money out bars on Home. */
