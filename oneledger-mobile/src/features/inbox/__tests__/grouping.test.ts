@@ -77,6 +77,7 @@ describe("groupInbox", () => {
 
 const note = (id: string, title: string): NotificationRow => ({
   id,
+  eventKey: "budget.threshold",
   title,
   body: null,
   resourceType: null,

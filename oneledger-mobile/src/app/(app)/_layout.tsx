@@ -1,3 +1,4 @@
+import { GreetingScreenWatcher } from "@/features/brand/SignInGreeting";
 import { GuidesProvider } from "@/features/guides/GuidesProvider";
 import { PartnerPreviewProvider } from "@/features/partners/PartnerPreviewProvider";
 import { ProfileProvider } from "@/features/profile/ProfileProvider";
@@ -15,6 +16,7 @@ export default function AppLayout() {
   return (
     <ProfileProvider><PartnerPreviewProvider><GuidesProvider><NavigationChromeProvider><View style={{flex:1}}>
       <PushBridge />
+      <GreetingScreenWatcher />
       <Stack
         screenOptions={{
           // Pushed screens get a native navigation header: back arrow, title and

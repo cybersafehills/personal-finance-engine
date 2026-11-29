@@ -3,6 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Button, Card, Chip, EmptyState, ProgressBar, Screen, ScreenHeader, Text } from "@/components/ds";
 import { fetchForecast, FORECAST_DAYS, type ForecastDays, type WalletForecast } from "@/features/insights/forecast";
 import { fetchIntelligence, type Intelligence } from "@/features/insights/intelligence";
@@ -116,7 +117,7 @@ function ForecastForSpace({ workspaceId }: { workspaceId: string }) {
         <EmptyState title={result && !result.ok ? result.message : "Couldn’t load your outlook."}
           action={<Button label="Try again" variant="secondary" onPress={() => { forecast.refresh(); facts.refresh(); }} />} />
       ) : result && result.ok && wallets.length === 0 ? (
-        <EmptyState title="Not enough to look ahead yet" description="To look ahead we need a recorded balance for a wallet and a few weeks of activity to learn your usual pace from." />
+        <EmptyState illustration={<FoldFigure pose="thinking" height={112} />} title="Not enough to look ahead yet" description="To look ahead we need a recorded balance for a wallet and a few weeks of activity to learn your usual pace from." />
       ) : null}
 
       {plan.length > 0 ? <AtAGlance plan={plan} titles={META} anchors={anchors} /> : null}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { OnboardingJourney } from "../lib/onboarding-milestones";
+import { FoldFigure } from "./brand/FoldFigure";
 import { DismissOnboardingButton } from "./DismissOnboardingButton";
 
 // The dashboard checklist for the milestone journey (ADR 0012). Replaces
@@ -45,11 +46,14 @@ export function OnboardingJourneyCard({
       </div>
 
       {nextStep && (
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium text-text-primary">
-            Next: {nextStep.title}
-          </p>
-          <p className="text-xs text-text-muted">{nextStep.description}</p>
+        <div className="flex items-center gap-3">
+          <FoldFigure pose="guide" height={64} enter />
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="text-sm font-medium text-text-primary">
+              Next: {nextStep.title}
+            </p>
+            <p className="text-xs text-text-muted">{nextStep.description}</p>
+          </div>
         </div>
       )}
 

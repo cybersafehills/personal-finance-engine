@@ -55,11 +55,13 @@
   --radius-card: 1rem;
   --radius-control: 0.625rem;
 
-  /* OneLedger brand marks, sampled directly from the approved logo
-     artwork (not the UI's own --accent, which is a separate, deliberately
-     more muted interface color - see docs/ONELEDGER_BRAND_ASSETS.md). */
-  --brand-navy: #07143a;
-  --brand-blue: #0050f4;
+  /* The Steady identity colours, for brand surfaces only. They are not
+     UI, money, success or warning colours: --accent and the financial
+     tokens above are deliberately unchanged. See
+     docs/brand-steady-and-fold.md. */
+  --brand-olive: #384717;
+  --brand-lime: #bed742;
+  --brand-cream: #faf7ef;
 }
 
 @theme inline {
@@ -88,8 +90,9 @@
   --color-accent-pressed: var(--accent-pressed);
   --color-money-positive-pressed: var(--money-positive-pressed);
 
-  --color-brand-navy: var(--brand-navy);
-  --color-brand-blue: var(--brand-blue);
+  --color-brand-olive: var(--brand-olive);
+  --color-brand-lime: var(--brand-lime);
+  --color-brand-cream: var(--brand-cream);
 
   --radius-card: var(--radius-card);
   --radius-control: var(--radius-control);
@@ -206,3 +209,10 @@ textarea {
 .pay-mark-ring { stroke-dasharray: 189; stroke-dashoffset: 189; animation: pay-draw .55s ease-out forwards; }
 .pay-mark-glyph { stroke-dasharray: 60; stroke-dashoffset: 60; animation: pay-draw .4s .45s ease-out forwards; }
 .pay-mark-pop { transform-origin: 50% 50%; animation: pay-pop .5s ease-out; }
+
+/* Fold's entrance: one short settle of the whole still (the artwork is a flat
+   render, so no part of it moves on its own). Only a start state, so without
+   animation the finished still is what shows. */
+.fold-enter { animation: fold-enter 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes fold-enter { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .fold-enter { animation: none; } }

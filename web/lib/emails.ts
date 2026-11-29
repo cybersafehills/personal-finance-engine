@@ -2,6 +2,8 @@ import "server-only";
 import { getResendClient } from "./resend";
 import { recordEmailSend } from "./email-log";
 import { formatRwf, formatSignedRwf } from "./format";
+import { foldEmailHeader } from "./brand/fold";
+import { isFoldEnabled } from "./brand/flags";
 
 // Every function here is best-effort: a failed or skipped send is logged
 // and swallowed, never thrown back to the caller. None of these emails
@@ -239,6 +241,7 @@ export async function sendDailyReportEmail(params: {
 
   const html = `
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;color:#111111;">
+      ${foldEmailHeader("daily_report", process.env.SITE_URL, isFoldEnabled(), params.watchOutLines.length)}
       <p style="font-size:15px;">Good morning,</p>
       <h2 style="font-size:18px;margin:4px 0 12px;">Yesterday at a glance — ${params.dateLabel}</h2>
       <table style="width:100%;border-collapse:collapse;">

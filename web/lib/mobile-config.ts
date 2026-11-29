@@ -24,6 +24,9 @@ import { isPaymentRequestsEnabledForWorkspace } from "./payment-requests/owner";
 // the server will accept. Booleans only: no env values, allowlists or ids.
 
 export type MobileConfig = {
+  /** Fold placements. On unless MOBILE_FOLD_ENABLED is "false"; the app has no
+   *  over-the-air updates, so this is how to hide Fold without a release. */
+  fold: boolean;
   wallets: boolean;
   people: boolean;
   insightsCenter: boolean;
@@ -46,6 +49,7 @@ export type MobileConfig = {
 
 export function mobileConfig(workspaceId: string | null): MobileConfig {
   return {
+    fold: process.env.MOBILE_FOLD_ENABLED !== "false",
     wallets: isOneLedger3FlagEnabled(process.env, "BALANCE_PROVENANCE", workspaceId),
     people: isOneLedger3FlagEnabled(process.env, "COUNTERPARTIES", workspaceId),
     insightsCenter: isOneLedger3FlagEnabled(process.env, "INSIGHTS_CENTER", workspaceId),

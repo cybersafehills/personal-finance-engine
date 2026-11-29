@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Button, Text } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { coachPlacement, guidePanelLimits, type Rect } from "./model";
@@ -48,6 +49,7 @@ export function GuideOverlay({ mode, title, body, label, action, step, total, ta
           <Pressable accessibilityRole="button" accessibilityLabel={mode === "welcome" ? "Dismiss introduction" : "Close and pause guide"} onPress={onClose} style={styles.close}><Feather name="x" color={colors.textMuted} size={17}/></Pressable>
         </View>
         {mode === "loading" ? <View style={styles.loading}><ActivityIndicator size="small" color={colors.accent}/><Text variant="label" color="textMuted">Finding the next item…</Text></View> : <ScrollView style={{flexGrow:0,flexShrink:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.copy}>
+          {mode === "welcome" ? <View style={styles.fold}><FoldFigure pose="welcome" height={96} enter /></View> : null}
           <Text variant="heading" accessibilityRole="header" style={styles.title}>{title}</Text>
           <Text color="textSecondary" style={styles.body}>{body}</Text>
         </ScrollView>}
@@ -67,6 +69,7 @@ const useStyles = makeStyles(c => StyleSheet.create({
   kicker: { fontSize: 11, lineHeight: 16, flex: 1 },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginTop: -12, marginBottom: -12, marginRight: -10 },
   copy: { gap: 6, paddingBottom: 8 },
+  fold: { alignItems: "center" },
   title: { fontSize: 17, lineHeight: 22 },
   body: { fontSize: 13, lineHeight: 19 },
   pointer: { position: "absolute", width: 10, height: 10, transform: [{ rotate: "45deg" }], backgroundColor: c.surface },

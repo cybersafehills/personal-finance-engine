@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { SignInGreeting } from "../components/brand/SignInGreeting";
+import { SIGNIN_GREETING_COOKIE } from "../lib/brand/signin-greeting";
 import { redirect } from "next/navigation";
 import {
   getActiveWorkspaceId,
@@ -112,8 +115,18 @@ export default async function HomePage() {
   const hasSecondaryColumn = Boolean(budgetSummary);
   const mainColumnSpan = hasSecondaryColumn ? "lg:col-span-2" : "lg:col-span-3";
 
+  // Straight after an explicit sign-in only, and never in front of first-run
+  // setup.
+  const greetingToken = (await cookies()).get(SIGNIN_GREETING_COOKIE)?.value ?? null;
+
   return (
     <div className="flex flex-col gap-5">
+      <div className="empty:hidden">
+        <SignInGreeting
+          token={greetingToken}
+          show={firstRun.kind === "none" && !onboarding.showNudge}
+        />
+      </div>
       {householdSpending && (
         <div className="flex flex-col gap-3">
           <h1 className="text-lg font-semibold text-text-primary">

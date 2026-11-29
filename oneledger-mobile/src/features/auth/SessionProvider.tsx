@@ -11,6 +11,7 @@ import {
 
 import { signInWithPassword } from "@/api/mobile-api";
 import { supabase } from "@/api/supabase";
+import { armGreeting, endGreeting } from "@/features/brand/signin-greeting";
 import { disablePush } from "@/features/push/push";
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
@@ -64,7 +65,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       (event, next) => {
         if (!active) return;
         setSession(next);
-        if (event === "SIGNED_OUT") setMfaRequired(false);
+        if (event === "SIGNED_OUT") {
+          setMfaRequired(false);
+          endGreeting();
+        }
       },
     );
 
@@ -85,11 +89,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Set before adopting the session so the navigator never shows the
       // app for a moment to someone who still owes a second factor.
       setMfaRequired(result.mfaRequired);
+      // Presentation only, and armed here alone: an explicit sign-in. Armed
+      // before the session lands so Home finds it on first mount.
+      armGreeting();
       const { error } = await supabase.auth.setSession({
         access_token: result.accessToken,
         refresh_token: result.refreshToken,
       });
       if (error) {
+        endGreeting();
         setMfaRequired(false);
         return { ok: false, message: "Sign-in did not complete. Try again." };
       }
@@ -125,6 +133,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await disablePush();
     // Local scope: ends this device's session only, like the web's sign out.
     await supabase?.auth.signOut({ scope: "local" });
+    endGreeting();
     setSession(null);
     setMfaRequired(false);
   }, []);

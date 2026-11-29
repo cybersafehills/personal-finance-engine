@@ -1,94 +1,49 @@
 # OneLedger branded app-opening screen
 
-A full-viewport white screen with the centred OneLedger mark, shown on a
-genuine application open while the app boots behind it, then faded out to
-reveal the real destination. Designed so the opening experience is branded
-**end to end** — including the pre-JS network / iOS-PWA-launch phase.
+A full-viewport white screen with the Steady mark, painted with the first HTML
+while the app boots behind it, and faded out as soon as the page is
+interactive. Identity, provenance and rollback:
+[brand-steady-and-fold.md](brand-steady-and-fold.md).
 
 ## Where it lives
 
 | File | Role |
 | --- | --- |
-| `web/components/brand/BrandSplashScreen.tsx` | The overlay + its `opening → exiting → complete` state machine and timers. Client component; the header comment is the authoritative spec. Exports `SPLASH_CRITICAL_CSS`. |
-| `web/components/brand/oneledger-mark-data-uri.ts` | **Generated.** The mark as a base64 PNG data URI, drawn as the logo's CSS `background-image` so it paints with the white field (no separate request). |
-| `web/app/layout.tsx` | Hoists `SPLASH_CRITICAL_CSS` into `<head>`, mounts `<BrandSplashScreen>` as the first child of `<body>`, and declares `appleWebApp.startupImage` (the iOS launch images). Reads the `oneledger_splash_off` cookie. |
-| `web/public/brand/oneledger/startup/apple-splash-*.png` | **Generated.** Per-iPhone launch images (white + centred mark). |
-| `scripts/generate-ios-launch-assets.py` | Regenerates the two generated items above from `web/app/icon.png`. Run after any logo change. |
-| `web/proxy.ts` | Its matcher excludes `/brand/**` so the launch images (and all brand art) are served without a session redirect. |
-| `web/app/globals.css` | Only the app-wide `prefers-reduced-motion` rule. The splash's own CSS is **not** here — see below. |
+| `web/components/brand/BrandSplashScreen.tsx` | The overlay, its `opening → exiting → complete` states, and `SPLASH_CRITICAL_CSS`. Its header comment is the authoritative spec. |
+| `web/components/brand/SteadyMark.tsx` | The inline SVG mark with addressable parts. |
+| `web/components/brand/steady-mark-paths.ts` | **Generated** path data. |
+| `web/app/layout.tsx` | Puts the CSS in `<head>`, mounts the splash first in `<body>`, declares `appleWebApp.startupImage`, reads the `oneledger_splash_off` cookie. |
+| `web/public/brand/oneledger/startup/apple-splash-*.png` | **Generated** iPhone launch images. |
+| `scripts/generate-brand-assets.mjs` | Regenerates the generated files from the brand kits. |
+| `web/proxy.ts` | Excludes `/brand/**` so launch images load signed out. |
 
-### Why the CSS + logo are inlined
+The CSS and mark are inline because `globals.css` is a separate render-blocking
+file: on slow connections the splash used to paint blank or unsized before it
+arrived.
 
-`globals.css` ships as a separate render-blocking `<link>`. On a slow
-connection the splash markup — and its CSS animation clock — started before
-that file arrived, which showed in production as a black/blank first frame,
-a collapsed `0×0` overlay, and a logo that had finished animating before it
-painted. A separate `<img>` for the mark also left the white field empty
-for a beat. So `SPLASH_CRITICAL_CSS` (literal `#ffffff`, no custom
-properties, mark as an inlined `background-image`) is written straight into
-`<head>` and applies on the first frame with zero network.
+## Timing
 
-## The pre-JS phase (iOS PWA)
+There is **no minimum showing time**. The effect that runs at hydration starts a
+180ms fade on the next task (instant with reduced motion). Pointer events pass
+through during the fade. It never waits for data, and it makes no auth or
+routing decision. If JavaScript never loads, the overlay stays (unchanged from
+before).
 
-An installed iOS PWA shows a **solid black** launch screen for the whole
-cold-start / network wait unless `apple-touch-startup-image` links are
-present. `layout.tsx` declares one per iPhone family
-(`appleWebApp.startupImage`), each a white field + centred mark matching
-the in-app splash, so launch → HTML → hydrated app is one continuous white
-screen with the logo, never a black or grey flash.
+The mark assembles once in 640ms: cradle, insert, then L. If the page is ready
+first, the mark snaps to its finished frame while fading. The resting SVG is the
+finished mark; start states exist only inside keyframes, so disabled or failed
+animation shows the whole logo.
 
-## Readiness & timing
+## No replay on navigation
 
-The splash is painted from the moment the HTML arrives (inline CSS), so it
-already covers the network phase. The two exit timers are anchored to
-**hydration** (the component's `useEffect`), so once the app is actually
-interactive the brand screen still gets its full minimum showing instead
-of being torn away the same instant. The route behind the overlay is
-server-rendered and already in the DOM, so the fade reveals finished
-content.
+The root layout persists across client navigation, and a module-level
+`finished` flag guards remounts. A new document (fresh tab, hard refresh, PWA
+launch) plays it again.
 
-| | Normal | Reduced motion |
-| --- | --- | --- |
-| Minimum visible (after hydration) | 900 ms | 350 ms |
-| Exit fade | 320 ms | ~0 ms |
-| Hard cap (after hydration) | 2000 ms | 2000 ms |
+## Reduced motion and switches
 
-It does **not** wait on dashboard/API data — once it's gone, `app/loading.tsx`
-and per-page skeletons take over. On an init error the cap still fires and
-the route's own error boundary shows underneath.
-
-## Why it doesn't replay on navigation
-
-The root layout and this component instance persist across client
-navigation, so it mounts once per real document load. A module-level
-`finished` flag is a second guard against Strict Mode / incidental
-remounts. A fresh tab, hard refresh, or PWA launch is a new document, so it
-plays again — the intended trigger set. No `localStorage`/`sessionStorage`.
-
-## Reduced motion
-
-`prefers-reduced-motion: reduce` → no scale/settle animation (an explicit
-block in `SPLASH_CRITICAL_CSS`, reinforced by the app-wide rule in
-`globals.css`), shorter minimum visible time, instant (non-animated) exit.
-The complete static logo is still shown briefly.
-
-## Auth redirects
-
-Handled by `web/proxy.ts` at the edge before render, so the first HTML is
-always the correct route. The splash sits on top of it and reveals it in
-place — it makes no auth decision and never flashes the wrong page.
-
-## Updating the logo
-
-Replace `web/app/icon.png` (and its `public/` twin) per
-`docs/ONELEDGER_BRAND_ASSETS.md`, then run
-`python3 scripts/generate-ios-launch-assets.py` to regenerate the inline
-data URI and the iOS launch images. There is no vector master; do not
-hand-trace one.
-
-## Disabling
-
-Set the cookie `oneledger_splash_off=1`. The overlay is then not
-server-rendered at all. The e2e suite sets this globally in
-`e2e/fixtures.ts`; `e2e/brand-splash.spec.ts` clears it and is the only
-spec that exercises the real overlay.
+`prefers-reduced-motion: reduce` removes the animation, including when changed
+while it plays. `NEXT_PUBLIC_BRAND_MOTION_ENABLED=false` shows the static mark.
+The cookie `oneledger_splash_off=1` removes the overlay; `e2e/fixtures.ts` sets
+it for every spec except `e2e/brand-splash.spec.ts`, which blocks the app's
+scripts to hold the splash still while inspecting it.
