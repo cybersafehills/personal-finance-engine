@@ -6,6 +6,8 @@ import { Badge, Text } from "@/components/ds";
 import { formatDateTime, formatTime } from "@/lib/kigali-time";
 import { radii, space } from "@/theme/tokens";
 
+import { SenderAvatar } from "@/features/transfer-photos/SenderAvatar";
+import type { SenderSlot } from "@/features/transfer-photos/service";
 import { displayName, isFailed, isPending, needsReview, rowName } from "./display";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { formatMoney, type SupportedCurrency } from "@/lib/money";
@@ -18,6 +20,7 @@ export function TransactionItem({
   showDate = false,
   masked,
   compact = false,
+  sender,
 }: {
   transaction: TransactionRow;
   /** Date + time for ungrouped lists (Home); time only under a day header. */
@@ -26,6 +29,8 @@ export function TransactionItem({
    *  deliberate destination and is never masked); omit to follow privacy mode. */
   masked?: boolean;
   compact?: boolean;
+  /** Set for a payment received through your payment request; adds the avatar. */
+  sender?: SenderSlot;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -56,21 +61,26 @@ export function TransactionItem({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, open details`}
+      accessibilityLabel={sender?.name && sender.name !== name ? `${name}, from ${sender.name}, open details` : `${name}, open details`}
       onPress={() =>
         router.push({ pathname: "/transaction/[id]", params: { id: transaction.id } })
       }
       style={({ pressed }) => [styles.row, compact && styles.compact, pressed && styles.pressed]}
     >
-      <View style={[styles.icon, transaction.direction === "in" && styles.iconIn]} accessible={false}>
-        {letters ? <Text variant="bodyStrong" color={transaction.direction === "in" ? "moneyPositive" : "textSecondary"}>{letters}</Text> : <Feather name={transaction.direction === "in" ? "arrow-down-left" : "arrow-up-right"} size={19} color={colors.textPrimary} />}
-      </View>
+      {/* A payment received through your request shows the photo its sender shared. */}
+      {sender ? <SenderAvatar slot={sender} fallbackName={name} size={44} /> : (
+        // Decoration: the name beside it says who, so screen readers skip it (as with the photo).
+        <View style={[styles.icon, transaction.direction === "in" && styles.iconIn]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {letters ? <Text variant="bodyStrong" color={transaction.direction === "in" ? "moneyPositive" : "textSecondary"}>{letters}</Text> : <Feather name={transaction.direction === "in" ? "arrow-down-left" : "arrow-up-right"} size={19} color={colors.textPrimary} />}
+        </View>
+      )}
       <View style={styles.text}>
         <Text variant="bodyStrong" numberOfLines={1}>{shown}</Text>
         <View style={styles.meta}>
           <Text variant="caption" color="textMuted" numberOfLines={1} style={styles.metaText}>
             {transaction.category ?? "Uncategorized"}
           </Text>
+          {sender?.name && sender.name !== name ? <Text variant="caption" color="textMuted" numberOfLines={1} style={styles.metaText}>{` · From ${sender.name}`}</Text> : null}
           {status ? <Badge variant={status.variant}>{status.label}</Badge> : null}
         </View>
       </View>

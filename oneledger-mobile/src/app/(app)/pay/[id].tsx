@@ -10,8 +10,9 @@ import { PaymentStatus } from "@/features/pay/PaymentStatus";
 import { SuccessSheet } from "@/features/pay/SuccessSheet";
 import { SaveOnPlanPanel } from "@/features/save-on/SaveOnPlanPanel";
 import { formatLocalMsisdn } from "@/features/pay/target";
+import { PhotoShareControl, photoShareStatus } from "@/features/transfer-photos/PhotoShareControl";
 import { isStale, payPhase, POLL_MS, STALE_AFTER_MS } from "@/features/pay/status";
-import type { PayIntent } from "@/features/pay/types";
+import type { PayIntent, PhotoShare } from "@/features/pay/types";
 import { useQuery } from "@/hooks/useQuery";
 import { formatMoney, formatRwf } from "@/lib/money";
 import { space } from "@/theme/tokens";
@@ -44,8 +45,12 @@ export default function PayReview() {
   const [note, setNote] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [settleError, setSettleError] = useState<string | null>(null);
+  // The photo choice belongs to one draft: another payment starts off again.
+  const [shareFor, setShareFor] = useState<string | null>(null);
 
   const intent = latest ?? (data?.ok ? data.intent : null);
+  const [latestShare, setLatestShare] = useState<PhotoShare | null>(null);
+  const photoShare = latestShare ?? (data?.ok ? (data.photoShare ?? null) : null);
   const phase = intent ? payPhase(intent.state) : null;
 
   // While it waits, ask the server every few seconds (when the app is in front),
@@ -91,10 +96,15 @@ export default function PayReview() {
   const instruction = intent.instruction;
   const recipient = intent.recipientName ?? (intent.merchantCode ? `merchant ${intent.merchantCode}` : null);
 
+  const offerShare = photoShare?.canShare === true;
+  const sharing = offerShare && shareFor === intent.id;
+
   async function report(body: Handoff, keepNote?: string) {
-    const result = await recordPayHandoff(intent!.id, body);
+    // The choice travels with the hand-off, and only when the control was shown.
+    const result = await recordPayHandoff(intent!.id, offerShare ? { ...body, shareProfilePhoto: sharing } : body);
     if (result.ok) {
       setLatest(result.intent);
+      if (result.photoShare) setLatestShare(result.photoShare);
       setNow(Date.now());
       // A failure the user must see (the dialer didn't open) outranks the generic line.
       setNote(keepNote ?? null);
@@ -163,6 +173,16 @@ export default function PayReview() {
         {recipientNumber(intent) ? ` · ${recipientNumber(intent)}` : ""}
         {intent.merchantCode ? ` · code ${intent.merchantCode}` : ""}
       </Text>
+      {photoShare ? (
+        <Text variant="caption" color="textMuted">
+          {`Paying a request from "${photoShare.requestedBy}", a name OneLedger hasn't verified. Check the number.`}
+        </Text>
+      ) : null}
+      {photoShareStatus(photoShare) ? (
+        <Text variant="caption" color="textSecondary">
+          {photoShareStatus(photoShare)}
+        </Text>
+      ) : null}
       {/* A settled payment says so in its own words; the state badge is only for before that. */}
       {phase === null || phase === "waiting" ? <Badge variant="neutral">{stateLabel(intent.state)}</Badge> : null}
     </View>
@@ -187,6 +207,11 @@ export default function PayReview() {
         <ScreenHeader title="Payment status" />
         {summary}
         <SuccessSheet intent={intent} amount={amountText(intent)} recipient={recipient} number={recipientNumber(intent) ?? null} onDone={() => router.back()}>
+          {photoShareStatus(photoShare) ? (
+            <Text variant="caption" color="textSecondary">
+              {photoShareStatus(photoShare)}
+            </Text>
+          ) : null}
           {panel}
         </SuccessSheet>
       </Screen>
@@ -257,6 +282,9 @@ export default function PayReview() {
       <ScreenHeader title={PAY_COPY.reviewTitle} />
       {summary}
       {panel}
+      {offerShare && instruction?.ok ? (
+        <PhotoShareControl value={sharing} onChange={(on) => setShareFor(on ? intent.id : null)} disabled={busy} />
+      ) : null}
 
       {instruction === null ? (
         <EmptyState title="No verified route yet" description={PAY_COPY.noRoute} />

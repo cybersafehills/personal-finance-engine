@@ -105,6 +105,12 @@ export async function createPaymentIntent(args: {
    * exactly as the web form does in the browser.
    */
   accountProvider?: string | null;
+  /**
+   * Paying someone's payment request: the digest of its token. The database
+   * then takes the amount and recipient from the request itself and remembers
+   * who prepared it (create_payment_request_intent).
+   */
+  paymentRequestTokenHash?: string;
 }): Promise<PayIntentResult> {
   const { supabase, workspaceId, input, sessionFresh, accountProvider } = args;
   if (!isPaymentType(input.paymentType)) {
@@ -205,18 +211,22 @@ export async function createPaymentIntent(args: {
     session_fresh: sessionFresh,
   };
 
-  let { data, error } = await supabase.rpc("create_payment_intent", {
-    payload,
-  });
+  const create = (body: Record<string, unknown>) =>
+    args.paymentRequestTokenHash
+      ? supabase.rpc("create_payment_request_intent", {
+        p_token_hash: args.paymentRequestTokenHash,
+        payload: body,
+      })
+      : supabase.rpc("create_payment_intent", { payload: body });
+
+  let { data, error } = await create(payload);
   if (
     error && /not_authorized/i.test(error.message) &&
     intentWorkspaceId !== workspaceId
   ) {
     // Not a member of the account's Space (e.g. a shared account): fall back
     // to the Space the user is working in rather than failing the payment.
-    ({ data, error } = await supabase.rpc("create_payment_intent", {
-      payload: { ...payload, workspace_id: workspaceId },
-    }));
+    ({ data, error } = await create({ ...payload, workspace_id: workspaceId }));
   }
   if (error) {
     if (/not_authorized/i.test(error.message)) {
@@ -224,6 +234,12 @@ export async function createPaymentIntent(args: {
     }
     if (/invalid_amount/i.test(error.message)) {
       return { ok: false, error: "Enter a valid amount." };
+    }
+    if (/own_payment_request/i.test(error.message)) {
+      return { ok: false, error: "That's your own payment request." };
+    }
+    if (/payment_request_(not_found|unavailable)/i.test(error.message)) {
+      return { ok: false, error: "That payment request is no longer open." };
     }
     return { ok: false, error: "Could not prepare the payment." };
   }

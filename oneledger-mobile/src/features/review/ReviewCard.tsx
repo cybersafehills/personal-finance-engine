@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { Button, Text } from "@/components/ds";
 import { reviewPrompt } from "@/features/transactions/display";
 import type { TransactionRow } from "@/features/transactions/queries";
+import type { SenderSlot } from "@/features/transfer-photos/service";
 import { TransactionItem } from "@/features/transactions/TransactionItem";
 import { space } from "@/theme/tokens";
 import { makeStyles } from "@/theme/ThemeProvider";
@@ -11,12 +12,14 @@ import { makeStyles } from "@/theme/ThemeProvider";
 /** A review-queue transaction with its one-tap decisions underneath. */
 export function ReviewCard({
   transaction,
+  sender,
   busy,
   error,
   onConfirm,
   onDismiss,
 }: {
   transaction: TransactionRow;
+  sender?: SenderSlot;
   busy: boolean;
   error: string | null;
   onConfirm(): void;
@@ -26,7 +29,7 @@ export function ReviewCard({
   const prompt = reviewPrompt(transaction);
   return (
     <View style={styles.card}>
-      <TransactionItem transaction={transaction} showDate masked={false} />
+      <TransactionItem transaction={transaction} showDate masked={false} sender={sender} />
       <View style={styles.body}>
         <Text variant="label" color="textSecondary">
           {prompt.message}
