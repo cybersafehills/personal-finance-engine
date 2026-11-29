@@ -18,6 +18,8 @@ import {
 import { canReadPoster, recognizePoster } from "@/features/scan/poster-recognition";
 import { parseMerchantPoster, type MerchantPoster } from "@/features/scan/poster";
 import { parseRecipient } from "@/features/pay/new-form";
+import { requestTokenFromLink } from "@/features/transfer-photos/link";
+import { config } from "@/lib/config";
 import type { ClassifyResult, ScanModel } from "@/features/scan/types";
 import { radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -83,6 +85,12 @@ export default function Scan() {
   async function onScanned(raw: string) {
     if (handled.current) return; // one code at a time; the camera fires repeatedly
     handled.current = true;
+    // One of our own payment request links opens its own screen; nothing is created yet.
+    const requestToken = requestTokenFromLink(raw, config.apiBaseUrl);
+    if (requestToken) {
+      router.replace({ pathname: "/request-pay", params: { token: requestToken } });
+      return;
+    }
     setPhase({ step: "checking" });
     const res = await classifyScan(raw);
     if (!res.ok) {

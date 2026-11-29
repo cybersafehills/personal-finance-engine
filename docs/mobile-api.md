@@ -460,3 +460,19 @@ The native Documents console uses the existing bearer/MFA/Space guard for these 
 Both POST routes use the existing rate limit, bounded JSON body, no-store responses and second-factor checks. No privileged key is embedded in the app. PDF/CSV downloads continue to use fresh short-lived links on each tap. Report lists are scoped to the selected Space; the web's cross-Space history remains unchanged.
 
 Native statements show compact summaries with expandable details and poll while queued documents prepare. The create flow separates editable criteria from an authoritative preview, then requires explicit Generate. Unknown opening/closing balances are shown as unavailable. Account/Space changes discard the old form and preview. Read requests have a 30-second network deadline; generation allows 75 seconds and retries use the same idempotency token.
+
+## Paying a request, and sender photos
+
+Rules, delivery and rollout: `docs/transfer-profile-photos.md`.
+
+- `POST /api/mobile/payment-requests/pay` `{ token, idempotencyKey }` -> `{ intent, existed, photoShare }`.
+  404 unless payment requests and assisted pay are on; 422 for a bad link, a closed
+  request or your own request. Amount and recipient come from the request.
+- `photoShare` (also on `GET .../pay/intents/:id` and the hand-off reply) is null
+  except on your own payment of a request: `{ canShare, shared, revoked, requestedBy }`.
+- `POST .../pay/intents/:id/handoff` accepts optional `shareProfilePhoto: boolean`.
+  Recorded once; omitted means no. It never changes the hand-off result.
+- `POST /api/mobile/transactions/sender-photos` `{ transactionIds: uuid[] (max 100), have?: string[] }`
+  -> `{ items: [{ transactionId, sender: { name, photo } | null }], photos: { <version>: <base64 JPEG> } }`.
+  `enabled: false` means the feature is off. An item means the transaction is linked to one of your requests; `sender` is null
+  unless a photo grant is active. Empty when the feature is off.
