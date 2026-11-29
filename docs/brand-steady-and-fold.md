@@ -58,8 +58,11 @@ render, and `e2e/brand-splash.spec.ts` enforces that.
 - Olive-lime goes on light surfaces, reverse on dark.
 - Pass `decorative` when a labelled parent or nearby text already says OneLedger.
 - The mark is **not square** (236×138). Use the app-icon tile in square slots.
-- Tokens `brand-olive`, `brand-lime` and `brand-cream` are for brand surfaces.
-  Accent, success, warning, error and category colours are unchanged.
+- On the web, the accent is Steady olive and the page ground is cream
+  (`web/app/globals.css`). Cards stay white. Success, warning, error and
+  category colours are unchanged. Lime is for brand surfaces only: it is too
+  light to carry text on cream or white. Statement and report PDFs and emails
+  have their own colours and did not change.
 - "Your Financial Companion" was not added anywhere: no approved copy placement
   was supplied.
 

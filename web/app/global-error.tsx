@@ -43,7 +43,7 @@ export default function GlobalError({
             gap: "0.75rem",
             padding: "1.5rem",
             textAlign: "center",
-            backgroundColor: "#f6f6f7",
+            backgroundColor: "#faf7ef",
             color: "#18181b",
           }}
         >
@@ -61,7 +61,7 @@ export default function GlobalError({
               minHeight: "44px",
               borderRadius: "0.625rem",
               border: "none",
-              backgroundColor: "#33509e",
+              backgroundColor: "#384717",
               color: "#ffffff",
               padding: "0 1rem",
               fontSize: "0.875rem",
