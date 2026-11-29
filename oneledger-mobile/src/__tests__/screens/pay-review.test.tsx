@@ -11,6 +11,8 @@ const mockOpenUrl = jest.fn();
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("expo-linking", () => ({ openURL: (url: string) => mockOpenUrl(url) }));
+jest.mock("@/features/pay/linked", () => ({ getLinkedTransactionId: async () => null }));
+jest.mock("@/features/categories/queries", () => ({ getCategoryOptions: async () => [] }));
 jest.mock("@/api/mobile-api", () => ({
   fetchPayIntent: (id: string) => mockFetch(id),
   recordPayHandoff: (id: string, body: unknown) => mockHandoff(id, body),
@@ -132,6 +134,12 @@ describe("Pay review screen", () => {
     expect(await screen.findByText("Couldn't record that. Your payment isn't affected.")).toBeTruthy();
     expect(screen.getByText("*182*1*1*0788123456*5000#")).toBeTruthy();
   });
+});
+
+it("warns against paying twice when the dialer was opened but not recorded", async () => {
+  setParams({ id: "intent-9", dialed: "1" });
+  await render(<PayReview />);
+  expect(await screen.findByText(/already opened for this payment/)).toBeTruthy();
 });
 
 describe("Payment status", () => {

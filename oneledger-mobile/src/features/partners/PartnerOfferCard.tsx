@@ -141,7 +141,7 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
   // A screen with a top and a bottom slot shows the placement only where the platform put it.
   if (slot && config.position !== slot) return null;
   // Customers get a live placement only from the platform; the "why is nothing here" notes are for design review only.
-  if (mode === "off") return __DEV__ && id === "home" ? <Text variant="caption" color="textMuted" testID="partner-home-off">Sponsored content is off. Open More → Partner placement preview to start the design preview.</Text> : null;
+  if (mode === "off") return null;
   // Design-preview aid: when the preview is on, never fail silently; say why nothing is shown.
   const why = guides?.active ? "A guide is open" : !count ? (placementReason(state, id, today) ?? "No eligible example offer matches your language, interests and hidden brands") : !ready ? (blockedBy ?? "Essential content has not loaded yet") : null;
   if (why) return mode === "preview" && config.enabled ? <View testID={`partner-${id}-waiting`} style={{ gap: 2, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderStrong }}><Text variant="caption" color="textMuted">Sponsored preview is waiting</Text><Text variant="caption" color="textMuted">{why}. Real placements stay hidden in this state.</Text></View> : null;

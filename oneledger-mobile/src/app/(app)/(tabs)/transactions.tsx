@@ -203,11 +203,6 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
             />
             <GuideSuggestion id={stats && stats.reviewCount > 0 && !accountId ? "inbox" : "transaction"} enabled={!loading && !error && displayedRows.length > 0} />
             {error && displayedRows.length > 0 ? <View style={{ gap: 8 }}><Text color="attention">{error} Showing previously loaded transactions.</Text><Button label="Try again" onPress={() => void loadFirstPage(true)} variant="secondary" /></View> : null}
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: space[2] }}>
-              {stats && !accountId ? <LifetimeChips totals={stats.lifetime} accountCreatedIso={stats.lifetime.accountCreatedIso} /> : <View />}
-              {/* Where categories are made and applied to past and new transactions. Review items live in Inbox (header). */}
-              <Button label="Categories" size="sm" variant="ghost" accessibilityLabel="Manage categories" onPress={() => router.push("/categories")} />
-            </View>
             <PartnerPlacement id="transactions" ready={!loading && !error && displayedRows.length > 0} />
             {/* Search and filters sit under the sponsored banner. */}
             <View style={{ gap: space[2], paddingTop: space[1] }}>
@@ -218,7 +213,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
           autoFocus={!!focusSearch}
           value={input}
           onChangeText={setInput}
-          placeholder="Search name, reference or category"
+          placeholder="Search transactions"
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
@@ -234,18 +229,24 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
             <Button label="Clear" size="sm" variant="ghost" onPress={() => router.setParams({ category: undefined })} />
           </View>
         ) : null}
-        <GuideAnchor id="transactions-filters"><FilterChips value={filters} onChange={setFilters} /></GuideAnchor>
+        <GuideAnchor id="transactions-filters"><FilterChips value={filters} onChange={setFilters} extra={
+          <View style={{ gap: space[2] }}>
+            {stats && !accountId ? <LifetimeChips totals={stats.lifetime} accountCreatedIso={stats.lifetime.accountCreatedIso} /> : null}
+            {/* Where categories are made and applied to past and new transactions. Review items live in Inbox (header). */}
+            <Button label="Manage categories" variant="secondary" fullWidth onPress={() => router.push("/categories")} />
+          </View>
+        } /></GuideAnchor>
             </View>
           </View>
         }
         renderSectionHeader={({ section }) => (
           <Text
-            variant="caption"
+            variant="bodyStrong"
             color="textMuted"
             accessibilityRole="header"
-            style={{ marginTop: space[4], marginBottom: space[1], paddingHorizontal: space[1] }}
+            style={{ marginTop: space[5], marginBottom: space[1], paddingHorizontal: space[3] }}
           >
-            {section.title.toUpperCase()}
+            {section.title}
           </Text>
         )}
         renderItem={({ item }) => (

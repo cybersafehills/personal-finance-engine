@@ -1,3 +1,5 @@
+import { normalizeAccountReference } from "@/features/ussd/ekash";
+
 import { normalizeRwandaMsisdn } from "./target";
 
 // "Choose from my contacts": opens the phone's own contact picker, the user picks
@@ -30,10 +32,23 @@ export function chooseRwandanNumber(numbers: readonly string[]): string | null {
   return null;
 }
 
+/**
+ * The first number usable as a bank account over eKash, by the same rules as the
+ * eKash code: spaces and invisible formatting marks are dropped, and anything with
+ * a "+", brackets, "*" or "#" is refused.
+ */
+export function chooseAccountNumber(numbers: readonly string[]): string | null {
+  for (const n of numbers) {
+    const ref = normalizeAccountReference(n.replace(/[\s\p{Cf}]/gu, ""));
+    if (ref && /\d/.test(ref)) return ref;
+  }
+  return null;
+}
+
 type NativeContact = { getFullName(): Promise<string>; getPhones(): Promise<{ number?: string | null }[]> };
 type ContactsModule = { Contact: { presentPicker(): Promise<NativeContact | null> } };
 
-export async function pickPhoneContact(load: () => Promise<ContactsModule> = () => import("expo-contacts") as unknown as Promise<ContactsModule>): Promise<PickResult> {
+export async function pickPhoneContact(load: () => Promise<ContactsModule> = () => import("expo-contacts") as unknown as Promise<ContactsModule>, options: { /** eKash also pays bank accounts. */ accounts?: boolean } = {}): Promise<PickResult> {
   let picked: NativeContact | null;
   try {
     const { Contact } = await load();
@@ -59,7 +74,8 @@ export async function pickPhoneContact(load: () => Promise<ContactsModule> = () 
   } catch {
     // The name is a convenience: a contact without a readable one still gives its number.
   }
-  const number = chooseRwandanNumber(phones.map((p) => p.number ?? ""));
+  const numbers = phones.map((p) => p.number ?? "");
+  const number = chooseRwandanNumber(numbers) ?? (options.accounts ? chooseAccountNumber(numbers) : null);
   if (!number) {
     logWhy(`the chosen contact has ${phones.length} number(s), none a Rwandan mobile (shapes: ${phones.map((p) => numberShape(p.number ?? "")).join(" | ") || "none"})`);
     return { ok: false, cancelled: false, message: "That contact has no Rwandan mobile number." };

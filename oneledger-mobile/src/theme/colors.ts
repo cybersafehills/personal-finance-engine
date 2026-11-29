@@ -10,6 +10,10 @@
 
 // Creative surfaces intentionally retain their art direction in both themes.
 const creativeColors = {
+  // The budget ring sits on the green balance card in both themes, so these never flip.
+  budgetRingOk: "#8ff0b8",
+  budgetRingWatch: "#ffd75e",
+  budgetRingOver: "#ffd2c6",
   iconMoneyStart: "#075c54",
   iconMoneyEnd: "#118568",
   iconLearningStart: "#99400c",
@@ -52,6 +56,8 @@ export const lightColors = {
   surface: "#ffffff",
   borderSubtle: "#e8e8ea",
   borderStrong: "#d4d4d8",
+  /** Hint text in an empty box: clearly lighter than anything typed, still readable (3:1). */
+  placeholder: "#8b8b94",
 
   textPrimary: "#18181b",
   textSecondary: "#34343b",
@@ -83,21 +89,21 @@ export const lightColors = {
   lifetimeBadgeText: "#1a1a1a",
 
   /** Interactive text, icons, links, selected borders. */
-  accent: "#33509e",
-  accentBg: "#eaf0ff",
-  navSelectedBg: "#eeebff",
-  navSelectedInk: "#54449c",
-  navIconStart: "#312b64",
-  navIconEnd: "#7b6bf0",
-  homeGradientStart: "#312b64",
-  homeGradientEnd: "#7b6bf0",
-  chartIncome: "#6956ee",
-  chartExpense: "#149d99",
+  accent: "#17452f",
+  accentBg: "#e8f2ec",
+  navSelectedBg: "#e2f0e8",
+  navSelectedInk: "#17452f",
+  navIconStart: "#17452f",
+  navIconEnd: "#2a7a53",
+  homeGradientStart: "#17452f",
+  homeGradientEnd: "#1f5a3c",
+  chartIncome: "#23744c",
+  chartExpense: "#2b7fc0",
   chartFood: "#f7ad66",
   chartOther: "#e1e6f0",
-  /** A brand-blue fill (primary button, balance card, selected chip) that carries `onSolid`. */
-  accentSolid: "#33509e",
-  accentSolidPressed: "#263c76",
+  /** A deep-green fill (primary button, balance card, selected chip) that carries `onSolid`. */
+  accentSolid: "#17452f",
+  accentSolidPressed: "#0f3021",
   /** White content on any `*Solid` fill, the accent fill or the red badge, in every theme. */
   onSolid: "#ffffff",
 
@@ -122,6 +128,7 @@ export const darkColors: Palette = {
   surface: "#16181d",
   borderSubtle: "#26282f",
   borderStrong: "#3b3e48",
+  placeholder: "#7d818e",
 
   textPrimary: "#f3f4f6",
   textSecondary: "#d1d3db",
@@ -148,20 +155,20 @@ export const darkColors: Palette = {
   lifetimeBadgeBg: "#f5c518",
   lifetimeBadgeText: "#1a1a1a",
 
-  accent: "#8fa5f2",
-  accentBg: "#202b4a",
-  navSelectedBg: "#2c2868",
-  navSelectedInk: "#c4baff",
-  navIconStart: "#c3b9ff",
-  navIconEnd: "#9a8cf8",
-  homeGradientStart: "#312b64",
-  homeGradientEnd: "#7b6bf0",
-  chartIncome: "#a395ff",
-  chartExpense: "#47d0c4",
+  accent: "#7fd3a6",
+  accentBg: "#17301f",
+  navSelectedBg: "#1b3a2a",
+  navSelectedInk: "#a9e4c4",
+  navIconStart: "#b4ead0",
+  navIconEnd: "#7fd3a6",
+  homeGradientStart: "#17452f",
+  homeGradientEnd: "#2c8058",
+  chartIncome: "#5cc794",
+  chartExpense: "#5fb0ee",
   chartFood: "#f7ad66",
   chartOther: "#586277",
-  accentSolid: "#3d5fc4",
-  accentSolidPressed: "#334fa8",
+  accentSolid: "#2a7351",
+  accentSolidPressed: "#215c41",
   onSolid: "#ffffff",
 
   brandNavy: "#07143a",
