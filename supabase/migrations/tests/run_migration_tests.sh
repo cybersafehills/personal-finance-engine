@@ -724,7 +724,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # placements, delivery switch) = 153. Provider tariffs (20270124000000) add provider_tariffs and
 # provider_tariff_tiers (+2 = 155); payment splits (20270125000000) add payment_split_plans and
 # pay_split_preferences (+2 = 157).
-if [ "$TABLE_COUNT" = "157" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Payment-request photo sharing (20270130000000) adds payment_request_payers
+# (RLS on, payer reads own rows only; written by SECURITY DEFINER functions). 157 + 1 = 158.
+if [ "$TABLE_COUNT" = "158" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -878,10 +880,11 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # Payment splits (20270125000000): SELECT on payment_split_plans; SELECT, INSERT, UPDATE on
 # pay_split_preferences (own row only, by RLS). 179 + 4 = 183.
 # Save On savings (20270129000000): SELECT on save_on_plan_outcomes_v (security_invoker). 183 + 1 = 184.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "184" ]; then
-  pass "authenticated holds exactly the 184 table grants expected, no more"
+# Payment-request photo sharing (20270130000000): SELECT on payment_request_payers (own rows, by RLS). 184 + 1 = 185.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "185" ]; then
+  pass "authenticated holds exactly the 185 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 184 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 185 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -1104,10 +1107,13 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Platform partners (20270126000000) add 9 (8 console_partner* RPCs + partner_feed). 182 + 9 = 191.
 # Payment splits (20270125000000): create_payment_split_plan, attach_intent_to_split_plan,
 # stop_payment_split_plan = +3 (194). Save On savings (20270129000000): save_on_report = +1 (195).
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "195" ]; then
-  pass "authenticated holds EXECUTE on exactly the 195 functions expected, no more"
+# Payment-request photo sharing (20270130000000): create_payment_request_intent,
+# payment_request_photo_option, set_payment_request_photo_choice, revoke_my_shared_photos
+# = +4 (199). The resolver, the eligibility helper and the trigger function are not callable.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "199" ]; then
+  pass "authenticated holds EXECUTE on exactly the 199 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 195 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 199 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10436,6 +10442,244 @@ so_check "a capacity plan is never counted as a saving" "1" "$(SO_REPORT "$USER_
 so_check "another workspace's member sees no savings" "0" "$(SO_REPORT "$USER_B" '{periods,6,saved_minor}')"
 so_check "...and no recent plans" "0" "$(as_user "$USER_B" "select jsonb_array_length(public.save_on_report('$WORKSPACE_A') -> 'recent');")"
 
+
+# ===========================================================================
+# Sender photos on payment-request transfers (20270130000000). Two (and more)
+# real accounts with synthetic data. The payer's payment is verified by the
+# real SMS reconciler, not by setting verified_at by hand.
+# ===========================================================================
+echo "=== payment-request sender photos ==="
+
+PH_USER() { # $1 email, $2 first name -> user id (personal Space is created by trigger)
+  local id
+  id="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('$1') returning id;" | head -1)"
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.profiles set first_name = '$2', display_name = '$2 Synthetic' where id = '$id';" >/dev/null
+  echo "$id"
+}
+PH_WS() { psql -d pfe_rls -t -A -c "select w.id from public.workspaces w join public.workspace_memberships m on m.workspace_id = w.id where m.user_id = '$1' and w.kind = 'personal';" | head -1; }
+PH_PHOTO() { # $1 user, $2 object uuid suffix digit
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.profiles set profile_avatar = jsonb_build_object('kind','photo','color','indigo','sticker',null,'path','$1/00000000-0000-0000-0000-00000000000$2.jpg') where id = '$1';" >/dev/null
+}
+PH_NOPHOTO() { psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.profiles set profile_avatar = '{\"kind\":\"initials\",\"color\":\"indigo\",\"sticker\":null,\"path\":null}' where id = '$1';" >/dev/null; }
+
+PH_R="$(PH_USER ph-recipient@example.com Rita)"; PH_RWS="$(PH_WS "$PH_R")"
+PH_S="$(PH_USER ph-sender@example.com Sam)";    PH_SWS="$(PH_WS "$PH_S")"
+PH_T="$(PH_USER ph-second@example.com Tess)";   PH_TWS="$(PH_WS "$PH_T")"
+PH_X="$(PH_USER ph-stranger@example.com Xan)";  PH_XWS="$(PH_WS "$PH_X")"
+PH_PHOTO "$PH_S" 1; PH_PHOTO "$PH_T" 2
+
+PH_ACCT() { # $1 id suffix, $2 workspace
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "insert into public.accounts (id, workspace_id, name, provider, currency) values ('00000000-0000-0000-0000-0000000091$1', '$2', 'PH $1', 'mtn_momo', 'RWF');" >/dev/null
+  echo "00000000-0000-0000-0000-0000000091$1"
+}
+PH_RACC="$(PH_ACCT 01 "$PH_RWS")"; PH_SACC="$(PH_ACCT 02 "$PH_SWS")"; PH_TACC="$(PH_ACCT 03 "$PH_TWS")"
+
+# PH_TX runs inside $( ), so the id counter lives in a file.
+PH_SEQ=$ARTIFACT_DIR/ph_seq; echo 0 > "$PH_SEQ"
+PH_TX() { # $1 workspace, $2 account, $3 direction, $4 amount, $5 counterparty ref -> txn id
+  local n mm tx type principal reason
+  local seq; seq=$(($(cat "$PH_SEQ")+1)); echo "$seq" > "$PH_SEQ"; n="$(printf '%04d' "$seq")"
+  mm="00000000-0000-0000-0000-00000092$n"; tx="00000000-0000-0000-0000-00000093$n"
+  if [ "$3" = "in" ]; then type=money_received; principal="$4"; reason=settled_incoming
+  else type=send_money; principal="-$4"; reason=settled_outgoing_with_fee; fi
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
+    insert into public.momo_messages (id, raw_message, processing_status) values ('$mm', 'ph $n', 'processed');
+    insert into public.transactions (id, momo_message_id, account_id, workspace_id, transaction_type, direction, status, amount_rwf, fee_rwf, occurred_at, parser_version, counterparty_name, counterparty_reference, settlement_state, affects_balance, principal_effect_rwf, fee_effect_rwf, effect_reason)
+    values ('$tx', '$mm', '$2', '$1', '$type', '$3', 'success', $4, 0, now(), 'test', 'SYNTHETIC NAME', '$5', 'settled', true, $principal, 0, '$reason');" >/dev/null
+  echo "$tx"
+}
+
+PH_DEST="0788000111"
+PH_REQ() { # $1 n, $2 amount, [$3 type], [$4 destination] -> request id
+  as_user_aal "$PH_R" "aal2" "select public.create_payment_request('$PH_RWS', $2, 'RWF', '${3:-momo_phone}', '${4:-$PH_DEST}', 'Rita', null, now() + interval '7 days', '$(printf '%064d' "$1")');" | tail -1
+}
+PH_HASH() { printf '%064d' "$1"; }
+PH_PAYLOAD() { # $1 workspace, $2 key -- amount and recipient here are hostile on purpose
+  echo "{\"workspace_id\":\"$1\",\"idempotency_key\":\"$2\",\"payment_type\":\"pay_merchant\",\"amount_minor\":1,\"recipient_name\":\"Mallory\",\"recipient_msisdn_normalized\":\"250799999999\",\"merchant_code\":\"999999\",\"avatar_path\":\"x/y.jpg\",\"payer_user_id\":\"$PH_X\"}"
+}
+PH_PREP() { # $1 user, $2 workspace, $3 request n, $4 key -> intent id
+  as_user "$1" "select public.create_payment_request_intent('$(PH_HASH "$3")', '$(PH_PAYLOAD "$2" "$4")'::jsonb) ->> 'id';"
+}
+PH_HANDOFF() { # $1 user, $2 intent
+  as_user "$1" "select public.transition_payment_intent('$2', 'initiated', null, '{}'::jsonb);" >/dev/null
+  as_user "$1" "select public.transition_payment_intent('$2', 'awaiting_verification', null, '{}'::jsonb);" >/dev/null
+}
+PH_CHOOSE() { as_user "$1" "select coalesce(public.set_payment_request_photo_choice('$2', $3)::text, 'null');"; }
+PH_VERIFY() { # $1 payer ws, $2 payer acct, $3 amount -> payer txn id; real reconciler
+  local tx; tx="$(PH_TX "$1" "$2" out "$3" "$PH_DEST")"
+  psql -d pfe_rls -t -A -c "set role service_role; select public.reconcile_transaction_with_payment_intents('$tx', 'apply');" >/dev/null
+  echo "$tx"
+}
+PH_LINK() { as_user_aal "$PH_R" "aal2" "select public.link_payment_request_transaction('$1', '$2');" >/dev/null; }
+PH_SENDER() { # $1 txn -> 'none' (no slot) | 'fallback' | 'name|path'
+  local out
+  out="$(psql -d pfe_rls -t -A -c "set role service_role; select coalesce(sender_name || '|' || avatar_path, 'fallback') from public.payment_request_sender_photos(array['$1'::uuid]);" | grep -v '^SET$' || true)"
+  echo "${out:-none}"
+}
+ph_check() { if [ "$3" = "$2" ]; then pass "photos: $1"; else fail "photos: $1 (expected '$2', got '$3')"; fi; }
+ph_refused() { # label regex user sql
+  if as_user "$3" "$4" >/dev/null 2>$ARTIFACT_DIR/pfe_ph.log; then fail "photos: $1 was accepted"
+  elif grep -qE "$2" $ARTIFACT_DIR/pfe_ph.log; then pass "photos: $1 is refused"
+  else fail "photos: $1 refused with an unexpected error: $(cat $ARTIFACT_DIR/pfe_ph.log)"; fi
+  rm -f $ARTIFACT_DIR/pfe_ph.log
+}
+PH_SPATH="$PH_S/00000000-0000-0000-0000-000000000001.jpg"
+
+# --- preparing the payment: everything about the money comes from the request ---
+PH_Q1="$(PH_REQ 9101 41000)"
+PH_I1="$(PH_PREP "$PH_S" "$PH_SWS" 9101 ph-key-0001)"
+ph_check "amount, recipient and type come from the request, not the caller" "41000|250788000111|Rita|pay_person|" \
+  "$(psql -d pfe_rls -t -A -c "select amount_minor || '|' || recipient_msisdn_normalized || '|' || recipient_name || '|' || payment_type || '|' || coalesce(merchant_code,'') from public.payment_intents where id = '$PH_I1';")"
+ph_check "the payer is the signed-in user, whatever the payload says" "$PH_S" \
+  "$(psql -d pfe_rls -t -A -c "select payer_user_id from public.payment_request_payers where payment_intent_id = '$PH_I1';")"
+ph_check "a retry with the same key returns the same intent" "$PH_I1" "$(PH_PREP "$PH_S" "$PH_SWS" 9101 ph-key-0001)"
+ph_check "...and leaves one intent and one share row" "1/1" \
+  "$(psql -d pfe_rls -t -A -c "select (select count(*) from public.payment_intents where workspace_id = '$PH_SWS' and idempotency_key = 'ph-key-0001') || '/' || (select count(*) from public.payment_request_payers where payment_request_id = '$PH_Q1');")"
+PH_REQ 9102 41001 >/dev/null
+ph_refused "reusing a key for another request" "idempotency_conflict" "$PH_S" "select public.create_payment_request_intent('$(PH_HASH 9102)', '$(PH_PAYLOAD "$PH_SWS" ph-key-0001)'::jsonb);"
+ph_refused "preparing from a Space the caller is not in" "not_authorized" "$PH_X" "select public.create_payment_request_intent('$(PH_HASH 9101)', '$(PH_PAYLOAD "$PH_SWS" ph-key-x001)'::jsonb);"
+ph_refused "paying your own request" "own_payment_request" "$PH_R" "select public.create_payment_request_intent('$(PH_HASH 9101)', '$(PH_PAYLOAD "$PH_RWS" ph-key-r001)'::jsonb);"
+ph_refused "paying from someone else's account" "invalid_account" "$PH_X" "select public.create_payment_request_intent('$(PH_HASH 9101)', '$(PH_PAYLOAD "$PH_XWS" ph-key-x002 | sed "s/}\$/,\"source_account_id\":\"$PH_SACC\"}/")'::jsonb);"
+ph_refused "an unknown request token" "payment_request_not_found" "$PH_X" "select public.create_payment_request_intent('$(PH_HASH 9999)', '$(PH_PAYLOAD "$PH_XWS" ph-key-x003)'::jsonb);"
+
+# --- the choice: opt-in, write-once, only with a photo at the time ---
+ph_check "the review screen may offer sharing (saved photo, personal Space)" "true" "$(as_user "$PH_S" "select public.payment_request_photo_option('$PH_I1') ->> 'can_share';")"
+ph_check "nothing is shared before a choice is recorded" "" "$(psql -d pfe_rls -t -A -c "select share_photo from public.payment_request_payers where payment_intent_id = '$PH_I1';")"
+ph_check "another user cannot choose for the payer" "null" "$(PH_CHOOSE "$PH_X" "$PH_I1" true)"
+ph_check "another user is offered nothing" "" "$(as_user "$PH_X" "select public.payment_request_photo_option('$PH_I1');")"
+PH_HANDOFF "$PH_S" "$PH_I1"
+ph_check "the payer opts in" "true" "$(PH_CHOOSE "$PH_S" "$PH_I1" true)"
+ph_check "a retry with a different choice changes nothing" "true" "$(PH_CHOOSE "$PH_S" "$PH_I1" false)"
+
+# --- lifecycle on a verified, linked transfer ---
+PH_IN1="$(PH_TX "$PH_RWS" "$PH_RACC" in 41000 0788000222)"
+ph_check "an unlinked incoming payment has no sender slot" "none" "$(PH_SENDER "$PH_IN1")"
+PH_LINK "$PH_Q1" "$PH_IN1"
+ph_check "linked but the payer's payment is still pending: fallback" "fallback" "$(PH_SENDER "$PH_IN1")"
+PH_OUT1="$(PH_VERIFY "$PH_SWS" "$PH_SACC" 41000)"
+ph_check "SMS-verified, linked and shared: the sender's name and current photo" "Sam Synthetic|$PH_SPATH" "$(PH_SENDER "$PH_IN1")"
+
+# --- the same sender, a different transfer with sharing off ---
+PH_Q3="$(PH_REQ 9103 42000)"; PH_I3="$(PH_PREP "$PH_S" "$PH_SWS" 9103 ph-key-0003)"; PH_HANDOFF "$PH_S" "$PH_I3"
+ph_check "sharing off is recorded as off" "false" "$(PH_CHOOSE "$PH_S" "$PH_I3" false)"
+PH_VERIFY "$PH_SWS" "$PH_SACC" 42000 >/dev/null
+PH_IN3="$(PH_TX "$PH_RWS" "$PH_RACC" in 42000 0788000222)"; PH_LINK "$PH_Q3" "$PH_IN3"
+ph_check "a transfer sent with sharing off shows the fallback" "fallback" "$(PH_SENDER "$PH_IN3")"
+
+# --- evidence rules, each broken and restored on the first transfer ---
+ph_break() { # label, break sql, restore sql
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "$2" >/dev/null
+  ph_check "$1: fallback" "fallback" "$(PH_SENDER "$PH_IN1")"
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "$3" >/dev/null
+  ph_check "$1: restored" "Sam Synthetic|$PH_SPATH" "$(PH_SENDER "$PH_IN1")"
+}
+for PH_SRC in manual statement import bank_card; do
+  ph_break "payer payment with source '$PH_SRC' (not a captured message)" "update public.transactions set source = '$PH_SRC' where id = '$PH_OUT1';" "update public.transactions set source = 'mtn_momo' where id = '$PH_OUT1';"
+done
+for PH_EDIT in "counterparty_reference = '0788000999'" "amount_rwf = 1" "occurred_at = now() - interval '1 day'" "source = 'bank_card'" "direction = 'neutral'" "status = 'unknown'" "external_transaction_id = 'forged'"; do
+  ph_refused "the payer rewriting captured evidence directly ($PH_EDIT)" "evidence is read-only" "$PH_S" "update public.transactions set $PH_EDIT where id = '$PH_OUT1';"
+done
+ph_check "the payer can still edit their own non-evidence fields" "1" "$(as_user "$PH_S" "update public.transactions set notes = 'rent' where id = '$PH_OUT1' returning 1;")"
+ph_break "payer paid a different number" "update public.transactions set counterparty_reference = '0788000333' where id = '$PH_OUT1';" "update public.transactions set counterparty_reference = '$PH_DEST' where id = '$PH_OUT1';"
+ph_break "the two sides are ten minutes apart" "update public.transactions set occurred_at = occurred_at - interval '10 minutes' where id = '$PH_OUT1';" "update public.transactions set occurred_at = occurred_at + interval '10 minutes' where id = '$PH_OUT1';"
+ph_break "payer only confirmed by hand (no SMS)" "update public.payment_intents set verified_at = null where id = '$PH_I1';" "update public.payment_intents set verified_at = now() where id = '$PH_I1';"
+ph_break "payer intent reversed" "update public.payment_intents set state = 'reversed' where id = '$PH_I1';" "update public.payment_intents set state = 'successful' where id = '$PH_I1';"
+ph_break "payer intent cancelled" "update public.payment_intents set state = 'cancelled' where id = '$PH_I1';" "update public.payment_intents set state = 'successful' where id = '$PH_I1';"
+ph_break "incoming payment pending" "update public.transactions set status = 'pending', settlement_state = 'pending', affects_balance = false, principal_effect_rwf = 0 where id = '$PH_IN1';" "update public.transactions set status = 'success', settlement_state = 'settled', affects_balance = true, principal_effect_rwf = 41000 where id = '$PH_IN1';"
+ph_break "incoming payment reversed" "update public.transactions set status = 'reversed', settlement_state = 'reversed', affects_balance = false, principal_effect_rwf = 0 where id = '$PH_IN1';" "update public.transactions set status = 'success', settlement_state = 'settled', affects_balance = true, principal_effect_rwf = 41000 where id = '$PH_IN1';"
+ph_break "incoming payment failed" "update public.transactions set status = 'failed', settlement_state = 'failed', affects_balance = false, principal_effect_rwf = 0 where id = '$PH_IN1';" "update public.transactions set status = 'success', settlement_state = 'settled', affects_balance = true, principal_effect_rwf = 41000 where id = '$PH_IN1';"
+
+# --- someone else holding the link cannot attach a face ---
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.payment_requests set status = 'open', matched_transaction_id = null where id = '$PH_Q1';" >/dev/null
+PH_IT="$(PH_PREP "$PH_T" "$PH_TWS" 9101 ph-key-t001)"; PH_HANDOFF "$PH_T" "$PH_IT"; PH_CHOOSE "$PH_T" "$PH_IT" true >/dev/null
+as_user "$PH_T" "select public.manually_confirm_payment('$PH_IT', 'I sent it');" >/dev/null
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.payment_requests set status = 'matched', matched_transaction_id = '$PH_IN1' where id = '$PH_Q1';" >/dev/null
+ph_check "a second link holder who only taps 'I sent it' changes nothing" "Sam Synthetic|$PH_SPATH" "$(PH_SENDER "$PH_IN1")"
+PH_OUTT="$(PH_TX "$PH_TWS" "$PH_TACC" out 41000 "$PH_DEST")"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.payment_intents set verified_at = now(), linked_transaction_id = '$PH_OUTT' where id = '$PH_IT';" >/dev/null
+ph_check "two people with equally good evidence: show nobody" "fallback" "$(PH_SENDER "$PH_IN1")"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.payment_intents set verified_at = null, linked_transaction_id = null where id = '$PH_IT';" >/dev/null
+
+# --- replace, remove, revoke ---
+PH_PHOTO "$PH_S" 7
+ph_check "a replaced photo is the one served" "Sam Synthetic|$PH_S/00000000-0000-0000-0000-000000000007.jpg" "$(PH_SENDER "$PH_IN1")"
+PH_NOPHOTO "$PH_S"
+ph_check "removing the photo: fallback" "fallback" "$(PH_SENDER "$PH_IN1")"
+PH_PHOTO "$PH_S" 1
+ph_check "uploading again does not revive the revoked grant" "fallback" "$(PH_SENDER "$PH_IN1")"
+
+PH_GRANT() { # $1 request n, $2 amount, $3 key -> sets PH_INX (incoming) for a fresh verified shared transfer
+  local q i
+  q="$(PH_REQ "$1" "$2")"; i="$(PH_PREP "$PH_S" "$PH_SWS" "$1" "$3")"; PH_HANDOFF "$PH_S" "$i"; PH_CHOOSE "$PH_S" "$i" true >/dev/null
+  PH_VERIFY "$PH_SWS" "$PH_SACC" "$2" >/dev/null
+  PH_INX="$(PH_TX "$PH_RWS" "$PH_RACC" in "$2" 0788000222)"; PH_LINK "$q" "$PH_INX"
+}
+PH_GRANT 9104 43000 ph-key-0004
+ph_check "a new transfer after re-uploading can be shared" "Sam Synthetic|$PH_SPATH" "$(PH_SENDER "$PH_INX")"
+ph_check "another user revoking does not touch the sender's grants" "0" "$(as_user "$PH_X" "select public.revoke_my_shared_photos();")"
+ph_check "stop sharing on past payments revokes the live grant" "1" "$(as_user "$PH_S" "select public.revoke_my_shared_photos();")"
+ph_check "...fallback afterwards" "fallback" "$(PH_SENDER "$PH_INX")"
+PH_GRANT 9105 44000 ph-key-0005
+ph_check "...and it does not block a later, separate opt-in" "Sam Synthetic|$PH_SPATH" "$(PH_SENDER "$PH_INX")"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.profiles set status = 'suspended' where id = '$PH_S';" >/dev/null
+ph_check "a suspended sender: fallback" "fallback" "$(PH_SENDER "$PH_INX")"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.profiles set status = 'active' where id = '$PH_S';" >/dev/null
+ph_check "...and reinstating does not revive it" "fallback" "$(PH_SENDER "$PH_INX")"
+
+# --- no photo at hand-off ---
+PH_Q6="$(PH_REQ 9106 45000)"; PH_NOPHOTO "$PH_S"
+PH_I6="$(PH_PREP "$PH_S" "$PH_SWS" 9106 ph-key-0006)"; PH_HANDOFF "$PH_S" "$PH_I6"
+ph_check "no saved photo: no sharing offered" "false" "$(as_user "$PH_S" "select public.payment_request_photo_option('$PH_I6') ->> 'can_share';")"
+ph_check "no saved photo: asking to share records off" "false" "$(PH_CHOOSE "$PH_S" "$PH_I6" true)"
+PH_PHOTO "$PH_S" 1
+PH_VERIFY "$PH_SWS" "$PH_SACC" 45000 >/dev/null
+PH_IN6="$(PH_TX "$PH_RWS" "$PH_RACC" in 45000 0788000222)"; PH_LINK "$PH_Q6" "$PH_IN6"
+ph_check "a photo uploaded later is not applied to that transfer" "fallback" "$(PH_SENDER "$PH_IN6")"
+
+# --- an older client records no choice ---
+PH_Q7="$(PH_REQ 9107 46000)"; PH_I7="$(PH_PREP "$PH_S" "$PH_SWS" 9107 ph-key-0007)"; PH_HANDOFF "$PH_S" "$PH_I7"
+PH_VERIFY "$PH_SWS" "$PH_SACC" 46000 >/dev/null
+PH_IN7="$(PH_TX "$PH_RWS" "$PH_RACC" in 46000 0788000222)"; PH_LINK "$PH_Q7" "$PH_IN7"
+ph_check "no recorded choice grants nothing" "fallback" "$(PH_SENDER "$PH_IN7")"
+
+# --- no opting in after the payment has settled (e.g. handed off on the web) ---
+PH_REQ 9110 49000 >/dev/null; PH_I10="$(PH_PREP "$PH_S" "$PH_SWS" 9110 ph-key-0010)"; PH_HANDOFF "$PH_S" "$PH_I10"
+as_user "$PH_S" "select public.manually_confirm_payment('$PH_I10', 'sent');" >/dev/null
+ph_check "a first choice made after settlement records off" "false" "$(PH_CHOOSE "$PH_S" "$PH_I10" true)"
+
+# --- a shared Space is not the operator ---
+PH_ORG="$(as_user "$PH_S" "select public.create_organization_workspace('PH Org');")"
+PH_REQ 9108 47000 >/dev/null; PH_I8="$(PH_PREP "$PH_S" "$PH_ORG" 9108 ph-key-0008)"; PH_HANDOFF "$PH_S" "$PH_I8"
+ph_check "paying as an organization offers no personal photo" "false" "$(as_user "$PH_S" "select public.payment_request_photo_option('$PH_I8') ->> 'can_share';")"
+ph_check "...and asking anyway records off" "false" "$(PH_CHOOSE "$PH_S" "$PH_I8" true)"
+PH_REQ 9109 48000 merchant_code 123456 >/dev/null; PH_I9="$(PH_PREP "$PH_S" "$PH_SWS" 9109 ph-key-0009)"
+ph_check "a merchant-code request offers no sharing (it can never be verified)" "false" "$(as_user "$PH_S" "select public.payment_request_photo_option('$PH_I9') ->> 'can_share';")"
+
+# --- direct access ---
+ph_refused "calling the resolver as a signed-in user (even the recipient)" "permission denied" "$PH_R" "select * from public.payment_request_sender_photos(array['$PH_IN1'::uuid]);"
+ph_refused "calling the eligibility helper directly" "permission denied" "$PH_X" "select public._payment_photo_sender_eligible('$PH_S', '$PH_SWS');"
+ph_refused "writing a share row directly" "permission denied" "$PH_S" "update public.payment_request_payers set revoked_at = null where payer_user_id = '$PH_S';"
+ph_refused "inserting a share row directly" "permission denied" "$PH_X" "insert into public.payment_request_payers (payment_request_id, payment_intent_id, payer_user_id) values ('$PH_Q1', '$PH_I1', '$PH_X');"
+ph_check "the recipient cannot read who prepared a payment" "0" "$(as_user "$PH_R" "select count(*) from public.payment_request_payers;")"
+ph_check "a stranger reads no share rows" "0" "$(as_user "$PH_X" "select count(*) from public.payment_request_payers;")"
+ph_check "a stranger cannot read the recipient's transaction (the viewer check the API runs first)" "0" "$(as_user "$PH_X" "select count(*) from public.transactions where id = '$PH_IN1';")"
+ph_check "the recipient can" "1" "$(as_user "$PH_R" "select count(*) from public.transactions where id = '$PH_IN1';")"
+ph_check "anon can execute none of the new functions" "0" "$(psql -d pfe_rls -t -A -c "select count(*) from pg_proc where pronamespace='public'::regnamespace and proname in ('create_payment_request_intent','payment_request_photo_option','set_payment_request_photo_choice','revoke_my_shared_photos','payment_request_sender_photos','_payment_photo_sender_eligible') and has_function_privilege('anon', oid, 'EXECUTE');")"
+ph_check "the avatar bucket keeps only its three owner policies" "profile_avatars_delete_own,profile_avatars_insert_own,profile_avatars_read_own" "$(psql -d pfe_rls -t -A -c "select string_agg(policyname, ',' order by policyname collate \"C\") from pg_policies where schemaname='storage' and policyname like 'profile_avatars%';")"
+
+# --- erasure removes the sender's share rows and keeps the recipient's history ---
+# PH_T has a share row and no SMS-verified payment. (Erasing a user who has ANY
+# SMS-verified payment intent already fails without this migration:
+# payment_intents_verified_needs_link vs. the ON DELETE SET NULL link. See
+# docs/transfer-profile-photos.md.)
+ph_check "the second payer has a share row before erasure" "1" "$(psql -d pfe_rls -t -A -c "select count(*) from public.payment_request_payers where payer_user_id = '$PH_T';")"
+if psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; select public.execute_account_deletion('$PH_T');" >$ARTIFACT_DIR/pfe_ph_erase.log 2>&1; then
+  ph_check "erasing a payer removes their share rows" "0" "$(psql -d pfe_rls -t -A -c "select count(*) from public.payment_request_payers where payer_user_id = '$PH_T';")"
+  ph_check "...and the recipient's transaction remains, with the fallback" "fallback" "$(PH_SENDER "$PH_IN1")"
+else
+  fail "photos: erasing a payer failed: $(cat $ARTIFACT_DIR/pfe_ph_erase.log | tr '\n' ' ')"
+fi
+rm -f $ARTIFACT_DIR/pfe_ph_erase.log "$PH_SEQ"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

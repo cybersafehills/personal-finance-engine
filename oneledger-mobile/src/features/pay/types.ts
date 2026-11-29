@@ -26,4 +26,15 @@ export type PayIntent = {
   instruction: PayInstruction | null;
 };
 
+/** Present only on your own payment of someone's payment request. */
+export type PhotoShare = {
+  /** Whether the review screen may offer to share your profile photo. */
+  canShare: boolean;
+  /** What was recorded at hand-off (null = not yet). */
+  shared: boolean | null;
+  revoked: boolean;
+  /** The name the requester typed; OneLedger hasn't verified it. */
+  requestedBy: string;
+};
+
 export type PayConfig = { pay: boolean; assistedPay: boolean; ussdDirectory: boolean; scanToPay: boolean; trustedRecipients: boolean; paymentRequests: boolean; paySplits: boolean };

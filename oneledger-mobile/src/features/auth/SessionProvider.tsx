@@ -12,6 +12,7 @@ import {
 import { signInWithPassword } from "@/api/mobile-api";
 import { supabase } from "@/api/supabase";
 import { disablePush } from "@/features/push/push";
+import { clearSenderPhotos } from "@/features/transfer-photos/cache";
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
@@ -64,7 +65,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       (event, next) => {
         if (!active) return;
         setSession(next);
-        if (event === "SIGNED_OUT") setMfaRequired(false);
+        if (event === "SIGNED_OUT") {
+          clearSenderPhotos();
+          setMfaRequired(false);
+        }
       },
     );
 
@@ -125,6 +129,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await disablePush();
     // Local scope: ends this device's session only, like the web's sign out.
     await supabase?.auth.signOut({ scope: "local" });
+    clearSenderPhotos();
     setSession(null);
     setMfaRequired(false);
   }, []);

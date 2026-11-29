@@ -36,6 +36,9 @@ export type AccountDataExport = {
    *  token is never stored, so it cannot (and must not) appear here. */
   paymentRequests: unknown[];
   paymentRequestEvents: unknown[];
+  /** Payments the user prepared for other people's requests, with their
+   *  profile-photo sharing choice and any revocation. */
+  paymentRequestPayments: unknown[];
 };
 
 // Explicit columns, never "*": the payment_requests table holds a token digest
@@ -65,6 +68,7 @@ export async function assembleAccountDataExport(): Promise<
     counterpartyIdentifiers,
     balanceObservations,
     paymentRequests,
+    paymentRequestPayments,
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase
@@ -91,6 +95,10 @@ export async function assembleAccountDataExport(): Promise<
       .from("payment_requests")
       .select(PAYMENT_REQUEST_COLUMNS)
       .eq("created_by", user.id),
+    supabase
+      .from("payment_request_payers")
+      .select("payment_intent_id, share_photo, chosen_at, revoked_at, created_at")
+      .eq("payer_user_id", user.id),
   ]);
 
   const requestIds = (paymentRequests.data ?? []).map((r) => r.id);
@@ -120,5 +128,6 @@ export async function assembleAccountDataExport(): Promise<
     balanceObservations: balanceObservations.data ?? [],
     paymentRequests: paymentRequests.data ?? [],
     paymentRequestEvents: requestEvents.data ?? [],
+    paymentRequestPayments: paymentRequestPayments.data ?? [],
   };
 }
