@@ -10763,6 +10763,146 @@ fi
 rm -f $ARTIFACT_DIR/pfe_vl_rb.log
 
 
+# ===========================================================================
+# Source-share narrowing (20270202000000): "Make private" and "Transactions
+# only" must also cover PAUSED links, and no status change may bring a link
+# back beyond the source's own visibility_mode. Self-contained fixtures in
+# pfe_rls: its own owner, co-member, households, sources and transactions.
+# ===========================================================================
+echo "=== Source-share narrowing ==="
+
+SN_OWNER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('sn-owner@example.com') returning id;" | head -1)"
+SN_MEMBER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('sn-member@example.com') returning id;" | head -1)"
+SN_HH="$(as_user "$SN_OWNER" "select public.create_household_workspace('SN Household');")"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "insert into public.workspace_memberships (workspace_id, user_id, role, status) values ('$SN_HH', '$SN_MEMBER', 'member', 'active');" >/dev/null
+
+# sn_fixture <label> <link-mode>: a source shared into SN_HH with one
+# household transaction. Sets SN_SRC and SN_TX.
+sn_fixture() {
+  SN_SRC="$(as_user "$SN_OWNER" "insert into public.financial_sources (owner_user_id, provider, source_type, display_name, currency) values ('$SN_OWNER', 'bank', 'bank_account', 'SN $1', 'RWF') returning id;" | grep -Eo '[0-9a-f-]{36}' | head -1)"
+  local acct
+  acct="$(psql -d pfe_rls -t -A -c "insert into public.accounts (workspace_id, name, provider, currency, financial_source_id) values ('$SN_HH', 'SN $1', 'bank', 'RWF', '$SN_SRC') returning id;" | head -1)"
+  SN_TX="$(psql -d pfe_rls -t -A -c "insert into public.transactions (source, financial_source_id, account_id, workspace_id, transaction_type, direction, status, amount_rwf, fee_rwf, occurred_at, parser_version) values ('manual', '$SN_SRC', '$acct', '$SN_HH', 'merchant_payment', 'out', 'success', 1000, 0, now(), 'test') returning id;" | head -1)"
+  as_user "$SN_OWNER" "select public.allocate_source_to_space('$SN_SRC', '$SN_HH', '$2', false, now());" >/dev/null
+}
+sn_link() {
+  psql -d pfe_rls -t -A -c "select status || ',' || visibility_mode from public.source_space_links where financial_source_id = '$1' and workspace_id = '$SN_HH';"
+}
+sn_member_sees() {
+  as_user "$SN_MEMBER" "select count(*) from public.transactions where id = '$1';"
+}
+sn_set_link() {
+  as_user "$SN_OWNER" "select public.set_source_space_link_status('$1', '$SN_HH', '$2');" >/dev/null 2>$ARTIFACT_DIR/pfe_sn.log
+}
+
+# 1. Pause, Make private, Resume.
+sn_fixture "paused-private" share_account
+SN1_SRC="$SN_SRC"; SN1_TX="$SN_TX"
+SN1_BEFORE="$(sn_member_sees "$SN1_TX")"
+sn_set_link "$SN1_SRC" paused
+as_user "$SN_OWNER" "select public.set_source_visibility('$SN1_SRC', 'personal_only');" >/dev/null
+SN1_NARROWED="$(sn_link "$SN1_SRC")"
+if [ "$SN1_BEFORE" = "1" ] && [ "$SN1_NARROWED" = "revoked,share_account" ]; then
+  pass "Source-share narrowing: Make private revokes a paused link"
+else
+  fail "Source-share narrowing: Make private left a paused link (before=$SN1_BEFORE link=$SN1_NARROWED)"
+fi
+
+# The link is revoked by now; resume must still be refused.
+set +e
+sn_set_link "$SN1_SRC" active
+SN1_RC=$?
+set -e
+SN1_SEES="$(sn_member_sees "$SN1_TX")"
+if [ "$SN1_RC" != "0" ] && grep -q 'This account is private' $ARTIFACT_DIR/pfe_sn.log && [ "$SN1_SEES" = "0" ]; then
+  pass "Source-share narrowing: a private account's link cannot be set back to active"
+else
+  fail "Source-share narrowing: private account re-exposed (rc=$SN1_RC member_sees=$SN1_SEES link=$(sn_link "$SN1_SRC"))"
+fi
+
+# Pausing a revoked link of a private account is a way back to 'paused';
+# resume from there must be refused too.
+sn_set_link "$SN1_SRC" paused || true
+set +e
+sn_set_link "$SN1_SRC" active
+SN1B_RC=$?
+set -e
+if [ "$SN1B_RC" != "0" ] && [ "$(sn_member_sees "$SN1_TX")" = "0" ]; then
+  pass "Source-share narrowing: revoked -> paused -> active is refused for a private account"
+else
+  fail "Source-share narrowing: revoked -> paused -> active re-exposed a private account (rc=$SN1B_RC)"
+fi
+
+# Sharing again is the explicit way back and still works.
+as_user "$SN_OWNER" "select public.allocate_source_to_space('$SN1_SRC', '$SN_HH', 'share_transactions', false, now());" >/dev/null
+sn_set_link "$SN1_SRC" paused
+sn_set_link "$SN1_SRC" active
+if [ "$(sn_link "$SN1_SRC")" = "active,share_transactions" ] && [ "$(sn_member_sees "$SN1_TX")" = "1" ]; then
+  pass "Source-share narrowing: sharing again after Make private works, including pause and resume"
+else
+  fail "Source-share narrowing: re-share broken (link=$(sn_link "$SN1_SRC"))"
+fi
+
+# 2. Pause a share_account link, narrow to Transactions only, resume.
+sn_fixture "paused-narrow" share_account
+SN2_SRC="$SN_SRC"
+sn_set_link "$SN2_SRC" paused
+as_user "$SN_OWNER" "select public.set_source_visibility('$SN2_SRC', 'share_transactions');" >/dev/null
+SN2_NARROWED="$(sn_link "$SN2_SRC")"
+sn_set_link "$SN2_SRC" active
+SN2_RESUMED="$(sn_link "$SN2_SRC")"
+if [ "$SN2_NARROWED" = "paused,share_transactions" ] && [ "$SN2_RESUMED" = "active,share_transactions" ]; then
+  pass "Source-share narrowing: narrowing to share_transactions covers a paused link and resume stays narrowed"
+else
+  fail "Source-share narrowing: paused link kept full access (narrowed=$SN2_NARROWED resumed=$SN2_RESUMED)"
+fi
+
+# 3. A link revoked while share_account, then reactivated after narrowing.
+sn_fixture "revoked-narrow" share_account
+SN3_SRC="$SN_SRC"
+sn_set_link "$SN3_SRC" revoked
+as_user "$SN_OWNER" "select public.set_source_visibility('$SN3_SRC', 'share_transactions');" >/dev/null
+sn_set_link "$SN3_SRC" active
+if [ "$(sn_link "$SN3_SRC")" = "active,share_transactions" ]; then
+  pass "Source-share narrowing: reactivating an old revoked link cannot exceed the source's setting"
+else
+  fail "Source-share narrowing: old revoked link came back wider (link=$(sn_link "$SN3_SRC"))"
+fi
+
+# 4. Repair of rows already in a bad state. apply_chain runs every migration
+# on an empty database, so seed the rows as superuser and re-run the file.
+sn_fixture "stale-active-private" share_account
+SN4_SRC="$SN_SRC"; SN4_TX="$SN_TX"
+sn_fixture "stale-paused-private" share_transactions
+SN5_SRC="$SN_SRC"
+sn_fixture "stale-paused-wide" share_account
+SN6_SRC="$SN_SRC"
+sn_fixture "healthy" share_account
+SN7_SRC="$SN_SRC"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
+  update public.financial_sources set visibility_mode = 'personal_only' where id in ('$SN4_SRC', '$SN5_SRC');
+  update public.source_space_links set status = 'paused' where financial_source_id in ('$SN5_SRC', '$SN6_SRC');
+  update public.financial_sources set visibility_mode = 'share_transactions' where id = '$SN6_SRC';" >/dev/null
+SN_REPAIR_FILE="$MIGRATIONS_DIR/20270202000000_source_share_narrowing_covers_paused_links.sql"
+SN_REPAIR_RUNS=0
+if [ -f "$SN_REPAIR_FILE" ]; then
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -f "$SN_REPAIR_FILE" >/dev/null && SN_REPAIR_RUNS=1
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -f "$SN_REPAIR_FILE" >/dev/null && SN_REPAIR_RUNS=2
+fi
+SN_REPAIRED="$(sn_link "$SN4_SRC")|$(sn_link "$SN5_SRC")|$(sn_link "$SN6_SRC")|$(sn_link "$SN7_SRC")|$(sn_member_sees "$SN4_TX")"
+if [ "$SN_REPAIR_RUNS" = "2" ] && [ "$SN_REPAIRED" = "revoked,share_account|revoked,share_transactions|paused,share_transactions|active,share_account|0" ]; then
+  pass "Source-share narrowing: the migration repairs existing bad rows and leaves healthy links alone"
+else
+  fail "Source-share narrowing: repair wrong (runs=$SN_REPAIR_RUNS state='$SN_REPAIRED')"
+fi
+SN_REPAIR_AUDIT="$(psql -d pfe_rls -t -A -c "select string_agg(n::text, ',' order by src) from (select case resource_id when '$SN4_SRC' then 4 when '$SN5_SRC' then 5 when '$SN6_SRC' then 6 else 7 end as src, count(*) as n from public.space_audit_events where workspace_id = '$SN_HH' and actor_user_id is null and metadata->>'repair' = '20270202000000' group by resource_id) q;")"
+if [ "$SN_REPAIR_AUDIT" = "1,1,1" ]; then
+  pass "Source-share narrowing: each repaired link gets exactly one audit row, even when re-run"
+else
+  fail "Source-share narrowing: repair audit rows wrong ('$SN_REPAIR_AUDIT', want '1,1,1')"
+fi
+rm -f $ARTIFACT_DIR/pfe_sn.log
+
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
   exit 1
