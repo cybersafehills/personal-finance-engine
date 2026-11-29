@@ -1,48 +1,55 @@
+import Feather from "@expo/vector-icons/Feather";
 import * as Linking from "expo-linking";
 import { useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { SteadyMark } from "@/components/brand/SteadyMark";
+import { SteadyLockup } from "@/components/brand/SteadyLockup";
 import { Button, Card, Screen, Text, TextField } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
+import { signInProblem, type SignInProblem } from "@/features/auth/sign-in-problem";
 import { useLock } from "@/features/lock/LockProvider";
 import { config, isConfigured } from "@/lib/config";
-import { space } from "@/theme/tokens";
+import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { radii, space } from "@/theme/tokens";
 
 export default function SignIn() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { signIn } = useSession();
   const { releaseAfterSignIn } = useLock();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<SignInProblem | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit() {
     if (busy) return;
     if (!email.trim() || !password) {
-      setError("Enter your email and password.");
+      setProblem({ kind: "inline", message: "Enter your email and password." });
       return;
     }
     setBusy(true);
-    setError(null);
+    setProblem(null);
     const result = await signIn(email.trim(), password);
     setBusy(false);
     if (!result.ok) {
-      setError(result.message);
+      setProblem(signInProblem(result));
       return;
     }
     setPassword("");
     releaseAfterSignIn();
   }
 
+  const open = (path: string) => void Linking.openURL(`${config.apiBaseUrl}${path}`);
+  const notice = problem && problem.kind !== "inline" ? problem : null;
+  const paused = notice?.kind === "paused";
+
   return (
-    <Screen centered edges={["top", "left", "right", "bottom"]}>
-      <View style={{ gap: space[1] }}>
-        <View style={{ marginBottom: space[2] }}>
-          <SteadyMark width={104} animated />
-        </View>
-        <Text variant="title" color="textPrimary" accessibilityRole="header">
-          OneLedger
+    <Screen edges={["top", "left", "right", "bottom"]} contentStyle={styles.content}>
+      <View style={styles.header}>
+        <SteadyLockup height={36} animated />
+        <Text variant="title" accessibilityRole="header" style={styles.heading}>
+          Welcome back
         </Text>
         <Text color="textSecondary">Sign in to see your money.</Text>
       </View>
@@ -56,41 +63,85 @@ export default function SignIn() {
         </Card>
       ) : null}
 
-      <Card style={{ gap: space[4] }}>
-        <TextField
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          keyboardType="email-address"
-          textContentType="username"
-          returnKeyType="next"
-        />
-        <TextField
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
-          autoComplete="current-password"
-          textContentType="password"
-          returnKeyType="go"
-          onSubmitEditing={submit}
-          error={error ?? undefined}
-        />
-        <Button label="Sign in" fullWidth loading={busy} onPress={submit} />
-      </Card>
+      {notice ? (
+        <View style={[styles.notice, paused && styles.noticePaused]} accessibilityRole="alert" accessible>
+          <Feather name={paused ? "clock" : "alert-circle"} size={20} color={paused ? colors.attention : colors.textPrimary} />
+          <View style={styles.noticeText}>
+            <Text variant="bodyStrong" color={paused ? "attention" : "textPrimary"}>{notice.title}</Text>
+            <Text variant="label" color={paused ? "attention" : "textSecondary"}>{notice.message}</Text>
+          </View>
+        </View>
+      ) : null}
+
+      <TextField
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="Enter your email"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="email"
+        keyboardType="email-address"
+        textContentType="username"
+        returnKeyType="next"
+      />
+      <TextField
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        placeholder="Enter your password"
+        secureTextEntry
+        autoCapitalize="none"
+        autoComplete="current-password"
+        textContentType="password"
+        returnKeyType="go"
+        onSubmitEditing={submit}
+        error={problem?.kind === "inline" ? problem.message : undefined}
+      />
+
+      {config.apiBaseUrl ? (
+        <View style={styles.forgot}>
+          {/* The reset link only completes in the browser that asked for it, so this opens the web page. */}
+          <Button label="Forgot password?" variant="ghost" onPress={() => open("/auth/reset-password")} />
+        </View>
+      ) : null}
+
+      <Button
+        label={notice?.kind === "unreachable" ? "Try again" : "Sign in"}
+        fullWidth
+        loading={busy}
+        onPress={submit}
+      />
+
+      <View style={styles.grow} />
 
       {config.apiBaseUrl ? (
         <Button
           label="New here? Create your account on the web"
           variant="ghost"
           fullWidth
-          onPress={() => Linking.openURL(`${config.apiBaseUrl}/signup`)}
+          onPress={() => open("/signup")}
         />
       ) : null}
     </Screen>
   );
 }
+
+const useStyles = makeStyles((colors) => StyleSheet.create({
+  content: { flexGrow: 1, paddingHorizontal: space[6], paddingBottom: space[4] },
+  header: { gap: space[2], marginTop: space[6], marginBottom: space[2] },
+  heading: { marginTop: space[6], fontSize: 30, lineHeight: 36 },
+  forgot: { alignItems: "flex-end" },
+  grow: { flexGrow: 1 },
+  notice: {
+    flexDirection: "row",
+    gap: space[3],
+    padding: space[4],
+    borderRadius: radii.control,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  noticePaused: { backgroundColor: colors.attentionBg, borderColor: colors.attentionBg },
+  noticeText: { flex: 1, gap: 2 },
+}));

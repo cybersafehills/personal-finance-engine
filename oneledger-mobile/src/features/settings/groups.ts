@@ -42,6 +42,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     { label: "App lock", icon: "lock", description: "Require your fingerprint, face or phone passcode.", route: "/security" },
     { label: "Sign-in & security", icon: "shield", description: "Password, two-step verification and sessions.", webPath: "/settings/security" },
     { label: "Privacy", icon: "eye", description: "Balance visibility and privacy mode.", webPath: "/settings/privacy" },
+    // Deletion happens on the web page (export is there too), which decides whether it is offered.
+    { label: "Delete account", icon: "trash-2", description: "Delete your account on the web.", webPath: "/settings/privacy/data" },
   ] },
   { title: "Reports & plan", description: "Summary preferences and your subscription.", rows: [
     { label: "Report schedule", icon: "calendar", description: "Choose when and where summaries arrive.", route: "/report-settings" },

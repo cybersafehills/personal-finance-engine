@@ -51,11 +51,12 @@ const creativeColors = {
 
 export const lightColors = {
   ...creativeColors,
-  background: "#f6f6f7",
+  // Steady's warm cream is the page ground; cards stay white on top of it.
+  background: "#faf7ef",
   guideScrim: "#151a38",
   surface: "#ffffff",
-  borderSubtle: "#e8e8ea",
-  borderStrong: "#d4d4d8",
+  borderSubtle: "#e2dfd0",
+  borderStrong: "#c9c6b4",
   /** Hint text in an empty box: clearly lighter than anything typed, still readable (3:1). */
   placeholder: "#8b8b94",
 
@@ -109,9 +110,9 @@ export const lightColors = {
   chartExpense: "#2b7fc0",
   chartFood: "#f7ad66",
   chartOther: "#e1e6f0",
-  /** A deep-green fill (primary button, balance card, selected chip) that carries `onSolid`. */
-  accentSolid: "#17452f",
-  accentSolidPressed: "#0f3021",
+  /** An olive fill (primary button, balance card, selected chip) that carries `onSolid`. */
+  accentSolid: "#384717",
+  accentSolidPressed: "#2a3611",
   /** White content on any `*Solid` fill, the accent fill or the red badge, in every theme. */
   onSolid: "#ffffff",
 
@@ -183,8 +184,8 @@ export const darkColors: Palette = {
   chartExpense: "#5fb0ee",
   chartFood: "#f7ad66",
   chartOther: "#586277",
-  accentSolid: "#2a7351",
-  accentSolidPressed: "#215c41",
+  accentSolid: "#566b23",
+  accentSolidPressed: "#46571c",
   onSolid: "#ffffff",
 
   brandNavy: "#07143a",

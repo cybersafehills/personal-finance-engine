@@ -1,4 +1,5 @@
 import { insightsCacheKey, mergeInsights, readCachedInsights, writeCachedInsights, type HomeInsights } from "@/features/home/insights-cache";
+import { FoldFigure } from "@/components/brand/FoldFigure";
 import { SignInGreeting } from "@/features/brand/SignInGreeting";
 import { PartnerHomePlacement } from "@/features/partners/PartnerOfferCard";
 import { useDockClearance } from "@/components/shell/dockClearance";
@@ -125,7 +126,7 @@ export default function Home() {
       {quickOn ? <QuickTransfer spaceId={activeId} accountId={wallets?.find((w) => w.id === shownWallet?.id)?.id} accountName={wallets?.find((w) => w.id === shownWallet?.id)?.name} /> : null}
       <HomeSection guideId="home-recent" title="Recent transactions" plain action={<HomeLink label="View all" onPress={() => router.navigate({ pathname: "/transactions", params: { focusSearch:"", category: "", accountId:"", walletName:"", period: "all", reset: String(Date.now()) } })} />}>
         {recentQuery.error ? <View style={{ gap: 8 }}><Text color="attention">Couldn&apos;t refresh transactions.</Text><Button label="Try again" variant="secondary" onPress={recentQuery.refresh} /></View> : null}
-        {recentQuery.loading ? <Text color="textMuted">Loading transactions…</Text> : !recentQuery.data?.recent.length && !recentQuery.error ? <EmptyState title="No transactions yet" description="New transactions will appear here as they are recorded." /> : <View>{recentQuery.data?.recent.slice(0, 3).map((t) => <TransactionItem key={t.id} transaction={t} showDate compact sender={senders.get(t.id)} />)}</View>}
+        {recentQuery.loading ? <Text color="textMuted">Loading transactions…</Text> : !recentQuery.data?.recent.length && !recentQuery.error ? <EmptyState illustration={<FoldFigure pose="seated" height={88} />} title="No transactions yet" description="New transactions will appear here as they are recorded." /> : <View>{recentQuery.data?.recent.slice(0, 3).map((t) => <TransactionItem key={t.id} transaction={t} showDate compact sender={senders.get(t.id)} />)}</View>}
       </HomeSection>
       <GuidesHomeCard loaded={!walletsQuery.loading && !recentQuery.loading && !walletsQuery.error && !recentQuery.error} />
       <PartnerHomePlacement ready={!homeBlock} blockedBy={homeBlock}/>
@@ -141,8 +142,8 @@ export default function Home() {
   </SafeAreaView>;
 }
 const useStyles = makeStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.surface },
-  toolbar: { paddingHorizontal:20,paddingTop:8,paddingBottom:12,maxWidth:480,width:"100%",alignSelf:"center",backgroundColor:c.surface },
+  safe: { flex: 1, backgroundColor: c.background },
+  toolbar: { paddingHorizontal:20,paddingTop:8,paddingBottom:12,maxWidth:480,width:"100%",alignSelf:"center",backgroundColor:c.background },
   content: { paddingHorizontal: 20, paddingTop: 0, paddingBottom: 24, gap: 12, maxWidth: 480, width: "100%", alignSelf: "center" },
   currencies: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   period: { minHeight: 44, padding: 8, borderWidth: 1, borderColor: c.borderSubtle, borderRadius: 10, justifyContent: "center" },

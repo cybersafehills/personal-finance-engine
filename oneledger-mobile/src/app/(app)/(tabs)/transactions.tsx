@@ -1,3 +1,4 @@
+import { FoldFigure } from "@/components/brand/FoldFigure";
 import { GuideSuggestion } from "@/features/guides/GuideSuggestion";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import Feather from "@expo/vector-icons/Feather";
@@ -275,6 +276,21 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
             />
           ) : (
             <EmptyState
+              illustration={<FoldFigure pose="seated" height={104} />}
+              action={
+                query.trim() || activeFilterCount(filters) || category ? (
+                  <Button
+                    label="Clear search and filters"
+                    variant="secondary"
+                    onPress={() => {
+                      setInput("");
+                      setQuery("");
+                      setFilters(NO_FILTERS);
+                      if (category) router.setParams({ category: undefined });
+                    }}
+                  />
+                ) : undefined
+              }
               title={query.trim() || activeFilterCount(filters) || category ? "Nothing matches that search" : "No transactions yet"}
               description={
                 query.trim() || activeFilterCount(filters) || category

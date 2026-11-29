@@ -1,3 +1,4 @@
+import { FoldFigure } from "@/components/brand/FoldFigure";
 import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
 import { GuideSuggestion } from "@/features/guides/GuideSuggestion";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
@@ -85,6 +86,7 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
       ) : data && data.budgets.length === 0 ? (
         <EmptyState
           variant="setup"
+          illustration={<FoldFigure pose="seated" height={104} />}
           title="No active budget"
           description={showDrafts ? "Activate a draft to track your spending here." : "Set one up on the web and its progress shows here."}
           action={

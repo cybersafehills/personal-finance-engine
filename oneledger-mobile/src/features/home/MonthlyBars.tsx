@@ -65,7 +65,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   chart: { gap: 8, paddingTop: 4 },
   columns: { flexDirection: "row", gap: 4 },
   column: { flex: 1, minHeight: 44, alignItems: "center", gap: 4, paddingVertical: 4, borderRadius: 10 },
-  chosen: { backgroundColor: c.background },
+  chosen: { backgroundColor: c.accentBg },
   bars: { height: HEIGHT, flexDirection: "row", alignItems: "flex-end", gap: 3 },
   bar: { width: 11, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
   barIn: { backgroundColor: c.barIn },

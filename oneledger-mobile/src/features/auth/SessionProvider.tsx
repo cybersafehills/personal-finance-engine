@@ -15,7 +15,7 @@ import { armGreeting, endGreeting } from "@/features/brand/signin-greeting";
 import { disablePush } from "@/features/push/push";
 import { clearSenderPhotos } from "@/features/transfer-photos/cache";
 
-export type ActionResult = { ok: true } | { ok: false; message: string };
+export type ActionResult = { ok: true } | { ok: false; message: string; code?: string };
 
 type SessionContextValue = {
   /** True until the stored session has been read on launch. */

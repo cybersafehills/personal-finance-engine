@@ -113,4 +113,27 @@ describe("Sign-in screen", () => {
     await render(<SignIn />);
     expect(screen.queryByText(/Create your account/)).toBeNull();
   });
+
+  it("opens the web reset page for a forgotten password", async () => {
+    await render(<SignIn />);
+    await fireEvent.press(screen.getByRole("button", { name: "Forgot password?" }));
+    expect(mockOpenUrl).toHaveBeenCalledWith("https://app.example.test/auth/reset-password");
+  });
+
+  it("explains a pause without echoing a countdown", async () => {
+    mockSignIn.mockResolvedValue({ ok: false, code: "locked_out", message: "Too many attempts. Try again in a few minutes." });
+    await render(<SignIn />);
+    await fill("me@example.com", "wrong");
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText("Too many attempts")).toBeTruthy();
+    expect(screen.getByText("Try again in a few minutes.")).toBeTruthy();
+  });
+
+  it("offers another try when there was no answer", async () => {
+    mockSignIn.mockResolvedValue({ ok: false, message: "Couldn't sign in. Check your connection and try again." });
+    await render(<SignIn />);
+    await fill("me@example.com", "hunter2");
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
+  });
 });
