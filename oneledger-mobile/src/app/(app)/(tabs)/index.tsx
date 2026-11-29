@@ -21,6 +21,7 @@ import { HomeTrends } from "@/features/home/HomeTrends";
 import { currencyBlock, loadHomeInsights, profileName } from "@/features/home/live-data";
 import { getCurrentBalance, getTransactions } from "@/features/transactions/queries";
 import { TransactionItem } from "@/features/transactions/TransactionItem";
+import { useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { getUnreadNotificationCount } from "@/features/notifications/queries";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useQuery } from "@/hooks/useQuery";
@@ -54,6 +55,7 @@ export default function Home() {
   const walletsQuery = useQuery(loadWallets, { refreshIntervalMs: 60000 });
   const loadRecent = useCallback(async () => ({ recent: await getTransactions({ limit: 3, workspaceId: activeId }) }), [activeId]);
   const recentQuery = useQuery(loadRecent, { refreshIntervalMs: 60000 });
+  const senders = useSenderSlots(recentQuery.data?.recent.slice(0, 3) ?? [], recentQuery.data);
   const loadBalance = useCallback(() => getCurrentBalance(activeId), [activeId]);
   const balanceQuery = useQuery(loadBalance, { refreshIntervalMs: 60000 });
   const loadAnalytics = useCallback(() => { if (!activeId || !day) throw new Error("Space is loading"); return loadHomeInsights(new Date()); }, [activeId, day]);
@@ -112,7 +114,7 @@ export default function Home() {
       <PartnerHomePlacement ready={!homeBlock} blockedBy={homeBlock}/>
       <HomeSection guideId="home-recent" title="Recent transactions" dense action={<HomeLink label="View all" onPress={() => router.navigate({ pathname: "/transactions", params: { focusSearch:"", category: "", accountId:"", walletName:"", period: "all", reset: String(Date.now()) } })} />}>
         {recentQuery.error ? <View style={{ gap: 8 }}><Text color="attention">Couldn&apos;t refresh transactions.</Text><Button label="Try again" variant="secondary" onPress={recentQuery.refresh} /></View> : null}
-        {recentQuery.loading ? <Text color="textMuted">Loading transactions…</Text> : !recentQuery.data?.recent.length && !recentQuery.error ? <EmptyState title="No transactions yet" description="New transactions will appear here as they are recorded." /> : <View>{recentQuery.data?.recent.slice(0, 3).map((t) => <TransactionItem key={t.id} transaction={t} showDate compact />)}</View>}
+        {recentQuery.loading ? <Text color="textMuted">Loading transactions…</Text> : !recentQuery.data?.recent.length && !recentQuery.error ? <EmptyState title="No transactions yet" description="New transactions will appear here as they are recorded." /> : <View>{recentQuery.data?.recent.slice(0, 3).map((t) => <TransactionItem key={t.id} transaction={t} showDate compact sender={senders.get(t.id)} />)}</View>}
       </HomeSection>
       <BudgetOutlook result={budget.data} currency={currency} now={now} error={budget.error} />
       {/* Forecast and spending pace are RWF-only on the server, so other currencies don't show them. */}

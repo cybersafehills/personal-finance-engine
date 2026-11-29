@@ -4,6 +4,7 @@ import { isUuid } from "../../../../../../lib/mobile-pay";
 import { mobileGet, mobileOptions } from "../../../../../../lib/mobile-request";
 import { isPaymentIntentSurfaceEnabled } from "../../../../../../lib/pay/gate";
 import { loadMobileIntent } from "../../../../../../lib/pay/mobile-intent";
+import { loadPhotoShare } from "../../../../../../lib/transfer-photos/server";
 import { getActiveWorkspaceId } from "../../../../../../lib/queries";
 
 // GET /api/mobile/pay/intents/:id - a payment intent and its prepared USSD
@@ -27,6 +28,8 @@ export async function GET(
     }
     if (!isUuid(id)) return none("not_found");
     const intent = await loadMobileIntent(id);
-    return intent ? { intent } : none("not_found");
+    // `photoShare` is additive: null except for the caller's own payment of
+    // someone's payment request. Older apps ignore it.
+    return intent ? { intent, photoShare: await loadPhotoShare(id) } : none("not_found");
   });
 }

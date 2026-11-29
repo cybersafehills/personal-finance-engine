@@ -12,6 +12,7 @@ import {
 import { confirmCategory, dismissSuggestion, ReviewActionError } from "@/features/review/actions";
 import { ReviewCard } from "@/features/review/ReviewCard";
 import { getReviewQueue } from "@/features/transactions/queries";
+import { useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -59,11 +60,13 @@ export function ReviewList({
   );
 
   const rows = (data ?? []).filter((row) => !decided.has(row.id));
+  const senders = useSenderSlots(rows, data);
 
   return (
     <ListScreen edges={["left", "right"]}>
       <FlatList
         data={rows}
+        extraData={senders}
         keyExtractor={(row) => row.id}
         contentContainerStyle={listContentStyle}
         refreshControl={
@@ -84,6 +87,7 @@ export function ReviewList({
         renderItem={({ item }) => (
           <ReviewCard
             transaction={item}
+            sender={senders.get(item.id)}
             busy={busyId === item.id}
             error={rowErrors[item.id] ?? null}
             onConfirm={() => decide(item.id, confirmCategory)}

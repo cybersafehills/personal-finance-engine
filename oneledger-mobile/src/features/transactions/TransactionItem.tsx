@@ -5,6 +5,8 @@ import { Badge, Text } from "@/components/ds";
 import { formatDateTime, formatTime } from "@/lib/kigali-time";
 import { radii, space } from "@/theme/tokens";
 
+import { SenderAvatar } from "@/features/transfer-photos/SenderAvatar";
+import type { SenderSlot } from "@/features/transfer-photos/service";
 import { displayName, isFailed, isPending, needsReview } from "./display";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { formatMoney, type SupportedCurrency } from "@/lib/money";
@@ -17,6 +19,7 @@ export function TransactionItem({
   showDate = false,
   masked,
   compact = false,
+  sender,
 }: {
   transaction: TransactionRow;
   /** Date + time for ungrouped lists (Home); time only under a day header. */
@@ -25,6 +28,8 @@ export function TransactionItem({
    *  deliberate destination and is never masked); omit to follow privacy mode. */
   masked?: boolean;
   compact?: boolean;
+  /** Set for a payment received through your payment request; adds the avatar. */
+  sender?: SenderSlot;
 }) {
   const styles = useStyles();
   const name = displayName(transaction);
@@ -46,6 +51,7 @@ export function TransactionItem({
               : formatTime(transaction.occurred_at)}
             {transaction.category ? ` · ${transaction.category}` : compact ? " · Uncategorized" : ""}
           </Text>
+          {sender?.name && sender.name !== name ? <Text variant="caption" color="textMuted" numberOfLines={1} style={compact ? styles.compactMeta : undefined}>{` · From ${sender.name}`}</Text> : null}
           {!transaction.category && !compact ? <Badge variant="attention">Uncategorized</Badge> : null}
           {failed ? <Badge variant="attention">{transaction.settlement_state === "reversed" || transaction.status === "reversed" ? "Reversed" : transaction.status === "cancelled" ? "Cancelled" : "Failed"}</Badge> : null}
           {pending ? <Badge variant="neutral">{transaction.status === "unknown" || transaction.settlement_state === "unknown" ? "Unconfirmed" : "Pending"}</Badge> : null}
@@ -61,13 +67,20 @@ export function TransactionItem({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, open details`}
+      accessibilityLabel={sender?.name && sender.name !== name ? `${name}, from ${sender.name}, open details` : `${name}, open details`}
       onPress={() =>
         router.push({ pathname: "/transaction/[id]", params: { id: transaction.id } })
       }
       style={({ pressed }) => [styles.row, compact && styles.compact, pressed && styles.pressed]}
     >
-      {compact ? <><View style={styles.compactTop}>{heading}{amountText}</View>{metadata}</> : <><View style={styles.text}>{heading}{metadata}</View>{amountText}</>}
+      {compact ? (
+        sender ? (
+          <View style={styles.compactWithAvatar}>
+            <SenderAvatar slot={sender} fallbackName={name} size={32} />
+            <View style={styles.compactBody}><View style={styles.compactTop}>{heading}{amountText}</View>{metadata}</View>
+          </View>
+        ) : <><View style={styles.compactTop}>{heading}{amountText}</View>{metadata}</>
+      ) : <>{sender ? <SenderAvatar slot={sender} fallbackName={name} size={36} /> : null}<View style={styles.text}>{heading}{metadata}</View>{amountText}</>}
 
     </Pressable>
   );
@@ -88,6 +101,8 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   text: { flex: 1, gap: 2 },
   meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[1] },
   compact: { flexDirection:"column", alignItems:"stretch", paddingHorizontal: 0, paddingVertical: 8, minHeight:48, gap:3, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderSubtle },
+  compactWithAvatar: { flexDirection:"row", alignItems:"center", gap:8 },
+  compactBody: { flex:1, minWidth:0, gap:3 },
   compactName: { flex:1,minWidth:0,fontSize: 13, lineHeight: 18 },
   compactTop: {flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8},
   compactMeta: { fontSize:11, lineHeight:15 },

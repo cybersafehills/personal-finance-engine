@@ -1,6 +1,6 @@
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
 
-import type { PayConfig, PayInstruction, PayIntent } from "./types";
+import type { PayConfig, PayInstruction, PayIntent, PhotoShare } from "./types";
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
@@ -63,8 +63,18 @@ export function parseConfigResponse(status: number, body: unknown): PayConfigRes
   return { ok: false, ...failureForStatus(status, "Payments") };
 }
 
+function parsePhotoShare(raw: unknown): PhotoShare | null {
+  if (!isRecord(raw) || !str(raw.requestedBy)) return null;
+  return {
+    canShare: raw.canShare === true,
+    shared: typeof raw.shared === "boolean" ? raw.shared : null,
+    revoked: raw.revoked === true,
+    requestedBy: raw.requestedBy,
+  };
+}
+
 export type PayIntentResult =
-  | { ok: true; intent: PayIntent; existed: boolean }
+  | { ok: true; intent: PayIntent; existed: boolean; photoShare?: PhotoShare }
   | { ok: false; reason: "not_found" | "unavailable" | "unauthorized" | "mfa_required" | "error"; message: string };
 
 const NOT_FOUND = "That payment couldn't be found.";
@@ -81,7 +91,10 @@ export function parseIntentResponse(status: number, body: unknown): PayIntentRes
       return { ok: false, reason: gone ? "unavailable" : "not_found", message: gone ? "Payments aren't available yet." : NOT_FOUND };
     }
     const intent = parseIntent(body.intent);
-    if (intent) return { ok: true, intent, existed: body.existed === true };
+    if (intent) {
+      const photoShare = parsePhotoShare(body.photoShare);
+      return { ok: true, intent, existed: body.existed === true, ...(photoShare ? { photoShare } : {}) };
+    }
     return { ok: false, reason: "error", message: "The payment response wasn't understood." };
   }
   if (status === 404 && isRecord(body) && body.error === "not_found") {

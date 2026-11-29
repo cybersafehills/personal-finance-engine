@@ -311,11 +311,22 @@ export async function fetchPayIntent(id: string): Promise<PayIntentResult> {
 /** Record that the user opened the dialer or shared/copied the code. Returns the refreshed intent. */
 export async function recordPayHandoff(
   id: string,
-  body:
+  body: (
     | { method: "dialer"; outcome: "dialer_opened" | "dialer_unsupported" }
-    | { method: "copy"; outcome: "copied" | "fallback_shown" },
+    | { method: "copy"; outcome: "copied" | "fallback_shown" }
+  ) & {
+    /** Payment requests only, and only when the control was shown. Omitted = not shared. */
+    shareProfilePhoto?: boolean;
+  },
 ): Promise<PayIntentResult> {
   const result = await bearerPost(`/api/mobile/pay/intents/${encodeURIComponent(id)}/handoff`, body);
+  if (result.kind !== "response") return intentFailure(result);
+  return parseIntentResponse(result.status, result.body);
+}
+
+/** Prepare your own draft payment of someone's payment request. The token goes in the body, never a URL. */
+export async function preparePaymentRequest(token: string, idempotencyKey: string): Promise<PayIntentResult> {
+  const result = await bearerPost("/api/mobile/payment-requests/pay", { token, idempotencyKey });
   if (result.kind !== "response") return intentFailure(result);
   return parseIntentResponse(result.status, result.body);
 }

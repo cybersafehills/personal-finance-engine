@@ -10,8 +10,10 @@ const mockOffer = jest.fn();
 const mockExtras = jest.fn();
 const mockActive = jest.fn();
 const mockSetAttribution = jest.fn();
+const mockSenders = jest.fn((): Map<string, unknown> => new Map());
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
+jest.mock("@/features/transfer-photos/useSenderSlots", () => ({ useSenderSlots: () => mockSenders() }));
 jest.mock("@/features/transactions/queries", () => ({
   getTransactionById: (id: string) => mockGetTransaction(id),
 }));
@@ -530,5 +532,33 @@ describe("Transaction detail screen", () => {
       await waitFor(() => expect(screen.queryByText(/needs an attribution/)).toBeNull());
       expect(screen.getByText("Shared by the household")).toBeTruthy();
     });
+  });
+});
+
+describe("Transaction detail: a payment from your payment request", () => {
+  beforeEach(() => {
+    resetRouterMock();
+    setParams({ id: "t1" });
+    mockActive.mockReturnValue(null);
+    mockOffer.mockResolvedValue(null);
+    mockExtras.mockResolvedValue(noExtras);
+    mockGetTransaction.mockResolvedValue(txn({ direction: "in" }));
+  });
+  afterEach(() => mockSenders.mockReturnValue(new Map()));
+
+  it("keeps the transaction's own name and reference beside the shared photo and name", async () => {
+    mockSenders.mockReturnValue(new Map([["t1", { name: "Sam Synthetic", photoUri: "data:image/jpeg;base64,/9j/QUJD" }]]));
+    await render(<TransactionDetail />);
+    expect(await screen.findByText("Kigali Fresh")).toBeTruthy();
+    expect(screen.getByText("REF-7")).toBeTruthy();
+    expect(screen.getByText(/From Sam Synthetic, shared by the payer/)).toBeTruthy();
+  });
+
+  it("shows initials and no sender claim without a grant", async () => {
+    mockSenders.mockReturnValue(new Map([["t1", { name: null, photoUri: null }]]));
+    await render(<TransactionDetail />);
+    expect(await screen.findByText("KF", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText("KF")).toBeNull(); // not exposed to the screen reader
+    expect(screen.queryByText(/shared by the payer/)).toBeNull();
   });
 });
