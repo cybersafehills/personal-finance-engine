@@ -7,6 +7,7 @@ import { WalletCard } from "@/features/wallets/WalletCard";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { getTransactions } from "@/features/transactions/queries";
 import { TransactionItem } from "@/features/transactions/TransactionItem";
+import { useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { HomeLink, HomeSection } from "@/features/home/HomeCards";
 import { currencyBlock, homePeriods, compactMoney } from "@/features/home/live-data";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
@@ -25,6 +26,7 @@ function WalletDetails({id,workspaceId}:{id:string;workspaceId:string|null}) {
   const wallet = wallets.data?.ok ? wallets.data.wallets.find(w => w.id === id) : null;
   const loadActivity = useCallback(async () => workspaceId && id ? getTransactions({workspaceId,accountId:id,limit:10}) : null,[workspaceId,id]);
   const activity = useQuery(loadActivity,{refreshIntervalMs:60000});
+  const senders = useSenderSlots(activity.data ?? [], activity.data);
   const loadFlow = useCallback(async () => {
     if (!workspaceId || !id) return null;
     const period=homePeriods(new Date());
@@ -46,7 +48,7 @@ function WalletDetails({id,workspaceId}:{id:string;workspaceId:string|null}) {
     </HomeSection>
     <HomeSection title="Wallet activity" action={<HomeLink label="View all" onPress={() => router.navigate({pathname:"/transactions",params:{focusSearch:"",accountId:wallet.id,walletName:wallet.name,category:"",period:"all",reset:String(Date.now())}})} />}>
       {activity.error ? <EmptyState title="Couldn’t refresh wallet activity" action={<Button label="Retry activity" onPress={activity.refresh} />} /> : null}
-      {activity.data === null && !activity.error ? <Text variant="caption">Loading activity…</Text> : !activity.data?.length && !activity.error ? <Text variant="caption">No transactions recorded for this wallet yet.</Text> : activity.data?.map(t => <TransactionItem key={t.id} transaction={t} showDate compact />)}
+      {activity.data === null && !activity.error ? <Text variant="caption">Loading activity…</Text> : !activity.data?.length && !activity.error ? <Text variant="caption">No transactions recorded for this wallet yet.</Text> : activity.data?.map(t => <TransactionItem key={t.id} transaction={t} showDate compact sender={senders.get(t.id)} />)}
     </HomeSection>
     <Card><Text variant="caption" color="textMuted">{wallet.latestTxnAt ? `Latest recorded activity: ${formatDateTime(wallet.latestTxnAt)}` : "No recorded activity yet"}</Text></Card>
     <Button label="Refresh wallet" variant="ghost" onPress={refresh} />

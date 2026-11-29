@@ -28,6 +28,7 @@ import {
 import { FilterChips } from "@/features/transactions/FilterChips";
 import { activeFilterCount, NO_FILTERS, type TransactionFilters } from "@/features/transactions/filters";
 import { TransactionItem } from "@/features/transactions/TransactionItem";
+import { useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { subscribeRuntime } from "@/offline/runtime";
 import { useOffline } from "@/offline/offline-context";
@@ -87,6 +88,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
   const [pageKey, setPageKey] = useState(viewKey);
   const displayedRows = pageKey === viewKey ? rows : [];
   const pageKeyRef = useRef(pageKey);
+  const senders = useSenderSlots(displayedRows, loadedAt);
   const loadStats = useCallback(() => loadHeaderStats(activeId), [activeId]);
   const { data: stats } = useQuery(loadStats, { refreshIntervalMs: 60000 });
   // Debounce typing into the applied query.
@@ -175,6 +177,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
         onScroll={onScroll}
         scrollEventThrottle={32}
         sections={groupByDay(displayedRows, loadedAt)}
+        extraData={senders}
         keyExtractor={(row) => row.id}
         contentContainerStyle={listContent}
         stickySectionHeadersEnabled={false}
@@ -250,7 +253,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
         )}
         renderItem={({ item }) => (
           <View style={{ backgroundColor: colors.surface }}>
-            <GuideAnchor id="first-transaction" enabled={item.id === displayedRows[0]?.id} reveal={revealFirst} follow={() => router.push({ pathname: "/transaction/[id]", params: { id: item.id } })}><TransactionItem transaction={item} masked={false} /></GuideAnchor>
+            <GuideAnchor id="first-transaction" enabled={item.id === displayedRows[0]?.id} reveal={revealFirst} follow={() => router.push({ pathname: "/transaction/[id]", params: { id: item.id } })}><TransactionItem transaction={item} masked={false} sender={senders.get(item.id)} /></GuideAnchor>
           </View>
         )}
         ListEmptyComponent={

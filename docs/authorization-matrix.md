@@ -139,6 +139,17 @@ capability-aware control — advisory only, never the boundary).
 
 ---
 
+### Payment-request photo sharing (`docs/transfer-profile-photos.md`)
+
+| Resource | Payer | Request owner / recipient | Others | Enforced by |
+|---|---|---|---|---|
+| `payment_request_payers` | read own rows | none | none | RLS; no client write grants |
+| `create_payment_request_intent` | member+ of the paying Space, with the token | refused (own request) | needs the token | SECURITY DEFINER |
+| `set_payment_request_photo_choice`, `payment_request_photo_option` | own intent only | none | none | SECURITY DEFINER |
+| `revoke_my_shared_photos` | own grants only | n/a | own grants only | SECURITY DEFINER |
+| Sender photo and name | n/a | may read the transaction under RLS **and** an active, verified grant exists | none | API viewer check, then `payment_request_sender_photos` (service role only) |
+| `profile-avatars` objects | owner only (unchanged) | none | none | storage RLS |
+
 ## 4. Trusted-service boundary
 
 `service_role` is reserved for server-side ingestion, scheduled delivery,

@@ -11,6 +11,7 @@ import { recordPaymentHandoff } from "../../../../../../../lib/pay/handoff";
 import { loadMobileIntent } from "../../../../../../../lib/pay/mobile-intent";
 import { getActiveWorkspaceId } from "../../../../../../../lib/queries";
 import { supabaseSession } from "../../../../../../../lib/supabase-session-server";
+import { loadPhotoShare, recordPhotoChoice } from "../../../../../../../lib/transfer-photos/server";
 
 // POST /api/mobile/pay/intents/:id/handoff - record that the user opened the
 // dialer or copied the code, moving the intent draft -> awaiting_verification so
@@ -36,6 +37,12 @@ export async function POST(
     const parsed = parseHandoff(body);
     if (!parsed.ok) throw new MobileApiError(422, "invalid_request", parsed.message);
 
+    // The payer's profile-photo choice for a payment request, recorded once.
+    // Before the transitions, because the SMS match they trigger can settle the
+    // payment at once, after which only "no" can be recorded. Optional (omitted
+    // means no) and never allowed to affect the hand-off.
+    await recordPhotoChoice(id, body);
+
     const result = await recordPaymentHandoff({
       supabase: await supabaseSession(),
       workspaceId,
@@ -52,6 +59,6 @@ export async function POST(
 
     const intent = await loadMobileIntent(id);
     if (!intent) throw new MobileApiError(404, "not_found", "That payment couldn't be found.");
-    return { intent };
+    return { intent, photoShare: await loadPhotoShare(id) };
   });
 }

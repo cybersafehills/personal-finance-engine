@@ -22,6 +22,7 @@ export default function Requests() {
     <Screen>
       <ScreenHeader title="Payment requests" subtitle="Ask someone to pay you with a link" />
       <Button label="New request" onPress={() => router.push("/request-new")} fullWidth />
+      <Button label="Pay someone's request" variant="secondary" onPress={() => router.push("/request-pay")} fullWidth />
 
       {loading && !data ? (
         <Text variant="label" color="textMuted">

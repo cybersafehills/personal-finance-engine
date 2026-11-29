@@ -21,6 +21,8 @@ import {
   transactionTypeLabel,
 } from "@/features/transactions/display";
 import { loadDetailExtras } from "@/features/transactions/detail";
+import { SenderAvatar } from "@/features/transfer-photos/SenderAvatar";
+import { useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { AttributionPanel } from "@/features/transactions/AttributionPanel";
 import { DuplicatesCard } from "@/features/transactions/DuplicatesCard";
 import { TransactionTags } from "@/features/transactions/TransactionTags";
@@ -50,6 +52,7 @@ export default function TransactionDetail() {
   const { active } = useActiveSpace();
   const load = useCallback(() => getTransactionById(id), [id]);
   const { data: transaction, loading, error, refresh } = useQuery(load);
+  const senders = useSenderSlots([transaction], transaction);
 
   // "Pay X again": only when it can honestly work (see features/pay/context.ts).
   // Any doubt - config off, shared Space, odd reference - and the button is absent.
@@ -88,6 +91,7 @@ export default function TransactionDetail() {
     );
   }
 
+  const sender = senders.get(transaction.id);
   const failed = isFailed(transaction);
   const context = extras?.context ?? null;
   const where = context ? whereFromRows(context, extras?.members ?? [], extras?.selfUserId ?? null) : [];
@@ -116,9 +120,17 @@ export default function TransactionDetail() {
         <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>
           {transactionTypeLabel(transaction.transaction_type)}
         </Text>
-        <Text variant="heading" style={{ textAlign: "center" }}>
-          {displayName(transaction)}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2], maxWidth: "100%" }}>
+          {sender ? <SenderAvatar slot={sender} fallbackName={displayName(transaction)} size={44} /> : null}
+          <Text variant="heading" style={{ textAlign: "center", flexShrink: 1 }}>
+            {displayName(transaction)}
+          </Text>
+        </View>
+        {sender?.name ? (
+          <Text variant="caption" color="textSecondary" style={{ textAlign: "center" }}>
+            {`From ${sender.name}, shared by the payer. A name and photo aren't identity verification.`}
+          </Text>
+        ) : null}
         {/* The detail view is a deliberate destination: never masked. */}
         <MoneyAmount amountRwf={signedAmountRwf(transaction)} size="xl" masked={false} />
         <Text variant="label" color="textMuted" style={{ textAlign: "center" }}>

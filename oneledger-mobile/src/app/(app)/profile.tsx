@@ -10,6 +10,7 @@ import { useProfile } from '@/features/profile/ProfileProvider';
 import { pickProfilePhoto } from '@/features/profile/photo-picker';
 import { saveProfile } from '@/features/profile/service';
 import { MenuGroup,MenuRow } from '@/features/settings/MenuUI';
+import { StopSharingCard } from '@/features/transfer-photos/StopSharingCard';
 import { config } from '@/lib/config';
 import { useTheme } from '@/theme/ThemeProvider';
 export default function ProfileScreen(){
@@ -48,7 +49,7 @@ export function ProfileEditor({profile,refresh}:{profile:Profile;refresh():Promi
       <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>{(['initials','sticker','photo'] as const).map(kind=><Chip key={kind} label={kind==='initials'?'Initials':kind==='sticker'?'Sticker':'Photo'} selected={avatar.kind===kind} onPress={()=>changeAvatar({...avatar,kind,sticker:kind==='sticker'?(avatar.sticker || 'sparkles'):null,path:kind==='photo'?profile.avatar.path:null})}/>)}</View>
       {avatar.kind==='sticker'?<View accessibilityLabel="Choose a sticker" style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>{STICKERS.map(s=><Pressable key={s.id} accessibilityRole="button" accessibilityLabel={`${s.label} sticker`} accessibilityState={{selected:avatar.sticker===s.id}} onPress={()=>changeAvatar({...avatar,sticker:s.id})} style={{width:56,height:56,borderRadius:16,alignItems:'center',justifyContent:'center',backgroundColor:avatar.sticker===s.id?colors.accentBg:colors.background,borderWidth:avatar.sticker===s.id?2:0,borderColor:colors.accent}}><Text style={{fontSize:30,lineHeight:40,fontFamily:undefined}}>{s.glyph}</Text></Pressable>)}</View>:null}
       {avatar.kind==='photo'?<><Button label={photo || profile.avatar.path?'Choose another photo':'Choose a photo'} variant="secondary" fullWidth loading={picking} disabled={busy} onPress={()=>void choosePhoto()}/><Text variant="caption" color="textMuted">Choose and crop one image. It uploads privately when you save.</Text></>:<View style={{flexDirection:'row',gap:12,flexWrap:'wrap'}}>{Object.entries(AVATAR_COLORS).map(([key,color])=><Pressable key={key} accessibilityRole="button" accessibilityLabel={`${key} background`} accessibilityState={{selected:avatar.color===key}} onPress={()=>changeAvatar({...avatar,color:key as AvatarValue['color']})} style={{width:44,height:44,borderRadius:22,backgroundColor:color.bg,alignItems:'center',justifyContent:'center',borderColor:color.ink,borderWidth:avatar.color===key?2:0}}>{avatar.color===key?<Feather name="check" size={18} color={color.ink}/>:null}</Pressable>)}</View>}
-      <Text variant="caption" color="textMuted">Your avatar appears on Home, More and Settings.</Text>
+      <Text variant="caption" color="textMuted">Your avatar appears on Home, More and Settings. Someone you pay sees your photo only if you choose to share it on that payment; removing the photo stops that on past payments too.</Text>
     </Card>
     <Card style={{gap:14}}><Text variant="heading">Personal details</Text>
       <TextField label="First name" value={first} onChangeText={v=>{setFirst(v);setMessage(null);}} maxLength={80} autoComplete="given-name"/>
@@ -56,6 +57,7 @@ export function ProfileEditor({profile,refresh}:{profile:Profile;refresh():Promi
       <Button label="Save profile" fullWidth loading={busy} disabled={picking} onPress={()=>void save()}/>
       {message?<Text variant="caption" accessibilityRole="alert" color={message.startsWith('Profile saved')?'moneyPositive':'attention'}>{message}</Text>:null}
     </Card>
+    <StopSharingCard key={profile.avatar.kind}/>
     <MenuGroup title="Your account">
       <MenuRow label="Email" valueBelow value={profile.email} icon="mail"/>
       <MenuRow label="Regional preferences" valueBelow value={[profile.country,profile.currency].filter(Boolean).join(' · ')} icon="globe" external onPress={()=>void Linking.openURL(`${config.apiBaseUrl}/settings/profile`).catch(()=>setMessage('Could not open regional preferences.'))}/>
