@@ -284,3 +284,57 @@ describe("Payment status", () => {
     });
   });
 });
+
+describe("Pay review: sharing a profile photo on a payment request", () => {
+  const share = (over: Record<string, unknown> = {}) => ({ canShare: true, shared: null, revoked: false, requestedBy: "Rita", ...over });
+  const control = () => screen.getByLabelText("Share my profile photo", { exact: true });
+  const handoffBody = () => mockHandoff.mock.calls[0][1];
+
+  it("is off by default, explains itself, and sends 'no' unless turned on", async () => {
+    mockFetch.mockResolvedValue({ ...loaded(), photoShare: share() });
+    await render(<PayReview />);
+    await screen.findByText("The recipient will see your profile photo on this transaction.");
+    expect(control().props.value).toBe(false);
+    expect(screen.getByText(/a name OneLedger hasn't verified/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Open phone dialer" }));
+    await waitFor(() => expect(mockHandoff).toHaveBeenCalled());
+    expect(handoffBody()).toEqual({ method: "dialer", outcome: "dialer_opened", shareProfilePhoto: false });
+  });
+
+  it("sends the opt-in with the hand-off and shows what was recorded", async () => {
+    mockFetch.mockResolvedValue({ ...loaded(), photoShare: share() });
+    mockHandoff.mockResolvedValue({ ...loaded({ state: "awaiting_verification" }), photoShare: share({ canShare: false, shared: true }) });
+    await render(<PayReview />);
+    await screen.findByText("The recipient will see your profile photo on this transaction.");
+    await fireEvent(control(), "valueChange", true);
+    await fireEvent.press(screen.getByRole("button", { name: "Open phone dialer" }));
+    await screen.findByText("You chose to share your profile photo on this payment.");
+    expect(handoffBody().shareProfilePhoto).toBe(true);
+    expect(screen.queryByText("The recipient will see your profile photo on this transaction.")).toBeNull();
+  });
+
+  it("starts off again for another payment", async () => {
+    mockFetch.mockResolvedValue({ ...loaded(), photoShare: share() });
+    const view = await render(<PayReview />);
+    await screen.findByText("The recipient will see your profile photo on this transaction.");
+    await fireEvent(control(), "valueChange", true);
+    mockFetch.mockResolvedValue({ ...loaded({ id: "intent-10" }), photoShare: share() });
+    setParams({ id: "intent-10" });
+    await view.rerender(<PayReview />);
+    await waitFor(() => expect(control().props.value).toBe(false));
+  });
+
+  it("shows no control and sends no field without a saved photo or on an ordinary payment", async () => {
+    for (const photoShare of [share({ canShare: false }), undefined]) {
+      mockHandoff.mockClear();
+      mockFetch.mockResolvedValue({ ...loaded(), photoShare });
+      const view = await render(<PayReview />);
+      await screen.findByRole("button", { name: "Open phone dialer" });
+      expect(screen.queryByText("Share my profile photo")).toBeNull();
+      await fireEvent.press(screen.getByRole("button", { name: "Open phone dialer" }));
+      await waitFor(() => expect(mockHandoff).toHaveBeenCalled());
+      expect(handoffBody()).toEqual({ method: "dialer", outcome: "dialer_opened" });
+      await view.unmount();
+    }
+  });
+});
