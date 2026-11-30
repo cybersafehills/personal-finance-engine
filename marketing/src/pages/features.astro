@@ -13,7 +13,7 @@ const labels = {all: "All features", ...STATUS_LABEL};
     <p class="mt-6 max-w-2xl text-lg text-muted">Find the tools that fit your life. Every feature is labelled so you know what’s available today and what’s still on the way.</p>
     <div class="catalog-tools">
       <div class="flex flex-wrap gap-2" role="group" aria-label="Feature availability">
-        {statuses.map(s => <button type="button" class="filter-button" data-filter={s} aria-pressed={s === "all"}>{labels[s]} <span class="ml-1 opacity-75">{s === "all" ? count : CATEGORIES.reduce((n,c) => n + c.rows.filter(r=>r.status===s).length,0)}</span></button>)}
+        {statuses.map(s => <button type="button" class="filter-button" data-filter={s} aria-pressed={s === "all"}>{labels[s]} <span class="ml-1">{s === "all" ? count : CATEGORIES.reduce((n,c) => n + c.rows.filter(r=>r.status===s).length,0)}</span></button>)}
       </div>
       <label class="md:ml-auto w-full md:w-auto"><span class="sr-only">Search features</span><input id="feature-search" type="search" placeholder="Search features" class="catalog-search" /></label>
     </div>

@@ -41,3 +41,16 @@ Rollback by moving `www.oneledger.me` back to project `web`
 Pricing and feature availability were recovered from the previous approved
 marketing work. Checkout is labelled as not launched. Illustrations use sample
 data; the privacy link points to the app's existing mobile privacy policy.
+
+## Public pages
+
+The marketing site includes Home, Features, Pricing, How it works, a Use cases
+hub with Personal / Shared / Business detail pages, About, Help and Your data.
+All pages use the shared site shell. Help supports client-side question search;
+all answers remain readable without JavaScript. Feature availability and prices
+come from the existing plan configuration. Your data is a product overview that
+links to the published mobile policy, rather than introducing new legal terms.
+
+`npm run check` also validates built internal links and fragments. The public
+sitemap includes the new routes. Account links and the API proxy continue to use
+the existing customer app host.

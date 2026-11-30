@@ -148,3 +148,55 @@ summary::-webkit-details-marker { display: none; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Public editorial pages share the homepage's neutral visual system. */
+.page-intro { padding-top: clamp(48px, 7vw, 96px); padding-bottom: clamp(56px, 8vw, 104px); max-width: 1000px; text-align: center; }
+.page-intro h1 { margin: 20px auto 0; max-width: 1000px; }
+.page-lead { max-width: 680px; margin: 24px auto 0; color: var(--color-muted); font-size: 1.125rem; line-height: 1.7; }
+.page-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px; margin-top: 32px; }
+.editorial-split { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: clamp(32px,6vw,96px); }
+.story-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 32px; }
+.story-card { min-width: 0; }
+.story-preview { background: var(--color-sky); border-radius: 28px; padding: clamp(20px,3vw,40px); }
+.story-paper { background: white; border-radius: 18px; padding: 28px; }
+.sample-total { font-size: clamp(1.5rem,3vw,2.4rem); line-height: 1.2; letter-spacing: -.05em; margin: 24px 0 8px; }
+.steps-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 40px; margin-top: 48px; }
+.step-number { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--color-pale); font-size: .875rem; }
+.availability-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; border-bottom: 1px solid var(--color-line); padding: 22px 0; }
+.availability-row .status-badge { flex-shrink: 0; }
+.walkthrough { display: grid; gap: 72px; }
+.walkthrough-row { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); align-items: center; gap: clamp(32px,8vw,120px); padding-bottom: 56px; border-bottom: 1px solid var(--color-line); }
+.walkthrough-note { border-radius: 28px; padding: 48px; background: var(--color-sky); }
+.step-dots { display: flex; gap: 10px; margin-top: 36px; }
+.step-dots span { height: 8px; flex: 1; background: #d9dbd3; border-radius: 8px; }
+.step-dots .active { background: var(--color-ink); }
+.reading-width { max-width: 800px; }
+.reading-section { padding: 36px 0; border-bottom: 1px solid var(--color-line); }
+.reading-section h2 { font-size: clamp(1.6rem,3vw,2.25rem); }
+.reading-section p { margin: 20px 0; color: var(--color-muted); font-size: 1.0625rem; line-height: 1.8; }
+.info-note { border: 1px solid var(--color-line); border-radius: 20px; padding: 24px; color: var(--color-muted); }
+.brand-stage { min-height: 340px; border-radius: 32px; background: var(--color-sky); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 28px; padding: 32px; }
+.brand-stage img { width: min(100%,280px); height: auto; }
+.brand-stage p { text-align: center; color: var(--color-muted); }
+.resource-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; }
+.resource-card { border: 1px solid var(--color-line); border-radius: 24px; padding: 28px; }
+.resource-card:hover { background: var(--color-pale); }
+.resource-card h2 { font-size: 1.5rem; letter-spacing: -.035em; }
+.resource-card p { color: var(--color-muted); margin-top: 16px; }
+.resource-card .text-link { margin-top: 20px; }
+.help-search { display: block; max-width: 640px; margin: 32px auto 0; }
+.help-search input { width: 100%; min-height: 60px; border: 1px solid var(--color-line); border-radius: 999px; padding: 16px 24px; background: white; color: var(--color-ink); }
+.help-search input::placeholder { color: var(--color-muted); }
+@media (max-width: 1023px) { .story-grid { grid-template-columns: 1fr; gap: 56px; max-width: 700px; } }
+@media (max-width: 767px) {
+  .editorial-split, .walkthrough-row, .steps-grid, .resource-grid { grid-template-columns: 1fr; }
+  .page-lead { font-size: 1rem; }
+  .steps-grid { gap: 36px; }
+  .walkthrough-note { padding: 32px 24px; }
+  .story-paper { padding: 24px 18px; }
+  .availability-row { flex-wrap: wrap; gap: 10px; }
+  .help-search input { padding-inline: 20px; font-size: 1rem; }
+}
+.story-grid { row-gap: 0; }
+.story-card { display: grid; grid-template-rows: subgrid; grid-row: span 5; padding-bottom: 40px; }
+.story-card h2 { font-size: clamp(1.75rem, 2.6vw, 2.25rem); line-height: 1.15; }

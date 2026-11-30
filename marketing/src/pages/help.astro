@@ -1,0 +1,33 @@
+---
+import Base from "../layouts/Base.astro";
+import PageIntro from "../components/PageIntro.astro";
+import FoldMascot from "../components/FoldMascot.astro";
+import { QUESTIONS } from "../data/questions";
+import { LOGIN_URL, APP_URL } from "../config";
+---
+<Base title="Help and questions — OneLedger" description="Find answers about getting started, wallets, shared spaces, feature availability, plans and account access in OneLedger.">
+  <PageIntro eyebrow="A little guidance" title="Let’s make it clearer." description="A few practical answers, whether you’re finding your way around or taking your first step."><label class="help-search"><span class="sr-only">Search questions</span><input type="search" id="help-search" placeholder="Search questions" /></label></PageIntro>
+  <section class="container-x reading-width pb-20" aria-label="Frequently asked questions">
+    <p id="help-count" class="text-sm text-muted" aria-live="polite" aria-atomic="true">{QUESTIONS.length} questions</p>
+    <div class="faq-list mt-4">{QUESTIONS.map(f => <details data-question data-search={`${f.q} ${f.a} ${f.topic}`.toLowerCase()}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
+    <div id="help-empty" class="soft-callout mt-8" hidden><h2 class="text-2xl">Let’s try another search.</h2><p>Use a shorter phrase, or browse all the questions.</p><button type="button" id="help-reset" class="btn btn-secondary">Show all questions</button></div>
+  </section>
+  <section class="container-x resource-grid pb-24" aria-label="Useful next steps">
+    <a class="resource-card" href={`${APP_URL}/auth/reset-password`}><h2>Recover your account</h2><p>Start with the email address you use to sign in.</p><span class="text-link">Reset your password ↗</span></a>
+    <a class="resource-card" href="/your-data"><h2>Understand your data</h2><p>Find account controls and the published mobile privacy policy.</p><span class="text-link">Explore your data ↗</span></a>
+    <a class="resource-card" href="/how-it-works"><h2>Take the first steps</h2><p>A short guide to wallets, records and your next plan.</p><span class="text-link">See how it works ↗</span></a>
+  </section>
+  <section class="container-x closing"><FoldMascot pose="guide" height={120} class="mx-auto mb-7" /><h2>Ready to pick up where you left off?</h2><p>Your account is on the customer app.</p><a class="btn btn-primary" href={LOGIN_URL}>Go to sign in</a></section>
+  <script>
+    const search = document.getElementById("help-search") as HTMLInputElement;
+    const items = document.querySelectorAll<HTMLDetailsElement>("[data-question]");
+    function update() {
+      const query = search.value.trim().toLowerCase(); let count = 0;
+      items.forEach(item => { item.hidden = !item.dataset.search!.includes(query); if (!item.hidden) count++; });
+      document.getElementById("help-count")!.textContent = `${count} ${count === 1 ? "question" : "questions"}${query ? " matching your search" : ""}`;
+      document.getElementById("help-empty")!.hidden = count !== 0;
+    }
+    search.addEventListener("input", update);
+    document.getElementById("help-reset")!.addEventListener("click", () => { search.value = ""; update(); search.focus(); });
+  </script>
+</Base>

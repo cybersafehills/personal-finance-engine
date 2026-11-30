@@ -1,0 +1,18 @@
+---
+import Base from "../layouts/Base.astro";
+import PageIntro from "../components/PageIntro.astro";
+import PageClosing from "../components/PageClosing.astro";
+import FoldMascot from "../components/FoldMascot.astro";
+const principles = [
+ { title: "The whole picture starts with the details.", text: "Wallets, transactions and categories give your money context. A useful overview should still let you return to the records behind it." },
+ { title: "Clarity should feel approachable.", text: "Plain language, a calm interface and room to focus. The goal is to make your next step easier to see." },
+ { title: "You should know what’s ready.", text: "Available, limited rollout and planned features are labelled separately. The features and pricing pages show the boundaries before you begin." },
+];
+---
+<Base title="About OneLedger — A clearer picture of your money" description="Meet OneLedger: a calmer way to organise financial records, understand everyday spending and plan ahead. Learn about the product and its Fold guide.">
+  <PageIntro eyebrow="About OneLedger" title="Money is part of life. Clarity helps." description="OneLedger brings wallets, spending and plans into a place you can return to. A clearer record today can make the next decision easier to understand." />
+  <section class="container-x editorial-split" aria-labelledby="purpose-title"><div><h2 id="purpose-title">Less piecing it together.<br />More seeing the picture.</h2><p class="mt-6 text-lg text-muted">An account here. A purchase there. A goal you want to keep in view. OneLedger helps organise the records so you can follow how they fit together.</p><a href="/how-it-works" class="text-link mt-5">Take a closer look</a></div><div class="brand-stage"><img src="/brand/oneledger-logo-primary.png" alt="OneLedger" width="1600" height="327" /><p>A clearer picture of your money.</p></div></section>
+  <section class="container-x section-space" aria-labelledby="principles-title"><h2 id="principles-title">Built around a few simple ideas.</h2><div class="steps-grid">{principles.map((p,i)=><article><span class="step-number">0{i+1}</span><h3 class="mt-6">{p.title}</h3><p class="mt-4 text-muted">{p.text}</p></article>)}</div></section>
+  <section class="container-x section-space"><div class="soft-callout"><FoldMascot pose="seated" height={160} class="mx-auto mb-8" /><h2>A friendly face along the way.</h2><p>Meet Fold, OneLedger’s guide. A small moment of welcome when you’re getting started, and a little company while you find your way.</p><a class="btn btn-secondary" href="/help">Find a little guidance</a></div></section>
+  <PageClosing />
+</Base>

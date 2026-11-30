@@ -1,0 +1,20 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageIntro from "../../components/PageIntro.astro";
+import PageClosing from "../../components/PageClosing.astro";
+import MoneyPreview from "../../components/MoneyPreview.astro";
+import { USE_CASES } from "../../data/use-cases";
+import { CATEGORIES, STATUS_LABEL } from "../../data/plans";
+import { SIGNUP_URL } from "../../config";
+export function getStaticPaths() { return USE_CASES.map(item => ({ params: { slug: item.slug }, props: { item } })); }
+const { item } = Astro.props;
+const rows = CATEGORIES.flatMap(c => c.rows);
+const features = item.features.map(name => rows.find(r => r.name === name)!);
+---
+<Base title={`${item.label} — OneLedger`} description={item.summary}>
+  <PageIntro eyebrow={item.label} title={item.title} description={item.intro}><div class="page-actions"><a href={SIGNUP_URL} class="btn btn-primary">Get started</a><a href="/use-cases" class="text-link">All use cases</a></div></PageIntro>
+  <section class="container-x editorial-split" aria-label="A closer look"><div><h2>{item.previewTitle}</h2><p class="mt-6 text-lg text-muted">{item.previewCopy}</p></div><MoneyPreview variant={item.preview} /></section>
+  <section class="container-x section-space" aria-labelledby="steps-title"><h2 id="steps-title">Make it part of your routine.</h2><ol class="steps-grid">{item.steps.map((s,i) => <li><span class="step-number">0{i+1}</span><h3 class="mt-6">{s.title}</h3><p class="mt-4 text-muted">{s.text}</p></li>)}</ol></section>
+  <section class="container-x section-space" aria-labelledby="included-title"><div class="editorial-split"><div><p class="eyebrow">Know what’s available</p><h2 id="included-title" class="mt-4">The tools behind the picture.</h2><p class="mt-6 text-muted">{item.note}</p><a href="/pricing" class="text-link mt-5">Compare plans and limits</a></div><ul>{features.map(f => <li class="availability-row"><span>{f.name}</span><span class="status-badge" data-status={f.status}>{STATUS_LABEL[f.status]}</span></li>)}</ul></div></section>
+  <PageClosing />
+</Base>
