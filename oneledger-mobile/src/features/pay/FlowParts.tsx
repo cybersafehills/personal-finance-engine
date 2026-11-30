@@ -1,9 +1,10 @@
 import Feather from "@expo/vector-icons/Feather";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Card, Text } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
+import { MAX_FONT_SCALE } from "@/theme/typography";
 
 // The pieces every payment screen shares, so review, status, scan and "pay again"
 // read as one flow. None of them carries Fold or a success tick: these sit where
@@ -57,13 +58,25 @@ export function Payee({ name, detail, merchant = false }: { name: string; detail
   );
 }
 
+/**
+ * The type size at which the whole code fits one line: a bold digit is about 0.64 of
+ * its size wide. Worked out rather than left to the platform, which may cut it off.
+ */
+export function dialCodeSize(code: string, windowWidth: number, fontScale: number): number {
+  const room = Math.min(windowWidth, 480) - 68;
+  const scale = Math.min(Math.max(fontScale, 1), MAX_FONT_SCALE);
+  return Math.max(11, Math.min(22, Math.floor(room / (Math.max(code.length, 1) * 0.64 * scale))));
+}
+
 /** The code, large, for dialling by hand when the phone didn't (some iPhones won't). */
 export function DialCode({ code }: { code: string }) {
   const styles = useStyles();
+  const { width, fontScale } = useWindowDimensions();
+  const size = dialCodeSize(code, width, fontScale);
   return (
     <View style={styles.code}>
       <Text variant="caption" color="textMuted">Code to dial</Text>
-      <Text variant="title" tabular selectable adjustsFontSizeToFit numberOfLines={2} style={styles.centre} accessibilityLabel={`Code to dial: ${code}`}>
+      <Text variant="title" tabular selectable adjustsFontSizeToFit minimumFontScale={0.5} numberOfLines={1} style={[styles.code1, { fontSize: size, lineHeight: Math.round(size * 1.4) }]} accessibilityLabel={`Code to dial: ${code}`}>
         {code}
       </Text>
     </View>
@@ -96,6 +109,8 @@ export function FormSection({ title, children }: { title: string; children: Reac
 const useStyles = makeStyles((c) => StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   centre: { textAlign: "center" },
+  // A dial code is read as one piece, so it shrinks to fit rather than dropping its "#".
+  code1: { alignSelf: "stretch", textAlign: "center" },
   trail: { flexDirection: "row", gap: space[2] },
   trailItem: { flex: 1, gap: space[1] },
   trailBar: { height: 4, borderRadius: 2, backgroundColor: c.borderSubtle },

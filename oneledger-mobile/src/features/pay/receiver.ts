@@ -20,8 +20,12 @@ export type Receiver =
   /** Written both like a phone number and like an account; the person says which. */
   | { kind: "ambiguous"; msisdn: string | null; account: string }
   | { kind: "invalid" }
-  /** MoMoPay. `canBe` lists other readings the same digits allow. */
-  | { kind: "merchant"; code: string; canBe: "account"[] }
+  /**
+   * MoMoPay. `canBe` lists other readings the same digits allow. `missing` is set when
+   * the code starts like a mobile number: how many digits a phone number would still need.
+   * Such a code can be paid, but is checked once first.
+   */
+  | { kind: "merchant"; code: string; canBe: "account"[]; missing?: number }
   /** MTN to MTN, or Airtel to Airtel: the ordinary send. */
   | { kind: "momo"; msisdn: string }
   | { kind: "ekash_wallet"; msisdn: string; local: string; via: Via }
@@ -53,10 +57,14 @@ function account(reference: string, payer: PayerNetwork): Receiver {
   return { kind: "ekash_account", account: reference, via: viaOf(payer), canBe: digitsOnly && reference.length <= MERCHANT_TO ? ["merchant"] : [] };
 }
 
-function merchant(code: string, payer: PayerNetwork): Receiver {
-  if (payer === "airtel") return { kind: "needs_mtn" };
-  return { kind: "merchant", code, canBe: ["account"] };
+function merchant(code: string, payer: PayerNetwork, missing = 0): Receiver {
+  // From Airtel a merchant code can't be paid, so a phone-like one is just unfinished.
+  if (payer === "airtel") return missing ? { kind: "incomplete" } : { kind: "needs_mtn" };
+  return { kind: "merchant", code, canBe: ["account"], ...(missing ? { missing } : {}) };
 }
+
+/** The mobile prefixes: MTN 078 and 079, Airtel 072 and 073. A phone number has 10 digits. */
+const MOBILE_START = /^07[2389]\d*$/;
 
 export function readReceiver(text: string, payer: PayerNetwork, choice: ReceiverChoice = null): Receiver {
   const raw = text.trim();
@@ -74,8 +82,11 @@ export function readReceiver(text: string, payer: PayerNetwork, choice: Receiver
   if (choice === "account" && reference && /\d/.test(reference)) return account(reference, payer);
 
   if (phoneShaped) {
-    // Written as a phone number: 07… or +250….
-    if (/^(07|\+)/.test(compact) || compact === "0") {
+    // Some merchant codes start like a mobile number. Short of 10 digits it can be paid
+    // as one, with the missing digits pointed out in case a phone number was meant.
+    if (MOBILE_START.test(plain) && plain.length < 10) return merchant(plain, payer, 10 - plain.length);
+    // Written as a phone number: +250…, an unfinished 0 or 07, or ten digits from 07.
+    if (compact === "0" || compact === "07" || compact.startsWith("+") || (compact.startsWith("07") && (compact.length === 10 || MOBILE_START.test(compact)))) {
       const msisdn = normalizeRwandaMsisdn(compact);
       if (msisdn) return phone(msisdn, payer);
       const full = compact.startsWith("+") ? 13 : 10;
@@ -95,6 +106,12 @@ export function readReceiver(text: string, payer: PayerNetwork, choice: Receiver
     if (couldBeCode && plain.length < MIN_ACCOUNT_LENGTH) return merchant(plain, payer);
   }
   return reference && /\d/.test(reference) && reference.length >= MIN_ACCOUNT_LENGTH ? account(reference, payer) : { kind: "invalid" };
+}
+
+/** The line that points out a possibly unfinished phone number, or null. */
+export function missingDigitsNote(r: Receiver): string | null {
+  if (r.kind !== "merchant" || !r.missing) return null;
+  return `If this is a phone number, ${r.missing} digit${r.missing === 1 ? " is" : "s are"} missing.`;
 }
 
 /** What the app took the receiver to be, in a few words; null while there is nothing to name. */

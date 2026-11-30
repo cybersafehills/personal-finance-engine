@@ -16,6 +16,7 @@ export function ReceiverField({
   active,
   error,
   detected,
+  hint,
   onChange,
   changeLabel,
   name,
@@ -28,6 +29,8 @@ export function ReceiverField({
   error?: string;
   /** "Bank account · eKash", "Merchant code"… */
   detected?: string | null;
+  /** Something to check that doesn't stop the payment. */
+  hint?: string;
   /** Offered when the same digits could be read another way. */
   onChange?: () => void;
   changeLabel?: string;
@@ -55,6 +58,7 @@ export function ReceiverField({
           />
         </View>
         {name ? <Text variant="label" color="textSecondary" numberOfLines={1}>{name}</Text> : null}
+        {hint ? <Text variant="caption" color="attention" accessibilityLiveRegion="polite">{hint}</Text> : null}
         <View style={styles.foot}>
           <View style={styles.kind}>
             {detected ? (

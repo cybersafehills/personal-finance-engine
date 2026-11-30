@@ -15,11 +15,32 @@ describe("paying from MTN", () => {
     expect(read(text)).toMatchObject({ kind: "ekash_account", account: text, via: "mtn" });
   });
 
-  it.each(["0", "07", "12", "078053106", "+2507805", "250780"])("%s waits: an unfinished number is never sent", (text) => {
+  it.each([["078", 7], ["0798", 6], ["072345", 4], ["07312345", 2], ["078053106", 1]])(
+    "%s starts like a phone: it can be paid as a merchant code, with %i digits pointed out",
+    (text, missing) => {
+      expect(read(text as string)).toMatchObject({ kind: "merchant", code: text, missing });
+    },
+  );
+
+  it.each(["0701234", "0755", "445566"])("%s is not a mobile prefix, so nothing is said to be missing", (text) => {
+    const r = read(text);
+    expect(r).toMatchObject({ kind: "merchant", code: text });
+    expect(r).not.toHaveProperty("missing");
+  });
+
+  it("doesn't question a code that a scan or a saved merchant already knows", () => {
+    expect(read("078123", "merchant")).not.toHaveProperty("missing");
+  });
+
+  it("treats a phone-like short code as unfinished from Airtel", () => {
+    expect(readReceiver("0798", "airtel").kind).toBe("incomplete");
+  });
+
+  it.each(["0", "07", "12", "+2507805", "250780"])("%s waits: an unfinished number is never sent", (text) => {
     expect(read(text).kind).toBe("incomplete");
   });
 
-  it.each(["123", "44556", "0123456"])("%s is a merchant code, which can be corrected to an account", (text) => {
+  it.each(["123", "44556", "012345"])("%s is a merchant code, which can be corrected to an account", (text) => {
     expect(read(text)).toEqual({ kind: "merchant", code: text, canBe: ["account"] });
     expect(read(text, "account")).toMatchObject({ kind: "ekash_account", account: text });
   });

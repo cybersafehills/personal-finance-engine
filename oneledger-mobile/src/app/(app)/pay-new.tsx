@@ -26,7 +26,8 @@ import { pickPhoneContact, savePhoneContact } from "@/features/pay/phone-contact
 import { buildEkashCode, ekashShareText } from "@/features/ussd/ekash";
 import { posterPrefill } from "@/features/scan/poster";
 import { accountNetwork, formatLocalMsisdn } from "@/features/pay/target";
-import { EKASH_LIMIT_RWF, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
+import { EKASH_LIMIT_RWF, missingDigitsNote, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
+import { AccountPicker } from "@/features/pay/AccountPicker";
 import { createKeyTracker } from "@/features/pay/key";
 import { type PayKind } from "@/features/pay/new-form";
 import { loadPayableAccounts } from "@/features/pay/payment-accounts";
@@ -58,6 +59,8 @@ function parseAmountRwf(text: string): number | null {
 /** Room for every digit at the same type size (about 30pt each), growing with the phone's text size. */
 export const amountWidth = (text: string, fontScale: number) =>
   Math.ceil(Math.max(1, text.length) * 30 * Math.min(Math.max(fontScale, 1), MAX_FONT_SCALE)) + 12;
+
+const CHECK_RECEIVER = "Check the receiver.";
 
 export default function PayNew() {
   const { fontScale } = useWindowDimensions();
@@ -166,6 +169,7 @@ export default function PayNew() {
     setMessage(null);
     setContactProblem(null);
     setPicked(c.key);
+    setMoreName(false);
     setActive("amount");
   };
   // Opened from Home's Quick transfer. A key that isn't one of the user's own payees fills nothing.
@@ -194,6 +198,8 @@ export default function PayNew() {
   const overLimit = overEkash && (parseAmountRwf(amountText) ?? 0) > EKASH_LIMIT_RWF;
   // eKash pays a wallet or a bank account; letters in an account ID need the phone's keyboard.
   const [letters, setLetters] = useState(false);
+  // The phone-like merchant code and amount already checked once.
+  const [checkedShort, setCheckedShort] = useState<string | null>(null);
   // A code from a link is shown first; this is the one the payer has seen.
   const [seenCode, setSeenCode] = useState<string | null>(null);
   // The last eKash code handed to the dialer, offered for sharing while the receiver is unchanged.
@@ -262,6 +268,7 @@ export default function PayNew() {
       return;
     }
     setContactProblem(null);
+    setPicked(null);
     const next = (recipientText.replace(/\s/g, "") + digit).slice(0, 64);
     setRecipientText(next);
     // A complete local mobile number moves the pad on to the amount.
@@ -270,7 +277,7 @@ export default function PayNew() {
   const erase = (all: boolean) => {
     const cut = (t: string) => (all ? "" : t.trimEnd().slice(0, -1).trimEnd());
     if (active === "amount") setAmountText(cut);
-    else setRecipientText(cut);
+    else { setPicked(null); setRecipientText(cut); }
   };
 
   // Asked again on the tap itself, so an offer still on its way isn't missed. True means
@@ -311,6 +318,11 @@ export default function PayNew() {
     if (amount === null) return setMessage("Enter an amount greater than zero, in whole RWF.");
     if (!chosenId) return setMessage("Choose the account to pay from.");
     if (saveContact && !name.trim()) return setMessage("Add a name to save this contact, or turn saving off.");
+    // Starts like a phone number but is short: paid as a merchant code only on a second tap.
+    if (receiver.kind === "merchant" && receiver.missing && checkedShort !== `${receiver.code}|${amount}`) {
+      setCheckedShort(`${receiver.code}|${amount}`);
+      return setMessage(`${CHECK_RECEIVER} Tap Pay again to pay merchant code ${receiver.code}.`);
+    }
 
     inFlight.current = true;
     setSubmitting(true);
@@ -478,19 +490,13 @@ export default function PayNew() {
   const digits = (t: string) => t.replace(/\D/g, "");
   const fromLink = (!!linkNumber && digits(recipientText) === digits(linkNumber)) || (!!linkName && name.trim() === linkName.trim());
 
-  const onlyAccount = accounts && accounts.length === 1 ? accounts[0] : null;
   const amount = parseAmountRwf(amountText);
-  const shownTarget =
-    receiver.kind === "momo" ? formatLocalMsisdn(receiver.msisdn)
-    : receiver.kind === "merchant" ? `merchant code ${receiver.code}`
-    : receiver.kind === "ekash_wallet" ? `${formatLocalMsisdn(receiver.msisdn)} over eKash`
-    : receiver.kind === "ekash_account" ? `account ${receiver.account} over eKash`
-    : null;
   // What the box can be read as instead, when the same digits allow it.
   const other = (receiver.kind === "merchant" || receiver.kind === "ekash_account") ? receiver.canBe[0] : undefined;
   const note = receiver.kind === "needs_mtn" || receiver.kind === "invalid" && recipientText.trim().length >= 8 && !message ? receiverProblem(receiver)
     : airtelMenu ? "Airtel's eKash opens in its menu: no ready-made code is verified yet."
     : null;
+  const receiverMessage = message && (message.startsWith(CHECK_RECEIVER) || message === receiverProblem(receiver)) ? message : null;
   const saveOnStatus = offerKey === null || offer ? null
     : offerFor?.key !== offerKey ? "Save On is checking fees…"
     : offerFor.problem ? "Save On couldn't check fees just now. You can still send."
@@ -511,7 +517,7 @@ export default function PayNew() {
   const chosenContact = rowContacts.find((c) => c.key === picked) ?? null;
   // Typing in the number box means a new payee, so the picked tile no longer applies.
   const manual = !chosenContact;
-  const showName = manual && (moreName || saveContact);
+  const showName = moreName || saveContact;
 
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
@@ -533,13 +539,14 @@ export default function PayNew() {
             }}
           />
 
-          {manual ? (
-            <ReceiverField
+          <ReceiverField
               label="Receiver"
               value={recipientText}
               onChangeText={(t) => {
                 setRecipientText(t);
+                setPicked(null);
                 setContactProblem(null);
+                setMessage(null);
               }}
               onFocus={() => setActive(letters ? null : "number")}
               onPressIn={() => setActive(letters ? null : "number")}
@@ -555,6 +562,7 @@ export default function PayNew() {
               autoFocus={letters}
               editable={!submitting}
               detected={receiverLabel(receiver)}
+              hint={missingDigitsNote(receiver) ?? undefined}
               changeLabel={other === "account" ? "It's a bank account" : other === "merchant" ? "It's a merchant code" : undefined}
               onChange={other ? () => { setReceiverChoice({ text: recipientText, choice: other }); setMessage(null); } : undefined}
               name={showName ? undefined : name || undefined}
@@ -582,6 +590,7 @@ export default function PayNew() {
                   pick={() => pickPhoneContact(undefined, { accounts: true })}
                   onPicked={(c) => {
                     setRecipientText(c.number);
+                    setPicked(null);
                     // The saved name fills in, and can still be changed before paying.
                     if (c.name) setName(c.name);
                     setSaveContact(false);
@@ -593,8 +602,12 @@ export default function PayNew() {
                 />
               }
             />
-          ) : null}
 
+          {receiverMessage ? (
+            <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>
+              {receiverMessage}
+            </Text>
+          ) : null}
           {note ? (
             <Text variant="caption" color={receiver.kind === "needs_mtn" || receiver.kind === "invalid" ? "attention" : "textSecondary"} style={styles.center} accessibilityLiveRegion="polite">
               {note}
@@ -646,17 +659,6 @@ export default function PayNew() {
             />
           ) : null}
 
-          <View style={styles.links}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Services" disabled={submitting} onPress={() => setServices(true)} style={styles.link}>
-              <Feather name="grid" size={14} color={colors.accent} />
-              <Text variant="caption" color="accent">Services</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="More ways to pay" onPress={() => router.push("/pay-sheet")} style={styles.link}>
-              <Feather name="more-horizontal" size={16} color={colors.accent} />
-              <Text variant="caption" color="accent">More</Text>
-            </Pressable>
-          </View>
-
           {/* The paying account decides the route, so it is always on show. */}
           {loading ? (
             <Text variant="label" color="textMuted" style={styles.center}>
@@ -672,20 +674,20 @@ export default function PayNew() {
                 ? "You need a mobile-money account in OneLedger to prepare a payment."
                 : "Merchant payments need an MTN MoMo account in OneLedger."}
             </Text>
-          ) : onlyAccount ? (
-            <Text variant="caption" color="textMuted" style={styles.center}>
-              Paying from {onlyAccount.name}
-            </Text>
           ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2], alignItems: "center" }}>
-              <Text variant="label" color="textMuted">
-                From
-              </Text>
-              {(accounts ?? []).map((a) => (
-                <Chip key={a.id} label={a.name} selected={a.id === chosenId} onPress={() => setAccountId(a.id)} />
-              ))}
-            </ScrollView>
+            <AccountPicker accounts={accounts ?? []} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} />
           )}
+
+          <View style={styles.links}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Services" disabled={submitting} onPress={() => setServices(true)} style={styles.link}>
+              <Feather name="grid" size={14} color={colors.accent} />
+              <Text variant="caption" color="accent">Services</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="More ways to pay" onPress={() => router.push("/pay-sheet")} style={styles.link}>
+              <Feather name="more-horizontal" size={16} color={colors.accent} />
+              <Text variant="caption" color="accent">More</Text>
+            </Pressable>
+          </View>
 
           {/* Sponsored, below the form; rotation pauses while the form is in use. */}
           <PartnerPlacement slot="bottom" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} />
@@ -735,15 +737,11 @@ export default function PayNew() {
                 onLetters={manual && active === "number" ? () => { setLetters(true); setActive(null); } : undefined} />
             </>
           ) : null}
-          {message && !(offer && sheetFor === offerKey) ? (
+          {message && !receiverMessage && !(offer && sheetFor === offerKey) ? (
             <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>
               {message}
             </Text>
           ) : null}
-          {/* This is the review: who and how much, in full, right above the button that dials. */}
-          <Text variant="label" style={styles.center} accessibilityLiveRegion="polite" testID="pay-summary">
-            {shownTarget ? `To ${name.trim() ? `${name.trim()} · ` : ""}${shownTarget}` : "Enter who you are paying"}
-          </Text>
           {shareableCode ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Share or copy code" onPress={() => void Share.share({ message: ekashShareText(shareableCode, "") }).catch(() => undefined)} style={styles.share}>
               <Text variant="label" color="accent">Share or copy code</Text>

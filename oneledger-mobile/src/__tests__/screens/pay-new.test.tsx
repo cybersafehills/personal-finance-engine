@@ -120,10 +120,12 @@ describe("the quick transfer row", () => {
     mockQuick.mockResolvedValue([amy, shop]);
     await render(<PayNew />);
     await fireEvent.press(await screen.findByRole("button", { name: "Amy (trusted)" }));
-    expect(screen.queryByLabelText("Receiver")).toBeNull();
+    // The same "To" box shows who was picked, with their name.
+    expect(screen.getByLabelText("Receiver").props.value).toBe("078 123 4567");
+    // Once under their picture, once with the number.
+    expect(screen.getAllByText("Amy")).toHaveLength(2);
     // People and merchants share one row now.
     expect(screen.getByRole("button", { name: "Kigali Shop" })).toBeTruthy();
-    expect(screen.getByTestId("pay-summary").props.children).toBe("To Amy · 078 123 4567");
     await fireEvent.press(screen.getByRole("button", { name: "Set amount to 1,000 RWF" }));
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
     await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ recipientMsisdn: "250781234567", recipientName: "Amy", amountMinor: 1000 })));
@@ -134,7 +136,9 @@ describe("the quick transfer row", () => {
     setParams({ type: "pay_merchant", contact: shop.key });
     mockCreate.mockResolvedValue({ ok: true, intent: { id: "i1", state: "draft", instruction: { ok: true, display: "*1#", telHref: "tel:*1%23" } }, existed: false });
     await render(<PayNew />);
-    await screen.findByText("To Kigali Shop · merchant code 445566");
+    await waitFor(() => expect(screen.getByLabelText("Receiver").props.value).toBe("445566"));
+    expect(screen.getByText("Kigali Shop")).toBeTruthy();
+    expect(screen.getByText("Merchant code")).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "2000");
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
     await waitFor(() => expect(mockOpenUrl).toHaveBeenCalledWith("tel:*1%23"));
@@ -146,7 +150,6 @@ describe("the quick transfer row", () => {
     await render(<PayNew />);
     await screen.findByRole("button", { name: "Amy (trusted)" });
     expect(screen.getByLabelText("Receiver").props.value).toBe("");
-    expect(screen.getByTestId("pay-summary").props.children).toBe("Enter who you are paying");
   });
 
   it("starts a fresh number from the New tile", async () => {
@@ -175,6 +178,32 @@ describe("the quick transfer row", () => {
   it("shows words, not sample digits, in the empty number box", async () => {
     await render(<PayNew />);
     expect((await screen.findByLabelText("Receiver")).props.placeholder).toBe("Number, account or code");
+  });
+});
+
+describe("which account pays", () => {
+  const two = [{ id: "acc1", name: "MTN MoMo", provider: "mtn_momo" }, { id: "acc2", name: "Airtel Money", provider: "airtel_money" }];
+
+  it("is a plain line with one account", async () => {
+    await render(<PayNew />);
+    await screen.findByText("Paying from MTN MoMo");
+    expect(screen.queryByRole("button", { name: /Change account/ })).toBeNull();
+  });
+
+  it("is a list with two or more, and the choice changes the route", async () => {
+    mockAccounts.mockResolvedValue(two);
+    mockCreate.mockResolvedValue({ ok: false, message: "x" });
+    await render(<PayNew />);
+    const field = await screen.findByRole("button", { name: "Paying from MTN MoMo. Change account" });
+    await fireEvent.changeText(screen.getByLabelText("Receiver"), "0725885223");
+    expect(screen.getByText("Airtel number · eKash")).toBeTruthy();
+    await fireEvent.press(field);
+    await fireEvent.press(screen.getByRole("radio", { name: "Airtel Money" }));
+    expect(screen.getByRole("button", { name: "Paying from Airtel Money. Change account" })).toBeTruthy();
+    expect(screen.getByText("Airtel number")).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "1000");
+    await fireEvent.press(screen.getByRole("button", { name: "Send 1,000 RWF" }));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ sourceAccountId: "acc2" })));
   });
 });
 
@@ -319,7 +348,9 @@ describe("one tap pays: the dialer opens with the server's code", () => {
     mockCreate.mockResolvedValue(draft());
     await render(<PayNew />);
     await fill("078 123 4567", "5000");
-    expect(screen.getByTestId("pay-summary").props.children).toBe("To 078 123 4567");
+    // Who is in the "To" box; how much is on the button. No second summary line.
+    expect(screen.getByLabelText("Receiver").props.value).toBe("078 123 4567");
+    expect(screen.queryByTestId("pay-summary")).toBeNull();
     expect(screen.getByRole("button", { name: "Send 5,000 RWF" })).toBeTruthy();
     expect(mockCreate).not.toHaveBeenCalled();
     expect(mockOpenUrl).not.toHaveBeenCalled();
@@ -490,7 +521,8 @@ describe("sent over eKash because of who is being paid", () => {
     await waitFor(() => expect(screen.getByLabelText("Receiver").props.value).toBe(ACCOUNT));
     expect(mockPick).toHaveBeenLastCalledWith(undefined, { accounts: true });
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "5000");
-    expect(screen.getByTestId("pay-summary").props.children).toBe(`To My bank · account ${ACCOUNT} over eKash`);
+    expect(screen.getByText("My bank")).toBeTruthy();
+    expect(screen.getByText("Bank account · eKash")).toBeTruthy();
     expect(mockOpenUrl).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
     await waitFor(() => expect(mockOpenUrl).toHaveBeenCalledWith(`tel:*182*1*2*${ACCOUNT}*5000%23`));
@@ -546,11 +578,37 @@ describe("sent over eKash because of who is being paid", () => {
 
   it("never sends an unfinished phone number as a bank account", async () => {
     await on();
-    await fireEvent.changeText(screen.getByLabelText("Receiver"), "078123456");
+    await fireEvent.changeText(screen.getByLabelText("Receiver"), "+25078123");
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "2000");
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
     expect(await screen.findByText(/Enter the full number/)).toBeTruthy();
     expect(mockOpenUrl).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it("lets a short code that starts like a phone be paid, after one check", async () => {
+    await on();
+    await fireEvent.changeText(screen.getByLabelText("Receiver"), "0798");
+    expect(screen.getByText("Merchant code")).toBeTruthy();
+    expect(screen.getByText("If this is a phone number, 6 digits are missing.")).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "5000");
+    await fireEvent.press(screen.getByRole("button", { name: "Pay 5,000 RWF" }));
+    expect(await screen.findByText(/Tap Pay again to pay merchant code 0798/)).toBeTruthy();
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect(mockOpenUrl).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Pay 5,000 RWF" }));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ paymentType: "pay_merchant", merchantCode: "0798", amountMinor: 5000 })));
+  });
+
+  it("checks again when the amount changes", async () => {
+    await on();
+    await fireEvent.changeText(screen.getByLabelText("Receiver"), "078123456");
+    await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "2000");
+    await fireEvent.press(screen.getByRole("button", { name: PAY }));
+    await screen.findByText(/Tap Pay again/);
+    await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "3000");
+    await fireEvent.press(screen.getByRole("button", { name: PAY }));
+    expect(await screen.findByText(/Tap Pay again/)).toBeTruthy();
     expect(mockCreate).not.toHaveBeenCalled();
   });
 

@@ -1,8 +1,18 @@
 import { render, screen } from "@testing-library/react-native";
 
-import { initialsOf, Payee, StepTrail } from "@/features/pay/FlowParts";
+import { dialCodeSize, initialsOf, Payee, StepTrail } from "@/features/pay/FlowParts";
 
 describe("payment flow pieces", () => {
+  it("sizes a dial code so all of it fits on one line, even with large text", () => {
+    const code = "*182*1*1*0786983866*10000#";
+    for (const [width, scale] of [[390, 1], [390, 1.25], [320, 1]]) {
+      const size = dialCodeSize(code, width, scale);
+      expect(size).toBeGreaterThanOrEqual(11);
+      expect(code.length * 0.64 * size * scale).toBeLessThanOrEqual(width - 68);
+    }
+    expect(dialCodeSize("*182#", 390, 1)).toBe(22);
+  });
+
   it("takes initials from letters only, so a bare number gets an icon", () => {
     expect(initialsOf("Aline Uwase")).toBe("AU");
     expect(initialsOf("078 812 3456")).toBe("");

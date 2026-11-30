@@ -10,7 +10,7 @@ import { visibleSettingsGroups, type SettingsRow } from "@/features/settings/gro
 import { config } from "@/lib/config";
 import { useTheme } from "@/theme/ThemeProvider";
 
-const PREVIEW_BUILD = "Preview 30 Nov D: one receiver box";
+const PREVIEW_BUILD = "Preview 30 Nov E: account menu, merchant codes";
 
 export default function Settings() {
   const { preference } = useTheme();
