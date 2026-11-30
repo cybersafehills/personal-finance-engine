@@ -205,6 +205,26 @@ describe("SessionProvider: verifyMfa", () => {
     expect(result).toEqual({ ok: false, message: "That code didn't match. Try again." });
   });
 
+  it("accepts a code from a backup authenticator", async () => {
+    auth.mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: "f1" }, { id: "f2" }] }, error: null });
+    auth.mfa.challengeAndVerify
+      .mockResolvedValueOnce({ error: { code: "mfa_verification_failed", message: "x" } })
+      .mockResolvedValueOnce({ error: null });
+    await mountSession();
+    let result: Awaited<ReturnType<typeof ctx.verifyMfa>> | undefined;
+    await act(async () => { result = await ctx.verifyMfa("123456"); });
+    expect(result).toEqual({ ok: true });
+    expect(auth.mfa.challengeAndVerify).toHaveBeenLastCalledWith({ factorId: "f2", code: "123456" });
+  });
+
+  it("stops at an error other than a wrong code", async () => {
+    auth.mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: "f1" }, { id: "f2" }] }, error: null });
+    auth.mfa.challengeAndVerify.mockResolvedValue({ error: { code: "over_request_rate_limit", message: "x" } });
+    await mountSession();
+    await act(async () => { await ctx.verifyMfa("123456"); });
+    expect(auth.mfa.challengeAndVerify).toHaveBeenCalledTimes(1);
+  });
+
   it("asks to sign in again when no authenticator can be found", async () => {
     auth.mfa.listFactors.mockResolvedValue({ data: { totp: [] }, error: null });
     await mountSession();

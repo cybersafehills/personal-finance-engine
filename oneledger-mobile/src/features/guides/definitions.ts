@@ -95,7 +95,7 @@ export function guideDefinitions(ios: boolean): GuideDefinition[] {
     { id: "appearance-page", anchor: "page-appearance", route: "/appearance", title: "Follow your phone or choose a theme", body: "Select a theme here when you want to change it. The tour leaves your current preference in place." },
     { id: "security-entry", anchor: "setting-security", route: "/settings", title: "Protect access on this phone", body: "App lock helps protect the app when you return to it. Its availability depends on your device.", action: "Open App lock" },
     { id: "security-page", anchor: "page-app-lock", route: "/security", title: "App lock is your choice", body: "Read the available lock options here. Enabling or disabling protection requires its own action and device verification; the tour changes nothing." },
-    { id: "accounts-entry", anchor: "setting-accounts", route: "/settings", title: "Accounts, imports and sharing", body: "Financial accounts and Import a statement open their management tools on the web. Use those actions later to add accounts or historical activity. The tour does not open a browser or alter your data." },
+    { id: "accounts-entry", anchor: "setting-accounts", route: "/settings", title: "Accounts, imports and sharing", body: "Financial accounts and Import a statement both open in the app. Use them later to add accounts or past activity. The tour does not alter your data." },
   ]);
   const short = (id: GuideId, title: string, group: GuideGroup, description: string, icon: GuideDefinition["icon"], steps: GuideStep[]): GuideDefinition => ({
     id, title, group, description, icon, steps,

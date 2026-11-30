@@ -112,18 +112,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!supabase) return NOT_CONFIGURED;
     const { data: factors, error: listError } =
       await supabase.auth.mfa.listFactors();
-    const factor = factors?.totp?.[0];
-    if (listError || !factor) {
+    const enrolled = factors?.totp ?? [];
+    if (listError || enrolled.length === 0) {
       return {
         ok: false,
         message: "Couldn't find your authenticator. Sign in again.",
       };
     }
-    const { error } = await supabase.auth.mfa.challengeAndVerify({
-      factorId: factor.id,
-      code,
-    });
-    if (error) {
+    // With a backup authenticator, the code may come from any of them. Only a
+    // wrong code moves on to the next; other errors (rate limit, network) stop.
+    let verified = false;
+    for (const factor of enrolled) {
+      const { error } = await supabase.auth.mfa.challengeAndVerify({
+        factorId: factor.id,
+        code,
+      });
+      if (!error) { verified = true; break; }
+      if (error.code !== "mfa_verification_failed") break;
+    }
+    if (!verified) {
       return { ok: false, message: "That code didn't match. Try again." };
     }
     setMfaRequired(await readMfaRequired());

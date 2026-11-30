@@ -11,7 +11,8 @@ import { PressableScale } from "./PressableScale";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 /** `positive` (green) is for the one action that moves money forward, such as paying someone. */
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "positive";
+/** `destructive` is only for an action that removes something, such as deleting the account. */
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "positive" | "destructive";
 
 export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
   label: string;
@@ -35,7 +36,8 @@ export function Button({
   const styles = useStyles();
   const { colors } = useTheme();
   const inactive = disabled || loading;
-  const foreground = variant === "primary" || variant === "positive" ? "onSolid" : "accent";
+  const foreground = variant === "destructive" ? "danger"
+    : variant === "primary" || variant === "positive" ? "onSolid" : "accent";
 
   return (
     <PressableScale
@@ -54,6 +56,10 @@ export function Button({
         variant === "positive" && {
           backgroundColor: pressed ? colors.moneyPositiveSolidPressed : colors.moneyPositiveSolid,
         },
+        variant === "destructive" && [
+          styles.destructive,
+          pressed && { backgroundColor: colors.needsMapBg },
+        ],
         variant === "secondary" && [
           styles.secondary,
           pressed && { backgroundColor: colors.background },
@@ -93,6 +99,11 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   secondary: {
     backgroundColor: colors.surface,
     borderColor: colors.borderStrong,
+    borderWidth: 1,
+  },
+  destructive: {
+    backgroundColor: colors.surface,
+    borderColor: colors.danger,
     borderWidth: 1,
   },
   inactive: { opacity: 0.5 },
