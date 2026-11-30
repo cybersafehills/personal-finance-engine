@@ -33,6 +33,12 @@ export const SAVE_ON = {
   ekashChoice: "Send over eKash",
   ekashHint: "eKash has a limit for one transfer. Above it, the amount is offered as parts.",
   learnMore: "How Save On works",
+  sheet: {
+    savingDetail: (amount: string) => `Save ${amount} in fees. Tap to see how.`,
+    capacityDetail: (n: number) => `Send it as ${n} transfers. Tap to see how.`,
+    sendOne: "Send as one transfer",
+    back: "Back to amount",
+  },
   plan: {
     title: (n: number) => `Sending in ${n} parts`,
     subtitleCapacity: "This amount is above the network's limit for one transfer.",

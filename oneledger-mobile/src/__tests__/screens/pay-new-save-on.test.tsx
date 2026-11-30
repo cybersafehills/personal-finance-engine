@@ -81,8 +81,11 @@ describe("Pay a person with Save On", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Send over eKash" }));
     await fill("078 123 4567", "25000000");
 
-    expect(await screen.findByText("Above the eKash limit for one transfer", {}, { timeout: 2000 })).toBeTruthy();
+    // A readable line first; the whole suggestion opens in a pop-up.
+    await fireEvent.press(await screen.findByRole("button", { name: /Above the eKash limit for one transfer/ }, { timeout: 2000 }));
     expect(screen.getByText(/Part 1 · 8,333,334 RWF/)).toBeTruthy();
+    // Above the limit there is no single transfer to offer.
+    expect(screen.queryByRole("button", { name: "Send as one transfer" })).toBeNull();
     expect(screen.getByText(/OneLedger never moves money/)).toBeTruthy();
     // The offer was asked for over eKash, for the typed amount; the parts are not sent anywhere.
     expect(mockOffer).toHaveBeenLastCalledWith(
@@ -101,8 +104,11 @@ describe("Pay a person with Save On", () => {
     mockOffer.mockResolvedValue({ ok: true, offer: savingOffer });
     await render(<PayNew />);
     await fill("078 123 4567", "180000");
-    expect(await screen.findByText("Lower fees available", {}, { timeout: 2000 })).toBeTruthy();
+    const banner = await screen.findByRole("button", { name: /Lower fees available/ }, { timeout: 2000 });
+    expect(screen.queryByText(/That saves 1,000 RWF/)).toBeNull();
+    await fireEvent.press(banner);
     expect(screen.getByText(/That saves 1,000 RWF/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send as one transfer" })).toBeTruthy();
     expect(screen.getByText(/Send as one transfer below/)).toBeTruthy();
     // No eKash choice made: the offer is asked for without a network.
     expect(mockOffer).toHaveBeenLastCalledWith(expect.objectContaining({ amountMinor: 180000, networkSlug: undefined }));
@@ -121,7 +127,8 @@ describe("Pay a person with Save On", () => {
     mockStart.mockResolvedValue({ ok: false, reason: "error", code: "no_split", message: "No split is available for this payment." });
     await render(<PayNew />);
     await fill("078 123 4567", "180000");
-    await fireEvent.press(await screen.findByRole("button", { name: "Split into 2 parts" }, { timeout: 2000 }));
+    await fireEvent.press(await screen.findByRole("button", { name: /Lower fees available/ }, { timeout: 2000 }));
+    await fireEvent.press(screen.getByRole("button", { name: "Split into 2 parts" }));
     expect(await screen.findByText("No split is available for this payment.")).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
   });
@@ -148,10 +155,25 @@ describe("Pay with Save On, on the tap itself", () => {
     await fill("078 123 4567", "180000");
     // Tapped before the delayed check has run.
     await fireEvent.press(screen.getByRole("button", { name: "Send 180,000 RWF" }));
-    expect(await screen.findByText("Lower fees available")).toBeTruthy();
+    // The pop-up opens by itself on that tap, with both ways forward.
+    expect(await screen.findByRole("button", { name: "Split into 2 parts" })).toBeTruthy();
     expect(jest.requireMock("@/api/mobile-api").createPayIntent).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Send as one transfer" })).toBeTruthy();
     await wait();
+  });
+
+  it("sends one transfer only after the person chooses it in the pop-up", async () => {
+    const create = jest.requireMock("@/api/mobile-api").createPayIntent as jest.Mock;
+    create.mockReset().mockResolvedValue({ ok: false, message: "Reached the server." });
+    mockOffer.mockResolvedValue({ ok: true, offer: savingOffer });
+    await render(<PayNew />);
+    await fill("078 123 4567", "180000");
+    await screen.findByRole("button", { name: /Lower fees available/ }, { timeout: 2000 });
+    // The main button opens the choice instead of sending past it.
+    await fireEvent.press(screen.getByRole("button", { name: "Send 180,000 RWF" }));
+    expect(create).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Send as one transfer" }));
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
   });
 
   it("does not let a failed fee check block the payment", async () => {
@@ -162,5 +184,14 @@ describe("Pay with Save On, on the tap itself", () => {
     await fill("078 123 4567", "5000");
     await fireEvent.press(screen.getByRole("button", { name: "Send 5,000 RWF" }));
     expect(await screen.findByText("Reached the server.")).toBeTruthy();
+  });
+});
+
+describe("the amount box", () => {
+  it("widens with every digit and with large text, without shrinking the type", () => {
+    const { amountWidth } = jest.requireActual("@/app/(app)/pay-new");
+    expect(amountWidth("55888000", 1)).toBeGreaterThanOrEqual(8 * 30);
+    expect(amountWidth("1800", 1)).toBeGreaterThan(amountWidth("180", 1));
+    expect(amountWidth("1800", 1.25)).toBeGreaterThan(amountWidth("1800", 1));
   });
 });

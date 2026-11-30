@@ -5,10 +5,12 @@ import { useState } from "react";
 import { useMoreFlags } from "@/features/more/flags-cache";
 import { Text } from "@/components/ds";
 import { useLock } from "@/features/lock/LockProvider";
-import { MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
+import { DeleteAccountRow, MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
 import { visibleSettingsGroups, type SettingsRow } from "@/features/settings/groups";
 import { config } from "@/lib/config";
 import { useTheme } from "@/theme/ThemeProvider";
+
+const PREVIEW_BUILD = "Preview 30 Nov B: in-app pages, Save On pop-up";
 
 export default function Settings() {
   const { preference } = useTheme();
@@ -38,9 +40,9 @@ export default function Settings() {
       ))}
       <SignOutRow />
       {/* Last on the page and apart from everything else, so it is never tapped by habit. */}
-      <MenuGroup>
-        <MenuRow role="link" icon="trash-2" label="Delete account" destructive onPress={() => router.push("/delete-account")} />
-      </MenuGroup>
+      <DeleteAccountRow onConfirm={() => router.push("/delete-account")} />
+      {/* Development preview only: shows which copy of the app the phone has loaded. */}
+      {__DEV__ ? <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>{PREVIEW_BUILD}</Text> : null}
     </MenuScreen>
   );
 }

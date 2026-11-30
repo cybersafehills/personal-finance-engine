@@ -113,11 +113,16 @@ describe("Settings screen", () => {
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
-  it("keeps Delete account last, below Sign out, and opens it in the app", async () => {
+  it("keeps Delete account last, below Sign out, and asks twice before the deletion page", async () => {
     await render(<Settings />);
     const labels = screen.getAllByRole(/^(button|link)$/).map((node) => node.props.accessibilityLabel);
     expect(labels.slice(-2)).toEqual(["Sign out", "Delete account"]);
-    await fireEvent.press(screen.getByRole("link", { name: "Delete account" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
+    expect(screen.getByText("Delete your account?")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Keep my account" }));
+    expect(router.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Yes, continue to delete" }));
     expect(router.push).toHaveBeenCalledWith("/delete-account");
     expect(Linking.openURL).not.toHaveBeenCalled();
   });

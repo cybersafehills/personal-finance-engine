@@ -2,7 +2,7 @@ import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Linking from "expo-linking";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, type ScrollViewInstance } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { createPayIntent, fetchSaveOnOffer, recordPayHandoff, startSaveOn } from "@/api/mobile-api";
@@ -17,7 +17,7 @@ import { ServiceTiles } from "@/features/pay/ServiceTiles";
 import { getPaymentTemplate } from "@/features/pay/activity";
 import { getPayConfigCache } from "@/features/pay/config-cache";
 import { SAVE_ON } from "@/features/save-on/messages";
-import { SaveOnOfferCard } from "@/features/save-on/SaveOnOfferCard";
+import { SaveOnBanner, SaveOnSheet } from "@/features/save-on/SaveOnSheet";
 import type { SaveOnOffer } from "@/features/save-on/types";
 import type { PayIntent } from "@/features/pay/types";
 import { Button, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
@@ -66,7 +66,12 @@ function parseAmountRwf(text: string): number | null {
 // approval and the PIN on the phone. Who and how much are written beside the button,
 // because this tap is the review. Whenever the code can't be dialled, the review
 // screen shows it instead.
+/** Room for every digit at the same type size (about 30pt each), growing with the phone's text size. */
+export const amountWidth = (text: string, fontScale: number) =>
+  Math.ceil(Math.max(1, text.length) * 30 * Math.min(Math.max(fontScale, 1), MAX_FONT_SCALE)) + 12;
+
 export default function PayNew() {
+  const { fontScale } = useWindowDimensions();
   const params = useLocalSearchParams<{ type?: string; contact?: string; saved?: string; template?: string; to?: string; name?: string; merchantCode?: string; merchantName?: string }>();
   // No type (the Pay button) starts on "Person"; a type this screen can't handle shows nothing to pay.
   const initial: Activity | null =
@@ -219,14 +224,9 @@ export default function PayNew() {
   }, [offerKey]);
 
 
-  const scroller = useRef<ScrollViewInstance>(null);
-  const offerShown = offer !== null;
-  useEffect(() => {
-    if (!offerShown) return;
-    // After the card has been laid out.
-    const timer = setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 120);
-    return () => clearTimeout(timer);
-  }, [offerShown]);
+  // Which offer's pop-up is open, and which one the person passed over for one transfer.
+  const [sheetFor, setSheetFor] = useState<string | null>(null);
+  const [passedFor, setPassedFor] = useState<string | null>(null);
 
   if (!activity) {
     return (
@@ -279,6 +279,7 @@ export default function PayNew() {
     const checked = await fetchSaveOnOffer({ paymentType: kind, amountMinor, sourceAccountId: chosenId ?? undefined, recipientMsisdn, networkSlug: overEkash ? "ekash" : undefined }).catch(() => null);
     if (!checked?.ok || !checked.offer) return false;
     setOfferFor({ key: offerKey, offer: checked.offer });
+    setSheetFor(offerKey);
     return true;
   }
 
@@ -378,6 +379,16 @@ export default function PayNew() {
     }
   }
 
+  function send() {
+    if (offer && passedFor !== offerKey) {
+      setMessage(null);
+      setSheetFor(offerKey);
+      return;
+    }
+    if (overEkash) void sendOverEkash(fromLink);
+    else void submit();
+  }
+
   const shareableCode = overEkash && dialled && dialled.receiver === recipientText ? dialled.code : null;
 
   // The same tap opens the dialer, but only for a fresh draft with a verified code:
@@ -470,7 +481,7 @@ export default function PayNew() {
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
       <ScreenHeader title={person ? "Send money" : "Pay merchant"} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
-        <ScrollView ref={scroller} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {/* The kind of payment, and the other ways to pay, at the top. */}
           <View style={styles.top}>
             <View style={{ flex: 1 }}><ActivitySwitch value={kind} onChange={switchActivity} disabled={submitting} /></View>
@@ -622,12 +633,12 @@ export default function PayNew() {
             </ScrollView>
           )}
 
-          {offer ? <SaveOnOfferCard offer={offer} busy={saveOnBusy} onAccept={onSaveOn} onLearnMore={() => router.push("/save-on")} /> : null}
           {/* Sponsored, below the form; rotation pauses while the form is in use. */}
           <PartnerPlacement slot="bottom" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} />
         </ScrollView>
 
         <View style={styles.footer} testID="pay-footer">
+          {offer ? <SaveOnBanner offer={offer} onOpen={() => { setMessage(null); setSheetFor(offerKey); }} /> : null}
           {/* Pinned above the pad, so the amount is always in view while dialling. It steps
               aside only while the phone's own keyboard is up for the name. */}
           {active ? (
@@ -648,7 +659,7 @@ export default function PayNew() {
                   placeholderTextColor={colors.placeholder}
                   keyboardType="number-pad"
                   editable={!submitting}
-                  style={styles.amountInput}
+                  style={[styles.amountInput, { width: amountWidth(amountText, fontScale) }]}
                 />
               </View>
             </Pressable>
@@ -664,7 +675,7 @@ export default function PayNew() {
                 onLetters={overEkash && manual && active === "number" ? () => { setLetters(true); setActive(null); } : undefined} />
             </>
           ) : null}
-          {message ? (
+          {message && !(offer && sheetFor === offerKey) ? (
             <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>
               {message}
             </Text>
@@ -681,11 +692,11 @@ export default function PayNew() {
           <View style={styles.actions}>
             <View style={{ flex: 1 }}>
               <Button
-                label={offer?.kind === "fee_saving" ? "Send as one transfer" : `${person ? "Send" : "Pay"}${amount !== null ? ` ${formatRwf(amount)}` : ""}`}
+                label={`${person ? "Send" : "Pay"}${amount !== null ? ` ${formatRwf(amount)}` : ""}`}
                 fullWidth
                 loading={submitting}
                 disabled={saveOnBusy || (!overEkash && (!accounts || accounts.length === 0))}
-                onPress={overEkash ? () => void sendOverEkash(fromLink) : submit}
+                onPress={send}
               />
             </View>
             {/* A shortcut to the scanner, where it is switched on. It never sends the form. */}
@@ -702,6 +713,18 @@ export default function PayNew() {
           ) : null}
         </View>
       </KeyboardAvoidingView>
+      {offer ? (
+        <SaveOnSheet
+          offer={offer}
+          visible={sheetFor === offerKey}
+          busy={saveOnBusy}
+          problem={message}
+          onAccept={onSaveOn}
+          onSendOne={offer.kind === "fee_saving" ? () => { setPassedFor(offerKey); setSheetFor(null); void submit(); } : undefined}
+          onClose={() => setSheetFor(null)}
+          onLearnMore={() => { setSheetFor(null); router.push("/save-on"); }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -720,7 +743,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   scan: { width: 52, height: 52, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.accentBg },
   amountBlock: { alignItems: "center" },
   amountLine: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  amountInput: { padding: 0, minWidth: 40, maxWidth: 260, height: 52, textAlign: "left", fontSize: 42, fontFamily: fonts.semibold, color: colors.textPrimary },
+  amountInput: { padding: 0, flexShrink: 1, height: 64, textAlign: "left", fontSize: 42, fontFamily: fonts.semibold, color: colors.textPrimary },
   presets: { flexDirection: "row", justifyContent: "space-between", gap: 6 },
   preset: { flex: 1, minHeight: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
 }));
