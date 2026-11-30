@@ -111,6 +111,37 @@ step-by-step with screenshots and a confirmation check.
 
 ---
 
+## In-app setup (mobile, three steps)
+
+1. **Add the shortcut** - opens the published iCloud link.
+2. **Check your shortcut** - one tap creates the pairing session and runs the
+   shortcut with the token through `shortcuts://x-callback-url/run-shortcut`,
+   so Shortcuts returns to the app. Once the session is `consumed`, the app runs
+   `oneledger:test`. The step passes only on the server's accepted-test record.
+3. **Turn on automatic tracking** - see below. This one is self-reported: the
+   app cannot see the automation, so only a real incoming message proves it.
+
+## One-switch release (not yet published)
+
+Step 3 becomes a single switch when the published shortcut already contains its
+Message trigger. In a recording of another app on iOS 27, its shared shortcut
+showed the trigger in the editor and in Shortcuts -> Automation with a switch.
+**Not yet verified for ours.** 3.1.0 does **not** contain a trigger, so the app
+lists the manual steps. To ship it:
+
+1. On iOS 27, open OneLedger Capture and attach "When I receive a message",
+   **Message contains RWF**.
+2. Share -> Copy iCloud Link, and add it on a second iPhone. Confirm the trigger
+   arrives, is off until switched on, and passes the message as Shortcut Input.
+3. Compare the published plist with `scripts/ios-shortcuts/source/v3` and encode
+   the trigger in `build.py` and `test_build.py` (do not guess the schema).
+4. Build the app with `EXPO_PUBLIC_COMBINED_SHORTCUT_URL=<new link>` and
+   `EXPO_PUBLIC_SHORTCUT_HAS_AUTOMATION=true`, or update the defaults in
+   `oneledger-mobile/src/lib/config.ts`.
+
+On iOS 17-26 the trigger is expected to need creating by hand (untested); the
+"I don't see it" button keeps those steps available.
+
 ## Verified backend contract
 
 Checked against `supabase/functions/capture/handler.ts` +

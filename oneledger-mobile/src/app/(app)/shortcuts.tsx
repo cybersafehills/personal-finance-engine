@@ -1,63 +1,58 @@
-import { GuideAnchor } from "@/features/guides/GuideAnchor";
-import { AutomationGuide } from "@/features/ios-shortcuts/AutomationGuide";
-import { ShortcutInstaller } from "@/features/ios-shortcuts/ShortcutInstaller";
+import Feather from "@expo/vector-icons/Feather";
+import * as ExpoLinking from "expo-linking";
 import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AppState, Linking, Platform, View } from "react-native";
 
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  Screen,
-  StepWizard,
-  Text,
-} from "@/components/ds";
+import { Badge, Button, Card, Screen, StepWizard, Text } from "@/components/ds";
+import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import {
   IOS_TROUBLESHOOTING,
   iosHealthDisplay,
   type IosDeviceStatus,
 } from "@/features/ios-shortcuts/ios-health";
+import { AutomationPreview, PermissionPreview, ShortcutTile } from "@/features/ios-shortcuts/previews";
+import {
+  automationSteps,
+  CAPTURE_TEST_INPUT,
+  connectPhase,
+  IOS_GUIDE_STEPS,
+  iosGuideStepNumber,
+  runShortcutUrl,
+  SHORTCUTS_APP_URL,
+  type IosGuideStep,
+} from "@/features/ios-shortcuts/shortcuts";
 import {
   clearIosDeviceCredentialId,
   loadIosDeviceCredentialId,
+  loadIosSetupDone,
   saveIosDeviceCredentialId,
+  saveIosSetupDone,
 } from "@/features/ios-shortcuts/store";
-import {
-  CAPTURE_SHORTCUT_NAME,
-  CONNECT_SHORTCUT_NAME,
-  captureTestRunUrl,
-  connectPhase,
-  connectShortcutRunUrl,
-  expiryLabel,
-  IOS_GUIDE_STEPS,
-  iosGuideStepNumber,
-  SHORTCUTS_APP_URL,
-  type IosGuideStep,
-  type PairingStatus,
-} from "@/features/ios-shortcuts/shortcuts";
 import { AccountPicker } from "@/features/pairing/AccountPicker";
 import {
   getDeviceStatus,
-  getShortcutDeliveryStatus,
-  type ShortcutDeliveryStatus,
   getPairingSessionStatus,
+  getShortcutDeliveryStatus,
   listPairableAccounts,
   startPairingSession,
   type PairableAccount,
+  type ShortcutDeliveryStatus,
   type StartedPairing,
 } from "@/features/pairing/pairing";
 import { config } from "@/lib/config";
 import { formatDateTime } from "@/lib/kigali-time";
+import { useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
 // Anywhere but a real iPhone this screen is a walkthrough only: it creates
 // no pairing session on the server and cannot claim a connected device.
 const PREVIEW_ONLY = Platform.OS !== "ios";
 
-const STATUS_POLL_MS = 3_000;
-const VERIFY_POLL_MS = 5_000;
+const POLL_MS = 3_000;
+const DONE_POLL_MS = 5_000;
+/** No answer for this long: say so and offer another try. Polling goes on. */
+const STALLED_MS = 20_000;
 
 /** Opens a URL, reporting failure instead of throwing (e.g. app not installed). */
 async function open(url: string): Promise<boolean> {
@@ -69,390 +64,475 @@ async function open(url: string): Promise<boolean> {
   }
 }
 
-// The iPhone setup guide (ADR 0019 §9): add the two Shortcuts, connect,
-// create the Messages automation, then confirm messages arrive.
-export default function ShortcutsGuide() {
-  const [step, setStep] = useState<IosGuideStep>("install");
-  const [deviceCredentialId, setDeviceCredentialId] = useState<string | null>(null);
-  const title = IOS_GUIDE_STEPS.find((s) => s.key === step)?.title ?? "";
+type Step = IosGuideStep | "done";
 
-  // Stable identity: the connect step's polling effect depends on it, and
-  // would otherwise restart on every countdown tick.
-  const handleConnected = useCallback((credentialId: string | null) => {
-    setDeviceCredentialId(credentialId);
-    // Remember it so More can show this iPhone's health and the guide can
-    // reopen at the check step instead of from the top.
-    if (credentialId) saveIosDeviceCredentialId(credentialId);
-    setStep("automate");
-  }, []);
+// Automatic Tracking on iPhone (ADR 0019 §9) in three steps: add the
+// shortcut, check it (which also connects this iPhone), turn it on.
+export default function AutomaticTracking() {
+  const [step, setStep] = useState<Step>("add");
+  const [credentialId, setCredentialId] = useState<string | null>(null);
 
-  // Coming back to a finished setup: resume at "check it works" when the
-  // remembered connection is still active.
+  // Coming back later: a live connection resumes at the first thing still
+  // missing - the test, the last step, or nothing ("all set", once confirmed
+  // or once a real message has arrived).
   useEffect(() => {
     let active = true;
     (async () => {
       const id = await loadIosDeviceCredentialId();
       if (!id) return;
       const status = await getDeviceStatus(id).catch(() => null);
-      if (!active || status?.status !== "active") return;
-      setDeviceCredentialId(id);
-      setStep((current) => (current === "install" ? "verify" : current));
+      if (status?.status !== "active") return;
+      const confirmed = (await loadIosSetupDone()) === id;
+      const evidence = confirmed ? null : await getShortcutDeliveryStatus(id).catch(() => null);
+      if (!active) return;
+      const next: Step = confirmed || evidence?.captureAt ? "done" : evidence?.testAt ? "turnOn" : "check";
+      setCredentialId(id);
+      setStep((current) => (current === "add" ? next : current));
     })();
     return () => {
       active = false;
     };
   }, []);
 
-  // "Connect again" (new iPhone, reinstalled Shortcuts): forget the old one.
-  const handleReconnect = useCallback(() => {
-    clearIosDeviceCredentialId();
-    setDeviceCredentialId(null);
-    setStep("connect");
+  // Stable identities: the check step's polling effect depends on them.
+  const handlePaired = useCallback((id: string) => {
+    setCredentialId(id);
+    void saveIosDeviceCredentialId(id);
   }, []);
+  const handleChecked = useCallback(() => setStep("turnOn"), []);
 
+  function restart() {
+    void clearIosDeviceCredentialId();
+    setCredentialId(null);
+    setStep("add");
+  }
+
+  if (step === "add") return <AddStep onNext={() => setStep("check")} />;
+  if (step === "check") {
+    return <CheckStep pairedId={credentialId} onPaired={handlePaired} onPassed={handleChecked} onAddAgain={restart} />;
+  }
+  if (step === "turnOn") {
+    return (
+      <TurnOnStep
+        onDone={() => {
+          if (credentialId) void saveIosSetupDone(credentialId);
+          setStep("done");
+        }}
+      />
+    );
+  }
+  return <AllSet credentialId={credentialId} onRestart={restart} onReview={() => setStep("turnOn")} />;
+}
+
+function StepFrame({ step, footer, children }: { step: IosGuideStep; footer: ReactNode; children: ReactNode }) {
   return (
-    <Screen>
-      {PREVIEW_ONLY ? (
-        <Badge variant="attention">Walkthrough only: this isn&apos;t an iPhone</Badge>
-      ) : null}
-
-      <GuideAnchor id="recording-page"><StepWizard
-        current={iosGuideStepNumber(step)}
-        total={IOS_GUIDE_STEPS.length}
-        title={step === "install" && config.combinedShortcutUrl ? "Add OneLedger Capture" : title}
-      /></GuideAnchor>
-
-      {step === "install" ? <Install onNext={() => setStep("connect")} /> : null}
-      {step === "connect" ? (
-        <Connect onConnected={handleConnected} />
-      ) : null}
-      {step === "automate" ? <Automate onNext={() => setStep("verify")} /> : null}
-      {step === "verify" ? (
-        <Verify deviceCredentialId={deviceCredentialId} onReconnect={handleReconnect} onUpdate={() => setStep("install")} onReview={() => setStep("automate")} />
-      ) : null}
+    <Screen footer={footer}>
+      {PREVIEW_ONLY ? <Badge variant="attention">Walkthrough only: this isn&apos;t an iPhone</Badge> : null}
+      <GuideAnchor id="recording-page">
+        <StepWizard
+          current={iosGuideStepNumber(step)}
+          total={IOS_GUIDE_STEPS.length}
+          title={IOS_GUIDE_STEPS[iosGuideStepNumber(step) - 1].title}
+        />
+      </GuideAnchor>
+      {children}
     </Screen>
   );
 }
 
-function Install({ onNext }: { onNext: () => void }) {
-  const single = !!config.combinedShortcutUrl;
-  const hasLinks = single || config.connectShortcutUrl !== "";
-
+function Problem({ children }: { children: ReactNode }) {
   return (
-    <>
-      <Card style={{ gap: space[3] }}>
-        <Text color="textSecondary">Add in Apple’s preview, then return here. OneLedger will check the connection in the next step.</Text>
-        {hasLinks ? (
-          <>
-            <ShortcutInstaller single={single} connectUrl={single ? config.combinedShortcutUrl : config.connectShortcutUrl} captureUrl={config.captureShortcutUrl} open={open} />
-
-          </>
-        ) : (
-          <>
-            <Text variant="label" color="textSecondary">
-              Shortcut installation is unavailable in this build. Use the published web setup instead.
-            </Text>
-            <Button label="Open device setup on the web" variant="secondary" fullWidth onPress={() => open(`${config.apiBaseUrl}/integrations/connections/pair`)} />
-          </>
-        )}
-      </Card>
-
-      <Button
-        label={single ? "I’ve added OneLedger Capture" : "I've added them"}
-        variant="primary"
-        disabled={!hasLinks}
-        fullWidth
-        onPress={onNext}
-      />
-    </>
+    <Text variant="label" color="attention" accessibilityRole="alert">
+      {children}
+    </Text>
   );
 }
 
-function Connect({ onConnected }: { onConnected: (credentialId: string | null) => void }) {
-  const [accounts, setAccounts] = useState<PairableAccount[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pairing, setPairing] = useState<StartedPairing | null>(null);
-  const [status, setStatus] = useState<PairingStatus | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+function AddStep({ onNext }: { onNext: () => void }) {
+  const [opened, setOpened] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const url = config.combinedShortcutUrl;
 
-  useEffect(() => {
-    let active = true;
-    listPairableAccounts().then((result) => {
-      if (!active) return;
-      if (!result.ok) {
-        setLoadError(result.message);
-        setAccounts([]);
-        return;
-      }
-      setAccounts(result.accounts);
-      setSelectedId(result.accounts[0]?.id ?? null);
-    }).catch(() => { if(active){setLoadError("Couldn’t load your accounts. Check your connection and try again.");setAccounts([]);} });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // While a code is live: poll whether the Shortcut redeemed it, and tick
-  // the countdown. No return trip from the Shortcut is needed.
-  useEffect(() => {
-    if (!pairing) return;
-    let active = true;
-    const check = async () => {
-      setNow(Date.now());
-      if (Date.now() >= Date.parse(pairing.expiresAtIso)) return;
-      const result = await getPairingSessionStatus(pairing.sessionId).catch(() => null);
-      if (!active || !result) return;
-      setStatus(result.status);
-      if (result.status === "consumed") onConnected(result.deviceCredentialId);
-    };
-    const timer = setInterval(check, STATUS_POLL_MS);
-    const subscription = AppState.addEventListener("change", (state) => { if (state === "active") void check(); });
-    return () => {
-      active = false;
-      clearInterval(timer);
-      subscription.remove();
-    };
-  }, [pairing, onConnected]);
-
-  async function start() {
-    const account = accounts?.find((a) => a.id === selectedId);
-    if (!account || busy) return;
-    setBusy(true);
-    setError(null);
-    if (PREVIEW_ONLY) { setBusy(false);setError("Open OneLedger on your iPhone to connect. This preview cannot connect a device.");return; }
-    const started = await startPairingSession(account).catch(() => ({ok:false as const,message:"Couldn’t create a connection. Check your internet and try again."}));
-    setBusy(false);
-    if (!started.ok) {
-      setError(started.message);
-      return;
-    }
-    setStatus("pending");
-    setNow(Date.now());
-    setPairing(started);
-    if (!PREVIEW_ONLY && !(await open(connectShortcutRunUrl(started.token, config.combinedShortcutUrl ? CAPTURE_SHORTCUT_NAME : CONNECT_SHORTCUT_NAME)))) {
-      setError(
-        "Couldn't open the Shortcut. Check that the shortcut shown in step 1 is installed, then tap the button below.",
-      );
-    }
+  async function add() {
+    const ok = await open(url);
+    setFailed(!ok);
+    if (ok) setOpened(true);
   }
 
-  if (accounts === null) return null;
-
-  if (accounts.length === 0) {
-    return (
-      <EmptyState
-        variant="setup"
-        title={loadError ?? "No MTN MoMo account yet"}
-        description={
-          loadError
-            ? undefined
-            : "Add your MTN MoMo account in OneLedger on the web first, then come back here."
-        }
-      />
+  let footer: ReactNode;
+  if (!url) {
+    footer = (
+      <Button label="Set up on the web" fullWidth onPress={() => void open(`${config.apiBaseUrl}/integrations/connections/pair`)} />
     );
-  }
-
-  const phase = pairing ? connectPhase(status, pairing.expiresAtIso, now) : null;
-
-  if (pairing && phase === "waiting") {
-    return (
+  } else if (opened) {
+    footer = (
       <>
-        <Card style={{ gap: space[3] }}>
-          <Text>
-            The Shortcut should open and ask to connect. Allow it, then come
-            back here. This screen moves on by itself.
-          </Text>
-          <View style={{ gap: 2 }}>
-            <Text variant="caption" color="textMuted">
-              Your one-time code ({expiryLabel(pairing.expiresAtIso, now)})
-            </Text>
-            <Text variant="bodyStrong" selectable>
-              {pairing.token}
-            </Text>
-            <Text variant="caption" color="textMuted">
-              Passed securely as Shortcut Input when you open Connect below. Install the current shortcut before connecting.
-            </Text>
-          </View>
-          <Button
-            label="Open the Shortcut again"
-            variant="secondary"
-            fullWidth
-            onPress={() => open(connectShortcutRunUrl(pairing.token, config.combinedShortcutUrl ? CAPTURE_SHORTCUT_NAME : CONNECT_SHORTCUT_NAME))}
-          />
-          <Button label="Get a new code and connect" variant="ghost" loading={busy} onPress={start} />
-          <Text variant="label" color="textMuted">
-            Waiting for this iPhone to connect…
-          </Text>
-        </Card>
-        {error ? (
-          <Text variant="label" color="attention" accessibilityRole="alert">
-            {error}
-          </Text>
-        ) : null}
+        <Button label="I’ve added the shortcut" fullWidth onPress={onNext} />
+        <Button label="Open Shortcuts again" variant="ghost" fullWidth onPress={() => void add()} />
+      </>
+    );
+  } else {
+    footer = (
+      <>
+        <Button label="Add the shortcut" fullWidth onPress={() => void add()} />
+        <Button label="I already have it" variant="ghost" fullWidth onPress={onNext} />
       </>
     );
   }
 
   return (
-    <>
-      {phase === "expired" ? (
-        <Card>
-          <Text variant="label" color="attention">
-            That code expired before it was used. Get a new one below.
-          </Text>
-        </Card>
-      ) : null}
-      <Card style={{ gap: space[3] }}>
-        <Text variant="label" color="textSecondary">
-          Which account do this iPhone&apos;s MoMo messages belong to?
-        </Text>
-        <AccountPicker accounts={accounts} selectedId={selectedId} onSelect={setSelectedId} />
-        <Button
-          label={phase === "expired" ? "Get a new code and connect" : "Connect this iPhone"}
-          fullWidth
-          loading={busy}
-          disabled={!selectedId}
-          onPress={start}
-        />
-      </Card>
-      {error ? (
-        <Text variant="label" color="attention" accessibilityRole="alert">
-          {error}
-        </Text>
-      ) : null}
-    </>
+    <StepFrame step="add" footer={footer}>
+      <Text color="textSecondary">
+        In Shortcuts, tap <Text variant="bodyStrong">Add Shortcut</Text>, then come back here.
+      </Text>
+      <ShortcutTile />
+      {failed ? <Problem>Couldn’t open the shortcut. Check your internet and try again.</Problem> : null}
+    </StepFrame>
   );
 }
 
-function Automate({ onNext }: { onNext: () => void }) {
-  return <><Badge variant="positive">This iPhone is connected</Badge><AutomationGuide onNext={onNext} /></>;
-}
+type Attempt =
+  | { kind: "pairing"; pairing: StartedPairing; startedAt: number }
+  | { kind: "testing"; credentialId: string; startedAt: number };
 
-function Verify({
-  deviceCredentialId,
-  onReconnect,
-  onUpdate,
-  onReview,
+function CheckStep({
+  pairedId,
+  onPaired,
+  onPassed,
+  onAddAgain,
 }: {
-  deviceCredentialId: string | null;
-  onReconnect: () => void;
-  onUpdate: () => void;
-  onReview: () => void;
+  /** A connection made earlier whose test never passed: only test it. */
+  pairedId: string | null;
+  onPaired: (credentialId: string) => void;
+  onPassed: () => void;
+  onAddAgain: () => void;
 }) {
-  const [device, setDevice] = useState<IosDeviceStatus | null>(null);
+  const [accounts, setAccounts] = useState<PairableAccount[] | null>(null);
+  const [accountsError, setAccountsError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  /** Why the running attempt cannot pass as it stands. */
+  const [failure, setFailure] = useState<"open" | "expired" | "rejected" | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const [showHelp, setShowHelp] = useState(false);
-  const [delivery, setDelivery] = useState<ShortcutDeliveryStatus | null>(null);
-  const [testStartedAt, setTestStartedAt] = useState<number | null>(null);
-  const [testOpenError, setTestOpenError] = useState(false);
-  const [watchStartedAt] = useState(() => Date.now());
+  /** When the person last came back: time spent in Shortcuts is not a stall. */
+  const [returnedAt, setReturnedAt] = useState(0);
+  /** A rejection already reported, so a retry is not failed by it again. */
+  const reportedRejection = useRef<string | null>(null);
+  /** The pairing session already acted on, so one redemption runs one test. */
+  const redeemed = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!deviceCredentialId) return;
+    let active = true;
+    listPairableAccounts()
+      .then((result) => {
+        if (!active) return;
+        if (!result.ok) {
+          setAccountsError(result.message);
+          setAccounts([]);
+          return;
+        }
+        setAccounts(result.accounts);
+        setSelectedId(result.accounts[0]?.id ?? null);
+      })
+      .catch(() => {
+        if (!active) return;
+        setAccountsError("Couldn’t load your accounts. Check your connection and try again.");
+        setAccounts([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const run = useCallback(async (input: string) => {
+    if (!(await open(runShortcutUrl(input, ExpoLinking.createURL("shortcuts"))))) setFailure("open");
+  }, []);
+
+  const test = useCallback(
+    (credentialId: string) => {
+      setFailure(null);
+      setNow(Date.now());
+      setAttempt({ kind: "testing", credentialId, startedAt: Date.now() });
+      void run(CAPTURE_TEST_INPUT);
+    },
+    [run],
+  );
+
+  // Ask the server what really happened, while waiting and on the way back
+  // from Shortcuts. Returning to the app is not proof by itself.
+  useEffect(() => {
+    if (!attempt) return;
     let active = true;
     const check = async () => {
-      const [value, evidence] = await Promise.all([getDeviceStatus(deviceCredentialId).catch(() => null), getShortcutDeliveryStatus(deviceCredentialId).catch(() => null)]);
+      // The next run can only be opened from the foreground.
+      if (AppState.currentState === "background") return;
+      setNow(Date.now());
+      if (attempt.kind === "pairing") {
+        const result = await getPairingSessionStatus(attempt.pairing.sessionId).catch(() => null);
+        if (!active) return;
+        const phase = connectPhase(result?.status ?? null, attempt.pairing.expiresAtIso, Date.now());
+        if (phase === "expired") setFailure("expired");
+        if (phase !== "connected" || !result?.deviceCredentialId) return;
+        if (redeemed.current === attempt.pairing.sessionId) return;
+        redeemed.current = attempt.pairing.sessionId;
+        onPaired(result.deviceCredentialId);
+        // The test run reads the saved key and sends it, so iOS asks for
+        // those permissions now and not later in the background.
+        test(result.deviceCredentialId);
+      } else {
+        // This connection was created moments ago, so any accepted test on
+        // it belongs to this setup.
+        const evidence = await getShortcutDeliveryStatus(attempt.credentialId).catch(() => null);
+        if (!active || !evidence) return;
+        if (evidence.testAt) onPassed();
+        else if (evidence.rejection && evidence.rejection.created_at !== reportedRejection.current) {
+          reportedRejection.current = evidence.rejection.created_at;
+          setFailure("rejected");
+        }
+      }
+    };
+    const timer = setInterval(check, POLL_MS);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      setReturnedAt(Date.now());
+      void check();
+    });
+    return () => {
+      active = false;
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [attempt, onPaired, onPassed, test]);
+
+  const testableId = attempt?.kind === "testing" ? attempt.credentialId : attempt ? null : pairedId;
+
+  async function verify() {
+    if (testableId) {
+      test(testableId);
+      return;
+    }
+    const account = accounts?.find((a) => a.id === selectedId);
+    if (!account || starting) return;
+    setStartError(null);
+    if (PREVIEW_ONLY) {
+      setStartError("Open OneLedger on your iPhone to check the shortcut.");
+      return;
+    }
+    setStarting(true);
+    const started = await startPairingSession(account).catch(() => ({
+      ok: false as const,
+      message: "Couldn’t start the check. Check your internet and try again.",
+    }));
+    setStarting(false);
+    if (!started.ok) {
+      setStartError(started.message);
+      return;
+    }
+    setFailure(null);
+    setNow(Date.now());
+    setAttempt({ kind: "pairing", pairing: started, startedAt: Date.now() });
+    await run(started.token);
+  }
+
+  const failed = !!attempt && (failure !== null || now - Math.max(attempt.startedAt, returnedAt) >= STALLED_MS);
+  const checking = !!attempt && !failed;
+  const noAccount = accounts !== null && accounts.length === 0;
+
+  return (
+    <StepFrame
+      step="check"
+      footer={
+        <Button
+          label={failed ? "Try again" : "Verify shortcut"}
+          fullWidth
+          loading={starting || checking}
+          disabled={!selectedId && !testableId}
+          onPress={() => void verify()}
+        />
+      }
+    >
+      <Text color="textSecondary">
+        If Shortcuts asks, tap <Text variant="bodyStrong">OK</Text> or <Text variant="bodyStrong">Allow</Text>.
+      </Text>
+      <PermissionPreview />
+      {accounts && accounts.length > 1 && !attempt ? (
+        <Card style={{ gap: space[3] }}>
+          <Text variant="label" color="textSecondary">Which account are these messages for?</Text>
+          <AccountPicker accounts={accounts} selectedId={selectedId} onSelect={setSelectedId} />
+        </Card>
+      ) : null}
+      {noAccount ? (
+        <Problem>{accountsError ?? "Add your MTN MoMo account in OneLedger first, then come back here."}</Problem>
+      ) : null}
+      {startError ? <Problem>{startError}</Problem> : null}
+      {failed ? (
+        <Card style={{ gap: space[2] }}>
+          <Text variant="bodyStrong" accessibilityRole="alert">OneLedger couldn’t check the shortcut</Text>
+          <Text variant="label" color="textSecondary">
+            {failure === "rejected"
+              ? "The check was turned away. Add the shortcut again to get the latest one."
+              : "Make sure it’s added in Shortcuts, then try again."}
+          </Text>
+          <Button label="Add the shortcut again" variant="ghost" onPress={onAddAgain} />
+        </Card>
+      ) : null}
+    </StepFrame>
+  );
+}
+
+/** Bold only the exact controls a person needs to find in Apple’s screen. */
+function Instruction({ value }: { value: string }) {
+  return (
+    <Text>
+      {value.split(/(\*\*.*?\*\*)/g).map((part, i) =>
+        part.startsWith("**") ? <Text key={i} variant="bodyStrong">{part.slice(2, -2)}</Text> : part,
+      )}
+    </Text>
+  );
+}
+
+function ManualSteps() {
+  return (
+    <View style={{ gap: space[3] }}>
+      {automationSteps(Number.parseInt(String(Platform.Version), 10) || 0).map((value, i) => (
+        <View key={value} style={{ flexDirection: "row", gap: space[2] }}>
+          <Text variant="bodyStrong" color="accent">{i + 1}.</Text>
+          <View style={{ flex: 1 }}><Instruction value={value} /></View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function TurnOnStep({ onDone }: { onDone: () => void }) {
+  const bundled = config.shortcutHasAutomation;
+  const [opened, setOpened] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [showManual, setShowManual] = useState(false);
+
+  async function openShortcuts() {
+    const ok = await open(SHORTCUTS_APP_URL);
+    setFailed(!ok);
+    if (ok) setOpened(true);
+  }
+
+  return (
+    <StepFrame
+      step="turnOn"
+      footer={
+        opened ? (
+          <>
+            <Button label="I’ve turned it on" fullWidth onPress={onDone} />
+            <Button label="Open Shortcuts again" variant="ghost" fullWidth onPress={() => void openShortcuts()} />
+          </>
+        ) : (
+          <>
+            <Button label="Open Shortcuts" fullWidth onPress={() => void openShortcuts()} />
+            <Button label="It’s already on" variant="ghost" fullWidth onPress={onDone} />
+          </>
+        )
+      }
+    >
+      {bundled ? (
+        <>
+          <Text color="textSecondary">
+            In <Text variant="bodyStrong">Shortcuts → Automation</Text>, turn on this switch.
+          </Text>
+          <AutomationPreview />
+          <Button label={showManual ? "Hide steps" : "I don’t see it"} variant="ghost" onPress={() => setShowManual((v) => !v)} />
+          {showManual ? <ManualSteps /> : null}
+        </>
+      ) : (
+        <>
+          <ManualSteps />
+          <AutomationPreview />
+        </>
+      )}
+      {failed ? <Problem>Couldn’t open Shortcuts. Open it from your Home Screen.</Problem> : null}
+    </StepFrame>
+  );
+}
+
+function AllSet({
+  credentialId,
+  onRestart,
+  onReview,
+}: {
+  credentialId: string | null;
+  onRestart: () => void;
+  onReview: () => void;
+}) {
+  const { colors } = useTheme();
+  const [device, setDevice] = useState<IosDeviceStatus | null>(null);
+  const [delivery, setDelivery] = useState<ShortcutDeliveryStatus | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [showHelp, setShowHelp] = useState(false);
+
+  useEffect(() => {
+    if (!credentialId) return;
+    let active = true;
+    const check = async () => {
+      const [status, evidence] = await Promise.all([
+        getDeviceStatus(credentialId).catch(() => null),
+        getShortcutDeliveryStatus(credentialId).catch(() => null),
+      ]);
       if (!active) return;
-      setDevice(value);
+      setDevice(status);
       setDelivery(evidence);
       setNow(Date.now());
     };
-    check();
-    const timer = setInterval(check, VERIFY_POLL_MS);
+    void check();
+    const timer = setInterval(check, DONE_POLL_MS);
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [deviceCredentialId]);
+  }, [credentialId]);
 
-  const activityAt = delivery?.testAt ? Date.parse(delivery.testAt) : NaN;
-  const working = device?.status === "active" && testStartedAt !== null && Number.isFinite(activityAt) && activityAt >= testStartedAt;
-  const captureAt = delivery?.captureAt ? Date.parse(delivery.captureAt) : NaN;
-  const messageReceived = device?.status === "active" && Number.isFinite(captureAt) && captureAt >= watchStartedAt;
-  async function testConnection() {
-    setTestStartedAt(Date.now());
-    setTestOpenError(false);
-    if (!(await open(captureTestRunUrl()))) setTestOpenError(true);
-  }
-  const display = device ? iosHealthDisplay(device, now) : null;
+  const health = device ? iosHealthDisplay(device, now) : null;
+  const disconnected = !!device && device.status !== "active";
 
   return (
-    <>
-      <Card style={{ gap: space[3] }}>
-        {working && display ? (
-          <>
-            <Badge variant="positive">Connection test received</Badge>
-            <Text variant="heading">OneLedger can receive from this iPhone</Text>
-            <Text variant="label" color="textSecondary">
-              OneLedger confirmed a successful test after you started it. This checks the connection only. A real incoming MoMo message is still needed to confirm background forwarding.
-            </Text>
-            <Text variant="label" color="textSecondary">
-              {display.detail} {device?.lastUsedAtIso ? `(${formatDateTime(device.lastUsedAtIso)})` : ""}
-            </Text>
-          </>
-        ) : display && display.variant === "attention" ? (
-          <>
-            <Badge variant="attention">{display.label}</Badge>
-            <Text>{display.detail}</Text>
-          </>
-        ) : (
-          <>
-            <Badge variant="neutral">{testStartedAt ? "Waiting for a fresh test" : "Connection not verified this visit"}</Badge>
-            <Text>
-              Run the connection test below. Previous activity does not verify this setup. No payment is needed for this test.
-            </Text>
-            <Text variant="label" color="textMuted">
-              This screen updates when a fresh response arrives. If Shortcuts reports an error, the connection has not passed this test.
-            </Text>
-          </>
-        )}
-      </Card>
-
-      <Button label="Test connection without a payment" variant="secondary" fullWidth onPress={() => void testConnection()} />
-      {testStartedAt && delivery?.rejection && Date.parse(delivery.rejection.created_at) >= testStartedAt && !working ? <Text accessibilityRole="alert" color="attention">The latest request was rejected ({delivery.rejection.reason_code ?? "unknown error"}). Update OneLedger Capture and retry. Pairing alone does not confirm recording.</Text> : null}
-      {testOpenError ? <Text accessibilityRole="alert" color="attention">Couldn’t open the test. Check that the current OneLedger Capture is installed.</Text> : null}
-      {testStartedAt && !working && now - testStartedAt > 60_000 ? <Text accessibilityRole="alert" color="attention">No fresh test response yet. Update OneLedger Capture and check the error shown in Shortcuts.</Text> : null}
-      <Card style={{ gap: space[3] }}>
-        <Badge variant={messageReceived ? "positive" : "neutral"}>{messageReceived ? "New message received" : "Waiting for an incoming message"}</Badge>
-        <Text variant="bodyStrong">{messageReceived ? "A message reached OneLedger" : "The Message automation still needs a real message"}</Text>
-        <Text color="textSecondary">{messageReceived
-          ? "OneLedger accepted a message from this iPhone while this check was open. Check Transactions for the processed entry. The connection test does not create a transaction."
-          : "Leave the automation on and wait for your next normal MoMo message. No extra payment is needed. If it arrives but this status stays unchanged, check the Sender warning and the Run action’s Input."}</Text>
-        {delivery?.captureAt ? <Text variant="caption" color="textMuted">Last message accepted on {formatDateTime(delivery.captureAt)}</Text> : null}
-      </Card>
-      <Button label="Review forwarding instructions" variant="ghost" onPress={onReview} />
-      <Card style={{ gap: space[3] }}>
-        <Button
-          label={showHelp ? "Hide troubleshooting" : "It isn't working"}
-          variant="ghost"
-          onPress={() => setShowHelp((v) => !v)}
-        />
-        {showHelp ? (
-          <View style={{ gap: space[3] }}>
-            {IOS_TROUBLESHOOTING.map((item) => (
-              <View key={item.problem} style={{ gap: 2 }}>
-                <Text variant="bodyStrong">{item.problem}</Text>
-                <Text variant="label" color="textSecondary">
-                  {item.fix}
-                </Text>
-              </View>
-            ))}
-            <Button
-              label="Open Shortcuts"
-              variant="secondary"
-              fullWidth
-              onPress={() => open(SHORTCUTS_APP_URL)}
-            />
-          </View>
-        ) : null}
-      </Card>
-
-      <Button label="Finish" fullWidth onPress={() => router.back()} />
-      <Button label="Update or reinstall OneLedger Capture" variant="secondary" fullWidth onPress={onUpdate} />
-      <Button label="Connect this iPhone again" variant="ghost" fullWidth onPress={onReconnect} />
-    </>
+    <Screen
+      footer={
+        <>
+          <Button label={disconnected ? "Set up again" : "Done"} fullWidth onPress={disconnected ? onRestart : () => router.back()} />
+          {disconnected ? null : <Button label="Restart" variant="ghost" fullWidth onPress={onRestart} />}
+        </>
+      }
+    >
+      <GuideAnchor id="recording-page">
+        <View style={{ gap: space[3], paddingTop: space[6] }}>
+          <Feather name={disconnected ? "alert-circle" : "check-circle"} size={64} color={disconnected ? colors.attention : colors.moneyPositive} />
+          <Text variant="title" accessibilityRole="header">{disconnected ? "Tracking is off" : "You’re all set"}</Text>
+          <Text color="textSecondary">
+            {disconnected && health ? health.detail : "New mobile money transactions will now be added to OneLedger automatically."}
+          </Text>
+        </View>
+      </GuideAnchor>
+      {disconnected ? null : (
+        <Card>
+          <Text variant="label" color="textSecondary">
+            {delivery?.captureAt
+              ? `Last message received ${formatDateTime(delivery.captureAt)}.`
+              : "Your next mobile money message will confirm it. Find it in Transactions."}
+          </Text>
+        </Card>
+      )}
+      <Button label={showHelp ? "Hide help" : "Not working?"} variant="ghost" onPress={() => setShowHelp((v) => !v)} />
+      {showHelp ? (
+        <Card style={{ gap: space[3] }}>
+          {IOS_TROUBLESHOOTING.map((item) => (
+            <View key={item.problem} style={{ gap: 2 }}>
+              <Text variant="bodyStrong">{item.problem}</Text>
+              <Text variant="label" color="textSecondary">{item.fix}</Text>
+            </View>
+          ))}
+          <Button label="Review the last step" variant="secondary" fullWidth onPress={onReview} />
+        </Card>
+      ) : null}
+    </Screen>
   );
 }
