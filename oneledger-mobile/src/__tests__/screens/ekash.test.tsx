@@ -38,10 +38,10 @@ describe("Use eKash screen", () => {
     await fireEvent.changeText(screen.getByLabelText("Receiver's ID"), "0781234567");
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "5000");
     await fireEvent.changeText(screen.getByLabelText("Reference (optional)"), "Rent");
-    expect(await screen.findByLabelText("Code to dial: *182*1*2*4*0781234567*5000#")).toBeTruthy();
+    expect(await screen.findByLabelText("Code to dial: *182*1*2*0781234567*5000#")).toBeTruthy();
     expect(Linking.openURL).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole("button", { name: "Pay with eKash" }));
-    await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith("tel:*182*1*2*4*0781234567*5000%23"));
+    await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith("tel:*182*1*2*0781234567*5000%23"));
   });
 
   it("explains a bad amount and keeps the button off", async () => {

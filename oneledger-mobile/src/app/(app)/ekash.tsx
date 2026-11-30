@@ -36,7 +36,7 @@ export default function Ekash() {
   const phone = /^[+\d\s()-]+$/.test(receiver) ? normalizeRwandaMsisdn(receiver) : null;
   const code = receiverKind === "phone" && receiver.trim() && !phone
     ? { ok: false as const, error: "Enter a Rwandan Mobile Money number." }
-    : buildEkashCode(receiverKind !== "account" && phone ? `0${phone.slice(3)}` : receiver, amount, receiverKind);
+    : buildEkashCode(receiverKind !== "account" && phone ? `0${phone.slice(3)}` : receiver, amount);
   const ready = code.ok ? code : null;
 
   async function onPay() {

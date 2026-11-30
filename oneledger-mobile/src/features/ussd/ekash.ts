@@ -1,11 +1,11 @@
-import { normalizeRwandaMsisdn } from "../pay/target";
 import { buildTelHref, fillUssdTemplate, type ParamSpec } from "./capability";
 
-// MTN eKash has a distinct mobile-wallet branch (option 4), supplied by the
-// product owner. Bank IDs keep their separate directory route. These helpers
-// only build the hand-off; the person approves in their provider's own menu.
-
-export const EKASH_WALLET_TEMPLATE = "*182*1*2*4*{receiver}*{amount}#";
+// The eKash transfer code: *182*1*2*<receiver's ID>*<amount>#. eKash is the national
+// interoperable engine behind Mobile Money and bank transfers, so the same code
+// reaches a wallet (a phone number) or a bank account (an account number). Used by
+// the "Use eKash" shortcut in the Pay sheet; the directory carries the same code as
+// a browsable entry. Nothing here sends money: it only builds the text the user's
+// own dialer will show, and the user approves it with their own PIN.
 
 export const EKASH_TEMPLATE = "*182*1*2*{receiver}*{amount}#";
 
@@ -21,14 +21,11 @@ export function normalizeAccountReference(value: string): string | null {
   return /^[A-Za-z0-9][A-Za-z0-9./_-]{2,63}$/.test(ref) && /[A-Za-z0-9]$/.test(ref) ? ref : null;
 }
 
-export function buildEkashCode(receiver: string, amount: string, kind: "auto" | "phone" | "account" = "auto"): EkashCode {
-  if (/[*#{}]/.test(receiver)) return { ok: false, error: "Enter a phone or account number without * or #." };
-  const phone = kind === "account" ? null : normalizeRwandaMsisdn(receiver);
-  if (kind === "phone" && !phone) return { ok: false, error: "Enter a Rwandan mobile number." };
-  const normalized = phone ? `0${phone.slice(3)}` : normalizeAccountReference(receiver);
+export function buildEkashCode(receiver: string, amount: string): EkashCode {
+  const normalized = normalizeAccountReference(receiver);
   if (!normalized) return { ok: false, error: "Enter the phone or account number using letters, digits, dots, dashes, underscores or slashes. Do not include * or #." };
   // This route supports account formats beyond the directory's generic account_reference rule.
-  const filled = fillUssdTemplate((phone ? EKASH_WALLET_TEMPLATE : EKASH_TEMPLATE).replace("{receiver}", normalized), { amount: amount.trim() }, SPECS);
+  const filled = fillUssdTemplate(EKASH_TEMPLATE.replace("{receiver}", normalized), { amount: amount.trim() }, SPECS);
   return filled.ok ? { ok: true, display: filled.display, telHref: buildTelHref(filled.dial) } : { ok: false, error: filled.error };
 }
 

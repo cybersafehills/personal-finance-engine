@@ -336,7 +336,7 @@ export default function PayNew() {
   // rewritten: anything that isn't a Rwandan mobile is used exactly as an account ID.
   const ekashPhone = ekashPhoneOf(recipientText);
   const ekashReceiver = ekashPhone ? `0${ekashPhone.slice(3)}` : normalizeAccountReference(recipientText);
-  const ekashCode = overEkash && ekashReceiver && parseAmountRwf(amountText) !== null ? buildEkashCode(ekashReceiver, String(parseAmountRwf(amountText)), ekashPhone ? "phone" : "account") : null;
+  const ekashCode = overEkash && ekashReceiver && parseAmountRwf(amountText) !== null ? buildEkashCode(ekashReceiver, String(parseAmountRwf(amountText))) : null;
 
   async function sendOverEkash(fromAnotherSource: boolean) {
     if (inFlight.current) return;

@@ -3,7 +3,7 @@ import { buildEkashCode, EKASH_TEMPLATE, ekashShareText } from "../ekash";
 describe("eKash code", () => {
   it("is *182*1*2*<receiver>*<amount>#", () => {
     expect(EKASH_TEMPLATE).toBe("*182*1*2*{receiver}*{amount}#");
-    expect(buildEkashCode("0781234567", "5000")).toEqual({ ok: true, display: "*182*1*2*4*0781234567*5000#", telHref: "tel:*182*1*2*4*0781234567*5000%23" });
+    expect(buildEkashCode("0781234567", "5000")).toEqual({ ok: true, display: "*182*1*2*0781234567*5000#", telHref: "tel:*182*1*2*0781234567*5000%23" });
   });
   it("works for a bank account number and ignores spaces in the ID", () => {
     expect(buildEkashCode("0001 2345 678", "25000")).toMatchObject({ ok: true, display: "*182*1*2*00012345678*25000#" });
