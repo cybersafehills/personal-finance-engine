@@ -1,0 +1,55 @@
+---
+import Base from "../layouts/Base.astro";
+import FoldMascot from "../components/FoldMascot.astro";
+import { CATEGORIES, STATUS_LABEL } from "../data/plans";
+import { SIGNUP_URL } from "../config";
+const count = CATEGORIES.reduce((n,c) => n + c.rows.length,0);
+const statuses = ["all", "available", "rollout", "planned"] as const;
+const labels = {all: "All features", ...STATUS_LABEL};
+---
+<Base title="Features — OneLedger" description="Explore OneLedger wallets, spending, budgets, reports and shared spaces. Search features and check what is available, in limited rollout or planned.">
+  <section class="container-x pt-12 sm:pt-20 pb-20">
+    <h1>Everyday money.<br /><span class="text-muted">More possibilities.</span></h1>
+    <p class="mt-6 max-w-2xl text-lg text-muted">Find the tools that fit your life. Every feature is labelled so you know what’s available today and what’s still on the way.</p>
+    <div class="catalog-tools">
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Feature availability">
+        {statuses.map(s => <button type="button" class="filter-button" data-filter={s} aria-pressed={s === "all"}>{labels[s]} <span class="ml-1 opacity-75">{s === "all" ? count : CATEGORIES.reduce((n,c) => n + c.rows.filter(r=>r.status===s).length,0)}</span></button>)}
+      </div>
+      <label class="md:ml-auto w-full md:w-auto"><span class="sr-only">Search features</span><input id="feature-search" type="search" placeholder="Search features" class="catalog-search" /></label>
+    </div>
+    <p id="feature-count" aria-live="polite" aria-atomic="true" class="text-sm text-muted">{count} features</p>
+    <div class="mt-10 space-y-14">
+      {CATEGORIES.map(c => <section data-feature-category aria-labelledby={`cat-${c.title.replace(/\W+/g,"-").toLowerCase()}`}>
+        <h2 id={`cat-${c.title.replace(/\W+/g,"-").toLowerCase()}`} class="text-[clamp(1.75rem,3vw,2.5rem)]">{c.title}</h2>
+        <ul class="mt-5 grid gap-x-10 md:grid-cols-2">
+          {c.rows.map(r => <li class="feature-result" data-feature data-status={r.status} data-search={`${c.title} ${r.name} ${r.help || ""}`.toLowerCase()}>
+            <div class="flex flex-wrap items-start justify-between gap-3"><h3 class="max-w-[24rem]">{r.name}</h3><span class="status-badge" data-status={r.status}>{STATUS_LABEL[r.status]}</span></div>
+            {r.help && <p class="mt-3 text-base text-muted">{r.help}</p>}
+          </li>)}
+        </ul>
+      </section>)}
+    </div>
+    <div id="feature-empty" class="py-20 text-center" hidden><h2 class="text-2xl">No matching features.</h2><p class="mt-4 text-muted">Try another search, or reset the filters to see everything.</p><button type="button" id="feature-reset" class="btn btn-secondary mt-6">Reset filters</button></div>
+    <p class="mt-12 text-muted">Plan limits vary. <a href="/pricing" class="underline underline-offset-4 text-ink">Compare plans and pricing</a>.</p>
+  </section>
+  <section class="container-x closing pt-12"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2>Start with a clearer picture.</h2><p>Your wallets, spending and plans. In one place.</p><a class="btn btn-primary btn-large" href={SIGNUP_URL}>Get started</a></section>
+  <script>
+    const search = document.getElementById("feature-search") as HTMLInputElement;
+    const filters = document.querySelectorAll<HTMLButtonElement>("[data-filter]");
+    let status = "all";
+    function filter() {
+      const query = search.value.trim().toLowerCase(); let count = 0;
+      document.querySelectorAll<HTMLElement>("[data-feature]").forEach(item => {
+        item.hidden = !(status === "all" || item.dataset.status === status) || !item.dataset.search!.includes(query);
+        if (!item.hidden) count++;
+      });
+      document.querySelectorAll<HTMLElement>("[data-feature-category]").forEach(category => { category.hidden = !category.querySelector("[data-feature]:not([hidden])"); });
+      document.getElementById("feature-count")!.textContent = `${count} ${count === 1 ? "feature" : "features"}${query ? ` matching “${search.value.trim()}”` : ""}`;
+      document.getElementById("feature-empty")!.hidden = count !== 0;
+      filters.forEach(b => b.setAttribute("aria-pressed",String(b.dataset.filter === status)));
+    }
+    filters.forEach(b => b.addEventListener("click",()=>{ status = b.dataset.filter!; filter(); }));
+    search.addEventListener("input",filter);
+    document.getElementById("feature-reset")!.addEventListener("click",()=>{ search.value=""; status="all"; filter(); search.focus(); });
+  </script>
+</Base>

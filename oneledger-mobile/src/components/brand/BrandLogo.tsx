@@ -9,11 +9,15 @@ const ASSETS = {
     aspect: 236 / 138,
     "olive-lime": require("../../../assets/brand/steady-mark-olive-lime.png"),
     reverse: require("../../../assets/brand/steady-mark-reverse.png"),
+    black: require("../../../assets/brand/steady-mark-black.png"),
+    white: require("../../../assets/brand/steady-mark-white.png"),
   },
   horizontal: {
     aspect: 676 / 138,
     "olive-lime": require("../../../assets/brand/steady-horizontal-olive-lime.png"),
     reverse: require("../../../assets/brand/steady-horizontal-reverse.png"),
+    black: require("../../../assets/brand/steady-horizontal-black.png"),
+    white: require("../../../assets/brand/steady-horizontal-white.png"),
   },
 } as const;
 
@@ -26,7 +30,7 @@ export function BrandLogo({
 }: {
   variant: keyof typeof ASSETS;
   /** olive-lime on light surfaces, reverse on dark. Follows the app theme. */
-  theme?: "olive-lime" | "reverse";
+  theme?: "olive-lime" | "reverse" | "black" | "white";
   height: number;
   /** Set when a labelled parent or adjacent text already says "OneLedger". */
   decorative?: boolean;
