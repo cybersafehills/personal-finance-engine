@@ -15,6 +15,7 @@ import {
   reportAlertMessage,
 } from "./report-alert-messages";
 import type { ReportPayload } from "./report-types";
+import { payloadWithinScope, resolveReportAccess } from "./report-access";
 
 // Phase G: idempotent, service-role email delivery - deliberately
 // separate from generation (report-generation.ts), matching report_runs/
@@ -92,6 +93,10 @@ export type DeliveryOutcome =
   | { status: "no_destination" }
   | { status: "max_attempts_reached" }
   | { status: "retry_backoff" }
+  /** The recipient is no longer an active member. */
+  | { status: "no_access" }
+  /** The report includes something the recipient may no longer see. */
+  | { status: "access_changed" }
   | { status: "delivery_failed"; errorCode: string }
   | { status: "error"; message: string };
 
@@ -166,6 +171,19 @@ export async function deliverReportForCandidate(
       }
     }
 
+    // The report may have been built before access changed. Checked before
+    // claiming a delivery row, so a failed lookup costs no attempt.
+    const access = await resolveReportAccess(
+      supabase,
+      candidate.workspace_id,
+      candidate.user_id,
+    );
+    if (access.status !== "allowed") return { status: "no_access" };
+    const payload = reportRun.report_payload as ReportPayload;
+    if (!payloadWithinScope(payload, access.scope)) {
+      return { status: "access_changed" };
+    }
+
     let deliveryId: string;
     if (!existingDelivery) {
       const { data: inserted, error: insertError } = await supabase
@@ -208,8 +226,6 @@ export async function deliverReportForCandidate(
         );
       }
     }
-
-    const payload = reportRun.report_payload as ReportPayload;
 
     const emailResult = await sendDailyReportEmail({
       to: destination,
@@ -267,6 +283,10 @@ export type DeliveryTickSummary = {
   candidatesEvaluated: number;
   delivered: number;
   skipped: number;
+  /** Not sent: the recipient is no longer an active member. */
+  noAccess: number;
+  /** Not sent: the report includes something they may no longer see. */
+  accessChanged: number;
   errors: { candidateId: string; message: string }[];
   /** true when this tick did nothing because REPORT_EMAIL_DELIVERY_ENABLED=false (operational kill switch). */
   disabled?: true;
@@ -276,6 +296,8 @@ const EMPTY_DELIVERY_SUMMARY: DeliveryTickSummary = {
   candidatesEvaluated: 0,
   delivered: 0,
   skipped: 0,
+  noAccess: 0,
+  accessChanged: 0,
   errors: [],
 };
 
@@ -305,6 +327,8 @@ export async function runDailyReportDeliveryTick(
     candidatesEvaluated: due.length,
     delivered: 0,
     skipped: 0,
+    noAccess: 0,
+    accessChanged: 0,
     errors: [],
   };
 
@@ -315,6 +339,8 @@ export async function runDailyReportDeliveryTick(
       nowInstant,
     );
     if (outcome.status === "delivered") summary.delivered += 1;
+    else if (outcome.status === "no_access") summary.noAccess += 1;
+    else if (outcome.status === "access_changed") summary.accessChanged += 1;
     else if (outcome.status === "error") {
       summary.errors.push({
         candidateId: candidate.id,

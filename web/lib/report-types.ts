@@ -96,4 +96,6 @@ export type ReportPayload = {
   alerts: ReportAlert[];
   budget: BudgetSection;
   forecast: Forecast | null;
+  /** Set only on household reports: what they were built from (report-access.ts). */
+  sourceScope?: { transactionSourceIds: string[]; balanceSourceIds: string[] };
 };
