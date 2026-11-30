@@ -8,7 +8,7 @@
     "preview": "astro preview",
     "typecheck": "astro check",
     "check": "node scripts/qa.mjs",
-    "test": "node scripts/pricing-test.ts"
+    "test": "node scripts/pricing-test.ts && node scripts/store-links-test.ts"
   },
   "keywords": [],
   "author": "",

@@ -54,3 +54,19 @@ links to the published mobile policy, rather than introducing new legal terms.
 `npm run check` also validates built internal links and fragments. The public
 sitemap includes the new routes. Account links and the API proxy continue to use
 the existing customer app host.
+
+## Mobile store links
+
+`/download` is the app marketing page. Official badge artwork is self-hosted and
+shared between the homepage, app page and site-wide footer, with one pair per page.
+Product copy describes OneLedger for iOS, Android and web. Until product URLs are
+configured, badges stay inactive with a brief launch-availability note.
+
+After publication, configure `PUBLIC_IOS_APP_STORE_URL` (an apps.apple.com product
+URL) and `PUBLIC_ANDROID_PLAY_STORE_URL` (a play.google.com product URL) in the
+marketing project, then rebuild/deploy. Either store can be enabled independently.
+Malformed or generic store URLs fail the build. Blank URLs produce no link.
+See `docs/store-artwork.md` for asset sources.
+
+Annual prices continue to use the approved plan configuration. Public copy shows
+the billing-period totals without promoting the annual price calculation.

@@ -9,6 +9,8 @@ for (const f of pages) {
   const h = readFileSync(f, "utf8");
   if (/href="#launch-note"|example\.com|mailto:hello@/.test(h)) fail(`${f}: placeholder link`);
   if (/testimonial|SOC ?2|ISO ?27001|bank-grade|256-bit|trusted by/i.test(h)) fail(`${f}: unverified claim`);
+  if (/no discount|12 monthly payments|twelve times the monthly/i.test(h)) fail(`${f}: annual-pricing calculation promoted as marketing copy`);
+  if (/a dedicated mobile app is in development|not yet available in the app stores/i.test(h)) fail(`${f}: outdated mobile app copy`);
   if (!/<title>[^<]+<\/title>/.test(h) || !/name="description"/.test(h)) fail(`${f}: missing title/description`);
   if (!/rel="canonical"/.test(h)) fail(`${f}: missing canonical`);
   for (const m of h.matchAll(/<img\b[^>]*>/g)) if (!/\balt=/.test(m[0])) fail(`${f}: img without alt`);

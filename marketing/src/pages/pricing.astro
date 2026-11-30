@@ -6,7 +6,7 @@ const cols = ["personal", "vip", "business"] as const;
 const names = { personal: "Personal", vip: "VIP", business: "Business" };
 const show = (v: string | boolean) => (v === true ? "Included" : v === false ? "Not included" : v);
 const faqs = [
-  { q: "Is there a discount for paying yearly?", a: "No. Yearly billing is exactly 12 monthly payments: RWF 30,000, 60,000 or 120,000 a year." },
+  { q: "How are plan prices shown?", a: "Prices are in Rwandan francs (RWF). Choose monthly or yearly to see the total for that billing period." },
   { q: "Can I buy a plan online today?", a: "Not yet. Subscription checkout is being built and has not launched, so prices here are the approved plan prices but no payment is taken on this site. You can create an account and use OneLedger now." },
   { q: "What happens to my data if I change plan?", a: "Your existing financial records are kept. A lower plan only limits creating new items beyond its allowance, such as extra wallets or budgets." },
   { q: "Are taxes or payment charges included?", a: "This has not been confirmed yet. We will state any applicable taxes or processing charges before you pay." },
@@ -14,7 +14,7 @@ const faqs = [
   { q: "Is OneLedger Business an accounting or payroll tool?", a: "No. Business helps freelancers, sole proprietors and small businesses keep business money organised and separate from personal money. It does not provide accounting, payroll, tax or invoicing." },
 ];
 ---
-<Base title="Pricing — OneLedger" description="OneLedger Personal RWF 2,500/month, VIP RWF 5,000/month, Business RWF 10,000/month. Yearly billing is 12 monthly payments with no discount.">
+<Base title="Pricing — OneLedger" description="OneLedger Personal RWF 2,500/month, VIP RWF 5,000/month, Business RWF 10,000/month. Compare monthly and yearly plans for your personal finances or business.">
   <section class="py-16 sm:py-24">
     <div class="container-x">
       <div class="section-heading mb-12">
