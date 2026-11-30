@@ -1,5 +1,5 @@
 import Feather from "@expo/vector-icons/Feather";
-import { useContext } from "react";
+import { useContext, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
@@ -43,7 +43,12 @@ export function SaveOnSheet({
   onSendOne,
   onClose,
   onLearnMore,
+  variant,
+  header,
 }: {
+  variant?: "bars" | "numbers";
+  /** Pinned above the suggestion; used by the design comparison. */
+  header?: ReactNode;
   offer: SaveOnOffer;
   visible: boolean;
   busy: boolean;
@@ -61,8 +66,9 @@ export function SaveOnSheet({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={() => { if (!busy) onClose(); }}>
       <View style={styles.scrim}>
         <View accessibilityViewIsModal style={[styles.sheet, { maxHeight: height - insets.top - 24 }]}>
+          {header ? <View style={styles.header}>{header}</View> : null}
           <ScrollView contentContainerStyle={styles.content}>
-            <SaveOnOfferCard offer={offer} busy={busy} onAccept={onAccept} onLearnMore={onLearnMore} />
+            <SaveOnOfferCard variant={variant} offer={offer} busy={busy} onAccept={onAccept} onLearnMore={onLearnMore} />
             {problem ? <Text variant="label" color="attention" accessibilityRole="alert">{problem}</Text> : null}
           </ScrollView>
           {/* Pinned, so the way out is always in reach. */}
@@ -82,5 +88,6 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   scrim: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
   sheet: { width: "100%", maxWidth: 480, alignSelf: "center", backgroundColor: c.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden" },
   content: { padding: space[4] },
+  header: { paddingHorizontal: space[4], paddingTop: space[3] },
   footer: { paddingHorizontal: space[4], paddingTop: space[2], gap: space[2], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.borderSubtle },
 }));
