@@ -56,7 +56,7 @@ export default function SaveOn() {
     setLocal(next);
     setStatus(null);
     setBusy(true);
-    const res = await saveSaveOnPrefs(next);
+    const res = await saveSaveOnPrefs(next).catch(() => ({ ok: false as const, message: "Couldn't save your choice. Try again." }));
     setBusy(false);
     if (res.ok) {
       setLocal(res.preferences);

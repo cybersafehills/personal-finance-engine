@@ -27,7 +27,7 @@ export const SAVE_ON = {
   partRow: (i: number, amount: string) => `Part ${i} · ${amount}`,
   accept: (n: number) => `Split into ${n} parts`,
   working: "Preparing…",
-  keepOne: "Or send it as one transfer with Prepare payment below.",
+  keepOne: "Or choose Send as one transfer below.",
   howItWorks:
     "OneLedger never moves money. You send each part yourself, one at a time, and confirm each before the next.",
   ekashChoice: "Send over eKash",

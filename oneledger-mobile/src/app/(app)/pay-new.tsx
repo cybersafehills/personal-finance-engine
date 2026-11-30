@@ -1,5 +1,5 @@
 import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Linking from "expo-linking";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, type ScrollViewInstance } from "react-native";
@@ -24,7 +24,7 @@ import { Button, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from 
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { MAX_FONT_SCALE, fonts } from "@/theme/typography";
 import { ContactPickButton, SaveContactToggle } from "@/features/pay/ContactControls";
-import { pickPhoneContact } from "@/features/pay/phone-contacts";
+import { pickPhoneContact, savePhoneContact } from "@/features/pay/phone-contacts";
 import { buildEkashCode, ekashShareText, normalizeAccountReference } from "@/features/ussd/ekash";
 import { posterPrefill } from "@/features/scan/poster";
 import { createKeyTracker } from "@/features/pay/key";
@@ -188,9 +188,13 @@ export default function PayNew() {
   const [dialled, setDialled] = useState<{ code: string; receiver: string } | null>(null);
   const [offerFor, setOfferFor] = useState<{ key: string; offer: SaveOnOffer | null } | null>(null);
   const [saveOnBusy, setSaveOnBusy] = useState(false);
+  const [contactBusy, setContactBusy] = useState(false);
+  // Bumped on return to this screen, so a changed Save On setting is asked about again.
+  const [offerRevision, setOfferRevision] = useState(0);
+  useFocusEffect(useCallback(() => { setOfferRevision((v) => v + 1); }, []));
   const typedAmount = parseAmountRwf(amountText);
   const offerKey =
-    splitsOn && kind && typedAmount !== null && !(overEkash && recipientText.trim() !== "" && !ekashPhoneOf(recipientText)) ? JSON.stringify([kind, overEkash, chosenId, recipientText, typedAmount]) : null;
+    splitsOn && kind && typedAmount !== null && !(overEkash && recipientText.trim() !== "" && !ekashPhoneOf(recipientText)) ? JSON.stringify([kind, overEkash, chosenId, recipientText, typedAmount, offerRevision]) : null;
   const offer = offerKey !== null && offerFor?.key === offerKey ? offerFor.offer : null;
   useEffect(() => {
     if (offerKey === null || !kind || typedAmount === null) return;
@@ -268,6 +272,27 @@ export default function PayNew() {
     else setRecipientText(cut);
   };
 
+  // Asked again on the tap itself, so an offer still on its way isn't missed. True means
+  // "stop here": a split is now on show. A failed check never blocks a payment.
+  async function offerAppears(amountMinor: number, recipientMsisdn?: string): Promise<boolean> {
+    if (!splitsOn || !kind || !offerKey || offerFor?.key === offerKey) return false;
+    const checked = await fetchSaveOnOffer({ paymentType: kind, amountMinor, sourceAccountId: chosenId ?? undefined, recipientMsisdn, networkSlug: overEkash ? "ekash" : undefined }).catch(() => null);
+    if (!checked?.ok || !checked.offer) return false;
+    setOfferFor({ key: offerKey, offer: checked.offer });
+    return true;
+  }
+
+  // A saved contact is best effort. If it fails, the next screen says so.
+  async function keepContact(recipient: { msisdn?: string; merchantCode?: string }): Promise<string | null> {
+    if (!saveContact) return null;
+    return Promise.resolve(createTrustedRecipient({
+      name,
+      kind: kind === "pay_person" ? "phone" : "merchant",
+      number: recipient.msisdn ? `0${recipient.msisdn.slice(3)}` : (recipient.merchantCode ?? ""),
+      trusted: false,
+    })).catch(() => "The contact couldn't be saved.");
+  }
+
   async function submit() {
     if (inFlight.current || !kind) return;
     setMessage(null);
@@ -280,34 +305,29 @@ export default function PayNew() {
 
     inFlight.current = true;
     setSubmitting(true);
-    const key = tracker.keyFor([kind, recipient.msisdn ?? recipient.merchantCode, chosenId, amount].join("|"));
-    const result = await createPayIntent({
-      paymentType: kind,
-      amountMinor: amount,
-      idempotencyKey: key,
-      recipientName: name.trim() || undefined,
-      recipientMsisdn: recipient.msisdn,
-      merchantCode: recipient.merchantCode,
-      sourceAccountId: chosenId,
-    });
-    if (!result.ok) {
+    try {
+      if (await offerAppears(amount, recipient.msisdn)) return;
+      if (offer?.kind === "capacity") return setMessage("Use the split option above for this amount.");
+      const key = tracker.keyFor([kind, recipient.msisdn ?? recipient.merchantCode, chosenId, amount].join("|"));
+      const result = await createPayIntent({
+        paymentType: kind,
+        amountMinor: amount,
+        idempotencyKey: key,
+        recipientName: name.trim() || undefined,
+        recipientMsisdn: recipient.msisdn,
+        merchantCode: recipient.merchantCode,
+        sourceAccountId: chosenId,
+      });
+      if (!result.ok) return setMessage(result.message);
+      const unrecorded = fromLink ? false : await handOff(result.intent);
+      const contactNote = await keepContact(recipient);
+      router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(unrecorded ? { dialed: "1" } : {}), ...(contactNote ? { contactNote } : {}) } });
+    } catch {
+      setMessage("Couldn't prepare this payment. Try again.");
+    } finally {
       inFlight.current = false;
       setSubmitting(false);
-      return setMessage(result.message);
     }
-    // Keep the contact (best effort: a duplicate or a write that is switched off never blocks the payment).
-    if (saveContact) {
-      void createTrustedRecipient({
-        name,
-        kind: person ? "phone" : "merchant",
-        number: recipient.msisdn ? `0${recipient.msisdn.slice(3)}` : (recipient.merchantCode ?? ""),
-        trusted: false,
-      });
-    }
-    const unrecorded = fromLink ? false : await handOff(result.intent);
-    inFlight.current = false;
-    setSubmitting(false);
-    router.replace({ pathname: "/pay/[id]", params: unrecorded ? { id: result.intent.id, dialed: "1" } : { id: result.intent.id } });
   }
 
   // Over eKash, to a wallet or a bank account: the same code the "Use eKash" screen
@@ -316,7 +336,7 @@ export default function PayNew() {
   // rewritten: anything that isn't a Rwandan mobile is used exactly as an account ID.
   const ekashPhone = ekashPhoneOf(recipientText);
   const ekashReceiver = ekashPhone ? `0${ekashPhone.slice(3)}` : normalizeAccountReference(recipientText);
-  const ekashCode = overEkash && ekashReceiver && parseAmountRwf(amountText) !== null ? buildEkashCode(ekashReceiver, String(parseAmountRwf(amountText))) : null;
+  const ekashCode = overEkash && ekashReceiver && parseAmountRwf(amountText) !== null ? buildEkashCode(ekashReceiver, String(parseAmountRwf(amountText)), ekashPhone ? "phone" : "account") : null;
 
   async function sendOverEkash(fromAnotherSource: boolean) {
     if (inFlight.current) return;
@@ -324,6 +344,13 @@ export default function PayNew() {
     if (!ekashReceiver) return setMessage("Enter a phone or bank account number. It can't contain * or #.");
     if (!ekashCode) return setMessage("Enter an amount greater than zero, in whole RWF.");
     if (!ekashCode.ok) return setMessage(ekashCode.error);
+    if (offer?.kind === "capacity") return setMessage("Use the split option above for this amount.");
+    if (ekashPhone) {
+      inFlight.current = true;
+      const stop = await offerAppears(parseAmountRwf(amountText)!, ekashPhone);
+      inFlight.current = false;
+      if (stop) return;
+    }
     if (saveContact && !name.trim()) return setMessage("Add a name to save this contact, or turn saving off.");
     if (fromAnotherSource && seenCode !== ekashCode.display) {
       setSeenCode(ekashCode.display);
@@ -381,23 +408,30 @@ export default function PayNew() {
     const amount = parseAmountRwf(amountText);
     if (amount === null) return setMessage("Enter an amount greater than zero, in whole RWF.");
     if (!chosenId) return setMessage("Choose the account to pay from.");
+    if (saveContact && !name.trim()) return setMessage("Add a name to save this contact, or turn saving off.");
     inFlight.current = true;
     setSaveOnBusy(true);
-    const key = tracker.keyFor(["save-on", kind, recipient.msisdn ?? recipient.merchantCode, chosenId, amount, overEkash].join("|"));
-    const result = await startSaveOn({
-      paymentType: kind,
-      amountMinor: amount,
-      idempotencyKey: key,
-      recipientName: name.trim() || undefined,
-      recipientMsisdn: recipient.msisdn,
-      merchantCode: recipient.merchantCode,
-      sourceAccountId: chosenId,
-      networkSlug: overEkash ? "ekash" : undefined,
-    });
-    inFlight.current = false;
-    setSaveOnBusy(false);
-    if (!result.ok) return setMessage(result.message);
-    router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id } });
+    try {
+      const key = tracker.keyFor(["save-on", kind, recipient.msisdn ?? recipient.merchantCode, chosenId, amount, overEkash].join("|"));
+      const result = await startSaveOn({
+        paymentType: kind,
+        amountMinor: amount,
+        idempotencyKey: key,
+        recipientName: name.trim() || undefined,
+        recipientMsisdn: recipient.msisdn,
+        merchantCode: recipient.merchantCode,
+        sourceAccountId: chosenId,
+        networkSlug: overEkash ? "ekash" : undefined,
+      });
+      if (!result.ok) return setMessage(result.message);
+      const contactNote = await keepContact(recipient);
+      router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(contactNote ? { contactNote } : {}) } });
+    } catch {
+      setMessage("Couldn't prepare this payment. Try again.");
+    } finally {
+      inFlight.current = false;
+      setSaveOnBusy(false);
+    }
   }
 
   // A link or a scan can fill these in, so its author chose them, not the payer. While
@@ -543,6 +577,20 @@ export default function PayNew() {
               help={saveContact ? "This contact will be saved under People and merchants." : undefined}
             />
           ) : null}
+          {showName && person && !overEkash ? (
+            <Button
+              label="Add to phone contacts"
+              variant="ghost"
+              size="sm"
+              loading={contactBusy}
+              onPress={async () => {
+                setContactBusy(true);
+                const added = await savePhoneContact(name, recipientText);
+                setContactBusy(false);
+                if (!added.ok) setContactProblem(added.message);
+              }}
+            />
+          ) : null}
 
           {/* An eKash code names no source account; a Save On split does use one. */}
           {overEkash && !offer ? null : loading ? (
@@ -633,10 +681,10 @@ export default function PayNew() {
           <View style={styles.actions}>
             <View style={{ flex: 1 }}>
               <Button
-                label={`${person ? "Send" : "Pay"}${amount !== null ? ` ${formatRwf(amount)}` : ""}`}
+                label={offer?.kind === "fee_saving" ? "Send as one transfer" : `${person ? "Send" : "Pay"}${amount !== null ? ` ${formatRwf(amount)}` : ""}`}
                 fullWidth
                 loading={submitting}
-                disabled={!overEkash && (!accounts || accounts.length === 0)}
+                disabled={saveOnBusy || (!overEkash && (!accounts || accounts.length === 0))}
                 onPress={overEkash ? () => void sendOverEkash(fromLink) : submit}
               />
             </View>

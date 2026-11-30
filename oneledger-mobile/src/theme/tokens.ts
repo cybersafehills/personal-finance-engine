@@ -36,7 +36,7 @@ export const MIN_TOUCH_TARGET = 44;
  * Visual heights. A control may look smaller than the 44pt touch floor as long as
  * its hit area is not: `hitSlopFor` adds the difference around it.
  */
-export const CONTROL_HEIGHT = { md: 40, sm: 32 } as const;
+export const CONTROL_HEIGHT = { md: 40, sm: 32, lg: 52 } as const;
 
 /** The `Button` primitive: a tall pill by default. Other chrome keeps CONTROL_HEIGHT. */
 export const BUTTON_HEIGHT = { md: 52, sm: 36 } as const;

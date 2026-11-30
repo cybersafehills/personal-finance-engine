@@ -501,8 +501,9 @@ describe("sending over eKash, to a bank account", () => {
     ["781234567", "781234567"],
     ["250781234567", "250781234567"],
     ["00250781234567", "00250781234567"],
-    ["0781234567", "0781234567"],
-    ["+250 781 234 567", "0781234567"],
+    // Recognised mobile numbers take the wallet branch (4); account IDs never do, and stay as typed.
+    ["0781234567", "4*0781234567"],
+    ["+250 781 234 567", "4*0781234567"],
   ])("puts %s in the code as %s", async (typed, sent) => {
     await on();
     await fireEvent.changeText(screen.getByLabelText("Phone or account number"), typed);
@@ -549,7 +550,7 @@ describe("sending over eKash, to a bank account", () => {
     await fireEvent.changeText(screen.getByLabelText("Phone or account number"), "078 123 4567");
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "2000");
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
-    await waitFor(() => expect(mockOpenUrl).toHaveBeenCalledWith("tel:*182*1*2*0781234567*2000%23"));
+    await waitFor(() => expect(mockOpenUrl).toHaveBeenCalledWith("tel:*182*1*2*4*0781234567*2000%23"));
     expect(mockCreate).not.toHaveBeenCalled();
   });
 

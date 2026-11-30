@@ -103,7 +103,7 @@ describe("Pay a person with Save On", () => {
     await fill("078 123 4567", "180000");
     expect(await screen.findByText("Lower fees available", {}, { timeout: 2000 })).toBeTruthy();
     expect(screen.getByText(/That saves 1,000 RWF/)).toBeTruthy();
-    expect(screen.getByText(/send it as one transfer/i)).toBeTruthy();
+    expect(screen.getByText(/Send as one transfer below/)).toBeTruthy();
     // No eKash choice made: the offer is asked for without a network.
     expect(mockOffer).toHaveBeenLastCalledWith(expect.objectContaining({ amountMinor: 180000, networkSlug: undefined }));
   });
@@ -135,5 +135,32 @@ describe("Pay a person with Save On", () => {
     expect(screen.queryByRole("button", { name: "How Save On works" })).toBeNull();
     await new Promise((r) => setTimeout(r, 600));
     expect(mockOffer).not.toHaveBeenCalled();
+  });
+});
+
+describe("Pay with Save On, on the tap itself", () => {
+  const wait = () => new Promise((r) => setTimeout(r, 600));
+
+  it("shows an offer still on its way instead of preparing one transfer", async () => {
+    let offers = 0;
+    mockOffer.mockImplementation(() => Promise.resolve({ ok: true, offer: (++offers, savingOffer) }));
+    await render(<PayNew />);
+    await fill("078 123 4567", "180000");
+    // Tapped before the delayed check has run.
+    await fireEvent.press(screen.getByRole("button", { name: "Send 180,000 RWF" }));
+    expect(await screen.findByText("Lower fees available")).toBeTruthy();
+    expect(jest.requireMock("@/api/mobile-api").createPayIntent).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Send as one transfer" })).toBeTruthy();
+    await wait();
+  });
+
+  it("does not let a failed fee check block the payment", async () => {
+    const create = jest.requireMock("@/api/mobile-api").createPayIntent as jest.Mock;
+    create.mockResolvedValue({ ok: false, message: "Reached the server." });
+    mockOffer.mockRejectedValue(new Error("offline"));
+    await render(<PayNew />);
+    await fill("078 123 4567", "5000");
+    await fireEvent.press(screen.getByRole("button", { name: "Send 5,000 RWF" }));
+    expect(await screen.findByText("Reached the server.")).toBeTruthy();
   });
 });

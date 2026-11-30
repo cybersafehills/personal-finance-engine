@@ -36,7 +36,7 @@ export default function Ekash() {
   const phone = /^[+\d\s()-]+$/.test(receiver) ? normalizeRwandaMsisdn(receiver) : null;
   const code = receiverKind === "phone" && receiver.trim() && !phone
     ? { ok: false as const, error: "Enter a Rwandan Mobile Money number." }
-    : buildEkashCode(receiverKind !== "account" && phone ? `0${phone.slice(3)}` : receiver, amount);
+    : buildEkashCode(receiverKind !== "account" && phone ? `0${phone.slice(3)}` : receiver, amount, receiverKind);
   const ready = code.ok ? code : null;
 
   async function onPay() {
@@ -109,6 +109,7 @@ export default function Ekash() {
           {([['auto', 'Phone or account'], ['phone', 'Mobile Money'], ['account', 'Bank account']] as const).map(([kind, label]) => <Chip key={kind} label={label} selected={receiverKind === kind} onPress={() => { setReceiverKind(kind); setContactProblem(null); setNote(null); }} />)}
         </View>
         <TextField
+          prominent
           label="Receiver's ID"
           value={receiver}
           onChangeText={(t) => {
@@ -138,6 +139,7 @@ export default function Ekash() {
         />
         <TextField label="Amount (RWF)" value={amount} onChangeText={setAmount} placeholder="5000" keyboardType="number-pad" />
         <TextField
+          prominent
           label="Name (optional)"
           value={name}
           onChangeText={setName}
@@ -146,6 +148,7 @@ export default function Ekash() {
           help={saveContact ? "This receiver will be saved to your contacts." : undefined}
         />
         <TextField
+          prominent
           label="Reference (optional)"
           value={reference}
           onChangeText={setReference}

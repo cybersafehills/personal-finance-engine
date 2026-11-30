@@ -37,7 +37,7 @@ const amountText = (intent: PayIntent) =>
 // a hand-off: the screen shows a spinner until the provider's message confirms the
 // payment (a blue tick) or it fails (a red cross), and never claims success before.
 export default function PayReview() {
-  const { id, dialed } = useLocalSearchParams<{ id: string; dialed?: string }>();
+  const { id, dialed, contactNote } = useLocalSearchParams<{ id: string; dialed?: string; contactNote?: string }>();
   const load = useCallback(() => fetchPayIntent(id), [id]);
   const { data, loading, refresh } = useQuery(load);
 
@@ -286,6 +286,7 @@ export default function PayReview() {
       <ScreenHeader title={PAY_COPY.reviewTitle} />
       {instruction?.ok ? <StepTrail current={1} /> : null}
       {summary}
+      {contactNote ? <Text variant="label" color="attention" accessibilityRole="alert">Contact not saved: {contactNote}</Text> : null}
       {panel}
       {offerShare && instruction?.ok ? (
         <PhotoShareControl value={sharing} onChange={(on) => setShareFor(on ? intent.id : null)} disabled={busy} />

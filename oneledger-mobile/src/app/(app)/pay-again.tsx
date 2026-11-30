@@ -2,7 +2,10 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { createPayIntent } from "@/api/mobile-api";
+import { createPayIntent, fetchSaveOnOffer, startSaveOn } from "@/api/mobile-api";
+import { getPayConfigCache } from "@/features/pay/config-cache";
+import { SaveOnOfferCard } from "@/features/save-on/SaveOnOfferCard";
+import type { SaveOnOffer } from "@/features/save-on/types";
 import { Button, Card, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { loadPayAgainOffer } from "@/features/pay/context";
 import { Payee, SafetyNote } from "@/features/pay/FlowParts";
@@ -43,6 +46,7 @@ export default function PayAgain() {
   const inFlight = useRef(false);
   const [amountText, setAmountText] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [split, setSplit] = useState<SaveOnOffer | null>(null);
   const [error, setError] = useState<string | null>(null);
 
 
@@ -66,7 +70,7 @@ export default function PayAgain() {
   const { target, account } = offer;
   const recipientKey = target.type === "pay_person" ? target.msisdn : target.merchantCode;
 
-  async function submit() {
+  async function submit(asSplit = false) {
     if (inFlight.current) return; // a double tap is one request
     setError(null);
     const amount = parseAmountRwf(amountText);
@@ -76,25 +80,45 @@ export default function PayAgain() {
     }
     inFlight.current = true;
     setSubmitting(true);
-    // Same request = same id (a retry returns the same draft); an edited amount,
-    // recipient or account is a new request and gets a new id.
-    const key = tracker.keyFor([target.type, recipientKey, account?.id ?? "", amount].join("|"));
-    const result = await createPayIntent({
-      paymentType: target.type,
-      amountMinor: amount,
-      idempotencyKey: key,
-      recipientName: target.name ?? undefined,
-      recipientMsisdn: target.type === "pay_person" ? target.msisdn : undefined,
-      merchantCode: target.type === "pay_merchant" ? target.merchantCode : undefined,
-      sourceAccountId: account?.id,
-    });
-    inFlight.current = false;
-    setSubmitting(false);
-    if (!result.ok) {
-      setError(result.message);
-      return;
+    try {
+      const payee = {
+        paymentType: target.type,
+        amountMinor: amount,
+        recipientMsisdn: target.type === "pay_person" ? target.msisdn : undefined,
+        sourceAccountId: account?.id,
+      };
+      // Offer a split first when one exists. A failed check never blocks the payment.
+      if (!split && getPayConfigCache()?.paySplits === true) {
+        const checked = await fetchSaveOnOffer(payee).catch(() => null);
+        if (checked?.ok && checked.offer) {
+          setSplit(checked.offer);
+          return;
+        }
+      }
+      if (split?.kind === "capacity" && !asSplit) {
+        setError("Use the split option above for this amount.");
+        return;
+      }
+      // Same request = same id (a retry returns the same draft); an edited amount,
+      // recipient or account is a new request and gets a new id.
+      const key = tracker.keyFor([target.type, recipientKey, account?.id ?? "", amount, ...(asSplit ? ["save-on"] : [])].join("|"));
+      const result = await (asSplit ? startSaveOn : createPayIntent)({
+        ...payee,
+        idempotencyKey: key,
+        recipientName: target.name ?? undefined,
+        merchantCode: target.type === "pay_merchant" ? target.merchantCode : undefined,
+      });
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id } });
+    } catch {
+      setError("Couldn't prepare this payment. Try again.");
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
     }
-    router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id } });
   }
 
   return (
@@ -121,7 +145,7 @@ export default function PayAgain() {
       <TextField
         label="Amount (RWF)"
         value={amountText}
-        onChangeText={setAmountText}
+        onChangeText={(t) => { setAmountText(t); setSplit(null); setError(null); }}
         keyboardType="number-pad"
         placeholder="Enter amount"
         returnKeyType="done"
@@ -129,10 +153,12 @@ export default function PayAgain() {
         editable={!submitting}
       />
 
+      {split ? <SaveOnOfferCard offer={split} busy={submitting} onAccept={() => void submit(true)} onLearnMore={() => router.push("/save-on")} /> : null}
+
       <SafetyNote>{PAY_COPY.handoffNotice}</SafetyNote>
 
       <View style={{ gap: space[2] }}>
-        <Button label="Prepare payment" fullWidth loading={submitting} onPress={submit} />
+        <Button label={split?.kind === "fee_saving" ? "Send as one transfer" : "Prepare payment"} fullWidth loading={submitting} onPress={() => void submit()} />
       </View>
     </Screen>
   );
