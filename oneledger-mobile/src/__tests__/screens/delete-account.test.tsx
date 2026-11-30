@@ -1,0 +1,97 @@
+import * as Linking from "expo-linking";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Alert } from "react-native";
+
+import DeleteAccount from "@/app/(app)/delete-account";
+import { resetRouterMock, router } from "@/test/router-mock";
+
+jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
+jest.mock("expo-linking", () => ({ openURL: jest.fn() }));
+jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://www.example.test" } }));
+const mockApi = { fetchDeletion: jest.fn(), scheduleDeletion: jest.fn(), cancelDeletion: jest.fn(), fetchExport: jest.fn() };
+jest.mock("@/features/account/api", () => ({
+  fetchDeletion: () => mockApi.fetchDeletion(),
+  scheduleDeletion: (reason: string) => mockApi.scheduleDeletion(reason),
+  cancelDeletion: () => mockApi.cancelDeletion(),
+  fetchExport: () => mockApi.fetchExport(),
+}));
+const mockSave = jest.fn();
+jest.mock("@/features/account/save-export", () => ({ saveExport: (...args: unknown[]) => mockSave(...args) }));
+
+const open = { ok: true, state: { enabled: true, scheduledFor: null } };
+const scheduled = { ok: true, state: { enabled: true, scheduledFor: "2026-12-29T10:00:00Z" } };
+
+beforeEach(() => {
+  resetRouterMock();
+  jest.clearAllMocks();
+  mockApi.fetchDeletion.mockResolvedValue(open);
+});
+
+describe("Delete account screen", () => {
+  it("sends nothing until the second confirmation", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockApi.scheduleDeletion.mockResolvedValue(scheduled);
+    await render(<DeleteAccount />);
+    await fireEvent.changeText(await screen.findByLabelText("Reason (optional)"), "moving on");
+    await fireEvent.press(screen.getByRole("button", { name: "Schedule deletion" }));
+    expect(mockApi.scheduleDeletion).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0][2]!;
+    expect(buttons[0]).toMatchObject({ text: "Keep my account", style: "cancel" });
+    await act(async () => { buttons[1].onPress!(); });
+    expect(mockApi.scheduleDeletion).toHaveBeenCalledWith("moving on");
+    expect(await screen.findByText("Deletion scheduled for 29 December 2026")).toBeTruthy();
+    alert.mockRestore();
+  });
+
+  it("cancels a scheduled deletion", async () => {
+    mockApi.fetchDeletion.mockResolvedValue(scheduled);
+    mockApi.cancelDeletion.mockResolvedValue(open);
+    await render(<DeleteAccount />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Cancel deletion" }));
+    expect(await screen.findByRole("button", { name: "Schedule deletion" })).toBeTruthy();
+  });
+
+  it("shows the server's reason and stays unscheduled", async () => {
+    mockApi.fetchDeletion.mockResolvedValue(scheduled);
+    mockApi.cancelDeletion.mockResolvedValue({ ok: false, reason: "rejected", message: "Could not cancel. Try again." });
+    await render(<DeleteAccount />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Cancel deletion" }));
+    expect(await screen.findByText("Could not cancel. Try again.")).toBeTruthy();
+    expect(screen.getByText("Deletion scheduled for 29 December 2026")).toBeTruthy();
+  });
+
+  it("offers only the export while deletion is switched off", async () => {
+    mockApi.fetchDeletion.mockResolvedValue({ ok: true, state: { enabled: false, scheduledFor: null } });
+    await render(<DeleteAccount />);
+    expect(await screen.findByRole("button", { name: "Export my data" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Schedule deletion" })).toBeNull();
+  });
+
+  it("offers the website when the server does not have the page yet", async () => {
+    mockApi.fetchDeletion.mockResolvedValue({ ok: false, reason: "not_ready", message: "This isn't available in the app yet." });
+    await render(<DeleteAccount />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Continue on the website" }));
+    expect(Linking.openURL).toHaveBeenCalledWith("https://www.example.test/settings/privacy/data");
+  });
+
+  it("retries after a failed load and never guesses the state", async () => {
+    mockApi.fetchDeletion.mockResolvedValueOnce({ ok: false, reason: "network", message: "Couldn't reach OneLedger." });
+    await render(<DeleteAccount />);
+    expect(screen.queryByRole("button", { name: "Schedule deletion" })).toBeNull();
+    await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Schedule deletion" })).toBeTruthy();
+  });
+
+  it("saves the export, and says nothing when the person backs out", async () => {
+    mockApi.fetchExport.mockResolvedValue({ ok: true, filename: "a.json", json: "{}" });
+    mockSave.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await render(<DeleteAccount />);
+    const button = await screen.findByRole("button", { name: "Export my data" });
+    await fireEvent.press(button);
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith("a.json", "{}"));
+    expect(screen.queryByText(/export is ready/)).toBeNull();
+    await fireEvent.press(button);
+    expect(await screen.findByText(/export is ready/)).toBeTruthy();
+    expect(router.back).not.toHaveBeenCalled();
+  });
+});

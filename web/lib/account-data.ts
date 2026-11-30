@@ -1,5 +1,7 @@
 import "server-only";
 
+import { getUserForRequest } from "./mobile-api";
+import { mobileAccessToken } from "./mobile-session-context";
 import { supabaseSession } from "./supabase-session-server";
 
 // Self-serve "give me all my data" export (master prompt §94, audit F12).
@@ -52,7 +54,7 @@ export async function assembleAccountDataExport(): Promise<
   const supabase = await supabaseSession();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await getUserForRequest(supabase.auth, mobileAccessToken());
   if (!user) return null;
 
   const [

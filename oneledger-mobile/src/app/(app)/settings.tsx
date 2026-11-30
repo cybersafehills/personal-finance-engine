@@ -30,13 +30,17 @@ export default function Settings() {
       {visibleSettingsGroups(flags ?? null).map((group) => (
         <MenuGroup key={group.title} title={group.title}>
           {group.rows.map((row) => (
-            <GuideAnchor key={row.label} id={row.route ? `setting-${row.route.slice(1)}` : row.webPath === "/settings/accounts" ? "setting-accounts" : `setting-${row.label.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><MenuRow role="link" icon={row.icon} label={row.label}
+            <GuideAnchor key={row.label} id={row.route ? `setting-${row.route.slice(1)}` : `setting-${row.label.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><MenuRow role="link" icon={row.icon} label={row.label}
               value={row.route === "/appearance" ? (preference === "system" ? "Automatic" : preference === "dark" ? "Dark" : "Light") : row.route === "/security" ? (loading ? "Checking…" : !available ? "Unavailable" : enabled ? "On" : "Off") : undefined}
               external={!!row.webPath} onPress={() => void open(row)} /></GuideAnchor>
           ))}
         </MenuGroup>
       ))}
       <SignOutRow />
+      {/* Last on the page and apart from everything else, so it is never tapped by habit. */}
+      <MenuGroup>
+        <MenuRow role="link" icon="trash-2" label="Delete account" destructive onPress={() => router.push("/delete-account")} />
+      </MenuGroup>
     </MenuScreen>
   );
 }
