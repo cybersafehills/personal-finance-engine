@@ -33,7 +33,10 @@ export function ContactPickButton({
   onPicked,
   onProblem,
   pick = pickPhoneContact,
+  small = false,
 }: {
+  /** The slimmer pill used inside the receiver box. */
+  small?: boolean;
   onPicked: (contact: PickedContact) => void;
   onProblem: (message: string) => void;
   pick?: typeof pickPhoneContact;
@@ -56,16 +59,17 @@ export function ContactPickButton({
         } finally { busy.current = false; }
       }}
       hitSlop={8}
-      style={styles.contacts}
+      style={[styles.contacts, small && styles.contactsSmall]}
     >
-      <Feather name="users" size={18} color={colors.onSolid} />
-      <Text variant="label" color="onSolid">Contacts</Text>
+      <Feather name="users" size={small ? 14 : 18} color={colors.onSolid} />
+      <Text variant={small ? "caption" : "label"} color="onSolid">Contacts</Text>
     </Pressable>
   );
 }
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   contacts: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.accentSolid },
+  contactsSmall: { minHeight: 34, gap: 4, paddingHorizontal: 10 },
   round: {
     width: 44,
     height: 44,

@@ -56,7 +56,7 @@ afterEach(() => setPayConfigCache(null));
 
 async function fill(recipient: string, amount: string) {
   // Over eKash the box takes accounts too, and says so.
-  await fireEvent.changeText(await screen.findByLabelText(/^(Mobile number|Phone or account number)$/), recipient);
+  await fireEvent.changeText(await screen.findByLabelText("Receiver"), recipient);
   await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), amount);
 }
 
