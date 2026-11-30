@@ -91,9 +91,13 @@ describe("Pay a person with Save On", () => {
     await render(<PayNew />);
     await fill("078 123 4567", "180000");
     const banner = await screen.findByRole("button", { name: /Lower fees available/ }, { timeout: 2000 });
-    expect(screen.queryByText(/That saves 1,000 RWF/)).toBeNull();
+    expect(screen.queryByText("You save")).toBeNull();
     await fireEvent.press(banner);
-    expect(screen.getByText(/That saves 1,000 RWF/)).toBeTruthy();
+    // The saving is said once, in the fee summary, with the effort it takes.
+    expect(screen.getByText("You save")).toBeTruthy();
+    expect(screen.getByText("1,000 RWF")).toBeTruthy();
+    expect(screen.queryByText(/That saves|You keep/)).toBeNull();
+    expect(screen.getByText("You'll send and approve 2 separate payments.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Send as one transfer" })).toBeTruthy();
     expect(screen.getByText(/Send as one transfer below/)).toBeTruthy();
     // No eKash choice made: the offer is asked for without a network.

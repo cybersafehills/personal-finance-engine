@@ -3,7 +3,6 @@ import { View } from "react-native";
 import { Button, Card, Text } from "@/components/ds";
 import { space } from "@/theme/tokens";
 
-import { FeeCompare } from "./FeeCompare";
 import { FeeSummary } from "./FeeSummary";
 
 import { rwf } from "./format";
@@ -23,10 +22,7 @@ export function SaveOnOfferCard({
   busy,
   onAccept,
   onLearnMore,
-  variant = "bars",
 }: {
-  /** How a fee saving is drawn: two bars, or three lines of figures. */
-  variant?: "bars" | "numbers";
   offer: SaveOnOffer;
   busy: boolean;
   onAccept: () => void;
@@ -45,15 +41,11 @@ export function SaveOnOfferCard({
       <Text variant="label" color="textSecondary">
         {capacity
           ? SAVE_ON.capacityBody(rwf(offer.capacityMinor ?? "0"), rwf(offer.totalMinor), n)
-          : variant === "numbers"
-            ? SAVE_ON.savingBodyShort(rwf(offer.totalMinor), n)
-            : SAVE_ON.savingBody(rwf(offer.totalMinor), rwf(offer.savingsMinor ?? "0"), n)}
+          : SAVE_ON.savingBody(rwf(offer.totalMinor), n)}
       </Text>
 
       {!capacity && offer.singleFeeMinor && offer.plannedFeeMinor && offer.savingsMinor ? (
-        variant === "numbers"
-          ? <FeeSummary oneFeeMinor={offer.singleFeeMinor} partsFeeMinor={offer.plannedFeeMinor} keepMinor={offer.savingsMinor} parts={n} />
-          : <FeeCompare oneFeeMinor={offer.singleFeeMinor} partsFeeMinor={offer.plannedFeeMinor} keepMinor={offer.savingsMinor} parts={n} />
+        <FeeSummary oneFeeMinor={offer.singleFeeMinor} partsFeeMinor={offer.plannedFeeMinor} keepMinor={offer.savingsMinor} parts={n} />
       ) : null}
 
       <View style={{ gap: space[1] }}>
@@ -65,7 +57,7 @@ export function SaveOnOfferCard({
         ))}
       </View>
 
-      {variant === "numbers" && !capacity ? (
+      {!capacity ? (
         <Text variant="bodyStrong">{SAVE_ON.effort(n)}</Text>
       ) : null}
       <Button label={busy ? SAVE_ON.working : SAVE_ON.accept(n)} fullWidth loading={busy} onPress={onAccept} />

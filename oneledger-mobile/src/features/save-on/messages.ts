@@ -13,11 +13,9 @@ export const SAVE_ON = {
     `Fees: ${fee} in total (${perPart} per transfer), from your provider's published tariff. Your provider shows the final fee.`,
   limitsNote: "Your bank or wallet may have lower limits of its own. Check before you send.",
   savingTitle: "Lower fees available",
-  savingBodyShort: (total: string, n: number) => `Send ${total} as ${n} parts instead of one transfer.`,
+  savingBody: (total: string, n: number) => `Send ${total} as ${n} parts instead of one transfer.`,
   effort: (n: number) => `You'll send and approve ${n} separate payments.`,
   youSave: "You save",
-  savingBody: (total: string, savings: string, n: number) =>
-    `Send ${total} as ${n} parts instead of one transfer. That saves ${savings}.`,
   compare: {
     one: "One transfer",
     parts: (n: number) => `${n} parts`,
