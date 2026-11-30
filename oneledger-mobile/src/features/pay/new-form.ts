@@ -32,7 +32,7 @@ export function parseRecipient(kind: PayKind, input: string): Recipient {
 /**
  * The accounts a payment of this kind can be made from, in the active Space:
  * RWF only; the paying account chooses the SIM and a cross-network person
- * transfer uses an explicit eKash selection; a merchant can only be dialled on MTN (the
+ * transfer goes over eKash, decided from the receiver; a merchant can only be dialled on MTN (the
  * only merchant-pay code in the directory) and the network comes from the
  * account. In a household only the user's own accounts count; in a personal
  * Space every account is theirs.

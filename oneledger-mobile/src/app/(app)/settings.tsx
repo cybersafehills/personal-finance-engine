@@ -10,7 +10,7 @@ import { visibleSettingsGroups, type SettingsRow } from "@/features/settings/gro
 import { config } from "@/lib/config";
 import { useTheme } from "@/theme/ThemeProvider";
 
-const PREVIEW_BUILD = "Preview 30 Nov B: in-app pages, Save On pop-up";
+const PREVIEW_BUILD = "Preview 30 Nov C: automatic eKash, Save On status";
 
 export default function Settings() {
   const { preference } = useTheme();

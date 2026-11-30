@@ -7,12 +7,14 @@ import { resetRouterMock, router, setParams } from "@/test/router-mock";
 const mockOffer = jest.fn();
 const mockStart = jest.fn();
 const mockAccounts = jest.fn();
+const mockPrefs = jest.fn();
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/api/mobile-api", () => ({
   createPayIntent: jest.fn(),
   fetchSaveOnOffer: (b: unknown) => mockOffer(b),
   startSaveOn: (b: unknown) => mockStart(b),
+  fetchSaveOnPrefs: () => mockPrefs(),
 }));
 jest.mock("@/features/pay/recipients", () => ({
   ...jest.requireActual("@/features/pay/recipients"),
@@ -23,22 +25,6 @@ jest.mock("@/features/pay/quick-contacts", () => ({ loadQuickContacts: () => Pro
 jest.mock("@/features/pay/activity", () => ({ getPaymentTemplate: () => Promise.resolve(null) }));
 jest.mock("@/features/pay/payment-accounts", () => ({ loadPayableAccounts: () => mockAccounts() }));
 
-const capacityOffer = {
-  kind: "capacity",
-  networkSlug: "ekash",
-  totalMinor: "25000000",
-  parts: [
-    { index: 1, amountMinor: "8333334", feeMinor: "20" },
-    { index: 2, amountMinor: "8333333", feeMinor: "20" },
-    { index: 3, amountMinor: "8333333", feeMinor: "20" },
-  ],
-  singleFeeMinor: null,
-  plannedFeeMinor: "60",
-  savingsMinor: null,
-  feeBasis: "verified_tariff",
-  capacityMinor: "10000000",
-  source: { label: "MTN Rwanda, MoMo Tariffs page", url: "https://www.mtn.co.rw/momo-tarrif/", asOf: "2026-11-24T10:00:00Z" },
-};
 const savingOffer = {
   kind: "fee_saving",
   networkSlug: null,
@@ -60,7 +46,8 @@ beforeEach(() => {
   mockOffer.mockReset();
   mockStart.mockReset();
   mockAccounts.mockReset();
-  mockAccounts.mockResolvedValue([{ id: "acc1", name: "MTN MoMo" }]);
+  mockPrefs.mockReset().mockResolvedValue({ ok: true, preferences: { feeSavingEnabled: true, threshold: "balanced" }, levels: {} });
+  mockAccounts.mockResolvedValue([{ id: "acc1", name: "MTN MoMo", provider: "mtn_momo" }]);
   mockOffer.mockResolvedValue({ ok: true, offer: null });
   setParams({ type: "pay_person" });
   setPayConfigCache({ paySplits: true });
@@ -74,29 +61,28 @@ async function fill(recipient: string, amount: string) {
 }
 
 describe("Pay a person with Save On", () => {
-  it("offers a split above the eKash limit, then starts it with the parts decided by the server", async () => {
-    mockOffer.mockResolvedValue({ ok: true, offer: capacityOffer });
+  it("offers no split over eKash, which the live server would code for the wrong network", async () => {
+    await render(<PayNew />);
+    await screen.findByText("Paying from MTN MoMo");
+    await fill("072 588 5223", "25000000");
+    expect(screen.getByText(/eKash sends up to 10,000,000 RWF/)).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 600));
+    expect(mockOffer).not.toHaveBeenCalled();
+    expect(mockStart).not.toHaveBeenCalled();
+  });
+
+  it("starts a split with the parts decided by the server", async () => {
+    mockOffer.mockResolvedValue({ ok: true, offer: savingOffer });
     mockStart.mockResolvedValue({ ok: true, planId: "p1", intent: { id: "part1" }, index: null });
     await render(<PayNew />);
-    await fireEvent.press(await screen.findByRole("button", { name: "Send over eKash" }));
-    await fill("078 123 4567", "25000000");
-
-    // A readable line first; the whole suggestion opens in a pop-up.
-    await fireEvent.press(await screen.findByRole("button", { name: /Above the eKash limit for one transfer/ }, { timeout: 2000 }));
-    expect(screen.getByText(/Part 1 · 8,333,334 RWF/)).toBeTruthy();
-    // Above the limit there is no single transfer to offer.
-    expect(screen.queryByRole("button", { name: "Send as one transfer" })).toBeNull();
-    expect(screen.getByText(/OneLedger never moves money/)).toBeTruthy();
-    // The offer was asked for over eKash, for the typed amount; the parts are not sent anywhere.
-    expect(mockOffer).toHaveBeenLastCalledWith(
-      expect.objectContaining({ paymentType: "pay_person", amountMinor: 25000000, networkSlug: "ekash", sourceAccountId: "acc1" }),
-    );
-
-    await fireEvent.press(screen.getByRole("button", { name: "Split into 3 parts" }));
+    await fill("078 123 4567", "180000");
+    await fireEvent.press(await screen.findByRole("button", { name: /Lower fees available/ }, { timeout: 2000 }));
+    await fireEvent.press(screen.getByRole("button", { name: "Split into 2 parts" }));
     await waitFor(() => expect(mockStart).toHaveBeenCalled());
     const body = mockStart.mock.calls[0][0];
-    expect(body).toMatchObject({ paymentType: "pay_person", amountMinor: 25000000, networkSlug: "ekash", recipientMsisdn: "250781234567" });
+    expect(body).toMatchObject({ paymentType: "pay_person", amountMinor: 180000, recipientMsisdn: "250781234567" });
     expect(body).not.toHaveProperty("parts");
+    expect(body).not.toHaveProperty("networkSlug");
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: "/pay/[id]", params: { id: "part1" } }));
   });
 
@@ -111,13 +97,14 @@ describe("Pay a person with Save On", () => {
     expect(screen.getByRole("button", { name: "Send as one transfer" })).toBeTruthy();
     expect(screen.getByText(/Send as one transfer below/)).toBeTruthy();
     // No eKash choice made: the offer is asked for without a network.
-    expect(mockOffer).toHaveBeenLastCalledWith(expect.objectContaining({ amountMinor: 180000, networkSlug: undefined }));
+    expect(mockOffer).toHaveBeenLastCalledWith(expect.objectContaining({ amountMinor: 180000, recipientMsisdn: "250781234567" }));
   });
 
-  it("shows no card when the amount goes as one transfer", async () => {
+  it("says it checked when there is nothing to save, instead of staying silent", async () => {
     await render(<PayNew />);
-    await fill("078 123 4567", "5000");
-    await waitFor(() => expect(mockOffer).toHaveBeenCalled(), { timeout: 2000 });
+    await fill("078 123 4567", "10000");
+    expect(screen.getByText("Save On is checking fees…")).toBeTruthy();
+    expect(await screen.findByText("Save On checked: no cheaper way to send 10,000 RWF with your setting.", {}, { timeout: 2000 })).toBeTruthy();
     expect(screen.queryByText("Lower fees available")).toBeNull();
     expect(screen.queryByText("Above the eKash limit for one transfer")).toBeNull();
   });
@@ -133,12 +120,26 @@ describe("Pay a person with Save On", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  it("says when Save On is switched off, with a way to turn it on", async () => {
+    mockPrefs.mockResolvedValue({ ok: true, preferences: { feeSavingEnabled: false, threshold: "balanced" }, levels: {} });
+    await render(<PayNew />);
+    await fill("078 123 4567", "180000");
+    await fireEvent.press(await screen.findByRole("button", { name: "Save On is off. Tap to turn it on." }, { timeout: 2000 }));
+    expect(router.push).toHaveBeenCalledWith("/save-on");
+  });
+
+  it("says when fees couldn't be checked", async () => {
+    mockOffer.mockResolvedValue({ ok: false, reason: "error", code: null, message: "x" });
+    await render(<PayNew />);
+    await fill("078 123 4567", "180000");
+    expect(await screen.findByText("Save On couldn't check fees just now. You can still send.", {}, { timeout: 2000 })).toBeTruthy();
+  });
+
   it("is invisible when Save On is off for this user", async () => {
     setPayConfigCache({ paySplits: false });
     await render(<PayNew />);
     await fill("078 123 4567", "25000000");
-    // eKash itself is always offered (it also reaches bank accounts); only Save On's parts are hidden.
-    expect(screen.getByRole("button", { name: "Send over eKash" })).toBeTruthy();
+    expect(screen.queryByText(/Save On/)).toBeNull();
     expect(screen.queryByRole("button", { name: "How Save On works" })).toBeNull();
     await new Promise((r) => setTimeout(r, 600));
     expect(mockOffer).not.toHaveBeenCalled();
@@ -149,8 +150,7 @@ describe("Pay with Save On, on the tap itself", () => {
   const wait = () => new Promise((r) => setTimeout(r, 600));
 
   it("shows an offer still on its way instead of preparing one transfer", async () => {
-    let offers = 0;
-    mockOffer.mockImplementation(() => Promise.resolve({ ok: true, offer: (++offers, savingOffer) }));
+    mockOffer.mockResolvedValue({ ok: true, offer: savingOffer });
     await render(<PayNew />);
     await fill("078 123 4567", "180000");
     // Tapped before the delayed check has run.

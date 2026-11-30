@@ -3,6 +3,7 @@ import { supabase } from "@/api/supabase";
 import { getRequestedWorkspace } from "@/features/spaces/request-space";
 import { isInRequestedSpace } from "@/features/spaces/spaces";
 import { listPayerAccounts } from "./accounts";
+import { readReceiver } from "./receiver";
 import { accountNetwork, payAgainTarget, type PayAgainTarget } from "./target";
 
 // Decides whether a transaction gets a "Pay X again" button, and with which
@@ -15,6 +16,8 @@ import { accountNetwork, payAgainTarget, type PayAgainTarget } from "./target";
 export type PayAgainOffer = {
   target: PayAgainTarget;
   account: { id: string; name: string } | null;
+  /** MTN paying another network: sent over eKash from the keypad, not as a server draft. */
+  crossNetwork?: true;
 };
 
 type TxnLike = Parameters<typeof payAgainTarget>[0] & { id: string };
@@ -106,7 +109,8 @@ export async function loadPayAgainOffer(txn: TxnLike): Promise<PayAgainOffer | n
     const account = usable.find((a) => a.id === context.accountId) ?? usable[0] ?? null;
 
     if (target.type === "pay_merchant" && !account) return null;
-    return { target, account: account ? { id: account.id, name: account.name } : null };
+    const crossNetwork = target.type === "pay_person" && !!account && readReceiver(`+${target.msisdn}`, accountNetwork(account.provider)).kind !== "momo";
+    return { target, account: account ? { id: account.id, name: account.name } : null, ...(crossNetwork ? { crossNetwork: true as const } : {}) };
   } catch {
     return null;
   }

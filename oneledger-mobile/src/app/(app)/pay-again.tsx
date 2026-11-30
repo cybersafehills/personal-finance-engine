@@ -70,8 +70,16 @@ export default function PayAgain() {
   const { target, account } = offer;
   const recipientKey = target.type === "pay_person" ? target.msisdn : target.merchantCode;
 
+  // The live server would build the receiver's own network code for these, so they go
+  // through the keypad, which builds the eKash code and shows it before dialling.
+  const crossNetwork = offer.crossNetwork === true;
+
   async function submit(asSplit = false) {
     if (inFlight.current) return; // a double tap is one request
+    if (crossNetwork && target.type === "pay_person") {
+      router.replace({ pathname: "/pay-new", params: { type: "pay_person", to: `0${target.msisdn.slice(3)}`, name: target.name ?? "" } });
+      return;
+    }
     setError(null);
     const amount = parseAmountRwf(amountText);
     if (amount === null) {
@@ -158,7 +166,7 @@ export default function PayAgain() {
       <SafetyNote>{PAY_COPY.handoffNotice}</SafetyNote>
 
       <View style={{ gap: space[2] }}>
-        <Button label={split?.kind === "fee_saving" ? "Send as one transfer" : "Prepare payment"} fullWidth loading={submitting} onPress={() => void submit()} />
+        <Button label={crossNetwork ? "Continue over eKash" : split?.kind === "fee_saving" ? "Send as one transfer" : "Prepare payment"} fullWidth loading={submitting} onPress={() => void submit()} />
       </View>
     </Screen>
   );

@@ -5,7 +5,7 @@ import * as Linking from "expo-linking";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { createPayIntent, fetchSaveOnOffer, recordPayHandoff, startSaveOn } from "@/api/mobile-api";
+import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, recordPayHandoff, startSaveOn } from "@/api/mobile-api";
 import { ActivitySwitch, type Activity } from "@/features/pay/ActivitySwitch";
 import { BigField } from "@/features/pay/BigField";
 import { Keypad } from "@/features/pay/Keypad";
@@ -16,7 +16,6 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ServiceTiles } from "@/features/pay/ServiceTiles";
 import { getPaymentTemplate } from "@/features/pay/activity";
 import { getPayConfigCache } from "@/features/pay/config-cache";
-import { SAVE_ON } from "@/features/save-on/messages";
 import { SaveOnBanner, SaveOnSheet } from "@/features/save-on/SaveOnSheet";
 import type { SaveOnOffer } from "@/features/save-on/types";
 import type { PayIntent } from "@/features/pay/types";
@@ -25,12 +24,13 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { MAX_FONT_SCALE, fonts } from "@/theme/typography";
 import { ContactPickButton, SaveContactToggle } from "@/features/pay/ContactControls";
 import { pickPhoneContact, savePhoneContact } from "@/features/pay/phone-contacts";
-import { buildEkashCode, ekashShareText, normalizeAccountReference } from "@/features/ussd/ekash";
+import { buildEkashCode, ekashShareText } from "@/features/ussd/ekash";
 import { posterPrefill } from "@/features/scan/poster";
+import { accountNetwork, formatLocalMsisdn } from "@/features/pay/target";
+import { EKASH_LIMIT_RWF, readReceiver, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
 import { createKeyTracker } from "@/features/pay/key";
 import { parseRecipient, type PayKind } from "@/features/pay/new-form";
 import { loadPayableAccounts } from "@/features/pay/payment-accounts";
-import { formatLocalMsisdn, normalizeRwandaMsisdn } from "@/features/pay/target";
 import { formatRwf } from "@/lib/money";
 import {
   createTrustedRecipient,
@@ -42,16 +42,6 @@ import { space } from "@/theme/tokens";
 
 const MAX_RWF = 999_999_999;
 const PRESETS = [500, 1000, 2000, 5000, 10000];
-
-/**
- * Over eKash the same box takes bank accounts, so only a number WRITTEN as a phone
- * (07… or +250…) is read as one. A bare 781234567 or 250781234567 could be an
- * account, and rewriting it would send to a different receiver.
- */
-function ekashPhoneOf(text: string): string | null {
-  const t = text.trim();
-  return /^[+\d\s()-]+$/.test(t) && /^(07|\+\s*250)/.test(t) ? normalizeRwandaMsisdn(t) : null;
-}
 
 function parseAmountRwf(text: string): number | null {
   const cleaned = text.replace(/[,\s]/g, "");
@@ -184,14 +174,20 @@ export default function PayNew() {
   // amount. The server decides the parts; nothing is computed here. Hidden unless the
   // server says Save On is on for this user.
   const splitsOn = getPayConfigCache()?.paySplits === true;
-  const [overEkash, setOverEkash] = useState(false);
+  // Only asked when what was typed could be either a phone number or a bank account.
+  const [receiverChoice, setReceiverChoice] = useState<{ text: string; choice: ReceiverChoice } | null>(null);
+  const payer = accountNetwork(accounts?.find((x) => x.id === chosenId)?.provider);
+  const receiver = readReceiver(recipientText, payer, receiverChoice?.text === recipientText ? receiverChoice.choice : null);
+  // The route follows from the receiver; there is nothing to switch on.
+  const overEkash = kind === "pay_person" && (receiver.kind === "ekash_wallet" || receiver.kind === "ekash_account");
+  const overLimit = overEkash && (parseAmountRwf(amountText) ?? 0) > EKASH_LIMIT_RWF;
   // eKash pays a wallet or a bank account; letters in an account ID need the phone's keyboard.
   const [letters, setLetters] = useState(false);
   // A code from a link is shown first; this is the one the payer has seen.
   const [seenCode, setSeenCode] = useState<string | null>(null);
   // The last eKash code handed to the dialer, offered for sharing while the receiver is unchanged.
   const [dialled, setDialled] = useState<{ code: string; receiver: string } | null>(null);
-  const [offerFor, setOfferFor] = useState<{ key: string; offer: SaveOnOffer | null } | null>(null);
+  const [offerFor, setOfferFor] = useState<{ key: string; offer: SaveOnOffer | null; problem?: boolean; off?: boolean } | null>(null);
   const [saveOnBusy, setSaveOnBusy] = useState(false);
   const [contactBusy, setContactBusy] = useState(false);
   // Bumped on return to this screen, so a changed Save On setting is asked about again.
@@ -199,22 +195,18 @@ export default function PayNew() {
   useFocusEffect(useCallback(() => { setOfferRevision((v) => v + 1); }, []));
   const typedAmount = parseAmountRwf(amountText);
   const offerKey =
-    splitsOn && kind && typedAmount !== null && !(overEkash && recipientText.trim() !== "" && !ekashPhoneOf(recipientText)) ? JSON.stringify([kind, overEkash, chosenId, recipientText, typedAmount, offerRevision]) : null;
+    splitsOn && kind === "pay_person" && receiver.kind === "momo" && typedAmount !== null ? JSON.stringify([chosenId, receiver.msisdn, typedAmount, offerRevision]) : null;
   const offer = offerKey !== null && offerFor?.key === offerKey ? offerFor.offer : null;
   useEffect(() => {
-    if (offerKey === null || !kind || typedAmount === null) return;
+    if (offerKey === null || !kind || typedAmount === null || receiver.kind !== "momo") return;
     let cancelled = false;
+    const msisdn = receiver.msisdn;
     const handle = setTimeout(async () => {
-      const r = parseRecipient(kind, recipientText);
-      const res = await fetchSaveOnOffer({
-        paymentType: kind,
-        amountMinor: typedAmount,
-        networkSlug: overEkash ? "ekash" : undefined,
-        sourceAccountId: chosenId ?? undefined,
-        recipientMsisdn: r.ok ? r.msisdn : undefined,
-      });
-      // A suggestion is never worth failing the form for: any failure is simply "no offer".
-      if (!cancelled) setOfferFor({ key: offerKey, offer: res.ok ? res.offer : null });
+      const res = await Promise.resolve(fetchSaveOnOffer({ paymentType: kind, amountMinor: typedAmount, sourceAccountId: chosenId ?? undefined, recipientMsisdn: msisdn })).catch(() => null);
+      const found = res?.ok ? res.offer : null;
+      // No offer can mean Save On is switched off, which is worth saying.
+      const prefs = res?.ok && !found ? await Promise.resolve().then(() => fetchSaveOnPrefs()).catch(() => null) : null;
+      if (!cancelled) setOfferFor({ key: offerKey, offer: found, problem: !res?.ok, off: prefs?.ok === true && !prefs.preferences.feeSavingEnabled });
     }, 400);
     return () => {
       cancelled = true;
@@ -250,7 +242,7 @@ export default function PayNew() {
     setMoreName(false);
     setActive("number");
     setLetters(false);
-    if (next !== "pay_person") setOverEkash(false);
+    setReceiverChoice(null);
   }
 
   function type(digit: string) {
@@ -260,11 +252,10 @@ export default function PayNew() {
       return;
     }
     setContactProblem(null);
-    const next = (recipientText.replace(/\s/g, "") + digit).slice(0, overEkash ? 64 : person ? 13 : 12);
+    const next = (recipientText.replace(/\s/g, "") + digit).slice(0, person ? 64 : 12);
     setRecipientText(next);
     // A complete local mobile number moves the pad on to the amount.
-    // (Not over eKash, where an account number may go on past ten digits.)
-    if (person && !overEkash && /^07[2389]\d{7}$/.test(next)) setActive("amount");
+    if (person && /^07[2389]\d{7}$/.test(next)) setActive("amount");
   }
   const erase = (all: boolean) => {
     const cut = (t: string) => (all ? "" : t.trimEnd().slice(0, -1).trimEnd());
@@ -276,7 +267,7 @@ export default function PayNew() {
   // "stop here": a split is now on show. A failed check never blocks a payment.
   async function offerAppears(amountMinor: number, recipientMsisdn?: string): Promise<boolean> {
     if (!splitsOn || !kind || !offerKey || offerFor?.key === offerKey) return false;
-    const checked = await fetchSaveOnOffer({ paymentType: kind, amountMinor, sourceAccountId: chosenId ?? undefined, recipientMsisdn, networkSlug: overEkash ? "ekash" : undefined }).catch(() => null);
+    const checked = await fetchSaveOnOffer({ paymentType: kind, amountMinor, sourceAccountId: chosenId ?? undefined, recipientMsisdn }).catch(() => null);
     if (!checked?.ok || !checked.offer) return false;
     setOfferFor({ key: offerKey, offer: checked.offer });
     setSheetFor(offerKey);
@@ -297,7 +288,9 @@ export default function PayNew() {
   async function submit() {
     if (inFlight.current || !kind) return;
     setMessage(null);
-    const recipient = parseRecipient(kind, recipientText);
+    const recipient = kind === "pay_person"
+      ? receiver.kind === "momo" ? { ok: true as const, msisdn: receiver.msisdn, merchantCode: undefined } : { ok: false as const, message: receiverProblem(receiver) ?? "Check the number." }
+      : parseRecipient(kind, recipientText);
     if (!recipient.ok) return setMessage(recipient.message);
     const amount = parseAmountRwf(amountText);
     if (amount === null) return setMessage("Enter an amount greater than zero, in whole RWF.");
@@ -335,23 +328,17 @@ export default function PayNew() {
   // builds, opened in the dialer. There is no server draft for this route, so the
   // payment shows up when the provider's message is recorded. A receiver is never
   // rewritten: anything that isn't a Rwandan mobile is used exactly as an account ID.
-  const ekashPhone = ekashPhoneOf(recipientText);
-  const ekashReceiver = ekashPhone ? `0${ekashPhone.slice(3)}` : normalizeAccountReference(recipientText);
-  const ekashCode = overEkash && ekashReceiver && parseAmountRwf(amountText) !== null ? buildEkashCode(ekashReceiver, String(parseAmountRwf(amountText))) : null;
+  const ekashPhone = receiver.kind === "ekash_wallet" ? receiver.msisdn : null;
+  const ekashReceiver = receiver.kind === "ekash_wallet" ? receiver.local : receiver.kind === "ekash_account" ? receiver.account : null;
+  const ekashCode = overEkash && ekashReceiver && !overLimit && parseAmountRwf(amountText) !== null ? buildEkashCode(ekashReceiver, String(parseAmountRwf(amountText))) : null;
 
   async function sendOverEkash(fromAnotherSource: boolean) {
     if (inFlight.current) return;
     setMessage(null);
-    if (!ekashReceiver) return setMessage("Enter a phone or bank account number. It can't contain * or #.");
+    if (!ekashReceiver) return setMessage(receiverProblem(receiver) ?? "Check the number.");
+    if (overLimit) return setMessage("eKash sends up to 10,000,000 RWF at a time. Enter a smaller amount.");
     if (!ekashCode) return setMessage("Enter an amount greater than zero, in whole RWF.");
     if (!ekashCode.ok) return setMessage(ekashCode.error);
-    if (offer?.kind === "capacity") return setMessage("Use the split option above for this amount.");
-    if (ekashPhone) {
-      inFlight.current = true;
-      const stop = await offerAppears(parseAmountRwf(amountText)!, ekashPhone);
-      inFlight.current = false;
-      if (stop) return;
-    }
     if (saveContact && !name.trim()) return setMessage("Add a name to save this contact, or turn saving off.");
     if (fromAnotherSource && seenCode !== ekashCode.display) {
       setSeenCode(ekashCode.display);
@@ -423,7 +410,7 @@ export default function PayNew() {
     inFlight.current = true;
     setSaveOnBusy(true);
     try {
-      const key = tracker.keyFor(["save-on", kind, recipient.msisdn ?? recipient.merchantCode, chosenId, amount, overEkash].join("|"));
+      const key = tracker.keyFor(["save-on", kind, recipient.msisdn ?? recipient.merchantCode, chosenId, amount].join("|"));
       const result = await startSaveOn({
         paymentType: kind,
         amountMinor: amount,
@@ -432,7 +419,6 @@ export default function PayNew() {
         recipientMsisdn: recipient.msisdn,
         merchantCode: recipient.merchantCode,
         sourceAccountId: chosenId,
-        networkSlug: overEkash ? "ekash" : undefined,
       });
       if (!result.ok) return setMessage(result.message);
       const contactNote = await keepContact(recipient);
@@ -458,8 +444,20 @@ export default function PayNew() {
   const amount = parseAmountRwf(amountText);
   const target = kind ? parseRecipient(kind, recipientText) : null;
   const shownTarget = overEkash
-    ? ekashPhone ? `${formatLocalMsisdn(ekashPhone)} over eKash` : ekashReceiver ? `account ${ekashReceiver} over eKash` : null
-    : target?.ok ? (target.msisdn ? formatLocalMsisdn(target.msisdn) : `merchant code ${target.merchantCode}`) : null;
+    ? ekashPhone ? `${formatLocalMsisdn(ekashPhone)} over eKash` : `account ${ekashReceiver} over eKash`
+    : person
+      ? receiver.kind === "momo" ? formatLocalMsisdn(receiver.msisdn) : null
+      : target?.ok ? (target.msisdn ? formatLocalMsisdn(target.msisdn) : `merchant code ${target.merchantCode}`) : null;
+  const routeNote = !person ? null
+    : receiver.kind === "ekash_wallet" ? "Airtel number: this goes over eKash."
+    : receiver.kind === "ekash_account" ? "Bank account: this goes over eKash."
+    : receiver.kind === "needs_mtn" ? receiverProblem(receiver)
+    : null;
+  const saveOnStatus = offerKey === null || offer ? null
+    : offerFor?.key !== offerKey ? "Save On is checking fees…"
+    : offerFor.problem ? "Save On couldn't check fees just now. You can still send."
+    : offerFor.off ? "Save On is off. Tap to turn it on."
+    : `Save On checked: no cheaper way to send ${formatRwf(typedAmount!)} with your setting.`;
 
   if (!kind) {
     return (
@@ -506,25 +504,25 @@ export default function PayNew() {
 
           {manual ? (
             <BigField
-              label={overEkash ? "Phone or account number" : person ? "Mobile number" : "Merchant code"}
-              shortLabel={overEkash ? "Account" : undefined}
+              label={person ? "Phone or account number" : "Merchant code"}
+              shortLabel={person ? "To" : undefined}
               value={recipientText}
               onChangeText={(t) => {
                 setRecipientText(t);
                 setContactProblem(null);
               }}
-              onFocus={() => setActive(overEkash && letters ? null : "number")}
-              onPressIn={() => setActive(overEkash && letters ? null : "number")}
+              onFocus={() => setActive(person && letters ? null : "number")}
+              onPressIn={() => setActive(person && letters ? null : "number")}
               onBlur={() => { if (letters) { setLetters(false); setActive((current) => current ?? "amount"); } }}
               active={active === "number" || letters}
               error={contactProblem ?? undefined}
-              placeholder={overEkash ? "Phone or account" : person ? "Enter phone number" : "Enter merchant code"}
-              keyboardType={overEkash && letters ? "default" : "phone-pad"}
-              showSoftInputOnFocus={overEkash && letters}
+              placeholder={person ? "Phone or account number" : "Enter merchant code"}
+              keyboardType={person && letters ? "default" : "phone-pad"}
+              showSoftInputOnFocus={person && letters}
               autoCapitalize="none"
               autoCorrect={false}
-              key={overEkash && letters ? "letters" : "digits"}
-              autoFocus={overEkash && letters}
+              key={person && letters ? "letters" : "digits"}
+              autoFocus={person && letters}
               editable={!submitting}
               accessory={
                 <Pressable
@@ -548,7 +546,7 @@ export default function PayNew() {
               trailing={
                 person ? (
                   <ContactPickButton
-                    pick={() => pickPhoneContact(undefined, { accounts: overEkash })}
+                    pick={() => pickPhoneContact(undefined, { accounts: person })}
                     onPicked={(c) => {
                       setRecipientText(c.number);
                       // The saved name fills in, and can still be changed before paying.
@@ -558,18 +556,31 @@ export default function PayNew() {
                       setMessage(null);
                       setActive("amount");
                     }}
-                    onProblem={(problem) => setContactProblem(!overEkash && /no Rwandan mobile number/.test(problem) ? `${problem} For a bank account, turn on ${SAVE_ON.ekashChoice}.` : problem)}
+                    onProblem={setContactProblem}
                   />
                 ) : undefined
               }
             />
           ) : null}
 
-          {person ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: space[2] }}>
-              <Chip label={SAVE_ON.ekashChoice} selected={overEkash} onPress={() => { setOverEkash((v) => !v); setLetters(false); setContactProblem(null); setMessage(null); }} />
-              {splitsOn && !offer ? <Button label={SAVE_ON.learnMore} variant="ghost" size="sm" onPress={() => router.push("/save-on")} /> : null}
+          {routeNote ? (
+            <Text variant="label" color={receiver.kind === "needs_mtn" ? "attention" : "accent"} style={styles.center} accessibilityLiveRegion="polite">
+              {routeNote}
+            </Text>
+          ) : null}
+          {person && receiver.kind === "ambiguous" ? (
+            <View style={{ gap: space[2], alignItems: "center" }}>
+              <Text variant="label" color="textSecondary" style={styles.center}>Is this a phone number or a bank account?</Text>
+              <View style={{ flexDirection: "row", gap: space[2] }}>
+                {receiver.msisdn ? <Chip label="Phone number" selected={false} onPress={() => { setReceiverChoice({ text: recipientText, choice: "phone" }); setMessage(null); }} /> : null}
+                <Chip label="Bank account" selected={false} onPress={() => { setReceiverChoice({ text: recipientText, choice: "account" }); setMessage(null); }} />
+              </View>
             </View>
+          ) : null}
+          {overLimit ? (
+            <Text variant="label" color="attention" style={styles.center} accessibilityRole="alert">
+              eKash sends up to 10,000,000 RWF at a time. Enter a smaller amount.
+            </Text>
           ) : null}
 
           {showName ? (
@@ -603,8 +614,8 @@ export default function PayNew() {
             />
           ) : null}
 
-          {/* An eKash code names no source account; a Save On split does use one. */}
-          {overEkash && !offer ? null : loading ? (
+          {/* The paying account decides the route, so it is always on show. */}
+          {loading ? (
             <Text variant="label" color="textMuted" style={styles.center}>
               Loading your accounts…
             </Text>
@@ -639,6 +650,12 @@ export default function PayNew() {
 
         <View style={styles.footer} testID="pay-footer">
           {offer ? <SaveOnBanner offer={offer} onOpen={() => { setMessage(null); setSheetFor(offerKey); }} /> : null}
+          {saveOnStatus ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={saveOnStatus} onPress={() => router.push("/save-on")} style={styles.saveOnStatus}>
+              <Feather name="percent" size={14} color={colors.accent} />
+              <Text variant="caption" color="textSecondary" style={{ flexShrink: 1 }} accessibilityLiveRegion="polite">{saveOnStatus}</Text>
+            </Pressable>
+          ) : null}
           {/* Pinned above the pad, so the amount is always in view while dialling. It steps
               aside only while the phone's own keyboard is up for the name. */}
           {active ? (
@@ -672,7 +689,7 @@ export default function PayNew() {
                 ))}
               </View> : null}
               <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting}
-                onLetters={overEkash && manual && active === "number" ? () => { setLetters(true); setActive(null); } : undefined} />
+                onLetters={person && manual && active === "number" ? () => { setLetters(true); setActive(null); } : undefined} />
             </>
           ) : null}
           {message && !(offer && sheetFor === offerKey) ? (
@@ -739,6 +756,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   nameButton: { width: 40, height: 40, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
   nameButtonOn: { backgroundColor: colors.accentSolid },
   share: { minHeight: 32, alignItems: "center", justifyContent: "center" },
+  saveOnStatus: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.accentBg },
   actions: { flexDirection: "row", alignItems: "center", gap: 10 },
   scan: { width: 52, height: 52, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.accentBg },
   amountBlock: { alignItems: "center" },
