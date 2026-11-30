@@ -68,7 +68,7 @@ test("does not replay on internal navigation", async ({ page }) => {
   await page.goto("/login");
   await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 4000 });
 
-  await page.getByRole("link", { name: "Create one" }).click();
+  await page.getByRole("link", { name: "New here? Create your account" }).click();
   await expect(page).toHaveURL(/\/signup$/);
 
   // Give it time to (not) reappear.
@@ -84,7 +84,7 @@ test("does not intercept input once it has gone", async ({ page }) => {
   await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 4000 });
 
   // A click that would have landed on the overlay now reaches the page.
-  await page.getByRole("link", { name: "Create one" }).click();
+  await page.getByRole("link", { name: "New here? Create your account" }).click();
   await expect(page).toHaveURL(/\/signup$/);
 });
 

@@ -42,6 +42,21 @@ test("the login page renders with no application shell chrome", async ({ page })
   await expect(page.getByLabel("Open reports")).toHaveCount(0);
 });
 
+test("login keeps password visibility and account recovery available", async ({ page }) => {
+  await page.goto("/login?next=%2Fsettings");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("local-visibility-check");
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  await expect(page.getByRole("link", { name: "Forgot your password?" }))
+    .toHaveAttribute("href", "/auth/reset-password");
+  await expect(page.getByRole("link", { name: "New here? Create your account" }))
+    .toHaveAttribute("href", "/signup");
+});
+
 test("the signup page renders with no application shell chrome", async ({ page }) => {
   await page.goto("/signup");
 

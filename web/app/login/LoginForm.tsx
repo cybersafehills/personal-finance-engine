@@ -47,6 +47,7 @@ export function LoginForm({ next }: { next: string }) {
           <LockIcon className={styles.icon} />
           <input
             type={showPassword ? "text" : "password"}
+            aria-label="Password"
             autoComplete="current-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
