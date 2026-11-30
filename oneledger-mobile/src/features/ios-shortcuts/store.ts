@@ -30,3 +30,23 @@ export async function clearIosDeviceCredentialId(): Promise<void> {
     // Nothing to clear.
   }
 }
+
+// The connection for which the person said the automation is on, so setup
+// reopens on "You're all set" and not on the last step.
+const DONE_KEY = "oneledger.ios.setupDoneFor";
+
+export async function saveIosSetupDone(id: string): Promise<void> {
+  try {
+    await deviceStore.set(DONE_KEY, id);
+  } catch {
+    // Not remembered: the guide reopens on the last step.
+  }
+}
+
+export async function loadIosSetupDone(): Promise<string | null> {
+  try {
+    return await deviceStore.get(DONE_KEY);
+  } catch {
+    return null;
+  }
+}

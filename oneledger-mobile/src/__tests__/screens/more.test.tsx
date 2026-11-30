@@ -15,9 +15,9 @@ jest.mock("@/features/capture/capture", () => ({
   getCaptureHealth: () => mockHealth(),
 }));
 jest.mock("@/features/ios-shortcuts/IosStatusCard", () => ({
-  IosStatusCard: ({ compact }: { compact?: boolean }) => {
+  IosStatusCard: () => {
     const { Text } = jest.requireActual("react-native");
-    return <Text>{compact ? "IOS COMPACT STATUS" : "IOS STATUS CARD"}</Text>;
+    return <Text>IOS TRACKING ROW</Text>;
   },
 }));
 jest.mock("@/features/notifications/queries", () => ({ getUnreadNotificationCount: () => mockUnread() }));
@@ -101,11 +101,10 @@ describe("Option B More", () => {
     await fireEvent.press(screen.getByRole("link", { name: "Automatic recording" }));
     expect(router.push).toHaveBeenCalledWith("/connect");
   });
-  it("shows the compact iPhone row instead of the large setup card", async () => {
+  it("shows the Automatic Tracking row on iPhone", async () => {
     flags.captureSupported = false;
     await render(<More />);
-    expect(screen.getByText("IOS COMPACT STATUS")).toBeTruthy();
-    expect(screen.queryByText("IOS STATUS CARD")).toBeNull();
+    expect(screen.getByText("IOS TRACKING ROW")).toBeTruthy();
   });
   it("keeps the recording entry reachable when status cannot load", async () => {
     mockHealth.mockRejectedValue(new Error("offline"));

@@ -36,7 +36,7 @@ export default function More() {
   const showGuides = !query || "guides help tutorial onboarding tour".includes(query);
   const showOffers = partnerMode !== "off" && (!query || "offers partners benefits brands".includes(query));
   const showPartnerPreview = __DEV__ && (!query || "partner placement design preview".includes(query));
-  const showRecording = !query || "automatic recording this phone iphone shortcuts setup".includes(query);
+  const showRecording = !query || "automatic recording tracking this phone iphone shortcuts setup".includes(query);
   return (
     <MenuScreen title="More" root action={
       <View style={{flexDirection:"row",alignItems:"center",gap:6}}><ThemeCycleButton/><NotificationButton unread={unread ?? 0} onPress={() => router.push("/notifications")} /></View>
@@ -60,7 +60,7 @@ export default function More() {
 }
 function RecordingRow() {
   if (captureSupported) return <AndroidRecordingRow />;
-  if (Platform.OS === "ios") return <GuideAnchor id="recording" follow={() => router.push("/shortcuts")}><IosStatusCard compact /></GuideAnchor>;
+  if (Platform.OS === "ios") return <GuideAnchor id="recording" follow={() => router.push("/shortcuts")}><IosStatusCard /></GuideAnchor>;
   if (Platform.OS === "web") return <MenuRow role="link" icon="smartphone" label="Set up on iPhone" onPress={() => router.push("/shortcuts")} />;
   return <MenuRow role="link" icon="smartphone" label="Automatic recording" value="Unavailable" onPress={() => router.push("/capture")} />;
 }
