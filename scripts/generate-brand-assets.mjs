@@ -229,7 +229,7 @@ await png(`${M}/branding/android-notification-96.png`, { src: silhouetteUri, wid
 await png(`${M}/branding/splash-logo-1024.png`, { src: markUri, width: 1024, height: 1024, imageWidth: 760 });
 await png(`${M}/branding/splash-logo-dark-1024.png`, { src: reverseUri, width: 1024, height: 1024, imageWidth: 760 });
 await png(`${M}/favicon.png`, { src: faviconUri, width: 48, height: 48 });
-for (const theme of ["olive-lime", "reverse"]) {
+for (const theme of ["olive-lime", "reverse", "black", "white"]) {
   await png(`${M}/brand/steady-mark-${theme}.png`, { src: svgUri(svgText(`oneledger-mark-${theme}.svg`)), width: 144, height: 84 });
   await png(`${M}/brand/steady-horizontal-${theme}.png`, { src: svgUri(svgText(`oneledger-horizontal-${theme}.svg`)), width: 676, height: 138 });
 }

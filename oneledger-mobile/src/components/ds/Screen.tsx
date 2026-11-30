@@ -52,7 +52,7 @@ export function Screen({
           keyboardShouldPersistTaps="handled"
           // Drag the form down to put the keyboard away (a number pad has no Return key).
           keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-          contentContainerStyle={[styles.content, centered && styles.centered, contentStyle,onTabs ? { paddingBottom: dock + space[3] } : { paddingBottom: 96 }]}
+          contentContainerStyle={[styles.content, centered && styles.centered, contentStyle,onTabs ? { paddingBottom: dock + space[3] } : { paddingBottom: centered ? space[8] : 96 }]}
         >
           {children}
         </GuideScrollView>

@@ -1,0 +1,41 @@
+// Post-build QA: fails on placeholder links, fake claims, missing metadata.
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
+const pages = walk("dist").filter((f) => f.endsWith(".html"));
+let bad = 0;
+const fail = (m) => { console.error("FAIL:", m); bad++; };
+for (const f of pages) {
+  const h = readFileSync(f, "utf8");
+  if (/href="#launch-note"|example\.com|mailto:hello@/.test(h)) fail(`${f}: placeholder link`);
+  if (/testimonial|SOC ?2|ISO ?27001|bank-grade|256-bit|trusted by/i.test(h)) fail(`${f}: unverified claim`);
+  if (!/<title>[^<]+<\/title>/.test(h) || !/name="description"/.test(h)) fail(`${f}: missing title/description`);
+  if (!/rel="canonical"/.test(h)) fail(`${f}: missing canonical`);
+  for (const m of h.matchAll(/<img\b[^>]*>/g)) if (!/\balt=/.test(m[0])) fail(`${f}: img without alt`);
+}
+console.log(`${pages.length} pages checked, ${bad} failures`);
+// The cutover must keep existing mobile clients, cron jobs and shared links
+// working, while sending every new account CTA to the dedicated app host.
+const routing = JSON.parse(readFileSync("vercel.json", "utf8"));
+if (!routing.rewrites.some((r) => r.source === "/api/:path*" && r.destination === "https://app.oneledger.me/api/:path*")) {
+  fail("Missing legacy API proxy for mobile clients and scheduled jobs");
+}
+for (const entry of readdirSync("../web/app", { withFileTypes: true })) {
+  if (!entry.isDirectory() || entry.name === "api") continue;
+  for (const suffix of ["", "/:path*"]) {
+    const source = `/${entry.name}${suffix}`;
+    if (!routing.redirects.some((r) => r.source === source && r.destination === `https://app.oneledger.me${source}` && r.permanent === false)) {
+      fail(`Missing temporary legacy app redirect: ${source}`);
+    }
+  }
+}
+for (const f of pages) {
+  const h = readFileSync(f, "utf8");
+  for (const m of h.matchAll(/href="([^"]+)"/g)) {
+    if (/\/(login|signup)(?:[?#]|$)/.test(m[1]) && !m[1].startsWith("https://app.oneledger.me/")) {
+      fail(`${f}: account link does not use app.oneledger.me`);
+    }
+  }
+}
+console.log(`Domain cutover checks complete, ${bad} total failures`);
+process.exit(bad ? 1 : 0);

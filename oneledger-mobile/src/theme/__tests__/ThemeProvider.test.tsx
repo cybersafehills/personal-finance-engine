@@ -54,6 +54,19 @@ describe("useTheme without a provider", () => {
 });
 
 describe("ThemeProvider", () => {
+  it("renders and switches palettes when a platform lacks the native appearance override", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(Appearance, "setColorScheme")!;
+    Object.defineProperty(Appearance, "setColorScheme", { configurable: true, writable: true, value: undefined });
+    try {
+      await render(<ThemeProvider initialPreference="system"><Probe /></ThemeProvider>);
+      expect(state()).toContain("system|light|false");
+      await fireEvent.press(screen.getByLabelText("dark"));
+      expect(state()).toContain("dark|dark|true");
+    } finally {
+      Object.defineProperty(Appearance, "setColorScheme", descriptor);
+    }
+  });
+
   it("follows the phone on Automatic, live", async () => {
     mockSystem.mockReturnValue("dark");
     const view = await render(<ThemeProvider initialPreference="system"><Probe /></ThemeProvider>);

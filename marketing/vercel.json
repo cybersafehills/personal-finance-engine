@@ -1,0 +1,314 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "astro",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/admin",
+      "destination": "https://app.oneledger.me/admin",
+      "permanent": false
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "https://app.oneledger.me/admin/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/auth",
+      "destination": "https://app.oneledger.me/auth",
+      "permanent": false
+    },
+    {
+      "source": "/auth/:path*",
+      "destination": "https://app.oneledger.me/auth/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/bills",
+      "destination": "https://app.oneledger.me/bills",
+      "permanent": false
+    },
+    {
+      "source": "/bills/:path*",
+      "destination": "https://app.oneledger.me/bills/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/budgets",
+      "destination": "https://app.oneledger.me/budgets",
+      "permanent": false
+    },
+    {
+      "source": "/budgets/:path*",
+      "destination": "https://app.oneledger.me/budgets/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/categories",
+      "destination": "https://app.oneledger.me/categories",
+      "permanent": false
+    },
+    {
+      "source": "/categories/:path*",
+      "destination": "https://app.oneledger.me/categories/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/get-started",
+      "destination": "https://app.oneledger.me/get-started",
+      "permanent": false
+    },
+    {
+      "source": "/get-started/:path*",
+      "destination": "https://app.oneledger.me/get-started/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/goals",
+      "destination": "https://app.oneledger.me/goals",
+      "permanent": false
+    },
+    {
+      "source": "/goals/:path*",
+      "destination": "https://app.oneledger.me/goals/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/inbox",
+      "destination": "https://app.oneledger.me/inbox",
+      "permanent": false
+    },
+    {
+      "source": "/inbox/:path*",
+      "destination": "https://app.oneledger.me/inbox/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/insights",
+      "destination": "https://app.oneledger.me/insights",
+      "permanent": false
+    },
+    {
+      "source": "/insights/:path*",
+      "destination": "https://app.oneledger.me/insights/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/integrations",
+      "destination": "https://app.oneledger.me/integrations",
+      "permanent": false
+    },
+    {
+      "source": "/integrations/:path*",
+      "destination": "https://app.oneledger.me/integrations/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/invite",
+      "destination": "https://app.oneledger.me/invite",
+      "permanent": false
+    },
+    {
+      "source": "/invite/:path*",
+      "destination": "https://app.oneledger.me/invite/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/legal",
+      "destination": "https://app.oneledger.me/legal",
+      "permanent": false
+    },
+    {
+      "source": "/legal/:path*",
+      "destination": "https://app.oneledger.me/legal/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/login",
+      "destination": "https://app.oneledger.me/login",
+      "permanent": false
+    },
+    {
+      "source": "/login/:path*",
+      "destination": "https://app.oneledger.me/login/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/notifications",
+      "destination": "https://app.oneledger.me/notifications",
+      "permanent": false
+    },
+    {
+      "source": "/notifications/:path*",
+      "destination": "https://app.oneledger.me/notifications/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/onboarding",
+      "destination": "https://app.oneledger.me/onboarding",
+      "permanent": false
+    },
+    {
+      "source": "/onboarding/:path*",
+      "destination": "https://app.oneledger.me/onboarding/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/pair",
+      "destination": "https://app.oneledger.me/pair",
+      "permanent": false
+    },
+    {
+      "source": "/pair/:path*",
+      "destination": "https://app.oneledger.me/pair/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/pay",
+      "destination": "https://app.oneledger.me/pay",
+      "permanent": false
+    },
+    {
+      "source": "/pay/:path*",
+      "destination": "https://app.oneledger.me/pay/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/people",
+      "destination": "https://app.oneledger.me/people",
+      "permanent": false
+    },
+    {
+      "source": "/people/:path*",
+      "destination": "https://app.oneledger.me/people/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/plan",
+      "destination": "https://app.oneledger.me/plan",
+      "permanent": false
+    },
+    {
+      "source": "/plan/:path*",
+      "destination": "https://app.oneledger.me/plan/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/r",
+      "destination": "https://app.oneledger.me/r",
+      "permanent": false
+    },
+    {
+      "source": "/r/:path*",
+      "destination": "https://app.oneledger.me/r/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/reports",
+      "destination": "https://app.oneledger.me/reports",
+      "permanent": false
+    },
+    {
+      "source": "/reports/:path*",
+      "destination": "https://app.oneledger.me/reports/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/settings",
+      "destination": "https://app.oneledger.me/settings",
+      "permanent": false
+    },
+    {
+      "source": "/settings/:path*",
+      "destination": "https://app.oneledger.me/settings/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/signup",
+      "destination": "https://app.oneledger.me/signup",
+      "permanent": false
+    },
+    {
+      "source": "/signup/:path*",
+      "destination": "https://app.oneledger.me/signup/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/transactions",
+      "destination": "https://app.oneledger.me/transactions",
+      "permanent": false
+    },
+    {
+      "source": "/transactions/:path*",
+      "destination": "https://app.oneledger.me/transactions/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/verify",
+      "destination": "https://app.oneledger.me/verify",
+      "permanent": false
+    },
+    {
+      "source": "/verify/:path*",
+      "destination": "https://app.oneledger.me/verify/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/verify-email",
+      "destination": "https://app.oneledger.me/verify-email",
+      "permanent": false
+    },
+    {
+      "source": "/verify-email/:path*",
+      "destination": "https://app.oneledger.me/verify-email/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/wallets",
+      "destination": "https://app.oneledger.me/wallets",
+      "permanent": false
+    },
+    {
+      "source": "/wallets/:path*",
+      "destination": "https://app.oneledger.me/wallets/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/actions",
+      "destination": "https://app.oneledger.me/actions",
+      "permanent": false
+    },
+    {
+      "source": "/actions/:path*",
+      "destination": "https://app.oneledger.me/actions/:path*",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://app.oneledger.me/api/:path*"
+    }
+  ]
+}
