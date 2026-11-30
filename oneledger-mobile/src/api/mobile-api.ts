@@ -285,6 +285,7 @@ const intentFailure = (result: Exclude<Awaited<ReturnType<typeof bearerGet>>, { 
 };
 
 export type CreatePayIntentBody = {
+  networkSlug?: "ekash";
   paymentType: "pay_person" | "pay_merchant";
   amountMinor: number;
   idempotencyKey: string;

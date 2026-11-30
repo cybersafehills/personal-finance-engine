@@ -19,7 +19,7 @@ export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
   loading?: boolean;
   fullWidth?: boolean;
   /** `sm` is for inline actions (Back, row actions); `md` is the default. */
-  size?: "md" | "sm";
+  size?: "md" | "sm" | "lg";
 };
 
 /** Primary action control. Looks 40pt (32pt `sm`); the touch area is always 44pt or more. */
@@ -47,6 +47,7 @@ export function Button({
       style={(pressed) => [
         styles.base,
         size === "sm" && styles.small,
+        size === "lg" && { minHeight: CONTROL_HEIGHT.lg, paddingVertical: space[3] },
         fullWidth && styles.fullWidth,
         variant === "primary" && {
           backgroundColor: pressed ? colors.accentSolidPressed : colors.accentSolid,
@@ -65,7 +66,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator size="small" color={colors[foreground]} />
       ) : (
-        <Text variant={size === "sm" ? "label" : "bodyStrong"} color={foreground}>
+        <Text variant={size === "lg" ? "heading" : size === "sm" ? "label" : "bodyStrong"} color={foreground}>
           {label}
         </Text>
       )}

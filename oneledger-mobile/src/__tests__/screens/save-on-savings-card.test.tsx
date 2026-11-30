@@ -66,7 +66,7 @@ describe("Save On savings card (full)", () => {
     expect(await screen.findByText("1 in progress: about 500 RWF more once every part is sent.")).toBeTruthy();
     expect(screen.getByText("Latest savings")).toBeTruthy();
     expect(screen.getByText(/180,000 RWF in 2 parts · saved 1,000 RWF/)).toBeTruthy();
-    expect(screen.getByText(/Estimates from your provider's published fees/)).toBeTruthy();
+    expect(screen.getByText(/Estimated savings/)).toBeTruthy();
   });
 
   it("explains the empty state when nothing has been saved yet", async () => {
@@ -80,7 +80,7 @@ describe("Save On savings card (full)", () => {
     });
     await render(<SaveOnSavingsCard />);
     expect(await screen.findByText("Nothing saved yet")).toBeTruthy();
-    expect(screen.getByText(/the fees you saved show up here/)).toBeTruthy();
+    expect(screen.getByText(/Your savings appear after every part/)).toBeTruthy();
   });
 
   it("is hidden when the savings can't be read, never a made-up zero", async () => {

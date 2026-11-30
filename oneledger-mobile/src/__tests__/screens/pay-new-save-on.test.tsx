@@ -4,13 +4,14 @@ import PayNew from "@/app/(app)/pay-new";
 import { setPayConfigCache } from "@/features/pay/config-cache";
 import { resetRouterMock, router, setParams } from "@/test/router-mock";
 
+const mockCreate = jest.fn();
 const mockOffer = jest.fn();
 const mockStart = jest.fn();
 const mockAccounts = jest.fn();
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/api/mobile-api", () => ({
-  createPayIntent: jest.fn(),
+  createPayIntent: (b: unknown) => mockCreate(b),
   fetchSaveOnOffer: (b: unknown) => mockOffer(b),
   startSaveOn: (b: unknown) => mockStart(b),
 }));
@@ -56,6 +57,8 @@ const savingOffer = {
 
 beforeEach(() => {
   resetRouterMock();
+  mockCreate.mockReset();
+  mockCreate.mockResolvedValue({ ok: true, intent: { id: "normal" } });
   mockOffer.mockReset();
   mockStart.mockReset();
   mockAccounts.mockReset();
@@ -101,7 +104,7 @@ describe("Pay a person with Save On", () => {
     await fill("078 123 4567", "180000");
     expect(await screen.findByText("Lower fees available", {}, { timeout: 2000 })).toBeTruthy();
     expect(screen.getByText(/That saves 1,000 RWF/)).toBeTruthy();
-    expect(screen.getByText(/send it as one transfer/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send as one transfer" })).toBeTruthy();
     // No eKash choice made: the offer is asked for without a network.
     expect(mockOffer).toHaveBeenLastCalledWith(expect.objectContaining({ amountMinor: 180000, networkSlug: undefined }));
   });
@@ -128,9 +131,39 @@ describe("Pay a person with Save On", () => {
     setPayConfigCache({ paySplits: false });
     await render(<PayNew />);
     await fill("078 123 4567", "25000000");
-    expect(screen.queryByRole("button", { name: "Send over eKash" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Send over eKash" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "How Save On works" })).toBeNull();
     await new Promise((r) => setTimeout(r, 600));
     expect(mockOffer).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("payment route and Save On submit regressions", () => {
+  it("keeps the MTN eKash choice for a normal 5,000 RWF payment to an Airtel number", async () => {
+    await render(<PayNew />);
+    await fill("0725 88 52 23", "5000");
+    await fireEvent.press(screen.getByRole("button", { name: "Send over eKash" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Prepare payment" }));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({
+      networkSlug: "ekash", recipientMsisdn: "250725885223", amountMinor: 5000, sourceAccountId: "acc1",
+    })));
+  });
+  it("checks for a saving even when Prepare is tapped before the debounce finishes", async () => {
+    mockOffer.mockResolvedValue({ ok: true, offer: savingOffer });
+    await render(<PayNew />);
+    await fill("0781234567", "180000");
+    await fireEvent.press(screen.getByRole("button", { name: "Prepare payment" }));
+    expect(await screen.findByRole("button", { name: "Split into 2 parts" })).toBeTruthy();
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Send as one transfer" })).toBeTruthy();
+  });
+  it("shows a failed saving check and does not silently bypass it", async () => {
+    mockOffer.mockResolvedValue({ ok: false, message: "Could not check transfer fees." });
+    await render(<PayNew />);
+    await fill("0781234567", "180000");
+    await fireEvent.press(screen.getByRole("button", { name: "Prepare payment" }));
+    await waitFor(() => expect(screen.getAllByText("Could not check transfer fees.").length).toBeGreaterThan(0));
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 });

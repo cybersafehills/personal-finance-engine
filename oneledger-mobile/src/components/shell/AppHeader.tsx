@@ -1,9 +1,10 @@
+import { OneLedgerLogo } from "@/components/brand/OneLedgerLogo";
 import { iconInk } from "@/components/ds/BrandIcon";
 import { PressableScale } from "@/components/ds/PressableScale";
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
-import { Image, Modal, Pressable, StyleSheet, View } from "react-native";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
@@ -37,7 +38,6 @@ async function loadBadge() {
 
 export function AppHeader() {
   const styles = useStyles();
-  const { isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { data: count } = useQuery(loadBadge);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -53,15 +53,7 @@ export function AppHeader() {
           onPress={() => router.navigate("/")}
           style={styles.logoHit}
         >
-          {/* The mark is dark on transparency: in the dark theme it sits on a light plate so it still reads. */}
-          <View style={isDark ? styles.logoPlate : undefined}>
-            <Image
-              source={require("../../../assets/brand/oneledger-mark.png")}
-              style={styles.logo}
-              resizeMode="contain"
-              accessibilityIgnoresInvertColors
-            />
-          </View>
+          <OneLedgerLogo height={28} mark decorative />
         </Pressable>
 
         <View style={styles.actions}>
@@ -226,8 +218,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     alignSelf: "center",
   },
   logoHit: { minHeight: CONTROL_HEIGHT.md, justifyContent: "center", paddingRight: space[3] },
-  logo: { width: 26, height: 26 },
-  logoPlate: { backgroundColor: colors.onSolid, borderRadius: 8, padding: 3 },
   actions: { flexDirection: "row", alignItems: "center", gap: space[1] },
   iconButton: {
     width: CONTROL_HEIGHT.md,

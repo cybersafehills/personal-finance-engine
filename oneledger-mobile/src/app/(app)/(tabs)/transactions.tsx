@@ -187,44 +187,37 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
           />
         }
         ListHeaderComponent={
-          <View style={{ gap: space[2] }}>
-            <ScreenHeader
-              inline
-              title="Transactions"
-              action={
-                <Button
-                  label="Add"
-                  size="sm"
-                  variant="secondary"
-                  accessibilityLabel="Add transaction"
-                  onPress={() => router.push("/add-transaction")}
-                />
-              }
-            />
+          <View style={{ gap: space[3], backgroundColor: colors.surface, borderRadius: 20, padding: space[3], marginTop: space[3] }}>
+            <View style={{ paddingTop: space[1], paddingBottom: space[2] }}>
+              <ScreenHeader inline title="Transactions" action={<Button label="Categories" size="sm" variant="secondary" accessibilityLabel="Manage categories" onPress={() => router.push("/categories")} />} />
+            </View>
             <GuideSuggestion id={stats && stats.reviewCount > 0 && !accountId ? "inbox" : "transaction"} enabled={!loading && !error && displayedRows.length > 0} />
             {error && displayedRows.length > 0 ? <View style={{ gap: 8 }}><Text color="attention">{error} Showing previously loaded transactions.</Text><Button label="Try again" onPress={() => void loadFirstPage(true)} variant="secondary" /></View> : null}
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: space[2] }}>
               {stats && !accountId ? <LifetimeChips totals={stats.lifetime} accountCreatedIso={stats.lifetime.accountCreatedIso} /> : <View />}
               {/* Where categories are made and applied to past and new transactions. Review items live in Inbox (header). */}
-              <Button label="Categories" size="sm" variant="ghost" accessibilityLabel="Manage categories" onPress={() => router.push("/categories")} />
+
             </View>
             <PartnerPlacement id="transactions" ready={!loading && !error && displayedRows.length > 0} />
             {/* Search and filters sit under the sponsored banner. */}
             <View style={{ gap: space[2], paddingTop: space[1] }}>
-              <GuideAnchor id="transactions-search"><TextField
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
+              <View style={{ flex: 1 }}><GuideAnchor id="transactions-search"><TextField
           compact
           label="Search"
           inputRef={searchRef}
           autoFocus={!!focusSearch}
           value={input}
           onChangeText={setInput}
-          placeholder="Search name, reference or category"
+          placeholder="Search transactions"
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
           clearButtonMode="while-editing"
           leading={<Feather name="search" size={16} color={colors.textMuted} />}
-        /></GuideAnchor>
+        /></GuideAnchor></View>
+              <Button label="Add" variant="primary" accessibilityLabel="Add transaction" onPress={() => router.push("/add-transaction")} />
+              </View>
         {accountId ? <View style={{flexDirection:"row",alignItems:"center",gap:8}}><Text variant="label" style={{flex:1}}>{walletName || "Selected wallet"}</Text><Button label="All wallets" size="sm" variant="ghost" onPress={() => router.setParams({accountId:undefined,walletName:undefined})} /></View> : null}
         {category ? (
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>

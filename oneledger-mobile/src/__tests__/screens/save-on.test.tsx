@@ -23,9 +23,10 @@ describe("Save On settings", () => {
   it("explains how it works and when it applies, in plain words", async () => {
     await render(<SaveOn />);
     expect(await screen.findByText("How Save On works")).toBeTruthy();
-    expect(screen.getByText(/OneLedger never moves your money/)).toBeTruthy();
-    expect(screen.getByText(/Between two MTN numbers/)).toBeTruthy();
-    expect(screen.getByText(/above RWF 10,000,000 has to go in parts/)).toBeTruthy();
+    expect(screen.getByText(/MTN to MTN: we suggest parts/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try a payment" })).toBeTruthy();
+    expect(screen.queryByText(/published MTN fee table is on file/)).toBeNull();
+
   });
 
   it("names the three levels in OneLedger's own words, with the server's figures", async () => {
@@ -36,7 +37,9 @@ describe("Save On settings", () => {
     expect(screen.getByRole("button", { name: "Big Wins" })).toBeTruthy();
     expect(screen.getByText("Suggest it when each extra transfer saves at least 100 RWF.")).toBeTruthy();
     expect(screen.getByText("Only suggest it when each extra transfer saves at least 500 RWF.")).toBeTruthy();
-    expect(screen.getByText(/180,000 RWF between two MTN numbers costs 1,500 RWF/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Show example" }));
+    expect(screen.getByText("Keep 1,000 RWF")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try this amount" })).toBeTruthy();
   });
 
   it("is off until the person turns it on, and only then asks how much to save", async () => {

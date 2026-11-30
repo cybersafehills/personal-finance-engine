@@ -1,3 +1,5 @@
+import Feather from "@expo/vector-icons/Feather";
+import { useTheme } from "@/theme/ThemeProvider";
 import { View } from "react-native";
 
 import { Button, Card, Text } from "@/components/ds";
@@ -26,16 +28,21 @@ export function SaveOnOfferCard({
   onAccept: () => void;
   onLearnMore?: () => void;
 }) {
+  const { colors } = useTheme();
   const n = offer.parts.length;
   const capacity = offer.kind === "capacity";
   const exact = offer.feeBasis === "verified_tariff";
   const first = offer.parts[0]?.feeMinor ?? null;
   return (
-    <Card style={{ gap: space[2] }} accessibilityLabel={`${SAVE_ON.name}: ${capacity ? SAVE_ON.capacityTitle : SAVE_ON.savingTitle}`}>
+    <Card style={{ gap: space[3], backgroundColor: colors.moneyPositiveBg, borderColor: colors.moneyPositive }} accessibilityLabel={`${SAVE_ON.name}: ${capacity ? SAVE_ON.capacityTitle : SAVE_ON.savingTitle}`}>
       <Text variant="caption" color="accent">
         {SAVE_ON.name.toUpperCase()}
       </Text>
-      <Text variant="bodyStrong">{capacity ? SAVE_ON.capacityTitle : SAVE_ON.savingTitle}</Text>
+      <Text variant="heading">{capacity ? SAVE_ON.capacityTitle : SAVE_ON.savingTitle}</Text>
+      {!capacity && offer.savingsMinor ? <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
+        <Feather name="trending-down" size={24} color={colors.moneyPositive} />
+        <Text variant="display" color="moneyPositive">Save {rwf(offer.savingsMinor)}</Text>
+      </View> : null}
       <Text variant="label" color="textSecondary">
         {capacity
           ? SAVE_ON.capacityBody(rwf(offer.capacityMinor ?? "0"), rwf(offer.totalMinor), n)
@@ -48,7 +55,7 @@ export function SaveOnOfferCard({
             )}
       </Text>
 
-      <View style={{ gap: space[1] }}>
+      <View style={{ gap: space[2], padding: space[3], borderRadius: 12, backgroundColor: colors.surface }}>
         {offer.parts.map((p) => (
           <Text key={p.index} variant="label" tabular>
             {SAVE_ON.partRow(p.index, rwf(p.amountMinor))}

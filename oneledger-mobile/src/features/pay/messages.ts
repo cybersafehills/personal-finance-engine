@@ -2,9 +2,9 @@
 // say the same thing about who authorises a payment.
 
 export const PAY_COPY = {
-  reviewTitle: "Review before you continue",
+  reviewTitle: "Review payment",
   handoffNotice:
-    "Authorization happens with your provider, on your own phone. OneLedger never asks for your Mobile Money or banking PIN, and can't send money on your behalf.",
+    "Confirm the recipient and fee on your phone. Enter your PIN only in your provider’s menu.",
   feeNotice: "Your provider will show the final fee before you approve.",
   noRoute:
     "We don't have a verified USSD route for this payment yet, so there's nothing to dial from here.",

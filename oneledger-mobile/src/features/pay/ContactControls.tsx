@@ -1,5 +1,6 @@
 import Feather from "@expo/vector-icons/Feather";
-import { Pressable, StyleSheet } from "react-native";
+import { useRef } from "react";
+import { Keyboard, Pressable, StyleSheet } from "react-native";
 
 
 import { pickPhoneContact, type PickedContact } from "./phone-contacts";
@@ -39,14 +40,20 @@ export function ContactPickButton({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const busy = useRef(false);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Choose from my phone's contacts"
       onPress={async () => {
-        const result = await pick();
-        if (result.ok) onPicked(result.contact);
-        else if (!result.cancelled) onProblem(result.message);
+        if (busy.current) return;
+        busy.current = true;
+        Keyboard.dismiss();
+        try {
+          const result = await pick();
+          if (result.ok) onPicked(result.contact);
+          else if (!result.cancelled) onProblem(result.message);
+        } finally { busy.current = false; }
       }}
       hitSlop={8}
       style={styles.round}
@@ -58,9 +65,9 @@ export function ContactPickButton({
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   round: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,

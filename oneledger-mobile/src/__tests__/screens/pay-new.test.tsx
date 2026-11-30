@@ -18,7 +18,8 @@ jest.mock("@/features/pay/recipients", () => ({
   getRecentRecipients: () => mockRecent(),
 }));
 const mockPick = jest.fn();
-jest.mock("@/features/pay/phone-contacts", () => ({ pickPhoneContact: () => mockPick() }));
+const mockNativeSave = jest.fn();
+jest.mock("@/features/pay/phone-contacts", () => ({ pickPhoneContact: () => mockPick(), savePhoneContact: (...a: unknown[]) => mockNativeSave(...a) }));
 const mockTemplate = jest.fn();
 jest.mock("@/features/pay/activity", () => ({ getPaymentTemplate: (id: string) => mockTemplate(id) }));
 jest.mock("@/features/pay/payment-accounts", () => ({ loadPayableAccounts: () => mockAccounts() }));
@@ -32,6 +33,7 @@ beforeEach(() => {
   mockSaved.mockReset();
   mockTemplate.mockReset();
   mockPick.mockReset();
+  mockNativeSave.mockReset().mockResolvedValue({ ok: true, message: "" });
   mockTemplate.mockResolvedValue(null);
   mockSaveContact.mockReset();
   mockSaveContact.mockResolvedValue(null);
@@ -259,4 +261,22 @@ it("prefills a scanned merchant without creating a payment until an amount is en
   await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "2000");
   await fireEvent.press(screen.getByRole("button", { name: "Prepare payment" }));
   await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ paymentType: "pay_merchant", merchantCode: "025406", recipientName: "AIMEE", amountMinor: 2000 })));
+});
+
+it("opens the native add-contact form immediately, separate from saving in OneLedger", async () => {
+  await render(<PayNew />);
+  await fill("0725885223", "5000");
+  await fireEvent.changeText(screen.getByLabelText("Name (optional)"), "Mum");
+  await fireEvent.press(screen.getByRole("button", { name: "Add to phone contacts" }));
+  expect(mockNativeSave).toHaveBeenCalledWith("Mum", "0725885223");
+  expect(mockCreate).not.toHaveBeenCalled();
+});
+it("keeps the prepared payment and surfaces a OneLedger contact-save failure on review", async () => {
+  mockSaveContact.mockResolvedValue("Could not save the recipient.");
+  await render(<PayNew />);
+  await fill("0725885223", "5000");
+  await fireEvent.changeText(screen.getByLabelText("Name (optional)"), "Mum");
+  await fireEvent.press(screen.getByRole("switch", { name: "Save as contact" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Prepare payment" }));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: "/pay/[id]", params: { id: "i1", contactNote: "Could not save the recipient." } }));
 });

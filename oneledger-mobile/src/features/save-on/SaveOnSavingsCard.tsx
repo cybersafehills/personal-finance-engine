@@ -1,3 +1,4 @@
+import { useTheme } from "@/theme/ThemeProvider";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -64,12 +65,13 @@ function Compact({ savings }: { savings: SaveOnSavings }) {
 }
 
 function Full({ savings }: { savings: SaveOnSavings }) {
+  const { colors } = useTheme();
   const [key, setKey] = useState<SavingsPeriodKey>(DEFAULT_SAVINGS_PERIOD);
   const p = periodOf(savings, key);
   const label = SAVINGS_PERIODS.find((x) => x.key === key)?.label ?? "";
   const active = hasSavingsActivity(savings);
   return (
-    <Card style={{ gap: space[2] }} accessibilityLabel={S.title}>
+    <Card style={{ gap: space[3], borderColor: colors.moneyPositive, backgroundColor: colors.moneyPositiveBg }} accessibilityLabel={S.title}>
       <Text variant="caption" color="accent">
         {SAVE_ON.name.toUpperCase()}
       </Text>
@@ -87,14 +89,15 @@ function Full({ savings }: { savings: SaveOnSavings }) {
       <View style={{ gap: space[1] }} accessibilityLiveRegion="polite">
         {p.plans === 0 ? (
           <>
-            <Text variant="title">{S.none}</Text>
+            <Text variant="display" color="moneyPositive">0 RWF</Text>
+            <Text variant="bodyStrong">{S.none}</Text>
             <Text variant="label" color="textSecondary">
               {label}
             </Text>
           </>
         ) : (
           <>
-            <Text variant="title" tabular>
+            <Text variant="display" color="moneyPositive" tabular>
               {rwf(p.savedMinor)}
             </Text>
             <Text variant="label" color="textSecondary">

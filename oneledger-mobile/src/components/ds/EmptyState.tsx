@@ -1,3 +1,4 @@
+import { FoldMascot, type FoldPose } from "@/components/brand/FoldMascot";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -17,14 +18,17 @@ export function EmptyState({
   description,
   action,
   variant = "plain",
+  mascot,
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
   variant?: "plain" | "setup";
+  mascot?: FoldPose;
 }) {
   const inner = (
     <View style={styles.inner}>
+      {mascot || variant === "setup" ? <FoldMascot pose={mascot ?? "seated"} /> : null}
       <Text variant="label" color="textSecondary" style={styles.center}>
         {title}
       </Text>

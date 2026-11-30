@@ -56,6 +56,7 @@ export const lightColors = {
   textPrimary: "#18181b",
   textSecondary: "#34343b",
   textMuted: "#484850",
+  inputPlaceholder: "#71717a",
 
   moneyPositive: "#067a4d",
   moneyPositiveBg: "#e9f7f0",
@@ -101,8 +102,12 @@ export const lightColors = {
   /** White content on any `*Solid` fill, the accent fill or the red badge, in every theme. */
   onSolid: "#ffffff",
 
-  brandNavy: "#07143a",
-  brandBlue: "#0050f4",
+  brandInk: "#121212",
+  brandOlive: "#384717",
+  brandLime: "#bed742",
+  // Legacy names retained for compatibility; do not add new consumers.
+  brandNavy: "#384717",
+  brandBlue: "#bed742",
 } as const;
 
 export type ColorToken = keyof typeof lightColors;
@@ -119,6 +124,7 @@ export const darkColors: Palette = {
   textPrimary: "#f3f4f6",
   textSecondary: "#d1d3db",
   textMuted: "#b1b4bf",
+  inputPlaceholder: "#999ca8",
 
   moneyPositive: "#3dd68c",
   moneyPositiveBg: "#0f2c20",
@@ -157,8 +163,12 @@ export const darkColors: Palette = {
   accentSolidPressed: "#334fa8",
   onSolid: "#ffffff",
 
-  brandNavy: "#07143a",
-  brandBlue: "#0050f4",
+  brandInk: "#121212",
+  brandOlive: "#384717",
+  brandLime: "#bed742",
+  // Legacy names retained for compatibility; do not add new consumers.
+  brandNavy: "#384717",
+  brandBlue: "#bed742",
 };
 
 export const lightPalette: Palette = lightColors;

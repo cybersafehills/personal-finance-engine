@@ -19,7 +19,7 @@ export const SAVE_ON = {
   partRow: (i: number, amount: string) => `Part ${i} · ${amount}`,
   accept: (n: number) => `Split into ${n} parts`,
   working: "Preparing…",
-  keepOne: "Or send it as one transfer with Prepare payment below.",
+  keepOne: "Or choose Send as one transfer below.",
   howItWorks:
     "OneLedger never moves money. You send each part yourself, one at a time, and confirm each before the next.",
   ekashChoice: "Send over eKash",
@@ -41,10 +41,10 @@ export const SAVE_ON = {
   },
   savings: {
     title: "Saved with Save On",
-    intro: "Fees you did not pay because Save On sent a payment in parts instead of one transfer.",
+    intro: "Estimated transfer fees saved on completed split payments.",
     none: "Nothing saved yet",
     emptyBody:
-      "When you send a payment in parts with Save On and every part goes through, the fees you saved show up here.",
+      "Your savings appear after every part of a payment is confirmed.",
     plans: (n: number, transfers: number) => `${n} payment${n === 1 ? "" : "s"} in parts · ${transfers} transfers`,
     asOne: (amount: string) => `As one transfer: ${amount} in fees`,
     asParts: (amount: string) => `As parts: ${amount} in fees`,
@@ -53,7 +53,7 @@ export const SAVE_ON = {
     recentTitle: "Latest savings",
     recentRow: (date: string, total: string, n: number, amount: string) => `${date} · ${total} in ${n} parts · saved ${amount}`,
     estimate:
-      "Estimates from your provider's published fees; your provider shows the final fee. A saving counts only once every part has gone through.",
+      "Estimated savings. Your provider confirms the final fees.",
     seeAll: "See all savings",
     unavailable: "Couldn't load your savings.",
   },
@@ -69,7 +69,7 @@ export const SAVE_ON = {
     ],
     kindsTitle: "When it applies",
     kinds: [
-      "Between two MTN numbers: some amounts cost less in fees as two or more parts. Only when a published MTN fee table is on file, and only if you turn it on below.",
+      "Between two MTN numbers: turn on suggestions to see when sending in parts costs less.",
       "Over eKash (to another wallet or a bank): an amount above RWF 10,000,000 has to go in parts. That does not depend on the setting below.",
     ],
     example:

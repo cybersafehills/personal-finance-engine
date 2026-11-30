@@ -57,7 +57,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: colors.brandNavy,
+    backgroundColor: colors.brandInk,
     alignItems: "center",
     justifyContent: "center",
     padding: space[6],

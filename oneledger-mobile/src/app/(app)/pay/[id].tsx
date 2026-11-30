@@ -13,6 +13,7 @@ import { isStale, payPhase, POLL_MS, STALE_AFTER_MS } from "@/features/pay/statu
 import type { PayIntent } from "@/features/pay/types";
 import { useQuery } from "@/hooks/useQuery";
 import { formatMoney, formatRwf } from "@/lib/money";
+import { useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
 type Handoff = Parameters<typeof recordPayHandoff>[1];
@@ -34,7 +35,8 @@ const amountText = (intent: PayIntent) =>
 // a hand-off: the screen shows a spinner until the provider's message confirms the
 // payment (a blue tick) or it fails (a red cross), and never claims success before.
 export default function PayReview() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { colors } = useTheme();
+  const { id, contactNote } = useLocalSearchParams<{ id: string; contactNote?: string }>();
   const load = useCallback(() => fetchPayIntent(id), [id]);
   const { data, loading, refresh } = useQuery(load);
 
@@ -152,14 +154,14 @@ export default function PayReview() {
   ) : null;
 
   const summary = (
-    <Card style={{ gap: space[2] }}>
+    <Card style={{ gap: space[3], paddingVertical: space[6], backgroundColor: colors.accentBg }}>
       <View style={{ flexDirection: "row" }}>
         <Badge variant="neutral">{stateLabel(intent.state)}</Badge>
       </View>
-      <Text variant="title" tabular>
+      <Text variant="display" tabular>
         {amountText(intent)}
       </Text>
-      <Text variant="label" color="textSecondary">
+      <Text variant="heading" color="textSecondary">
         {intent.recipientName ?? (intent.merchantCode ? "Merchant" : "Recipient")}
         {recipientNumber(intent) ? ` · ${recipientNumber(intent)}` : ""}
         {intent.merchantCode ? ` · code ${intent.merchantCode}` : ""}
@@ -224,8 +226,9 @@ export default function PayReview() {
 
   return (
     <Screen>
-      <ScreenHeader title={PAY_COPY.reviewTitle} subtitle={PAY_COPY.feeNotice} />
+      <ScreenHeader title={PAY_COPY.reviewTitle} />
       {summary}
+      {contactNote ? <Text color="attention" accessibilityRole="alert">Payment ready. Contact: {contactNote}</Text> : null}
       {panel}
 
       {instruction === null ? (
@@ -242,13 +245,14 @@ export default function PayReview() {
           <Text variant="caption" color="textMuted">
             Code to dial
           </Text>
-          <Text variant="heading" tabular selectable accessibilityLabel={`Code to dial: ${instruction.display}`}>
+          <Text variant="heading" style={{ lineHeight: 30 }} tabular selectable accessibilityLabel={`Code to dial: ${instruction.display}`}>
             {instruction.display}
           </Text>
           <Text variant="caption" color="textMuted">
             {PAY_COPY.handoffNotice}
           </Text>
-          <Button label="Open phone dialer" fullWidth loading={busy} onPress={onDial} />
+          <Text variant="caption" color="textMuted">{PAY_COPY.feeNotice}</Text>
+          <Button label="Open phone dialer" size="lg" fullWidth loading={busy} onPress={onDial} />
           <Button label="Share or copy code" variant="secondary" fullWidth disabled={busy} onPress={onShare} />
         </Card>
       )}

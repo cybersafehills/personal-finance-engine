@@ -60,7 +60,7 @@ describe("Pay review screen", () => {
     // The whole number: the payer must be able to check who they are paying.
     expect(screen.getByText("Jean · 078 812 3456")).toBeTruthy();
     expect(screen.getByText("Draft")).toBeTruthy();
-    expect(screen.getByText(/never asks for your Mobile Money or banking PIN/)).toBeTruthy();
+    expect(screen.getByText(/Enter your PIN only in your provider/)).toBeTruthy();
   });
 
   it("offers no action, and says why, when there is no verified route", async () => {
