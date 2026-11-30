@@ -28,7 +28,7 @@ test("brand artwork is served signed out", async ({ request }) => {
 test("the login page renders with no application shell chrome", async ({ page }) => {
   await page.goto("/login");
 
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
   // exact: true - the show/hide toggle's own aria-label ("Show password")
   // also matches a substring search for "Password".
@@ -95,7 +95,7 @@ test(
   { tag: "@visual" },
   async ({ page }) => {
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     await expect(page).toHaveScreenshot("login-desktop.png", {
       fullPage: true,
     });
@@ -108,7 +108,7 @@ test(
   async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     await expect(page).toHaveScreenshot("login-mobile.png", { fullPage: true });
   },
 );
@@ -139,7 +139,7 @@ for (const bp of BREAKPOINTS) {
   test(`login page has no horizontal overflow at ${bp.name} (${bp.width}x${bp.height})`, async ({ page }) => {
     await page.setViewportSize({ width: bp.width, height: bp.height });
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     expect(
       await hasNoHorizontalOverflow(page),
       `horizontal overflow at ${bp.width}px`,
@@ -150,6 +150,6 @@ for (const bp of BREAKPOINTS) {
 test("login page renders correctly with prefers-reduced-motion and forced-colors", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
   await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
   expect(await hasNoHorizontalOverflow(page)).toBe(true);
 });
