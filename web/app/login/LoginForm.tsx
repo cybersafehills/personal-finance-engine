@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { EyeIcon, EyeOffIcon, LockIcon, MailIcon } from "../../components/auth/AuthIcon";
-import styles from "./login.module.css";
+import styles from "../../components/auth/AuthForm.module.css";
 import { signIn } from "./actions";
 
 export function LoginForm({ next }: { next: string }) {

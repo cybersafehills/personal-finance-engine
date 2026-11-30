@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FoldFigure } from "../../components/brand/FoldFigure";
 import { isFoldEnabled } from "../../lib/brand/flags";
-import styles from "./login.module.css";
+import styles from "../../components/auth/AuthForm.module.css";
 import { OneLedgerLogo } from "../../components/brand/OneLedgerLogo";
 import { internalRedirectPath } from "../../lib/internal-redirect";
 import { LoginForm } from "./LoginForm";

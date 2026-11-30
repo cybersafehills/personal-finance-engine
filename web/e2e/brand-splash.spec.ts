@@ -75,7 +75,7 @@ test("does not replay on internal navigation", async ({ page }) => {
   await page.waitForTimeout(1200);
   await expect(page.locator(SPLASH)).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "Create your OneLedger account" }),
+    page.getByRole("heading", { name: "Create your account." }),
   ).toBeVisible();
 });
 

@@ -1,4 +1,4 @@
-/* The approved sign-in treatment is scoped to this route. */
+/* Shared monochrome account-entry treatment, scoped to pages using this module. */
 :global(body):has(.page) {
   background: #0b0c0e;
   color-scheme: dark;
@@ -10,18 +10,18 @@
 }
 
 .page {
-  --login-background: #0b0c0e;
-  --login-surface: #15161c;
-  --login-text: #f3f4f6;
-  --login-muted: #b5b8c3;
-  --login-border: #292b33;
-  --login-control-border: #3b3e49;
+  --auth-background: #0b0c0e;
+  --auth-surface: #15161c;
+  --auth-text: #f3f4f6;
+  --auth-muted: #b5b8c3;
+  --auth-border: #292b33;
+  --auth-control-border: #3b3e49;
   min-height: 100svh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--login-background);
-  color: var(--login-text);
+  background: var(--auth-background);
+  color: var(--auth-text);
   padding: 48px 24px;
 }
 
@@ -39,15 +39,15 @@
 }
 .heading { text-align: center; margin-bottom: 24px; }
 .heading h1 { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 700; letter-spacing: -0.025em; }
-.heading p { margin: 8px 0 0; font-size: 14px; color: var(--login-muted); }
+.heading p { margin: 8px 0 0; font-size: 14px; color: var(--auth-muted); }
 .form {
   display: flex;
   flex-direction: column;
   gap: 20px;
   padding: 16px;
-  border: 2px solid var(--login-border);
+  border: 2px solid var(--auth-border);
   border-radius: 16px;
-  background: var(--login-surface);
+  background: var(--auth-surface);
 }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .label { font-weight: 600; color: #d1d3db; }
@@ -56,19 +56,19 @@
   min-width: 0;
   width: 100%;
   min-height: 44px;
-  border: 1px solid var(--login-control-border);
+  border: 1px solid var(--auth-control-border);
   border-radius: 10px;
   padding: 10px 44px 10px 36px;
-  background: var(--login-surface);
-  color: var(--login-text);
+  background: var(--auth-surface);
+  color: var(--auth-text);
   font-size: 16px;
   line-height: 1.4;
 }
-.input::placeholder { color: var(--login-muted); }
-.icon { pointer-events: none; position: absolute; left: 12px; width: 16px; height: 16px; color: var(--login-muted); }
+.input::placeholder { color: var(--auth-muted); }
+.icon { pointer-events: none; position: absolute; left: 12px; width: 16px; height: 16px; color: var(--auth-muted); }
 .toggle {
   position: absolute; right: 0; display: flex; align-items: center; justify-content: center;
-  width: 44px; height: 44px; border-radius: 8px; color: var(--login-muted); cursor: pointer;
+  width: 44px; height: 44px; border-radius: 8px; color: var(--auth-muted); cursor: pointer;
 }
 .submit {
   display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -88,3 +88,14 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 @media (max-height: 700px) { .page { padding-top: 32px; padding-bottom: 32px; } }
+
+.signupMascot { width: 104px; height: 104px; margin-bottom: 20px; }
+.hint, .privacy { color: var(--auth-muted); font-size: 12px; line-height: 1.5; }
+.privacy { text-align: center; margin: 0; }
+.strengthRow { display: flex; align-items: center; gap: 8px; }
+.strengthTrack { display: flex; flex: 1; height: 4px; gap: 4px; }
+.strengthSegment { flex: 1; border-radius: 4px; background: var(--auth-control-border); }
+.strengthSegment[data-filled="true"][data-level="1"] { background: #f2c078; }
+.strengthSegment[data-filled="true"][data-level="2"] { background: #d1d3db; }
+.strengthSegment[data-filled="true"][data-level="3"] { background: #bed742; }
+.strengthLabel { font-size: 12px; font-weight: 500; color: var(--auth-muted); }

@@ -64,6 +64,33 @@ test("the signup page renders with no application shell chrome", async ({ page }
   await expect(page.getByLabel("Account menu")).toHaveCount(0);
 });
 
+test("signup keeps password guidance, validation and sign-in navigation", async ({ page }) => {
+  await page.goto("/signup");
+  await expect(page.getByRole("heading", { name: "Create your account." })).toBeVisible();
+  await expect(page.locator("[data-fold=guide]")).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("autocomplete", "new-password");
+  await expect(page.getByText(/At least 8 characters/)).toBeVisible();
+  await page.getByLabel("Email").fill("ui-validation@example.test");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("lettersonly");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  // This is rejected by our own validation before calling the auth provider.
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await expect(page.locator("form").getByRole("alert")).toHaveText("Include at least one letter and one number in your password.");
+  await expect(page.getByRole("link", { name: "Already have an account? Sign in" }))
+    .toHaveAttribute("href", "/login");
+});
+
+test("signup has no serious or critical accessibility violations", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("Password", { exact: true }).fill("A-long-local-passphrase-123");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations.filter(v => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+});
+
 test("the email verification page is public and provides recovery paths", async ({ page }) => {
   await page.goto("/verify-email?status=expired");
 
@@ -159,6 +186,18 @@ for (const bp of BREAKPOINTS) {
       await hasNoHorizontalOverflow(page),
       `horizontal overflow at ${bp.width}px`,
     ).toBe(true);
+  });
+}
+
+for (const bp of BREAKPOINTS) {
+  test(`signup has no horizontal overflow at ${bp.name}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: bp.width, height: bp.height });
+    await page.goto("/signup");
+    await expect(page.getByRole("heading", { name: "Create your account." })).toBeVisible();
+    expect(await hasNoHorizontalOverflow(page)).toBe(true);
+    if (bp.width === 390 || bp.width === 1280) {
+      await page.screenshot({ path: testInfo.outputPath("signup.png"), fullPage: true });
+    }
   });
 }
 
