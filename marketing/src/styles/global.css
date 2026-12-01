@@ -247,3 +247,55 @@ main details > summary:focus-visible { outline-offset: -3px; }
 .demo-review-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-right: 38px; margin: 14px 0 20px; }
 .demo-review-heading .demo-number { margin: 0; font-size: clamp(1.4rem, 3.5vw, 2.75rem); }
 @media (max-width: 767px) { .demo-review-heading { flex-wrap: wrap; } }
+
+/* Concrete workflows stay legible at phone sizes and work without JavaScript. */
+.trust-strip { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 40px; padding: 32px 0; border-block: 1px solid var(--color-line); }
+.trust-strip p { color: var(--color-muted); margin-top: 16px; }
+.tour-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 40px; }
+.tour-controls .filter-button { background: var(--color-pale); }
+.tour-controls .filter-button[aria-pressed="true"] { background: var(--color-ink); color: white; }
+.tour-panel { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0,1.1fr); align-items: center; gap: clamp(32px,6vw,80px); margin-bottom: 40px; }
+.tour-narrative h2 { margin-top: 20px; }
+.tour-narrative > p:not(.eyebrow) { margin-top: 24px; color: var(--color-muted); font-size: 1.125rem; }
+.tour-narrative .text-link { margin-top: 20px; }
+.tour-stage { border-radius: 32px; background: var(--color-sky); padding: clamp(20px,4vw,48px); }
+.tour-screen { min-width: 0; background: white; border: 1px solid var(--color-line); border-radius: 20px; padding: clamp(20px,3vw,32px); box-shadow: 0 16px 40px #00000006; }
+.tour-screen-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--color-line); margin-bottom: 28px; padding-bottom: 20px; font-size: .75rem; color: var(--color-muted); }
+.tour-screen-bar img { width: 112px; height: auto; }
+.tour-record > div { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--color-line); font-size: .875rem; }
+.tour-record dt { color: var(--color-muted); }
+.tour-record dd { text-align: right; }
+.tour-result { padding: 16px; border-radius: 12px; background: var(--color-pale); font-size: .875rem; margin-top: 24px; }
+.tour-categories { display: grid; gap: 20px; margin-top: 24px; }
+.tour-categories li > div:first-child { display: flex; justify-content: space-between; gap: 16px; font-size: .875rem; }
+.tour-categories strong { font-weight: 500; white-space: nowrap; }
+.tour-categories .progress-track { margin-top: 10px; }
+.tour-goal { border-top: 1px solid var(--color-line); margin-top: 24px; padding-top: 24px; font-size: .875rem; }
+.tour-goal strong { display: block; font-size: 1.25rem; font-weight: 500; margin-block: 8px; }
+.tour-goal p, .tour-caption { color: var(--color-muted); font-size: .8125rem; }
+.tour-caption { text-align: center; margin-top: 20px; }
+.tour-navigation { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; border-top: 1px solid var(--color-line); padding-top: 24px; }
+.tour-navigation p { font-size: .875rem; color: var(--color-muted); }
+.download-options { display: grid; grid-template-columns: minmax(0,1fr) 240px; align-items: center; gap: 48px; padding: 48px; border: 1px solid var(--color-line); border-radius: 28px; margin-bottom: 96px; }
+.download-options h2 { margin-top: 16px; }
+.download-options > div:first-child { max-width: 580px; }
+.download-qr { text-align: center; font-size: .8125rem; color: var(--color-muted); }
+.download-qr [role="img"] { width: 160px; margin: 0 auto 16px; background: white; }
+.download-qr svg { width: 100%; height: auto; }
+.device-download { grid-column: 1/-1; border-top: 1px solid var(--color-line); padding-top: 24px; }
+.account-preview { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); align-items: center; gap: 48px; margin-bottom: 96px; }
+.account-preview h2 { margin-top: 20px; }
+.account-preview > div > p:not(.eyebrow) { color: var(--color-muted); font-size: 1.125rem; margin: 24px 0; }
+.account-preview .text-link { display: flex; margin-top: 16px; }
+.account-captures { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; padding: 24px; background: #0b0c0e; border-radius: 28px; }
+.account-captures img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.account-preview figcaption { color: var(--color-muted); font-size: .8125rem; margin-top: 16px; text-align: center; }
+@media (max-width: 767px) {
+  .trust-strip, .tour-panel, .download-options, .account-preview { grid-template-columns: 1fr; }
+  .trust-strip { gap: 28px; }
+  .tour-panel { gap: 28px; }
+  .tour-stage { border-radius: 24px; }
+  .download-options { padding: 28px 24px; gap: 32px; margin-bottom: 64px; }
+  .tour-navigation .btn { width: 100%; }
+  .account-captures { padding: 16px; gap: 12px; }
+}

@@ -11,6 +11,7 @@ const labels = {all: "All features", ...STATUS_LABEL};
   <section class="container-x pt-12 sm:pt-20 pb-20">
     <h1>Everyday money.<br /><span class="text-muted">More possibilities.</span></h1>
     <p class="mt-6 max-w-2xl text-lg text-muted">Find the tools that fit your life. Every feature is labelled so you know what’s available today and what’s still on the way.</p>
+    <div class="page-actions justify-start"><a href="/product-tour" class="btn btn-primary">See the product in action</a><a href="/compatibility" class="text-link">Check device & provider support</a></div>
     <div class="catalog-tools">
       <div class="flex flex-wrap gap-2" role="group" aria-label="Feature availability">
         {statuses.map(s => <button type="button" class="filter-button" data-filter={s} aria-pressed={s === "all"}>{labels[s]} <span class="ml-1">{s === "all" ? count : CATEGORIES.reduce((n,c) => n + c.rows.filter(r=>r.status===s).length,0)}</span></button>)}

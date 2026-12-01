@@ -35,7 +35,7 @@ const cleanups: (() => void)[] = [];
 const finishers = new Set<() => void>();
 const abort = new AbortController();
 
-const buttonSelector = ".btn, .filter-button, .ibtn, .demo-controls button, #menu-btn";
+const buttonSelector = ".btn, .filter-button, .ibtn, .demo-controls button, .tour-controls button, #menu-btn";
 const targets = document.querySelectorAll<HTMLElement>(`${buttonSelector}, .resource-card, .story-card, .use-case-card, .pricing-card`);
 const states = new Map<HTMLElement, { hovered: boolean; pressed: boolean; focused: boolean; effect?: AnimationPlaybackControlsWithThen }>();
 targets.forEach(el => states.set(el, { hovered: false, pressed: false, focused: false }));
@@ -167,7 +167,7 @@ const changes = new MutationObserver(records => {
       const lift = state.hovered || state.focused ? -2 : 0;
       state.effect = track(animate(el, { transform: [`translateY(${lift}px) scale(0.975)`, `translateY(${lift}px) scale(1)`] }, { duration: 0.2, ease: curve }), el);
     }
-    if (record.attributeName === "hidden" && !el.hidden && el.matches("[data-panel]")) {
+    if (record.attributeName === "hidden" && !el.hidden && el.matches("[data-panel], [data-tour-panel]")) {
       track(animate(el, { transform: ["translateY(6px)", "translateY(0px)"], opacity: [1, 1] }, { duration: 0.22, ease: curve }), el);
     }
   });
@@ -178,7 +178,7 @@ function resetMotion() {
   effects.forEach((_el, effect) => stop(effect)); effects.clear();
   finishers.forEach(finish => finish());
   states.forEach((state, el) => { state.hovered = state.pressed = state.focused = false; el.style.removeProperty("transform"); });
-  document.querySelectorAll<HTMLElement>("main h1, main h2, .hero-copy, .page-lead, [data-panel]").forEach(el => {
+  document.querySelectorAll<HTMLElement>("main h1, main h2, .hero-copy, .page-lead, [data-panel], [data-tour-panel]").forEach(el => {
     el.style.removeProperty("opacity"); el.style.removeProperty("transform");
   });
 }

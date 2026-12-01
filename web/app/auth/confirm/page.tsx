@@ -1,6 +1,4 @@
 import { ConfirmEmailPanel } from "../../../components/ConfirmEmailPanel";
-import { AuthBackdrop } from "../../../components/auth/AuthBackdrop";
-import { OneLedgerLogo } from "../../../components/brand/OneLedgerLogo";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +15,7 @@ export default async function AuthConfirmPage({
   const type = typeof query.type === "string" ? query.type : null;
 
   return (
-    <div className="relative mx-auto flex max-w-sm flex-col gap-6 py-10">
-      <AuthBackdrop />
-      <OneLedgerLogo height={40} className="mx-auto" />
+    <div className="flex flex-col gap-6">
       <ConfirmEmailPanel tokenHash={type === "email" ? tokenHash : null} />
     </div>
   );

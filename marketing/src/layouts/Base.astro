@@ -23,6 +23,16 @@ const nav = [{label: "Features", href: "/features"}, {label: "How it works", hre
     <meta property="og:title" content={title} /><meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} /><meta property="og:image" content={`${SITE_URL}/brand/oneledger-logo-primary.png`} />
     <meta name="twitter:card" content="summary" /><slot name="head" />
+    <script is:inline>
+      // Native navigation may skip a transition when a page is hidden or replaced.
+      // Attach before first paint; only the optional transition's ready rejection
+      // is handled here, never application errors or the navigation itself.
+      for (const eventName of ["pageswap", "pagereveal"]) {
+        window.addEventListener(eventName, event => {
+          if (event.viewTransition) void event.viewTransition.ready.catch(() => {});
+        });
+      }
+    </script>
   </head>
   <body>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:p-4">Skip to content</a>
@@ -52,9 +62,9 @@ const nav = [{label: "Features", href: "/features"}, {label: "How it works", hre
     <footer class="site-footer">
       <div class="container-x footer-grid">
         <div class="footer-brand"><a href="/" aria-label="OneLedger home"><img src="/brand/oneledger-logo-primary.png" alt="OneLedger" width="1600" height="327" class="h-auto w-[156px]" loading="lazy" /></a><p class="mt-4 text-base text-muted">A clearer picture of your money.</p></div>
-        <nav aria-label="Product"><h2>Product</h2><a href="/features">Features</a><a href="/#demo">Explore the demo</a><a href="/pricing">Pricing</a><a href="/download">iOS & Android apps</a></nav>
+        <nav aria-label="Product"><h2>Product</h2><a href="/features">Features</a><a href="/product-tour">Product tour</a><a href="/#demo">Explore the demo</a><a href="/pricing">Pricing</a><a href="/download">iOS & Android apps</a></nav>
         <nav aria-label="Get started"><h2>OneLedger</h2><a href="/how-it-works">How it works</a><a href="/use-cases">Use cases</a><a href="/about">About</a><a href="/help">Help & questions</a><a href={LOGIN_URL}>Log in</a><a href={SIGNUP_URL}>Create an account</a></nav>
-        <nav aria-label="Privacy"><h2>Your information</h2><a href={PRIVACY_URL}>Mobile app privacy policy</a><a href="/your-data">Your data</a><a href="/help">Account help</a></nav>
+        <nav aria-label="Privacy"><h2>Your information</h2><a href={PRIVACY_URL}>Mobile app privacy policy</a><a href="/your-data">Your data</a><a href="/compatibility">Device & provider support</a><a href="/help">Account help</a></nav>
       </div>
       <div class="container-x footer-bottom">
         <p class="footer-copyright">© {new Date().getFullYear()} OneLedger.</p>
@@ -63,6 +73,7 @@ const nav = [{label: "Features", href: "/features"}, {label: "How it works", hre
     </footer>
     <script>
       import "../scripts/motion";
+      import "../scripts/conversions";
     </script>
   </body>
 </html>

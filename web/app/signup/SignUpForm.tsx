@@ -1,5 +1,6 @@
 "use client";
 
+import { conversion } from "../../lib/conversion-client";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { EyeIcon, EyeOffIcon, LockIcon, MailIcon } from "../../components/auth/AuthIcon";
@@ -44,6 +45,7 @@ export function SignUpForm({ next }: { next: string }) {
             setError(result.error);
             return;
           }
+          conversion("registration_accepted");
           if (result.needsConfirmation) {
             router.push("/verify-email");
           } else {

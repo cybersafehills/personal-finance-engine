@@ -1,3 +1,4 @@
+import { ConversionMilestone } from "../../components/auth/ConversionMilestone";
 import { publishedShortcut } from "@/lib/published-shortcuts";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -228,6 +229,7 @@ function AllSet() {
   return (
     <StepWizard steps={["Intent", "Connect", "First activity", "Insight"]}
       current={4}>
+      <ConversionMilestone event="onboarding_completed" />
       <PageHeader
         title="You're all set"
         subtitle="Your activity flows into OneLedger and is organized automatically. You can revisit any of this from Settings."

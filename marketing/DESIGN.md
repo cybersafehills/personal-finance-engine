@@ -59,7 +59,7 @@ returns focus. Respect reduced motion and do not hide content behind entry effec
 ## Boundaries and checks
 
 Pricing and availability source: `src/data/plans.ts`. Keep signup/login/privacy URLs
-and all domain redirects/API proxies. No database, auth or customer-app changes.
+and all domain redirects/API proxies. Marketing changes preserve domain redirects and API proxies. Account presentation extensions are scoped to the shared entry/setup frame; authentication actions and database policies remain unchanged.
 Run typecheck, pricing tests, build and static QA. Inspect desktop and 375px layouts,
 feature filter/search/reset, demo steps/periods, monthly/yearly billing, FAQ and menu.
 
@@ -89,3 +89,13 @@ in the Help introduction and reacts to searches/disclosures; a no-match search g
 a curious lean. The spending demo has a Reading pose, reacting to period controls.
 The 404 character responds encouragingly to the recovery link. All original assets
 remain unchanged. Do not add mascots to every card or animate store badge artwork.
+
+## Product evidence and conversion paths
+
+The guided product tour uses labelled fictional financial data and native controls.
+Current web signup/verification captures illustrate setup in How it works; preserve
+actual app styling, dimensions and provenance. Compatibility and Your data explain
+supported workflows without invented security/coverage claims. Downloads use a
+stable public-page QR and only published product-store URLs. Conversion telemetry
+is opt-in at release configuration with path/prop allowlists; see
+`docs/product-journey-2026-12-02.md`.

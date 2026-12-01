@@ -11,9 +11,9 @@ export default function ResetPasswordRequestPage() {
 
   if (sent) {
     return (
-      <div className="mx-auto max-w-sm py-10">
+      <div className="mx-auto max-w-sm">
         <div className="rounded-card border border-border-subtle bg-surface p-5 text-center">
-          <p className="text-sm font-medium text-text-primary">Check your email</p>
+          <h1 className="text-xl font-semibold text-text-primary">Check your email</h1>
           <p className="mt-1 text-sm text-text-muted">
             If an account exists for {email}, a password reset link has been sent.
           </p>
@@ -23,7 +23,7 @@ export default function ResetPasswordRequestPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-sm flex-col gap-6 py-10">
+    <div className="mx-auto flex max-w-sm flex-col gap-6">
       <div className="text-center">
         <h1 className="text-xl font-semibold text-text-primary">Reset password</h1>
         <p className="mt-1 text-sm text-text-muted">

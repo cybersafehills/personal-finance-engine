@@ -1,0 +1,35 @@
+---
+interface Props { compact?: boolean; }
+const { compact = false } = Astro.props;
+const steps = [
+  { id: "record", label: "Record a purchase", title: "Keep the detail behind the total.", copy: "A grocery run paid from mobile money. Record the amount, wallet and category so you can find it again.", result: "One purchase, clearly recorded.", link: "/how-it-works", cta: "See how to get started" },
+  { id: "review", label: "Review spending", title: "See what a month adds up to.", copy: "Your grocery purchase joins the rest of the month’s food spending. Categories turn individual records into a picture you can use.", result: "Food & groceries: RWF 82,000 this month.", link: "/features", cta: "Explore spending tools" },
+  { id: "plan", label: "Plan what’s next", title: "Give your next decision some context.", copy: "Compare RWF 82,000 of groceries with a RWF 120,000 budget. There’s RWF 38,000 left in this sample plan.", result: "68% used · RWF 38,000 remaining.", link: "/pricing", cta: "Find a plan that fits" },
+];
+---
+<div class:list={["product-tour", compact && "product-tour-compact"]} data-product-tour>
+  <div class="tour-controls" role="group" aria-label="Product tour steps" hidden>{steps.map((s,i) => <button type="button" class="filter-button" data-tour-step={s.id} aria-pressed={i === 0} aria-controls={`tour-${s.id}`}>{i+1}. {s.label}</button>)}</div>
+  {steps.map((s,i) => <section id={`tour-${s.id}`} class="tour-panel" data-tour-panel={s.id} aria-labelledby={`tour-title-${s.id}`}>
+    <div class="tour-narrative"><p class="eyebrow">0{i+1} / Everyday money</p><h2 id={`tour-title-${s.id}`}>{s.title}</h2><p>{s.copy}</p><a href={s.link} class="text-link">{s.cta}</a></div>
+    <div class="tour-stage"><div class="tour-screen"><div class="tour-screen-bar"><img src="/brand/oneledger-logo-primary.png" alt="OneLedger" width="1600" height="327" loading="lazy" /><span>Sample workspace</span></div>
+      {s.id === "record" ? <><p class="eyebrow">Transaction details</p><p class="sample-total">RWF 24,500</p><dl class="tour-record"><div><dt>Description</dt><dd>Weekly groceries</dd></div><div><dt>Wallet</dt><dd>Mobile money</dd></div><div><dt>Category</dt><dd>Food & groceries</dd></div><div><dt>Type</dt><dd>Expense</dd></div></dl><p class="tour-result">Recorded in your spending history <span aria-hidden="true">✓</span></p></> : s.id === "review" ? <><p class="eyebrow">This month · Spending</p><p class="sample-total">RWF 218,400</p><ul class="tour-categories">{[["Food & groceries","82,000",100],["Transport","54,400",66],["Shopping","42,000",51],["Bills & other","40,000",49]].map(([n,v,w])=><li><div><span>{n}</span><strong>RWF {v}</strong></div><div class="progress-track"><span class="progress-fill" style={`width:${w}%`}></span></div></li>)}</ul></> : <><p class="eyebrow">Monthly budget · Food & groceries</p><p class="sample-total">RWF 38,000 left</p><p class="text-sm text-muted">RWF 82,000 spent of RWF 120,000</p><div class="progress-track"><span class="progress-fill" style="width:68.33%"></span></div><p class="tour-result">68% of this budget used</p><div class="tour-goal"><span>Next goal · Emergency fund</span><strong>60% recorded</strong><p>A goal tracks progress. Your funds stay in your accounts.</p></div></>}
+    </div><p class="tour-caption">Interactive walkthrough · Fictional data and illustrative interfaces.</p></div>
+  </section>)}
+  <div class="tour-navigation" hidden><p aria-live="polite" data-tour-status>Step 1 of 3 · {steps[0].result}</p><button type="button" class="btn btn-secondary" data-tour-next>Next: review spending</button></div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-product-tour]").forEach(root => {
+    const keys = ["record", "review", "plan"], captions = ["One purchase, clearly recorded.", "Food & groceries: RWF 82,000 this month.", "68% used · RWF 38,000 remaining."], labels = ["Next: review spending", "Next: plan what’s next", "Replay the walkthrough"];
+    let active = 0;
+    const show = (index: number) => {
+      active = index;
+      root.querySelectorAll<HTMLElement>("[data-tour-panel]").forEach(p => p.hidden = p.dataset.tourPanel !== keys[index]);
+      root.querySelectorAll<HTMLElement>("[data-tour-step]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tourStep === keys[index])));
+      root.querySelector<HTMLElement>("[data-tour-status]")!.textContent = `Step ${index+1} of 3 · ${captions[index]}`;
+      root.querySelector<HTMLElement>("[data-tour-next]")!.textContent = labels[index];
+    };
+    root.querySelectorAll<HTMLButtonElement>("[data-tour-step]").forEach(b => b.addEventListener("click", () => show(keys.indexOf(b.dataset.tourStep!))));
+    root.querySelector("[data-tour-next]")!.addEventListener("click", () => show((active+1)%3));
+    root.querySelectorAll<HTMLElement>(".tour-controls,.tour-navigation").forEach(el=>el.hidden=false); show(0);
+  });
+</script>

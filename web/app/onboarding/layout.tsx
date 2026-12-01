@@ -1,3 +1,4 @@
+import { AccountJourney } from "../../components/auth/AccountJourney";
 import { OnboardingTopBar } from "../../components/onboarding/OnboardingTopBar";
 
 // First-run frame. The app header / bottom nav are already suppressed for
@@ -8,11 +9,11 @@ export default function OnboardingLayout(
   { children }: { children: React.ReactNode },
 ) {
   return (
-    <div className="flex min-h-full flex-col">
+    <AccountJourney setup><div className="flex min-h-full flex-col">
       <OnboardingTopBar />
       <div className="mx-auto w-full max-w-xl px-4 pb-16 pt-2 sm:px-0">
         {children}
       </div>
-    </div>
+    </div></AccountJourney>
   );
 }

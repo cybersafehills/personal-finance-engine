@@ -1,3 +1,4 @@
+import { ConversionMilestone } from "../../components/auth/ConversionMilestone";
 import Link from "next/link";
 import { FoldFigure } from "../../components/brand/FoldFigure";
 import { OneLedgerLogo } from "../../components/brand/OneLedgerLogo";
@@ -14,6 +15,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
 
   return (
     <section className={styles.page} aria-labelledby="signup-heading">
+      <ConversionMilestone />
       <div className={styles.content}>
         <OneLedgerLogo theme="white" height={30} className={styles.logo} />
         {isFoldEnabled() && (

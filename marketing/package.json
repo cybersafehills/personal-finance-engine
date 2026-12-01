@@ -8,7 +8,8 @@
     "preview": "astro preview",
     "typecheck": "astro check",
     "check": "node scripts/qa.mjs",
-    "test": "node scripts/pricing-test.ts && node scripts/store-links-test.ts"
+    "test": "node scripts/pricing-test.ts && node scripts/store-links-test.ts",
+    "check:browser": "node scripts/product-journey-check.cjs"
   },
   "keywords": [],
   "author": "",
@@ -20,9 +21,11 @@
     "@astrojs/sitemap": "^3.7.6",
     "@fontsource-variable/geist": "^5.3.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@vercel/analytics": "^2.0.1",
     "astro": "^5.18.2",
     "motion": "14.14.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "uqr": "^0.1.3"
   }
 }

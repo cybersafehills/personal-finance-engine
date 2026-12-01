@@ -99,3 +99,27 @@
 .strengthSegment[data-filled="true"][data-level="2"] { background: #d1d3db; }
 .strengthSegment[data-filled="true"][data-level="3"] { background: #bed742; }
 .strengthLabel { font-size: 12px; font-weight: 500; color: var(--auth-muted); }
+
+/* Account recovery, verification and setup inherit the approved entry palette. */
+.journey {
+  --background: #0b0c0e;
+  --surface: #15161c;
+  --border-subtle: #292b33;
+  --border-strong: #3b3e49;
+  --text-primary: #f3f4f6;
+  --text-secondary: #d1d3db;
+  --text-muted: #b5b8c3;
+  --accent: #f3f4f6;
+  --accent-foreground: #111216;
+  --attention: #ffdfab;
+  --attention-bg: #382713;
+  --money-positive: #bed742;
+}
+.journey :global(input), .journey :global(select) { font-size: 16px; color-scheme: dark; }
+.journey :global(input:focus-visible), .journey :global(button:focus-visible), .journey :global(a:focus-visible) { outline: 2px solid #f3f4f6; outline-offset: 3px; }
+.journey :global(button), .journey :global(a) { min-height: 44px; }
+.journeyHelp { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 24px; font-size: 12px; color: var(--auth-muted); }
+.journeyHelp a { display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+.setup { align-items: flex-start; }
+.setupContent { width: 100%; max-width: 576px; }
+@media (max-width: 480px) { .journey { padding-inline: 16px; } }
