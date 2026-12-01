@@ -16,11 +16,9 @@ export default function ResetPasswordConfirmPage() {
 
   if (done) {
     return (
-      <div className="mx-auto max-w-sm py-10">
+      <div className="mx-auto max-w-sm">
         <div className="rounded-card border border-border-subtle bg-surface p-5 text-center">
-          <p className="text-sm font-medium text-text-primary">
-            Password updated
-          </p>
+          <h1 className="text-xl font-semibold text-text-primary">Password updated</h1>
           <Link
             href="/"
             className="mt-3 inline-block min-h-11 rounded-control bg-accent px-4 py-2 text-sm font-medium text-accent-foreground"
@@ -33,7 +31,7 @@ export default function ResetPasswordConfirmPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-sm flex-col gap-6 py-10">
+    <div className="mx-auto flex max-w-sm flex-col gap-6">
       <div className="text-center">
         <h1 className="text-xl font-semibold text-text-primary">
           Choose a new password

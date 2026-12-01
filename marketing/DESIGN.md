@@ -59,7 +59,7 @@ returns focus. Respect reduced motion and do not hide content behind entry effec
 ## Boundaries and checks
 
 Pricing and availability source: `src/data/plans.ts`. Keep signup/login/privacy URLs
-and all domain redirects/API proxies. No database, auth or customer-app changes.
+and all domain redirects/API proxies. Marketing changes preserve domain redirects and API proxies. Account presentation extensions are scoped to the shared entry/setup frame; authentication actions and database policies remain unchanged.
 Run typecheck, pricing tests, build and static QA. Inspect desktop and 375px layouts,
 feature filter/search/reset, demo steps/periods, monthly/yearly billing, FAQ and menu.
 
@@ -71,12 +71,31 @@ and small accents. Fold Welcome accompanies the homepage introduction, Guide
 appears in closing/guidance sections, and Thinking appears on the 404 page.
 Do not recolor the character, replace informative text with imagery, imply a full 3D rig, or add mascots to every card. Hero/media surfaces remain white/neutral.
 
-## Welcome greeting motion
+## Page-aware Fold gestures
 
-The landing page uses `FoldGreeting.astro`, a small 2D rig of the approved Welcome
-render. It preserves the same position and height, separates the raised hand with
-SVG clipping, and plays a 2.4-second wrist wave with a restrained body sway. The
-button supports pointer interaction and native keyboard activation. It greets once
-on entering view, then rests; replay is explicit. Reduced-motion users see the
-original still render. Motion stops offscreen or when the document becomes hidden.
-The original mascot source files remain unchanged.
+`FoldMascot.astro` and `scripts/mascot.ts` share the approved stills as 2D puppets.
+Welcome waves its raised hand; Guide presents its floating card; Spending Review
+moves its paper with a reading lean; Seated rocks gently; Thinking gives a curious
+lean. These are layered 2D effects, not a full 3D rig or facial animation.
+`FoldGreeting.astro` delegates to the same component.
+
+Gestures play on entry and occasionally repeat while visible, with 8.5–14 second
+rest intervals. Hover, tap and native keyboard activation replay a gesture. A small
+44px-hit-area pause/resume control stores one preference for all mascots. Reduced
+motion always wins and shows the original still. Offscreen/hidden figures stop.
+
+Welcome is slightly larger on Home and Apps so its wave is readable. Guide appears
+in the Help introduction and reacts to searches/disclosures; a no-match search gets
+a curious lean. The spending demo has a Reading pose, reacting to period controls.
+The 404 character responds encouragingly to the recovery link. All original assets
+remain unchanged. Do not add mascots to every card or animate store badge artwork.
+
+## Product evidence and conversion paths
+
+The guided product tour uses labelled fictional financial data and native controls.
+Current web signup/verification captures illustrate setup in How it works; preserve
+actual app styling, dimensions and provenance. Compatibility and Your data explain
+supported workflows without invented security/coverage claims. Downloads use a
+stable public-page QR and only published product-store URLs. Conversion telemetry
+is opt-in at release configuration with path/prop allowlists; see
+`docs/product-journey-2026-12-02.md`.

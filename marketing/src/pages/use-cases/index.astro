@@ -1,0 +1,14 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageIntro from "../../components/PageIntro.astro";
+import PageClosing from "../../components/PageClosing.astro";
+import MoneyPreview from "../../components/MoneyPreview.astro";
+import { USE_CASES } from "../../data/use-cases";
+---
+<Base title="Ways to use OneLedger — Personal, shared and business" description="Find a clearer way to manage personal money, shared goals and business records with OneLedger. Explore workflows and their feature availability.">
+  <PageIntro eyebrow="Ways to use OneLedger" title="For the life your money is part of." description="One picture can mean different things. Find the starting point that fits yours." />
+  <section class="container-x story-grid" aria-label="Choose your starting point">
+    {USE_CASES.map(c => <article class="story-card"><MoneyPreview variant={c.preview} /><p class="eyebrow mt-7">{c.label}</p><h2 class="mt-3 text-3xl">{c.title}</h2><p class="mt-4 text-muted">{c.summary}</p><a href={`/use-cases/${c.slug}`} class="text-link mt-5">Explore {c.slug === "shared" ? "shared money" : `${c.slug} money`} <span aria-hidden="true">↗</span></a></article>)}
+  </section>
+  <PageClosing />
+</Base>

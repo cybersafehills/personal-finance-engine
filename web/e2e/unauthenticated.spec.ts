@@ -28,7 +28,7 @@ test("brand artwork is served signed out", async ({ request }) => {
 test("the login page renders with no application shell chrome", async ({ page }) => {
   await page.goto("/login");
 
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
   // exact: true - the show/hide toggle's own aria-label ("Show password")
   // also matches a substring search for "Password".
@@ -42,11 +42,53 @@ test("the login page renders with no application shell chrome", async ({ page })
   await expect(page.getByLabel("Open reports")).toHaveCount(0);
 });
 
+test("login keeps password visibility and account recovery available", async ({ page }) => {
+  await page.goto("/login?next=%2Fsettings");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("local-visibility-check");
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  await expect(page.getByRole("link", { name: "Forgot your password?" }))
+    .toHaveAttribute("href", "/auth/reset-password");
+  await expect(page.getByRole("link", { name: "New here? Create your account" }))
+    .toHaveAttribute("href", "/signup");
+});
+
 test("the signup page renders with no application shell chrome", async ({ page }) => {
   await page.goto("/signup");
 
   await expect(page.getByRole("banner")).toHaveCount(0);
   await expect(page.getByLabel("Account menu")).toHaveCount(0);
+});
+
+test("signup keeps password guidance, validation and sign-in navigation", async ({ page }) => {
+  await page.goto("/signup");
+  await expect(page.getByRole("heading", { name: "Create your account." })).toBeVisible();
+  await expect(page.locator("[data-fold=guide]")).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("autocomplete", "new-password");
+  await expect(page.getByText(/At least 8 characters/)).toBeVisible();
+  await page.getByLabel("Email").fill("ui-validation@example.test");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("lettersonly");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  // This is rejected by our own validation before calling the auth provider.
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await expect(page.locator("form").getByRole("alert")).toHaveText("Include at least one letter and one number in your password.");
+  await expect(page.getByRole("link", { name: "Already have an account? Sign in" }))
+    .toHaveAttribute("href", "/login");
+});
+
+test("signup has no serious or critical accessibility violations", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("Password", { exact: true }).fill("A-long-local-passphrase-123");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations.filter(v => v.impact === "serious" || v.impact === "critical")).toEqual([]);
 });
 
 test("the email verification page is public and provides recovery paths", async ({ page }) => {
@@ -95,7 +137,7 @@ test(
   { tag: "@visual" },
   async ({ page }) => {
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     await expect(page).toHaveScreenshot("login-desktop.png", {
       fullPage: true,
     });
@@ -108,7 +150,7 @@ test(
   async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     await expect(page).toHaveScreenshot("login-mobile.png", { fullPage: true });
   },
 );
@@ -139,7 +181,7 @@ for (const bp of BREAKPOINTS) {
   test(`login page has no horizontal overflow at ${bp.name} (${bp.width}x${bp.height})`, async ({ page }) => {
     await page.setViewportSize({ width: bp.width, height: bp.height });
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     expect(
       await hasNoHorizontalOverflow(page),
       `horizontal overflow at ${bp.width}px`,
@@ -147,9 +189,21 @@ for (const bp of BREAKPOINTS) {
   });
 }
 
+for (const bp of BREAKPOINTS) {
+  test(`signup has no horizontal overflow at ${bp.name}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: bp.width, height: bp.height });
+    await page.goto("/signup");
+    await expect(page.getByRole("heading", { name: "Create your account." })).toBeVisible();
+    expect(await hasNoHorizontalOverflow(page)).toBe(true);
+    if (bp.width === 390 || bp.width === 1280) {
+      await page.screenshot({ path: testInfo.outputPath("signup.png"), fullPage: true });
+    }
+  });
+}
+
 test("login page renders correctly with prefers-reduced-motion and forced-colors", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
   await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
   expect(await hasNoHorizontalOverflow(page)).toBe(true);
 });

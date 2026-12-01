@@ -1,6 +1,4 @@
 import { cookies } from "next/headers";
-import { AuthBackdrop } from "../../components/auth/AuthBackdrop";
-import { OneLedgerLogo } from "../../components/brand/OneLedgerLogo";
 import { VerifyEmailPanel } from "../../components/VerifyEmailPanel";
 import {
   decodePendingValue,
@@ -30,9 +28,7 @@ export default async function VerifyEmailPage({
   );
 
   return (
-    <div className="relative mx-auto flex max-w-sm flex-col gap-6 py-10">
-      <AuthBackdrop />
-      <OneLedgerLogo height={40} className="mx-auto" />
+    <div className="flex flex-col gap-6">
       <VerifyEmailPanel
         email={email}
         initialNow={Number.isFinite(parsedResendAt) && parsedResendAt > 0

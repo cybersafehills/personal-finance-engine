@@ -256,3 +256,10 @@ explicit themes in addition to its existing olive/reverse defaults. Existing Fol
 feature switches, revised mascot assets, customer splash and financial workflows
 are preserved. The native web preview now guards the unavailable
 `Appearance.setColorScheme` override, covered by a regression test.
+
+Marketing Fold motion is now explicitly page-aware: Welcome waves; Guide presents
+its card; Spending Review reads; Seated rocks; Thinking leans curiously. The runtime
+uses unchanged still artwork as 2D layers, with occasional visible-only repeats,
+replay, global pause and reduced-motion support. This is scoped to `marketing/`;
+notification, financial-warning, email and native-app pose policies above remain
+unchanged. See `marketing/docs/fold-gestures-2026-12-01.md`.
