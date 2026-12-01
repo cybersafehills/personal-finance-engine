@@ -58,7 +58,8 @@ the existing customer app host.
 ## Mobile store links
 
 `/download` is the app marketing page. Official badge artwork is self-hosted and
-shared between the homepage, app page and site-wide footer, with one pair per page.
+shared between the homepage and app page, with a compact pair in the bottom footer
+bar on every page.
 Product copy describes OneLedger for iOS, Android and web. Until product URLs are
 configured, badges stay inactive with a brief launch-availability note.
 
@@ -70,3 +71,13 @@ See `docs/store-artwork.md` for asset sources.
 
 Annual prices continue to use the approved plan configuration. Public copy shows
 the billing-period totals without promoting the annual price calculation.
+
+## Motion
+
+The marketing site uses Motion 14's JavaScript mini API for hover/press feedback,
+selection feedback, short content entrances and interrupted-safe disclosure/menu
+animations. Native cross-document view transitions progressively enhance page
+changes without replacing browser navigation or introducing a React runtime.
+Reduced-motion preferences skip and cancel animation. All content remains visible
+without entry effects, and native FAQ behavior remains available without scripts.
+Store badge artwork is excluded from interactive animation.

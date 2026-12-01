@@ -212,9 +212,6 @@ summary::-webkit-details-marker { display: none; }
 .store-status { color: var(--color-muted); font-size: .8125rem; line-height: 1.5; margin: 8px 0 0; }
 .store-downloads-left { margin-inline: 0; text-align: left; }
 .store-downloads-left .store-badges { justify-content: flex-start; }
-.footer-downloads { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--color-line); }
-.footer-downloads > p { font-size: .875rem; color: var(--color-muted); }
-.footer-downloads .store-downloads { margin-top: 8px; }
 .hero .hero-actions { margin-bottom: 16px; }
 .hero-demo-link { margin: 16px auto 40px; }
 .app-hero { text-align: center; padding-top: 56px; padding-bottom: 96px; }
@@ -225,3 +222,25 @@ summary::-webkit-details-marker { display: none; }
 .pocket-stage { border-radius: 32px; background: var(--color-sky); padding: 40px; }
 .pocket-preview { max-width: 340px; margin-inline: auto; border: 1px solid var(--color-line); border-radius: 28px; background: white; padding: 32px 24px; }
 @media (max-width: 767px) { .app-showcase { grid-template-columns: 1fr; gap: 32px; } .pocket-stage { padding: 28px 18px; } .app-hero { padding-top: 40px; padding-bottom: 64px; } }
+
+/* Motion owns transforms; CSS only transitions selection colors. */
+.btn, .filter-button, .ibtn, .demo-controls button { transition: background-color 160ms ease, color 160ms ease; }
+.footer-bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--color-line); }
+.footer-copyright { color: var(--color-muted); font-size: .875rem; }
+.footer-bottom .store-downloads { margin: 0; }
+.store-downloads-compact .store-choice { min-height: 60px; }
+.store-downloads-compact .store-choice[data-store="ios"] img { width: 120px; }
+.store-downloads-compact .store-choice[data-store="android"] img { width: 166px; }
+.store-downloads-compact .store-status { margin-top: 2px; font-size: .75rem; }
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: page-leave 140ms ease both; }
+::view-transition-new(root) { animation: page-arrive 220ms ease both; }
+@keyframes page-leave { to { opacity: 0; } }
+@keyframes page-arrive { from { opacity: 0; } }
+@media (max-width: 767px) { .footer-bottom { align-items: flex-start; flex-direction: column; gap: 16px; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+  .btn, .filter-button, .ibtn, .demo-controls button { transition: none; }
+}
+
+main details > summary:focus-visible { outline-offset: -3px; }

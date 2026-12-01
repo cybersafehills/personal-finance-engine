@@ -56,15 +56,13 @@ const nav = [{label: "Features", href: "/features"}, {label: "How it works", hre
         <nav aria-label="Get started"><h2>OneLedger</h2><a href="/how-it-works">How it works</a><a href="/use-cases">Use cases</a><a href="/about">About</a><a href="/help">Help & questions</a><a href={LOGIN_URL}>Log in</a><a href={SIGNUP_URL}>Create an account</a></nav>
         <nav aria-label="Privacy"><h2>Your information</h2><a href={PRIVACY_URL}>Mobile app privacy policy</a><a href="/your-data">Your data</a><a href="/help">Account help</a></nav>
       </div>
-      {Astro.url.pathname !== "/download" && Astro.url.pathname !== "/" && <div class="container-x footer-downloads"><p>OneLedger for iOS and Android</p><StoreBadges align="left" /></div>}
-      <div class="container-x mt-12 text-sm text-muted">© {new Date().getFullYear()} OneLedger.</div>
+      <div class="container-x footer-bottom">
+        <p class="footer-copyright">© {new Date().getFullYear()} OneLedger.</p>
+        <StoreBadges align="left" compact />
+      </div>
     </footer>
     <script>
-      const btn = document.getElementById("menu-btn")!, nav = document.getElementById("mobile-nav")!;
-      const set = (open: boolean) => { nav.hidden = !open; btn.setAttribute("aria-expanded", String(open)); btn.setAttribute("aria-label", open ? "Close menu" : "Open menu"); };
-      btn.addEventListener("click", () => set(btn.getAttribute("aria-expanded") !== "true"));
-      nav.querySelectorAll("a").forEach(a => a.addEventListener("click", () => set(false)));
-      document.addEventListener("keydown", e => { if (e.key === "Escape" && !nav.hidden) { set(false); btn.focus(); } });
+      import "../scripts/motion";
     </script>
   </body>
 </html>
