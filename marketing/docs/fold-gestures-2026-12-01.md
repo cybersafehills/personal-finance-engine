@@ -17,7 +17,8 @@ or generated expression set. SVG clipping separates Welcome's hand, Guide's card
 and the review paper; each instance has unique clip IDs. Other gestures move the
 whole figure. Still images remain the no-script/reduced-motion fallback.
 
-Motion's existing mini API supplies finite 2–3.2s sequences. Rest intervals are
+Motion's existing mini API supplies finite 2–3.2s sequences, with easing between
+key poses to keep the gestures readable. Rest intervals are
 8.5–14s, and repeats run only while visible. Hover, tap or native button activation
 replays. A nearby pause/resume control has a 44px hit target and stores the user's
 preference in localStorage, shared by all marketing placements. System reduced
@@ -31,5 +32,6 @@ rotation (>10 degrees), repeat cadence, pause/resume persistence, guide/card,
 Help no-match reaction, 404 recovery, review/demo reactions, offscreen cancellation,
 reduced-motion switching and accessibility. Phone/desktop layouts, all public
 routes and touch replay/pause/resume passed, including rapid demo switching with
-no browser runtime errors. Mid-gesture frames were visually reviewed for all five
+no browser runtime errors. Cached-page restoration rereads the shared pause
+preference so changes on another page are respected when navigating Back. Mid-gesture frames were visually reviewed for all five
 poses. Store badge placement and the existing UI motion system are preserved.
