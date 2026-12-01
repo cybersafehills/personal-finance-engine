@@ -61,21 +61,21 @@ test("appears on a fresh load, centred, then removes itself from the DOM", async
   await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 4000 });
 
   // The route underneath is the real destination.
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
 });
 
 test("does not replay on internal navigation", async ({ page }) => {
   await page.goto("/login");
   await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 4000 });
 
-  await page.getByRole("link", { name: "Create one" }).click();
+  await page.getByRole("link", { name: "New here? Create your account" }).click();
   await expect(page).toHaveURL(/\/signup$/);
 
   // Give it time to (not) reappear.
   await page.waitForTimeout(1200);
   await expect(page.locator(SPLASH)).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "Create your OneLedger account" }),
+    page.getByRole("heading", { name: "Create your account." }),
   ).toBeVisible();
 });
 
@@ -84,7 +84,7 @@ test("does not intercept input once it has gone", async ({ page }) => {
   await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 4000 });
 
   // A click that would have landed on the overlay now reaches the page.
-  await page.getByRole("link", { name: "Create one" }).click();
+  await page.getByRole("link", { name: "New here? Create your account" }).click();
   await expect(page).toHaveURL(/\/signup$/);
 });
 
@@ -97,7 +97,7 @@ test("still clears when the client is slow to initialise", async ({ page }) => {
   await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 12_000 });
 
   await client.send("Emulation.setCPUThrottlingRate", { rate: 1 });
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
 });
 
 test("the assembly runs once, is short, and ends on the finished mark", async ({ page }) => {
@@ -147,7 +147,7 @@ test("prefers-reduced-motion from the start: static logo, still clears", async (
   await page.unrouteAll();
   await page.reload();
   await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 3000 });
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
 });
 
 test("critical CSS is inlined in <head> and sizes the overlay on the first frame", async ({
