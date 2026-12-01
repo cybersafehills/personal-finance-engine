@@ -147,15 +147,14 @@ test("Cash flow changes period and rejects reversed dates", async ({ page }) => 
 });
 
 test("full privacy mode leaves no amount or share on Home or Cash flow", async ({ page }) => {
-  const admin = adminClient();
-  const { workspaceId } = await ensureWorkspaceAndAccount(admin);
-  const userId = await testUserId(admin);
+  // Set through the settings screen: only a signed-in user may write this
+  // preference (the service role has no grant on ui_preferences).
   const setPrivacy = async (on: boolean) => {
-    const { error } = await admin.from("ui_preferences").upsert(
-      { workspace_id: workspaceId, user_id: userId, privacy_mode: on },
-      { onConflict: "workspace_id,user_id" },
-    );
-    expect(error).toBeNull();
+    await page.goto("/settings/privacy");
+    const checkbox = page.getByRole("checkbox", { name: /Full financial privacy mode/ });
+    if ((await checkbox.isChecked()) === on) return;
+    await checkbox.click();
+    await expect(page.getByText("Saved")).toBeVisible();
   };
   await setPrivacy(true);
   try {
