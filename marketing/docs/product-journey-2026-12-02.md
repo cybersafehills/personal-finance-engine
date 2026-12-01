@@ -85,9 +85,12 @@ dependencies and starting the preview at 4327. Set `BROWSER=webkit` for Safari,
 account checks. `PROOF_DIR` saves visual evidence. The test never submits a valid
 registration or password-reset request.
 
-Native cross-document transition `ready` rejections are handled on pageswap /
-pagereveal, registered in the head before first paint. A skipped optional
-transition does not surface as an application error. This follows the browser
-lifecycle documented at https://developer.chrome.com/docs/web-platform/view-transitions/cross-document.
+Native navigation uses Motion page/heading entrances rather than browser
+cross-document view transitions: the latter intermittently raised skipped
+transition errors during interruption checks. Reduced motion still skips effects.
+Local web production builds could not complete: Turbopack's CSS worker hit a host
+port permission error, and the fallback webpack build exhausted workstation disk.
+The task's generated cache was removed; Vercel's production build is the release
+validation for that bundle. TypeScript, lint and browser checks passed locally.
 Analytics integration reference: https://vercel.com/docs/analytics/package and
 https://vercel.com/docs/analytics/custom-events.

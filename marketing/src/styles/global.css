@@ -232,14 +232,8 @@ summary::-webkit-details-marker { display: none; }
 .store-downloads-compact .store-choice[data-store="ios"] img { width: 120px; }
 .store-downloads-compact .store-choice[data-store="android"] img { width: 166px; }
 .store-downloads-compact .store-status { margin-top: 2px; font-size: .75rem; }
-@view-transition { navigation: auto; }
-::view-transition-old(root) { animation: page-leave 140ms ease both; }
-::view-transition-new(root) { animation: page-arrive 220ms ease both; }
-@keyframes page-leave { to { opacity: 0; } }
-@keyframes page-arrive { from { opacity: 0; } }
 @media (max-width: 767px) { .footer-bottom { align-items: flex-start; flex-direction: column; gap: 16px; } }
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
   .btn, .filter-button, .ibtn, .demo-controls button { transition: none; }
 }
 

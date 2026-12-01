@@ -23,16 +23,6 @@ const nav = [{label: "Features", href: "/features"}, {label: "How it works", hre
     <meta property="og:title" content={title} /><meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} /><meta property="og:image" content={`${SITE_URL}/brand/oneledger-logo-primary.png`} />
     <meta name="twitter:card" content="summary" /><slot name="head" />
-    <script is:inline>
-      // Native navigation may skip a transition when a page is hidden or replaced.
-      // Attach before first paint; only the optional transition's ready rejection
-      // is handled here, never application errors or the navigation itself.
-      for (const eventName of ["pageswap", "pagereveal"]) {
-        window.addEventListener(eventName, event => {
-          if (event.viewTransition) void event.viewTransition.ready.catch(() => {});
-        });
-      }
-    </script>
   </head>
   <body>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:p-4">Skip to content</a>
