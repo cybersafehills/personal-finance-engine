@@ -153,7 +153,7 @@ test("quick transfer fills in a past payee without putting the number in the lin
   expect(await tile.getAttribute("href")).toMatch(/^\/pay\/new\/pay_person\?from=[0-9a-f-]{36}$/);
   await tile.click();
   await expect(page.locator('input[value="078 123 4599"]')).toHaveCount(1);
-  await expect(page.getByText(/Reads as 250781234599/)).toBeVisible();
+  await expect(page.getByText("MTN number", { exact: true })).toBeVisible();
 });
 
 test("quick transfer opens a saved recipient", async ({ page }) => {

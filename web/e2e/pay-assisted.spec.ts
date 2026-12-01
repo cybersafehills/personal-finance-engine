@@ -11,7 +11,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 async function prepareAPersonPayment(page: import("@playwright/test").Page) {
   await page.goto("/pay/new/pay_person");
-  await page.getByPlaceholder("Phone number, e.g. 0781234567").fill("0781234567");
+  await page.getByLabel("Receiver", { exact: true }).fill("0781234567");
   await page.getByLabel(/^Amount/).fill("5000");
   await page.getByRole("button", { name: "Prepare payment" }).click();
   await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}$/);

@@ -15,6 +15,7 @@ import {
   maskMsisdn,
   normalizeRwandaMsisdn,
 } from "../../lib/pay/phone";
+import { normalizeAccountReference } from "../../lib/pay/ekash";
 import { isSessionFresh } from "../../lib/pay/intents";
 import { recordPaymentHandoff } from "../../lib/pay/handoff";
 import {
@@ -387,10 +388,17 @@ export async function createTrustedRecipient(
         error: "That doesn't look like a Rwandan mobile number.",
       };
     }
-    if (
-      !norm.normalized && !input.merchantCode?.trim() &&
-      !input.accountReference?.trim()
-    ) {
+    const merchantCode = input.merchantCode?.replace(/\s/g, "") || null;
+    if (merchantCode && !/^\d{3,12}$/.test(merchantCode)) {
+      return { ok: false, error: "Enter the merchant code: 3 to 12 digits." };
+    }
+    const accountReference = input.accountReference?.trim()
+      ? normalizeAccountReference(input.accountReference)
+      : null;
+    if (input.accountReference?.trim() && !accountReference) {
+      return { ok: false, error: "Enter a valid account number without * or #." };
+    }
+    if (!norm.normalized && !merchantCode && !accountReference) {
       return {
         ok: false,
         error: "Add a phone number, merchant code, or reference.",
@@ -405,8 +413,8 @@ export async function createTrustedRecipient(
       normalized_msisdn: norm.normalized,
       msisdn_display: norm.normalized ? norm.display : null,
       provider: input.provider ?? guessProvider(norm.normalized) ?? null,
-      merchant_code: input.merchantCode?.trim() || null,
-      account_reference: input.accountReference?.trim() || null,
+      merchant_code: merchantCode,
+      account_reference: accountReference,
       relationship: input.relationship?.trim() || null,
       default_category: input.defaultCategory?.trim() || null,
       trust_status: input.trustStatus === "trusted_by_user"

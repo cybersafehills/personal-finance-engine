@@ -22,8 +22,10 @@ export const dynamic = "force-dynamic";
 
 export default async function PaymentIntentPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ payee?: string }>;
 }) {
   const workspaceId = await getActiveWorkspaceId();
   if (!isPaymentIntentSurfaceEnabled(workspaceId)) {
@@ -39,6 +41,7 @@ export default async function PaymentIntentPage({
   }
 
   const { id } = await params;
+  const payeeNotSaved = (await searchParams).payee === "failed";
   const result = await getPaymentIntent(id);
   if (!result) notFound();
   const { intent, events, reconciliations, linkedTransaction } = result;
@@ -83,6 +86,12 @@ export default async function PaymentIntentPage({
         backHref="/pay/activity"
         backLabel={messages().pay.assisted.activityTitle}
       />
+
+      {payeeNotSaved && (
+        <p className="mb-4 text-sm text-attention" role="status">
+          The payee couldn&apos;t be saved. This payment is prepared as usual.
+        </p>
+      )}
 
       <div className="mb-5">
         <PaymentResultStatus

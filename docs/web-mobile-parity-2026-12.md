@@ -114,7 +114,33 @@ two can merge without conflicts.
      forecast amounts and progress bar.
    - Without currency chips, the forecast shows one budget; the ring appears
      only on wallet cards in that budget's currency.
-3. Pay: one receiver box, eKash, save a payee.
+3. **Pay: one receiver box** (built on top of slices 1 and 2, not merged or
+   deployed). Paying a person, a bank account or a merchant from one box, eKash
+   to another network or a bank, saving a payee while paying.
+   - The receiver decides the route. A number on the paying SIM's network or a
+     merchant code becomes a saved draft, reviewed on the next page as before.
+     Another network or a bank account goes over eKash and **creates no draft**
+     (the server would pick the receiver's network's send code). The code is
+     shown to be checked, then dialled on a phone or copied on a computer.
+   - The eKash code comes from the published directory entry `ekash-mtn-send`.
+     If it is not published, the form says so. Airtel opens its own menu
+     (`*500#`) with the steps written out, as on the phone.
+   - Unclear, unfinished or invalid receivers block the button. A short
+     phone-like merchant code needs a second press. Merchant codes from Airtel
+     are refused.
+   - The receiver logic is a port of the phone app's, with its tests case for
+     case (`lib/pay/receiver.ts`, `lib/pay/ekash.ts`).
+   - "Save this payee" saves a phone, a merchant code or a bank account. It
+     never blocks a payment. Server-side checks for the merchant code and the
+     account reference were added.
+   - Kept: the "Send over eKash" capacity split for same-network numbers and
+     merchant codes, note, category, budget, saved payees (now a picker) and
+     recent payees (now one-tap chips that fill the name and number).
+   - Bills, electricity, airtime and government keep their own form.
+   - Only RWF mobile-money accounts can pay from this form.
+   - Not copied: the dial pad, one-tap prepare and dial, Save On pop-up and
+     success sheet (slice 4), phone-contact picking and the paying-account
+     ownership rule for households.
 4. Pay: dial pad, one-tap prepare and dial, Save On pop-up, success sheet.
 5. Wallet page and goals on Plan.
 6. Profile and sender photos.
@@ -151,3 +177,21 @@ two can merge without conflicts.
 - Not rendered: wallets in more than one currency.
 - The three Linux Home screenshots will need regenerating again.
 - Not run: WebKit and Android projects, a real phone, production data.
+
+## Checks run on slice 3 (1 December)
+
+- `deno test` in `web/lib`: about 1230 passed, including the phone app's
+  receiver and eKash tests ported case for case. Typecheck passed. Lint: no
+  errors.
+- New `e2e/pay-receiver.spec.ts` (every receiver kind, an Airtel payer, copying
+  on a computer, the dialer on a phone, saving a payee, and a smoke test of the
+  airtime and bill forms) plus the existing Pay and Home specs pass locally.
+- Full `chromium-desktop` run, nothing else running: 218 passed, 1 skipped, 6
+  failed. The six are the same ones that fail locally on the unchanged branch
+  (touch-target check, scan sheet, signup email, Space scoping, two household).
+  An earlier run while other work used the machine failed 18; the 12 extra
+  passed when run alone.
+- Checked by screenshot at 390px: the eKash code and the "phone or bank?" prompt.
+- Not run: WebKit and Android projects, a real phone dialer, production data.
+  The eKash code is a community-compiled entry that is not yet officially
+  verified; the form shows the directory's own caution.

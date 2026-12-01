@@ -24,7 +24,7 @@ function offerAnswered(page: Page) {
 
 async function openPersonForm(page: Page) {
   await page.goto("/pay/new/pay_person");
-  await page.getByPlaceholder("Phone number, e.g. 0781234567").fill("0781234567");
+  await page.getByLabel("Receiver", { exact: true }).fill("0781234567");
   await page.getByRole("checkbox", { name: /Send over eKash/ }).check();
 }
 
@@ -82,7 +82,7 @@ test.describe("Pay: splits (eKash over capacity)", () => {
 
   test("without eKash chosen there is no capacity offer", async ({ page }) => {
     await page.goto("/pay/new/pay_person");
-    await page.getByPlaceholder("Phone number, e.g. 0781234567").fill("0781234567");
+    await page.getByLabel("Receiver", { exact: true }).fill("0781234567");
     await enterAmount(page, "25000000");
     await expect(offerCard(page)).toHaveCount(0);
   });
