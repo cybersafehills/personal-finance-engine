@@ -6,7 +6,7 @@ import { QUESTIONS } from "../data/questions";
 import { LOGIN_URL, APP_URL } from "../config";
 ---
 <Base title="Help and questions — OneLedger" description="Find answers about getting started, wallets, shared spaces, feature availability, plans and account access in OneLedger.">
-  <PageIntro eyebrow="A little guidance" title="Let’s make it clearer." description="A few practical answers, whether you’re finding your way around or taking your first step."><label class="help-search"><span class="sr-only">Search questions</span><input type="search" id="help-search" placeholder="Search questions" /></label></PageIntro>
+  <PageIntro eyebrow="A little guidance" title="Let’s make it clearer." description="A few practical answers, whether you’re finding your way around or taking your first step."><FoldMascot slot="visual" pose="guide" height={144} class="mx-auto mb-7" eager /><label class="help-search"><span class="sr-only">Search questions</span><input type="search" id="help-search" placeholder="Search questions" /></label></PageIntro>
   <section class="container-x reading-width pb-20" aria-label="Frequently asked questions">
     <p id="help-count" class="text-sm text-muted" aria-live="polite" aria-atomic="true">{QUESTIONS.length} questions</p>
     <div class="faq-list mt-4">{QUESTIONS.map(f => <details data-question data-search={`${f.q} ${f.a} ${f.topic}`.toLowerCase()}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
@@ -18,7 +18,7 @@ import { LOGIN_URL, APP_URL } from "../config";
     <a class="resource-card" href="/your-data"><h2>Understand your data</h2><p>Find account controls and the published mobile privacy policy.</p><span class="text-link">Explore your data ↗</span></a>
     <a class="resource-card" href="/how-it-works"><h2>Take the first steps</h2><p>A short guide to wallets, records and your next plan.</p><span class="text-link">See how it works ↗</span></a>
   </section>
-  <section class="container-x closing"><FoldMascot pose="guide" height={120} class="mx-auto mb-7" /><h2>Ready to pick up where you left off?</h2><p>Your account is on the customer app.</p><a class="btn btn-primary" href={LOGIN_URL}>Go to sign in</a></section>
+  <section class="container-x closing"><h2>Ready to pick up where you left off?</h2><p>Your account is on the customer app.</p><a class="btn btn-primary" href={LOGIN_URL}>Go to sign in</a></section>
   <script>
     const search = document.getElementById("help-search") as HTMLInputElement;
     const items = document.querySelectorAll<HTMLDetailsElement>("[data-question]");

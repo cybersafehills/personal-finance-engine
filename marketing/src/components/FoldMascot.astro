@@ -1,7 +1,54 @@
 ---
+import { randomUUID } from "node:crypto";
 interface Props { pose?: "welcome" | "guide" | "spending-review" | "seated" | "thinking"; height?: number; class?: string; eager?: boolean; }
-const { pose = "welcome", height = 128, class: className = "", eager = false } = Astro.props;
+const { pose = "welcome", height = 160, class: className = "", eager = false } = Astro.props;
 const dimensions = { welcome: [298,434], guide: [433,440], "spending-review": [260,428], seated: [640,635], thinking: [452,776] } as const;
 const [w,h] = dimensions[pose];
+const source = `/brand/oneledger/mascots/oneledger-fold-${pose}-transparent.webp`;
+const id = `fold-${randomUUID()}`;
+const labels = { welcome: "Replay Fold’s welcome wave", guide: "Replay Fold’s guiding gesture", "spending-review": "Replay Fold’s reading gesture", seated: "Replay Fold’s relaxed greeting", thinking: "Replay Fold’s curious gesture" };
+const part = pose === "welcome" ? { name: "hand", path: "M215 0H298V145H253L229 141L215 127Z", origin: "238px 144px" }
+  : pose === "guide" ? { name: "card", path: "M248 0H433V130H248Z", origin: "320px 100px" }
+  : pose === "spending-review" ? { name: "paper", path: "M155 120H255V229H155Z", origin: "204px 200px" } : null;
 ---
-<img src={`/brand/oneledger/mascots/oneledger-fold-${pose}-transparent.webp`} alt="" aria-hidden="true" width={w} height={h} loading={eager ? "eager" : "lazy"} decoding="async" class:list={["fold-mascot",className]} style={`height:${height}px;width:auto;max-width:100%;object-fit:contain;`} />
+<div class:list={["fold-character-shell",className]} style={`height:${height}px;width:${height*w/h}px;`} data-fold-pose={pose} data-fold-context={Astro.url.pathname} role="group" aria-label="Fold, your OneLedger guide">
+  <button type="button" class="fold-character" data-fold-character aria-label={labels[pose]} title={labels[pose]} disabled>
+    <div class="fold-figure" data-fold-body>
+      <img src={source} alt="" aria-hidden="true" width={w} height={h} loading={eager ? "eager" : "lazy"} decoding="async" class="fold-still fold-mascot" />
+      <svg class="fold-rig" viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
+        {part && <defs><clipPath id={`${id}-body`}><path d={`M0 0H${w}V${h}H0Z ${part.path}`} clip-rule="evenodd" /></clipPath><clipPath id={`${id}-part`}><path d={part.path} /></clipPath></defs>}
+        <image href={source} width={w} height={h} clip-path={part ? `url(#${id}-body)` : undefined} />
+        {part && <g data-fold-part={part.name} style={`transform-origin:${part.origin};`}><image href={source} width={w} height={h} clip-path={`url(#${id}-part)`} /></g>}
+      </svg>
+    </div>
+  </button>
+  <button type="button" class="fold-motion-toggle" data-fold-motion-toggle aria-label="Pause mascot animations" title="Pause mascot animations" disabled>
+    <svg class="fold-icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>
+    <svg class="fold-icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m9 5 11 7-11 7Z" /></svg>
+  </button>
+</div>
+<style>
+  .fold-character-shell { position: relative; display: block; flex: none; max-width: calc(100% - 52px); }
+  .fold-character { display: block; position: relative; padding: 0; border: 0; background: transparent; width: 100%; height: 100%; border-radius: 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .fold-character:disabled { cursor: default; }
+  .fold-figure { position: absolute; inset: 0; transform-origin: 50% 96%; }
+  .fold-character .fold-still, .fold-rig { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-fit: contain; }
+  .fold-rig { display: none; overflow: visible; }
+  [data-fold-ready] .fold-still { visibility: hidden; }
+  [data-fold-ready] .fold-rig { display: block; }
+  .fold-motion-toggle { visibility: hidden; position: absolute; right: -42px; bottom: 0; width: 44px; height: 44px; display: grid; place-items: center; color: #636363; border: 0; background: transparent; padding: 0; border-radius: 50%; cursor: pointer; }
+  .fold-motion-toggle::before { content: ""; position: absolute; inset: 8px; border: 1px solid #dedede; border-radius: 50%; background: white; }
+  [data-fold-ready] .fold-motion-toggle { visibility: visible; }
+  .fold-motion-toggle svg { position: relative; width: 14px; height: 14px; pointer-events: none; }
+  .fold-motion-toggle .fold-icon-play { display: none; }
+  [data-fold-paused="true"] .fold-icon-pause { display: none; }
+  [data-fold-paused="true"] .fold-icon-play { display: block; }
+  @media (prefers-reduced-motion: reduce) {
+    [data-fold-ready] .fold-still { visibility: visible; }
+    [data-fold-ready] .fold-rig { display: none; }
+    .fold-motion-toggle { display: none; }
+  }
+</style>
+<script>
+  import "../scripts/mascot";
+</script>

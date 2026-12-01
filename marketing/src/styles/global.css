@@ -244,3 +244,6 @@ summary::-webkit-details-marker { display: none; }
 }
 
 main details > summary:focus-visible { outline-offset: -3px; }
+.demo-review-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-right: 38px; margin: 14px 0 20px; }
+.demo-review-heading .demo-number { margin: 0; font-size: clamp(1.4rem, 3.5vw, 2.75rem); }
+@media (max-width: 767px) { .demo-review-heading { flex-wrap: wrap; } }

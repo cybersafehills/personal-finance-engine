@@ -31,3 +31,25 @@ Final visual inspection of the new sign-in layout is pending: automatic browser
 approval review rejected access to the local preview after an earlier usage-limit
 block. No alternative browser surface or screenshot mechanism was used to bypass
 that rejection. No accounts were accessed or deployed versions changed.
+
+## Marketing gesture update — 2026-12-01
+
+The initial one-off Welcome treatment above is superseded for the marketing site.
+All marketing Fold placements now use the shared `FoldMascot.astro` component and
+`marketing/src/scripts/mascot.ts`. Welcome has a larger articulated wave; Guide
+presents its floating card; Spending Review reads its paper in the sample demo;
+Seated rocks gently on About; Thinking leans curiously on the 404 page. Relevant
+links, Help searches and sample period controls trigger contextual reactions.
+
+Finite gestures repeat occasionally while visible. Replay is available through the
+figure button, and a separate pause/resume control persists across marketing pages.
+Reduced-motion settings always show the original still. Offscreen and background
+figures cancel their animations. These are 2D layers of unchanged approved art.
+Customer-app/Expo mascot components and their financial-message policies are
+unchanged by this marketing update.
+
+Chrome and Safari-engine checks passed for visible hand rotation, automatic replay,
+pause persistence, context reactions, offscreen stopping, reduced motion and
+accessibility. Touch replay/pause/resume and rapid demo-panel switching passed.
+All public routes passed the responsive/accessibility checks with clean runtime
+logs. See `marketing/docs/fold-gestures-2026-12-01.md`.
