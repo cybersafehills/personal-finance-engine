@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
   adminClient,
@@ -9,12 +10,15 @@ import {
 } from "./seed";
 
 // Home as it mirrors the mobile app: quick transfer, three recent rows,
-// budget, spending breakdown and cash flow, plus the /cash-flow page. Needs
-// INSIGHTS_CENTER_ENABLED and BALANCE_PROVENANCE_ENABLED (playwright.config).
+// budget ring and forecast, monthly-report banner, spending breakdown and cash
+// flow, plus the /cash-flow page. Needs INSIGHTS_CENTER_ENABLED,
+// BALANCE_PROVENANCE_ENABLED and FINANCIAL_STATEMENTS_ENABLED
+// (playwright.config).
 
 const TAG = "home-parity";
 const SAVED = "Home Saved Payee";
 const BUDGET = "Home e2e budget";
+const REPORT_REFERENCE = "OL-ST-20260101-H0MEE2";
 
 let ownsBudget = false;
 
@@ -26,6 +30,16 @@ test.beforeAll(async () => {
   await cleanupSeededTransactions(TAG);
   await admin.from("trusted_recipients").delete().eq("display_name", SAVED);
   await admin.from("budgets").delete().eq("name", BUDGET);
+
+  // A ready, one-month statement generated just now: the report banner's case.
+  await admin.from("statements").delete().eq("statement_id", REPORT_REFERENCE);
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const { error: statementError } = await admin.from("statements").insert({
+    statement_id: REPORT_REFERENCE, workspace_id: workspaceId, status: "ready",
+    scope: "all_accounts", period_start: ago(31), period_end: ago(1),
+    timezone: "Africa/Kigali", generated_at: new Date().toISOString(),
+  });
+  if (statementError) throw new Error(`could not create the e2e statement: ${statementError.message}`);
 
   const soon = (secondsAgo: number) => new Date(Date.now() - secondsAgo * 1000).toISOString();
   await seedTransaction({
@@ -86,7 +100,11 @@ test.afterAll(async () => {
   await cleanupSeededTransactions(TAG);
   await admin.from("trusted_recipients").delete().eq("display_name", SAVED);
   await admin.from("budgets").delete().eq("name", BUDGET);
+  await admin.from("statements").delete().eq("statement_id", REPORT_REFERENCE);
 });
+
+const forecastCard = (page: Page) =>
+  page.locator("section").filter({ has: page.getByRole("heading", { name: "Budget forecast" }) });
 
 for (const width of [390, 1280]) {
   test(`Home shows its sections and is accessible at ${width}px`, async ({ page }) => {
@@ -102,7 +120,15 @@ for (const width of [390, 1280]) {
     });
     await expect(recent.getByText("Home Friend")).toBeVisible();
     await expect(recent.getByText("Home Employer")).toHaveCount(0);
-    if (ownsBudget) await expect(page.getByText("Budget status")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Budget forecast" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /See your monthly report for/ })).toBeVisible();
+    if (ownsBudget) {
+      await expect(page.getByRole("link", { name: /^Budget, Home e2e budget\. \d+% used\./ }).first())
+        .toBeVisible();
+      const forecast = forecastCard(page);
+      await expect(forecast.getByText("Projected at period end")).toBeVisible();
+      await expect(forecast.getByRole("progressbar", { name: "Budget used" })).toBeVisible();
+    }
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
@@ -146,6 +172,33 @@ test("Cash flow changes period and rejects reversed dates", async ({ page }) => 
   await expect(page.getByText("Enter a start date on or before the end date.")).toBeVisible();
 });
 
+test("the monthly report banner opens that report and then stays away", async ({ page }) => {
+  await page.goto("/");
+  const banner = page.getByRole("link", { name: /See your monthly report for/ });
+  await banner.click();
+  await expect(page).toHaveURL(/\/reports\/statements\/[0-9a-f-]{36}$/);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Recent transactions" })).toBeVisible();
+  await expect(banner).toHaveCount(0);
+});
+
+test("hiding the balance also takes the percent off the budget ring", async ({ page }) => {
+  test.skip(!ownsBudget, "another spec holds the active budget");
+  await page.goto("/");
+  const withPercent = page.getByRole("link", { name: /^Budget, Home e2e budget\. \d+% used/ });
+  await expect(withPercent.first()).toBeVisible();
+  await page.getByRole("button", { name: "Hide current balance" }).first().click();
+  try {
+    await expect(withPercent).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^Budget, Home e2e budget\./ }).first()).toBeVisible();
+  } finally {
+    const show = page.getByRole("button", { name: "Show current balance" }).first();
+    await expect(show).toBeEnabled(); // waits for the first save to finish
+    await show.click();
+    await expect(withPercent.first()).toBeVisible();
+  }
+});
+
 test("full privacy mode leaves no amount or share on Home or Cash flow", async ({ page }) => {
   // Set through the settings screen: only a signed-in user may write this
   // preference (the service role has no grant on ui_preferences).
@@ -163,6 +216,10 @@ test("full privacy mode leaves no amount or share on Home or Cash flow", async (
       await expect(page.getByText("Amounts hidden").first()).toBeVisible();
       await expect(page.locator("main")).not.toContainText(/\d[\d,]*\s?RWF|\d+\.\d%/);
       await expect(page.locator("main table")).toHaveCount(0);
+      await expect(page.locator("main")).not.toContainText(/RWF\s?-?\d|\d%/);
+      // Names read aloud must not carry what the screen hides.
+      await expect(page.getByRole("link", { name: /\d% used|RWF\s?-?\d/ })).toHaveCount(0);
+      await expect(page.getByRole("progressbar", { name: "Budget used" })).toHaveCount(0);
     }
   } finally {
     await setPrivacy(false);

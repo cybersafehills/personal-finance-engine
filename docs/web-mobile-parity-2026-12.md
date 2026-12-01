@@ -103,7 +103,17 @@ two can merge without conflicts.
      phone number.
    - The mobile currency chips are not copied: each currency gets its own block.
    - Mobile's pinned and collapsible sections are not copied.
-2. Home extras: budget ring, budget forecast card, monthly-report banner.
+2. **Home extras** (built on top of slice 1, not merged or deployed). Budget
+   ring on the balance card, budget forecast card, monthly-report banner.
+   - The forecast card replaces the "Budget status" card and now shows when no
+     budget covers today. A finished month still offers the roll-over card.
+   - Home and the Inbox now prefer the active budget that covers today.
+   - The banner needs the statements flag. It opens that report (the phone opens
+     the statements list) and stays hidden in that browser once opened.
+   - The balance eye hides the ring's percent. Full privacy mode also hides the
+     forecast amounts and progress bar.
+   - Without currency chips, the forecast shows one budget; the ring appears
+     only on wallet cards in that budget's currency.
 3. Pay: one receiver box, eKash, save a payee.
 4. Pay: dial pad, one-tap prepare and dial, Save On pop-up, success sheet.
 5. Wallet page and goals on Plan.
@@ -125,4 +135,19 @@ two can merge without conflicts.
 - CI's Linux Home screenshots (`home-*-linux.png`) will need regenerating on the
   branch with the "Generate e2e visual-regression baselines" workflow, because
   Home changed on purpose. Commit only the Home images.
+- Not run: WebKit and Android projects, a real phone, production data.
+
+## Checks run on slice 2 (1 December)
+
+- `deno test` in `web/lib`: 1210 passed. Typecheck passed. Lint: no errors.
+- `e2e/home.spec.ts` locally: 10 passed, including the ring, forecast, banner and
+  both privacy states.
+- Full `chromium-desktop` run locally: 203 passed, 1 skipped, 12 failed, in the
+  same tests that failed locally on slice 1.
+- Screenshots checked at 390px and 1280px in the light theme. The dark theme was
+  not checked.
+- With balance provenance off (a temporary local change), the single balance
+  card with the ring and the ended-budget view were checked at 390px.
+- Not rendered: wallets in more than one currency.
+- The three Linux Home screenshots will need regenerating again.
 - Not run: WebKit and Android projects, a real phone, production data.
