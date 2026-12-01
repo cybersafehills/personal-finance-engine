@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { SignInGreeting } from "../components/brand/SignInGreeting";
 import { SIGNIN_GREETING_COOKIE } from "../lib/brand/signin-greeting";
@@ -41,12 +42,18 @@ import { DashboardTransactionItem } from "../components/DashboardTransactionItem
 import { HouseholdSpendingCard } from "../components/HouseholdSpendingCard";
 import { SaveOnSavings } from "../components/pay/SaveOnSavings";
 import { EmptyState } from "../components/EmptyState";
+import { QuickTransfer } from "../components/home/QuickTransfer";
+import { HomeCashFlow } from "../components/home/HomeCashFlow";
+import { HomeSection } from "../components/home/HomeSection";
+import { WalletStrip } from "../components/home/WalletStrip";
+import { getHomeQuickContacts } from "../lib/home/quick-contacts-data";
+import { isHomeCashFlowEnabled } from "../lib/home/home-insights";
 
 // Always read live from the database - this is a live balance/transaction
 // view, not cacheable content.
 export const dynamic = "force-dynamic";
 
-const RECENT_TRANSACTIONS_LIMIT = 6;
+const RECENT_TRANSACTIONS_LIMIT = 3;
 
 export default async function HomePage() {
   const profileOnboarding = await getProfileOnboarding();
@@ -67,6 +74,7 @@ export default async function HomePage() {
     categoryTotals,
     insights,
     walletCards,
+    quickContacts,
   ] = await Promise.all([
     getHomeBalance(),
     getTodayTotals(),
@@ -78,7 +86,11 @@ export default async function HomePage() {
     journeyEnabled ? getCategoryTotals() : Promise.resolve([]),
     intelligenceEnabled ? getIntelligenceInsights() : Promise.resolve(null),
     getHomeWalletCards(),
+    getHomeQuickContacts(),
   ]);
+
+  // Holds the charts' place while they stream, so the wallets below don't jump.
+  const hasCashFlow = await isHomeCashFlowEnabled();
 
   // Wallets live in a Space. If this one has none but another does, say so
   // (and offer the switch) rather than quietly showing the old single card.
@@ -136,9 +148,9 @@ export default async function HomePage() {
         </div>
       )}
 
-      {/* Single column on mobile/tablet, in the exact IA order from
-          master prompt §8 (balance, today's totals, budget status,
-          attention items, recent transactions). At lg: and up this
+      {/* Single column on mobile/tablet, in the mobile app's Home order
+          (balance, today's totals, quick transfer, recent transactions,
+          budget, insights, spending, cash flow, wallets). At lg: and up this
           becomes a 2:1 two-column grid (§10) - the wider left column
           spans both grid columns via col-span-2, while budget/attention
           get explicit col-start-3 placement into the narrower right
@@ -213,6 +225,42 @@ export default async function HomePage() {
         ))}
       </section>
 
+      {quickContacts && (
+        <div className={`min-w-0 lg:col-start-1 ${mainColumnSpan}`}>
+          <QuickTransfer contacts={quickContacts} />
+        </div>
+      )}
+
+      <section className={`rounded-card border border-border-subtle bg-surface p-1.5 lg:col-start-1 ${mainColumnSpan}`}>
+        <div className="flex items-center justify-between px-3 pb-1 pt-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+            Recent transactions
+          </h2>
+          <Link
+            href="/transactions"
+            className="rounded px-1 text-sm font-medium text-accent hover:underline"
+          >
+            View all
+          </Link>
+        </div>
+        {recentTransactions.length === 0 ? (
+          <EmptyState
+            title="No transactions yet"
+            description="New MoMo transactions will appear here automatically."
+          />
+        ) : (
+          <div className="flex flex-col divide-y divide-border-subtle">
+            {recentTransactions.map((transaction) => (
+              <DashboardTransactionItem
+                key={transaction.id}
+                transaction={transaction}
+                showDate
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* Both omitted entirely (not an empty-state box) when there's no
           active budget / nothing needs attention - a quiet dashboard on a
           quiet day is correct, not broken (master prompt §8.2/§8.3). */}
@@ -252,35 +300,22 @@ export default async function HomePage() {
         <SaveOnSavings compact />
       </div>
 
-      <section className={`rounded-card border border-border-subtle bg-surface p-1.5 lg:col-start-1 ${mainColumnSpan}`}>
-        <div className="flex items-center justify-between px-3 pb-1 pt-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-            Recent transactions
-          </h2>
-          <Link
-            href="/transactions"
-            className="rounded px-1 text-sm font-medium text-accent hover:underline"
-          >
-            See all
-          </Link>
+      <Suspense
+        fallback={hasCashFlow
+          ? <div aria-hidden="true" className={`h-96 rounded-card border border-border-subtle bg-surface lg:col-start-1 ${mainColumnSpan}`} />
+          : null}
+      >
+        <HomeCashFlow className={`lg:col-start-1 ${mainColumnSpan}`} />
+      </Suspense>
+
+      {/* Each wallet's own balance, at the foot of Home. */}
+      {walletCards && (
+        <div className={`lg:col-start-1 ${mainColumnSpan}`}>
+          <HomeSection title="Your wallets" action={{ href: "/wallets", label: "Manage" }}>
+            <WalletStrip cards={walletCards} />
+          </HomeSection>
         </div>
-        {recentTransactions.length === 0 ? (
-          <EmptyState
-            title="No transactions yet"
-            description="New MoMo transactions will appear here automatically."
-          />
-        ) : (
-          <div className="flex flex-col divide-y divide-border-subtle">
-            {recentTransactions.map((transaction) => (
-              <DashboardTransactionItem
-                key={transaction.id}
-                transaction={transaction}
-                showDate
-              />
-            ))}
-          </div>
-        )}
-      </section>
+      )}
       </div>
     </div>
   );
