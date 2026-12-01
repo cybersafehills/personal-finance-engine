@@ -24,6 +24,15 @@ export function readableDb(): SqlDb | null {
 export function writableDb(): SqlDb | null {
   return current?.db ?? null;
 }
+/**
+ * Tells every screen that its data may have changed on the server, so each one
+ * loads it again. The offline layer does this after a sync; the live-update
+ * connection does it when the server announces a change, including when the
+ * local database is unavailable (for example in Expo Go).
+ */
+export function notifyDataChanged() {
+  listeners.forEach((l) => l());
+}
 export function subscribeRuntime(listener: () => void): () => void {
   listeners.add(listener);
   return () => void listeners.delete(listener);
