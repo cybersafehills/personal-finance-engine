@@ -39,8 +39,8 @@ export default function More() {
     <MenuScreen title="More" root action={
       <View style={{flexDirection:"row",alignItems:"center",gap:6}}><ThemeCycleButton/><NotificationButton unread={unread ?? 0} onPress={() => router.push("/notifications")} /></View>
     }>
-      {showRecording ? <TrackingConsole /> : null}
       <ProfileSummary onPress={() => router.push("/profile")} />
+      {showRecording ? <TrackingConsole /> : null}
       <TextField compact label="Search tools" placeholder="Search tools" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} returnKeyType="search" leading={<Feather name="search" size={19} color={colors.textMuted} />} />
       <GuideSuggestion id="documents" enabled={flags?.statements === true && !query} />
       {groups.map((group) => (

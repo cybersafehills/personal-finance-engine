@@ -27,15 +27,14 @@ beforeEach(() => {
   mockUnread.mockResolvedValue(0);
 });
 describe("Option B More", () => {
-  it("puts Automatic Tracking first, as its own console, with the live status", async () => {
+  it("puts Automatic Tracking right below the profile, as a single row with the live status", async () => {
     await render(<More />);
     expect(screen.getByText("me@example.com")).toBeTruthy();
     expect(await screen.findByText("Working")).toBeTruthy();
     const order = screen.getAllByRole("link").map((node) => node.props.accessibilityLabel);
-    expect(order.indexOf("Automatic Tracking")).toBeGreaterThanOrEqual(0);
-    expect(order.indexOf("Automatic Tracking")).toBeLessThan(order.indexOf("Your profile"));
+    expect(order.indexOf("Your profile")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("Automatic Tracking")).toBe(order.indexOf("Your profile") + 1);
     expect(order.indexOf("Automatic Tracking")).toBeLessThan(order.indexOf("Settings"));
-    expect(screen.getByText("View")).toBeTruthy();
     expect(screen.queryByText("Sign out")).toBeNull();
   });
   it("keeps tools directly accessible without a category hub", async () => {
@@ -114,7 +113,8 @@ describe("Option B More", () => {
   it("keeps the recording entry reachable when status cannot load", async () => {
     mockHealth.mockRejectedValue(new Error("offline"));
     await render(<More />);
-    await fireEvent.press(await screen.findByText("Open"));
+    expect(await screen.findByText("Can’t check")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("link", { name: "Automatic Tracking" }));
     expect(router.push).toHaveBeenCalledWith("/capture");
   });
 });

@@ -16,6 +16,15 @@ describe("iPhone console", () => {
     const model = iosConsoleModel({ device: active("2026-12-02T11:59:00Z"), finished: false, now: NOW }, false);
     expect(model).toMatchObject({ tone: "attention", status: "Almost done", action: "Finish setup" });
   });
+  it("asks for action only when there is something to do", () => {
+    const todo = (m: ReturnType<typeof iosConsoleModel>) => m.cta;
+    expect(todo(iosConsoleModel({ device: null, finished: false, now: NOW }, false))).toBe(true);
+    expect(todo(iosConsoleModel({ device: active("2026-12-02T11:59:00Z"), finished: false, now: NOW }, false))).toBe(true);
+    expect(todo(iosConsoleModel({ device: active("2026-12-02T11:59:00Z"), finished: true, now: NOW }, false))).toBe(false);
+    expect(todo(iosConsoleModel(null, false))).toBe(false);
+    expect(androidConsoleModel({ state: "active" }, false).cta).toBe(false);
+    expect(androidConsoleModel({ state: "permission_required" }, false).cta).toBe(true);
+  });
   it("is on when finished and heard from lately", () => {
     expect(iosConsoleModel({ device: active("2026-12-02T11:59:00Z"), finished: true, now: NOW }, false)).toMatchObject({ tone: "positive", status: "On", action: "View" });
   });
