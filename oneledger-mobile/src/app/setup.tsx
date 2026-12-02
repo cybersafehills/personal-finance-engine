@@ -1,37 +1,57 @@
 import { useState } from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Button, Chip, Screen, Text, TextField } from "@/components/ds";
+import { Button, Text, TextField } from "@/components/ds";
 import { setAfterSetupRoute } from "@/features/onboarding/after-setup";
 import { COUNTRIES, CURRENCIES, INTENTS, LOCALES, TIMEZONES, currencyForCountry, timezoneForCountry } from "@/features/onboarding/options";
-import { completeSetup, saveIntent, savePreferences, saveProfile } from "@/features/onboarding/service";
+import { OptionRow, OptionTile, Segmented } from "@/features/onboarding/OptionRow";
+import { ACCOUNT_PROVIDERS, completeSetup, createFirstAccount, hasAccount, saveIntent, savePreferences, saveProfile } from "@/features/onboarding/service";
 import { useSetupGate } from "@/features/onboarding/SetupGate";
-import { makeStyles } from "@/theme/ThemeProvider";
+import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
-type Step = "profile" | "preferences" | "intent" | "tracking";
+type Step = "profile" | "preferences" | "intent" | "tracking" | "account";
 
-// The account questions, in the app: name, country and language, then currency and time
-// zone, then how it will be used, then (on iPhone) the optional Automatic Tracking step
-// with its Skip. Saved with the same database functions as the web's setup, step by step,
-// so closing the app midway resumes at the first unfinished question.
+// The account questions, in the app, on a white page like the website: name, country and
+// language; currency and time zone; how it will be used; then, on iPhone, the optional
+// Automatic Tracking step with its Skip. Choosing to set tracking up when there is no account
+// yet asks for one first (tracking needs an account to attach to). Each step is saved as it
+// goes, so closing the app midway resumes at the first unfinished question.
+/** Holds a spinner while the app learns where this person is, so the form always starts from what is saved. */
 export default function Setup() {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const gate = useSetupGate();
+  if (gate.loading) {
+    return (
+      <SafeAreaView style={styles.safe} edges={["top", "left", "right", "bottom"]}>
+        <View style={styles.center}><ActivityIndicator color={colors.textPrimary} accessibilityLabel="Loading" /></View>
+      </SafeAreaView>
+    );
+  }
+  return <SetupForm />;
+}
+
+function SetupForm() {
   const styles = useStyles();
   const gate = useSetupGate();
   const saved = gate.state;
   const hasTracking = Platform.OS === "ios";
-  const steps: Step[] = hasTracking ? ["profile", "preferences", "intent", "tracking"] : ["profile", "preferences", "intent"];
-  const [index, setIndex] = useState(saved?.step === "preferences" ? 1 : 0);
-  const step = steps[index];
+  const progress: Step[] = hasTracking ? ["profile", "preferences", "intent", "tracking"] : ["profile", "preferences", "intent"];
+  const [step, setStep] = useState<Step>(saved?.step === "preferences" ? "preferences" : "profile");
+  const index = Math.max(0, progress.indexOf(step === "account" ? "tracking" : step));
 
   const [firstName, setFirstName] = useState(saved?.firstName ?? "");
   const [lastName, setLastName] = useState(saved?.lastName ?? "");
   const [country, setCountry] = useState(saved?.countryCode ?? "RW");
-  const [locale, setLocale] = useState(saved?.locale === "fr" ? "fr" : "en");
+  const [locale, setLocale] = useState<string>(saved?.locale === "fr" ? "fr" : "en");
   const [currency, setCurrency] = useState(saved?.currency ?? currencyForCountry(saved?.countryCode ?? "RW"));
   const [timezone, setTimezone] = useState(saved?.timezone ?? timezoneForCountry(saved?.countryCode ?? "RW"));
   const [zones, setZones] = useState(false);
   const [intent, setIntent] = useState<string>("personal");
+  const [provider, setProvider] = useState<string>("mtn_momo");
+  const [accountName, setAccountName] = useState<string>(ACCOUNT_PROVIDERS[0].name);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -48,7 +68,7 @@ export default function Setup() {
     setBusy(false);
   }
 
-  const next = () => setIndex((i) => Math.min(i + 1, steps.length - 1));
+  const go = (next: Step) => { setProblem(null); setStep(next); };
   const finish = (route: string | null) => run(completeSetup, async () => {
     setAfterSetupRoute(route);
     // The gate learns the questions are done and the app takes over.
@@ -62,106 +82,157 @@ export default function Setup() {
     setTimezone(timezoneForCountry(code));
   }
 
+  /** "Set up Automatic Tracking": tracking attaches to an account, so one is asked for first if there is none. */
+  async function startTracking() {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    const has = await hasAccount();
+    setBusy(false);
+    if (has === false) return go("account");
+    await finish("/shortcuts");
+  }
+
+  function pickProvider(value: string) {
+    const next = ACCOUNT_PROVIDERS.find((p) => p.value === value)!;
+    // The suggested name follows the kind until the person has typed their own.
+    if (ACCOUNT_PROVIDERS.some((p) => p.name === accountName)) setAccountName(next.name);
+    setProvider(value);
+  }
+
+  const backTo: Step | null = step === "preferences" ? "profile" : step === "intent" ? "preferences" : step === "tracking" ? "intent" : step === "account" ? "tracking" : null;
+
   return (
-    <Screen edges={["top", "left", "right", "bottom"]} contentStyle={styles.content}>
-      <View style={styles.bar} accessibilityRole="progressbar" accessibilityLabel={`Step ${index + 1} of ${steps.length}`}>
-        {steps.map((s, i) => <View key={s} style={[styles.seg, i <= index && styles.segOn, s === "tracking" && i <= index && styles.segUrgent]} />)}
-      </View>
-      <View style={styles.top}>
-        {index > 0 ? <Button label="Back" variant="ghost" size="sm" onPress={() => { setProblem(null); setIndex(index - 1); }} /> : <View />}
-        <Text variant="caption" color="textMuted">Step {index + 1} of {steps.length}{step === "tracking" ? " · optional" : ""}</Text>
-      </View>
-
-      {step === "profile" ? (
-        <>
-          <Text variant="title" accessibilityRole="header">What should we call you?</Text>
-          <Text color="textSecondary">A few basics help OneLedger set up your personal financial space.</Text>
-          <TextField label="First name" value={firstName} onChangeText={setFirstName} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" returnKeyType="next" />
-          <TextField label="Last name (optional)" value={lastName} onChangeText={setLastName} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" />
-          <Text variant="label" color="textSecondary">Country</Text>
-          <View style={styles.chips}>{COUNTRIES.map((c) => <Chip key={c.value} label={c.label} selected={country === c.value} onPress={() => pickCountry(c.value)} />)}</View>
-          <Text variant="label" color="textSecondary">Language</Text>
-          <View style={styles.chips}>{LOCALES.map((l) => <Chip key={l.value} label={l.label} selected={locale === l.value} onPress={() => setLocale(l.value)} />)}</View>
-          {problem ? <Text variant="label" color="attention" accessibilityRole="alert">{problem}</Text> : null}
-          <View style={styles.grow} />
-          <Button label="Continue" fullWidth loading={busy} onPress={() => run(() => saveProfile({ firstName, lastName, countryCode: country, locale }), next)} />
-        </>
-      ) : null}
-
-      {step === "preferences" ? (
-        <>
-          <Text variant="title" accessibilityRole="header">How should your money read?</Text>
-          <Text color="textSecondary">You can change these later in Settings.</Text>
-          <Text variant="label" color="textSecondary">Currency</Text>
-          <View style={styles.chips}>{CURRENCIES.map((c) => <Chip key={c} label={c} selected={currency === c} onPress={() => setCurrency(c)} />)}</View>
-          <Text variant="label" color="textSecondary">Time zone</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Change time zone" onPress={() => setZones((z) => !z)} style={styles.zoneRow}>
-            <Text variant="bodyStrong">{TIMEZONES.find((z) => z.value === timezone)?.label ?? timezone}</Text>
-            <Text variant="label" color="accent">{zones ? "Done" : "Change"}</Text>
-          </Pressable>
-          {zones ? <View style={styles.chips}>{TIMEZONES.map((z) => <Chip key={z.value} label={z.label} selected={timezone === z.value} onPress={() => { setTimezone(z.value); setZones(false); }} />)}</View> : null}
-          {problem ? <Text variant="label" color="attention" accessibilityRole="alert">{problem}</Text> : null}
-          <View style={styles.grow} />
-          <Button label="Continue" fullWidth loading={busy} onPress={() => run(() => savePreferences({ currency, timezone, locale }), next)} />
-        </>
-      ) : null}
-
-      {step === "intent" ? (
-        <>
-          <Text variant="title" accessibilityRole="header">How will you use OneLedger?</Text>
-          <Text color="textSecondary">This shapes what you see. You can change it later.</Text>
-          <View style={styles.options}>
-            {INTENTS.map((o) => (
-              <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ selected: intent === o.value }} accessibilityLabel={`${o.label}. ${o.help}`} onPress={() => setIntent(o.value)} style={[styles.option, intent === o.value && styles.optionOn]}>
-                <Text variant="bodyStrong">{o.label}</Text>
-                <Text variant="label" color="textSecondary">{o.help}</Text>
-              </Pressable>
-            ))}
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right", "bottom"]}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <View style={styles.head}>
+          <View style={styles.bar} accessibilityRole="progressbar" accessibilityLabel={`Step ${index + 1} of ${progress.length}`}>
+            {progress.map((s, i) => <View key={s} style={[styles.seg, i <= index && (s === "tracking" ? styles.segUrgent : styles.segOn)]} />)}
           </View>
-          {problem ? <Text variant="label" color="attention" accessibilityRole="alert">{problem}</Text> : null}
-          <View style={styles.grow} />
-          <Button label={hasTracking ? "Continue" : "Finish"} fullWidth loading={busy} onPress={() => run(() => saveIntent(intent), hasTracking ? next : () => finish(null))} />
-        </>
-      ) : null}
+          <View style={styles.top}>
+            {backTo ? <Button label="Back" variant="ghost" size="sm" onPress={() => go(backTo)} /> : <View />}
+            <Text variant="caption" color="textMuted">Step {index + 1} of {progress.length}{step === "tracking" || step === "account" ? " · optional" : ""}</Text>
+          </View>
+        </View>
 
-      {step === "tracking" ? (
-        <>
-          <View style={styles.badge}><Text variant="caption" color="attention">Optional · takes about 2 minutes</Text></View>
-          <Text variant="title" accessibilityRole="header">Track your mobile money automatically</Text>
-          <Text color="textSecondary">See what you send and receive without adding each transaction yourself.</Text>
-          <View style={styles.list}>
-            {["Add the OneLedger shortcut", "Turn on the automation", "Send a test message"].map((t, i) => (
-              <View key={t} style={styles.listRow}>
-                <View style={styles.num}><Text variant="caption" color="onSolid">{i + 1}</Text></View>
-                <Text variant="bodyStrong" style={{ flex: 1 }}>{t}</Text>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}>
+          {step === "profile" ? (
+            <>
+              <Text variant="title" accessibilityRole="header">What should we call you?</Text>
+              <Text color="textSecondary">A few basics help OneLedger set up your personal financial space.</Text>
+              <TextField label="First name" value={firstName} onChangeText={setFirstName} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" returnKeyType="next" />
+              <TextField label="Last name (optional)" value={lastName} onChangeText={setLastName} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" />
+              <Text variant="label" color="textSecondary" style={styles.group}>Country</Text>
+              <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Country">
+                {COUNTRIES.map((c) => <OptionRow key={c.value} label={c.label} selected={country === c.value} onPress={() => pickCountry(c.value)} />)}
               </View>
-            ))}
-          </View>
-          {problem ? <Text variant="label" color="attention" accessibilityRole="alert">{problem}</Text> : null}
-          <View style={styles.grow} />
-          <Button label="Set up Automatic Tracking" variant="urgent" fullWidth loading={busy} onPress={() => finish("/shortcuts")} />
-          <Button label="Skip for now" variant="ghost" fullWidth disabled={busy} onPress={() => finish(null)} />
-        </>
-      ) : null}
-    </Screen>
+              <Text variant="label" color="textSecondary" style={styles.group}>Language</Text>
+              <Segmented label="Language" options={LOCALES} value={locale} onChange={setLocale} />
+            </>
+          ) : null}
+
+          {step === "preferences" ? (
+            <>
+              <Text variant="title" accessibilityRole="header">How should your money read?</Text>
+              <Text color="textSecondary">You can change these later in Settings.</Text>
+              <Text variant="label" color="textSecondary" style={styles.group}>Currency</Text>
+              <View style={styles.tiles} accessibilityRole="radiogroup" accessibilityLabel="Currency">
+                {CURRENCIES.map((c) => <OptionTile key={c} label={c} selected={currency === c} onPress={() => setCurrency(c)} />)}
+              </View>
+              <Text variant="label" color="textSecondary" style={styles.group}>Time zone</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Change time zone" accessibilityState={{ expanded: zones }} onPress={() => setZones((z) => !z)} style={styles.zoneRow}>
+                <Text variant="bodyStrong" style={styles.flex}>{TIMEZONES.find((z) => z.value === timezone)?.label ?? timezone}</Text>
+                <Text variant="label" color="accent">{zones ? "Close" : "Change"}</Text>
+              </Pressable>
+              {zones ? (
+                <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Time zone">
+                  {TIMEZONES.map((z) => <OptionRow key={z.value} label={z.label} selected={timezone === z.value} onPress={() => { setTimezone(z.value); setZones(false); }} />)}
+                </View>
+              ) : null}
+            </>
+          ) : null}
+
+          {step === "intent" ? (
+            <>
+              <Text variant="title" accessibilityRole="header">How will you use OneLedger?</Text>
+              <Text color="textSecondary">This shapes what you see. You can change it later.</Text>
+              <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="How you will use OneLedger">
+                {INTENTS.map((o) => <OptionRow key={o.value} label={o.label} help={o.help} selected={intent === o.value} onPress={() => setIntent(o.value)} />)}
+              </View>
+            </>
+          ) : null}
+
+          {step === "tracking" ? (
+            <>
+              <View style={styles.badge}><Text variant="caption" style={styles.badgeText}>Optional · takes about 2 minutes</Text></View>
+              <Text variant="title" accessibilityRole="header">Track your mobile money automatically</Text>
+              <Text color="textSecondary">See what you send and receive without adding each transaction yourself.</Text>
+              <View style={styles.list}>
+                {["Add the OneLedger shortcut", "Turn on the automation", "Send a test message"].map((t, i) => (
+                  <View key={t} style={styles.stepRow}>
+                    <View style={styles.num}><Text variant="caption" color="onSolid">{i + 1}</Text></View>
+                    <Text variant="bodyStrong" style={styles.flex}>{t}</Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : null}
+
+          {step === "account" ? (
+            <>
+              <Text variant="title" accessibilityRole="header">Which account are your messages for?</Text>
+              <Text color="textSecondary">Tracking attaches to one account. Add it now; you can add more later.</Text>
+              <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Kind of account">
+                {ACCOUNT_PROVIDERS.map((p) => <OptionRow key={p.value} label={p.label} selected={provider === p.value} onPress={() => pickProvider(p.value)} />)}
+              </View>
+              <TextField label="Account name" value={accountName} onChangeText={setAccountName} autoCapitalize="words" maxLength={60} help={`Money in ${currency}.`} />
+            </>
+          ) : null}
+
+          {problem ? <Text variant="label" color="attention" accessibilityRole="alert" accessibilityLiveRegion="polite">{problem}</Text> : null}
+        </ScrollView>
+
+        <View style={styles.footer}>
+          {step === "profile" ? <Button label="Continue" fullWidth loading={busy} onPress={() => run(() => saveProfile({ firstName, lastName, countryCode: country, locale }), () => go("preferences"))} /> : null}
+          {step === "preferences" ? <Button label="Continue" fullWidth loading={busy} onPress={() => run(() => savePreferences({ currency, timezone, locale }), () => go("intent"))} /> : null}
+          {step === "intent" ? <Button label={hasTracking ? "Continue" : "Finish"} fullWidth loading={busy} onPress={() => run(() => saveIntent(intent), hasTracking ? () => go("tracking") : () => finish(null))} /> : null}
+          {step === "tracking" ? (
+            <>
+              <Button label="Set up Automatic Tracking" variant="urgent" fullWidth loading={busy} onPress={() => void startTracking()} />
+              <Button label="Skip for now" variant="ghost" fullWidth disabled={busy} onPress={() => void finish(null)} />
+            </>
+          ) : null}
+          {step === "account" ? (
+            <>
+              <Button label="Add account and continue" variant="urgent" fullWidth loading={busy} onPress={() => run(() => createFirstAccount({ name: accountName, provider, currency }), () => finish("/shortcuts"))} />
+              <Button label="Skip for now" variant="ghost" fullWidth disabled={busy} onPress={() => void finish(null)} />
+            </>
+          ) : null}
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: space[6], paddingBottom: space[4], gap: space[3] },
-  bar: { flexDirection: "row", gap: 5, marginTop: space[2] },
+  safe: { flex: 1, backgroundColor: colors.surface },
+  flex: { flex: 1 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  head: { paddingHorizontal: space[6], paddingTop: space[2], gap: space[1] },
+  bar: { flexDirection: "row", gap: 5 },
   seg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.borderSubtle },
-  segOn: { backgroundColor: colors.accentSolid },
+  segOn: { backgroundColor: colors.textPrimary },
   segUrgent: { backgroundColor: colors.moneyRequestSolid },
-  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 36 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
-  zoneRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: space[4], borderRadius: radii.control, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSubtle },
-  options: { gap: space[3] },
-  option: { padding: space[4], gap: 2, borderRadius: radii.control, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.borderSubtle },
-  optionOn: { borderColor: colors.accentSolid, backgroundColor: colors.accentBg },
-  badge: { alignSelf: "flex-start", paddingHorizontal: space[3], paddingVertical: 4, borderRadius: 999, backgroundColor: colors.moneyRequestBg },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 40 },
+  content: { paddingHorizontal: space[6], paddingTop: space[3], paddingBottom: space[6], gap: space[3], maxWidth: 560, width: "100%", alignSelf: "center" },
+  group: { marginTop: space[2] },
   list: { gap: space[2] },
-  listRow: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[3], borderRadius: radii.control, backgroundColor: colors.surface },
-  num: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.moneyRequestSolid },
-  grow: { flexGrow: 1 },
+  tiles: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
+  zoneRow: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 60, paddingHorizontal: space[4], borderRadius: radii.card, borderWidth: 1.5, borderColor: colors.borderSubtle, backgroundColor: colors.surface },
+  // Dark orange text on a pale orange pill: readable, and the same orange as the button below.
+  badge: { alignSelf: "flex-start", paddingHorizontal: space[3], paddingVertical: 6, borderRadius: 999, backgroundColor: colors.moneyRequestBg },
+  badgeText: { color: colors.moneyRequest },
+  stepRow: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[4], borderRadius: radii.card, backgroundColor: colors.background },
+  num: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.moneyRequestSolid },
+  footer: { paddingHorizontal: space[6], paddingTop: space[3], paddingBottom: space[2], gap: space[1], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle, backgroundColor: colors.surface, maxWidth: 560, width: "100%", alignSelf: "center" },
 }));
