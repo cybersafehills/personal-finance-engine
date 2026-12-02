@@ -3,7 +3,14 @@ import { getResendClient } from "./resend";
 import { recordEmailSend } from "./email-log";
 import { formatRwf, formatSignedRwf } from "./format";
 import { foldEmailImage } from "./brand/fold";
-import { type Block, type EmailOptions, esc, renderEmail, renderText } from "./email/layout";
+import {
+  type Block,
+  EMAIL_ASSET_ORIGIN,
+  type EmailOptions,
+  esc,
+  renderEmail,
+  renderText,
+} from "./email/layout";
 import { isFoldEnabled } from "./brand/flags";
 
 // Every function here is best-effort: a failed or skipped send is logged
@@ -127,14 +134,31 @@ async function send(
 
 /** The https origin images are served from; empty when SITE_URL is local or unset, so mail never shows a broken picture. */
 function assetBase(): string {
-  const origin = (process.env.SITE_URL ?? "").replace(/\/$/, "");
-  return /^https:\/\//i.test(origin) ? origin : "";
+  if (!/^https:\/\//i.test(process.env.SITE_URL ?? "")) return "";
+  return (process.env.EMAIL_ASSET_BASE ?? "").replace(/\/$/, "") ||
+    EMAIL_ASSET_ORIGIN;
 }
 
 /** Renders one email in the shared layout, with its plain-text twin. */
-function compose(spec: { subject: string; preheader: string; heading: string; blocks: Block[]; reason: string; mascot?: EmailOptions["mascot"] | null }): { html: string; text: string } {
+function compose(
+  spec: {
+    subject: string;
+    preheader: string;
+    heading: string;
+    blocks: Block[];
+    reason: string;
+    mascot?: EmailOptions["mascot"] | null;
+  },
+): { html: string; text: string } {
   return {
-    html: renderEmail({ preheader: spec.preheader, heading: spec.heading, blocks: spec.blocks, reason: spec.reason, assetBase: assetBase(), mascot: spec.mascot ?? undefined }),
+    html: renderEmail({
+      preheader: spec.preheader,
+      heading: spec.heading,
+      blocks: spec.blocks,
+      reason: spec.reason,
+      assetBase: assetBase(),
+      mascot: spec.mascot ?? undefined,
+    }),
     text: renderText(spec.heading, spec.blocks, spec.reason),
   };
 }
@@ -149,58 +173,117 @@ export async function sendInviteEmail(params: {
   /** For the email_send_log row; not shown to the recipient. */
   workspaceId?: string | null;
 }): Promise<{ ok: boolean }> {
-  const roleText = params.role === "admin" ? "an admin" : `a ${esc(params.role)}`;
+  const roleText = params.role === "admin"
+    ? "an admin"
+    : `a ${esc(params.role)}`;
   const workspace = esc(params.workspaceName);
-  const who = params.invitedByEmail ? `<strong>${esc(params.invitedByEmail)}</strong> invited you` : "You've been invited";
+  const who = params.invitedByEmail
+    ? `<strong>${esc(params.invitedByEmail)}</strong> invited you`
+    : "You've been invited";
   const subject = `You've been invited to ${params.workspaceName}`;
   const { html, text } = compose({
     subject,
     preheader: `Join ${params.workspaceName} on OneLedger.`,
     heading: `Join ${params.workspaceName}`,
     blocks: [
-      { type: "p", html: `${who} to join <strong>${workspace}</strong> as ${roleText}.` },
-      { type: "button", label: "Accept the invitation", href: esc(params.link) },
+      {
+        type: "p",
+        html: `${who} to join <strong>${workspace}</strong> as ${roleText}.`,
+      },
+      {
+        type: "button",
+        label: "Accept the invitation",
+        href: esc(params.link),
+      },
       { type: "small", html: "This invitation expires in 7 days." },
-      { type: "note", html: "Not expecting this? You can safely ignore this email." },
+      {
+        type: "note",
+        html: "Not expecting this? You can safely ignore this email.",
+      },
     ],
-    reason: "You're getting this because someone invited this address to a OneLedger workspace.",
-    mascot: foldEmailImage("invite", process.env.SITE_URL, isFoldEnabled(), 0),
+    reason:
+      "You're getting this because someone invited this address to a OneLedger workspace.",
+    mascot: foldEmailImage("invite", assetBase(), isFoldEnabled(), 0),
   });
-  const result = await send(params.to, subject, html, text, { category: "invite", workspaceId: params.workspaceId ?? null });
+  const result = await send(params.to, subject, html, text, {
+    category: "invite",
+    workspaceId: params.workspaceId ?? null,
+  });
   return { ok: result.ok };
 }
 
 export async function sendNewSignInEmail(to: string): Promise<void> {
-  const base = assetBase() || (process.env.SITE_URL ?? "");
+  const base = (process.env.SITE_URL ?? "").replace(/\/$/, "");
   const { html, text } = compose({
     subject: "New sign-in to your account",
     preheader: "Your OneLedger account was just signed in to.",
     heading: "New sign-in to your account",
     blocks: [
-      { type: "p", html: "Your OneLedger account was just signed in to. If that was you, there's nothing to do." },
-      { type: "note", warn: true, html: "If it wasn't you, reset your password right away." },
-      ...(base ? [{ type: "button", label: "Reset my password", href: `${base}/auth/reset-password` } as Block] : []),
+      {
+        type: "p",
+        html:
+          "Your OneLedger account was just signed in to. If that was you, there's nothing to do.",
+      },
+      {
+        type: "note",
+        warn: true,
+        html: "If it wasn't you, reset your password right away.",
+      },
+      ...(base
+        ? [
+          {
+            type: "button",
+            label: "Reset my password",
+            href: `${base}/auth/reset-password`,
+          } as Block,
+        ]
+        : []),
     ],
     reason: "This is a security notice for your OneLedger account.",
   });
-  await send(to, "New sign-in to your account", html, text, { category: "sign_in" });
+  await send(to, "New sign-in to your account", html, text, {
+    category: "sign_in",
+  });
 }
 
 export async function sendLockoutAlertEmail(to: string): Promise<void> {
-  const base = assetBase() || (process.env.SITE_URL ?? "");
+  const base = (process.env.SITE_URL ?? "").replace(/\/$/, "");
   const { html, text } = compose({
     subject: "Repeated failed sign-in attempts on your account",
     preheader: "We paused sign-ins after several failed tries.",
     heading: "Sign-in paused for a few minutes",
     blocks: [
-      { type: "p", html: "We blocked further sign-in attempts on your account after several failed tries in a short time." },
+      {
+        type: "p",
+        html:
+          "We blocked further sign-in attempts on your account after several failed tries in a short time.",
+      },
       { type: "p", html: "If that was you, wait a few minutes and try again." },
-      { type: "note", warn: true, html: "If it wasn't you, your password may be compromised. Reset it now." },
-      ...(base ? [{ type: "button", label: "Reset my password", href: `${base}/auth/reset-password` } as Block] : []),
+      {
+        type: "note",
+        warn: true,
+        html:
+          "If it wasn't you, your password may be compromised. Reset it now.",
+      },
+      ...(base
+        ? [
+          {
+            type: "button",
+            label: "Reset my password",
+            href: `${base}/auth/reset-password`,
+          } as Block,
+        ]
+        : []),
     ],
     reason: "This is a security notice for your OneLedger account.",
   });
-  await send(to, "Repeated failed sign-in attempts on your account", html, text, { category: "lockout" });
+  await send(
+    to,
+    "Repeated failed sign-in attempts on your account",
+    html,
+    text,
+    { category: "lockout" },
+  );
 }
 
 export type DailyReportEmailResult =
@@ -240,7 +323,12 @@ export async function sendDailyReportEmail(params: {
     : "—";
 
   // Fold appears only on a calm report: the brand rules drop it whenever there is a warning.
-  const fold = foldEmailImage("daily_report", process.env.SITE_URL, isFoldEnabled(), params.watchOutLines.length);
+  const fold = foldEmailImage(
+    "daily_report",
+    assetBase(),
+    isFoldEnabled(),
+    params.watchOutLines.length,
+  );
   const blocks: Block[] = [
     { type: "p", html: "Good morning. Here is how yesterday went." },
     {
@@ -250,17 +338,28 @@ export async function sendDailyReportEmail(params: {
         { label: "Money received", value: formatRwf(params.moneyReceivedRwf) },
         { label: "Money spent", value: formatRwf(params.moneySpentRwf) },
         { label: "Fees", value: formatRwf(params.feesRwf) },
-        { label: "Net movement", value: formatSignedRwf(params.netMovementRwf), strong: true },
+        {
+          label: "Net movement",
+          value: formatSignedRwf(params.netMovementRwf),
+          strong: true,
+        },
       ],
     },
-    { type: "list", title: "Budget status", items: params.budgetSummaryLines.map(esc) },
+    {
+      type: "list",
+      title: "Budget status",
+      items: params.budgetSummaryLines.map(esc),
+    },
     { type: "list", title: "Watch-outs", items: params.watchOutLines.map(esc) },
     { type: "button", label: "View full report", href: esc(params.reportUrl) },
   ];
-  const reason = "This is your automated OneLedger daily report. Change or stop it any time in Settings, Daily reports.";
+  const reason =
+    "This is your automated OneLedger daily report. Change or stop it any time in Settings, Daily reports.";
   const { html, text } = compose({
     subject: `Your OneLedger report for ${params.dateLabel}`,
-    preheader: `Closing balance ${closingBalanceText}. Net movement ${formatSignedRwf(params.netMovementRwf)}.`,
+    preheader: `Closing balance ${closingBalanceText}. Net movement ${
+      formatSignedRwf(params.netMovementRwf)
+    }.`,
     heading: `Yesterday at a glance: ${params.dateLabel}`,
     blocks,
     reason,
@@ -295,12 +394,31 @@ export async function sendScheduledStatementEmail(params: {
     preheader: `Your statement for ${params.periodLabel} is ready.`,
     heading: "Your statement is ready",
     blocks: [
-      { type: "p", html: `Your scheduled statement for <strong>${esc(params.periodLabel)}</strong> is ready to view.` },
-      { type: "button", label: "View statement", href: esc(params.statementUrl) },
-      { type: "note", html: "No financial details are included in this email. Sign in to see the statement." },
+      {
+        type: "p",
+        html: `Your scheduled statement for <strong>${
+          esc(params.periodLabel)
+        }</strong> is ready to view.`,
+      },
+      {
+        type: "button",
+        label: "View statement",
+        href: esc(params.statementUrl),
+      },
+      {
+        type: "note",
+        html:
+          "No financial details are included in this email. Sign in to see the statement.",
+      },
     ],
-    reason: "This is an automated message from a statement schedule. Manage or remove it under Reports, Statements.",
-    mascot: foldEmailImage("scheduled_statement", process.env.SITE_URL, isFoldEnabled(), 0),
+    reason:
+      "This is an automated message from a statement schedule. Manage or remove it under Reports, Statements.",
+    mascot: foldEmailImage(
+      "scheduled_statement",
+      assetBase(),
+      isFoldEnabled(),
+      0,
+    ),
   });
 
   return await send(

@@ -80,7 +80,7 @@ Deno.test("auth templates: each one carries its Supabase placeholders", () => {
   for (const page of Object.values(html)) {
     assertStringIncludes(
       page,
-      "{{ .SiteURL }}/brand/oneledger/email/v1/logo.png",
+      "https://app.oneledger.me/brand/oneledger/email/v1/logo.png",
     );
   }
 });
@@ -91,11 +91,11 @@ Deno.test("auth templates: Fold only on confirm-your-email and the invitation", 
   );
   assertStringIncludes(
     html.confirmation,
-    "{{ .SiteURL }}/brand/oneledger/fold/v1/email-confirm-email.png",
+    "https://app.oneledger.me/brand/oneledger/fold/v1/email-confirm-email.png",
   );
   assertStringIncludes(
     html.invite,
-    "{{ .SiteURL }}/brand/oneledger/fold/v1/email-invitation.png",
+    "https://app.oneledger.me/brand/oneledger/fold/v1/email-invitation.png",
   );
   for (
     const key of ["magic_link", "recovery", "email_change", "reauthentication"]
@@ -124,4 +124,15 @@ Deno.test("auth templates: the confirmation link keeps the existing token_hash r
     renderEmail(confirmation.build(ASSET_BASE)),
     "{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email",
   );
+});
+
+Deno.test("auth templates: pictures come from the app host, the footer link from the site", () => {
+  for (const t of AUTH_TEMPLATES) {
+    const html = renderEmail(t.build(ASSET_BASE));
+    assert(
+      !html.includes("{{ .SiteURL }}/brand"),
+      `${t.key} must not load pictures from the marketing host`,
+    );
+    assertStringIncludes(html, 'href="{{ .SiteURL }}"');
+  }
 });
