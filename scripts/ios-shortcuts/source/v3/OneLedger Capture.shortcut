@@ -56,6 +56,15 @@
 							<dict>
 								<key>Type</key>
 								<string>ExtensionInput</string>
+								<key>Aggrandizements</key>
+								<array>
+									<dict>
+										<key>Type</key>
+										<string>WFCoercionVariableAggrandizement</string>
+										<key>CoercionItemClass</key>
+										<string>WFStringContentItem</string>
+									</dict>
+								</array>
 							</dict>
 						</dict>
 					</dict>
@@ -402,7 +411,7 @@
 									<key>Value</key>
 									<dict>
 										<key>string</key>
-										<string>3.1.0</string>
+										<string>3.2.2</string>
 									</dict>
 									<key>WFSerializationType</key>
 									<string>WFTextTokenString</string>
@@ -947,7 +956,7 @@
 									<key>Value</key>
 									<dict>
 										<key>string</key>
-										<string>3.1.0</string>
+										<string>3.2.2</string>
 									</dict>
 									<key>WFSerializationType</key>
 									<string>WFTextTokenString</string>
@@ -1074,7 +1083,7 @@
 				<key>UUID</key>
 				<string>51920044-DB0E-5578-B23B-1F6234A4E5E5</string>
 				<key>WFNotificationActionBody</key>
-				<string>Connection test received by OneLedger. Return to the app. Incoming-message automation still needs a real message test.</string>
+				<string>Connection test received by OneLedger.</string>
 			</dict>
 		</dict>
 		<dict>
@@ -1129,31 +1138,6 @@
 		</dict>
 		<dict>
 			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.text.match</string>
-			<key>WFWorkflowActionParameters</key>
-			<dict>
-				<key>UUID</key>
-				<string>61FC9B03-AE11-5017-A7D1-64E8675B20B5</string>
-				<key>WFMatchTextPattern</key>
-				<string>\S</string>
-				<key>WFText</key>
-				<dict>
-					<key>Value</key>
-					<dict>
-						<key>Type</key>
-						<string>ActionOutput</string>
-						<key>OutputUUID</key>
-						<string>F60FE69C-62DB-5EE4-89EF-8AA65587806A</string>
-						<key>OutputName</key>
-						<string>Text</string>
-					</dict>
-					<key>WFSerializationType</key>
-					<string>WFTextTokenAttachment</string>
-				</dict>
-			</dict>
-		</dict>
-		<dict>
-			<key>WFWorkflowActionIdentifier</key>
 			<string>is.workflow.actions.conditional</string>
 			<key>WFWorkflowActionParameters</key>
 			<dict>
@@ -1170,20 +1154,22 @@
 							<key>Type</key>
 							<string>ActionOutput</string>
 							<key>OutputUUID</key>
-							<string>61FC9B03-AE11-5017-A7D1-64E8675B20B5</string>
+							<string>F60FE69C-62DB-5EE4-89EF-8AA65587806A</string>
 							<key>OutputName</key>
-							<string>Matches</string>
+							<string>Text</string>
 						</dict>
 						<key>WFSerializationType</key>
 						<string>WFTextTokenAttachment</string>
 					</dict>
 				</dict>
 				<key>WFCondition</key>
-				<integer>100</integer>
+				<integer>99</integer>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>GroupingIdentifier</key>
 				<string>F13A49FF-7C2B-5528-B514-7C2C063F4C7C</string>
+				<key>WFConditionalActionString</key>
+				<string>RWF</string>
 			</dict>
 		</dict>
 		<dict>
@@ -1303,7 +1289,7 @@
 									<key>Value</key>
 									<dict>
 										<key>string</key>
-										<string>3.1.0</string>
+										<string>3.2.2</string>
 									</dict>
 									<key>WFSerializationType</key>
 									<string>WFTextTokenString</string>
@@ -1365,6 +1351,113 @@
 		</dict>
 		<dict>
 			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.getvalueforkey</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>UUID</key>
+				<string>39AD23C8-8E14-5993-BD03-52129D618019</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>ActionOutput</string>
+						<key>OutputUUID</key>
+						<string>691BFA53-0C55-5763-9018-DC8302A50E1E</string>
+						<key>OutputName</key>
+						<string>Contents of URL</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>WFDictionaryKey</key>
+				<string>status</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>UUID</key>
+				<string>2D5A9C5D-225F-55AE-86AD-744968B0BCB2</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Type</key>
+					<string>Variable</string>
+					<key>Variable</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>Type</key>
+							<string>ActionOutput</string>
+							<key>OutputUUID</key>
+							<string>39AD23C8-8E14-5993-BD03-52129D618019</string>
+							<key>OutputName</key>
+							<string>Dictionary Value</string>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFTextTokenAttachment</string>
+					</dict>
+				</dict>
+				<key>WFCondition</key>
+				<integer>100</integer>
+				<key>WFControlFlowMode</key>
+				<integer>0</integer>
+				<key>GroupingIdentifier</key>
+				<string>C088DCE1-F712-581E-9D7F-0FFF9B45CAED</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.notification</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>UUID</key>
+				<string>FC6AB9C0-0C7C-5210-A161-73FE710E385B</string>
+				<key>WFNotificationActionBody</key>
+				<string>Sent to OneLedger.</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>UUID</key>
+				<string>54FA7562-C955-5BEE-81EF-E0FB6EE604CD</string>
+				<key>WFControlFlowMode</key>
+				<integer>1</integer>
+				<key>GroupingIdentifier</key>
+				<string>C088DCE1-F712-581E-9D7F-0FFF9B45CAED</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.notification</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>UUID</key>
+				<string>2941CD0D-7B91-531C-8288-9109F3847728</string>
+				<key>WFNotificationActionBody</key>
+				<string>OneLedger didn’t accept this message.</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>UUID</key>
+				<string>165AAF32-947F-5D36-B718-F7502AAFA88E</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+				<key>GroupingIdentifier</key>
+				<string>C088DCE1-F712-581E-9D7F-0FFF9B45CAED</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
 			<string>is.workflow.actions.conditional</string>
 			<key>WFWorkflowActionParameters</key>
 			<dict>
@@ -1384,7 +1477,27 @@
 				<key>UUID</key>
 				<string>A32E7718-0940-51A6-99AA-6DA45F39C697</string>
 				<key>WFNotificationActionBody</key>
-				<string>No incoming message supplied. Use Test connection in OneLedger, or pass the incoming message to this shortcut.</string>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>string</key>
+						<string>No message text reached OneLedger Capture. It received: ￼</string>
+						<key>attachmentsByRange</key>
+						<dict>
+							<key>{56, 1}</key>
+							<dict>
+								<key>Type</key>
+								<string>ActionOutput</string>
+								<key>OutputUUID</key>
+								<string>F60FE69C-62DB-5EE4-89EF-8AA65587806A</string>
+								<key>OutputName</key>
+								<string>Text</string>
+							</dict>
+						</dict>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenString</string>
+				</dict>
 			</dict>
 		</dict>
 		<dict>
@@ -1470,6 +1583,46 @@
 			<dict>
 				<key>UUID</key>
 				<string>B8A819FA-0D38-57A1-99C4-DE420F7290A4</string>
+			</dict>
+		</dict>
+	</array>
+	<key>WFWorkflowTriggers</key>
+	<array>
+		<dict>
+			<key>WFTriggerIdentifier</key>
+			<string>WFMessageTrigger</string>
+			<key>WFTriggerUUID</key>
+			<string>D9DAAA30-AFBA-59C3-825E-B5BE474CA7C2</string>
+			<key>WFTriggerSerializedParameters</key>
+			<dict>
+				<key>WFMessageConditions</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>WFActionParameterFilterPrefix</key>
+						<integer>1</integer>
+						<key>WFContentPredicateBoundedDate</key>
+						<false/>
+						<key>WFActionParameterFilterTemplates</key>
+						<array>
+							<dict>
+								<key>Operator</key>
+								<integer>1</integer>
+								<key>Property</key>
+								<string>Message</string>
+								<key>Removable</key>
+								<false/>
+								<key>Values</key>
+								<dict>
+									<key>Text</key>
+									<string>RWF</string>
+								</dict>
+							</dict>
+						</array>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFContentPredicateTableTemplate</string>
+				</dict>
 			</dict>
 		</dict>
 	</array>
