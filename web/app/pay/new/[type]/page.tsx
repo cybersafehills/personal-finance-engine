@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "../../../../components/PageHeader";
 import { EmptyState } from "../../../../components/EmptyState";
 import { PaymentDraftForm } from "../../../../components/pay/PaymentDraftForm";
-import { getAccounts, getActiveWorkspaceId, getBudgets } from "../../../../lib/queries";
+import { getAccounts, getActiveWorkspaceId, getBudgets, getTransactionById } from "../../../../lib/queries";
+import { payAgainTarget } from "../../../../lib/home/quick-contacts";
+import { formatLocalMsisdn } from "../../../../lib/pay/phone";
 import { isAssistedPayEnabled, isPaySplitsEnabled } from "../../../../lib/pay/gate";
 import { getRecentRecipients, getTrustedRecipients } from "../../../../lib/pay/intents";
 import { messages } from "../../../../lib/ussd/messages";
@@ -59,6 +61,12 @@ export default async function NewPaymentPage({
     getRecentRecipients(6),
   ]);
 
+  // Opened from Home's Quick transfer: `from` names one of the user's own past
+  // payments (read under RLS), so the number never travels in the link.
+  const past = typeof sp.from === "string" ? await getTransactionById(sp.from) : null;
+  const target = past ? payAgainTarget(past) : null;
+  const again = target?.type === paymentType ? target : null;
+
   const t = messages().pay.assisted;
   const switchTarget = SWITCH_TYPE[paymentType];
 
@@ -101,9 +109,13 @@ export default async function NewPaymentPage({
           budgetId: typeof sp.budget === "string" ? sp.budget : undefined,
           recipientId: typeof sp.recipient === "string" ? sp.recipient : undefined,
           // "Pay again" deep link from a transaction's detail page.
-          recipientName: typeof sp.name === "string" ? sp.name : undefined,
-          msisdn: typeof sp.msisdn === "string" ? sp.msisdn : undefined,
-          merchantCode: typeof sp.merchant === "string" ? sp.merchant : undefined,
+          recipientName: typeof sp.name === "string" ? sp.name : again?.name ?? undefined,
+          msisdn: typeof sp.msisdn === "string"
+            ? sp.msisdn
+            : again?.type === "pay_person" ? formatLocalMsisdn(again.msisdn) : undefined,
+          merchantCode: typeof sp.merchant === "string"
+            ? sp.merchant
+            : again?.type === "pay_merchant" ? again.merchantCode : undefined,
           billingReference: typeof sp.ref === "string" ? sp.ref : undefined,
         }}
       />
