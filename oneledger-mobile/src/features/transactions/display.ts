@@ -1,4 +1,7 @@
 import { dateGroupLabel } from "@/lib/kigali-time";
+import { formatRwf } from "@/lib/money";
+
+import { formatAmount, isCurrency } from "../../../../web/shared/financial";
 
 import type { TransactionRow } from "./queries";
 
@@ -31,6 +34,20 @@ export function isPending(transaction: Pick<TransactionRow, "status" | "settleme
 }
 
 const REVIEW_STATUSES = ["provisional", "suggested", "conflict"];
+
+/**
+ * A list-friendly name. Mobile-money messages write people as "Anselme MVUKIYEHE";
+ * shouting surnames make a list hard to scan, so a name that mixes normal and
+ * all-capital words has the capital ones softened. A name written entirely in
+ * capitals (usually a business) is left exactly as recorded.
+ */
+export function rowName(name: string): string {
+  const words = name.split(/\s+/).filter(Boolean);
+  if (!words.some((w) => /\p{Ll}/u.test(w))) return name;
+  return words
+    .map((w) => (w.length > 3 && /\p{Lu}/u.test(w) && !/\p{Ll}|\d/u.test(w) ? w.charAt(0) + w.slice(1).toLowerCase() : w))
+    .join(" ");
+}
 
 export function needsReview(
   transaction: Pick<TransactionRow, "category_decision_status">,
@@ -83,7 +100,30 @@ export function reviewPrompt(
   return { message: "Needs a category", confirmLabel: null, dismissLabel: "Clear" };
 }
 
-/** Signed amount for display: + in, − out, 0 for neutral or failed. */
+/**
+ * A stored amount in the row's own currency, unsigned for RWF. The legacy
+ * `*_rwf` columns hold minor units of that currency, so never assume RWF.
+ */
+export function formatRowAmount(value: number, currency: string): string {
+  const code = currency.trim();
+  if (!Number.isSafeInteger(value) || !isCurrency(code)) return "Amount unavailable";
+  return code === "RWF" ? formatRwf(value) : formatAmount(value, code, false);
+}
+
+/** What happened to a row that moved no money or hasn't settled; null once settled. */
+export function settlementLabel(
+  transaction: Pick<TransactionRow, "status" | "settlement_state">,
+): string | null {
+  const state = transaction.settlement_state ?? transaction.status;
+  if (isFailed(transaction)) {
+    if (state === "reversed") return "Reversed";
+    return state === "cancelled" ? "Cancelled" : "Failed: no money moved";
+  }
+  if (!isPending(transaction)) return null;
+  return state === "unknown" || transaction.status === "unknown" ? "Unconfirmed" : "Pending";
+}
+
+/** Signed effect (not for showing a row's amount on its own): + in, − out, 0 for neutral or unsettled. */
 export function signedAmountRwf(
   transaction: Pick<TransactionRow, "direction" | "amount_rwf" | "status">,
 ): number {

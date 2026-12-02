@@ -1,7 +1,7 @@
 import { PageHeader } from "../../../components/PageHeader";
 import { getActiveWorkspaceId } from "../../../lib/queries";
 import { getWorkspacePlanState } from "../../../lib/entitlements/gate";
-import { type Plan, planLabel, PLANS } from "../../../lib/entitlements/plans";
+import { PLAN_COPY, planLabel, PLANS } from "../../../lib/entitlements/plans";
 
 function formatTrialEnd(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", {
@@ -19,46 +19,6 @@ export const dynamic = "force-dynamic";
 // later phase - there is no self-serve upgrade here yet. Plan-gated
 // behaviour must NOT be hardcoded against this copy: it reads the central
 // entitlement check (lib/entitlements/gate.ts).
-const PLAN_COPY: Record<
-  Plan,
-  { blurb: string; includes: string[] }
-> = {
-  free: {
-    blurb: "Everything you need to run one Personal Space by hand.",
-    includes: [
-      "1 Personal Space",
-      "Manual entry and statement import",
-      "One connected source",
-      "Full ledger, review, security, and data export",
-    ],
-  },
-  personal_plus: {
-    blurb: "For automating a busy personal ledger.",
-    includes: [
-      "Automatic transaction capture",
-      "Multiple connected sources",
-      "Categorisation rules and scheduled reports",
-      "Extended history and cash-flow forecasting",
-    ],
-  },
-  household: {
-    blurb: "For running money with a partner or family.",
-    includes: [
-      "A shared Household Space",
-      "Members, roles, and per-account sharing",
-      "Shared goals and a shared Inbox",
-    ],
-  },
-  business: {
-    blurb: "For an organisation's finance operations.",
-    includes: [
-      "Multi-account organisations and finance roles",
-      "Approvals, Bills, and reconciliation",
-      "Professional reports and audit retention",
-    ],
-  },
-};
-
 export default async function BillingSettingsPage() {
   const workspaceId = await getActiveWorkspaceId();
   const { plan, trialEndsAt, onTrial } = await getWorkspacePlanState(workspaceId);

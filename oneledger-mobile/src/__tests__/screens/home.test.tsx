@@ -4,9 +4,13 @@ import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
 import type { CurrencyOverview } from "@/features/insights/types";
 import { homePeriods } from "@/features/home/live-data";
 import { router, resetRouterMock } from "@/test/router-mock";
+import { NavigationChromeContext } from "@/components/shell/NavigationChromeContext";
 
 const mockWallets = jest.fn(), mockInsights = jest.fn(), mockRecent = jest.fn(), mockBalance = jest.fn(), mockBudget = jest.fn();
 const mockStoreGet=jest.fn(),mockStoreSet=jest.fn();
+const mockQuick=jest.fn(),mockReport=jest.fn(),mockAck=jest.fn();
+jest.mock("@/features/pay/quick-contacts",()=>({loadQuickContacts:()=>mockQuick()}));
+jest.mock("@/features/home/monthly-report",()=>({loadMonthlyReport:(u:string,s:string)=>mockReport(u,s),acknowledgeMonthlyReport:async(u:string,s:string,id:string)=>mockAck(u,s,id)}));
 jest.mock("@/lib/device-store",()=>({deviceStore:{get:(key:string)=>mockStoreGet(key),set:(key:string,value:string)=>mockStoreSet(key,value)}}));
 const mockSpace = { activeId: "w1", active: { id: "w1", name: "Personal", kind: "personal" }, spaces: [] as {id:string;name:string;kind:string}[], setActive: jest.fn() };
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
@@ -28,6 +32,7 @@ beforeEach(() => {
   resetRouterMock(); mockSpace.activeId="w1"; mockSpace.spaces=[];mockSpace.setActive.mockClear();
   mockStoreGet.mockReset().mockResolvedValue(null);mockStoreSet.mockReset().mockResolvedValue(undefined);
   [mockWallets,mockInsights,mockRecent,mockBalance].forEach(m=>m.mockReset());
+  mockQuick.mockReset().mockResolvedValue([]);mockReport.mockReset().mockResolvedValue(null);mockAck.mockReset();
   mockWallets.mockResolvedValue({ok:true,workspaceId:"w1",wallets:[wallet]});
   mockBalance.mockResolvedValue(null);
   mockBudget.mockResolvedValue({ok:true,budgets:[]});
@@ -43,8 +48,6 @@ describe("live Home", () => {
     expect(screen.getAllByText("RWF 14,416").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText(/2,485,750/)).toBeNull();
     expect(screen.getAllByText("RWF 120K").length).toBeGreaterThan(0);
-    expect(screen.getByText("Income")).toBeTruthy();
-    expect(screen.getByText("Spent")).toBeTruthy();
   });
   it("shows only three recent entries and scopes the read to the active Space",async()=>{
     await renderHome(); await screen.findByText("Live merchant 1");
@@ -77,11 +80,11 @@ describe("live Home", () => {
   });
   it("does not label incomplete balances as total available balance",async()=>{
     mockWallets.mockResolvedValue({ok:true,workspaceId:"w1",wallets:[wallet,{...wallet,id:"b",name:"Unknown bank",balance:{...wallet.balance,status:"unavailable",amountMinor:null,asOf:null}}]});
-    await renderHome(); await screen.findByText("Unknown bank");
+    await renderHome(); await screen.findAllByText("Unknown bank");
     expect(screen.queryByText(/Total available balance/)).toBeNull();
     expect(screen.queryByText(/Partial balance/)).toBeNull();
     await fireEvent.press(screen.getByRole("button",{name:"Next wallet"}));
-    expect(screen.getByText("Not available")).toBeTruthy();
+    expect(screen.getAllByText("Not available")[0]).toBeTruthy();
   });
   it("does not substitute zeroes or sample charts when analytics are unavailable",async()=>{
     mockInsights.mockResolvedValue({ok:false,reason:"unavailable",message:"Insights is unavailable for this Space."});
@@ -129,18 +132,28 @@ describe("compact Home navigation and sections", () => {
     await renderHome(); await screen.findAllByText("Real MoMo wallet");
     expect(screen.getByText("Received today")).toBeTruthy();
     expect(screen.getByText("Spent today")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button",{name:"Open Real MoMo wallet"}));
+    await fireEvent.press(screen.getByRole("button",{name:"View Real MoMo wallet"}));
     expect(router.push).toHaveBeenLastCalledWith({pathname:"/wallet/[id]",params:{id:"a"}});
   });
-  it("uses the active currency's current budget and its server projection", async () => {
+  it("shows the active currency's current budget as a ring that opens Plan",async()=>{
     const day=new Date().toISOString().slice(0,7);
     const b={id:"budget",name:"Live budget",currency:"RWF",periodStart:day+"-01",periodEnd:day+"-31",allocations:[{type:"needs",label:"Needs",targetMinor:100000,actualMinor:25000,remainingMinor:75000,percentConsumed:25,projectedMinor:50000,status:"healthy"}],uncategorizedCount:0,unmappedCount:0};
     mockBudget.mockResolvedValue({ok:true,budgets:[{...b,id:"usd",currency:"USD",name:"Other currency"},b]});
-    await renderHome(); await screen.findByText(/Live budget/);
-    expect(screen.getByText("RWF 75K")).toBeTruthy();
-    expect(screen.getByText("RWF 50K")).toBeTruthy();
-    expect(screen.getByText("On track")).toBeTruthy();
+    await renderHome(); await screen.findByText("25%");
+    const ring=screen.getByRole("button",{name:/Live budget. 25% used. On track.*Remaining RWF 75K. Projected at period end RWF 50K. View plan/});
+    expect(screen.getByTestId("budget-ring-arc")).toBeTruthy();
     expect(screen.queryByText(/Other currency/)).toBeNull();
+    await fireEvent.press(ring);
+    expect(router.navigate).toHaveBeenLastCalledWith("/plan");
+    await fireEvent.press(screen.getByRole("button",{name:"Hide balances"}));
+    expect(screen.queryByText("25%")).toBeNull();
+    expect(screen.queryByTestId("budget-ring-arc")).toBeNull();
+    expect(screen.getByRole("button",{name:/Live budget.*Amounts hidden. View plan/})).toBeTruthy();
+  });
+  it("shows an empty ring, and no invented percentage, without a budget",async()=>{
+    await renderHome(); await screen.findAllByText("Real MoMo wallet");
+    expect(await screen.findByRole("button",{name:"No active RWF budget. View plan"})).toBeTruthy();
+    expect(screen.queryByTestId("budget-ring-arc")).toBeNull();
   });
 });
 
@@ -204,29 +217,21 @@ it("removes the banner and opens a fresh focused search",async()=>{
  expect(router.navigate).toHaveBeenLastCalledWith(expect.objectContaining({pathname:"/transactions",params:expect.objectContaining({focusSearch:expect.any(String),reset:expect.any(String),accountId:"",category:"",period:"all"})}));
 });
 
-it("shows this month's income, spending and how much was kept, with no last-month percentages",async()=>{
- await renderHome();
- expect(await screen.findByText("You kept 75% of what you received this month")).toBeTruthy();
- expect(screen.queryByText(/vs last month/)).toBeNull();
- expect(screen.queryByText(/8.4%/)).toBeNull();
+it("keeps cash flow off Home and links to it from the trend graph",async()=>{
+ await renderHome();await screen.findAllByText("Real MoMo wallet");
+ expect(screen.queryByText(/of what you received/)).toBeNull();
+ await fireEvent.press(screen.getByRole("button",{name:"See cash flow details"}));
+ expect(router.push).toHaveBeenLastCalledWith({pathname:"/cash-flow",params:{currency:"RWF"}});
 });
-it("never shows a comparison that the outlook already answers, or invents one when the previous period is zero",async()=>{
- mockInsights.mockImplementation((p:{from:string,to:string})=>({ok:true,workspaceId:"w1",overview:{from:p.from,to:p.to,latestTxnAt:null,skippedCurrencies:0,currencies:[block(p.from===homePeriods(new Date()).previousFrom?0n:120000n,p.from===homePeriods(new Date()).previousFrom?0n:30000n)]}}));
- await renderHome();
- expect(await screen.findByText("You kept 75% of what you received this month")).toBeTruthy();
- expect(screen.queryByText(/No comparison yet|vs last month/)).toBeNull();
- expect(screen.queryByText(/Infinity|NaN/)).toBeNull();
-});
-
-it("keeps current trends visible when the prior-period API fails",async()=>{
- mockInsights.mockImplementation((p:{from:string,to:string})=>p.from===homePeriods(new Date()).previousFrom ? {ok:false,reason:"error",message:"Prior period unavailable"} : {ok:true,workspaceId:"w1",overview:{currencies:[block(120000n,30000n)]}});
- await renderHome();expect(await screen.findByText("You kept 75% of what you received this month")).toBeTruthy();
- expect(screen.queryByText("No comparison yet")).toBeNull();
-});
-it("does not report positive retention when spending exceeds income",async()=>{
- mockInsights.mockResolvedValue({ok:true,workspaceId:"w1",overview:{currencies:[block(100n,125n)]}});
- await renderHome();expect(await screen.findByText("You spent RWF 25 more than you received this month")).toBeTruthy();
- expect(screen.queryByText(/You kept/)).toBeNull();
+it("puts today's figures directly after the balance card, ahead of recent transactions",async()=>{
+ await renderHome();await screen.findAllByText("Real MoMo wallet");
+ // Every piece of text and button label, in the order it appears on screen.
+ const words:string[]=[];
+ const walk=(n:unknown):void=>{if(typeof n==="string"){words.push(n);return;}if(Array.isArray(n)){n.forEach(walk);return;}const node=n as {props?:Record<string,unknown>;children?:unknown}|null;if(!node)return;if(typeof node.props?.accessibilityLabel==="string")words.push(node.props.accessibilityLabel);walk(node.children??[]);};
+ walk(screen.toJSON());
+ const tree=words.join("|");
+ expect(tree.indexOf("Last updated on")).toBeLessThan(tree.indexOf("Received today"));
+ expect(tree.indexOf("Received today")).toBeLessThan(tree.indexOf("Recent transactions"));
 });
 
 it("applies an inclusive custom trend range to the API instead of slicing six months",async()=>{
@@ -263,4 +268,38 @@ it("shows recent activity and loaded wallets while fallback balance is still pen
   expect(await screen.findByText("Live merchant 1")).toBeTruthy();
   expect((await screen.findAllByText("Real MoMo wallet")).length).toBeGreaterThan(0);
   expect(screen.getAllByText("RWF 14,416").length).toBeGreaterThan(0);
+});
+
+it.each([true,false])("offers Pay when it is on, and Request only when requests are on (%s)",async(requestsOn)=>{
+ const chrome={compact:false,home:true,onTabs:true,payOn:true,requestsOn,assistedOn:false,payConfig:null,keyboardHeight:0,compactProgress:null,awayProgress:null,setCompact:()=>{}};
+ await render(<NavigationChromeContext.Provider value={chrome}><PrivacyProvider><Home /></PrivacyProvider></NavigationChromeContext.Provider>);
+ await screen.findAllByText("Real MoMo wallet");
+ await fireEvent.press(screen.getByRole("button",{name:"Pay"}));
+ expect(router.push).toHaveBeenLastCalledWith("/pay-sheet");
+ if(requestsOn){await fireEvent.press(screen.getByRole("button",{name:"Request payment"}));expect(router.push).toHaveBeenLastCalledWith("/request-new");}
+ else expect(screen.queryByRole("button",{name:"Request payment"})).toBeNull();
+ await fireEvent.press(screen.getByRole("button",{name:"Add transaction to Real MoMo wallet"}));
+ expect(router.push).toHaveBeenLastCalledWith({pathname:"/add-transaction",params:{accountId:"a"}});
+});
+it("moves the record button into Quick transfer, where a person opens the amount pad",async()=>{
+ const chrome={compact:false,home:true,onTabs:true,payOn:true,requestsOn:true,assistedOn:true,payConfig:null,keyboardHeight:0,compactProgress:null,awayProgress:null,setCompact:()=>{}};
+ mockQuick.mockResolvedValue([{key:"pay_person:250781234567",kind:"pay_person",name:"Claire Uwase",number:"078 123 4567",trusted:false}]);
+ await render(<NavigationChromeContext.Provider value={chrome}><PrivacyProvider><Home /></PrivacyProvider></NavigationChromeContext.Provider>);
+ await fireEvent.press(await screen.findByRole("button",{name:"Claire Uwase"}));
+ expect(router.push).toHaveBeenLastCalledWith({pathname:"/pay-new",params:{type:"pay_person",contact:"pay_person:250781234567"}});
+ expect(within(screen.getByTestId("balance-card")).queryByRole("button",{name:/Add transaction/})).toBeNull();
+ await fireEvent.press(screen.getByRole("button",{name:"Add transaction to Real MoMo wallet"}));
+ expect(router.push).toHaveBeenLastCalledWith({pathname:"/add-transaction",params:{accountId:"a"}});
+});
+it("shows the monthly report banner until it is opened",async()=>{
+ mockReport.mockResolvedValue({id:"s1",periodLabel:"October 2026"});
+ await renderHome();
+ await fireEvent.press(await screen.findByRole("button",{name:"Your monthly report for October 2026 is ready. Open it"}));
+ expect(router.push).toHaveBeenLastCalledWith("/statements");
+ expect(mockAck).toHaveBeenCalledWith("u1","w1","s1");
+ expect(screen.queryByTestId("monthly-report-banner")).toBeNull();
+});
+it("shows no Pay button on the balance card when Pay is off",async()=>{
+ await renderHome();await screen.findAllByText("Real MoMo wallet");
+ expect(screen.queryByRole("button",{name:"Pay"})).toBeNull();
 });

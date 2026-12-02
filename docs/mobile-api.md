@@ -401,6 +401,22 @@ creating, editing, reordering, applying to history and suggestions stay on the w
   error, so the changed row is read back rather than trusted). The answer is the
   rule as it now is. There is no delete: pausing is how a rule is retired.
 
+## `GET`/`POST /api/mobile/account/deletion`, `GET /api/mobile/account/export`
+
+The app's version of the web's "Your data & account" page. All three use the
+shared bearer guard (second factor required when the account has one).
+
+- `GET .../deletion` returns `{ enabled, request }`. `enabled` follows
+  `ACCOUNT_DELETION_ENABLED`; `request` is the caller's own row or `null`. A
+  failed lookup is a 500, never `null`.
+- `POST .../deletion` takes `{ "action": "schedule", "reason"?: string }` or
+  `{ "action": "cancel" }` and returns the new state. Scheduling is refused with
+  403 `not_enabled` while the switch is off; 409 `shared_space_owner` carries the
+  database's reason. Cancelling is always allowed. Nothing is erased here:
+  erasure is the `ACCOUNT_DELETION_EXECUTE_ENABLED` job.
+- `GET .../export` returns `{ filename, data }`, the same bundle as the web
+  export. It is not behind the deletion switch.
+
 ## Rollout
 
 1. Deploy web with the route (dark).

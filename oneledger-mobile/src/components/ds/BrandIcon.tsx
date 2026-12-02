@@ -12,7 +12,7 @@ export function iconGradient(name: IconName, colors: ReturnType<typeof useTheme>
   if (["dollar-sign", "download", "trending-up", "check-circle", "repeat", "credit-card", "send", "plus-circle", "file-text", "copy", "pie-chart", "bar-chart-2"].includes(name)) return [colors.iconMoneyStart, colors.iconMoneyEnd];
   if (["book-open", "zap", "star", "award", "target", "flag", "calendar", "sun"].includes(name)) return [colors.iconLearningStart, colors.iconLearningEnd];
   if (["mail", "message-circle", "heart", "gift", "bell", "smartphone", "users", "user", "inbox"].includes(name)) return [colors.iconCommunicationStart, colors.iconCommunicationEnd];
-  if (["settings", "lock", "shield", "help-circle", "log-out", "eye"].includes(name)) return [colors.iconNeutralStart, colors.iconNeutralEnd];
+  if (["settings", "lock", "shield", "help-circle", "log-out", "eye", "trash-2"].includes(name)) return [colors.iconNeutralStart, colors.iconNeutralEnd];
   return [colors.homeGradientStart, colors.homeGradientEnd];
 }
 /** Glyph colour for a bare icon on the page/surface: the family colour end that reads best in the current theme. */

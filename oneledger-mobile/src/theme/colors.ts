@@ -10,6 +10,10 @@
 
 // Creative surfaces intentionally retain their art direction in both themes.
 const creativeColors = {
+  // The budget ring sits on the green balance card in both themes, so these never flip.
+  budgetRingOk: "#8ff0b8",
+  budgetRingWatch: "#ffd75e",
+  budgetRingOver: "#ffd2c6",
   iconMoneyStart: "#075c54",
   iconMoneyEnd: "#118568",
   iconLearningStart: "#99400c",
@@ -47,11 +51,14 @@ const creativeColors = {
 
 export const lightColors = {
   ...creativeColors,
-  background: "#f6f6f7",
+  // Steady's warm cream is the page ground; cards stay white on top of it.
+  background: "#faf7ef",
   guideScrim: "#151a38",
   surface: "#ffffff",
-  borderSubtle: "#e8e8ea",
-  borderStrong: "#d4d4d8",
+  borderSubtle: "#e2dfd0",
+  borderStrong: "#c9c6b4",
+  /** Hint text in an empty box: clearly lighter than anything typed, still readable (3:1). */
+  placeholder: "#8b8b94",
 
   textPrimary: "#18181b",
   textSecondary: "#34343b",
@@ -83,21 +90,29 @@ export const lightColors = {
   lifetimeBadgeText: "#1a1a1a",
 
   /** Interactive text, icons, links, selected borders. */
-  accent: "#33509e",
-  accentBg: "#eaf0ff",
-  navSelectedBg: "#eeebff",
-  navSelectedInk: "#54449c",
-  navIconStart: "#312b64",
-  navIconEnd: "#7b6bf0",
-  homeGradientStart: "#312b64",
-  homeGradientEnd: "#7b6bf0",
-  chartIncome: "#6956ee",
-  chartExpense: "#149d99",
+  accent: "#384717",
+  accentBg: "#eaf0d0",
+  navSelectedBg: "#eaf0d0",
+  navSelectedInk: "#384717",
+  navIconStart: "#384717",
+  navIconEnd: "#5a7020",
+  homeGradientStart: "#24471f",
+  homeGradientEnd: "#325a2c",
+  /** The balance card (white text across the whole gradient) and the Pay button. */
+  heroStart: "#24471f",
+  heroEnd: "#1b3617",
+  payStart: "#384717",
+  payEnd: "#2a3611",
+  /** Money in / money out bars on Home. */
+  barIn: "#52691f",
+  barOut: "#0b7f7a",
+  chartIncome: "#52691f",
+  chartExpense: "#2b7fc0",
   chartFood: "#f7ad66",
   chartOther: "#e1e6f0",
-  /** A brand-blue fill (primary button, balance card, selected chip) that carries `onSolid`. */
-  accentSolid: "#33509e",
-  accentSolidPressed: "#263c76",
+  /** An olive fill (primary button, balance card, selected chip) that carries `onSolid`. */
+  accentSolid: "#384717",
+  accentSolidPressed: "#2a3611",
   /** White content on any `*Solid` fill, the accent fill or the red badge, in every theme. */
   onSolid: "#ffffff",
 
@@ -122,6 +137,7 @@ export const darkColors: Palette = {
   surface: "#16181d",
   borderSubtle: "#26282f",
   borderStrong: "#3b3e48",
+  placeholder: "#7d818e",
 
   textPrimary: "#f3f4f6",
   textSecondary: "#d1d3db",
@@ -148,20 +164,28 @@ export const darkColors: Palette = {
   lifetimeBadgeBg: "#f5c518",
   lifetimeBadgeText: "#1a1a1a",
 
-  accent: "#8fa5f2",
-  accentBg: "#202b4a",
-  navSelectedBg: "#2c2868",
-  navSelectedInk: "#c4baff",
-  navIconStart: "#c3b9ff",
-  navIconEnd: "#9a8cf8",
-  homeGradientStart: "#312b64",
-  homeGradientEnd: "#7b6bf0",
-  chartIncome: "#a395ff",
-  chartExpense: "#47d0c4",
+  accent: "#bed742",
+  accentBg: "#262f12",
+  navSelectedBg: "#2b3515",
+  navSelectedInk: "#d8ea7e",
+  navIconStart: "#e4f29c",
+  navIconEnd: "#bed742",
+  homeGradientStart: "#24471f",
+  homeGradientEnd: "#3f7536",
+  /** The balance card (white text across the whole gradient) and the Pay button. */
+  heroStart: "#24471f",
+  heroEnd: "#325a2c",
+  payStart: "#4a5d1f",
+  payEnd: "#384717",
+  /** Money in / money out bars on Home. */
+  barIn: "#bed742",
+  barOut: "#47d0c4",
+  chartIncome: "#a9c23a",
+  chartExpense: "#5fb0ee",
   chartFood: "#f7ad66",
   chartOther: "#586277",
-  accentSolid: "#3d5fc4",
-  accentSolidPressed: "#334fa8",
+  accentSolid: "#566b23",
+  accentSolidPressed: "#46571c",
   onSolid: "#ffffff",
 
   brandNavy: "#07143a",
