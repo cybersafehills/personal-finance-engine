@@ -1,0 +1,128 @@
+# Bringing the web app up to the mobile app (December 2026)
+
+Goal: everything the phone app does should work on the web app
+(app.oneledger.me), so people can use OneLedger while the mobile apps are not
+yet released.
+
+**Mobile baseline:** `preview/tracking-live` at `c333c78` (30 Nov). That is 37
+commits ahead of `main`; most of the new mobile design is not merged yet.
+
+**Why the web looks old:** production web was deployed on 30 Nov, so this is not
+mainly a missed deploy (the deployed commit was not checked). The newer design
+and flows exist only in mobile code. The web already has most of the data layer.
+
+**Rules for each slice**
+
+- The web adopts the mobile page layout at phone width. Desktop keeps a wider grid.
+- Web pages call `web/lib/*` directly. They do not call `/api/mobile/*`.
+- A feature behind a server flag stays behind the same flag. Turning flags on in
+  production is a separate decision.
+- One pull request per slice.
+
+## How far each row was checked
+
+This list comes from reading the mobile screen outlines (titles, text, data calls)
+and searching the web code. Home was also read line by line on both sides. Check
+a row's screens in full before building it.
+
+## Missing on the web
+
+| Mobile feature | Web today | Slice |
+|---|---|---|
+| Home: recent three with "View all", spending breakdown, cash-flow trend, wallet boxes | Six recent rows; none of the other three | 1 |
+| Home: quick transfer (people you paid before) | Missing | 1 |
+| Home: budget ring on the balance card, budget forecast card, monthly-report banner | Budget status card only | 2 |
+| Cash flow page (money in and out by month) | Missing | 1 |
+| Pay: one receiver box that reads phone, merchant code or bank account | Separate forms per payment type | 3 |
+| Pay: eKash to another network or a bank account | Missing | 3 |
+| Pay: dial pad, one tap to prepare and dial, success sheet, payee card and step trail | Draft form, then a separate review | 4 |
+| Save On offered during payment as a pop-up with a fee comparison | Present in an older layout (not compared in detail) | 4 |
+| A page for one wallet: this month, activity, add transaction | `/wallets` list only | 5 |
+| Goals on the Plan page | Goals on a separate page | 5 |
+| Sender's profile photo on a received transfer | Server code only; no web display | 6 |
+| Profile photo | No web display found | 6 |
+| Save a payee while paying | No web action found | 3 |
+| Guides and help (task walkthroughs) | Only connection set-up guides | 7 |
+| Search box over the tools in More | Missing | 7 |
+
+## On the web already, needing a layout or behaviour comparison
+
+Transactions list (filter chips, wallet filter, lifetime totals), transaction
+detail, inbox, notifications, categories and rules, budgets, people, bills,
+reports, statements, payment requests (including paying one), payment activity,
+templates, saved recipients, QR and poster scanning (the web reads QR; poster
+text recognition was not confirmed), USSD directory, money outlook (web:
+`/inbox/forecast`), insights, accounts, account sharing, statement import,
+Spaces and members, report schedule, profile, plan, privacy, sign-in security,
+appearance.
+
+Several of these have newer mobile designs, so "on the web already" does not mean
+they look or behave the same.
+
+## Cannot work in a browser
+
+| Mobile feature | What the web can do instead |
+|---|---|
+| Reading MoMo messages automatically (Android listener, iPhone Shortcut) | Keep the existing connection set-up pages; the phone still does the capture |
+| App lock with fingerprint or face | Sign-in, two-step verification and privacy mode |
+| Picking or saving phone contacts | Saved recipients |
+| Offline ledger and sync queue | None; the web needs a connection |
+| Push alerts | In-app notifications and email |
+| Holding the Pay button for a shortcut | None needed |
+| Opening the dialer | Works from a phone browser with a `tel:` link; on a computer, show the code to copy |
+
+## Left out on purpose
+
+"Design preview" and "Partner placement preview" are mobile preview screens.
+Offers and partner placements are also left out until you ask for them.
+
+## Features that depend on flags
+
+Wallets and balance provenance, people and merchants, Insights (spending
+breakdown and trends use its data), forecast, payment requests, Save On, fee
+estimate, bills, statements, integrations and assisted pay each have their own
+server flag, some limited to an allowlist. Shipping web code does not turn them
+on.
+
+## Waiting on unmerged mobile work
+
+`preview/tracking-live` also changes server code that is not on `main`
+(`web/shared/*`, account deletion and export endpoints, and refactors of
+`web/lib/csv.ts`, `statement-import.ts`, `entitlements/plans.ts`,
+`account-deletion.ts` and `account-data.ts`). Web slices avoid those files so the
+two can merge without conflicts.
+
+## Slices
+
+1. **Home** (built, not merged or deployed). Recent three with "View all", quick
+   transfer, spending breakdown, six-month cash-flow chart, wallet boxes, and a
+   new `/cash-flow` page with 1, 3, 6 and 12 months or custom dates.
+   - Quick transfer needs assisted pay. Spending, the chart and `/cash-flow` need
+     the Insights flag. Wallet boxes need balance provenance.
+   - A quick-transfer link names a saved recipient or a past transaction, never a
+     phone number.
+   - The mobile currency chips are not copied: each currency gets its own block.
+   - Mobile's pinned and collapsible sections are not copied.
+2. Home extras: budget ring, budget forecast card, monthly-report banner.
+3. Pay: one receiver box, eKash, save a payee.
+4. Pay: dial pad, one-tap prepare and dial, Save On pop-up, success sheet.
+5. Wallet page and goals on Plan.
+6. Profile and sender photos.
+7. Guides and More search.
+8. Screen-by-screen layout comparison of the "on the web already" list.
+
+## Checks run on slice 1 (1 December)
+
+- `deno test` in `web/lib`: 1203 passed. Typecheck passed. Lint: no errors.
+- Playwright `chromium-desktop` against a disposable local database with spare
+  ports and some services left out: 201 passed, 1 skipped, 12 failed. A separate
+  run of the failing spec files on the unchanged code failed the same 12. Six are
+  screenshot tests with no macOS baseline. The other six (a 44px touch-target
+  check, a scan sheet, a signup email, Space scoping, two household) probably
+  come from this local setup, not from `main`; causes were not investigated. CI
+  on the pull request decides.
+- `e2e/home.spec.ts` covers the new Home and `/cash-flow` with sample data.
+- CI's Linux Home screenshots (`home-*-linux.png`) will need regenerating on the
+  branch with the "Generate e2e visual-regression baselines" workflow, because
+  Home changed on purpose. Commit only the Home images.
+- Not run: WebKit and Android projects, a real phone, production data.
