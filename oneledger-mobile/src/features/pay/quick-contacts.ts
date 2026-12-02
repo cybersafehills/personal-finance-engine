@@ -19,6 +19,8 @@ export type QuickContact = {
   /** What goes in the number box: `078 123 4567`, or a merchant code. */
   number: string;
   trusted: boolean;
+  /** A saved dial code: tapping it fills the code to dial, not a payee. */
+  isCode?: boolean;
 };
 
 type Past = Pick<TransactionRow, "transaction_type" | "counterparty_reference" | "counterparty_name">;

@@ -10,12 +10,17 @@ import {
 } from "react";
 
 import { signInWithPassword } from "@/api/mobile-api";
+import { config } from "@/lib/config";
+import { clearPendingSignup, savePendingSignup } from "./pending-signup";
+import { cleanCode, registrationErrorMessage, SIGNUP_CODE_LENGTH, validateRegistration } from "./registration";
 import { supabase } from "@/api/supabase";
 import { armGreeting, endGreeting } from "@/features/brand/signin-greeting";
 import { disablePush } from "@/features/push/push";
 import { clearSenderPhotos } from "@/features/transfer-photos/cache";
 
 export type ActionResult = { ok: true } | { ok: false; message: string; code?: string };
+/** `needsCode`: the address must be confirmed with the emailed code before the account can be used. */
+export type SignUpResult = { ok: true; needsCode: boolean } | { ok: false; message: string };
 
 type SessionContextValue = {
   /** True until the stored session has been read on launch. */
@@ -24,6 +29,11 @@ type SessionContextValue = {
   /** Signed in, but a second factor is enrolled and not yet verified. */
   mfaRequired: boolean;
   signIn(email: string, password: string): Promise<ActionResult>;
+  /** Creates an account in the app. The server emails a code (and a link) to confirm the address. */
+  signUp(email: string, password: string): Promise<SignUpResult>;
+  /** Confirms the address with the emailed code; the session then arrives like a sign-in. */
+  verifySignupCode(email: string, code: string): Promise<ActionResult>;
+  resendSignupCode(email: string): Promise<ActionResult>;
   verifyMfa(code: string): Promise<ActionResult>;
   signOut(): Promise<void>;
 };
@@ -108,6 +118,53 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const signUp = useCallback(async (rawEmail: string, password: string): Promise<SignUpResult> => {
+    if (!supabase) return { ok: false, message: "This build isn't connected to OneLedger yet." };
+    const checked = validateRegistration(rawEmail, password);
+    if (checked.emailError || checked.passwordError) return { ok: false, message: (checked.emailError ?? checked.passwordError)! };
+    const { data, error } = await supabase.auth.signUp({
+      email: checked.email,
+      password,
+      // The link in the same email lands on the web's confirm page; the code works in the app.
+      options: config.apiBaseUrl ? { emailRedirectTo: `${config.apiBaseUrl}/auth/confirm` } : undefined,
+    });
+    if (error) return { ok: false, message: registrationErrorMessage(error.message) };
+    // An address that already has an account comes back as a user with no identities, and no email is sent.
+    if (data.user && (data.user.identities?.length ?? 1) === 0) {
+      return { ok: false, message: "That address already has an account. Sign in instead." };
+    }
+    if (data.session) return { ok: true, needsCode: false };
+    await savePendingSignup(checked.email);
+    return { ok: true, needsCode: true };
+  }, []);
+
+  const verifySignupCode = useCallback(async (email: string, code: string): Promise<ActionResult> => {
+    if (!supabase) return NOT_CONFIGURED;
+    const token = cleanCode(code);
+    if (token.length !== SIGNUP_CODE_LENGTH) return { ok: false, message: `Enter the ${SIGNUP_CODE_LENGTH}-digit code from the email.` };
+    const { error } = await supabase.auth.verifyOtp({ type: "email", email, token });
+    if (error) {
+      return {
+        ok: false,
+        message: /expired/i.test(error.message) ? "That code has expired. Ask for a new one." : "That code didn't match. Check the email and try again.",
+      };
+    }
+    await clearPendingSignup();
+    // The session arrives through onAuthStateChange, exactly as after a sign-in.
+    return { ok: true };
+  }, []);
+
+  const resendSignupCode = useCallback(async (email: string): Promise<ActionResult> => {
+    if (!supabase) return NOT_CONFIGURED;
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: config.apiBaseUrl ? { emailRedirectTo: `${config.apiBaseUrl}/auth/confirm` } : undefined,
+    });
+    if (error) return { ok: false, message: registrationErrorMessage(error.message) };
+    return { ok: true };
+  }, []);
+
   const verifyMfa = useCallback(async (code: string): Promise<ActionResult> => {
     if (!supabase) return NOT_CONFIGURED;
     const { data: factors, error: listError } =
@@ -149,8 +206,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ loading, session, mfaRequired, signIn, verifyMfa, signOut }),
-    [loading, session, mfaRequired, signIn, verifyMfa, signOut],
+    () => ({ loading, session, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut }),
+    [loading, session, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut],
   );
 
   return (

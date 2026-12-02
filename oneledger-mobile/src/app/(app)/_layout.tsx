@@ -6,6 +6,7 @@ import { Stack } from "expo-router";
 import { NavigationChromeProvider } from "@/components/shell/NavigationChrome";
 import { View,Platform } from "react-native";
 
+import { AfterSetupRoute } from "@/features/onboarding/AfterSetupRoute";
 import { PushBridge } from "@/features/push/PushBridge";
 import { LiveUpdates } from "@/features/realtime/LiveUpdates";
 import { fonts } from "@/theme/typography";
@@ -19,6 +20,7 @@ export default function AppLayout() {
       <PushBridge />
       <LiveUpdates />
       <GreetingScreenWatcher />
+      <AfterSetupRoute />
       <Stack
         screenOptions={{
           // Pushed screens get a native navigation header: back arrow, title and

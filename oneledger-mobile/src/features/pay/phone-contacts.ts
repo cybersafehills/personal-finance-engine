@@ -97,6 +97,25 @@ export async function savePhoneContact(name: string, number: string): Promise<{ 
   }
 }
 
+/** Opens the phone's new-contact form with a dial code as the number, so it can be called from Contacts too. */
+export async function saveCodeAsPhoneContact(name: string, code: string): Promise<{ ok: boolean; message: string }> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const contacts: typeof import("expo-contacts/legacy") = require("expo-contacts/legacy");
+    Keyboard.dismiss();
+    await allowAndroidContacts(contacts);
+    await contacts.presentFormAsync(undefined, {
+      contactType: contacts.ContactTypes.Person,
+      name: name.trim(), firstName: name.trim(),
+      phoneNumbers: [{ label: "other", number: code }],
+    }, { isNew: true });
+    return { ok: true, message: "" };
+  } catch (e) {
+    if (e instanceof Error && e.message === "contacts_permission_denied") return { ok: false, message: "Allow Contacts access in your phone’s settings to add this code." };
+    return { ok: false, message: "Couldn't open the new contact form. The code is still saved in OneLedger." };
+  }
+}
+
 export async function pickPhoneContact(load: () => Promise<ContactsModule> = loadCompatiblePicker, options: { /** eKash also pays bank accounts. */ accounts?: boolean } = {}): Promise<PickResult> {
   let picked: NativeContact | null;
   try {

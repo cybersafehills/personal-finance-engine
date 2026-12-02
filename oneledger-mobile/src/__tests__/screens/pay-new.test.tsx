@@ -10,6 +10,7 @@ const mockAccounts = jest.fn();
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 const mockHandoff = jest.fn();
 const mockOpenUrl = jest.fn();
+jest.mock("@/lib/device-store", () => { const m = new Map<string, string>(); return { deviceStore: { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, remove: async (k: string) => { m.delete(k); } } }; });
 jest.mock("expo-linking", () => ({ openURL: (url: string) => mockOpenUrl(url) }));
 jest.mock("@/api/mobile-api", () => ({ createPayIntent: (b: unknown) => mockCreate(b), recordPayHandoff: (id: string, body: unknown) => mockHandoff(id, body) }));
 const mockSaved = jest.fn();
@@ -83,7 +84,7 @@ describe("Pay a person (from the Pay button)", () => {
     await render(<PayNew />);
     await fill("12#4", "5000");
     await fireEvent.press(await screen.findByRole("button", { name: PAY }));
-    expect(await screen.findByText(/can't contain \* or #/)).toBeTruthy();
+    expect(await screen.findByText(/start it with \*/)).toBeTruthy();
     expect(mockCreate).not.toHaveBeenCalled();
     expect(mockOpenUrl).not.toHaveBeenCalled();
   });
@@ -451,13 +452,11 @@ describe("the dial pad", () => {
     expect(screen.getByText("Bank account · eKash")).toBeTruthy();
   });
 
-  it("offers the services as large rows", async () => {
+  it("has one More button, with the services icon, and no separate Services button", async () => {
     await render(<PayNew />);
-    await fireEvent.press(await screen.findByRole("button", { name: "Services" }));
-    expect(screen.getByRole("button", { name: "Buy electricity" })).toBeTruthy();
-    expect(screen.queryByTestId("pay-keypad")).toBeNull();
-    await fireEvent.press(screen.getByRole("button", { name: "Use eKash" }));
-    expect(router.push).toHaveBeenCalledWith("/ekash");
+    expect(screen.queryByRole("button", { name: "Services" })).toBeNull();
+    await fireEvent.press(await screen.findByRole("button", { name: "More ways to pay" }));
+    expect(router.push).toHaveBeenCalledWith("/pay-sheet");
   });
 });
 
@@ -673,7 +672,7 @@ describe("sent over eKash because of who is being paid", () => {
     await fireEvent.changeText(screen.getByLabelText("Receiver"), "123*456#");
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "2000");
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
-    expect(await screen.findByText(/can't contain \* or #/)).toBeTruthy();
+    expect(await screen.findByText(/start it with \*/)).toBeTruthy();
     expect(mockOpenUrl).not.toHaveBeenCalled();
   });
 
@@ -699,5 +698,59 @@ describe("sent over eKash because of who is being paid", () => {
     expect(mockOpenUrl).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
     await waitFor(() => expect(mockOpenUrl).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("dialling a code of your own", () => {
+  const CODE = "*182*7*1*0788123456#";
+  it("puts * and # on the pad, with delete beside the main button", async () => {
+    await render(<PayNew />);
+    expect(await screen.findByRole("button", { name: "Star" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hash" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete last digit" })).toBeTruthy();
+  });
+
+  it("types * and # into the number box", async () => {
+    await render(<PayNew />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Star" }));
+    await fireEvent.press(screen.getByRole("button", { name: "1" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Hash" }));
+    expect(screen.getByLabelText("Receiver").props.value).toBe("*1#");
+  });
+
+  it("dials the code as typed, with no draft and no amount", async () => {
+    await render(<PayNew />);
+    await fireEvent.changeText(await screen.findByLabelText("Receiver"), CODE);
+    await fireEvent.press(await screen.findByRole("button", { name: "Dial code" }));
+    await waitFor(() => expect(mockOpenUrl).toHaveBeenCalledWith("tel:*182*7*1*0788123456%23"));
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("Amount (RWF)")).toBeNull();
+  });
+
+  it("waits for the closing # before it will dial", async () => {
+    await render(<PayNew />);
+    await fireEvent.changeText(await screen.findByLabelText("Receiver"), "*182*7");
+    expect(screen.getByRole("button", { name: "Dial code" }).props.accessibilityState?.disabled).toBe(true);
+    expect(mockOpenUrl).not.toHaveBeenCalled();
+  });
+
+  it("saves the code under a name and shows it in the row", async () => {
+    await render(<PayNew />);
+    await fireEvent.changeText(await screen.findByLabelText("Receiver"), CODE);
+    await fireEvent.changeText(await screen.findByLabelText("Name this code"), "Airtime for me");
+    await fireEvent.press(screen.getByRole("button", { name: "Save code" }));
+    expect(await screen.findByRole("button", { name: "Airtime for me" })).toBeTruthy();
+  });
+});
+
+describe("the clear button", () => {
+  it("sits on the amount row and erases the receiver box: one digit on tap, all on hold", async () => {
+    await render(<PayNew />);
+    for (const d of ["0", "7", "8", "8"]) await fireEvent.press(await screen.findByRole("button", { name: d }));
+    expect(screen.getByLabelText("Receiver").props.value).toBe("0788");
+    await fireEvent.press(screen.getByRole("button", { name: "Delete last digit" }));
+    expect(screen.getByLabelText("Receiver").props.value).toBe("078");
+    await fireEvent(screen.getByRole("button", { name: "Delete last digit" }), "longPress");
+    expect(screen.getByLabelText("Receiver").props.value).toBe("");
   });
 });

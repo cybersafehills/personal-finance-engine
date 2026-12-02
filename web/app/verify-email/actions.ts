@@ -12,7 +12,10 @@ import {
   VERIFICATION_RESEND_COOLDOWN_SECONDS,
 } from "../../lib/pending-verification";
 import { internalRedirectPath } from "../../lib/internal-redirect";
-import { registrationErrorMessage } from "../../lib/registration";
+import {
+  registrationErrorMessage,
+  SIGNUP_CODE_LENGTH,
+} from "../../lib/registration";
 import { siteUrl } from "../../lib/site-url";
 import { supabaseSession } from "../../lib/supabase-session-server";
 
@@ -23,7 +26,7 @@ export type ResendVerificationResult =
 export type VerifyCodeResult = { ok: false; error: string };
 
 // Inline alternative to the emailed link: the same "Confirm signup" email
-// also carries a 6-digit code ({{ .Token }} in the Supabase template).
+// also carries a code ({{ .Token }} in the Supabase template).
 // Verifying it here lands the user in exactly the same place the link
 // would (PENDING_VERIFICATION_NEXT_COOKIE, else /onboarding/profile).
 // Returns only on failure - success redirects.
@@ -31,8 +34,11 @@ export async function verifySignupCode(
   rawCode: string,
 ): Promise<VerifyCodeResult> {
   const code = rawCode.replace(/\D/g, "").trim();
-  if (code.length < 6) {
-    return { ok: false, error: "Enter the 6-digit code from the email." };
+  if (code.length !== SIGNUP_CODE_LENGTH) {
+    return {
+      ok: false,
+      error: `Enter the ${SIGNUP_CODE_LENGTH}-digit code from the email.`,
+    };
   }
 
   const cookieStore = await cookies();

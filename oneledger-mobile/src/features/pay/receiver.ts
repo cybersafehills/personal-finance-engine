@@ -31,7 +31,9 @@ export type Receiver =
   | { kind: "ekash_wallet"; msisdn: string; local: string; via: Via }
   | { kind: "ekash_account"; account: string; via: Via; canBe: "merchant"[] }
   /** Merchant codes are paid with MTN MoMo only. */
-  | { kind: "needs_mtn" };
+  | { kind: "needs_mtn" }
+  /** A dial code the person typed (*…#). It is dialled as written; nothing is built or recorded. */
+  | { kind: "ussd"; code: string; complete: boolean };
 
 /** The shortest digits taken to be a bank account without being told. */
 const MIN_ACCOUNT_LENGTH = 8;
@@ -69,6 +71,11 @@ const MOBILE_START = /^07[2389]\d*$/;
 export function readReceiver(text: string, payer: PayerNetwork, choice: ReceiverChoice = null): Receiver {
   const raw = text.trim();
   if (!raw) return { kind: "empty" };
+  // Starts with * or #: a dial code, passed to the dialer exactly as typed.
+  if (/^[*#][\d\s*#]*$/.test(raw) && /\d/.test(raw)) {
+    const code = raw.replace(/\s/g, "");
+    return { kind: "ussd", code, complete: code.endsWith("#") };
+  }
   const phoneShaped = /^[+\d\s()-]+$/.test(raw);
   const compact = raw.replace(/[\s()-]/g, "");
   // Digits as they'd be dialled: spaces only. Dashes or brackets mean it isn't a merchant code.
@@ -121,6 +128,7 @@ export function receiverLabel(r: Receiver): string | null {
     case "ekash_wallet": return `${networkOf(r.msisdn) === "mtn" ? "MTN" : "Airtel"} number · eKash`;
     case "ekash_account": return "Bank account · eKash";
     case "merchant": return "Merchant code";
+    case "ussd": return "Dial code";
     case "incomplete": return "Keep typing";
     default: return null;
   }
@@ -132,7 +140,8 @@ export function receiverProblem(r: Receiver): string | null {
     case "empty": return "Enter a phone number, bank account or merchant code.";
     case "incomplete": return "Enter the full number.";
     case "ambiguous": return "Say whether this is a phone number or a bank account.";
-    case "invalid": return "Enter a phone number, bank account or merchant code. It can't contain * or #.";
+    case "invalid": return "Enter a phone number, bank account or merchant code. To dial a code, start it with *.";
+    case "ussd": return r.complete ? null : "End the code with # to dial it.";
     case "needs_mtn": return "Merchant codes are paid with MTN MoMo. Choose an MTN account.";
     default: return null;
   }

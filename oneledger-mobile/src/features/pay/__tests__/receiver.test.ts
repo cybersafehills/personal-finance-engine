@@ -60,7 +60,12 @@ describe("paying from MTN", () => {
     expect(read("781234567", "phone")).toEqual({ kind: "momo", msisdn: "250781234567" });
   });
 
-  it.each(["*182#", "12#34", "abc"])("refuses %s", (text) => {
+  it("reads a typed *…# as a dial code to pass on as written", () => {
+    expect(read("*182*1*1*0788123456#")).toEqual({ kind: "ussd", code: "*182*1*1*0788123456#", complete: true });
+    expect(read("*182*1")).toEqual({ kind: "ussd", code: "*182*1", complete: false });
+  });
+
+  it.each(["12#34", "abc", "07*8"])("refuses %s", (text) => {
     expect(read(text).kind).toBe("invalid");
   });
 });

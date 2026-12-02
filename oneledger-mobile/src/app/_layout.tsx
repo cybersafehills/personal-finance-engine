@@ -15,11 +15,13 @@ import { OfflineProvider } from "@/offline/OfflineProvider";
 import { useWelcomeSeen } from "@/features/welcome/welcome-seen";
 import { WelcomeContext } from "@/features/welcome/WelcomeContext";
 import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
+import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate";
 
 // Which screens exist depends on the session:
 //   signed out, first time -> welcome
 //   signed out            -> sign-in
 //   signed in, owes MFA   -> mfa
+//   signed in, new account, questions open -> setup
 //   signed in             -> (app)
 // The lock screen is an overlay rather than a route so the navigation
 // state underneath survives a lock/unlock.
@@ -28,9 +30,12 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { loading, session, mfaRequired } = useSession();
   const lock = useLock();
   const welcome = useWelcomeSeen();
+  const setup = useSetupGate();
 
   if (!fontsReady || loading || lock.loading) return null;
   if (!session && welcome.seen === null) return null;
+  // Signed in: wait to learn whether the account questions are still open, so the app never flashes first.
+  if (session && !mfaRequired && setup.loading) return null;
 
   const signedIn = !!session;
 
@@ -42,8 +47,11 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Protected guard={signedIn && !mfaRequired}>
+        <Stack.Protected guard={signedIn && !mfaRequired && !setup.needed}>
           <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn && !mfaRequired && setup.needed}>
+          <Stack.Screen name="setup" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && mfaRequired}>
           <Stack.Screen name="mfa" />
@@ -53,6 +61,8 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         </Stack.Protected>
         <Stack.Protected guard={!signedIn && welcome.seen !== false}>
           <Stack.Screen name="sign-in" />
+          <Stack.Screen name="sign-up" />
+          <Stack.Screen name="verify-email" />
         </Stack.Protected>
       </Stack>
       {signedIn && lock.locked ? (
@@ -62,6 +72,11 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       ) : null}
     </WelcomeContext.Provider>
   );
+}
+
+function SetupGateFromSession({ children }: { children: React.ReactNode }) {
+  const { session } = useSession();
+  return <SetupGateProvider userId={session?.user.id ?? null}>{children}</SetupGateProvider>;
 }
 
 export default function RootLayout() {
@@ -85,7 +100,9 @@ export default function RootLayout() {
             <PrivacyProvider>
               <OfflineProvider>
                 <ActiveSpaceProvider>
-                  <RootNavigator fontsReady={fontsLoaded || !!fontError} />
+                  <SetupGateFromSession>
+                    <RootNavigator fontsReady={fontsLoaded || !!fontError} />
+                  </SetupGateFromSession>
                 </ActiveSpaceProvider>
               </OfflineProvider>
             </PrivacyProvider>
