@@ -3,6 +3,8 @@ import * as Linking from "expo-linking";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { FoldFigure } from "@/components/brand/FoldFigure";
+import { useFoldEnabled } from "@/components/brand/flags";
 import { SteadyLockup } from "@/components/brand/SteadyLockup";
 import { Button, Card, Screen, Text, TextField } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
@@ -15,6 +17,7 @@ import { radii, space } from "@/theme/tokens";
 export default function SignIn() {
   const styles = useStyles();
   const { colors } = useTheme();
+  const foldEnabled = useFoldEnabled();
   const { signIn } = useSession();
   const { releaseAfterSignIn } = useLock();
   const [email, setEmail] = useState("");
@@ -48,6 +51,7 @@ export default function SignIn() {
     <Screen edges={["top", "left", "right", "bottom"]} contentStyle={styles.content}>
       <View style={styles.header}>
         <SteadyLockup height={36} animated />
+        {foldEnabled ? <View style={styles.mascotStage}><FoldFigure pose="welcome" height={104} /></View> : null}
         <Text variant="title" accessibilityRole="header" style={styles.heading}>
           Welcome back
         </Text>
@@ -130,6 +134,7 @@ export default function SignIn() {
 const useStyles = makeStyles((colors) => StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: space[6], paddingBottom: space[4] },
   header: { gap: space[2], marginTop: space[6], marginBottom: space[2] },
+  mascotStage: { alignSelf: "center", width: 124, height: 124, borderRadius: 62, backgroundColor: colors.onSolid, alignItems: "center", justifyContent: "center", overflow: "hidden", marginTop: space[4] },
   heading: { marginTop: space[6], fontSize: 30, lineHeight: 36 },
   forgot: { flexDirection: "row", justifyContent: "flex-end", marginRight: -space[3] },
   grow: { flexGrow: 1 },
