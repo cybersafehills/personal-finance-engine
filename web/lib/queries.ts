@@ -16,6 +16,7 @@ import {
 } from "./mobile-session-context";
 import { kigaliDateKey, kigaliDayBoundsUtc } from "./kigali-time";
 import { budgetPeriodState } from "./budget-period";
+import { pickHomeBudget, totalProjected } from "./home/home-budget";
 import { excludeLinkedTransfers, linkedTransferIdSet } from "./transfer-exclusion";
 import { ownAccountTransactionIds } from "./own-accounts";
 import {
@@ -1765,7 +1766,17 @@ export type DashboardBudgetSummary = {
    *  allocation. */
   worstStatus: AllocationStatus;
   daysRemainingInPeriod: number | null;
+  periodStart: string;
   periodEnd: string;
+  currency: string;
+  /** True only while today falls inside the period. */
+  isCurrent: boolean;
+  /** Spending expected by the period's end; null without enough data. */
+  projectedMinor: number | null;
+  /** Spending not yet counted in any allocation (no category, or unmapped). */
+  uncategorizedCount: number;
+  /** Active budgets in this currency that cover today. */
+  currentPlanCount: number;
   /** True once today is past periodEnd: the figures describe a finished month,
    *  so Home and the Inbox must not call it "on track" or "needs attention". */
   ended: boolean;
@@ -1793,7 +1804,8 @@ export async function getDashboardBudgetSummary(): Promise<
   DashboardBudgetSummary | null
 > {
   const budgets = await getBudgets();
-  const active = budgets.find((b) => b.status === "active");
+  const todayKey = kigaliDateKey(new Date().toISOString());
+  const active = pickHomeBudget(budgets, todayKey);
   if (!active) return null;
 
   const withAllocations = await getBudgetById(active.id);
@@ -1818,12 +1830,12 @@ export async function getDashboardBudgetSummary(): Promise<
       : worst),
     "insufficient_data",
   );
-  const todayKey = kigaliDateKey(new Date().toISOString());
-  const ended = budgetPeriodState(
-      withAllocations.period_start,
-      withAllocations.period_end,
-      todayKey,
-    ) === "ended";
+  const periodState = budgetPeriodState(
+    withAllocations.period_start,
+    withAllocations.period_end,
+    todayKey,
+  );
+  const ended = periodState === "ended";
   // Nothing to act on in a month that is over: the "start this month's budget"
   // prompt replaces these (see financial-inbox.ts and BudgetEndedCard).
   const actionableAlertCount = ended ? 0 : actuals.alerts.filter(
@@ -1845,7 +1857,16 @@ export async function getDashboardBudgetSummary(): Promise<
       : null,
     worstStatus,
     daysRemainingInPeriod,
+    periodStart: withAllocations.period_start,
     periodEnd: withAllocations.period_end,
+    currency: withAllocations.currency,
+    isCurrent: periodState === "current",
+    projectedMinor: totalProjected(actuals.allocations),
+    uncategorizedCount: actuals.uncategorizedCount + actuals.unmappedCount,
+    currentPlanCount: budgets.filter((b) =>
+      b.status === "active" && b.currency === withAllocations.currency &&
+      budgetPeriodState(b.period_start, b.period_end, todayKey) === "current"
+    ).length,
     ended,
     actionableAlertCount,
   };

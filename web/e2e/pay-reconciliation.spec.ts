@@ -98,7 +98,7 @@ async function activeWorkspaceId(db: SupabaseClient): Promise<string> {
 
 async function prepareAndHandOff(page: import("@playwright/test").Page, phone: string, amount: string) {
   await page.goto("/pay/new/pay_person");
-  await page.getByPlaceholder("Phone number, e.g. 0781234567").fill(phone);
+  await page.getByLabel("Receiver", { exact: true }).fill(phone);
   await page.getByLabel(/^Amount/).fill(amount);
   await page.getByRole("button", { name: "Prepare payment" }).click();
   await expect(page).toHaveURL(/\/pay\/([0-9a-f-]{36})$/);
