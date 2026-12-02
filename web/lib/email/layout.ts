@@ -22,6 +22,12 @@ export const BRAND = {
   amberSoft: "#fdf3d9",
 } as const;
 
+/**
+ * Where email pictures are served from. www.oneledger.me is the marketing site and does
+ * not serve /brand, so the pictures come from the app's own host.
+ */
+export const EMAIL_ASSET_ORIGIN = "https://app.oneledger.me";
+
 const FONT =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 const MONO = "'SF Mono',ui-monospace,Menlo,Consolas,monospace";

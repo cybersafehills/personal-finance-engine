@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { EMAIL_ASSET_ORIGIN } from "../_shared/email-layout.ts";
 import {
   authorizeDrainRequest,
   buildResendRequest,
@@ -88,7 +89,7 @@ Deno.serve(async (request: Request) => {
           buildResendRequest(
             row,
             config.from,
-            Deno.env.get("SITE_URL") ?? "https://www.oneledger.me",
+            Deno.env.get("EMAIL_ASSET_BASE") ?? EMAIL_ASSET_ORIGIN,
           ),
         ),
       });

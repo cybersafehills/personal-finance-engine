@@ -1,5 +1,5 @@
 import { EMAIL_FOLD_ASSETS } from "../brand/fold.ts";
-import { type Block, type EmailOptions } from "./layout.ts";
+import { type Block, EMAIL_ASSET_ORIGIN, type EmailOptions } from "./layout.ts";
 
 // The six emails Supabase Auth sends. They are static files with {{ .Placeholders }}
 // that Supabase fills in, so they are rendered ahead of time from the shared layout by
@@ -22,8 +22,8 @@ export type AuthTemplate = {
   build(assetBase: string): EmailOptions;
 };
 
-/** Supabase fills these in; `{{ .SiteURL }}` is the production site, which hosts the images. */
-export const ASSET_BASE = "{{ .SiteURL }}";
+/** The images are served from the app's host (see EMAIL_ASSET_ORIGIN); links in the footer go to the site. */
+export const ASSET_BASE = EMAIL_ASSET_ORIGIN;
 
 const mascot = (pose: "confirm-email" | "invitation") => {
   const asset = EMAIL_FOLD_ASSETS[pose];
@@ -47,6 +47,7 @@ export const AUTH_TEMPLATES: AuthTemplate[] = [
       preheader: "Your OneLedger code is {{ .Token }}",
       heading: "Confirm your email",
       assetBase,
+      homeUrl: "{{ .SiteURL }}",
       mascot: mascot("confirm-email"),
       reason:
         "You're getting this because someone started a OneLedger account with this address.",
@@ -83,6 +84,7 @@ export const AUTH_TEMPLATES: AuthTemplate[] = [
       preheader: "Accept your invitation and choose a password.",
       heading: "You're invited to OneLedger",
       assetBase,
+      homeUrl: "{{ .SiteURL }}",
       mascot: mascot("invitation"),
       reason:
         "You're getting this because someone invited this address to OneLedger.",
@@ -109,6 +111,7 @@ export const AUTH_TEMPLATES: AuthTemplate[] = [
       preheader: "Your sign-in code is {{ .Token }}",
       heading: "Your sign-in code",
       assetBase,
+      homeUrl: "{{ .SiteURL }}",
       reason:
         "You're getting this because a sign-in was requested for this address.",
       blocks: [
@@ -137,6 +140,7 @@ export const AUTH_TEMPLATES: AuthTemplate[] = [
       preheader: "Choose a new password for your OneLedger account.",
       heading: "Reset your password",
       assetBase,
+      homeUrl: "{{ .SiteURL }}",
       reason:
         "You're getting this because a password reset was requested for this address.",
       blocks: [
@@ -171,6 +175,7 @@ export const AUTH_TEMPLATES: AuthTemplate[] = [
       preheader: "Confirm the change to {{ .NewEmail }}.",
       heading: "Confirm your new email",
       assetBase,
+      homeUrl: "{{ .SiteURL }}",
       reason:
         "You're getting this because an email change was requested on a OneLedger account.",
       blocks: [
@@ -201,6 +206,7 @@ export const AUTH_TEMPLATES: AuthTemplate[] = [
       preheader: "Your confirmation code is {{ .Token }}",
       heading: "Confirm it's you",
       assetBase,
+      homeUrl: "{{ .SiteURL }}",
       reason:
         "You're getting this because a sensitive change was started on your OneLedger account.",
       blocks: [

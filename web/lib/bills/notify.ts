@@ -3,7 +3,7 @@ import type { supabaseServer } from "../supabase-server";
 import { getResendClient } from "../resend";
 import { siteUrl } from "../site-url";
 import { logBillError } from "./analytics";
-import { renderEmail, renderText, type Block } from "../email/layout";
+import { EMAIL_ASSET_ORIGIN, renderEmail, renderText, type Block } from "../email/layout";
 
 // Bills & Expenses notifications (master prompt §23). Deliberately
 // minimal and privacy-conscious: the email says only that a document is
@@ -117,6 +117,6 @@ function billBlocks(url: string): Block[] {
 
 /** The https origin images are served from, or empty so a local site never shows a broken picture. */
 function emailAssetBase(): string {
-  const origin = (process.env.SITE_URL ?? "").replace(/\/$/, "");
-  return /^https:\/\//i.test(origin) ? origin : "";
+  if (!/^https:\/\//i.test(process.env.SITE_URL ?? "")) return "";
+  return (process.env.EMAIL_ASSET_BASE ?? "").replace(/\/$/, "") || EMAIL_ASSET_ORIGIN;
 }
