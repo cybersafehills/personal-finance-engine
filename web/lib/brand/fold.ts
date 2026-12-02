@@ -67,10 +67,14 @@ const EMAIL_IMAGE = { path: "/brand/oneledger/fold/v1/email-spending-review.png"
  * misconfigured SITE_URL yields no image rather than a broken one. A message
  * carrying any warning stays plain.
  */
-export function foldEmailHeader(category: string, origin: string | undefined, enabled: boolean, warnings: number): string {
+export function foldEmailImage(category: string, origin: string | undefined, enabled: boolean, warnings: number): { src: string; width: number; height: number } | null {
   if (!enabled || warnings > 0 || !origin || !foldPoseForEmail(category) || !/^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(origin)) {
-    return "";
+    return null;
   }
-  const src = `${origin.replace(/\/$/, "")}${EMAIL_IMAGE.path}`;
-  return `<img src="${src}" width="${EMAIL_IMAGE.width}" height="${EMAIL_IMAGE.height}" alt="" style="display:block;border:0;margin:0 0 8px;">`;
+  return { src: `${origin.replace(/\/$/, "")}${EMAIL_IMAGE.path}`, width: EMAIL_IMAGE.width, height: EMAIL_IMAGE.height };
+}
+
+export function foldEmailHeader(category: string, origin: string | undefined, enabled: boolean, warnings: number): string {
+  const image = foldEmailImage(category, origin, enabled, warnings);
+  return image ? `<img src="${image.src}" width="${image.width}" height="${image.height}" alt="" style="display:block;border:0;margin:0 0 8px;">` : "";
 }

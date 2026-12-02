@@ -56,6 +56,9 @@ jobs:
       - name: deno lint
         run: deno lint supabase/functions
 
+      - name: email templates are generated from the shared layout
+        run: deno run -A scripts/build-email-templates.ts --check
+
       - name: deno check (ingest-momo entry point)
         run: deno check supabase/functions/ingest-momo/index.ts
 

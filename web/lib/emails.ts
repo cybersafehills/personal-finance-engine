@@ -2,7 +2,8 @@ import "server-only";
 import { getResendClient } from "./resend";
 import { recordEmailSend } from "./email-log";
 import { formatRwf, formatSignedRwf } from "./format";
-import { foldEmailHeader } from "./brand/fold";
+import { foldEmailImage } from "./brand/fold";
+import { type Block, esc, renderEmail, renderText } from "./email/layout";
 import { isFoldEnabled } from "./brand/flags";
 
 // Every function here is best-effort: a failed or skipped send is logged
@@ -124,6 +125,20 @@ async function send(
   }
 }
 
+/** The https origin images are served from; empty when SITE_URL is local or unset, so mail never shows a broken picture. */
+function assetBase(): string {
+  const origin = (process.env.SITE_URL ?? "").replace(/\/$/, "");
+  return /^https:\/\//i.test(origin) ? origin : "";
+}
+
+/** Renders one email in the shared layout, with its plain-text twin. */
+function compose(spec: { subject: string; preheader: string; heading: string; blocks: Block[]; reason: string }): { html: string; text: string } {
+  return {
+    html: renderEmail({ preheader: spec.preheader, heading: spec.heading, blocks: spec.blocks, reason: spec.reason, assetBase: assetBase() }),
+    text: renderText(spec.heading, spec.blocks, spec.reason),
+  };
+}
+
 export async function sendInviteEmail(params: {
   to: string;
   workspaceName: string;
@@ -134,54 +149,57 @@ export async function sendInviteEmail(params: {
   /** For the email_send_log row; not shown to the recipient. */
   workspaceId?: string | null;
 }): Promise<{ ok: boolean }> {
-  const roleText = params.role === "admin" ? "an admin" : `a ${params.role}`;
-  const byLine = params.invitedByEmail
-    ? `<p>${params.invitedByEmail} invited you.</p>`
-    : "";
-  const result = await send(
-    params.to,
-    `You've been invited to ${params.workspaceName}`,
-    `
-      ${byLine}
-      <p>You've been invited to join <strong>${params.workspaceName}</strong> as ${roleText}.</p>
-      <p><a href="${params.link}">Accept the invite</a></p>
-      <p>This link expires in 7 days. If you weren't expecting this, you can ignore it.</p>
-    `,
-    undefined,
-    { category: "invite", workspaceId: params.workspaceId ?? null },
-  );
+  const roleText = params.role === "admin" ? "an admin" : `a ${esc(params.role)}`;
+  const workspace = esc(params.workspaceName);
+  const who = params.invitedByEmail ? `<strong>${esc(params.invitedByEmail)}</strong> invited you` : "You've been invited";
+  const subject = `You've been invited to ${params.workspaceName}`;
+  const { html, text } = compose({
+    subject,
+    preheader: `Join ${params.workspaceName} on OneLedger.`,
+    heading: `Join ${params.workspaceName}`,
+    blocks: [
+      { type: "p", html: `${who} to join <strong>${workspace}</strong> as ${roleText}.` },
+      { type: "button", label: "Accept the invitation", href: esc(params.link) },
+      { type: "small", html: "This invitation expires in 7 days." },
+      { type: "note", html: "Not expecting this? You can safely ignore this email." },
+    ],
+    reason: "You're getting this because someone invited this address to a OneLedger workspace.",
+  });
+  const result = await send(params.to, subject, html, text, { category: "invite", workspaceId: params.workspaceId ?? null });
   return { ok: result.ok };
 }
 
 export async function sendNewSignInEmail(to: string): Promise<void> {
-  await send(
-    to,
-    "New sign-in to your account",
-    `
-      <p>Your account was just signed in to.</p>
-      <p>If this was you, no action is needed. If it wasn't, reset your
-      password right away from the sign-in page's "Forgot your
-      password?" link.</p>
-    `,
-    undefined,
-    { category: "sign_in" },
-  );
+  const base = assetBase() || (process.env.SITE_URL ?? "");
+  const { html, text } = compose({
+    subject: "New sign-in to your account",
+    preheader: "Your OneLedger account was just signed in to.",
+    heading: "New sign-in to your account",
+    blocks: [
+      { type: "p", html: "Your OneLedger account was just signed in to. If that was you, there's nothing to do." },
+      { type: "note", warn: true, html: "If it wasn't you, reset your password right away." },
+      ...(base ? [{ type: "button", label: "Reset my password", href: `${base}/auth/reset-password` } as Block] : []),
+    ],
+    reason: "This is a security notice for your OneLedger account.",
+  });
+  await send(to, "New sign-in to your account", html, text, { category: "sign_in" });
 }
 
 export async function sendLockoutAlertEmail(to: string): Promise<void> {
-  await send(
-    to,
-    "Repeated failed sign-in attempts on your account",
-    `
-      <p>We blocked further sign-in attempts on your account after
-      several failed tries in a short window.</p>
-      <p>If this was you, wait a few minutes and try again. If it
-      wasn't, your password may be compromised - reset it from the
-      sign-in page's "Forgot your password?" link.</p>
-    `,
-    undefined,
-    { category: "lockout" },
-  );
+  const base = assetBase() || (process.env.SITE_URL ?? "");
+  const { html, text } = compose({
+    subject: "Repeated failed sign-in attempts on your account",
+    preheader: "We paused sign-ins after several failed tries.",
+    heading: "Sign-in paused for a few minutes",
+    blocks: [
+      { type: "p", html: "We blocked further sign-in attempts on your account after several failed tries in a short time." },
+      { type: "p", html: "If that was you, wait a few minutes and try again." },
+      { type: "note", warn: true, html: "If it wasn't you, your password may be compromised. Reset it now." },
+      ...(base ? [{ type: "button", label: "Reset my password", href: `${base}/auth/reset-password` } as Block] : []),
+    ],
+    reason: "This is a security notice for your OneLedger account.",
+  });
+  await send(to, "Repeated failed sign-in attempts on your account", html, text, { category: "lockout" });
 }
 
 export type DailyReportEmailResult =
@@ -220,71 +238,33 @@ export async function sendDailyReportEmail(params: {
     ? formatRwf(params.closingBalanceRwf)
     : "—";
 
-  const row = (label: string, value: string, bold = false) => `
-    <tr>
-      <td style="padding:6px 0;color:#666666;font-size:14px;">${label}</td>
-      <td style="padding:6px 0;text-align:right;font-size:14px;${
-    bold ? "font-weight:600;color:#111111;" : "color:#111111;"
-  }">${value}</td>
-    </tr>`;
-
-  const listSection = (title: string, lines: string[]) =>
-    lines.length === 0 ? "" : `
-      <p style="margin:20px 0 4px;font-size:13px;font-weight:600;color:#111111;text-transform:uppercase;letter-spacing:0.03em;">${title}</p>
-      <ul style="margin:0;padding-left:18px;font-size:14px;color:#333333;">
-        ${
-      lines.map((line) => `<li style="margin-bottom:4px;">${line}</li>`).join(
-        "",
-      )
-    }
-      </ul>`;
-
-  const html = `
-    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;color:#111111;">
-      ${foldEmailHeader("daily_report", process.env.SITE_URL, isFoldEnabled(), params.watchOutLines.length)}
-      <p style="font-size:15px;">Good morning,</p>
-      <h2 style="font-size:18px;margin:4px 0 12px;">Yesterday at a glance — ${params.dateLabel}</h2>
-      <table style="width:100%;border-collapse:collapse;">
-        ${row("Closing balance", closingBalanceText, true)}
-        ${row("Money received", formatRwf(params.moneyReceivedRwf))}
-        ${row("Money spent", formatRwf(params.moneySpentRwf))}
-        ${row("Fees", formatRwf(params.feesRwf))}
-        ${row("Net movement", formatSignedRwf(params.netMovementRwf), true)}
-      </table>
-      ${listSection("Budget status", params.budgetSummaryLines)}
-      ${listSection("Watch-outs", params.watchOutLines)}
-      <p style="margin-top:24px;">
-        <a href="${params.reportUrl}" style="display:inline-block;background:#111111;color:#ffffff;padding:10px 22px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600;">View full report</a>
-      </p>
-      <p style="margin-top:32px;font-size:12px;color:#999999;">
-        This is an automated OneLedger daily report. Manage delivery any time in Settings → Daily reports.
-      </p>
-    </div>`;
-
-  const text = [
-    `Good morning,`,
-    ``,
-    `Yesterday at a glance — ${params.dateLabel}`,
-    `Closing balance: ${closingBalanceText}`,
-    `Money received: ${formatRwf(params.moneyReceivedRwf)}`,
-    `Money spent: ${formatRwf(params.moneySpentRwf)}`,
-    `Fees: ${formatRwf(params.feesRwf)}`,
-    `Net movement: ${formatSignedRwf(params.netMovementRwf)}`,
-    ...(params.budgetSummaryLines.length > 0
-      ? [
-        "",
-        "Budget status:",
-        ...params.budgetSummaryLines.map((l) => `- ${l}`),
-      ]
-      : []),
-    ...(params.watchOutLines.length > 0
-      ? ["", "Watch-outs:", ...params.watchOutLines.map((l) => `- ${l}`)]
-      : []),
-    ``,
-    `View full report: ${params.reportUrl}`,
-    ``,
-    `Manage delivery any time in Settings → Daily reports.`,
-  ].join("\n");
+  // Fold appears only on a calm report: the brand rules drop it whenever there is a warning.
+  const fold = foldEmailImage("daily_report", process.env.SITE_URL, isFoldEnabled(), params.watchOutLines.length);
+  const blocks: Block[] = [
+    ...(fold ? [{ type: "image", ...fold } as Block] : []),
+    { type: "p", html: "Good morning. Here is how yesterday went." },
+    {
+      type: "rows",
+      rows: [
+        { label: "Closing balance", value: closingBalanceText, strong: true },
+        { label: "Money received", value: formatRwf(params.moneyReceivedRwf) },
+        { label: "Money spent", value: formatRwf(params.moneySpentRwf) },
+        { label: "Fees", value: formatRwf(params.feesRwf) },
+        { label: "Net movement", value: formatSignedRwf(params.netMovementRwf), strong: true },
+      ],
+    },
+    { type: "list", title: "Budget status", items: params.budgetSummaryLines.map(esc) },
+    { type: "list", title: "Watch-outs", items: params.watchOutLines.map(esc) },
+    { type: "button", label: "View full report", href: esc(params.reportUrl) },
+  ];
+  const reason = "This is your automated OneLedger daily report. Change or stop it any time in Settings, Daily reports.";
+  const { html, text } = compose({
+    subject: `Your OneLedger report for ${params.dateLabel}`,
+    preheader: `Closing balance ${closingBalanceText}. Net movement ${formatSignedRwf(params.netMovementRwf)}.`,
+    heading: `Yesterday at a glance: ${params.dateLabel}`,
+    blocks,
+    reason,
+  });
 
   const result = await send(
     params.to,
@@ -309,30 +289,21 @@ export async function sendScheduledStatementEmail(params: {
   statementUrl: string;
   workspaceId?: string | null;
 }): Promise<{ ok: boolean }> {
-  const html = `
-    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;color:#111111;">
-      <p style="font-size:15px;">Your scheduled statement is ready.</p>
-      <p style="font-size:14px;color:#333333;">Period: ${params.periodLabel}</p>
-      <p style="margin-top:20px;">
-        <a href="${params.statementUrl}" style="display:inline-block;background:#111111;color:#ffffff;padding:10px 22px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600;">View statement</a>
-      </p>
-      <p style="margin-top:28px;font-size:12px;color:#999999;">
-        Automated by OneLedger. Manage or remove this schedule under Reports → Statements.
-        No financial details are included in this email.
-      </p>
-    </div>`;
-  const text = [
-    `Your scheduled statement is ready.`,
-    `Period: ${params.periodLabel}`,
-    ``,
-    `View statement: ${params.statementUrl}`,
-    ``,
-    `Manage or remove this schedule under Reports > Statements.`,
-  ].join("\n");
+  const { html, text } = compose({
+    subject: `Your scheduled statement: ${params.periodLabel}`,
+    preheader: `Your statement for ${params.periodLabel} is ready.`,
+    heading: "Your statement is ready",
+    blocks: [
+      { type: "p", html: `Your scheduled statement for <strong>${esc(params.periodLabel)}</strong> is ready to view.` },
+      { type: "button", label: "View statement", href: esc(params.statementUrl) },
+      { type: "note", html: "No financial details are included in this email. Sign in to see the statement." },
+    ],
+    reason: "This is an automated message from a statement schedule. Manage or remove it under Reports, Statements.",
+  });
 
   return await send(
     params.to,
-    `Your scheduled statement — ${params.periodLabel}`,
+    `Your scheduled statement: ${params.periodLabel}`,
     html,
     text,
     {
