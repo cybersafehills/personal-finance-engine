@@ -123,7 +123,7 @@ Deno.test("buildResendRequest: subject is the title; body is appended when prese
   assert(risky.html.includes("&lt;script&gt;"));
   assert(
     risky.html.includes(
-      "https://www.oneledger.me/brand/oneledger/email/v1/logo.png",
+      "https://www.oneledger.me/brand/oneledger/email/v2/logo.png",
     ),
   );
   assertEquals(

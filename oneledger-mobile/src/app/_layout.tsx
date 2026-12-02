@@ -34,8 +34,6 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
   if (!fontsReady || loading || lock.loading) return null;
   if (!session && welcome.seen === null) return null;
-  // Signed in: wait to learn whether the account questions are still open, so the app never flashes first.
-  if (session && !mfaRequired && setup.loading) return null;
 
   const signedIn = !!session;
 
@@ -47,10 +45,10 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Protected guard={signedIn && !mfaRequired && !setup.needed}>
+        <Stack.Protected guard={signedIn && !mfaRequired && !setup.needed && !setup.loading}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && !mfaRequired && setup.needed}>
+        <Stack.Protected guard={signedIn && !mfaRequired && (setup.needed || setup.loading)}>
           <Stack.Screen name="setup" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && mfaRequired}>

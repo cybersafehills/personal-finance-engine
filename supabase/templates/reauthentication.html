@@ -3,48 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta name="supported-color-schemes" content="light dark">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
 <title>Confirm it&#39;s you</title>
 <style>
+  :root{color-scheme:light only;supported-color-schemes:light only}
   body{margin:0;padding:0;-webkit-text-size-adjust:100%}
-  .logo-dark{display:none;max-height:0;overflow:hidden;mso-hide:all}
-  @media (max-width:600px){.shell{padding:12px 8px!important}.inner{padding:26px 20px 22px!important}.h1{font-size:25px!important}.codeText{font-size:28px!important;letter-spacing:5px!important}}
-  @media (prefers-color-scheme:dark){
-    .page{background:#14170d!important}
-    .card{background:#1d2213!important}
-    .ink,.h1{color:#f1efe6!important}
-    .muted{color:#a3a893!important}
-    .olive{color:#bed742!important}
-    .rule{border-bottom-color:#2f3622!important}
-    .codebox,.notebox{background:#262d16!important}
-    .warnbox{background:#2b1c0e!important;color:#f1efe6!important}
-    .codeText{color:#bed742!important}
-    .logo-light{display:none!important}
-    .logo-dark{display:block!important;max-height:none!important;overflow:visible!important}
-  }
+  @media (max-width:600px){.shell{padding:16px 10px!important}.inner{padding:26px 20px 22px!important}.h1{font-size:26px!important}.codeText{font-size:29px!important;letter-spacing:5px!important}}
 </style>
 </head>
-<body style="margin:0;padding:0;background:#f3efe6;" class="page" bgcolor="#f3efe6">
+<body style="margin:0;padding:0;background:#ffffff;" bgcolor="#ffffff">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">Your confirmation code is {{ .Token }}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f3efe6" style="background:#f3efe6;" class="page"><tr><td align="center" class="shell" style="padding:28px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="background:#ffffff;"><tr><td align="center" class="shell" style="padding:32px 14px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
-    <tr><td style="padding:0 6px 18px;" align="left">
-      <a href="{{ .SiteURL }}" style="text-decoration:none;"><img src="https://app.oneledger.me/brand/oneledger/email/v1/logo.png" width="150" height="31" alt="OneLedger" class="logo-light" style="display:block;border:0;"><img src="https://app.oneledger.me/brand/oneledger/email/v1/logo-reverse.png" width="150" height="31" alt="" class="logo-dark" style="display:none;border:0;"></a>
+    <tr><td style="padding:0 4px 22px;" align="left">
+      <a href="{{ .SiteURL }}" style="text-decoration:none;"><img src="https://app.oneledger.me/brand/oneledger/email/v2/logo.png" width="150" height="31" alt="OneLedger" style="display:block;border:0;"></a>
     </td></tr>
-    <tr><td bgcolor="#ffffff" class="card inner" style="background:#ffffff;border-radius:24px;padding:34px 34px 26px;">
+    <tr><td class="inner" bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e3e3e3;border-radius:28px;padding:38px 36px 30px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-        <tr><td style="padding:0 0 14px;font:700 28px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-.01em;color:#1d2410;" class="h1 ink">Confirm it&#39;s you</td></tr>
-    esc(o.heading)
-  }</td></tr>
-        <tr><td style="padding:0 0 16px;font:400 16px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#1d2410;" class="ink">Enter this code to confirm a sensitive change to your account.</td></tr>
-        <tr><td style="padding:4px 0 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#eef2dc" style="background:#eef2dc;border-radius:16px;padding:22px 12px;" class="codebox"><div style="font:700 34px/1.1 'SF Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:8px;color:#384717;" class="codeText">{{ .Token }}</div><div style="padding-top:10px;font:400 13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#667057;" class="muted">Works for a short time. Never share this code with anyone. OneLedger will never ask for it.</div></td></tr></table></td></tr>
-        <tr><td style="padding:0 0 18px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td width="4" bgcolor="#c2610c" style="background:#c2610c;border-radius:4px;font-size:0;line-height:0;">&nbsp;</td><td bgcolor="#fdf3d9" style="background:#fdf3d9;border-radius:0 12px 12px 0;padding:14px 16px;font:400 14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#1d2410;" class="warnbox">Didn't start a change? Change your password right away.</td></tr></table></td></tr>
+        <tr><td class="h1" style="padding:0 0 18px;font:700 32px/1.15 'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-.02em;color:#121212;">Confirm it&#39;s you</td></tr>
+        <tr><td style="padding:0 0 18px;font:400 16px/1.6 'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#121212;">Enter this code to confirm a sensitive change to your account.</td></tr>
+        <tr><td style="padding:2px 0 22px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#f5f5f5" style="background:#f5f5f5;border-radius:20px;padding:26px 12px;"><div class="codeText" style="font:700 36px/1.1 'SF Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:9px;color:#121212;">{{ .Token }}</div><div style="padding-top:12px;font:400 13px/1.45 'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#636363;">Works for a short time. Never share this code with anyone. OneLedger will never ask for it.</div></td></tr></table></td></tr>
+        <tr><td style="padding:0 0 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#fdf3d9" style="background:#fdf3d9;border-radius:16px;padding:16px 18px;font:400 14px/1.55 'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#7a4f08;">Didn't start a change? Change your password right away.</td></tr></table></td></tr>
       </table>
     </td></tr>
-    <tr><td style="padding:18px 10px 6px;font:400 12px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#667057;" class="muted" align="center">
+    <tr><td style="padding:22px 10px 6px;font:400 12px/1.7 'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#636363;" align="center">
       You're getting this because a sensitive change was started on your OneLedger account.<br>
-      <a href="{{ .SiteURL }}" style="color:#384717;text-decoration:underline;" class="olive">OneLedger</a> &middot; Your money, in one clear ledger.
+      <a href="{{ .SiteURL }}" style="color:#121212;text-decoration:underline;">OneLedger</a> &middot; Your money, in one clear ledger.
     </td></tr>
   </table>
 </td></tr></table>

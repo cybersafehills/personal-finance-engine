@@ -21,13 +21,13 @@ Deno.test("layout: logo, dark-mode logo, preheader and footer are always there",
   const html = renderEmail(base);
   assertStringIncludes(
     html,
-    "https://www.oneledger.me/brand/oneledger/email/v1/logo.png",
+    "https://www.oneledger.me/brand/oneledger/email/v2/logo.png",
   );
-  assertStringIncludes(
-    html,
-    "https://www.oneledger.me/brand/oneledger/email/v1/logo-reverse.png",
+  assertStringIncludes(html, 'content="light only"');
+  assert(
+    !html.includes("prefers-color-scheme"),
+    "one light look, no dark variant",
   );
-  assertStringIncludes(html, "prefers-color-scheme:dark");
   assertStringIncludes(html, "Pre");
   assertStringIncludes(html, "Because.");
   assert(html.startsWith("<!doctype html>"));
@@ -80,7 +80,7 @@ Deno.test("auth templates: each one carries its Supabase placeholders", () => {
   for (const page of Object.values(html)) {
     assertStringIncludes(
       page,
-      "https://app.oneledger.me/brand/oneledger/email/v1/logo.png",
+      "https://app.oneledger.me/brand/oneledger/email/v2/logo.png",
     );
   }
 });
@@ -135,4 +135,40 @@ Deno.test("auth templates: pictures come from the app host, the footer link from
     );
     assertStringIncludes(html, 'href="{{ .SiteURL }}"');
   }
+});
+
+Deno.test("layout: no template code leaks into the page (a stray `esc(` once showed in every email)", () => {
+  for (
+    const html of [
+      renderEmail(base),
+      renderEmail({
+        ...base,
+        mascot: {
+          src: "https://www.oneledger.me/m.png",
+          width: 72,
+          height: 120,
+        },
+      }),
+      ...AUTH_TEMPLATES.map((t) => renderEmail(t.build(ASSET_BASE))),
+    ]
+  ) {
+    const visible = html.replace(/<style[\s\S]*?<\/style>/g, "").replace(
+      /<[^>]*>/g,
+      " ",
+    );
+    assert(
+      !/esc\(|\$\{|o\.heading/.test(visible),
+      "template code leaked into visible text",
+    );
+  }
+});
+
+Deno.test("layout: white page, black pill button, no cream", () => {
+  const html = renderEmail({
+    ...base,
+    blocks: [{ type: "button", label: "Go", href: "https://x.test" }],
+  });
+  assertStringIncludes(html, 'bgcolor="#ffffff"');
+  assertStringIncludes(html, 'bgcolor="#121212"');
+  assert(!/#f3efe6|#f4efe6/i.test(html));
 });

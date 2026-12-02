@@ -1,4 +1,5 @@
 import { supabase } from "@/api/supabase";
+import { activeWorkspace } from "@/features/pay/payment-accounts";
 
 // The account questions, saved with the same database functions the web's setup uses
 // (they run as the signed-in person and accept only the values in ./options).
@@ -61,3 +62,40 @@ export const savePreferences = (input: { currency: string; timezone: string; loc
 export const saveIntent = (intent: string): Promise<SaveResult> => call("set_onboarding_intent", { p_intent: intent }, "Could not save your choice. Try again.");
 
 export const completeSetup = (): Promise<SaveResult> => call("complete_profile_onboarding", {}, "Could not finish setup. Try again.");
+
+/** The kinds of account the web's setup offers (the database accepts these). */
+export const ACCOUNT_PROVIDERS = [
+  { value: "mtn_momo", label: "MTN MoMo", name: "MTN MoMo (Primary)" },
+  { value: "airtel_money", label: "Airtel Money", name: "Airtel Money (Primary)" },
+  { value: "bank", label: "Bank", name: "Bank account" },
+  { value: "other", label: "Other", name: "My account" },
+] as const;
+
+/** Whether this person already has an account in their space; null when it can't be read. */
+export async function hasAccount(): Promise<boolean | null> {
+  if (!supabase) return null;
+  try {
+    const { workspaceId } = await activeWorkspace();
+    const { count, error } = await supabase.from("accounts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).eq("is_active", true);
+    return error ? null : (count ?? 0) > 0;
+  } catch {
+    return null;
+  }
+}
+
+/** Adds the first account, the same insert the web's setup makes. */
+export async function createFirstAccount(input: { name: string; provider: string; currency: string }): Promise<SaveResult> {
+  if (!supabase) return NOT_CONNECTED;
+  const name = input.name.trim();
+  const currency = input.currency.trim().toUpperCase();
+  if (!name) return { ok: false, message: "Give the account a name." };
+  if (!ACCOUNT_PROVIDERS.some((p) => p.value === input.provider)) return { ok: false, message: "Choose the kind of account." };
+  if (currency.length !== 3) return { ok: false, message: "Choose a currency." };
+  try {
+    const { workspaceId } = await activeWorkspace();
+    const { error } = await supabase.from("accounts").insert({ workspace_id: workspaceId, name, provider: input.provider, currency });
+    return error ? { ok: false, message: "Could not create the account. Try again." } : { ok: true };
+  } catch {
+    return { ok: false, message: "Could not create the account. Try again." };
+  }
+}
