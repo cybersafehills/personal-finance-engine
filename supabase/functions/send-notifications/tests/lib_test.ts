@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   authorizeDrainRequest,
   buildResendRequest,
@@ -89,17 +89,42 @@ Deno.test("secret comparison and provider idempotency key are stable", () => {
 });
 
 Deno.test("buildResendRequest: subject is the title; body is appended when present", () => {
+  const plain = buildResendRequest(
+    { id: "1", email: "a@b.com", title: "A member joined", body: null },
+    "from@x.com",
+  );
   assertEquals(
-    buildResendRequest(
-      { id: "1", email: "a@b.com", title: "A member joined", body: null },
-      "from@x.com",
-    ),
+    {
+      from: plain.from,
+      to: plain.to,
+      subject: plain.subject,
+      text: plain.text,
+    },
     {
       from: "from@x.com",
       to: ["a@b.com"],
       subject: "A member joined",
       text: "A member joined",
     },
+  );
+  // The HTML twin uses the shared layout, and text from the notification is escaped.
+  assert(plain.html.includes("A member joined"));
+  const risky = buildResendRequest(
+    {
+      id: "3",
+      email: "a@b.com",
+      title: "Hi",
+      body: "<script>alert(1)</script>",
+    },
+    "from@x.com",
+    "https://www.oneledger.me",
+  );
+  assert(!risky.html.includes("<script>"));
+  assert(risky.html.includes("&lt;script&gt;"));
+  assert(
+    risky.html.includes(
+      "https://www.oneledger.me/brand/oneledger/email/v1/logo.png",
+    ),
   );
   assertEquals(
     buildResendRequest(

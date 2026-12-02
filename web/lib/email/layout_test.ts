@@ -1,0 +1,127 @@
+import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import { esc, renderEmail, renderText } from "./layout.ts";
+import { ASSET_BASE, AUTH_TEMPLATES } from "./auth-templates.ts";
+
+const base = {
+  preheader: "Pre",
+  heading: "Hello",
+  blocks: [{ type: "p", html: "Body" }] as never,
+  reason: "Because.",
+  assetBase: "https://www.oneledger.me",
+};
+
+Deno.test("esc: neutralises markup from people", () => {
+  assertEquals(
+    esc(`<b>"A" & 'B'</b>`),
+    "&lt;b&gt;&quot;A&quot; &amp; &#39;B&#39;&lt;/b&gt;",
+  );
+});
+
+Deno.test("layout: logo, dark-mode logo, preheader and footer are always there", () => {
+  const html = renderEmail(base);
+  assertStringIncludes(
+    html,
+    "https://www.oneledger.me/brand/oneledger/email/v1/logo.png",
+  );
+  assertStringIncludes(
+    html,
+    "https://www.oneledger.me/brand/oneledger/email/v1/logo-reverse.png",
+  );
+  assertStringIncludes(html, "prefers-color-scheme:dark");
+  assertStringIncludes(html, "Pre");
+  assertStringIncludes(html, "Because.");
+  assert(html.startsWith("<!doctype html>"));
+});
+
+Deno.test("layout: a heading with markup cannot break out", () => {
+  assert(
+    !renderEmail({ ...base, heading: "<script>x</script>" }).includes(
+      "<script>x</script>",
+    ),
+  );
+});
+
+Deno.test("layout: code block and button render", () => {
+  const html = renderEmail({
+    ...base,
+    blocks: [
+      { type: "code", code: "12345678", hint: "One hour" },
+      { type: "button", label: "Go", href: "https://x.test/a?b=1&amp;c=2" },
+    ],
+  });
+  assertStringIncludes(html, "12345678");
+  assertStringIncludes(html, 'href="https://x.test/a?b=1&amp;c=2"');
+  assertStringIncludes(html, "border-radius:999px");
+});
+
+Deno.test("text version carries the links and the code", () => {
+  const text = renderText("Hi", [
+    { type: "code", code: "12345678" },
+    { type: "button", label: "Go", href: "https://x.test" },
+    { type: "p", html: 'See <a href="https://y.test">this</a>' },
+  ], "Because.");
+  assertStringIncludes(text, "12345678");
+  assertStringIncludes(text, "Go: https://x.test");
+  assertStringIncludes(text, "this (https://y.test)");
+});
+
+Deno.test("auth templates: each one carries its Supabase placeholders", () => {
+  const html = Object.fromEntries(
+    AUTH_TEMPLATES.map((t) => [t.key, renderEmail(t.build(ASSET_BASE))]),
+  );
+  assertStringIncludes(html.confirmation, "{{ .Token }}");
+  assertStringIncludes(html.confirmation, "{{ .TokenHash }}");
+  assertStringIncludes(html.magic_link, "{{ .Token }}");
+  assertStringIncludes(html.reauthentication, "{{ .Token }}");
+  for (const key of ["invite", "magic_link", "recovery", "email_change"]) {
+    assertStringIncludes(html[key], "{{ .ConfirmationURL }}");
+  }
+  assertStringIncludes(html.email_change, "{{ .NewEmail }}");
+  for (const page of Object.values(html)) {
+    assertStringIncludes(
+      page,
+      "{{ .SiteURL }}/brand/oneledger/email/v1/logo.png",
+    );
+  }
+});
+
+Deno.test("auth templates: Fold only on confirm-your-email and the invitation", () => {
+  const html = Object.fromEntries(
+    AUTH_TEMPLATES.map((t) => [t.key, renderEmail(t.build(ASSET_BASE))]),
+  );
+  assertStringIncludes(
+    html.confirmation,
+    "{{ .SiteURL }}/brand/oneledger/fold/v1/email-confirm-email.png",
+  );
+  assertStringIncludes(
+    html.invite,
+    "{{ .SiteURL }}/brand/oneledger/fold/v1/email-invitation.png",
+  );
+  for (
+    const key of ["magic_link", "recovery", "email_change", "reauthentication"]
+  ) {
+    assert(
+      !html[key].includes("/fold/"),
+      `${key} is a security email and stays plain`,
+    );
+  }
+});
+
+Deno.test("layout: a mascot sits beside the heading, with empty alt text", () => {
+  const html = renderEmail({
+    ...base,
+    mascot: { src: "https://www.oneledger.me/m.png", width: 72, height: 120 },
+  });
+  assertStringIncludes(
+    html,
+    'src="https://www.oneledger.me/m.png" width="72" height="120" alt=""',
+  );
+});
+
+Deno.test("auth templates: the confirmation link keeps the existing token_hash route", () => {
+  const confirmation = AUTH_TEMPLATES.find((t) => t.key === "confirmation")!;
+  assertStringIncludes(
+    renderEmail(confirmation.build(ASSET_BASE)),
+    "{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email",
+  );
+});

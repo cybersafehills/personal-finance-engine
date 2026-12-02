@@ -3,6 +3,7 @@ import type { supabaseServer } from "../supabase-server";
 import { getResendClient } from "../resend";
 import { siteUrl } from "../site-url";
 import { logBillError } from "./analytics";
+import { renderEmail, renderText, type Block } from "../email/layout";
 
 // Bills & Expenses notifications (master prompt §23). Deliberately
 // minimal and privacy-conscious: the email says only that a document is
@@ -83,11 +84,8 @@ export async function notifyBillReadyForReview(
           from,
           to,
           subject: "A document is ready for review",
-          html:
-            `<p>A document is waiting for review in OneLedger.</p>` +
-            `<p><a href="${url}">Open it</a></p>` +
-            `<p style="color:#888;font-size:12px">No document details are included in this email.</p>`,
-          text: `A document is waiting for review in OneLedger.\nOpen it: ${url}`,
+          html: renderEmail({ preheader: "A document is waiting for your review.", heading: "A document is ready for review", blocks: billBlocks(url), reason: BILL_REASON, assetBase: emailAssetBase() }),
+          text: renderText("A document is ready for review", billBlocks(url), BILL_REASON),
         });
         if (!error) sent += 1;
       } catch (err) {
@@ -105,4 +103,20 @@ export async function notifyBillReadyForReview(
     logBillError("record", err);
     return 0;
   }
+}
+
+const BILL_REASON = "You're getting this because you can review documents in this OneLedger workspace.";
+
+function billBlocks(url: string): Block[] {
+  return [
+    { type: "p", html: "A document is waiting for review in OneLedger." },
+    { type: "button", label: "Open the document", href: url },
+    { type: "note", html: "No document details are included in this email." },
+  ];
+}
+
+/** The https origin images are served from, or empty so a local site never shows a broken picture. */
+function emailAssetBase(): string {
+  const origin = (process.env.SITE_URL ?? "").replace(/\/$/, "");
+  return /^https:\/\//i.test(origin) ? origin : "";
 }

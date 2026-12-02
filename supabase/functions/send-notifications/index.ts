@@ -84,7 +84,13 @@ Deno.serve(async (request: Request) => {
           "Content-Type": "application/json",
           "Idempotency-Key": resendIdempotencyKey(row.id),
         },
-        body: JSON.stringify(buildResendRequest(row, config.from)),
+        body: JSON.stringify(
+          buildResendRequest(
+            row,
+            config.from,
+            Deno.env.get("SITE_URL") ?? "https://www.oneledger.me",
+          ),
+        ),
       });
       if (res.ok) {
         outcomes.push({ id: row.id, ok: true });
