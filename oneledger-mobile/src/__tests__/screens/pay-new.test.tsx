@@ -742,3 +742,15 @@ describe("dialling a code of your own", () => {
     expect(await screen.findByRole("button", { name: "Airtime for me" })).toBeTruthy();
   });
 });
+
+describe("the clear button", () => {
+  it("sits on the amount row and erases the receiver box: one digit on tap, all on hold", async () => {
+    await render(<PayNew />);
+    for (const d of ["0", "7", "8", "8"]) await fireEvent.press(await screen.findByRole("button", { name: d }));
+    expect(screen.getByLabelText("Receiver").props.value).toBe("0788");
+    await fireEvent.press(screen.getByRole("button", { name: "Delete last digit" }));
+    expect(screen.getByLabelText("Receiver").props.value).toBe("078");
+    await fireEvent(screen.getByRole("button", { name: "Delete last digit" }), "longPress");
+    expect(screen.getByLabelText("Receiver").props.value).toBe("");
+  });
+});

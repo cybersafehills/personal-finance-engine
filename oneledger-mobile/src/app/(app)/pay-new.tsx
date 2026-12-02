@@ -468,6 +468,13 @@ export default function PayNew() {
     else void submit();
   }
 
+  /** Clears the box the pad is typing into (amount or receiver): tap for one digit, hold for all. */
+  const clearButton = (
+    <Pressable accessibilityRole="button" accessibilityLabel="Delete last digit" accessibilityHint="Hold to clear the box" disabled={submitting} hitSlop={8} onPress={() => erase(false)} onLongPress={() => erase(true)} style={({ pressed }) => [styles.backspace, pressed && { opacity: 0.6 }]}>
+      <Feather name="delete" size={24} color={colors.textPrimary} />
+    </Pressable>
+  );
+
   const shareableCode = overEkash && dialled && dialled.receiver === recipientText ? dialled.code : null;
 
   // The same tap opens the dialer, but only for a fresh draft with a verified code:
@@ -784,9 +791,12 @@ export default function PayNew() {
               aside only while the phone's own keyboard is up for the name. */}
           {active ? (
             <>
-            {ussd ? <Text variant="caption" color="textMuted" style={styles.center}>Dial any code: airtime, data or a bill.</Text> : null}
+            {ussd ? <View style={styles.captionRow}><Text variant="caption" color="textMuted" style={styles.center}>Dial any code: airtime, data or a bill.</Text><View style={styles.clearAbs}>{clearButton}</View></View> : null}
             {ussd ? null : <Pressable onPress={() => setActive("amount")} accessible={false} style={styles.amountBlock}>
-              <Text variant="caption" color="textMuted">Enter amount</Text>
+              <View style={styles.captionRow}>
+                <Text variant="caption" color="textMuted">Enter amount</Text>
+                <View style={styles.clearAbs}>{clearButton}</View>
+              </View>
               <View style={styles.amountLine}>
                 <Text variant="heading" color={amountText ? "textPrimary" : "textMuted"}>RWF</Text>
                 <TextInput
@@ -836,11 +846,6 @@ export default function PayNew() {
                 onPress={send}
               />
             </View>
-            {active ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Delete last digit" accessibilityHint="Hold to clear the box" disabled={submitting} onPress={() => erase(false)} onLongPress={() => erase(true)} style={({ pressed }) => [styles.backspace, pressed && { opacity: 0.6 }]}>
-                <Feather name="delete" size={24} color={colors.textPrimary} />
-              </Pressable>
-            ) : null}
             {/* A shortcut to the scanner, where it is switched on. It never sends the form. */}
             {getPayConfigCache()?.scanToPay ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Scan to pay" disabled={submitting} onPress={() => router.push("/scan")} style={({ pressed }) => [styles.scan, pressed && { opacity: 0.7 }]}>
@@ -883,12 +888,14 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   share: { minHeight: 32, alignItems: "center", justifyContent: "center" },
   saveOnStatus: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.accentBg },
   actions: { flexDirection: "row", alignItems: "center", gap: 10 },
-  backspace: { width: 52, height: 52, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
+  backspace: { width: 44, height: 44, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
   codeCard: { gap: 8, padding: 12, borderRadius: 16, backgroundColor: colors.background },
   codeActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   scan: { width: 52, height: 52, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.accentBg },
   amountBlock: { alignItems: "center" },
   amountLine: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  captionRow: { width: "100%", minHeight: 44, alignItems: "center", justifyContent: "center" },
+  clearAbs: { position: "absolute", right: 0, top: 0 },
   amountInput: { padding: 0, flexShrink: 1, height: 64, textAlign: "left", fontSize: 42, fontFamily: fonts.semibold, color: colors.textPrimary },
   presets: { flexDirection: "row", justifyContent: "space-between", gap: 6 },
   preset: { flex: 1, minHeight: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },

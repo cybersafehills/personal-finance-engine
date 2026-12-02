@@ -205,10 +205,10 @@ const GROUP_DEFS: {
   },
   {
     key: "connect",
-    label: "Connect",
-    title: "Connect your money",
+    label: "Tracking",
+    title: "Track your mobile money automatically",
     subtitle:
-      "Add an account, link this phone, and run one quick test - then your activity flows in on its own.",
+      "Optional: add an account, link this phone, and run one quick test - then your activity flows in on its own. You can skip this and do it later from Home.",
     members: ["source_added", "device_paired", "connection_verified"],
   },
   {

@@ -1,0 +1,41 @@
+// The sign-up rules, the same as the web's (web/lib/registration.ts), so a password or
+// email is accepted or refused the same way in the app and in the browser.
+
+/** Digits in the emailed sign-up code. Equals `otp_length` in supabase/config.toml and the hosted project. */
+export const SIGNUP_CODE_LENGTH = 8;
+/** Seconds before another code can be asked for: matches the server's `max_frequency` of one minute. */
+export const RESEND_COOLDOWN_SECONDS = 60;
+
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 256;
+export const PASSWORD_REQUIREMENT_HINT = `At least ${MIN_PASSWORD_LENGTH} characters, including a letter and a number.`;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
+/** A message for an unacceptable password, or null. */
+export function passwordError(password: string): string | null {
+  if (password.length < MIN_PASSWORD_LENGTH) return `Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`;
+  if (password.length > MAX_PASSWORD_LENGTH) return `Use no more than ${MAX_PASSWORD_LENGTH} characters for your password.`;
+  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) return "Include at least one letter and one number in your password.";
+  return null;
+}
+
+export function validateRegistration(rawEmail: string, password: string): { email: string; emailError: string | null; passwordError: string | null } {
+  const email = normalizeEmail(rawEmail);
+  const emailError = !email || email.length > 254 || !EMAIL_PATTERN.test(email) ? "Enter a valid email address." : null;
+  return { email, emailError, passwordError: passwordError(password) };
+}
+
+/** The words for a refusal from the server. */
+export function registrationErrorMessage(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("rate") || m.includes("too many")) return "Too many attempts. Wait a minute, then try again.";
+  if (m.includes("password")) return `Use a stronger password with at least ${MIN_PASSWORD_LENGTH} characters.`;
+  if (m.includes("email")) return "Enter a valid email address.";
+  return "We couldn't create your account. Try again.";
+}
+
+/** The digits of what was typed or pasted, cut to the code length. */
+export const cleanCode = (text: string): string => text.replace(/\D/g, "").slice(0, SIGNUP_CODE_LENGTH);

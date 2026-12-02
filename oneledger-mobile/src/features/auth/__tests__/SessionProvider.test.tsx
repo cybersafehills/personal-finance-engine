@@ -16,6 +16,9 @@ jest.mock("@/api/supabase", () => {
     getSession: jest.fn(),
     setSession: jest.fn(),
     signOut: jest.fn(),
+    signUp: jest.fn(),
+    verifyOtp: jest.fn(),
+    resend: jest.fn(),
     onAuthStateChange: jest.fn(),
     mfa: {
       getAuthenticatorAssuranceLevel: jest.fn(),
@@ -28,6 +31,8 @@ jest.mock("@/api/supabase", () => {
 jest.mock("@/api/mobile-api", () => ({
   signInWithPassword: (email: string, password: string) => mockSignInWithPassword(email, password),
 }));
+jest.mock("@/lib/device-store", () => { const m = new Map<string, string>(); return { deviceStore: { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, remove: async (k: string) => { m.delete(k); } } }; });
+jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://app.example.test" }, isConfigured: true }));
 jest.mock("@/features/push/push", () => ({ disablePush: () => mockDisablePush() }));
 
 const auth = (supabase as any).auth;
@@ -295,5 +300,85 @@ describe("SessionProvider: the welcome-back greeting is armed by explicit sign-i
     auth.setSession.mockResolvedValue({ error: new Error("bad") });
     await act(() => ctx.signIn("me@example.com", "pw"));
     expect(getGreeting()).toBe("idle");
+  });
+});
+
+describe("SessionProvider: creating an account", () => {
+  beforeEach(() => {
+    auth.signUp.mockReset();
+    auth.verifyOtp.mockReset();
+    auth.resend.mockReset();
+  });
+
+  it("signs up with a cleaned email, and asks for the emailed code", async () => {
+    auth.signUp.mockResolvedValue({ data: { user: { id: "n1", identities: [{}] }, session: null }, error: null });
+    await mountSession();
+    let result: unknown;
+    await act(async () => { result = await ctx.signUp("  New@Example.com ", "abcd1234"); });
+    expect(result).toEqual({ ok: true, needsCode: true });
+    expect(auth.signUp).toHaveBeenCalledWith({
+      email: "new@example.com",
+      password: "abcd1234",
+      options: { emailRedirectTo: "https://app.example.test/auth/confirm" },
+    });
+  });
+
+  it("refuses a weak password without asking the server", async () => {
+    await mountSession();
+    let result: unknown;
+    await act(async () => { result = await ctx.signUp("a@b.co", "short"); });
+    expect(result).toMatchObject({ ok: false });
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it("says so when the address already has an account", async () => {
+    auth.signUp.mockResolvedValue({ data: { user: { id: "x", identities: [] }, session: null }, error: null });
+    await mountSession();
+    let result: unknown;
+    await act(async () => { result = await ctx.signUp("old@example.com", "abcd1234"); });
+    expect(result).toEqual({ ok: false, message: "That address already has an account. Sign in instead." });
+  });
+
+  it("needs no code when the server returns a session straight away", async () => {
+    auth.signUp.mockResolvedValue({ data: { user: { id: "n", identities: [{}] }, session: SESSION }, error: null });
+    await mountSession();
+    let result: unknown;
+    await act(async () => { result = await ctx.signUp("a@b.co", "abcd1234"); });
+    expect(result).toEqual({ ok: true, needsCode: false });
+  });
+
+  it("confirms the address with the 8-digit code", async () => {
+    auth.verifyOtp.mockResolvedValue({ error: null });
+    await mountSession();
+    let result: unknown;
+    await act(async () => { result = await ctx.verifySignupCode("a@b.co", "1234 5678"); });
+    expect(result).toEqual({ ok: true });
+    expect(auth.verifyOtp).toHaveBeenCalledWith({ type: "email", email: "a@b.co", token: "12345678" });
+  });
+
+  it("does not ask the server about a code of the wrong length", async () => {
+    await mountSession();
+    let result: unknown;
+    await act(async () => { result = await ctx.verifySignupCode("a@b.co", "1234"); });
+    expect(result).toEqual({ ok: false, message: "Enter the 8-digit code from the email." });
+    expect(auth.verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("tells a wrong code from an expired one", async () => {
+    await mountSession();
+    auth.verifyOtp.mockResolvedValueOnce({ error: { message: "Token has expired or is invalid" } });
+    let result: any;
+    await act(async () => { result = await ctx.verifySignupCode("a@b.co", "12345678"); });
+    expect(result.message).toMatch(/expired/);
+    auth.verifyOtp.mockResolvedValueOnce({ error: { message: "invalid token" } });
+    await act(async () => { result = await ctx.verifySignupCode("a@b.co", "12345678"); });
+    expect(result.message).toMatch(/didn't match/);
+  });
+
+  it("asks for a new code", async () => {
+    auth.resend.mockResolvedValue({ error: null });
+    await mountSession();
+    await act(async () => { await ctx.resendSignupCode("a@b.co"); });
+    expect(auth.resend).toHaveBeenCalledWith({ type: "signup", email: "a@b.co", options: { emailRedirectTo: "https://app.example.test/auth/confirm" } });
   });
 });

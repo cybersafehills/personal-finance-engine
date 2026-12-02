@@ -1,5 +1,6 @@
 import Feather from "@expo/vector-icons/Feather";
 import * as Linking from "expo-linking";
+import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -103,6 +104,15 @@ export default function SignIn() {
         error={problem?.kind === "inline" ? problem.message : undefined}
       />
 
+      {problem?.kind === "inline" && /not confirmed/i.test(problem.message) ? (
+        <Button
+          label="Enter the code from your email"
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push({ pathname: "/verify-email", params: { email: email.trim().toLowerCase() } })}
+        />
+      ) : null}
+
       {config.apiBaseUrl ? (
         <View style={styles.forgot}>
           {/* The reset link only completes in the browser that asked for it, so this opens the web page. */}
@@ -119,14 +129,12 @@ export default function SignIn() {
 
       <View style={styles.grow} />
 
-      {config.apiBaseUrl ? (
-        <Button
-          label="New here? Create your account on the web"
-          variant="ghost"
-          fullWidth
-          onPress={() => open("/signup")}
-        />
-      ) : null}
+      <Button
+        label="New here? Create an account"
+        variant="ghost"
+        fullWidth
+        onPress={() => router.push("/sign-up")}
+      />
     </Screen>
   );
 }

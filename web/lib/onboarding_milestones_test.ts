@@ -149,3 +149,11 @@ Deno.test("grouping: all seven milestones are covered exactly once", () => {
   const covered = g.groups.flatMap((x) => x.milestones.map((m) => m.key)).sort();
   assertEquals(covered, [...ONBOARDING_MILESTONES].sort());
 });
+
+Deno.test("the connect step is presented as optional Automatic Tracking", () => {
+  const g = groupOnboardingJourney(deriveOnboardingJourney(NOTHING));
+  const connect = g.groups.find((x) => x.key === "connect")!;
+  assertEquals(connect.label, "Tracking");
+  assertEquals(connect.title, "Track your mobile money automatically");
+  assert(connect.subtitle.startsWith("Optional"));
+});
