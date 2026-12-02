@@ -1,5 +1,6 @@
 import {
   automationSteps,
+  builtInAutomationSupported,
   connectPhase,
   iosGuideStepNumber,
   runShortcutUrl,
@@ -41,6 +42,19 @@ describe("connectPhase", () => {
   });
   it("waits when nothing is known yet", () => {
     expect(connectPhase(null, null, now)).toBe("waiting");
+  });
+});
+
+describe("builtInAutomationSupported", () => {
+  it("is true from iOS 27 and false before", () => {
+    expect(builtInAutomationSupported("27.0")).toBe(true);
+    expect(builtInAutomationSupported("28.1.2")).toBe(true);
+    expect(builtInAutomationSupported("26.4")).toBe(false);
+    expect(builtInAutomationSupported(17)).toBe(false);
+  });
+  it("treats an unknown version (browser preview) as supported", () => {
+    expect(builtInAutomationSupported(undefined)).toBe(true);
+    expect(builtInAutomationSupported("web")).toBe(true);
   });
 });
 

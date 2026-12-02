@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AppState, Linking } from "react-native";
+import { AppState, Linking, Platform } from "react-native";
 
 import AutomaticTracking from "@/app/(app)/shortcuts";
 import { resetRouterMock, router } from "@/test/router-mock";
@@ -14,6 +14,7 @@ const mockSaveId = jest.fn();
 const mockClearId = jest.fn();
 const mockLoadDone = jest.fn();
 const mockSaveDone = jest.fn();
+let iosVersion: jest.SpyInstance;
 const mockSettings = { url: "https://www.icloud.com/shortcuts/combined", bundled: false };
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
@@ -53,6 +54,8 @@ beforeEach(() => {
   [mockListAccounts, mockStartPairing, mockPairingStatus, mockDeviceStatus, mockDeliveryStatus, mockLoadId, mockSaveId, mockClearId, mockLoadDone, mockSaveDone].forEach((m) => m.mockReset());
   mockSettings.url = "https://www.icloud.com/shortcuts/combined";
   mockSettings.bundled = false;
+  iosVersion = jest.spyOn(Platform, "Version", "get");
+  iosVersion.mockReturnValue("27.0");
   mockListAccounts.mockResolvedValue({ ok: true, accounts: [account] });
   mockStartPairing.mockResolvedValue({
     ok: true, token: "olp_TESTTOKEN123", sessionId: "s1",
@@ -76,7 +79,10 @@ async function tick(ms: number) {
 }
 async function toCheck() {
   await render(<AutomaticTracking />);
-  await press("I already have it");
+  if (mockSettings.bundled) {
+    await press("Add the shortcut");
+    await press("I’ve added the shortcut");
+  } else await press("I already have it");
   await screen.findByText("Check your shortcut");
 }
 async function toTurnOn() {
@@ -97,6 +103,13 @@ describe("step 1: add the shortcut", () => {
     await press("I’ve added the shortcut");
     expect(await screen.findByText("Check your shortcut")).toBeTruthy();
     expect(mockStartPairing).not.toHaveBeenCalled();
+  });
+
+  it("makes an older copy be replaced once the shortcut ships its automation", async () => {
+    mockSettings.bundled = true;
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText(/Delete any older OneLedger Capture/)).toBeTruthy();
+    expect(screen.getByText("I already have it")).toBeTruthy();
   });
 
   it("says when the link cannot be opened and does not offer to continue as added", async () => {
@@ -238,9 +251,30 @@ describe("step 3: turn it on", () => {
   it("is a single switch once the shortcut ships with the automation, with the steps as a fallback", async () => {
     mockSettings.bundled = true;
     await toTurnOn();
-    expect(screen.getByText(/turn on this switch/)).toBeTruthy();
+    expect(screen.getByText(/tap the arrow next to/)).toBeTruthy();
+    expect(screen.queryByText("It’s already on")).toBeNull();
     expect(screen.queryByText("1.")).toBeNull();
-    await press("I don’t see it");
+    await press("Open the shortcut");
+    expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://open-shortcut?name=OneLedger%20Capture");
+    await press("I’ve turned it on");
+    expect(await screen.findByText("You’re all set")).toBeTruthy();
+  });
+
+  it("gives an older iPhone the manual steps even when the shortcut ships its automation", async () => {
+    mockSettings.bundled = true;
+    iosVersion.mockReturnValue("26.4");
+    await toTurnOn();
+    expect(screen.queryByText(/tap the arrow next to/)).toBeNull();
+    expect(screen.getByText("1.")).toBeTruthy();
+    expect(screen.getByText("It’s already on")).toBeTruthy();
+    await press("Open Shortcuts");
+    expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://");
+  });
+
+  it("keeps the manual steps one tap away if the automation is missing", async () => {
+    mockSettings.bundled = true;
+    await toTurnOn();
+    await press("No automation there?");
     expect(screen.getByText("1.")).toBeTruthy();
   });
 });

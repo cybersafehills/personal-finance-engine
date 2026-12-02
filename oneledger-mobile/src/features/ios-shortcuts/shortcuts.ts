@@ -32,6 +32,25 @@ export const CAPTURE_TEST_INPUT = "oneledger:test";
 /** Opens the Shortcuts app (for turning on the Messages automation). */
 export const SHORTCUTS_APP_URL = "shortcuts://";
 
+/**
+ * Opens OneLedger Capture's own page in Shortcuts, where its built-in
+ * automation switch lives (Apple's documented open-shortcut action).
+ */
+export const OPEN_CAPTURE_SHORTCUT_URL = `shortcuts://open-shortcut?name=${encodeURIComponent(CAPTURE_SHORTCUT_NAME)}`;
+
+/**
+ * The first iOS release known to carry a Messages automation inside a shared
+ * shortcut. Seen working on one iPhone running iOS 27; earlier releases keep
+ * automations apart from shortcuts, so they get the hand-made steps instead.
+ */
+export const BUILT_IN_AUTOMATION_MIN_IOS = 27;
+
+/** `version` is React Native's Platform.Version (a string like "27.0" on iOS). Unknown (a browser preview) counts as supported. */
+export function builtInAutomationSupported(version: string | number | undefined): boolean {
+  const major = Number.parseInt(String(version), 10);
+  return Number.isFinite(major) ? major >= BUILT_IN_AUTOMATION_MIN_IOS : true;
+}
+
 export type IosGuideStep = "add" | "check" | "turnOn";
 
 export const IOS_GUIDE_STEPS: { key: IosGuideStep; title: string }[] = [

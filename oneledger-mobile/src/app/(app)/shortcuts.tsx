@@ -14,10 +14,12 @@ import {
 import { AutomationPreview, PermissionPreview, ShortcutTile } from "@/features/ios-shortcuts/previews";
 import {
   automationSteps,
+  builtInAutomationSupported,
   CAPTURE_TEST_INPUT,
   connectPhase,
   IOS_GUIDE_STEPS,
   iosGuideStepNumber,
+  OPEN_CAPTURE_SHORTCUT_URL,
   runShortcutUrl,
   SHORTCUTS_APP_URL,
   type IosGuideStep,
@@ -48,6 +50,9 @@ import { space } from "@/theme/tokens";
 // Anywhere but a real iPhone this screen is a walkthrough only: it creates
 // no pairing session on the server and cannot claim a connected device.
 const PREVIEW_ONLY = Platform.OS !== "ios";
+
+/** The shortcut we install carries its own automation, and this iPhone's iOS can use it. */
+const hasBuiltInAutomation = () => config.shortcutHasAutomation && builtInAutomationSupported(Platform.Version);
 
 const POLL_MS = 3_000;
 const DONE_POLL_MS = 5_000;
@@ -183,6 +188,7 @@ function AddStep({ onNext }: { onNext: () => void }) {
   return (
     <StepFrame step="add" footer={footer}>
       <Text color="textSecondary">
+        {hasBuiltInAutomation() ? "Delete any older OneLedger Capture first. " : ""}
         In Shortcuts, tap <Text variant="bodyStrong">Add Shortcut</Text>, then come back here.
       </Text>
       <ShortcutTile />
@@ -354,7 +360,8 @@ function CheckStep({
       }
     >
       <Text color="textSecondary">
-        If Shortcuts asks, tap <Text variant="bodyStrong">OK</Text> or <Text variant="bodyStrong">Allow</Text>.
+        If Shortcuts asks, tap <Text variant="bodyStrong">Always Allow</Text> when you see it, otherwise{" "}
+        <Text variant="bodyStrong">OK</Text> or <Text variant="bodyStrong">Allow</Text>.
       </Text>
       <PermissionPreview />
       {accounts && accounts.length > 1 && !attempt ? (
@@ -407,13 +414,15 @@ function ManualSteps() {
 }
 
 function TurnOnStep({ onDone }: { onDone: () => void }) {
-  const bundled = config.shortcutHasAutomation;
+  const bundled = hasBuiltInAutomation();
   const [opened, setOpened] = useState(false);
   const [failed, setFailed] = useState(false);
   const [showManual, setShowManual] = useState(false);
 
   async function openShortcuts() {
-    const ok = await open(SHORTCUTS_APP_URL);
+    // The built-in switch lives on the shortcut's own page; a hand-made
+    // automation is made from the Shortcuts app.
+    const ok = await open(bundled ? OPEN_CAPTURE_SHORTCUT_URL : SHORTCUTS_APP_URL);
     setFailed(!ok);
     if (ok) setOpened(true);
   }
@@ -425,12 +434,13 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
         opened ? (
           <>
             <Button label="I’ve turned it on" fullWidth onPress={onDone} />
-            <Button label="Open Shortcuts again" variant="ghost" fullWidth onPress={() => void openShortcuts()} />
+            <Button label={bundled ? "Open the shortcut again" : "Open Shortcuts again"} variant="ghost" fullWidth onPress={() => void openShortcuts()} />
           </>
         ) : (
           <>
-            <Button label="Open Shortcuts" fullWidth onPress={() => void openShortcuts()} />
-            <Button label="It’s already on" variant="ghost" fullWidth onPress={onDone} />
+            <Button label={bundled ? "Open the shortcut" : "Open Shortcuts"} fullWidth onPress={() => void openShortcuts()} />
+            {/* A new automation arrives switched off: don't invite a skip. */}
+            {bundled ? null : <Button label="It’s already on" variant="ghost" fullWidth onPress={onDone} />}
           </>
         )
       }
@@ -438,10 +448,12 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
       {bundled ? (
         <>
           <Text color="textSecondary">
-            In <Text variant="bodyStrong">Shortcuts → Automation</Text>, turn on this switch.
+            It starts <Text variant="bodyStrong">off</Text>. Open the shortcut, tap the arrow next to{" "}
+            <Text variant="bodyStrong">where</Text>, and turn <Text variant="bodyStrong">Automation</Text> on. Keep{" "}
+            <Text variant="bodyStrong">Confirm Before Run</Text> off.
           </Text>
           <AutomationPreview />
-          <Button label={showManual ? "Hide steps" : "I don’t see it"} variant="ghost" onPress={() => setShowManual((v) => !v)} />
+          <Button label={showManual ? "Hide steps" : "No automation there?"} variant="ghost" onPress={() => setShowManual((v) => !v)} />
           {showManual ? <ManualSteps /> : null}
         </>
       ) : (

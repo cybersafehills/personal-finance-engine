@@ -121,26 +121,57 @@ step-by-step with screenshots and a confirmation check.
 3. **Turn on automatic tracking** - see below. This one is self-reported: the
    app cannot see the automation, so only a real incoming message proves it.
 
-## One-switch release (not yet published)
+## One-switch release (3.2.2: published)
 
-Step 3 becomes a single switch when the published shortcut already contains its
-Message trigger. In a recording of another app on iOS 27, its shared shortcut
-showed the trigger in the editor and in Shortcuts -> Automation with a switch.
-**Not yet verified for ours.** 3.1.0 does **not** contain a trigger, so the app
-lists the manual steps. To ship it:
+**Published 2 Dec 2026:** https://www.icloud.com/shortcuts/334ab9adfc084982a294bc37a1d161aa. Apple's record is approved and its
+unsigned shortcut still carries the one `WFMessageTrigger` (Message contains
+RWF) and the 3.2.2 changes. The mobile app uses it by default (see
+`oneledger-mobile/src/lib/config.ts`); the web wizard still points at the
+older 3.1.0 link and its hand-made steps. Older iPhones (before iOS 27) get the
+hand-made steps in the app too. The automation arrives **switched off** and
+Apple offers no way to preset that (the on/off state is kept in the phone's
+own database, not in the shortcut file, and Dial It's also arrives off).
 
-1. On iOS 27, open OneLedger Capture and attach "When I receive a message",
-   **Message contains RWF**.
-2. Share -> Copy iCloud Link, and add it on a second iPhone. Confirm the trigger
-   arrives, is off until switched on, and passes the message as Shortcut Input.
-3. Compare the published plist with `scripts/ios-shortcuts/source/v3` and encode
-   the trigger in `build.py` and `test_build.py` (do not guess the schema).
-4. Build the app with `EXPO_PUBLIC_COMBINED_SHORTCUT_URL=<new link>` and
-   `EXPO_PUBLIC_SHORTCUT_HAS_AUTOMATION=true`, or update the defaults in
-   `oneledger-mobile/src/lib/config.ts`.
+**iPhone result (30 Nov 2026, 3.2.0 by AirDrop):** the trigger arrived as
+"Message contains RWF", switched **off**. A message received afterwards produced
+no request on the server. Whether the switch had been turned on by then is not
+known, so triggered recording is still unproven. 3.2.1 shows a notification for
+every real message it handles.
 
-On iOS 17-26 the trigger is expected to need creating by hand (untested); the
-"I don't see it" button keeps those steps available.
+**Second iPhone result (1 Dec 2026, 3.2.1):** iOS ran "Received a message
+Containing 'RWF' -> Running OneLedger Capture" while the phone was locked, and
+the shortcut answered "No incoming message supplied" - so the trigger works but
+the message text did not get through. Cause of the blank result: **not
+established.** Two suspects: the capture path's "Match Text" step was never
+exercised on a phone, and the incoming message may not become its body text
+unless read as Text. 3.2.2 changes both (a "contains RWF" condition, input read
+as Text) and, when no text arrives, the notification now shows what the
+shortcut did receive (blank, a sender name, or something else). Unverified on a
+phone until the next run.
+
+`build.py` now puts the Messages automation inside the shortcut, as a top-level
+`WFWorkflowTriggers` entry (`WFMessageTrigger`, **Message contains RWF**). The
+condition format comes from Apple's own definition in WorkflowKit on macOS 27,
+and Apple's `WFWorkflowFile` parser loads it from the built file. The user then
+only switches it on. 3.1.0, the published link, has no trigger.
+
+Still to do, in order:
+
+1. Sign: `shortcuts sign --mode anyone --input <source/v3 file> --output <dir>/"OneLedger Capture.shortcut"`.
+2. On an iPhone, delete the old OneLedger Capture, then AirDrop and add the
+   signed file. **Verify:** the automation appears under Shortcuts ->
+   Automation, whether it starts off, that Confirm Before Run is off, and that
+   a real incoming message is recorded with the app closed and phone locked.
+3. Only then publish with Share -> Copy iCloud Link, add that link on a phone
+   to confirm the trigger survives sharing, and update
+   `oneledger-mobile/src/lib/config.ts` and `web/lib/published-shortcuts.ts`.
+   In the **same change**, set `EXPO_PUBLIC_SHORTCUT_HAS_AUTOMATION=true` (or
+   change the default): the flag with the old link would send people to a
+   shortcut with no automation. Restart Metro with `--clear` after editing env.
+   The web wizard still describes building the automation by hand; update it too.
+
+Triggers in a shortcut file need iOS 27 as far as we know. Older versions are
+untested; the "I don't see it" button keeps the manual steps available.
 
 ## Verified backend contract
 

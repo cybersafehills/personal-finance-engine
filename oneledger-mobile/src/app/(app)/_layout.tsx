@@ -7,6 +7,7 @@ import { NavigationChromeProvider } from "@/components/shell/NavigationChrome";
 import { View,Platform } from "react-native";
 
 import { PushBridge } from "@/features/push/PushBridge";
+import { LiveUpdates } from "@/features/realtime/LiveUpdates";
 import { fonts } from "@/theme/typography";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -16,6 +17,7 @@ export default function AppLayout() {
   return (
     <ProfileProvider><PartnerPreviewProvider><GuidesProvider><NavigationChromeProvider><View style={{flex:1}}>
       <PushBridge />
+      <LiveUpdates />
       <GreetingScreenWatcher />
       <Stack
         screenOptions={{

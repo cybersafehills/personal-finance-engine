@@ -9,13 +9,14 @@ export const config = {
   /** Origin of the OneLedger web app that serves /api/mobile/*. */
   apiBaseUrl: (process.env.EXPO_PUBLIC_API_BASE_URL ?? "").replace(/\/+$/, ""),
   /** Apple-published release of "OneLedger Capture": one install for pairing and recording. */
-  combinedShortcutUrl: process.env.EXPO_PUBLIC_COMBINED_SHORTCUT_URL ?? "https://www.icloud.com/shortcuts/d8ea3c4ec279424c9d08fe3512d350c9",
+  combinedShortcutUrl: process.env.EXPO_PUBLIC_COMBINED_SHORTCUT_URL ?? "https://www.icloud.com/shortcuts/334ab9adfc084982a294bc37a1d161aa",
   /**
-   * Set to "true" only once the published shortcut arrives with its Messages
-   * automation inside, so the last setup step is a single switch. Until then
-   * the app shows how to create the automation by hand.
+   * The published shortcut (3.2.2) arrives with its Messages automation inside,
+   * so the last setup step is a single switch (on iOS 27 and later; older
+   * iPhones get the hand-made steps). Set to "false" to show the hand-made
+   * steps to everyone, for example when pointing at an older shortcut link.
    */
-  shortcutHasAutomation: process.env.EXPO_PUBLIC_SHORTCUT_HAS_AUTOMATION === "true",
+  shortcutHasAutomation: process.env.EXPO_PUBLIC_SHORTCUT_HAS_AUTOMATION !== "false",
   /** Build-time kill switch for on-device storage and sync: set to "true" to ship a build that is online-only, as before. */
   offlineDisabled: process.env.EXPO_PUBLIC_OFFLINE_DISABLED === "true",
 } as const;

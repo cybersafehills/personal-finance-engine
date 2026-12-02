@@ -1,6 +1,6 @@
 """Regression checks for the published iPhone pairing/capture protocol."""
 import unittest
-from build import connect, capture, unified, uid
+from build import connect, capture, unified, uid, RELEASE
 
 class ShortcutReleaseTests(unittest.TestCase):
     def test_connect_uses_input_not_clipboard(self):
@@ -91,5 +91,43 @@ class ExplicitConnectionTest(unittest.TestCase):
         self.assertEqual('is.workflow.actions.nothing',actions[-1]['WFWorkflowActionIdentifier'])
         check=next(a for a in actions if a['WFWorkflowActionParameters']['UUID']==uid('test-confirmed'))
         self.assertEqual('test',check['WFWorkflowActionParameters']['WFDictionaryKey'])
+
+class BuiltInAutomationTest(unittest.TestCase):
+    def test_ships_one_message_contains_rwf_trigger(self):
+        triggers = unified()['WFWorkflowTriggers']
+        self.assertEqual(['WFMessageTrigger'], [t['WFTriggerIdentifier'] for t in triggers])
+        parameters = triggers[0]['WFTriggerSerializedParameters']
+        rows = parameters['WFMessageConditions']['Value']['WFActionParameterFilterTemplates']
+        self.assertEqual([{'Operator': 1, 'Property': 'Message', 'Removable': False, 'Values': {'Text': 'RWF'}}], rows)
+        self.assertNotIn('__enabled__', parameters)
+
+    def test_release_version_is_sent_everywhere(self):
+        text = str(unified())
+        self.assertIn(RELEASE, text)
+        self.assertNotIn('3.1.0', text)
+
+    def test_a_real_message_always_reports_what_happened(self):
+        actions = unified()['WFWorkflowActions']
+        position = {a['WFWorkflowActionParameters']['UUID']: i for i, a in enumerate(actions)}
+        order = ['capture-request', 'capture-status', 'sent-if', 'sent-notice', 'sent-else', 'not-sent-notice', 'sent-end', 'has-message-else']
+        self.assertEqual(sorted(position[uid(n)] for n in order), [position[uid(n)] for n in order])
+        status = actions[position[uid('capture-status')]]['WFWorkflowActionParameters']
+        self.assertEqual('status', status['WFDictionaryKey'])
+
+    def test_message_check_uses_proven_conditions_and_reads_input_as_text(self):
+        actions = unified()['WFWorkflowActions']
+        self.assertNotIn('text.match', str(actions))
+        check = next(a['WFWorkflowActionParameters'] for a in actions if a['WFWorkflowActionParameters']['UUID'] == uid('has-message-if'))
+        self.assertEqual((99, 'RWF'), (check['WFCondition'], check['WFConditionalActionString']))
+        self.assertEqual(uid('pair-input'), check['WFInput']['Variable']['Value']['OutputUUID'])
+        shown = next(a['WFWorkflowActionParameters']['WFNotificationActionBody'] for a in actions if a['WFWorkflowActionParameters']['UUID'] == uid('no-message'))
+        self.assertEqual(uid('pair-input'), next(iter(shown['Value']['attachmentsByRange'].values()))['OutputUUID'])
+        first = actions[0]['WFWorkflowActionParameters']['WFTextActionText']['Value']['attachmentsByRange']['{0, 1}']
+        self.assertEqual('ExtensionInput', first['Type'])
+        self.assertEqual([{'Type': 'WFCoercionVariableAggrandizement', 'CoercionItemClass': 'WFStringContentItem'}], first['Aggrandizements'])
+
+    def test_legacy_shortcuts_gain_no_trigger(self):
+        for workflow in (connect(), capture()):
+            self.assertNotIn('WFWorkflowTriggers', workflow)
 
 if __name__ == '__main__': unittest.main()
