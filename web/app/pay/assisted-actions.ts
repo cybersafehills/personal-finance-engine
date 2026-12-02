@@ -17,6 +17,9 @@ import {
 } from "../../lib/pay/phone";
 import { normalizeAccountReference } from "../../lib/pay/ekash";
 import { isSessionFresh } from "../../lib/pay/intents";
+import { buildUssdInstruction } from "../../lib/pay/instruction";
+import { buildTelHref } from "../../lib/ussd/capability";
+import { getServiceCodeById } from "../../lib/ussd/queries";
 import { recordPaymentHandoff } from "../../lib/pay/handoff";
 import {
   createPaymentIntent,
@@ -77,6 +80,58 @@ export async function createDraftIntent(
   } catch (err) {
     return mapErr(err);
   }
+}
+
+export type PreparedDraft =
+  | {
+    ok: true;
+    id: string;
+    /** True when this is a retry or double press that returned an older draft. */
+    existed: boolean;
+    sessionFresh: boolean;
+    /** The dial link for this draft's code, only when one was built. */
+    telHref: string | null;
+  }
+  | { ok: false; error: string };
+
+/**
+ * createDraftIntent plus the draft's own dial link, for the one-tap "prepare
+ * and dial" on a phone. The link comes from the same builder as the review
+ * page (the directory's published code), so what is dialled is what the review
+ * page would have shown. Deciding whether to dial is the caller's, through
+ * lib/pay/dial-gate.ts: this only reports.
+ */
+export async function prepareDraftForDial(
+  input: DraftInput,
+  /** Only a phone that may dial asks for the link; everyone else skips the extra reads. */
+  wantDialLink: boolean,
+): Promise<PreparedDraft> {
+  const res = await createDraftIntent(input);
+  if (!res.ok) return res;
+  const existed = res.existed === true;
+  if (!wantDialLink || existed) {
+    return { ok: true, id: res.id, existed, sessionFresh: false, telHref: null };
+  }
+  const sessionFresh = await isSessionFresh().catch(() => false);
+  let telHref: string | null = null;
+  try {
+    const { supabase } = await ctx();
+    const { data: row } = await supabase
+      .from("payment_intents")
+      .select(
+        "state, service_code_id, currency, amount_minor, recipient_msisdn_normalized, merchant_code, meter_number, billing_reference, government_reference",
+      )
+      .eq("id", res.id)
+      .maybeSingle();
+    if (row?.state === "draft" && row.service_code_id) {
+      const code = await getServiceCodeById(row.service_code_id);
+      const filled = buildUssdInstruction(row, code);
+      if (filled?.ok) telHref = buildTelHref(filled.dial);
+    }
+  } catch {
+    // No link: the review page still has the code.
+  }
+  return { ok: true, id: res.id, existed, sessionFresh, telHref };
 }
 
 export async function updateDraftIntent(

@@ -141,7 +141,34 @@ two can merge without conflicts.
    - Not copied: the dial pad, one-tap prepare and dial, Save On pop-up and
      success sheet (slice 4), phone-contact picking and the paying-account
      ownership rule for households.
-4. Pay: dial pad, one-tap prepare and dial, Save On pop-up, success sheet.
+4. **Pay: one-tap dial, pop-ups and the review page** (built on top of slices
+   1 to 3, not merged or deployed).
+   - On a phone browser, the Prepare button also opens the dialer ("Prepare and
+     dial · 5,000 RWF"). It dials only a brand-new draft with a valid code, a
+     recent sign-in, no link-filled receiver and no Save On suggestion
+     pending, and never twice: the request id changes with the receiver,
+     account or amount, so a retry returns the old draft and does not dial. If
+     the hand-off can't be recorded, the review page says the dialer was
+     already opened. A computer, or a link-filled receiver, only prepares.
+   - Save On is a banner above the button that opens a pop-up. Pressing the
+     button with an unseen suggestion opens it instead of preparing. "Send as
+     one transfer" appears only for fee-saving suggestions, never above the
+     network's limit.
+   - The review page has the step trail (Review, Dial, Confirm) and a payee
+     card with initials and the full number.
+   - A payment that just went through pops a success sheet. A tick and
+     "Money sent" only when the provider's own message confirmed it; a payment
+     you marked yourself gets a neutral mark and "Marked as sent". It is not
+     shown for an old payment opened later, and once closed it stays closed in
+     that browser. It offers Share and a link to choose a category on the
+     matched transaction.
+   - Quick amounts (500 to 10,000) under the amount box.
+   - **Not built: the on-screen dial pad.** A phone browser already shows its
+     own number keypad for these boxes. A pad pinned above the bottom bar would
+     cover the form and the bar on a long page. This needs your decision.
+   - Not copied: the split plan inside the success sheet (it stays on the
+     page; close the sheet to reach it), choosing a category inside the sheet,
+     and the profile-photo sharing control.
 5. Wallet page and goals on Plan.
 6. Profile and sender photos.
 7. Guides and More search.
@@ -195,3 +222,21 @@ two can merge without conflicts.
 - Not run: WebKit and Android projects, a real phone dialer, production data.
   The eKash code is a community-compiled entry that is not yet officially
   verified; the form shows the directory's own caution.
+
+## Checks run on slice 4 (2 December)
+
+- `deno test` in `web/lib`: 1233 passed. Typecheck passed. Lint: no errors.
+- New `e2e/pay-dial.spec.ts` (a computer never dials; on an Android phone one
+  tap dials once and the review page reads "Awaiting verification"; a double
+  submit makes one draft and one dial; a link-filled receiver is not dialled),
+  and the Pay specs updated for the pop-ups: 58 passed locally.
+- Checked by screenshot at 390px: the Save On pop-up, the review page and the
+  success sheet for a payment you marked yourself.
+- A full `chromium-desktop` run was **not completed**: two attempts hit a
+  heavily loaded machine, then the local Docker engine stopped responding mid-run
+  (the local database became unreachable, so everything after failed with
+  connection errors). It needs re-running once Docker is healthy. The slice's own
+  specs and the previous slice's full run were clean.
+- **Not testable here: whether a real phone's browser opens the dialer from a
+  link after the server has answered.** If it doesn't, the review page is fully
+  usable and nothing is lost, but it is untested on a real phone.

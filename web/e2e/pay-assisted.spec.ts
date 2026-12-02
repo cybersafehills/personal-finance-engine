@@ -1,4 +1,4 @@
-import { test, expect, grantClipboard, DESKTOP_LAYOUT, payButton } from "./fixtures";
+import { test, expect, grantClipboard, DESKTOP_LAYOUT, payButton, closeSuccessSheet } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Pay & Services - Phase 2a (Assisted Quick Pay). Non-custodial: the
@@ -27,6 +27,8 @@ async function prepareAPersonPayment(page: import("@playwright/test").Page) {
 async function confirmManually(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "I've confirmed this with my provider" }).click();
   await expect(page.getByText("Manually confirmed", { exact: true })).toBeVisible();
+  // Your own confirmation is never a provider's: a neutral mark, "Marked as sent".
+  expect(await closeSuccessSheet(page)).toEqual({ verified: false, title: "Marked as sent" });
   await expect(page.getByText(/You told us this payment succeeded/)).toBeVisible();
 }
 

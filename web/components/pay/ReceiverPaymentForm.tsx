@@ -1,17 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createDraftIntent, createTrustedRecipient } from "../../app/pay/assisted-actions";
+import { createTrustedRecipient, prepareDraftForDial, recordHandoff } from "../../app/pay/assisted-actions";
 import { getSplitOfferAction, startSplitAction } from "../../app/pay/splits/actions";
-import { SplitOfferCard } from "./SplitOfferCard";
+import { SaveOnBanner, SaveOnSheet } from "./SaveOnSheet";
 import { EkashHandoff, type EkashPanel } from "./EkashHandoff";
 import { PageHeader } from "../PageHeader";
 import type { SplitOffer } from "../../lib/pay/splits/offer";
 import { fill, formatRwf } from "../../lib/pay/splits/format";
 import { messages } from "../../lib/ussd/messages";
 import { providerNetworkForAccount } from "../../lib/pay/phone";
+import { detectDialerCapability } from "../../lib/ussd/capability";
+import { mayDialNow } from "../../lib/pay/dial-gate";
+import { createKeyTracker } from "../../lib/pay/key";
 import { buildEkashCode } from "../../lib/pay/ekash";
 import {
   EKASH_LIMIT_RWF,
@@ -36,6 +39,7 @@ const t = messages().pay.assisted;
 const ts = messages().pay.splits;
 
 const MAX_RWF = 999_999_999;
+const QUICK_AMOUNTS = [500, 1000, 2000, 5000, 10000];
 
 const field =
   "w-full rounded-control border border-border-subtle bg-surface px-3 py-2.5 text-sm text-text-primary outline-none focus:border-accent";
@@ -97,7 +101,16 @@ export function ReceiverPaymentForm({
   ekash: { template: string; caution: string | null } | null;
 }) {
   const router = useRouter();
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // One request id per payment asked for: it changes with the receiver, account or amount.
+  const [keys] = useState(() => createKeyTracker());
+  // A phone can open the dialer from the same tap that prepares the payment.
+  const [canDial, setCanDial] = useState(false);
+  const [, detect] = useTransition();
+  useEffect(() => {
+    detect(() => setCanDial(detectDialerCapability(navigator.userAgent).canAttemptDialer));
+  }, []);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [passedFor, setPassedFor] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -295,7 +308,9 @@ export function ReceiverPaymentForm({
       category: category.trim() || undefined,
       budgetId: budgetId || undefined,
       trustedRecipientId: saved?.savedId,
-      idempotencyKey,
+      idempotencyKey: keys.keyFor(
+        [kind, draftNumber ?? (receiver.kind === "merchant" ? receiver.code : text), accountId, amountMinor].join("|"),
+      ),
     };
   }
 
@@ -324,16 +339,73 @@ export function ReceiverPaymentForm({
       return;
     }
 
+    // A Save On suggestion is shown before anything is prepared. If its answer
+    // hasn't arrived yet, ask now; a failed check never blocks the payment.
+    if (splitCapable && offerKey !== null) {
+      if (offer && passedFor !== offerKey) {
+        setSheetOpen(true);
+        return;
+      }
+      if (!offer && offerFor?.key !== offerKey) {
+        setPending(true);
+        const asked = await getSplitOfferAction({
+          paymentType: kind,
+          networkSlug: overEkashChoice ? "ekash" : null,
+          sourceAccountId: accountId || undefined,
+          recipientMsisdn: draftNumber,
+          amountMinor: rwf,
+        }).catch(() => null);
+        setPending(false);
+        if (asked?.ok && asked.offer) {
+          setOfferFor({ key: offerKey, offer: asked.offer });
+          setSheetOpen(true);
+          return;
+        }
+      }
+    }
+    await prepare(rwf);
+  }
+
+  /** Prepares the draft. On a phone, that same tap also opens the dialer, but never twice. */
+  async function prepare(rwf: number) {
     setPending(true);
-    const res = await createDraftIntent(buildDraft(rwf));
+    const res = await prepareDraftForDial(buildDraft(rwf), canDial && !fromLink);
     if (!res.ok) {
       setPending(false);
       setError(res.error);
       return;
     }
+    // Straight after the server answers, while the tap still counts for the browser.
+    const dialNow = mayDialNow({
+      canDial,
+      fromLink,
+      existed: res.existed,
+      codeOk: res.telHref !== null,
+      sessionFresh: res.sessionFresh,
+      offerPending: false,
+      startedSplit: false,
+    });
+    let dialedUnrecorded = false;
+    if (dialNow && res.telHref) {
+      window.location.assign(res.telHref);
+      const recorded = await recordHandoff(res.id, "dialer", "dialer_opened").catch(() => null);
+      dialedUnrecorded = !recorded?.ok;
+    }
     const payeeFailed = offerSave && save && !(await savePayee());
-    router.push(`/pay/${res.id}${payeeFailed ? "?payee=failed" : ""}`);
+    const flags = new URLSearchParams();
+    if (payeeFailed) flags.set("payee", "failed");
+    if (dialedUnrecorded) flags.set("dialed", "1");
+    router.push(`/pay/${res.id}${flags.size ? `?${flags}` : ""}`);
     router.refresh();
+  }
+
+  /** "Send as one transfer instead": only for fee-saving suggestions, never above a network's limit. */
+  async function sendAsOne() {
+    if (offerKey === null || pending) return;
+    setPassedFor(offerKey);
+    setSheetOpen(false);
+    const rwf = checkedAmount();
+    if (rwf !== null) await prepare(rwf);
   }
 
   // The server recomputes the parts from the amount, so what is stored is never
@@ -353,6 +425,7 @@ export function ReceiverPaymentForm({
       setError(res.error);
       return;
     }
+    setSheetOpen(false);
     const payeeFailed = offerSave && save && !(await savePayee());
     router.push(`/pay/${res.intentId}${payeeFailed ? "?payee=failed" : ""}`);
     router.refresh();
@@ -367,8 +440,10 @@ export function ReceiverPaymentForm({
       (receiver.kind === "invalid" && text.trim().length >= 8)
     ? receiverProblem(receiver)
     : null;
+  // This tap is the review, so the amount is on the button.
+  const withAmount = (text: string) => amountRwf !== null ? `${text} · ${formatRwf(String(amountRwf))} RWF` : text;
   const submitLabel = !overEkash
-    ? t.prepare
+    ? withAmount(canDial && !fromLink ? "Prepare and dial" : t.prepare)
     : airtelMenu
     ? "Show Airtel steps"
     : "Show eKash code";
@@ -526,6 +601,21 @@ export function ReceiverPaymentForm({
             className={field}
           />
         </label>
+        <div role="group" aria-label="Quick amounts" className="-mt-2 flex flex-wrap gap-2">
+          {QUICK_AMOUNTS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => {
+                setAmount(String(value));
+                setError(null);
+              }}
+              className="min-h-11 rounded-full border border-border-subtle bg-surface px-3 text-sm tabular-nums text-text-secondary hover:bg-background"
+            >
+              {value.toLocaleString("en-US")}
+            </button>
+          ))}
+        </div>
         {overLimit && (
           <p className="text-sm text-attention" role="alert">
             eKash sends up to {formatRwf(String(EKASH_LIMIT_RWF))} RWF at a time. Enter a smaller amount.
@@ -587,9 +677,7 @@ export function ReceiverPaymentForm({
             </>
           )}
 
-        {splitCapable && offer && (
-          <SplitOfferCard offer={offer} pending={splitPending} onAccept={onStartSplit} />
-        )}
+        {splitCapable && offer && <SaveOnBanner offer={offer} onOpen={() => setSheetOpen(true)} />}
         {splitsEnabled && (
           <p className="text-xs text-text-muted">
             <Link href="/pay/splits" className="underline">{ts.settings.title}</Link>
@@ -625,6 +713,16 @@ export function ReceiverPaymentForm({
             </button>
           )}
       </form>
+      {sheetOpen && splitCapable && offer && (
+        <SaveOnSheet
+          offer={offer}
+          busy={splitPending}
+          problem={error}
+          onAccept={onStartSplit}
+          onSendOne={offer.kind === "fee_saving" ? sendAsOne : undefined}
+          onClose={() => setSheetOpen(false)}
+        />
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { test, expect, grantClipboard } from "./fixtures";
+import { test, expect, grantClipboard, closeSuccessSheet } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { assertNotProductionSupabaseUrl } from "./production-guard";
 import { E2E_USER } from "./test-users";
@@ -145,6 +145,8 @@ test("an ingested transaction reconciled in apply mode links + verifies the inte
 
   await page.goto(`/pay/${intentId}`);
   await expect(page.getByText("Verified", { exact: true })).toBeVisible();
+  // Provider evidence: the sheet may say "Money sent", with a tick.
+  expect(await closeSuccessSheet(page)).toEqual({ verified: true, title: "Money sent" });
   await expect(page.getByText("Linked payment")).toBeVisible();
   await page.getByRole("link", { name: "View transaction" }).click();
   await expect(page).toHaveURL(new RegExp(`/transactions/${txnId}$`));
@@ -167,6 +169,7 @@ test("manual link: the user picks a ledger transaction and the intent becomes Ve
   await page.getByRole("button", { name: "Link an existing transaction" }).click();
   await page.getByRole("button", { name: /RWF/ }).first().click();
   await expect(page.getByText("Verified", { exact: true })).toBeVisible();
+  await closeSuccessSheet(page);
   await expect(page.getByText("Linked payment")).toBeVisible();
 });
 
