@@ -2,10 +2,12 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Platform, Share, View } from "react-native";
+import { Platform, Share, StyleSheet, View } from "react-native";
 
 import { classifyScan, prepareScan, recordPayHandoff } from "@/api/mobile-api";
+import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Button, Card, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { DialCode, SafetyNote } from "@/features/pay/FlowParts";
 import {
   AMOUNT_ERRORS,
   CLASS_LABELS,
@@ -23,6 +25,9 @@ import { config } from "@/lib/config";
 import type { ClassifyResult, ScanModel } from "@/features/scan/types";
 import { radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+
+const HANDOFF =
+  "OneLedger will open this instruction on your device. You review and authorize the payment with your mobile network or provider — OneLedger never sees your PIN and can't send money for you.";
 
 type Phase =
   | { step: "scanning" }
@@ -125,6 +130,7 @@ export default function Scan() {
         <ScreenHeader title="Scan to pay" subtitle="Scan a payment QR code or an MTN merchant poster." />
         <EmptyState
           variant="setup"
+          illustration={<FoldFigure pose="guide" height={120} />}
           title="OneLedger needs the camera to read a payment code"
           description="QR codes are read directly. Poster photos are read on your phone and deleted after reading. You can still enter a merchant code yourself."
           action={
@@ -144,8 +150,8 @@ export default function Scan() {
       <Screen>
         <ScreenHeader title="Scan to pay" subtitle={mode === "qr" ? "Point your camera at the merchant’s payment QR code." : "Fit the merchant name and full *182*8*1*code# line inside the frame."} />
         <View style={{ flexDirection: "row", gap: space[2] }}>
-          <Button label="QR code" variant={mode === "qr" ? "primary" : "secondary"} disabled={phase.step !== "scanning"} onPress={() => setMode("qr")} />
-          <Button label="Merchant poster" variant={mode === "poster" ? "primary" : "secondary"} disabled={phase.step !== "scanning"} onPress={() => setMode("poster")} />
+          <View style={{ flex: 1 }}><Button label="QR code" fullWidth variant={mode === "qr" ? "primary" : "secondary"} disabled={phase.step !== "scanning"} onPress={() => setMode("qr")} /></View>
+          <View style={{ flex: 1 }}><Button label="Merchant poster" fullWidth variant={mode === "poster" ? "primary" : "secondary"} disabled={phase.step !== "scanning"} onPress={() => setMode("poster")} /></View>
         </View>
         <View
           style={{ height: 320, borderRadius: radii.card, overflow: "hidden", backgroundColor: colors.surface }}
@@ -162,6 +168,12 @@ export default function Scan() {
             barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
             onBarcodeScanned={mode === "qr" && phase.step === "scanning" ? ({ data }) => void onScanned(data) : undefined}
           />
+          {/* Corner marks show where to hold the code; they don't crop what the camera reads. */}
+          <View pointerEvents="none" style={mode === "qr" ? frame.square : frame.poster}>
+            {[frame.topLeft, frame.topRight, frame.bottomLeft, frame.bottomRight].map((corner, i) => (
+              <View key={i} style={[frame.corner, corner, { borderColor: colors.brandLime }]} />
+            ))}
+          </View>
         </View>
         <Text variant="label" color="textSecondary" accessibilityRole="alert">
           {phase.step === "readingPoster" ? "Reading the poster…" : phase.step === "checking" ? "Checking the code…" : mode === "poster" ? "Hold steady, then tap Read merchant poster." : "Camera is on. Position the QR code inside the frame."}
@@ -333,15 +345,8 @@ function ReviewStep({
         <ScreenHeader title="Review this payment" />
         {fields}
         {notices}
-        <Text variant="caption" color="textMuted">
-          OneLedger will open this instruction on your device. You review and authorize the payment with your mobile network or
-          provider — OneLedger never sees your PIN and can&apos;t send money for you.
-        </Text>
-        <Card>
-          <Text variant="heading" tabular accessibilityLabel={`Code to dial: ${dial}`}>
-            {dial}
-          </Text>
-        </Card>
+        <SafetyNote>{HANDOFF}</SafetyNote>
+        <DialCode code={dial} />
         <Button
           label="Share or copy code"
           variant="secondary"
@@ -389,10 +394,7 @@ function ReviewStep({
       <ScreenHeader title="Review this payment" subtitle={CLASS_LABELS[model.class]} />
       {fields}
       {notices}
-      <Text variant="caption" color="textMuted">
-        OneLedger will open this instruction on your device. You review and authorize the payment with your mobile network or
-        provider — OneLedger never sees your PIN and can&apos;t send money for you.
-      </Text>
+      <SafetyNote>{HANDOFF}</SafetyNote>
       {review.needsAmount ? (
         <TextField
           label="Amount to pay (RWF)"
@@ -442,3 +444,13 @@ function PosterReview({ poster, onScanAgain }: { poster: MerchantPoster; onScanA
     </Screen>
   );
 }
+
+const frame = StyleSheet.create({
+  square: { position: "absolute", top: 60, alignSelf: "center", width: 200, height: 200 },
+  poster: { position: "absolute", top: 24, bottom: 24, left: 24, right: 24 },
+  corner: { position: "absolute", width: 32, height: 32 },
+  topLeft: { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 12 },
+  topRight: { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 12 },
+  bottomLeft: { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 12 },
+  bottomRight: { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 12 },
+});

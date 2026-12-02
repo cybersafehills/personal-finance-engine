@@ -39,6 +39,13 @@ export default function AppLayout() {
         <Stack.Screen name="cash-flow" options={{ title: "Cash flow" }} />
         <Stack.Screen name="category/[id]" options={{ title: "Choose a category" }} />
         <Stack.Screen name="shortcuts" options={{ title: "Automatic Tracking" }} />
+        <Stack.Screen name="delete-account" options={{ title: "Delete account" }} />
+        <Stack.Screen name="accounts" options={{ title: "Financial accounts" }} />
+        <Stack.Screen name="privacy" options={{ title: "Privacy" }} />
+        <Stack.Screen name="sign-in-security" options={{ title: "Sign-in & security" }} />
+        <Stack.Screen name="account-sharing" options={{ title: "Account sharing" }} />
+        <Stack.Screen name="import-statement" options={{ title: "Import a statement" }} />
+        <Stack.Screen name="plan" options={{ title: "Plan & billing" }} />
         <Stack.Screen name="connect" options={{ presentation: "modal", headerShown: false }} />
         {/* The Pay button's launcher: a native bottom sheet (grabber, drag to dismiss, two detents). */}
         <Stack.Screen

@@ -81,6 +81,8 @@ import { config } from "@/lib/config";
 // that must run on the server (sign-in lockout and security emails now,
 // MFA-gated mutations later).
 
+import { SIGN_IN_UNREACHABLE } from "@/features/auth/sign-in-problem";
+
 export type SignInResponse =
   | {
       ok: true;
@@ -88,9 +90,9 @@ export type SignInResponse =
       refreshToken: string;
       mfaRequired: boolean;
     }
-  | { ok: false; message: string };
+  | { ok: false; message: string; code?: string };
 
-const GENERIC_ERROR = "Couldn't sign in. Check your connection and try again.";
+const GENERIC_ERROR = SIGN_IN_UNREACHABLE;
 
 /** Maps the endpoint's JSON to a typed result. Exported for tests. */
 export function parseSignInResponse(
@@ -126,6 +128,7 @@ export function parseSignInResponse(
   return {
     ok: false,
     message: typeof data.message === "string" ? data.message : GENERIC_ERROR,
+    ...(typeof data.error === "string" ? { code: data.error } : {}),
   };
 }
 
@@ -285,6 +288,7 @@ const intentFailure = (result: Exclude<Awaited<ReturnType<typeof bearerGet>>, { 
 };
 
 export type CreatePayIntentBody = {
+  networkSlug?: "ekash";
   paymentType: "pay_person" | "pay_merchant";
   amountMinor: number;
   idempotencyKey: string;

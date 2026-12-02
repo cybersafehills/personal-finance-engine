@@ -67,7 +67,7 @@ it("shows no 'In progress' badge behind a payment that went through", async () =
 it.each(["awaiting_verification", "failed", "draft"])("never shows the pop-up for a %s payment", async (state) => {
   mockFetch.mockResolvedValue(done({ state, verified: false }));
   await render(<PayReview />);
-  await screen.findByText(/Jean · 078 812 3456/);
+  await screen.findAllByText(/078 812 3456/);
   expect(screen.queryByTestId("status-tick")).toBeNull();
   expect(mockLinked).not.toHaveBeenCalled();
 });

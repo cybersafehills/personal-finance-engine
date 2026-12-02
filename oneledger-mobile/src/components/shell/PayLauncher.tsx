@@ -1,3 +1,4 @@
+import { FoldFigure } from "@/components/brand/FoldFigure";
 import { IconTile } from "@/components/ds/BrandIcon";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import Feather from "@expo/vector-icons/Feather";
@@ -245,6 +246,8 @@ export function PayLauncher({
           exiting={FadeOut.duration(120).reduceMotion(ReduceMotion.System)}
         >
           <Animated.View entering={dialogIn} style={styles.dialog}>
+            {/* A help pop-up, not a payment: Fold explains. Kept small so it fits the sheet. */}
+            <View style={{ alignItems: "center" }}><FoldFigure pose="guide" height={72} /></View>
             <Text variant="heading" accessibilityRole="header">
               {INFO[info].title}
             </Text>

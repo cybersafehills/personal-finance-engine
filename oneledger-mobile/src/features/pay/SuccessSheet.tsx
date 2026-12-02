@@ -78,9 +78,9 @@ export function SuccessSheet({ intent, amount, recipient, number, onDone, childr
       <View style={styles.scrim}>
         <View style={[styles.sheet, { paddingBottom: Math.max(insets?.bottom ?? 0, 16) }]} accessibilityViewIsModal>
           <View style={styles.markWrap}>
-            <Animated.View style={[styles.halo, { opacity: halo.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 0.55] }), transform: [{ scale: halo.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.25] }) }] }]} />
-            <Animated.View testID="status-tick" style={[styles.mark, { transform: [{ scale: pop }, { rotate: pop.interpolate({ inputRange: [0, 1], outputRange: ["-35deg", "0deg"] }) }] }]}>
-              <Feather name="check" size={44} color={colors.onSolid} />
+            <Animated.View style={[styles.halo, !intent.verified && styles.haloNeutral, { opacity: halo.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 0.55] }), transform: [{ scale: halo.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.25] }) }] }]} />
+            <Animated.View testID={intent.verified ? "status-tick" : "status-self-confirmed"} style={[styles.mark, !intent.verified && styles.selfConfirmed, { transform: [{ scale: pop }, { rotate: pop.interpolate({ inputRange: [0, 1], outputRange: [intent.verified ? "-35deg" : "0deg", "0deg"] }) }] }]}>
+              <Feather name={intent.verified ? "check" : "user"} size={44} color={intent.verified ? colors.onSolid : colors.textMuted} />
             </Animated.View>
           </View>
           <ScrollView contentContainerStyle={styles.body}>
@@ -116,6 +116,8 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   markWrap: { alignSelf: "center", width: 96, height: 96, marginTop: -48, marginBottom: 4, alignItems: "center", justifyContent: "center" },
   halo: { position: "absolute", width: 120, height: 120, borderRadius: radii.pill, backgroundColor: colors.moneyPositiveBg },
   mark: { width: 88, height: 88, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", backgroundColor: colors.moneyPositiveSolid, borderWidth: 5, borderColor: colors.surface },
+  selfConfirmed: { backgroundColor: colors.surface, borderWidth: 3, borderColor: colors.borderStrong },
+  haloNeutral: { backgroundColor: colors.background },
   body: { gap: space[4], paddingTop: space[2], paddingBottom: space[4] },
   rows: { gap: space[2], borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.borderSubtle, paddingVertical: space[3] },
   line: { flexDirection: "row", justifyContent: "space-between", gap: space[3] },

@@ -5,10 +5,12 @@ import { useState } from "react";
 import { useMoreFlags } from "@/features/more/flags-cache";
 import { Text } from "@/components/ds";
 import { useLock } from "@/features/lock/LockProvider";
-import { MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
+import { DeleteAccountRow, MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
 import { visibleSettingsGroups, type SettingsRow } from "@/features/settings/groups";
 import { config } from "@/lib/config";
 import { useTheme } from "@/theme/ThemeProvider";
+
+const PREVIEW_BUILD = "Preview 30 Nov G: Save On numbers";
 
 export default function Settings() {
   const { preference } = useTheme();
@@ -30,13 +32,17 @@ export default function Settings() {
       {visibleSettingsGroups(flags ?? null).map((group) => (
         <MenuGroup key={group.title} title={group.title}>
           {group.rows.map((row) => (
-            <GuideAnchor key={row.label} id={row.route ? `setting-${row.route.slice(1)}` : row.webPath === "/settings/accounts" ? "setting-accounts" : `setting-${row.label.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><MenuRow role="link" icon={row.icon} label={row.label}
+            <GuideAnchor key={row.label} id={row.route ? `setting-${row.route.slice(1)}` : `setting-${row.label.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><MenuRow role="link" icon={row.icon} label={row.label}
               value={row.route === "/appearance" ? (preference === "system" ? "Automatic" : preference === "dark" ? "Dark" : "Light") : row.route === "/security" ? (loading ? "Checking…" : !available ? "Unavailable" : enabled ? "On" : "Off") : undefined}
               external={!!row.webPath} onPress={() => void open(row)} /></GuideAnchor>
           ))}
         </MenuGroup>
       ))}
       <SignOutRow />
+      {/* Last on the page and apart from everything else, so it is never tapped by habit. */}
+      <DeleteAccountRow onConfirm={() => router.push("/delete-account")} />
+      {/* Development preview only: shows which copy of the app the phone has loaded. */}
+      {__DEV__ ? <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>{PREVIEW_BUILD}</Text> : null}
     </MenuScreen>
   );
 }

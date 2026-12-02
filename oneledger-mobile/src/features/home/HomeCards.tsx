@@ -65,7 +65,7 @@ export function TodayStats({ currency, today, available, pending = false }: { cu
   </View>;
 }
 
-export function CashFlow({ currency, current, available, message, pace = null }: { currency: SupportedCurrency; current: CurrencyOverview | null; available: boolean; message: string; pace?: Baseline | null }) {
+export function CashFlow({ currency, current, available, message, pace = null, chart }: { currency: SupportedCurrency; current: CurrencyOverview | null; available: boolean; message: string; pace?: Baseline | null; chart?: ReactNode }) {
   const { amountsHidden } = usePrivacy();
   const styles = useStyles();
   const money = (amount: bigint) => amountsHidden ? "••••••" : compactMoney(amount,currency);
@@ -81,6 +81,7 @@ export function CashFlow({ currency, current, available, message, pace = null }:
         <Text variant="caption" color="textMuted" style={styles.comparisonNote}>Moves between your own accounts are not counted.</Text>
       </> : <Text variant="caption" color="textMuted">{message}</Text>}
     </View>
+    {chart}
   </HomeSection>;
 }
 
@@ -125,8 +126,8 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   denseSection: { padding:14,gap:6 },
   plainSection: { gap:4 },
   dailyPrimary: { flexDirection:"row",gap:12 },
-  dailyCard: { flex:1,gap:2,paddingHorizontal:16,paddingVertical:12,borderRadius:20,borderCurve:"continuous",backgroundColor:c.background },
-  monthlyFooter: { backgroundColor:c.background,padding:12,borderRadius:16,gap:6 },
+  dailyCard: { flex:1,gap:2,paddingHorizontal:16,paddingVertical:12,borderRadius:20,borderCurve:"continuous",backgroundColor:c.surface },
+  monthlyFooter: { backgroundColor:c.surface,padding:12,borderRadius:16,gap:6 },
   sectionTitle: { fontSize: 17, lineHeight: 22 },
   small: { fontSize: 13, lineHeight: 18 },
   collapseTitle:{flex:1,minWidth:0,minHeight:44,justifyContent:"center"},
@@ -136,14 +137,14 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   walletAmount: { flexShrink:1 },
   header: { flexDirection: "row", alignItems: "center", gap: 8 },
   identity: { flex: 1, minWidth: 0, marginLeft: 4 },
-  iconButton: { height: 44, width: 44, justifyContent: "center", alignItems: "center", borderRadius: 22, backgroundColor: c.background },
+  iconButton: { height: 44, width: 44, justifyContent: "center", alignItems: "center", borderRadius: 22, backgroundColor: c.surface },
   avatar: { minWidth: 48, minHeight: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   notificationDot: { position: "absolute", width: 8, height: 8, right: 12, top: 11, backgroundColor: c.notificationBadge, borderRadius: 4 },
   section: { padding: 16, gap: 12 },
   sectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 2 },
   linkText: { textDecorationLine: "underline" },
   linkButton: { minHeight: 44, paddingHorizontal: 4, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  pressed: { backgroundColor: c.background },
+  pressed: { backgroundColor: c.accentBg },
   cashColumns: { flexDirection: "row", gap: 12 },
   breakdown: { flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" },
   categoryGrid:{flex:1,flexDirection:"row",flexWrap:"wrap",gap:6},

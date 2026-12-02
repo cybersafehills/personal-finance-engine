@@ -40,10 +40,6 @@ export function WalletCarousel({ wallets, fallback, loading, preferenceScope, co
   },[preferenceScope]);
   const ordered = landingWallets(wallets ?? [],preferredId);
   const selectedIndex = Math.max(0,ordered.findIndex(w => w.id === selectedId));
-  const selected = ordered[selectedIndex];
-  const shownId = selected?.id ?? null;
-  useEffect(() => { onWalletChange?.(selected ?? null); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shownId, selected?.name]);
   const dotStart=Math.max(0,Math.min(selectedIndex-2,ordered.length-5));
   const visibleDots=ordered.slice(dotStart,dotStart+5);
   function choose(index: number) {
@@ -62,6 +58,10 @@ export function WalletCarousel({ wallets, fallback, loading, preferenceScope, co
     } catch { setError("Couldn’t save your default wallet. Try again."); }
     finally { setSaving(false); }
   }
+  const selected = ordered[selectedIndex];
+  const shownId = selected?.id ?? null;
+  useEffect(() => { onWalletChange?.(selected ?? null); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownId, selected?.name]);
   return <View style={{gap:4}} onLayout={({nativeEvent:{layout}}) => setWidth(Math.max(1,layout.width))}>
     {ordered.length>1?<View testID="wallet-controls" style={styles.controls}><Pressable accessibilityRole="button" accessibilityLabel="Next wallet" accessibilityHint="Swipe the card or tap to switch wallets" accessibilityValue={{text:`${selectedIndex+1} of ${ordered.length}: ${selected.name}`}} onPress={()=>choose((selectedIndex+1)%ordered.length)} hitSlop={{top:8,bottom:8}} style={styles.dots}>{visibleDots.map((w,i)=><View key={w.id} style={[styles.dot,i+dotStart===selectedIndex&&styles.activeDot]}/>)}</Pressable></View>:null}
     {ordered.length ? <ScrollView testID="wallet-carousel" ref={pager} horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} onScrollBeginDrag={() => {interacted.current=true;}} contentOffset={{x:selectedIndex*width,y:0}} onMomentumScrollEnd={({nativeEvent}) => {interacted.current=true;const index=Math.max(0,Math.min(ordered.length-1,Math.round(nativeEvent.contentOffset.x/width)));setSelectedId(ordered[index].id);}}>

@@ -12,9 +12,12 @@ import { ActiveSpaceProvider } from "@/features/spaces/ActiveSpaceProvider";
 import { LockProvider, useLock } from "@/features/lock/LockProvider";
 import { LockScreen } from "@/features/lock/LockScreen";
 import { OfflineProvider } from "@/offline/OfflineProvider";
+import { useWelcomeSeen } from "@/features/welcome/welcome-seen";
+import { WelcomeContext } from "@/features/welcome/WelcomeContext";
 import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
 
 // Which screens exist depends on the session:
+//   signed out, first time -> welcome
 //   signed out            -> sign-in
 //   signed in, owes MFA   -> mfa
 //   signed in             -> (app)
@@ -24,13 +27,15 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { colors } = useTheme();
   const { loading, session, mfaRequired } = useSession();
   const lock = useLock();
+  const welcome = useWelcomeSeen();
 
   if (!fontsReady || loading || lock.loading) return null;
+  if (!session && welcome.seen === null) return null;
 
   const signedIn = !!session;
 
   return (
-    <>
+    <WelcomeContext.Provider value={welcome.markSeen}>
       <Stack
         screenOptions={{
           headerShown: false,
@@ -43,7 +48,10 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Protected guard={signedIn && mfaRequired}>
           <Stack.Screen name="mfa" />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn}>
+        <Stack.Protected guard={!signedIn && welcome.seen === false}>
+          <Stack.Screen name="welcome" />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn && welcome.seen !== false}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
       </Stack>
@@ -52,7 +60,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       ) : signedIn && lock.obscured ? (
         <LockScreen mode="cover" />
       ) : null}
-    </>
+    </WelcomeContext.Provider>
   );
 }
 

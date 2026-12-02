@@ -5,7 +5,8 @@ import { AppState, Share, View } from "react-native";
 
 import { fetchPayIntent, recordPayHandoff, settlePayIntent } from "@/api/mobile-api";
 import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
-import { PAY_COPY, stateLabel } from "@/features/pay/messages";
+import { closedNotice, PAY_COPY, stateLabel } from "@/features/pay/messages";
+import { DialCode, Payee, SafetyNote, StepTrail } from "@/features/pay/FlowParts";
 import { PaymentStatus } from "@/features/pay/PaymentStatus";
 import { SuccessSheet } from "@/features/pay/SuccessSheet";
 import { SaveOnPlanPanel } from "@/features/save-on/SaveOnPlanPanel";
@@ -36,7 +37,7 @@ const amountText = (intent: PayIntent) =>
 // a hand-off: the screen shows a spinner until the provider's message confirms the
 // payment (a blue tick) or it fails (a red cross), and never claims success before.
 export default function PayReview() {
-  const { id, dialed } = useLocalSearchParams<{ id: string; dialed?: string }>();
+  const { id, dialed, contactNote } = useLocalSearchParams<{ id: string; dialed?: string; contactNote?: string }>();
   const load = useCallback(() => fetchPayIntent(id), [id]);
   const { data, loading, refresh } = useQuery(load);
 
@@ -162,17 +163,17 @@ export default function PayReview() {
     <SaveOnPlanPanel planId={intent.splitPlanId} currentIntentId={intent.id} refreshKey={intent.state} />
   ) : null;
 
-  // Who and how much, large and centred: the two things worth checking.
+  // Who and how much, in one card: the two things worth checking.
+  const merchant = !!intent.merchantCode;
+  const number = [recipientNumber(intent), intent.merchantCode ? `code ${intent.merchantCode}` : null].filter(Boolean).join(" · ");
   const summary = (
-    <View style={{ alignItems: "center", gap: space[1], paddingVertical: space[3] }}>
+    <Card style={{ gap: space[3], paddingVertical: space[4] }}>
+      <Payee name={intent.recipientName ?? (merchant ? "Merchant" : "Recipient")} detail={number} merchant={merchant} />
       <Text variant="hero" tabular adjustsFontSizeToFit numberOfLines={1}>
         {amountText(intent)}
       </Text>
-      <Text variant="heading" color="textSecondary" style={{ textAlign: "center" }}>
-        {intent.recipientName ?? (intent.merchantCode ? "Merchant" : "Recipient")}
-        {recipientNumber(intent) ? ` · ${recipientNumber(intent)}` : ""}
-        {intent.merchantCode ? ` · code ${intent.merchantCode}` : ""}
-      </Text>
+      {/* Every state is labelled; your own confirmation never reads as the provider's. */}
+      <Badge variant="neutral">{stateLabel(intent.state, { verified: intent.verified, manuallyConfirmed: !intent.verified })}</Badge>
       {photoShare ? (
         <Text variant="caption" color="textMuted">
           {`Paying a request from "${photoShare.requestedBy}", a name OneLedger hasn't verified. Check the number.`}
@@ -183,37 +184,39 @@ export default function PayReview() {
           {photoShareStatus(photoShare)}
         </Text>
       ) : null}
-      {/* A settled payment says so in its own words; the state badge is only for before that. */}
-      {phase === null || phase === "waiting" ? <Badge variant="neutral">{stateLabel(intent.state)}</Badge> : null}
-    </View>
-  );
-
-  // The code, large, for dialling by hand when the phone didn't (some iPhones won't).
-  const codeBox = (code: string) => (
-    <Card style={{ alignItems: "center", gap: space[2], paddingVertical: space[4] }}>
-      <Text variant="caption" color="textMuted">
-        Code to dial
-      </Text>
-      <Text variant="title" tabular selectable adjustsFontSizeToFit numberOfLines={2} style={{ textAlign: "center" }} accessibilityLabel={`Code to dial: ${code}`}>
-        {code}
-      </Text>
     </Card>
   );
 
-  // It went through: the pop-up with the tick, over the screen.
+  const codeBox = (code: string) => <DialCode code={code} />;
+
+  // It went through: the pop-up over the screen.
   if (phase === "success") {
     return (
       <Screen>
         <ScreenHeader title="Payment status" />
         {summary}
         <SuccessSheet intent={intent} amount={amountText(intent)} recipient={recipient} number={recipientNumber(intent) ?? null} onDone={() => router.back()}>
-          {photoShareStatus(photoShare) ? (
-            <Text variant="caption" color="textSecondary">
-              {photoShareStatus(photoShare)}
-            </Text>
-          ) : null}
           {panel}
         </SuccessSheet>
+      </Screen>
+    );
+  }
+
+  // Only a draft may be dialled from here. The server sends the code in every state,
+  // so offering it for a payment that needs reconciliation (or was cancelled) could
+  // get the same money sent twice.
+  if (!phase && intent.state !== "draft") {
+    return (
+      <Screen>
+        <ScreenHeader title="Payment status" />
+        {summary}
+        {panel}
+        <Card style={{ gap: space[2] }}>
+          <Text variant="label" color="textSecondary">
+            {closedNotice(intent.state)}
+          </Text>
+        </Card>
+        <Button label="Done" fullWidth onPress={() => router.back()} />
       </Screen>
     );
   }
@@ -224,6 +227,7 @@ export default function PayReview() {
     return (
       <Screen>
         <ScreenHeader title="Payment status" />
+        {phase === "waiting" ? <StepTrail current={3} /> : null}
         {summary}
         {panel}
         <Card>
@@ -280,7 +284,9 @@ export default function PayReview() {
   return (
     <Screen>
       <ScreenHeader title={PAY_COPY.reviewTitle} />
+      {instruction?.ok ? <StepTrail current={1} /> : null}
       {summary}
+      {contactNote ? <Text variant="label" color="attention" accessibilityRole="alert">Contact not saved: {contactNote}</Text> : null}
       {panel}
       {offerShare && instruction?.ok ? (
         <PhotoShareControl value={sharing} onChange={(on) => setShareFor(on ? intent.id : null)} disabled={busy} />
@@ -305,9 +311,7 @@ export default function PayReview() {
           {codeBox(instruction.display)}
           <Button label="Open phone dialer" fullWidth loading={busy} onPress={onDial} />
           <Button label="Share or copy code" variant="secondary" fullWidth disabled={busy} onPress={onShare} />
-          <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>
-            {PAY_COPY.handoffNotice}
-          </Text>
+          <SafetyNote>{PAY_COPY.handoffNotice}</SafetyNote>
         </View>
       )}
 

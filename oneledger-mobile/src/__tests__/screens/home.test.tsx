@@ -80,11 +80,11 @@ describe("live Home", () => {
   });
   it("does not label incomplete balances as total available balance",async()=>{
     mockWallets.mockResolvedValue({ok:true,workspaceId:"w1",wallets:[wallet,{...wallet,id:"b",name:"Unknown bank",balance:{...wallet.balance,status:"unavailable",amountMinor:null,asOf:null}}]});
-    await renderHome(); await screen.findByText("Unknown bank");
+    await renderHome(); await screen.findAllByText("Unknown bank");
     expect(screen.queryByText(/Total available balance/)).toBeNull();
     expect(screen.queryByText(/Partial balance/)).toBeNull();
     await fireEvent.press(screen.getByRole("button",{name:"Next wallet"}));
-    expect(screen.getByText("Not available")).toBeTruthy();
+    expect(screen.getAllByText("Not available")[0]).toBeTruthy();
   });
   it("does not substitute zeroes or sample charts when analytics are unavailable",async()=>{
     mockInsights.mockResolvedValue({ok:false,reason:"unavailable",message:"Insights is unavailable for this Space."});
@@ -132,7 +132,7 @@ describe("compact Home navigation and sections", () => {
     await renderHome(); await screen.findAllByText("Real MoMo wallet");
     expect(screen.getByText("Received today")).toBeTruthy();
     expect(screen.getByText("Spent today")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button",{name:"Open Real MoMo wallet"}));
+    await fireEvent.press(screen.getByRole("button",{name:"View Real MoMo wallet"}));
     expect(router.push).toHaveBeenLastCalledWith({pathname:"/wallet/[id]",params:{id:"a"}});
   });
   it("shows the active currency's current budget as a ring that opens Plan",async()=>{
@@ -271,7 +271,7 @@ it("shows recent activity and loaded wallets while fallback balance is still pen
 });
 
 it.each([true,false])("offers Pay when it is on, and Request only when requests are on (%s)",async(requestsOn)=>{
- const chrome={compact:false,home:true,onTabs:true,payOn:true,requestsOn,assistedOn:false,keyboardHeight:0,compactProgress:null,awayProgress:null,setCompact:()=>{}};
+ const chrome={compact:false,home:true,onTabs:true,payOn:true,requestsOn,assistedOn:false,payConfig:null,keyboardHeight:0,compactProgress:null,awayProgress:null,setCompact:()=>{}};
  await render(<NavigationChromeContext.Provider value={chrome}><PrivacyProvider><Home /></PrivacyProvider></NavigationChromeContext.Provider>);
  await screen.findAllByText("Real MoMo wallet");
  await fireEvent.press(screen.getByRole("button",{name:"Pay"}));
@@ -282,7 +282,7 @@ it.each([true,false])("offers Pay when it is on, and Request only when requests 
  expect(router.push).toHaveBeenLastCalledWith({pathname:"/add-transaction",params:{accountId:"a"}});
 });
 it("moves the record button into Quick transfer, where a person opens the amount pad",async()=>{
- const chrome={compact:false,home:true,onTabs:true,payOn:true,requestsOn:true,assistedOn:true,keyboardHeight:0,compactProgress:null,awayProgress:null,setCompact:()=>{}};
+ const chrome={compact:false,home:true,onTabs:true,payOn:true,requestsOn:true,assistedOn:true,payConfig:null,keyboardHeight:0,compactProgress:null,awayProgress:null,setCompact:()=>{}};
  mockQuick.mockResolvedValue([{key:"pay_person:250781234567",kind:"pay_person",name:"Claire Uwase",number:"078 123 4567",trusted:false}]);
  await render(<NavigationChromeContext.Provider value={chrome}><PrivacyProvider><Home /></PrivacyProvider></NavigationChromeContext.Provider>);
  await fireEvent.press(await screen.findByRole("button",{name:"Claire Uwase"}));

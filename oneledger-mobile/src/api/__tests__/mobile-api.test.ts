@@ -32,7 +32,7 @@ describe("parseSignInResponse", () => {
         error: "locked_out",
         message: "Too many attempts. Try again in a few minutes.",
       }),
-    ).toEqual({ ok: false, message: "Too many attempts. Try again in a few minutes." });
+    ).toEqual({ ok: false, message: "Too many attempts. Try again in a few minutes.", code: "locked_out" });
   });
 
   it("explains a dark endpoint and survives a non-JSON body", () => {

@@ -4,11 +4,15 @@ import type { Budget } from "@/features/budgets/types";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 import Plan from "@/app/(app)/(tabs)/plan";
+import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
 import { PartnerPreviewProvider, usePartnerPreview } from "@/features/partners/PartnerPreviewProvider";
 import { Button } from "@/components/ds";
 
 const mockFetchBudgets = jest.fn();
 const mockCanEdit = jest.fn();
+const mockGoals = jest.fn(), mockStoreGet = jest.fn();
+jest.mock("@/features/goals/queries", () => ({ getGoals: () => mockGoals() }));
+jest.mock("@/lib/device-store", () => ({ deviceStore: { get: () => mockStoreGet(), set: async () => {} } }));
 jest.mock("@/features/budgets/budget-lifecycle", () => ({ loadDraftBudgets: async () => [] }));
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/api/mobile-api", () => ({ fetchBudgets: () => mockFetchBudgets() }));
@@ -65,6 +69,48 @@ beforeEach(() => {
   mockCanEdit.mockReset().mockResolvedValue(false);
 });
 
+const goal = (id: string, name: string, status = "active") => ({ id, name, type: "general_savings", currency: "RWF", targetMinor: 200000, currentMinor: 136000, targetDate: null, status, progress: null });
+
+beforeEach(() => {
+  mockGoals.mockReset().mockResolvedValue([goal("g1", "School fees"), goal("g2", "Emergency"), goal("g3", "Laptop"), goal("g4", "Old trip", "archived")]);
+  mockStoreGet.mockReset().mockResolvedValue(null);
+});
+
+describe("Plan tab", () => {
+  it("shows the first active goals and the way to the rest", async () => {
+    mockFetchBudgets.mockResolvedValue({ ok: true, budgets: [budget] });
+    await render(<Plan />);
+    expect(await screen.findByText("School fees")).toBeTruthy();
+    expect(screen.getByText("Emergency")).toBeTruthy();
+    expect(screen.queryByText("Laptop")).toBeNull();
+    expect(screen.queryByText("Old trip")).toBeNull();
+    expect(screen.getByText("1 more in All goals")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "All goals" }));
+    expect(router.push).toHaveBeenLastCalledWith("/goals");
+  });
+
+  it("hides budget and goal amounts, bars and alert wording with the eye", async () => {
+    mockStoreGet.mockResolvedValue(JSON.stringify({ hidden: true }));
+    mockFetchBudgets.mockResolvedValue({ ok: true, budgets: [budget] });
+    await render(<PrivacyProvider userId="user-a"><Plan /></PrivacyProvider>);
+    await screen.findByText("School fees");
+    await waitFor(() => expect(screen.getByText("Show amounts to read the alerts.")).toBeTruthy());
+    expect(screen.queryByText(/RWF/)).toBeNull();
+    expect(screen.queryByText("Essentials exceeded its target.")).toBeNull();
+    expect(screen.queryByLabelText(/budget used|progress/)).toBeNull();
+    // What's wrong is still said, without a figure.
+    expect(screen.getAllByText("Over budget")).toHaveLength(2);
+  });
+
+  it("offers a retry when goals fail, without hiding the budget", async () => {
+    mockGoals.mockRejectedValue(new Error("offline"));
+    mockFetchBudgets.mockResolvedValue({ ok: true, budgets: [budget] });
+    await render(<Plan />);
+    expect(await screen.findByText("Retry goals")).toBeTruthy();
+    expect(screen.getByText("November")).toBeTruthy();
+    expect(screen.queryByText("No active goals.")).toBeNull();
+  });
+});
 
 jest.mock("@/features/partners/feed", () => ({ fetchPartnerFeed: jest.fn(async () => ({ enabled: false, placements: {}, offers: [] })) }));
 function Start(){ const p=usePartnerPreview(); return <Button label="start preview" onPress={p.start}/>; }

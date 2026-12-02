@@ -1,43 +1,63 @@
-import { useCallback, useState } from "react";
-import { View } from "react-native";
+import Feather from "@expo/vector-icons/Feather";
+import { router } from "expo-router";
+import { useCallback, useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
 
 import { fetchSaveOnPrefs, saveSaveOnPrefs } from "@/api/mobile-api";
-import { Button, Card, Chip, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
-import { SAVE_ON } from "@/features/save-on/messages";
-import { SaveOnSavingsCard } from "@/features/save-on/SaveOnSavingsCard";
+import { FoldFigure } from "@/components/brand/FoldFigure";
+import type { FoldPose } from "@/components/brand/fold";
+import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
+import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
+import { FeeCompare } from "@/features/save-on/FeeCompare";
 import { rwf } from "@/features/save-on/format";
+import { SAVE_ON } from "@/features/save-on/messages";
+import { hasSavingsActivity } from "@/features/save-on/savings";
+import { SaveOnOverview, useSaveOnSavings } from "@/features/save-on/SaveOnSavingsCard";
 import type { SaveOnLevels, SaveOnPrefs, SaveOnThreshold } from "@/features/save-on/types";
 import { useQuery } from "@/hooks/useQuery";
-import { space } from "@/theme/tokens";
+import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { radii, space } from "@/theme/tokens";
 
 const S = SAVE_ON.settings;
 const ORDER: SaveOnThreshold[] = ["any", "balanced", "bigger"];
 
 /** The name of a level, and the line under it (its figure is the server's, never typed here). */
-function describe(value: SaveOnThreshold, levels: SaveOnLevels): { title: string; hint: string } {
+function describe(value: SaveOnThreshold, levels: SaveOnLevels): { name: string; tag: string | null; hint: string } {
   const l = S.levels[value];
-  const title = "tag" in l ? `${l.name} (${l.tag})` : l.name;
-  if ("hint" in l) return { title, hint: l.hint };
+  const tag = "tag" in l ? l.tag : null;
+  if ("hint" in l) return { name: l.name, tag, hint: l.hint };
   const min = levels[value];
-  return { title, hint: min ? S.atLeast(rwf(min), value === "bigger") : S.noFigure };
+  return { name: l.name, tag, hint: min ? S.atLeast(rwf(min), value === "bigger") : S.noFigure };
 }
 
-// Save On: how it works, and the one choice a person has (suggest cheaper MTN-to-MTN
-// splits, off until they turn it on). Over-the-eKash-limit amounts do not depend on it.
+// Save On, in the order a person needs it: where you stand (not on yet, ready, or what
+// you've saved), the one choice you have, then how it works and where. Over-the-eKash-limit
+// amounts do not depend on that choice.
 export default function SaveOn() {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const { payOn, assistedOn } = useNavigationChrome();
   const load = useCallback(() => fetchSaveOnPrefs(), []);
   const { data, loading, refresh } = useQuery(load);
+  const savings = useSaveOnSavings();
   const [local, setLocal] = useState<SaveOnPrefs | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const prefs = local ?? (data?.ok ? data.preferences : null);
   const levels: SaveOnLevels = data?.ok ? data.levels : {};
+  const active = !!savings && hasSavingsActivity(savings);
+  const on = prefs?.feeSavingEnabled === true;
+  // Someone new gets the explanation open; someone already using it can open it when wanted.
+  const newHere = !!prefs && !on && !active;
 
   async function save(next: SaveOnPrefs) {
     const before = prefs;
     setLocal(next);
     setStatus(null);
-    const res = await saveSaveOnPrefs(next);
+    setBusy(true);
+    const res = await saveSaveOnPrefs(next).catch(() => ({ ok: false as const, message: "Couldn't save your choice. Try again." }));
+    setBusy(false);
     if (res.ok) {
       setLocal(res.preferences);
       setStatus(S.saved);
@@ -47,31 +67,17 @@ export default function SaveOn() {
     }
   }
 
+  const note = status ? (
+    <Text variant="caption" color="textSecondary" accessibilityLiveRegion="polite">
+      {status}
+    </Text>
+  ) : null;
+
   return (
     <Screen>
       <ScreenHeader title={S.title} subtitle={S.subtitle} />
 
-      <SaveOnSavingsCard />
-
-      <Card style={{ gap: space[2] }}>
-        <Text variant="bodyStrong">{S.howTitle}</Text>
-        {S.how.map((step, i) => (
-          <Text key={step} variant="label" color="textSecondary">{`${i + 1}. ${step}`}</Text>
-        ))}
-      </Card>
-
-      <Card style={{ gap: space[2] }}>
-        <Text variant="bodyStrong">{S.kindsTitle}</Text>
-        {S.kinds.map((k) => (
-          <Text key={k} variant="label" color="textSecondary">
-            {`• ${k}`}
-          </Text>
-        ))}
-      </Card>
-
-      <Text variant="label" color="textMuted">
-        {S.example}
-      </Text>
+      {savings && active ? <SaveOnOverview savings={savings} /> : null}
 
       {!prefs ? (
         loading ? (
@@ -84,38 +90,175 @@ export default function SaveOn() {
             action={<Button label="Try again" variant="secondary" onPress={refresh} />}
           />
         )
+      ) : newHere ? (
+        <Hero pose="guide" title={S.intro.title} body={S.intro.body}>
+          <Button label={S.intro.cta} fullWidth loading={busy} onPress={() => save({ ...prefs, feeSavingEnabled: true })} />
+          {note}
+        </Hero>
       ) : (
-        <Card style={{ gap: space[3] }}>
-          <Text variant="bodyStrong">{S.enable}</Text>
-          <View style={{ flexDirection: "row", gap: space[2] }}>
-            <Chip label={S.on} selected={prefs.feeSavingEnabled} onPress={() => save({ ...prefs, feeSavingEnabled: true })} />
-            <Chip label={S.off} selected={!prefs.feeSavingEnabled} onPress={() => save({ ...prefs, feeSavingEnabled: false })} />
-          </View>
-          {prefs.feeSavingEnabled ? (
-            <View style={{ gap: space[2] }}>
-              <Text variant="label" color="textSecondary">
-                {S.question}
-              </Text>
-              {ORDER.map((value) => {
-                const c = describe(value, levels);
-                return (
-                  <View key={value} style={{ gap: space[1] }}>
-                    <Chip label={c.title} selected={prefs.threshold === value} onPress={() => save({ ...prefs, threshold: value })} />
-                    <Text variant="caption" color="textMuted">
-                      {c.hint}
-                    </Text>
-                  </View>
-                );
-              })}
+        <>
+          {on && !active ? (
+            <Hero pose="seated" title={S.ready.title} body={S.ready.body}>
+              {payOn ? (
+                <Button label={S.ready.cta} fullWidth onPress={() => router.push(assistedOn ? "/pay-new" : "/pay-sheet")} />
+              ) : null}
+            </Hero>
+          ) : null}
+          <Card style={styles.section}>
+            <View style={styles.toggle}>
+              <View style={styles.grow}>
+                <Text variant="bodyStrong">{S.enable}</Text>
+                <Text variant="caption" color="textMuted">{S.enableHint}</Text>
+              </View>
+              <Switch
+                accessibilityLabel={S.enable}
+                value={on}
+                disabled={busy}
+                trackColor={{ true: colors.accentSolid, false: colors.borderStrong }}
+                onValueChange={(value) => save({ ...prefs, feeSavingEnabled: value })}
+              />
             </View>
-          ) : null}
-          {status ? (
-            <Text variant="caption" color="textSecondary" accessibilityLiveRegion="polite">
-              {status}
-            </Text>
-          ) : null}
-        </Card>
+            {on ? (
+              <View style={styles.levels} accessibilityRole="radiogroup">
+                <Text variant="label" color="textSecondary">{S.question}</Text>
+                {ORDER.map((value) => {
+                  const level = describe(value, levels);
+                  const selected = prefs.threshold === value;
+                  return (
+                    <Pressable
+                      key={value}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected, disabled: busy }}
+                      accessibilityLabel={level.tag ? `${level.name}, ${level.tag}` : level.name}
+                      accessibilityHint={level.hint}
+                      disabled={busy}
+                      onPress={() => { if (!selected) void save({ ...prefs, threshold: value }); }}
+                      style={[styles.level, selected && styles.levelOn]}
+                    >
+                      <View style={[styles.radio, selected && styles.radioOn]}>
+                        {selected ? <View style={styles.radioDot} /> : null}
+                      </View>
+                      <View style={styles.grow}>
+                        <View style={styles.levelHead}>
+                          <Text variant="bodyStrong">{level.name}</Text>
+                          {level.tag ? <Badge variant="accent">{level.tag}</Badge> : null}
+                        </View>
+                        <Text variant="caption" color="textSecondary">{level.hint}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+            {note}
+          </Card>
+        </>
       )}
+
+      {!active ? (
+        <Card style={styles.section}>
+          <View style={styles.grow}>
+            <Text variant="heading" accessibilityRole="header">{S.example.title}</Text>
+            <Text variant="label" color="textSecondary">{S.example.lead}</Text>
+          </View>
+          <FeeCompare
+            oneFeeMinor={S.example.singleFeeMinor}
+            partsFeeMinor={S.example.partsFeeMinor}
+            keepMinor={S.example.keepMinor}
+            parts={S.example.parts}
+            partsLabel={S.example.split}
+          />
+        </Card>
+      ) : null}
+
+      <Disclosure key={`how.${newHere}`} title={S.howTitle} startOpen={newHere}>
+        {S.how.map((step, i) => (
+          <View key={step.title} style={styles.step}>
+            <View style={styles.rail}>
+              <View style={styles.number}><Text variant="caption" color="accent">{String(i + 1)}</Text></View>
+              {i < S.how.length - 1 ? <View style={styles.line} /> : null}
+            </View>
+            <View style={[styles.grow, styles.stepText]}>
+              <Text variant="bodyStrong">{step.title}</Text>
+              <Text variant="label" color="textSecondary">{step.body}</Text>
+            </View>
+          </View>
+        ))}
+        <View style={styles.promise}>
+          <Feather name="shield" size={18} color={colors.accent} />
+          <Text variant="label" style={styles.grow}>{S.promise}</Text>
+        </View>
+      </Disclosure>
+
+      <Disclosure key={`kinds.${newHere}`} title={S.kindsTitle} startOpen={newHere}>
+        {S.kinds.map((kind) => (
+          <View key={kind.title} style={styles.kind}>
+            <View style={styles.levelHead}>
+              <Text variant="bodyStrong">{kind.title}</Text>
+              <Badge>{kind.tag}</Badge>
+            </View>
+            <Text variant="label" color="textSecondary">{kind.body}</Text>
+          </View>
+        ))}
+      </Disclosure>
     </Screen>
   );
 }
+
+/** Where you stand, with Fold beside the words that carry the message. */
+function Hero({ pose, title, body, children }: { pose: FoldPose; title: string; body: string; children?: ReactNode }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.hero}>
+      <FoldFigure pose={pose} height={132} enter />
+      <Text variant="title" accessibilityRole="header" style={styles.centre}>{title}</Text>
+      <Text color="textSecondary" style={styles.centre}>{body}</Text>
+      {children}
+    </View>
+  );
+}
+
+function Disclosure({ title, startOpen, children }: { title: string; startOpen: boolean; children: ReactNode }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <Card style={styles.disclosure}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((v) => !v)}
+        style={styles.disclosureHead}
+      >
+        <Text variant="heading" style={styles.grow}>{title}</Text>
+        <Feather name={open ? "chevron-up" : "chevron-down"} size={20} color={colors.textMuted} />
+      </Pressable>
+      {open ? <View style={styles.disclosureBody}>{children}</View> : null}
+    </Card>
+  );
+}
+
+const useStyles = makeStyles((c) => StyleSheet.create({
+  grow: { flex: 1, minWidth: 0, gap: 2 },
+  centre: { textAlign: "center" },
+  hero: { alignItems: "center", gap: space[3], padding: space[5], borderRadius: 24, backgroundColor: c.accentBg },
+  section: { gap: space[4], paddingVertical: space[4] },
+  toggle: { flexDirection: "row", alignItems: "center", gap: space[3] },
+  levels: { gap: space[2] },
+  level: { flexDirection: "row", alignItems: "flex-start", gap: space[3], padding: space[3], minHeight: 64, borderRadius: radii.card, borderWidth: 1.5, borderColor: c.borderSubtle },
+  levelOn: { borderColor: c.accent, backgroundColor: c.accentBg },
+  levelHead: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.borderStrong, alignItems: "center", justifyContent: "center" },
+  radioOn: { borderColor: c.accent },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: c.accent },
+  disclosure: { paddingVertical: space[1] },
+  disclosureHead: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 52 },
+  disclosureBody: { paddingBottom: space[3] },
+  step: { flexDirection: "row", gap: space[3] },
+  rail: { alignItems: "center" },
+  number: { width: 28, height: 28, borderRadius: 14, backgroundColor: c.accentBg, alignItems: "center", justifyContent: "center" },
+  line: { flex: 1, width: 2, backgroundColor: c.borderSubtle },
+  stepText: { paddingBottom: space[4] },
+  promise: { flexDirection: "row", gap: space[3], padding: space[3], borderRadius: radii.control, backgroundColor: c.background },
+  kind: { gap: space[1], paddingVertical: space[2] },
+}));

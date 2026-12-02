@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useCallback } from "react";
 
+import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Button, EmptyState, ListGroup, ListRow, Screen, ScreenHeader, Text } from "@/components/ds";
 import { getPaymentTemplates, TYPE_LABELS, templateUsable } from "@/features/pay/activity";
 import { useQuery } from "@/hooks/useQuery";
@@ -24,7 +25,7 @@ export default function PaymentTemplates() {
       ) : error && !data ? (
         <EmptyState title={error} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
       ) : data && data.length === 0 ? (
-        <EmptyState variant="setup" title="No templates yet" description="Save a payment as a template on the web to reuse it here." />
+        <EmptyState variant="setup" illustration={<FoldFigure pose="seated" height={104} />} title="No templates yet" description="Save a payment as a template on the web to reuse it here." />
       ) : (
         <ListGroup>
           {(data ?? []).map((t) => {

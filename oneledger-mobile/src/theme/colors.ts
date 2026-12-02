@@ -51,11 +51,12 @@ const creativeColors = {
 
 export const lightColors = {
   ...creativeColors,
-  background: "#f6f6f7",
+  // Steady's warm cream is the page ground; cards stay white on top of it.
+  background: "#faf7ef",
   guideScrim: "#151a38",
   surface: "#ffffff",
-  borderSubtle: "#e8e8ea",
-  borderStrong: "#d4d4d8",
+  borderSubtle: "#e2dfd0",
+  borderStrong: "#c9c6b4",
   /** Hint text in an empty box: clearly lighter than anything typed, still readable (3:1). */
   placeholder: "#8b8b94",
 
@@ -89,21 +90,29 @@ export const lightColors = {
   lifetimeBadgeText: "#1a1a1a",
 
   /** Interactive text, icons, links, selected borders. */
-  accent: "#17452f",
-  accentBg: "#e8f2ec",
-  navSelectedBg: "#e2f0e8",
-  navSelectedInk: "#17452f",
-  navIconStart: "#17452f",
-  navIconEnd: "#2a7a53",
-  homeGradientStart: "#17452f",
-  homeGradientEnd: "#1f5a3c",
-  chartIncome: "#23744c",
+  accent: "#384717",
+  accentBg: "#eaf0d0",
+  navSelectedBg: "#eaf0d0",
+  navSelectedInk: "#384717",
+  navIconStart: "#384717",
+  navIconEnd: "#5a7020",
+  homeGradientStart: "#24471f",
+  homeGradientEnd: "#325a2c",
+  /** The balance card (white text across the whole gradient) and the Pay button. */
+  heroStart: "#24471f",
+  heroEnd: "#1b3617",
+  payStart: "#384717",
+  payEnd: "#2a3611",
+  /** Money in / money out bars on Home. */
+  barIn: "#52691f",
+  barOut: "#0b7f7a",
+  chartIncome: "#52691f",
   chartExpense: "#2b7fc0",
   chartFood: "#f7ad66",
   chartOther: "#e1e6f0",
-  /** A deep-green fill (primary button, balance card, selected chip) that carries `onSolid`. */
-  accentSolid: "#17452f",
-  accentSolidPressed: "#0f3021",
+  /** An olive fill (primary button, balance card, selected chip) that carries `onSolid`. */
+  accentSolid: "#384717",
+  accentSolidPressed: "#2a3611",
   /** White content on any `*Solid` fill, the accent fill or the red badge, in every theme. */
   onSolid: "#ffffff",
 
@@ -155,20 +164,28 @@ export const darkColors: Palette = {
   lifetimeBadgeBg: "#f5c518",
   lifetimeBadgeText: "#1a1a1a",
 
-  accent: "#7fd3a6",
-  accentBg: "#17301f",
-  navSelectedBg: "#1b3a2a",
-  navSelectedInk: "#a9e4c4",
-  navIconStart: "#b4ead0",
-  navIconEnd: "#7fd3a6",
-  homeGradientStart: "#17452f",
-  homeGradientEnd: "#2c8058",
-  chartIncome: "#5cc794",
+  accent: "#bed742",
+  accentBg: "#262f12",
+  navSelectedBg: "#2b3515",
+  navSelectedInk: "#d8ea7e",
+  navIconStart: "#e4f29c",
+  navIconEnd: "#bed742",
+  homeGradientStart: "#24471f",
+  homeGradientEnd: "#3f7536",
+  /** The balance card (white text across the whole gradient) and the Pay button. */
+  heroStart: "#24471f",
+  heroEnd: "#325a2c",
+  payStart: "#4a5d1f",
+  payEnd: "#384717",
+  /** Money in / money out bars on Home. */
+  barIn: "#bed742",
+  barOut: "#47d0c4",
+  chartIncome: "#a9c23a",
   chartExpense: "#5fb0ee",
   chartFood: "#f7ad66",
   chartOther: "#586277",
-  accentSolid: "#2a7351",
-  accentSolidPressed: "#215c41",
+  accentSolid: "#566b23",
+  accentSolidPressed: "#46571c",
   onSolid: "#ffffff",
 
   brandNavy: "#07143a",

@@ -45,7 +45,7 @@ export function guideDefinitions(ios: boolean): GuideDefinition[] {
     { id: "home-trends", anchor: "home-trends", route: "/", title: "Look beyond today", body: "Expand Trends to compare activity over time. New accounts may not have enough data yet." },
   ]);
   const wallets = section("wallets", "Wallets", [
-    { id: "wallets-entry", anchor: "home-wallets-manage", route: "/", title: "Keep your accounts together", body: "Manage opens the accounts you can see in this Space.", action: "Open Wallets" },
+    { id: "wallets-entry", anchor: "home-wallets-manage", route: "/", title: "Keep your accounts together", body: "All wallets opens the accounts you can see in this Space.", action: "Open Wallets" },
     { id: "wallets-page", anchor: "page-wallets", route: "/wallets", title: "A place for each balance", body: "Open a wallet for its balance and activity. Check the source and last-update time." },
   ]);
   const transaction = section("transaction", "Transactions", [
@@ -95,7 +95,7 @@ export function guideDefinitions(ios: boolean): GuideDefinition[] {
     { id: "appearance-page", anchor: "page-appearance", route: "/appearance", title: "Follow your phone or choose a theme", body: "Select a theme here when you want to change it. The tour leaves your current preference in place." },
     { id: "security-entry", anchor: "setting-security", route: "/settings", title: "Protect access on this phone", body: "App lock helps protect the app when you return to it. Its availability depends on your device.", action: "Open App lock" },
     { id: "security-page", anchor: "page-app-lock", route: "/security", title: "App lock is your choice", body: "Read the available lock options here. Enabling or disabling protection requires its own action and device verification; the tour changes nothing." },
-    { id: "accounts-entry", anchor: "setting-accounts", route: "/settings", title: "Accounts, imports and sharing", body: "Financial accounts and Import a statement open their management tools on the web. Use those actions later to add accounts or historical activity. The tour does not open a browser or alter your data." },
+    { id: "accounts-entry", anchor: "setting-accounts", route: "/settings", title: "Accounts, imports and sharing", body: "Financial accounts and Import a statement both open in the app. Use them later to add accounts or past activity. The tour does not alter your data." },
   ]);
   const short = (id: GuideId, title: string, group: GuideGroup, description: string, icon: GuideDefinition["icon"], steps: GuideStep[]): GuideDefinition => ({
     id, title, group, description, icon, steps,

@@ -53,6 +53,25 @@ export function ProfileSummary({ onPress, external = false }: { onPress(): void;
   );
 }
 
+/** Delete account asks twice: this red check first, then a second one on the deletion page. */
+export function DeleteAccountRow({ onConfirm }: { onConfirm(): void }) {
+  const styles = useStyles();
+  const [visible, setVisible] = useState(false);
+  return <>
+    <MenuGroup><MenuRow icon="trash-2" label="Delete account" destructive onPress={() => setVisible(true)} /></MenuGroup>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
+      <View style={styles.scrim}>
+        <View accessibilityViewIsModal style={[styles.dialog, styles.danger]}>
+          <Text variant="title" color="danger" accessibilityRole="header">Delete your account?</Text>
+          <Text color="textSecondary">This is about permanently removing your account and its data. Nothing is deleted yet: you’ll be asked to confirm once more.</Text>
+          <Button label="Yes, continue to delete" variant="destructive" fullWidth onPress={() => { setVisible(false); onConfirm(); }} />
+          <Button label="Keep my account" variant="secondary" fullWidth onPress={() => setVisible(false)} />
+        </View>
+      </View>
+    </Modal>
+  </>;
+}
+
 /** The same confirmation works on native and in the web preview. */
 export function SignOutRow() {
   const { signOut } = useSession();
@@ -97,4 +116,5 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   pressed: { backgroundColor: c.accentBg },
   scrim: { flex: 1, justifyContent: "center", backgroundColor: "rgba(0,0,0,0.4)", padding: 24 },
   dialog: { width: "100%", maxWidth: 420, alignSelf: "center", padding: 24, borderRadius: 20, backgroundColor: c.surface, gap: 16 },
+  danger: { borderWidth: 2, borderColor: c.danger },
 }));
