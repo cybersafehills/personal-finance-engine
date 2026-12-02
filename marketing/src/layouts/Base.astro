@@ -1,0 +1,67 @@
+---
+import "../styles/global.css";
+import { SITE_URL, SIGNUP_URL, LOGIN_URL, PRIVACY_URL } from "../config";
+interface Props { title: string; description: string; noindex?: boolean; }
+const { title, description, noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, SITE_URL).toString();
+const nav = [{label: "Features", href: "/features"}, {label: "How it works", href: "/#how-it-works"}, {label: "Pricing", href: "/pricing"}];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>{title}</title><meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" /><meta property="og:site_name" content="OneLedger" />
+    <meta property="og:title" content={title} /><meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} /><meta property="og:image" content={`${SITE_URL}/brand/oneledger-logo-primary.png`} />
+    <meta name="twitter:card" content="summary" /><slot name="head" />
+  </head>
+  <body>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:p-4">Skip to content</a>
+    <header class="site-header">
+      <div class="container-x header-inner">
+        <a href="/" aria-label="OneLedger home"><img src="/brand/oneledger-logo-primary.png" alt="OneLedger" width="1600" height="327" class="h-auto w-[140px] sm:w-[156px]" /></a>
+        <div class="flex items-center gap-7 lg:gap-10">
+          <nav aria-label="Main" class="hidden items-center gap-7 text-base md:flex">
+            {nav.map(n => <a href={n.href} aria-current={Astro.url.pathname === n.href ? "page" : undefined} class="underline-offset-4 hover:underline aria-[current=page]:underline">{n.label}</a>)}
+          </nav>
+          <a href={LOGIN_URL} class="hidden text-base hover:underline md:inline-flex">Log in</a>
+          <a href={SIGNUP_URL} class="header-cta btn btn-primary hidden md:inline-flex">Get started</a>
+          <button id="menu-btn" class="grid h-12 w-12 place-items-center rounded-full border border-line md:hidden" aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14" /></svg>
+          </button>
+        </div>
+      </div>
+      <nav id="mobile-nav" aria-label="Mobile" hidden class="border-b border-line bg-white md:hidden">
+        <div class="container-x flex flex-col gap-1 pb-6 text-base">
+          {nav.map(n => <a class="py-3" href={n.href}>{n.label}</a>)}
+          <a class="py-3" href={LOGIN_URL}>Log in</a><a href={SIGNUP_URL} class="btn btn-primary mt-2">Get started</a>
+        </div>
+      </nav>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="site-footer">
+      <div class="container-x footer-grid">
+        <div class="footer-brand"><a href="/" aria-label="OneLedger home"><img src="/brand/oneledger-logo-primary.png" alt="OneLedger" width="1600" height="327" class="h-auto w-[156px]" loading="lazy" /></a><p class="mt-4 text-base text-muted">A clearer picture of your money.</p></div>
+        <nav aria-label="Product"><h2>Product</h2><a href="/features">Features</a><a href="/#demo">Explore the demo</a><a href="/pricing">Pricing</a></nav>
+        <nav aria-label="Get started"><h2>OneLedger</h2><a href="/#how-it-works">How it works</a><a href="/#faq">Questions</a><a href={LOGIN_URL}>Log in</a><a href={SIGNUP_URL}>Create an account</a></nav>
+        <nav aria-label="Privacy"><h2>Your information</h2><a href={PRIVACY_URL}>Mobile app privacy policy</a><a href="/#faq">About your data</a></nav>
+      </div>
+      <div class="container-x mt-12 text-sm text-muted">© {new Date().getFullYear()} OneLedger.</div>
+    </footer>
+    <script>
+      const btn = document.getElementById("menu-btn")!, nav = document.getElementById("mobile-nav")!;
+      const set = (open: boolean) => { nav.hidden = !open; btn.setAttribute("aria-expanded", String(open)); btn.setAttribute("aria-label", open ? "Close menu" : "Open menu"); };
+      btn.addEventListener("click", () => set(btn.getAttribute("aria-expanded") !== "true"));
+      nav.querySelectorAll("a").forEach(a => a.addEventListener("click", () => set(false)));
+      document.addEventListener("keydown", e => { if (e.key === "Escape" && !nav.hidden) { set(false); btn.focus(); } });
+    </script>
+  </body>
+</html>

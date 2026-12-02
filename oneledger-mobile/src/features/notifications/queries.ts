@@ -6,6 +6,8 @@ import { supabase } from "@/api/supabase";
 
 export type NotificationRow = {
   id: string;
+  /** The server's message type; presentation only keys off it. */
+  eventKey: string;
   title: string;
   body: string | null;
   resourceType: string | null;
@@ -18,13 +20,14 @@ export async function getNotifications(limit = 50): Promise<NotificationRow[]> {
   if (!supabase) throw new Error("not configured");
   const { data, error } = await supabase
     .from("notifications")
-    .select("id, title, body, resource_type, resource_id, read_at, created_at")
+    .select("id, event_key, title, body, resource_type, resource_id, read_at, created_at")
     .eq("channel", "in_app")
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw new Error(error.message);
   return (data ?? []).map((row) => ({
     id: row.id as string,
+    eventKey: row.event_key as string,
     title: row.title as string,
     body: (row.body as string | null) ?? null,
     resourceType: (row.resource_type as string | null) ?? null,

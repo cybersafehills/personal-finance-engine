@@ -65,7 +65,10 @@ export function ThemeProvider({ children, initialPreference }: { children: React
   // Tell the phone too, so its own parts (keyboard, alerts, share sheet, scroll bars) match.
   // "unspecified" hands control back to the phone's setting.
   useEffect(() => {
-    Appearance.setColorScheme(preference === "system" ? "unspecified" : preference);
+    // React Native Web has no native appearance override; our palette still applies.
+    if (typeof Appearance.setColorScheme === "function") {
+      Appearance.setColorScheme(preference === "system" ? "unspecified" : preference);
+    }
   }, [preference]);
 
   const setPreference = useCallback((next: ThemePreference) => {

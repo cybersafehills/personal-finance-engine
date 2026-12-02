@@ -1,3 +1,4 @@
+import { GreetingScreenWatcher } from "@/features/brand/SignInGreeting";
 import { GuidesProvider } from "@/features/guides/GuidesProvider";
 import { PartnerPreviewProvider } from "@/features/partners/PartnerPreviewProvider";
 import { ProfileProvider } from "@/features/profile/ProfileProvider";
@@ -6,6 +7,7 @@ import { NavigationChromeProvider } from "@/components/shell/NavigationChrome";
 import { View,Platform } from "react-native";
 
 import { PushBridge } from "@/features/push/PushBridge";
+import { LiveUpdates } from "@/features/realtime/LiveUpdates";
 import { fonts } from "@/theme/typography";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -15,6 +17,8 @@ export default function AppLayout() {
   return (
     <ProfileProvider><PartnerPreviewProvider><GuidesProvider><NavigationChromeProvider><View style={{flex:1}}>
       <PushBridge />
+      <LiveUpdates />
+      <GreetingScreenWatcher />
       <Stack
         screenOptions={{
           // Pushed screens get a native navigation header: back arrow, title and
@@ -34,7 +38,7 @@ export default function AppLayout() {
         <Stack.Screen name="transaction/[id]" options={{ title: "Transaction" }} />
         <Stack.Screen name="cash-flow" options={{ title: "Cash flow" }} />
         <Stack.Screen name="category/[id]" options={{ title: "Choose a category" }} />
-        <Stack.Screen name="shortcuts" options={{ title: "Record MoMo on iPhone" }} />
+        <Stack.Screen name="shortcuts" options={{ title: "Automatic Tracking" }} />
         <Stack.Screen name="connect" options={{ presentation: "modal", headerShown: false }} />
         {/* The Pay button's launcher: a native bottom sheet (grabber, drag to dismiss, two detents). */}
         <Stack.Screen

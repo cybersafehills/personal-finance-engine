@@ -1,11 +1,13 @@
 import { insightsCacheKey, mergeInsights, readCachedInsights, writeCachedInsights, type HomeInsights } from "@/features/home/insights-cache";
+import { SignInGreeting } from "@/features/brand/SignInGreeting";
 import { PartnerHomePlacement } from "@/features/partners/PartnerOfferCard";
+import { TrackingHomeCard } from "@/features/ios-shortcuts/IosStatusCard";
 import { useDockClearance } from "@/components/shell/dockClearance";
 import { GuideScrollView } from "@/features/guides/GuideScrollView";
 import { GuidesHomeCard } from "@/features/guides/GuidesHomeCard";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { AppState, RefreshControl, StyleSheet, View } from "react-native";
+import { AppState, Platform, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Chip, EmptyState, Text } from "@/components/ds";
 import { fetchWallets, fetchBudgets } from "@/api/mobile-api";
@@ -109,12 +111,15 @@ export default function Home() {
   return <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
     <View testID="home-fixed-toolbar" style={styles.toolbar}><HomeHeader name={name} unread={unread.data ?? 0} /></View>
     <GuideScrollView testID="home-content-scroll" style={{flex:1}} onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={[styles.content, { paddingBottom: 24 + dock }]} refreshControl={<RefreshControl refreshing={balanceQuery.refreshing || walletsQuery.refreshing || recentQuery.refreshing || analytics.refreshing} onRefresh={() => void refresh()} tintColor={colors.accent} />}>
+      <SignInGreeting />
       {offline.status.kind === "offline" ? <Text variant="caption" color="attention">Offline · Showing saved transactions. Wallet and analytics updates need a connection.</Text> : null}
       {walletsQuery.error && wallets ? <Text variant="caption" color="attention">Couldn&apos;t refresh wallet balances. Showing the last fetched figures.</Text> : null}
       {analytics.error && analytics.data ? <Text variant="caption" color="attention">Couldn&apos;t refresh analytics. Showing the last fetched summary.</Text> : null}
       {currencyOptions.length > 1 ? <View style={styles.currencies}>{currencyOptions.map((c) => <Chip key={c} label={c} selected={currency === c} onPress={() => setChoice({ space: activeId, currency: c })} />)}</View> : null}
       <HeroBalance key={`${session?.user.id}:${activeId}`} preferenceScope={`${session?.user.id ?? "unknown"}.${activeId}`} wallets={wallets} currency={currency} fallback={balanceQuery.data ?? null} loading={!wallets && balanceQuery.loading} hideAdd={quickOn} onWalletChange={setShownWallet} cornerCurrency={currency} corner={<BudgetRing result={budget.data} currency={currency} now={now} error={budget.error} />} />
       <TodayStats currency={currency} today={currencyBlock(insights?.today,currency)} available={insights?.today.ok === true} pending={merged.todayPending && !analytics.error} />
+      {/* iPhone: the Automatic Tracking status. It follows today's figures, which stay directly under the balance card. */}
+      {Platform.OS === "ios" ? <TrackingHomeCard /> : null}
       {session ? <ReportBanner userId={session.user.id} spaceId={activeId} /> : null}
       {quickOn ? <QuickTransfer spaceId={activeId} accountId={wallets?.find((w) => w.id === shownWallet?.id)?.id} accountName={wallets?.find((w) => w.id === shownWallet?.id)?.name} /> : null}
       <GuidesHomeCard loaded={!walletsQuery.loading && !recentQuery.loading && !walletsQuery.error && !recentQuery.error} />

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Button, Text } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
 import { space } from "@/theme/tokens";
@@ -27,9 +28,7 @@ export function LockScreen({ mode }: { mode: "locked" | "cover" }) {
 
   return (
     <View style={styles.cover} accessibilityViewIsModal>
-      <Text variant="title" color="onSolid">
-        OneLedger
-      </Text>
+      <BrandLogo variant="horizontal" theme="reverse" height={44} />
       {mode === "locked" ? (
         <View style={styles.actions}>
           <Text variant="label" color="onSolid" style={styles.hint}>
@@ -57,7 +56,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: colors.brandNavy,
+    backgroundColor: colors.brandOlive,
     alignItems: "center",
     justifyContent: "center",
     padding: space[6],

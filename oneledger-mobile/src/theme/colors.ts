@@ -109,6 +109,13 @@ export const lightColors = {
 
   brandNavy: "#07143a",
   brandBlue: "#0050f4",
+
+  // The Steady identity colours, for brand surfaces only. Not UI, money,
+  // success or warning colours. (brandNavy/brandBlue are the previous
+  // identity, no longer used here.)
+  brandOlive: "#384717",
+  brandLime: "#bed742",
+  brandCream: "#faf7ef",
 } as const;
 
 export type ColorToken = keyof typeof lightColors;
@@ -166,6 +173,13 @@ export const darkColors: Palette = {
 
   brandNavy: "#07143a",
   brandBlue: "#0050f4",
+
+  // The Steady identity colours, for brand surfaces only. Not UI, money,
+  // success or warning colours. (brandNavy/brandBlue are the previous
+  // identity, no longer used here.)
+  brandOlive: "#384717",
+  brandLime: "#bed742",
+  brandCream: "#faf7ef",
 };
 
 export const lightPalette: Palette = lightColors;

@@ -1,3 +1,4 @@
+import { FoldFigure } from "../../../components/brand/FoldFigure";
 import Link from "next/link";
 import { getGoals } from "../../../lib/queries";
 import { PageHeader } from "../../../components/PageHeader";
@@ -26,6 +27,7 @@ export default async function GoalsPage() {
 
       {goals.length === 0 ? (
         <EmptyState
+          icon={<FoldFigure pose="seated" height={88} />}
           title="No goals yet"
           description="Create a goal to start tracking progress toward it."
         />

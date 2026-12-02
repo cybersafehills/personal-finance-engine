@@ -7,6 +7,8 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "../app/notifications/actions";
+import { foldPoseForNotification } from "../lib/brand/fold";
+import { FoldFigure } from "./brand/FoldFigure";
 import { formatDateTime } from "../lib/format";
 import type { NotificationRow } from "../lib/queries";
 
@@ -61,6 +63,7 @@ function NotificationRow({
 }) {
   const href = hrefFor(n);
   const unread = n.readAt === null;
+  const fold = foldPoseForNotification(n.eventKey);
   return (
     <li
       className={`flex items-start gap-3 rounded-card border p-4 ${
@@ -75,6 +78,7 @@ function NotificationRow({
           unread ? "bg-accent" : "bg-transparent"
         }`}
       />
+      {fold && <FoldFigure pose={fold} height={44} />}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-text-primary">
           {href

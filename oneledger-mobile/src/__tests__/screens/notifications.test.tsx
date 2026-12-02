@@ -19,6 +19,7 @@ const TX = "11111111-2222-3333-4444-555555555555";
 
 const note = (over: Partial<NotificationRow> = {}): NotificationRow => ({
   id: "n1",
+  eventKey: "budget.threshold",
   title: "Budget nearing its limit",
   body: "Wants has used 80% of its target.",
   createdAt: "2026-11-14T10:00:00Z",

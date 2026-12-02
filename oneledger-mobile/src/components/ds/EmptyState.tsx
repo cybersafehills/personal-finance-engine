@@ -16,15 +16,19 @@ export function EmptyState({
   title,
   description,
   action,
+  illustration,
   variant = "plain",
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
+  /** Decorative art above the title (hidden from screen readers by its maker). */
+  illustration?: ReactNode;
   variant?: "plain" | "setup";
 }) {
   const inner = (
     <View style={styles.inner}>
+      {illustration}
       <Text variant="label" color="textSecondary" style={styles.center}>
         {title}
       </Text>

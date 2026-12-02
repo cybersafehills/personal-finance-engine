@@ -7,6 +7,24 @@ import AxeBuilder from "@axe-core/playwright";
 // ("Reports and Profile actions appear correctly... existing auth...
 // workflows remain functional").
 
+// Logos, Fold stills and the email image are loaded by URL, including by mail
+// clients with no session: each must be served, never redirected to /login.
+test("brand artwork is served signed out", async ({ request }) => {
+  const poses = ["welcome", "spending-review", "guide", "seated", "thinking"];
+  const files: [string, string][] = [
+    ...poses.map((p): [string, string] => [`/brand/oneledger/fold/v1/${p}.webp`, "image/webp"]),
+    ["/brand/oneledger/fold/v1/email-spending-review.png", "image/png"],
+    ["/brand/oneledger/steady/mark-olive-lime.svg", "image/svg+xml"],
+    ["/brand/oneledger/steady/horizontal-olive-lime.svg", "image/svg+xml"],
+  ];
+  for (const [path, type] of files) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()["content-type"], path).toContain(type);
+    expect((await response.body()).length, path).toBeLessThan(60_000);
+  }
+});
+
 test("the login page renders with no application shell chrome", async ({ page }) => {
   await page.goto("/login");
 

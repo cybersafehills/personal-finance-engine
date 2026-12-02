@@ -39,7 +39,7 @@ export function ShellFrame({
 
   const brand = (
     <div className="flex items-center gap-2.5 px-4 py-4">
-      <Image src="/brand/mark.png" alt="" width={28} height={28} className="rounded-md bg-white p-0.5" />
+      <Image src="/brand/steady-tile.svg" alt="" width={28} height={28} className="rounded-md ring-1 ring-white/20" unoptimized />
       <div className="leading-tight">
         <Link href="/dashboard" className="text-sm font-semibold text-side-strong">OneLedger</Link>
         <p className="text-[11px] text-side-muted">Platform Console</p>

@@ -111,16 +111,18 @@ async function prepareAndHandOff(page: import("@playwright/test").Page, phone: s
 test.afterEach(async () => {
   const db = admin();
   const ws = await activeWorkspaceId(db);
-  // Deleting the seeded transactions cascades payment_reconciliations
-  // (FK on delete cascade). Then drop the intents this spec linked /
-  // conflicted, and the orphaned momo_messages. Later specs (visual.spec
-  // "Home dashboard (empty state)") expect an empty ledger.
-  await db.from("transactions").delete().eq("parser_version", E2E_PARSER_VERSION);
+  // Intents go first: a verified one must keep its linked transaction
+  // (payment_intents_verified_needs_link), so deleting that transaction is
+  // refused while the intent exists. Drop the intents this spec linked /
+  // conflicted, then the seeded transactions (which cascades
+  // payment_reconciliations) and the orphaned momo_messages. Later specs
+  // (visual.spec "Home dashboard (empty state)") expect an empty ledger.
   await db
     .from("payment_intents")
     .delete()
     .eq("workspace_id", ws)
     .or("linked_transaction_id.not.is.null,state.eq.requires_reconciliation");
+  await db.from("transactions").delete().eq("parser_version", E2E_PARSER_VERSION);
   await db.from("momo_messages").delete().eq("raw_message", "e2e-recon seed");
 });
 

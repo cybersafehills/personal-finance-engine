@@ -1,3 +1,5 @@
+import { FoldFigure } from "../../components/brand/FoldFigure";
+import { isFoldEnabled } from "../../lib/brand/flags";
 import { SaveOnSavings } from "../../components/pay/SaveOnSavings";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -660,26 +662,39 @@ export default async function InsightsPage({
             description="No transactions match the period and filters you chose."
           />
         )
-        : blocks.map((o) => (
-          <CurrencySection
-            key={o.currency}
-            o={o}
-            previous={prev.currencies.find((p) => p.currency === o.currency)}
-            coverage={coverage}
-            query={query}
-            days={win.days}
-            trend={computeTrend(
-              data.facts,
-              scope,
-              o.currency,
-              data.linked,
-              granularity,
-              tz,
+        : (
+          <>
+            {/* Only beside a real review: there is activity and it loaded. */}
+            {isFoldEnabled() && (
+              <div className="flex items-center gap-3">
+                <FoldFigure pose="spending-review" height={80} enter />
+                <p className="text-sm text-text-secondary">
+                  A look back at the activity recorded for this period.
+                </p>
+              </div>
             )}
-            granularity={granularity}
-            sourceLabels={sourceLabels}
-          />
-        ))}
+            {blocks.map((o) => (
+              <CurrencySection
+                key={o.currency}
+                o={o}
+                previous={prev.currencies.find((p) => p.currency === o.currency)}
+                coverage={coverage}
+                query={query}
+                days={win.days}
+                trend={computeTrend(
+                  data.facts,
+                  scope,
+                  o.currency,
+                  data.linked,
+                  granularity,
+                  tz,
+                )}
+                granularity={granularity}
+                sourceLabels={sourceLabels}
+              />
+            ))}
+          </>
+        )}
 
       {/* Save On: fees saved by sending in parts. A separate section; absent when Save On is off. */}
       <SaveOnSavings />

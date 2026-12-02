@@ -9,6 +9,8 @@ OUT = ROOT / 'scripts/ios-shortcuts/source'
 ENDPOINT = 'https://api.oneledger.me/v1/capture'
 CONFIG = 'oneledger-config.json'
 VERSION = '2.0.0'
+# The combined "OneLedger Capture" release.
+RELEASE = '3.2.2'
 def uid(name): return str(uuid.uuid5(uuid.NAMESPACE_URL, 'https://oneledger.me/shortcuts/v2/' + name)).upper()
 def ref(name, output='Text'): return {'Type':'ActionOutput','OutputUUID':uid(name),'OutputName':output}
 def attachment(value): return {'Value':value,'WFSerializationType':'WFTextTokenAttachment'}
@@ -33,6 +35,33 @@ def connect():
 def capture():
     a=[action('gettext','message-input',WFTextActionText=text({'Type':'ExtensionInput'})),action('documentpicker.open','read-config',WFGetFilePath=CONFIG,WFShowFilePicker=False,WFFileErrorIfNotFound=True,WFFileStorageServiceIdentifier='iCloud Drive'),action('detect.dictionary','read-dictionary',WFInput=attachment(ref('read-config','File'))),action('getvalueforkey','read-secret',WFInput=attachment(ref('read-dictionary','Dictionary')),WFDictionaryKey='secret'),action('getvalueforkey','read-url',WFInput=attachment(ref('read-dictionary','Dictionary')),WFDictionaryKey='url'),if_value(ref('message-input'),'has-message'),post('capture-request',{'op':'capture','message':ref('message-input'),'client_version':VERSION},ref('read-url','Dictionary Value'),{'x-device-key':ref('read-secret','Dictionary Value')}),otherwise('has-message'),post('test-request',{'op':'test','client_version':VERSION},ref('read-url','Dictionary Value'),{'x-device-key':ref('read-secret','Dictionary Value')}),action('notification','test-sent',WFNotificationActionBody='Connection test sent. Return to OneLedger to check whether it arrived. This test creates no transaction.'),end('has-message')]
     return workflow('OneLedger Capture',a,0x067A4DFF)
+
+def message_trigger():
+    """The built-in "When I receive a message containing RWF" automation.
+
+    It ships inside the shortcut, so the person only switches it on instead of
+    building it. Apple's definition (WorkflowKit, WFMessageTrigger): subject
+    "Message", operator 1 ("contains"), value under "Text". The first row must
+    not be left as Apple's default empty "Sender" row, which blocks the
+    automation with "Configure Sender". No on/off value is written: whether it
+    starts switched off is Apple's choice on import.
+    """
+    return {
+        'WFTriggerIdentifier': 'WFMessageTrigger',
+        'WFTriggerUUID': uid('message-trigger'),
+        'WFTriggerSerializedParameters': {'WFMessageConditions': {
+            'Value': {
+                'WFActionParameterFilterPrefix': 1,
+                'WFContentPredicateBoundedDate': False,
+                'WFActionParameterFilterTemplates': [
+                    {'Operator': 1, 'Property': 'Message', 'Removable': False, 'Values': {'Text': 'RWF'}},
+                ],
+            },
+            'WFSerializationType': 'WFContentPredicateTableTemplate',
+        }},
+    }
+
+PREFIX = 'No message text reached OneLedger Capture. It received: '
 
 def unified():
     """One installed shortcut: interactive pairing, silent message capture.
@@ -67,27 +96,45 @@ def unified():
     test_start = next(i for i,a in enumerate(actions) if a['WFWorkflowActionParameters']['UUID']==uid('has-message-if'))
     test_end = next(i for i,a in enumerate(actions) if a['WFWorkflowActionParameters']['UUID']==uid('has-message-end'))
     old = actions[test_start:test_end+1]
-    match = action('text.match','message-nonblank',WFMatchTextPattern=r'\S',WFText=attachment(ref('pair-input')))
-    old[0]['WFWorkflowActionParameters']['WFInput']={'Type':'Variable','Variable':attachment(ref('message-nonblank','Matches'))}
+    # Read the incoming item as Text, the way Dial It's shortcut types its
+    # "Shortcut Input" (WFCoercionVariableAggrandizement). SUSPECTED, not
+    # proven, to matter: a message item may not become its body text without
+    # it. Text input (pairing code, test) is unchanged by it.
+    actions[0]['WFWorkflowActionParameters']['WFTextActionText']=text({'Type':'ExtensionInput','Aggrandizements':[{'Type':'WFCoercionVariableAggrandizement','CoercionItemClass':'WFStringContentItem'}]})
+    # Only text that contains RWF is a message to record. This uses the same
+    # condition action already proven for pairing and the test; Apple's own
+    # parser reads 99 as "contains". The earlier "Match Text" step was never
+    # exercised on a phone and is suspected of never matching.
+    old[0]['WFWorkflowActionParameters'].update(WFCondition=99,WFConditionalActionString='RWF')
     # Only the explicit test command uses the no-ledger test path.
-    test_actions = [post('explicit-test-request',{'op':'test','client_version':'3.1.0'},ref('read-url','Dictionary Value'),{'x-device-key':ref('read-secret','Dictionary Value')}),
+    test_actions = [post('explicit-test-request',{'op':'test','client_version':RELEASE},ref('read-url','Dictionary Value'),{'x-device-key':ref('read-secret','Dictionary Value')}),
         action('getvalueforkey','test-confirmed',WFInput=attachment(ref('explicit-test-request','Contents of URL')),WFDictionaryKey='test'),
         if_value(ref('test-confirmed','Dictionary Value'),'test-ok'),
-        action('notification','test-ok-notice',WFNotificationActionBody='Connection test received by OneLedger. Return to the app. Incoming-message automation still needs a real message test.'),
+        action('notification','test-ok-notice',WFNotificationActionBody='Connection test received by OneLedger.'),
         otherwise('test-ok'),action('notification','test-error-notice',WFNotificationActionBody='Connection test failed. Return to OneLedger and update the shortcut or reconnect. This test has not passed.'),end('test-ok')]
     command = if_value(ref('pair-input'),'test-command')
     command['WFWorkflowActionParameters'].update(WFCondition=4,WFConditionalActionString='oneledger:test')
     # Empty input reports how to run the explicit test instead of submitting capture.
     message_if = old[0]
     capture_request = old[1]
-    actions[test_start:test_end+1] = [command] + test_actions + [otherwise('test-command'),match,message_if,capture_request,otherwise('has-message'),action('notification','no-message',WFNotificationActionBody='No incoming message supplied. Use Test connection in OneLedger, or pass the incoming message to this shortcut.'),end('has-message'),end('test-command')]
+    # A real message must never be handled silently, or nobody can tell a
+    # trigger that did not fire from a message the server turned away. Only a
+    # queued or duplicate answer carries "status".
+    report = [action('getvalueforkey','capture-status',WFInput=attachment(ref('capture-request','Contents of URL')),WFDictionaryKey='status'),
+        if_value(ref('capture-status','Dictionary Value'),'sent'),
+        action('notification','sent-notice',WFNotificationActionBody='Sent to OneLedger.'),
+        otherwise('sent'),
+        action('notification','not-sent-notice',WFNotificationActionBody='OneLedger didn’t accept this message.'),
+        end('sent')]
+    actions[test_start:test_end+1] = [command] + test_actions + [otherwise('test-command'),message_if,capture_request,*report,otherwise('has-message'),action('notification','no-message',WFNotificationActionBody={'Value':{'string':PREFIX+'\ufffc','attachmentsByRange':{'{%d, 1}'%len(PREFIX):ref('pair-input')}},'WFSerializationType':'WFTextTokenString'}),end('has-message'),end('test-command')]
     actions.append(action('nothing','no-output'))
     result = workflow('OneLedger Capture', actions, 0x067A4DFF)
+    result['WFWorkflowTriggers'] = [message_trigger()]
     for a in actions:
         params = a['WFWorkflowActionParameters']
         if 'WFJSONValues' in params:
             for field in params['WFJSONValues']['Value']['WFDictionaryFieldValueItems']:
-                if field['WFKey']['Value']['string']=='client_version': field['WFValue']=text('3.1.0')
+                if field['WFKey']['Value']['string']=='client_version': field['WFValue']=text(RELEASE)
     return result
 
 if __name__=='__main__':

@@ -79,7 +79,7 @@ export function guideDefinitions(ios: boolean): GuideDefinition[] {
   ]);
   const recording = section("recording", "Automatic recording", [
     { id: "recording-entry", anchor: "recording", route: "/more", title: "Let your phone help", body: ios ? "Find iPhone Shortcut setup here. You choose what to enable." : "Find phone recording setup here. Notification access remains your choice.", action: "Open recording", follow: true, entry: true },
-    { id: "recording-page", anchor: "recording-page", route: ios ? "/shortcuts" : "/connect", title: "Understand the setup before enabling it", body: ios ? "Read the pairing and Shortcut instructions first. This guide installs nothing and changes no device settings." : "Read what OneLedger receives before granting access. This guide changes no permissions." },
+    { id: "recording-page", anchor: "recording-page", route: ios ? "/shortcuts" : "/connect", title: "Understand the setup before enabling it", body: ios ? "Setup is three short steps. This guide installs nothing and changes no device settings." : "Read what OneLedger receives before granting access. This guide changes no permissions." },
   ]);
   const spaces = section("spaces", "Spaces", [
     { id: "spaces-entry", anchor: "space-switcher", route: "/", title: "Check which Space you are in", body: "This is your active Space. Switching changes the activity you see, without automatically sharing an account." },

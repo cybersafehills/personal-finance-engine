@@ -106,6 +106,12 @@ not a reason to keep the whole app native.
   (docs/oneledger-capture-shortcut.md "Publishing") the guide says so.
 - Off an iPhone the screen is a walkthrough that creates nothing server-side.
 
+**Update 2026-11-30 (three-step Automatic Tracking).** The iPhone guide
+described above is now three steps (add, check, turn on) with one shortcut,
+"OneLedger Capture". The code is no longer shown on screen, and
+`EXPO_PUBLIC_MOMO_SHORTCUT_URL` / `..._CAPTURE_SHORTCUT_URL` are no longer read
+by the app. See docs/oneledger-capture-shortcut.md, "In-app setup".
+
 ## Implementation notes (review actions)
 
 - Accepting or rejecting a category suggestion calls the same database

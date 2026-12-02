@@ -1,5 +1,10 @@
 # OneLedger brand assets
 
+> **Superseded.** The current identity is Steady; see
+> [brand-steady-and-fold.md](brand-steady-and-fold.md). The paths, colours and
+> steps below describe the previous navy "1" identity and are kept as a record
+> of `brand-source/oneledger/`.
+
 ## Source-of-truth warning
 
 > OneLedger brand artwork must not be manually recreated or modified by

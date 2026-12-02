@@ -5,6 +5,7 @@ import {
   Platform,
   StyleSheet,
   type StyleProp,
+  View,
   type ViewStyle,
 } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
@@ -24,6 +25,7 @@ export function Screen({
   centered = false,
   edges = ["left", "right", "bottom"],
   contentStyle,
+  footer,
 }: {
   children: ReactNode;
   /** Vertically centre the content (sign-in style screens). */
@@ -35,6 +37,8 @@ export function Screen({
    */
   edges?: readonly Edge[];
   contentStyle?: StyleProp<ViewStyle>;
+  /** Actions pinned under the scrolling content (guided flows). */
+  footer?: ReactNode;
 }) {
   const styles = useStyles();
   const onScroll=useChromeScroll();
@@ -52,10 +56,11 @@ export function Screen({
           keyboardShouldPersistTaps="handled"
           // Drag the form down to put the keyboard away (a number pad has no Return key).
           keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-          contentContainerStyle={[styles.content, centered && styles.centered, contentStyle,onTabs ? { paddingBottom: dock + space[3] } : { paddingBottom: 96 }]}
+          contentContainerStyle={[styles.content, centered && styles.centered, contentStyle,onTabs ? { paddingBottom: dock + space[3] } : { paddingBottom: footer ? space[4] : centered ? space[8] : 96 }]}
         >
           {children}
         </GuideScrollView>
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -73,4 +78,12 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     alignSelf: "center",
   },
   centered: { flexGrow: 1, justifyContent: "center" },
+  footer: {
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+    gap: space[2],
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+  },
 }));

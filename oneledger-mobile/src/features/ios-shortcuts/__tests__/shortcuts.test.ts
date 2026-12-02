@@ -1,21 +1,27 @@
 import {
-  AUTOMATION_STEPS,
+  automationSteps,
+  builtInAutomationSupported,
   connectPhase,
-  connectShortcutRunUrl,
-  expiryLabel,
   iosGuideStepNumber,
+  runShortcutUrl,
 } from "../shortcuts";
 
-describe("connectShortcutRunUrl", () => {
+describe("runShortcutUrl", () => {
   it("matches the web wizard's URL and never uses + for spaces", () => {
-    const url = connectShortcutRunUrl("olp_ABCD1234567890abcdefgh");
+    const url = runShortcutUrl("olp_ABCD1234567890abcdefgh");
     expect(url).toBe(
-      "shortcuts://run-shortcut?name=Connect%20to%20OneLedger&input=text&text=olp_ABCD1234567890abcdefgh",
+      "shortcuts://run-shortcut?name=OneLedger%20Capture&input=text&text=olp_ABCD1234567890abcdefgh",
     );
     expect(url).not.toContain("+");
   });
-  it("encodes anything unsafe in the code", () => {
-    expect(connectShortcutRunUrl("a b&c")).toContain("text=a%20b%26c");
+  it("encodes anything unsafe in the input", () => {
+    expect(runShortcutUrl("a b&c")).toContain("text=a%20b%26c");
+  });
+  it("asks Shortcuts to come back after success, cancel or error", () => {
+    expect(runShortcutUrl("oneledger:test", "oneledger://shortcuts")).toBe(
+      "shortcuts://x-callback-url/run-shortcut?name=OneLedger%20Capture&input=text&text=oneledger%3Atest" +
+        "&x-success=oneledger%3A%2F%2Fshortcuts&x-cancel=oneledger%3A%2F%2Fshortcuts&x-error=oneledger%3A%2F%2Fshortcuts",
+    );
   });
 });
 
@@ -39,25 +45,33 @@ describe("connectPhase", () => {
   });
 });
 
-describe("expiryLabel", () => {
-  const now = Date.parse("2026-11-14T10:00:00Z");
-  it("counts down in minutes", () => {
-    expect(expiryLabel("2026-11-14T10:09:30Z", now)).toBe("9 min left");
-    expect(expiryLabel("2026-11-14T10:00:40Z", now)).toBe("Less than a minute left");
-    expect(expiryLabel("2026-11-14T10:00:00Z", now)).toBe("Expired");
+describe("builtInAutomationSupported", () => {
+  it("is true from iOS 27 and false before", () => {
+    expect(builtInAutomationSupported("27.0")).toBe(true);
+    expect(builtInAutomationSupported("28.1.2")).toBe(true);
+    expect(builtInAutomationSupported("26.4")).toBe(false);
+    expect(builtInAutomationSupported(17)).toBe(false);
+  });
+  it("treats an unknown version (browser preview) as supported", () => {
+    expect(builtInAutomationSupported(undefined)).toBe(true);
+    expect(builtInAutomationSupported("web")).toBe(true);
   });
 });
 
 describe("guide content", () => {
-  it("numbers steps from 1", () => {
-    expect(iosGuideStepNumber("install")).toBe(1);
-    expect(iosGuideStepNumber("verify")).toBe(4);
+  it("has three steps", () => {
+    expect(iosGuideStepNumber("add")).toBe(1);
+    expect(iosGuideStepNumber("turnOn")).toBe(3);
   });
-  it("uses the iOS 27 message filter without an unfinished Sender", () => {
-    const text = AUTOMATION_STEPS.join(" ");
+  it.each([27, 26])("matches RWF and passes the message on iOS %i", (version) => {
+    const text = automationSteps(version).join(" ");
     expect(text).toContain("RWF");
-    expect(text).not.toContain("Leave Sender empty");
-    expect(text).toContain("Confirm Before Run off");
     expect(text).toContain("OneLedger Capture");
+    expect(text).toContain("Input");
+    expect(text).not.toContain("Leave Sender empty");
+  });
+  it("turns confirmation off in each layout's own words", () => {
+    expect(automationSteps(27).join(" ")).toContain("Confirm Before Run** off");
+    expect(automationSteps(26).join(" ")).toContain("Run Immediately");
   });
 });

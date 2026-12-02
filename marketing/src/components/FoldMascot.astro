@@ -1,0 +1,7 @@
+---
+interface Props { pose?: "welcome" | "guide" | "spending-review" | "seated" | "thinking"; height?: number; class?: string; eager?: boolean; }
+const { pose = "welcome", height = 128, class: className = "", eager = false } = Astro.props;
+const dimensions = { welcome: [298,434], guide: [433,440], "spending-review": [260,428], seated: [640,635], thinking: [452,776] } as const;
+const [w,h] = dimensions[pose];
+---
+<img src={`/brand/oneledger/mascots/oneledger-fold-${pose}-transparent.webp`} alt="" aria-hidden="true" width={w} height={h} loading={eager ? "eager" : "lazy"} decoding="async" class:list={["fold-mascot",className]} style={`height:${height}px;width:auto;max-width:100%;object-fit:contain;`} />

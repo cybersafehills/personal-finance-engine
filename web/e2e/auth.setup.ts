@@ -96,5 +96,9 @@ setup("create and sign in the e2e test user", async ({ page }) => {
   // behind, so every dependent test exercises the real auth path.
   await expect(page.getByLabel("Account menu")).toBeVisible();
 
+  // The one-time "welcome back" marker (lib/brand/signin-greeting.ts) belongs
+  // to this sign-in, not to the saved state every other spec starts from.
+  await page.context().clearCookies({ name: "ol_signin_greeting" });
+
   await page.context().storageState({ path: AUTH_STORAGE_STATE_PATH });
 });

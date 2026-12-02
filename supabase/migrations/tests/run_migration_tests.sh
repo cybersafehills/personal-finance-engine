@@ -10668,10 +10668,9 @@ ph_check "anon can execute none of the new functions" "0" "$(psql -d pfe_rls -t 
 ph_check "the avatar bucket keeps only its three owner policies" "profile_avatars_delete_own,profile_avatars_insert_own,profile_avatars_read_own" "$(psql -d pfe_rls -t -A -c "select string_agg(policyname, ',' order by policyname collate \"C\") from pg_policies where schemaname='storage' and policyname like 'profile_avatars%';")"
 
 # --- erasure removes the sender's share rows and keeps the recipient's history ---
-# PH_T has a share row and no SMS-verified payment. (Erasing a user who has ANY
-# SMS-verified payment intent already fails without this migration:
-# payment_intents_verified_needs_link vs. the ON DELETE SET NULL link. See
-# docs/transfer-profile-photos.md.)
+# PH_T has a share row and no SMS-verified payment. (Erasing a user with a
+# verified payment intent is covered under "Verified-intent deletion" below,
+# fixed by 20270131000000.)
 ph_check "the second payer has a share row before erasure" "1" "$(psql -d pfe_rls -t -A -c "select count(*) from public.payment_request_payers where payer_user_id = '$PH_T';")"
 if psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; select public.execute_account_deletion('$PH_T');" >$ARTIFACT_DIR/pfe_ph_erase.log 2>&1; then
   ph_check "erasing a payer removes their share rows" "0" "$(psql -d pfe_rls -t -A -c "select count(*) from public.payment_request_payers where payer_user_id = '$PH_T';")"
@@ -10680,6 +10679,89 @@ else
   fail "photos: erasing a payer failed: $(cat $ARTIFACT_DIR/pfe_ph_erase.log | tr '\n' ' ')"
 fi
 rm -f $ARTIFACT_DIR/pfe_ph_erase.log "$PH_SEQ"
+
+# ===========================================================================
+# Verified-intent deletion (20270131000000): a verified payment intent must
+# keep its linked transaction (payment_intents_verified_needs_link), so the
+# ON DELETE SET NULL on linked_transaction_id cannot fire for one. Every
+# path that deletes transactions has to deal with the intent first (account
+# erasure) or keep the transaction (import rollback). Reuses pfe_rls.
+# ===========================================================================
+echo "=== Verified-intent deletion ==="
+
+VL_U="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('vl-user@example.com') returning id;" | head -1)"
+VL_WS="$(psql -d pfe_rls -t -A -c "select w.id from public.workspaces w join public.workspace_memberships m on m.workspace_id=w.id where m.user_id='$VL_U' and w.kind='personal';" | head -1)"
+VL_ACCT="00000000-0000-0000-0000-0000000e1f01"
+VL_TX="00000000-0000-0000-0000-0000000e1f02"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
+  insert into public.accounts (id, workspace_id, name, provider, currency) values ('$VL_ACCT', '$VL_WS', 'VL acct', 'mtn_momo', 'RWF');" >/dev/null
+VL_INTENT="$(as_user "$VL_U" "select (public.create_payment_intent('{\"workspace_id\":\"$VL_WS\",\"idempotency_key\":\"VL-1\",\"payment_type\":\"pay_person\",\"amount_minor\":6100,\"recipient_kind\":\"phone\",\"recipient_name\":\"VL Payee\",\"recipient_msisdn_normalized\":\"250788616161\"}'::jsonb)->>'id');")"
+as_user "$VL_U" "select public.transition_payment_intent('$VL_INTENT', 'initiated', null, '{}'::jsonb);" >/dev/null
+as_user "$VL_U" "select public.transition_payment_intent('$VL_INTENT', 'awaiting_verification', null, '{}'::jsonb);" >/dev/null
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
+  insert into public.momo_messages (id, raw_message, processing_status) values ('00000000-0000-0000-0000-0000000e1f03', 'vl', 'processed');
+  insert into public.transactions (id, momo_message_id, account_id, workspace_id, source, transaction_type, direction, status, currency, amount_rwf, fee_rwf, counterparty_reference, occurred_at, parser_version)
+  values ('$VL_TX', '00000000-0000-0000-0000-0000000e1f03', '$VL_ACCT', '$VL_WS', 'mtn_momo', 'send_money', 'out', 'success', 'RWF', 6100, 0, '0788616161', now(), 'test');" >/dev/null
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; select public.reconcile_transaction_with_payment_intents('$VL_TX', 'apply');" >/dev/null
+VL_PRE="$(psql -d pfe_rls -t -A -c "select state || '|' || (verified_at is not null)::text || '|' || coalesce(linked_transaction_id::text,'null') from public.payment_intents where id = '$VL_INTENT';")"
+if [ "$VL_PRE" = "successful|true|$VL_TX" ]; then
+  pass "Verified-intent deletion: fixture ready (an SMS-verified intent linked to its transaction)"
+else
+  fail "Verified-intent deletion: fixture wrong ('$VL_PRE')"
+fi
+
+# The rule itself stays: a live verified intent cannot lose its transaction.
+if psql -d pfe_rls -v ON_ERROR_STOP=1 -c "delete from public.transactions where id = '$VL_TX';" >/dev/null 2>$ARTIFACT_DIR/pfe_vl_g.log; then
+  fail "Verified-intent deletion: a live verified intent's transaction was deleted"
+elif grep -q 'payment_intents_verified_needs_link' $ARTIFACT_DIR/pfe_vl_g.log; then
+  pass "Verified-intent deletion: deleting a live verified intent's transaction is still refused"
+else
+  fail "Verified-intent deletion: delete failed for another reason"; sed 's/^/  VL| /' $ARTIFACT_DIR/pfe_vl_g.log >&2
+fi
+rm -f $ARTIFACT_DIR/pfe_vl_g.log
+
+set +e
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; select public.execute_account_deletion('$VL_U');" > $ARTIFACT_DIR/pfe_vl.log 2>&1
+VL_RC=$?
+set -e
+if [ "$VL_RC" != "0" ]; then fail "Verified-intent deletion: execute_account_deletion exit=$VL_RC"; sed 's/^/  VL| /' $ARTIFACT_DIR/pfe_vl.log >&2; fi
+rm -f $ARTIFACT_DIR/pfe_vl.log
+VL_POST="$(psql -d pfe_rls -t -A -c "
+  select (select count(*) from auth.users where id='$VL_U')
+    || '|' || (select count(*) from public.workspaces where id='$VL_WS')
+    || '|' || (select count(*) from public.transactions where id='$VL_TX')
+    || '|' || (select count(*) from public.payment_intents where id='$VL_INTENT')
+    || '|' || (select count(*) from public.payment_reconciliations where payment_intent_id='$VL_INTENT')
+    || '|' || (select count(*) from public.payment_events where payment_intent_id='$VL_INTENT')
+    || '|' || (select count(*) from public.account_deletion_log where deleted_user_id='$VL_U');")"
+if [ "$VL_POST" = "0|0|0|0|0|0|1" ]; then
+  pass "Verified-intent deletion: account erasure removes a user who has an SMS-verified payment"
+else
+  fail "Verified-intent deletion: erasure post-state wrong ('$VL_POST', want '0|0|0|0|0|0|1')"
+fi
+
+# Import rollback: an imported row that verifies a live intent is retained,
+# and the rest of the batch still rolls back.
+VL_CB="$(psql -d pfe_rls -t -A -c "insert into public.import_batches (workspace_id, financial_source_id, created_by, source_kind, original_filename, status) values ('$WORKSPACE_A', '$U_SRC', '$USER_A', 'csv', 'verified.csv', 'validated') returning id;" | grep -Eo '[0-9a-f-]{36}' | head -1)"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "insert into public.import_records (import_batch_id, workspace_id, row_index, status, normalized) values ('$VL_CB', '$WORKSPACE_A', 0, 'ready', '{\"occurred_at\":\"2026-08-11T09:00:00Z\",\"amount_minor\":6200,\"direction\":\"out\",\"merchant\":\"VL VERIFIED\"}'::jsonb), ('$VL_CB', '$WORKSPACE_A', 1, 'ready', '{\"occurred_at\":\"2026-08-12T09:00:00Z\",\"amount_minor\":6300,\"direction\":\"out\",\"merchant\":\"VL PLAIN\"}'::jsonb);" >/dev/null
+as_user "$USER_A" "select public.commit_import_batch('$VL_CB');" >/dev/null
+VL_ITX="$(psql -d pfe_rls -t -A -c "select id from public.transactions where import_batch_id = '$VL_CB' and amount_rwf = 6200;")"
+VL_IINTENT="$(as_user "$USER_A" "select (public.create_payment_intent('{\"workspace_id\":\"$WORKSPACE_A\",\"idempotency_key\":\"VL-2\",\"payment_type\":\"pay_person\",\"amount_minor\":6200,\"recipient_kind\":\"phone\",\"recipient_name\":\"VL Import\",\"recipient_msisdn_normalized\":\"250788626262\"}'::jsonb)->>'id');")"
+as_user "$USER_A" "select public.transition_payment_intent('$VL_IINTENT', 'initiated', null, '{}'::jsonb);" >/dev/null
+as_user "$USER_A" "select public.link_payment_manually('$VL_IINTENT', '$VL_ITX');" >/dev/null
+set +e
+VL_RB="$(as_user "$USER_A" "select (j->>'removed')||','||(j->>'retained')||','||(j->>'complete')||','||(j->'reasons')::text from (select public.rollback_import_batch('$VL_CB') as j) s;" 2>$ARTIFACT_DIR/pfe_vl_rb.log)"
+set -e
+VL_RB_POST="$(psql -d pfe_rls -t -A -c "select (select string_agg(amount_rwf::text, ',') from public.transactions where import_batch_id = '$VL_CB')
+    || '|' || (select (verified_at is not null)::text || ',' || (linked_transaction_id = '$VL_ITX')::text from public.payment_intents where id = '$VL_IINTENT')
+    || '|' || (select count(*) from public.raw_financial_events where canonical_transaction_id = '$VL_ITX');")"
+if [ "$VL_RB" = '1,1,false,["referenced"]' ] && [ "$VL_RB_POST" = "6200|true,true|1" ]; then
+  pass "Verified-intent deletion: import rollback retains the row that verifies a payment and removes the rest"
+else
+  fail "Verified-intent deletion: rollback wrong (result='$VL_RB' post='$VL_RB_POST')"; sed 's/^/  VL| /' $ARTIFACT_DIR/pfe_vl_rb.log >&2
+fi
+rm -f $ARTIFACT_DIR/pfe_vl_rb.log
+
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
