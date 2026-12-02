@@ -3,7 +3,7 @@ import { getResendClient } from "./resend";
 import { recordEmailSend } from "./email-log";
 import { formatRwf, formatSignedRwf } from "./format";
 import { foldEmailImage } from "./brand/fold";
-import { type Block, esc, renderEmail, renderText } from "./email/layout";
+import { type Block, type EmailOptions, esc, renderEmail, renderText } from "./email/layout";
 import { isFoldEnabled } from "./brand/flags";
 
 // Every function here is best-effort: a failed or skipped send is logged
@@ -132,9 +132,9 @@ function assetBase(): string {
 }
 
 /** Renders one email in the shared layout, with its plain-text twin. */
-function compose(spec: { subject: string; preheader: string; heading: string; blocks: Block[]; reason: string }): { html: string; text: string } {
+function compose(spec: { subject: string; preheader: string; heading: string; blocks: Block[]; reason: string; mascot?: EmailOptions["mascot"] | null }): { html: string; text: string } {
   return {
-    html: renderEmail({ preheader: spec.preheader, heading: spec.heading, blocks: spec.blocks, reason: spec.reason, assetBase: assetBase() }),
+    html: renderEmail({ preheader: spec.preheader, heading: spec.heading, blocks: spec.blocks, reason: spec.reason, assetBase: assetBase(), mascot: spec.mascot ?? undefined }),
     text: renderText(spec.heading, spec.blocks, spec.reason),
   };
 }
@@ -164,6 +164,7 @@ export async function sendInviteEmail(params: {
       { type: "note", html: "Not expecting this? You can safely ignore this email." },
     ],
     reason: "You're getting this because someone invited this address to a OneLedger workspace.",
+    mascot: foldEmailImage("invite", process.env.SITE_URL, isFoldEnabled(), 0),
   });
   const result = await send(params.to, subject, html, text, { category: "invite", workspaceId: params.workspaceId ?? null });
   return { ok: result.ok };
@@ -241,7 +242,6 @@ export async function sendDailyReportEmail(params: {
   // Fold appears only on a calm report: the brand rules drop it whenever there is a warning.
   const fold = foldEmailImage("daily_report", process.env.SITE_URL, isFoldEnabled(), params.watchOutLines.length);
   const blocks: Block[] = [
-    ...(fold ? [{ type: "image", ...fold } as Block] : []),
     { type: "p", html: "Good morning. Here is how yesterday went." },
     {
       type: "rows",
@@ -264,6 +264,7 @@ export async function sendDailyReportEmail(params: {
     heading: `Yesterday at a glance: ${params.dateLabel}`,
     blocks,
     reason,
+    mascot: fold,
   });
 
   const result = await send(
@@ -299,6 +300,7 @@ export async function sendScheduledStatementEmail(params: {
       { type: "note", html: "No financial details are included in this email. Sign in to see the statement." },
     ],
     reason: "This is an automated message from a statement schedule. Manage or remove it under Reports, Statements.",
+    mascot: foldEmailImage("scheduled_statement", process.env.SITE_URL, isFoldEnabled(), 0),
   });
 
   return await send(

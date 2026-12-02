@@ -65,7 +65,7 @@ Deno.test("text version carries the links and the code", () => {
   assertStringIncludes(text, "this (https://y.test)");
 });
 
-Deno.test("auth templates: each one carries its Supabase placeholders and no mascot", () => {
+Deno.test("auth templates: each one carries its Supabase placeholders", () => {
   const html = Object.fromEntries(
     AUTH_TEMPLATES.map((t) => [t.key, renderEmail(t.build(ASSET_BASE))]),
   );
@@ -77,16 +77,45 @@ Deno.test("auth templates: each one carries its Supabase placeholders and no mas
     assertStringIncludes(html[key], "{{ .ConfirmationURL }}");
   }
   assertStringIncludes(html.email_change, "{{ .NewEmail }}");
-  for (const [key, page] of Object.entries(html)) {
+  for (const page of Object.values(html)) {
     assertStringIncludes(
       page,
       "{{ .SiteURL }}/brand/oneledger/email/v1/logo.png",
     );
+  }
+});
+
+Deno.test("auth templates: Fold only on confirm-your-email and the invitation", () => {
+  const html = Object.fromEntries(
+    AUTH_TEMPLATES.map((t) => [t.key, renderEmail(t.build(ASSET_BASE))]),
+  );
+  assertStringIncludes(
+    html.confirmation,
+    "{{ .SiteURL }}/brand/oneledger/fold/v1/email-confirm-email.png",
+  );
+  assertStringIncludes(
+    html.invite,
+    "{{ .SiteURL }}/brand/oneledger/fold/v1/email-invitation.png",
+  );
+  for (
+    const key of ["magic_link", "recovery", "email_change", "reauthentication"]
+  ) {
     assert(
-      !page.includes("/fold/"),
-      `${key} must not use the mascot (security and access emails stay plain)`,
+      !html[key].includes("/fold/"),
+      `${key} is a security email and stays plain`,
     );
   }
+});
+
+Deno.test("layout: a mascot sits beside the heading, with empty alt text", () => {
+  const html = renderEmail({
+    ...base,
+    mascot: { src: "https://www.oneledger.me/m.png", width: 72, height: 120 },
+  });
+  assertStringIncludes(
+    html,
+    'src="https://www.oneledger.me/m.png" width="72" height="120" alt=""',
+  );
 });
 
 Deno.test("auth templates: the confirmation link keeps the existing token_hash route", () => {

@@ -61,6 +61,8 @@ export type EmailOptions = {
   reason: string;
   /** https origin the images live on, no trailing slash. */
   assetBase: string;
+  /** Fold beside the heading. Only for emails the brand rules allow (see lib/brand/fold.ts). */
+  mascot?: { src: string; width: number; height: number };
   /** Overrides, for a preview that has to inline the logos. */
   logoSrc?: string;
   logoReverseSrc?: string;
@@ -141,6 +143,24 @@ function renderBlock(b: Block): string {
   }
 }
 
+const HEADING_STYLE =
+  `font:700 28px/1.2 ${FONT};letter-spacing:-.01em;color:${BRAND.ink};`;
+
+/** The heading, with Fold at its right when the brand rules allow it for this email. */
+function headingRow(o: EmailOptions): string {
+  if (!o.mascot) {
+    return `<tr><td style="padding:0 0 14px;${HEADING_STYLE}" class="h1 ink">${
+      esc(o.heading)
+    }</td></tr>`;
+  }
+  const m = o.mascot;
+  return `<tr><td style="padding:0 0 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle" style="${HEADING_STYLE}" class="h1 ink">${
+    esc(o.heading)
+  }</td><td width="${
+    m.width + 14
+  }" align="right" valign="middle" style="padding-left:14px;"><img src="${m.src}" width="${m.width}" height="${m.height}" alt="" style="display:block;border:0;"></td></tr></table></td></tr>`;
+}
+
 /** The whole email as one HTML document. */
 export function renderEmail(o: EmailOptions): string {
   const logo = o.logoSrc ?? `${o.assetBase}${LOGO_PATH}`;
@@ -186,7 +206,7 @@ export function renderEmail(o: EmailOptions): string {
     </td></tr>
     <tr><td bgcolor="${BRAND.card}" class="card inner" style="background:${BRAND.card};border-radius:24px;padding:34px 34px 26px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-        <tr><td style="padding:0 0 14px;font:700 28px/1.2 ${FONT};letter-spacing:-.01em;color:${BRAND.ink};" class="h1 ink">${
+        ${headingRow(o)}
     esc(o.heading)
   }</td></tr>
         ${o.blocks.map(renderBlock).join("\n        ")}

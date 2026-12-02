@@ -1,10 +1,11 @@
+import { EMAIL_FOLD_ASSETS } from "../brand/fold.ts";
 import { type Block, type EmailOptions } from "./layout.ts";
 
 // The six emails Supabase Auth sends. They are static files with {{ .Placeholders }}
 // that Supabase fills in, so they are rendered ahead of time from the shared layout by
-// scripts/build-email-templates.ts into supabase/templates/. Nothing here may use the
-// brand's mascot: the brand rules keep security and access messages plain (see
-// lib/brand/fold.ts).
+// scripts/build-email-templates.ts into supabase/templates/. Fold appears only on the
+// two emails the brand rules allow it on (confirm your email, invitation); every
+// security email stays plain (see lib/brand/fold.ts).
 
 export type AuthTemplate = {
   /** File name under supabase/templates/. */
@@ -24,6 +25,15 @@ export type AuthTemplate = {
 /** Supabase fills these in; `{{ .SiteURL }}` is the production site, which hosts the images. */
 export const ASSET_BASE = "{{ .SiteURL }}";
 
+const mascot = (pose: "confirm-email" | "invitation") => {
+  const asset = EMAIL_FOLD_ASSETS[pose];
+  return {
+    src: `${ASSET_BASE}${asset.path}`,
+    width: asset.width,
+    height: asset.height,
+  };
+};
+
 const IGNORE = "If you didn't ask for this, you can safely ignore this email.";
 const noShare =
   "Never share this code with anyone. OneLedger will never ask for it.";
@@ -37,6 +47,7 @@ export const AUTH_TEMPLATES: AuthTemplate[] = [
       preheader: "Your OneLedger code is {{ .Token }}",
       heading: "Confirm your email",
       assetBase,
+      mascot: mascot("confirm-email"),
       reason:
         "You're getting this because someone started a OneLedger account with this address.",
       blocks: [
@@ -72,6 +83,7 @@ export const AUTH_TEMPLATES: AuthTemplate[] = [
       preheader: "Accept your invitation and choose a password.",
       heading: "You're invited to OneLedger",
       assetBase,
+      mascot: mascot("invitation"),
       reason:
         "You're getting this because someone invited this address to OneLedger.",
       blocks: [

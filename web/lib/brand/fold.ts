@@ -1,7 +1,12 @@
 // Fold, the OneLedger guide: the supplied stills and where messages may use
 // them. Pure (no framework imports) so `deno test` covers the mapping.
 
-export type FoldPose = "welcome" | "spending-review" | "guide" | "seated" | "thinking";
+export type FoldPose =
+  | "welcome"
+  | "spending-review"
+  | "guide"
+  | "seated"
+  | "thinking";
 
 export type FoldAsset = {
   /** Versioned path: replace art under a new /vN/ so no cache serves a mix. */
@@ -43,38 +48,90 @@ export const FOLD_ASSETS: Record<FoldPose, FoldAsset> = {
  */
 const NOTIFICATION_POSES: Readonly<Record<string, FoldPose>> = {};
 
-/** web/lib/emails.ts send category -> Fold header image. */
-const EMAIL_POSES: Readonly<Record<string, FoldPose>> = {
-  daily_report: "spending-review",
+/** Poses drawn for email: transparent PNGs scaled to 2x of the size they are shown at. */
+export type EmailFoldPose =
+  | "spending-review"
+  | "confirm-email"
+  | "invitation"
+  | "statement-ready";
+
+export const EMAIL_FOLD_ASSETS: Record<
+  EmailFoldPose,
+  { path: string; width: number; height: number }
+> = {
+  "spending-review": {
+    path: "/brand/oneledger/fold/v1/email-spending-review.png",
+    width: 73,
+    height: 120,
+  },
+  "confirm-email": {
+    path: "/brand/oneledger/fold/v1/email-confirm-email.png",
+    width: 72,
+    height: 120,
+  },
+  invitation: {
+    path: "/brand/oneledger/fold/v1/email-invitation.png",
+    width: 124,
+    height: 120,
+  },
+  "statement-ready": {
+    path: "/brand/oneledger/fold/v1/email-statement-ready.png",
+    width: 74,
+    height: 120,
+  },
 };
 
-const lookup = (map: Readonly<Record<string, FoldPose>>, key: string): FoldPose | null =>
+// Emails that may carry Fold, by send category (web/lib/emails.ts) or, for the Supabase
+// Auth emails that are rendered ahead of time, by name. Allowed on purpose: the daily
+// report (calm days only), the sign-up confirmation, the invitation and "statement ready".
+// Every other email, in particular security notices, sign-in codes and password resets,
+// stays plain.
+const EMAIL_POSES: Readonly<Record<string, EmailFoldPose>> = {
+  daily_report: "spending-review",
+  confirm_email: "confirm-email",
+  invite: "invitation",
+  scheduled_statement: "statement-ready",
+};
+
+const lookup = <T>(map: Readonly<Record<string, T>>, key: string): T | null =>
   Object.hasOwn(map, key) ? map[key] : null;
 
 export const foldPoseForNotification = (eventKey: string): FoldPose | null =>
   lookup(NOTIFICATION_POSES, eventKey);
 
-export const foldPoseForEmail = (category: string): FoldPose | null =>
+export const foldPoseForEmail = (category: string): EmailFoldPose | null =>
   lookup(EMAIL_POSES, category);
 
-/** The one hosted email image (PNG: WebP and SVG are unreliable in mail). */
-const EMAIL_IMAGE = { path: "/brand/oneledger/fold/v1/email-spending-review.png", width: 73, height: 120 };
-
-/**
- * An optional decorative header for an eligible email, or "". The URL is a
- * fixed first-party path with no query: nothing about the recipient or the
- * message goes into it. Only an https origin is used, so a local or
- * misconfigured SITE_URL yields no image rather than a broken one. A message
- * carrying any warning stays plain.
- */
-export function foldEmailImage(category: string, origin: string | undefined, enabled: boolean, warnings: number): { src: string; width: number; height: number } | null {
-  if (!enabled || warnings > 0 || !origin || !foldPoseForEmail(category) || !/^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(origin)) {
+/** The PNG for an email (WebP and SVG are unreliable in mail). */
+export function foldEmailImage(
+  category: string,
+  origin: string | undefined,
+  enabled: boolean,
+  warnings: number,
+): { src: string; width: number; height: number } | null {
+  if (
+    !enabled || warnings > 0 || !origin || !foldPoseForEmail(category) ||
+    !/^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(origin)
+  ) {
     return null;
   }
-  return { src: `${origin.replace(/\/$/, "")}${EMAIL_IMAGE.path}`, width: EMAIL_IMAGE.width, height: EMAIL_IMAGE.height };
+  const pose = foldPoseForEmail(category)!;
+  const asset = EMAIL_FOLD_ASSETS[pose];
+  return {
+    src: `${origin.replace(/\/$/, "")}${asset.path}`,
+    width: asset.width,
+    height: asset.height,
+  };
 }
 
-export function foldEmailHeader(category: string, origin: string | undefined, enabled: boolean, warnings: number): string {
+export function foldEmailHeader(
+  category: string,
+  origin: string | undefined,
+  enabled: boolean,
+  warnings: number,
+): string {
   const image = foldEmailImage(category, origin, enabled, warnings);
-  return image ? `<img src="${image.src}" width="${image.width}" height="${image.height}" alt="" style="display:block;border:0;margin:0 0 8px;">` : "";
+  return image
+    ? `<img src="${image.src}" width="${image.width}" height="${image.height}" alt="" style="display:block;border:0;margin:0 0 8px;">`
+    : "";
 }
