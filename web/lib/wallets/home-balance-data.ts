@@ -76,6 +76,7 @@ export const getHomeWalletCards: () => Promise<HomeWalletCard[] | null> = cache(
       return orderForHome(wallets.map((w): HomeWalletCard => ({
         id: w.id,
         name: w.name,
+        currency: w.currency,
         subtitle: `${PROVIDER_LABEL[w.provider] ?? "Other"} · ${w.currency}`,
         amountText: w.balance.amountMinor === null
           ? null

@@ -1,4 +1,4 @@
-import { test, expect, grantClipboard } from "./fixtures";
+import { test, expect, grantClipboard, closeSuccessSheet } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
@@ -24,7 +24,7 @@ function offerAnswered(page: Page) {
 
 async function openPersonForm(page: Page) {
   await page.goto("/pay/new/pay_person");
-  await page.getByPlaceholder("Phone number, e.g. 0781234567").fill("0781234567");
+  await page.getByLabel("Receiver", { exact: true }).fill("0781234567");
   await page.getByRole("checkbox", { name: /Send over eKash/ }).check();
 }
 
@@ -35,7 +35,17 @@ async function enterAmount(page: Page, amount: string) {
   await answered;
 }
 
-const offerCard = (page: Page) => page.getByRole("region", { name: CARD_TITLE });
+// The suggestion is a banner above the button; the full choice opens as a pop-up.
+const banner = (page: Page) => page.getByRole("button", { name: new RegExp(CARD_TITLE) });
+const popup = (page: Page) => page.getByRole("dialog");
+const offerCard = (page: Page) => popup(page).getByRole("region", { name: CARD_TITLE });
+
+/** Opens the pop-up from the banner and returns its card. */
+async function openOffer(page: Page) {
+  await banner(page).click();
+  await expect(offerCard(page)).toBeVisible();
+  return offerCard(page);
+}
 
 /** Copies the code (the hand-off) and confirms the part by hand, like pay-assisted.spec.ts. */
 async function handOffAndConfirm(page: Page) {
@@ -43,6 +53,8 @@ async function handOffAndConfirm(page: Page) {
   await expect(page.getByText("Awaiting verification", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "I've confirmed this with my provider" }).click();
   await expect(page.getByText("Manually confirmed", { exact: true })).toBeVisible();
+  // A confirmed part pops the success sheet up; close it to carry on with the plan.
+  await closeSuccessSheet(page);
 }
 
 test.describe("Pay: splits (eKash over capacity)", () => {
@@ -52,22 +64,25 @@ test.describe("Pay: splits (eKash over capacity)", () => {
     // Positive control first: above the limit the card is offered, so the
     // "no offer" check below cannot pass just because nothing ever loads.
     await enterAmount(page, "10000001");
-    await expect(offerCard(page)).toBeVisible();
-    await expect(offerCard(page).getByText("Part 1 · 5,000,001 RWF")).toBeVisible();
-    await expect(offerCard(page).getByText("Part 2 · 5,000,000 RWF")).toBeVisible();
-    await expect(offerCard(page).getByRole("button", { name: "Split into 2 parts" })).toBeVisible();
+    const card = await openOffer(page);
+    await expect(card.getByText("Part 1 · 5,000,001 RWF")).toBeVisible();
+    await expect(card.getByText("Part 2 · 5,000,000 RWF")).toBeVisible();
+    await expect(card.getByRole("button", { name: "Split into 2 parts" })).toBeVisible();
+    // Above the network's limit there is no one-transfer choice, only the split or back.
+    await expect(popup(page).getByRole("button", { name: /Send as one transfer/ })).toHaveCount(0);
+    await popup(page).getByRole("button", { name: "Back" }).click();
+    await expect(popup(page)).toHaveCount(0);
 
     // Exactly at the limit goes as ONE transfer.
     await enterAmount(page, "10000000");
-    await expect(offerCard(page)).toHaveCount(0);
+    await expect(banner(page)).toHaveCount(0);
   });
 
   test("a larger amount is offered as three parts, largest first", async ({ page }) => {
     await openPersonForm(page);
     await enterAmount(page, "25000000");
 
-    const card = offerCard(page);
-    await expect(card).toBeVisible();
+    const card = await openOffer(page);
     await expect(card.getByText("Part 1 · 8,333,334 RWF")).toBeVisible();
     await expect(card.getByText("Part 2 · 8,333,333 RWF")).toBeVisible();
     await expect(card.getByText("Part 3 · 8,333,333 RWF")).toBeVisible();
@@ -82,9 +97,9 @@ test.describe("Pay: splits (eKash over capacity)", () => {
 
   test("without eKash chosen there is no capacity offer", async ({ page }) => {
     await page.goto("/pay/new/pay_person");
-    await page.getByPlaceholder("Phone number, e.g. 0781234567").fill("0781234567");
+    await page.getByLabel("Receiver", { exact: true }).fill("0781234567");
     await enterAmount(page, "25000000");
-    await expect(offerCard(page)).toHaveCount(0);
+    await expect(banner(page)).toHaveCount(0);
   });
 
   test("start, hand off part 1, then part 2 opens only once it is settled; stop ends it", async ({
@@ -95,7 +110,7 @@ test.describe("Pay: splits (eKash over capacity)", () => {
     await grantClipboard(context, browserName);
     await openPersonForm(page);
     await enterAmount(page, "10000001");
-    await offerCard(page).getByRole("button", { name: "Split into 2 parts" }).click();
+    await (await openOffer(page)).getByRole("button", { name: "Split into 2 parts" }).click();
     await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}$/);
 
     // The plan panel lists every part and marks this one.
@@ -129,10 +144,23 @@ test.describe("Pay: splits (eKash over capacity)", () => {
     await expect(page.getByRole("button", { name: "Stop here" })).toHaveCount(0);
   });
 
+  test("pressing Prepare with an unseen offer opens the pop-up and prepares nothing", async ({ page }) => {
+    await openPersonForm(page);
+    await enterAmount(page, "25000000");
+    await page.getByRole("button", { name: /^Prepare payment/ }).click();
+    await expect(popup(page)).toBeVisible();
+    await expect(offerCard(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/pay\/new\/pay_person$/);
+    // Escape closes it and changes nothing.
+    await page.keyboard.press("Escape");
+    await expect(popup(page)).toHaveCount(0);
+    await expect(page.getByLabel("Receiver", { exact: true })).toHaveValue("0781234567");
+  });
+
   test("stopping a split ends it: nothing more can be prepared", async ({ page }) => {
     await openPersonForm(page);
     await enterAmount(page, "25000000");
-    await offerCard(page).getByRole("button", { name: "Split into 3 parts" }).click();
+    await (await openOffer(page)).getByRole("button", { name: "Split into 3 parts" }).click();
     await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}$/);
     const plan = page.getByRole("region", { name: "Sending in 3 parts" });
     await expect(plan).toBeVisible();
@@ -148,22 +176,24 @@ test.describe("Pay: splits (eKash over capacity)", () => {
   }) => {
     await openPersonForm(page);
     await enterAmount(page, "25000000");
-    await expect(offerCard(page)).toBeVisible();
+    await expect(banner(page)).toBeVisible();
     const scan = async () => {
       const results = await new AxeBuilder({ page }).analyze();
       return results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     };
-    expect(await scan(), "offer card").toEqual([]);
+    expect(await scan(), "banner").toEqual([]);
+    await openOffer(page);
+    expect(await scan(), "offer pop-up").toEqual([]);
 
     await offerCard(page).getByRole("button", { name: "Split into 3 parts" }).click();
     await expect(page.getByRole("region", { name: "Sending in 3 parts" })).toBeVisible();
     expect(await scan(), "plan panel").toEqual([]);
   });
 
-  test("the offer card does not overflow the viewport", async ({ page }) => {
+  test("the offer pop-up does not overflow the viewport", async ({ page }) => {
     await openPersonForm(page);
     await enterAmount(page, "25000000");
-    await expect(offerCard(page)).toBeVisible();
+    await openOffer(page);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

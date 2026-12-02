@@ -1,0 +1,242 @@
+# Bringing the web app up to the mobile app (December 2026)
+
+Goal: everything the phone app does should work on the web app
+(app.oneledger.me), so people can use OneLedger while the mobile apps are not
+yet released.
+
+**Mobile baseline:** `preview/tracking-live` at `c333c78` (30 Nov). That is 37
+commits ahead of `main`; most of the new mobile design is not merged yet.
+
+**Why the web looks old:** production web was deployed on 30 Nov, so this is not
+mainly a missed deploy (the deployed commit was not checked). The newer design
+and flows exist only in mobile code. The web already has most of the data layer.
+
+**Rules for each slice**
+
+- The web adopts the mobile page layout at phone width. Desktop keeps a wider grid.
+- Web pages call `web/lib/*` directly. They do not call `/api/mobile/*`.
+- A feature behind a server flag stays behind the same flag. Turning flags on in
+  production is a separate decision.
+- One pull request per slice.
+
+## How far each row was checked
+
+This list comes from reading the mobile screen outlines (titles, text, data calls)
+and searching the web code. Home was also read line by line on both sides. Check
+a row's screens in full before building it.
+
+## Missing on the web
+
+| Mobile feature | Web today | Slice |
+|---|---|---|
+| Home: recent three with "View all", spending breakdown, cash-flow trend, wallet boxes | Six recent rows; none of the other three | 1 |
+| Home: quick transfer (people you paid before) | Missing | 1 |
+| Home: budget ring on the balance card, budget forecast card, monthly-report banner | Budget status card only | 2 |
+| Cash flow page (money in and out by month) | Missing | 1 |
+| Pay: one receiver box that reads phone, merchant code or bank account | Separate forms per payment type | 3 |
+| Pay: eKash to another network or a bank account | Missing | 3 |
+| Pay: dial pad, one tap to prepare and dial, success sheet, payee card and step trail | Draft form, then a separate review | 4 |
+| Save On offered during payment as a pop-up with a fee comparison | Present in an older layout (not compared in detail) | 4 |
+| A page for one wallet: this month, activity, add transaction | `/wallets` list only | 5 |
+| Goals on the Plan page | Goals on a separate page | 5 |
+| Sender's profile photo on a received transfer | Server code only; no web display | 6 |
+| Profile photo | No web display found | 6 |
+| Save a payee while paying | No web action found | 3 |
+| Guides and help (task walkthroughs) | Only connection set-up guides | 7 |
+| Search box over the tools in More | Missing | 7 |
+
+## On the web already, needing a layout or behaviour comparison
+
+Transactions list (filter chips, wallet filter, lifetime totals), transaction
+detail, inbox, notifications, categories and rules, budgets, people, bills,
+reports, statements, payment requests (including paying one), payment activity,
+templates, saved recipients, QR and poster scanning (the web reads QR; poster
+text recognition was not confirmed), USSD directory, money outlook (web:
+`/inbox/forecast`), insights, accounts, account sharing, statement import,
+Spaces and members, report schedule, profile, plan, privacy, sign-in security,
+appearance.
+
+Several of these have newer mobile designs, so "on the web already" does not mean
+they look or behave the same.
+
+## Cannot work in a browser
+
+| Mobile feature | What the web can do instead |
+|---|---|
+| Reading MoMo messages automatically (Android listener, iPhone Shortcut) | Keep the existing connection set-up pages; the phone still does the capture |
+| App lock with fingerprint or face | Sign-in, two-step verification and privacy mode |
+| Picking or saving phone contacts | Saved recipients |
+| Offline ledger and sync queue | None; the web needs a connection |
+| Push alerts | In-app notifications and email |
+| Holding the Pay button for a shortcut | None needed |
+| Opening the dialer | Works from a phone browser with a `tel:` link; on a computer, show the code to copy |
+
+## Left out on purpose
+
+"Design preview" and "Partner placement preview" are mobile preview screens.
+Offers and partner placements are also left out until you ask for them.
+
+## Features that depend on flags
+
+Wallets and balance provenance, people and merchants, Insights (spending
+breakdown and trends use its data), forecast, payment requests, Save On, fee
+estimate, bills, statements, integrations and assisted pay each have their own
+server flag, some limited to an allowlist. Shipping web code does not turn them
+on.
+
+## Waiting on unmerged mobile work
+
+`preview/tracking-live` also changes server code that is not on `main`
+(`web/shared/*`, account deletion and export endpoints, and refactors of
+`web/lib/csv.ts`, `statement-import.ts`, `entitlements/plans.ts`,
+`account-deletion.ts` and `account-data.ts`). Web slices avoid those files so the
+two can merge without conflicts.
+
+## Slices
+
+1. **Home** (built, not merged or deployed). Recent three with "View all", quick
+   transfer, spending breakdown, six-month cash-flow chart, wallet boxes, and a
+   new `/cash-flow` page with 1, 3, 6 and 12 months or custom dates.
+   - Quick transfer needs assisted pay. Spending, the chart and `/cash-flow` need
+     the Insights flag. Wallet boxes need balance provenance.
+   - A quick-transfer link names a saved recipient or a past transaction, never a
+     phone number.
+   - The mobile currency chips are not copied: each currency gets its own block.
+   - Mobile's pinned and collapsible sections are not copied.
+2. **Home extras** (built on top of slice 1, not merged or deployed). Budget
+   ring on the balance card, budget forecast card, monthly-report banner.
+   - The forecast card replaces the "Budget status" card and now shows when no
+     budget covers today. A finished month still offers the roll-over card.
+   - Home and the Inbox now prefer the active budget that covers today.
+   - The banner needs the statements flag. It opens that report (the phone opens
+     the statements list) and stays hidden in that browser once opened.
+   - The balance eye hides the ring's percent. Full privacy mode also hides the
+     forecast amounts and progress bar.
+   - Without currency chips, the forecast shows one budget; the ring appears
+     only on wallet cards in that budget's currency.
+3. **Pay: one receiver box** (built on top of slices 1 and 2, not merged or
+   deployed). Paying a person, a bank account or a merchant from one box, eKash
+   to another network or a bank, saving a payee while paying.
+   - The receiver decides the route. A number on the paying SIM's network or a
+     merchant code becomes a saved draft, reviewed on the next page as before.
+     Another network or a bank account goes over eKash and **creates no draft**
+     (the server would pick the receiver's network's send code). The code is
+     shown to be checked, then dialled on a phone or copied on a computer.
+   - The eKash code comes from the published directory entry `ekash-mtn-send`.
+     If it is not published, the form says so. Airtel opens its own menu
+     (`*500#`) with the steps written out, as on the phone.
+   - Unclear, unfinished or invalid receivers block the button. A short
+     phone-like merchant code needs a second press. Merchant codes from Airtel
+     are refused.
+   - The receiver logic is a port of the phone app's, with its tests case for
+     case (`lib/pay/receiver.ts`, `lib/pay/ekash.ts`).
+   - "Save this payee" saves a phone, a merchant code or a bank account. It
+     never blocks a payment. Server-side checks for the merchant code and the
+     account reference were added.
+   - Kept: the "Send over eKash" capacity split for same-network numbers and
+     merchant codes, note, category, budget, saved payees (now a picker) and
+     recent payees (now one-tap chips that fill the name and number).
+   - Bills, electricity, airtime and government keep their own form.
+   - Only RWF mobile-money accounts can pay from this form.
+   - Not copied: the dial pad, one-tap prepare and dial, Save On pop-up and
+     success sheet (slice 4), phone-contact picking and the paying-account
+     ownership rule for households.
+4. **Pay: one-tap dial, pop-ups and the review page** (built on top of slices
+   1 to 3, not merged or deployed).
+   - On a phone browser, the Prepare button also opens the dialer ("Prepare and
+     dial · 5,000 RWF"). It dials only a brand-new draft with a valid code, a
+     recent sign-in, no link-filled receiver and no Save On suggestion
+     pending, and never twice: the request id changes with the receiver,
+     account or amount, so a retry returns the old draft and does not dial. If
+     the hand-off can't be recorded, the review page says the dialer was
+     already opened. A computer, or a link-filled receiver, only prepares.
+   - Save On is a banner above the button that opens a pop-up. Pressing the
+     button with an unseen suggestion opens it instead of preparing. "Send as
+     one transfer" appears only for fee-saving suggestions, never above the
+     network's limit.
+   - The review page has the step trail (Review, Dial, Confirm) and a payee
+     card with initials and the full number.
+   - A payment that just went through pops a success sheet. A tick and
+     "Money sent" only when the provider's own message confirmed it; a payment
+     you marked yourself gets a neutral mark and "Marked as sent". It is not
+     shown for an old payment opened later, and once closed it stays closed in
+     that browser. It offers Share and a link to choose a category on the
+     matched transaction.
+   - Quick amounts (500 to 10,000) under the amount box.
+   - **Not built: the on-screen dial pad.** A phone browser already shows its
+     own number keypad for these boxes. A pad pinned above the bottom bar would
+     cover the form and the bar on a long page. This needs your decision.
+   - Not copied: the split plan inside the success sheet (it stays on the
+     page; close the sheet to reach it), choosing a category inside the sheet,
+     and the profile-photo sharing control.
+5. Wallet page and goals on Plan.
+6. Profile and sender photos.
+7. Guides and More search.
+8. Screen-by-screen layout comparison of the "on the web already" list.
+
+## Checks run on slice 1 (1 December)
+
+- `deno test` in `web/lib`: 1203 passed. Typecheck passed. Lint: no errors.
+- Playwright `chromium-desktop` against a disposable local database with spare
+  ports and some services left out: 201 passed, 1 skipped, 12 failed. A separate
+  run of the failing spec files on the unchanged code failed the same 12. Six are
+  screenshot tests with no macOS baseline. The other six (a 44px touch-target
+  check, a scan sheet, a signup email, Space scoping, two household) probably
+  come from this local setup, not from `main`; causes were not investigated. CI
+  on the pull request decides.
+- `e2e/home.spec.ts` covers the new Home and `/cash-flow` with sample data.
+- CI's Linux Home screenshots (`home-*-linux.png`) will need regenerating on the
+  branch with the "Generate e2e visual-regression baselines" workflow, because
+  Home changed on purpose. Commit only the Home images.
+- Not run: WebKit and Android projects, a real phone, production data.
+
+## Checks run on slice 2 (1 December)
+
+- `deno test` in `web/lib`: 1210 passed. Typecheck passed. Lint: no errors.
+- `e2e/home.spec.ts` locally: 10 passed, including the ring, forecast, banner and
+  both privacy states.
+- Full `chromium-desktop` run locally: 203 passed, 1 skipped, 12 failed, in the
+  same tests that failed locally on slice 1.
+- Screenshots checked at 390px and 1280px in the light theme. The dark theme was
+  not checked.
+- With balance provenance off (a temporary local change), the single balance
+  card with the ring and the ended-budget view were checked at 390px.
+- Not rendered: wallets in more than one currency.
+- The three Linux Home screenshots will need regenerating again.
+- Not run: WebKit and Android projects, a real phone, production data.
+
+## Checks run on slice 3 (1 December)
+
+- `deno test` in `web/lib`: about 1230 passed, including the phone app's
+  receiver and eKash tests ported case for case. Typecheck passed. Lint: no
+  errors.
+- New `e2e/pay-receiver.spec.ts` (every receiver kind, an Airtel payer, copying
+  on a computer, the dialer on a phone, saving a payee, and a smoke test of the
+  airtime and bill forms) plus the existing Pay and Home specs pass locally.
+- Full `chromium-desktop` run, nothing else running: 218 passed, 1 skipped, 6
+  failed. The six are the same ones that fail locally on the unchanged branch
+  (touch-target check, scan sheet, signup email, Space scoping, two household).
+  An earlier run while other work used the machine failed 18; the 12 extra
+  passed when run alone.
+- Checked by screenshot at 390px: the eKash code and the "phone or bank?" prompt.
+- Not run: WebKit and Android projects, a real phone dialer, production data.
+  The eKash code is a community-compiled entry that is not yet officially
+  verified; the form shows the directory's own caution.
+
+## Checks run on slice 4 (2 December)
+
+- `deno test` in `web/lib`: 1233 passed. Typecheck passed. Lint: no errors.
+- New `e2e/pay-dial.spec.ts` (a computer never dials; on an Android phone one
+  tap dials once and the review page reads "Awaiting verification"; a double
+  submit makes one draft and one dial; a link-filled receiver is not dialled),
+  and the Pay specs updated for the pop-ups: 58 passed locally.
+- Checked by screenshot at 390px: the Save On pop-up, the review page and the
+  success sheet for a payment you marked yourself.
+- A full `chromium-desktop` run was **not completed**: two attempts hit a
+  heavily loaded machine, then the local Docker engine stopped responding mid-run
+  (the local database became unreachable, so everything after failed with
+  connection errors). It needs re-running once Docker is healthy. The slice's own
+  specs and the previous slice's full run were clean.
+- **Not testable here: whether a real phone's browser opens the dialer from a
+  link after the server has answered.** If it doesn't, the review page is fully
+  usable and nothing is lost, but it is untested on a real phone.

@@ -14,6 +14,8 @@ import {
   type ParamSpec,
 } from "../../lib/ussd/capability";
 import { buildUssdInstruction, ussdAmountMajor } from "../../lib/pay/instruction";
+import { initialsOf, PAY_STEPS, payStep } from "../../lib/pay/phase";
+import { formatLocalMsisdn } from "../../lib/pay/phone";
 import {
   describeMatchedOn,
   statusDescription,
@@ -107,7 +109,54 @@ export type PanelUnlinkedTxn = {
   counterparty_name: string | null;
 };
 
+/** Where you are in a payment. Numbers only: reaching a step proves nothing about the money. */
+function StepTrail({ current }: { current: 1 | 3 }) {
+  return (
+    <ol
+      aria-label={`Step ${current} of 3: ${PAY_STEPS[current - 1]}`}
+      className="flex gap-2"
+    >
+      {PAY_STEPS.map((label, i) => (
+        <li key={label} className="flex-1" aria-current={i + 1 === current ? "step" : undefined}>
+          <div className={`h-1 rounded-full ${i + 1 <= current ? "bg-accent" : "bg-border-subtle"}`} />
+          <span className={`mt-1 block text-xs ${i + 1 === current ? "text-text-primary" : "text-text-muted"}`}>
+            {i + 1}. {label}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Who is being paid: the first thing to check, with the full number under the name. */
+function PayeeCard({ intent }: { intent: PanelIntent }) {
+  const merchant = !!intent.merchant_code;
+  const name = intent.recipient_name ?? (merchant ? "Merchant" : "Recipient");
+  const initials = merchant ? "" : initialsOf(name);
+  const detail = [
+    intent.recipient_msisdn_normalized
+      ? formatLocalMsisdn(intent.recipient_msisdn_normalized)
+      : intent.recipient_msisdn_masked,
+    merchant ? `code ${intent.merchant_code}` : null,
+  ].filter(Boolean).join(" · ");
+  return (
+    <div className="flex items-center gap-3 rounded-card border border-border-subtle bg-surface p-3">
+      <span
+        aria-hidden="true"
+        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-bg text-base font-semibold text-accent"
+      >
+        {initials || (merchant ? "🏪" : "👤")}
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-base font-semibold text-text-primary">{name}</p>
+        {detail && <p className="text-sm tabular-nums text-text-secondary">{detail}</p>}
+      </div>
+    </div>
+  );
+}
+
 export function PaymentIntentPanel({
+  dialedUnrecorded = false,
   intent,
   serviceCode,
   sessionFresh,
@@ -118,6 +167,8 @@ export function PaymentIntentPanel({
   linkedTransaction,
   unlinkedTransactions,
 }: {
+  /** The phone's dialer was opened from the form but that couldn't be recorded. */
+  dialedUnrecorded?: boolean;
   intent: PanelIntent;
   serviceCode: PanelServiceCode | null;
   sessionFresh: boolean;
@@ -217,8 +268,12 @@ export function PaymentIntentPanel({
     router.refresh();
   }
 
+  const step = payStep(intent.state);
+
   return (
     <div className="flex flex-col gap-5">
+      {step && dialString && <StepTrail current={step} />}
+      <PayeeCard intent={intent} />
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={TONE_VARIANT[tone]}>{label}</Badge>
         {intent.source === "qr_scan" && (
@@ -317,6 +372,12 @@ export function PaymentIntentPanel({
 
       {isDraftish && (
         <div className="flex flex-col gap-3">
+          {dialedUnrecorded && (
+            <p className="text-sm font-semibold text-attention" role="alert">
+              Your phone&apos;s dialer was already opened for this payment, but we couldn&apos;t record
+              it. Check your messages before dialling again, so you don&apos;t pay twice.
+            </p>
+          )}
           <p className="text-sm font-semibold text-text-primary">{t.nextAction}</p>
 
           {dialString ? (
