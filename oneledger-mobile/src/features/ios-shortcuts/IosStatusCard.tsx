@@ -37,7 +37,7 @@ export function TrackingHomeCard() {
       <Text variant="label" color="textSecondary">
         See what you send and receive without adding each transaction yourself.
       </Text>
-      <Button label="Set up Automatic Tracking" fullWidth onPress={() => router.push("/shortcuts")} />
+      <Button label="Set up Automatic Tracking" variant="urgent" fullWidth onPress={() => router.push("/shortcuts")} />
     </Card>
   );
 }

@@ -22,7 +22,8 @@ import { Button, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from 
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { MAX_FONT_SCALE, fonts } from "@/theme/typography";
 import { ContactPickButton, SaveContactToggle } from "@/features/pay/ContactControls";
-import { pickPhoneContact, savePhoneContact } from "@/features/pay/phone-contacts";
+import { pickPhoneContact, saveCodeAsPhoneContact, savePhoneContact } from "@/features/pay/phone-contacts";
+import { loadSavedCodes, removeCode, saveCode, telHrefForCode, type SavedCode } from "@/features/pay/saved-codes";
 import { buildEkashCode, ekashShareText } from "@/features/ussd/ekash";
 import { posterPrefill } from "@/features/scan/poster";
 import { accountNetwork, formatLocalMsisdn } from "@/features/pay/target";
@@ -112,6 +113,9 @@ export default function PayNew() {
   // People paid before, rebuilt here from the user's own data.
   const loadQuick = useCallback(() => loadQuickContacts().catch(() => [] as QuickContact[]), []);
   const { data: quick } = useQuery(loadQuick);
+  // Dial codes saved on this phone ride in the same row, first.
+  const [codes, setCodes] = useState<SavedCode[]>([]);
+  useEffect(() => { let on = true; void loadSavedCodes().then((c) => { if (on) setCodes(c); }); return () => { on = false; }; }, []);
 
   // Opened from a payment template: fill the recipient and the usual amount once.
   // (A template keeps only a masked phone number, so for a person the full number
@@ -162,6 +166,19 @@ export default function PayNew() {
 
   const choose = (c: QuickContact) => {
     setServices(false);
+    if (c.isCode) {
+      // A saved dial code: it fills the box to dial; no payee and no amount.
+      setRecipientText(c.number);
+      setReceiverChoice(null);
+      setName(c.name);
+      setSaveContact(false);
+      setMessage(null);
+      setContactProblem(null);
+      setPicked(c.key);
+      setMoreName(false);
+      setActive("number");
+      return;
+    }
     setRecipientText(c.number);
     setReceiverChoice(c.kind === "pay_merchant" ? { text: c.number, choice: "merchant" } : null);
     setName(c.name === c.number ? "" : c.name);
@@ -190,6 +207,8 @@ export default function PayNew() {
   const splitsOn = getPayConfigCache()?.paySplits === true;
   const payer = accountNetwork(accounts?.find((x) => x.id === chosenId)?.provider);
   const receiver = readReceiver(recipientText, payer, receiverChoice?.text === recipientText ? receiverChoice.choice : null);
+  // A code typed with * and # is dialled as written: no draft, amount or account involved.
+  const ussd = receiver.kind === "ussd" ? receiver : null;
   // The route follows from the receiver; there is nothing to switch on.
   const overEkash = receiver.kind === "ekash_wallet" || receiver.kind === "ekash_account";
   // Airtel has no verified eKash code carrying the receiver and amount, so its menu is opened instead.
@@ -263,7 +282,7 @@ export default function PayNew() {
 
   function type(digit: string) {
     setMessage(null);
-    if (active === "amount") {
+    if (active === "amount" && !ussd) {
       setAmountText((t) => (t === "" && digit === "0" ? t : (t.replace(/\D/g, "") + digit).slice(0, 9)));
       return;
     }
@@ -415,7 +434,30 @@ export default function PayNew() {
     }
   }
 
+  async function dialCode() {
+    if (!ussd) return;
+    if (!ussd.complete) return setMessage("End the code with # to dial it.");
+    setMessage(null);
+    try {
+      await Linking.openURL(telHrefForCode(ussd.code));
+      setMessage("Opening your dialer. Finish on your phone's own screen.");
+    } catch {
+      setMessage("We couldn't open your phone's dialer. Dial the code yourself.");
+    }
+  }
+
+  async function onSaveCode() {
+    if (!ussd) return;
+    const result = await saveCode(name, ussd.code);
+    if (!result.ok) return setMessage(result.message);
+    setCodes(result.codes);
+    const saved = result.codes.find((c) => c.code === ussd.code);
+    if (saved) setPicked(`code:${saved.id}`);
+    setMessage("Saved. It's the first tile in the row at the top.");
+  }
+
   function send() {
+    if (ussd) { void dialCode(); return; }
     if (offer && passedFor !== offerKey) {
       setMessage(null);
       setSheetFor(offerKey);
@@ -493,7 +535,8 @@ export default function PayNew() {
   const amount = parseAmountRwf(amountText);
   // What the box can be read as instead, when the same digits allow it.
   const other = (receiver.kind === "merchant" || receiver.kind === "ekash_account") ? receiver.canBe[0] : undefined;
-  const note = receiver.kind === "needs_mtn" || receiver.kind === "invalid" && recipientText.trim().length >= 8 && !message ? receiverProblem(receiver)
+  const note = ussd ? "OneLedger doesn't see or keep what you dial. Your phone asks you to confirm before it runs."
+    : receiver.kind === "needs_mtn" || receiver.kind === "invalid" && recipientText.trim().length >= 8 && !message ? receiverProblem(receiver)
     : airtelMenu ? "Airtel's eKash opens in its menu: no ready-made code is verified yet."
     : null;
   const receiverMessage = message && (message.startsWith(CHECK_RECEIVER) || message === receiverProblem(receiver)) ? message : null;
@@ -513,11 +556,13 @@ export default function PayNew() {
     );
   }
 
-  const rowContacts = quick ?? [];
+  const codeTiles: QuickContact[] = codes.map((c) => ({ key: `code:${c.id}`, kind: "pay_person", name: c.name, number: c.code, trusted: false, isCode: true }));
+  const rowContacts = [...codeTiles, ...(quick ?? [])];
+  const pickedCode = codes.find((c) => `code:${c.id}` === picked) ?? null;
   const chosenContact = rowContacts.find((c) => c.key === picked) ?? null;
   // Typing in the number box means a new payee, so the picked tile no longer applies.
   const manual = !chosenContact;
-  const showName = moreName || saveContact;
+  const showName = !ussd && (moreName || saveContact);
 
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
@@ -566,7 +611,7 @@ export default function PayNew() {
               changeLabel={other === "account" ? "It's a bank account" : other === "merchant" ? "It's a merchant code" : undefined}
               onChange={other ? () => { setReceiverChoice({ text: recipientText, choice: other }); setMessage(null); } : undefined}
               name={showName ? undefined : name || undefined}
-              accessory={
+              accessory={ussd ? undefined :
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Add a name or save this contact"
@@ -659,8 +704,41 @@ export default function PayNew() {
             />
           ) : null}
 
+          {ussd?.complete ? (
+            <View style={styles.codeCard}>
+              <TextField
+                compact
+                label="Name this code"
+                value={name}
+                onChangeText={setName}
+                onFocus={() => setActive(null)}
+                onBlur={() => setActive((current) => current ?? "number")}
+                placeholder="e.g. Airtime for me"
+              />
+              <View style={styles.codeActions}>
+                <Button label={pickedCode ? "Update saved code" : "Save code"} size="sm" onPress={() => void onSaveCode()} />
+                <Button
+                  label="Add to phone contacts"
+                  variant="ghost"
+                  size="sm"
+                  loading={contactBusy}
+                  onPress={async () => {
+                    if (!name.trim()) return setMessage("Give this code a name first.");
+                    setContactBusy(true);
+                    const added = await saveCodeAsPhoneContact(name, ussd.code);
+                    setContactBusy(false);
+                    if (!added.ok) setContactProblem(added.message);
+                  }}
+                />
+              </View>
+            </View>
+          ) : null}
+          {pickedCode ? (
+            <Button label="Remove this saved code" variant="ghost" size="sm" onPress={async () => { setCodes(await removeCode(pickedCode.id)); startAgain(); }} />
+          ) : null}
+
           {/* The paying account decides the route, so it is always on show. */}
-          {loading ? (
+          {ussd ? null : loading ? (
             <Text variant="label" color="textMuted" style={styles.center}>
               Loading your accounts…
             </Text>
@@ -679,12 +757,13 @@ export default function PayNew() {
           )}
 
           <View style={styles.links}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Services" disabled={submitting} onPress={() => setServices(true)} style={styles.link}>
-              <Feather name="grid" size={14} color={colors.accent} />
-              <Text variant="caption" color="accent">Services</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="More ways to pay" onPress={() => router.push("/pay-sheet")} style={styles.link}>
-              <Feather name="more-horizontal" size={16} color={colors.accent} />
+            {manual && active === "number" && !ussd ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Type letters" onPress={() => { setLetters(true); setActive(null); }} style={styles.link}>
+                <Text variant="caption" color="accent">ABC</Text>
+              </Pressable>
+            ) : null}
+            <Pressable accessibilityRole="button" accessibilityLabel="More ways to pay" disabled={submitting} onPress={() => router.push("/pay-sheet")} style={styles.link}>
+              <Feather name="grid" size={15} color={colors.accent} />
               <Text variant="caption" color="accent">More</Text>
             </Pressable>
           </View>
@@ -705,7 +784,8 @@ export default function PayNew() {
               aside only while the phone's own keyboard is up for the name. */}
           {active ? (
             <>
-            <Pressable onPress={() => setActive("amount")} accessible={false} style={styles.amountBlock}>
+            {ussd ? <Text variant="caption" color="textMuted" style={styles.center}>Dial any code: airtime, data or a bill.</Text> : null}
+            {ussd ? null : <Pressable onPress={() => setActive("amount")} accessible={false} style={styles.amountBlock}>
               <Text variant="caption" color="textMuted">Enter amount</Text>
               <View style={styles.amountLine}>
                 <Text variant="heading" color={amountText ? "textPrimary" : "textMuted"}>RWF</Text>
@@ -724,17 +804,16 @@ export default function PayNew() {
                   style={[styles.amountInput, { width: amountWidth(amountText, fontScale) }]}
                 />
               </View>
-            </Pressable>
+            </Pressable>}
 
-              {active === "amount" ? <View style={styles.presets}>
+              {active === "amount" && !ussd ? <View style={styles.presets}>
                 {PRESETS.map((value) => (
                   <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Set amount to ${formatRwf(value)}`} disabled={submitting} onPress={() => { setAmountText(String(value)); setMessage(null); setActive("amount"); }} style={({ pressed }) => [styles.preset, pressed && { backgroundColor: colors.accentBg }]}>
                     <Text variant="label">{value.toLocaleString("en-US")}</Text>
                   </Pressable>
                 ))}
               </View> : null}
-              <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting}
-                onLetters={manual && active === "number" ? () => { setLetters(true); setActive(null); } : undefined} />
+              <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting} symbols symbolsDisabled={active === "amount" && !ussd} />
             </>
           ) : null}
           {message && !receiverMessage && !(offer && sheetFor === offerKey) ? (
@@ -750,13 +829,18 @@ export default function PayNew() {
           <View style={styles.actions}>
             <View style={{ flex: 1 }}>
               <Button
-                label={airtelMenu ? "Open Airtel menu" : `${person ? "Send" : "Pay"}${amount !== null ? ` ${formatRwf(amount)}` : ""}`}
+                label={ussd ? "Dial code" : airtelMenu ? "Open Airtel menu" : `${person ? "Send" : "Pay"}${amount !== null ? ` ${formatRwf(amount)}` : ""}`}
                 fullWidth
                 loading={submitting}
-                disabled={saveOnBusy || (!overEkash && (!accounts || accounts.length === 0))}
+                disabled={saveOnBusy || (ussd ? !ussd.complete : !overEkash && (!accounts || accounts.length === 0))}
                 onPress={send}
               />
             </View>
+            {active ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Delete last digit" accessibilityHint="Hold to clear the box" disabled={submitting} onPress={() => erase(false)} onLongPress={() => erase(true)} style={({ pressed }) => [styles.backspace, pressed && { opacity: 0.6 }]}>
+                <Feather name="delete" size={24} color={colors.textPrimary} />
+              </Pressable>
+            ) : null}
             {/* A shortcut to the scanner, where it is switched on. It never sends the form. */}
             {getPayConfigCache()?.scanToPay ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Scan to pay" disabled={submitting} onPress={() => router.push("/scan")} style={({ pressed }) => [styles.scan, pressed && { opacity: 0.7 }]}>
@@ -799,6 +883,9 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   share: { minHeight: 32, alignItems: "center", justifyContent: "center" },
   saveOnStatus: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.accentBg },
   actions: { flexDirection: "row", alignItems: "center", gap: 10 },
+  backspace: { width: 52, height: 52, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
+  codeCard: { gap: 8, padding: 12, borderRadius: 16, backgroundColor: colors.background },
+  codeActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   scan: { width: 52, height: 52, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.accentBg },
   amountBlock: { alignItems: "center" },
   amountLine: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
