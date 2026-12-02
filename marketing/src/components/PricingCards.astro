@@ -1,0 +1,49 @@
+---
+import { PLANS, MONTHLY_RWF, priceRwf, formatRwf } from "../data/plans";
+import { APP_URL } from "../config";
+const highlights: Record<string, string[]> = {
+  personal: ["Full dashboard and unlimited history", "Up to 5 wallets, 5 budgets, 3 savings goals", "Basic reports, PDF and CSV exports"],
+  vip: ["Everything in Personal", "Unlimited wallets, budgets and goals", "Advanced insights, cash-flow forecasting*"],
+  business: ["Everything in VIP", "Separate business workspace", "Team access and roles*"],
+};
+---
+<div id="pricing-cards" data-app={APP_URL}>
+  <div class="mb-8 flex justify-center">
+    <div role="group" aria-label="Billing interval" class="billing-switch">
+      <button type="button" data-interval="monthly" aria-pressed="true" class="ibtn">Monthly</button>
+      <button type="button" data-interval="yearly" aria-pressed="false" class="ibtn">Yearly</button>
+    </div>
+  </div>
+  <div class="grid gap-5 lg:grid-cols-3">
+    {PLANS.map((p) => (
+      <article data-plan={p.id} class="pricing-card">
+        <div class="flex items-center justify-between"><h3 class="text-navy">{p.name}</h3>{p.badge && <span class="plan-badge">{p.badge}</span>}</div>
+        <p class="plan-description">{p.tagline}</p>
+        <p class="mt-5"><span class="price text-navy" data-monthly={formatRwf(priceRwf(p.id, "monthly"))} data-yearly={formatRwf(priceRwf(p.id, "yearly"))}>{formatRwf(MONTHLY_RWF[p.id])}</span> <span class="unit text-sm text-muted">/month</span></p>
+        <p class="sr-only" aria-live="polite" id={`live-${p.id}`}></p>
+        <ul class="mt-7 flex-1 space-y-3 text-base">
+          {highlights[p.id].map((h) => <li class="flex gap-2"><span class="text-positive" aria-hidden="true">✓</span>{h}</li>)}
+        </ul>
+        <a class:list={["btn mt-8", p.id === "vip" ? "btn-primary" : "btn-secondary"]} data-cta href={`${APP_URL}/signup?plan=${p.id}&interval=monthly`}>{p.cta}</a>
+      </article>
+    ))}
+  </div>
+  <p class="mt-6 text-center text-sm text-muted">Subscription checkout has not launched. Prices are in Rwandan francs (RWF). Yearly billing is 12 monthly payments, with no discount. * Some features are in limited rollout or planned; see the comparison for what is available today.</p>
+</div>
+<script>
+  const root = document.getElementById("pricing-cards")!;
+  const app = root.dataset.app!;
+  const set = (interval: "monthly" | "yearly", push: boolean) => {
+    root.querySelectorAll<HTMLButtonElement>(".ibtn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.interval === interval)));
+    root.querySelectorAll<HTMLElement>("article[data-plan]").forEach((a) => {
+      const price = a.querySelector<HTMLElement>(".price")!;
+      price.textContent = price.dataset[interval]!;
+      a.querySelector(".unit")!.textContent = interval === "monthly" ? "/month" : "/year";
+      a.querySelector<HTMLAnchorElement>("[data-cta]")!.href = `${app}/signup?plan=${a.dataset.plan}&interval=${interval}`;
+      a.querySelector<HTMLElement>("[aria-live]")!.textContent = `${price.textContent} per ${interval === "monthly" ? "month" : "year"}`;
+    });
+    if (push) { try { const u = new URL(location.href); u.searchParams.set("interval", interval); history.replaceState(null, "", u); } catch {} }
+  };
+  root.querySelectorAll<HTMLButtonElement>(".ibtn").forEach((b) => b.addEventListener("click", () => set(b.dataset.interval as "monthly" | "yearly", true)));
+  if (new URLSearchParams(location.search).get("interval") === "yearly") set("yearly", false);
+</script>

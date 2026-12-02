@@ -1,0 +1,77 @@
+---
+/** A small 2D rig of the approved Welcome render; no generated/redrawn artwork. */
+const { height = 128, class: className = "" } = Astro.props;
+const source = "/brand/oneledger/mascots/oneledger-fold-welcome-transparent.webp";
+---
+<button type="button" class:list={["fold-greeting",className]} style={`height:${height}px;width:${height * 298 / 434}px;`} aria-label="Say hello to Fold" title="Say hello to Fold" data-fold-greeting>
+  <img class="fold-still" src={source} alt="" width="298" height="434" decoding="async" />
+  <svg class="fold-rig" viewBox="0 0 298 434" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="fold-welcome-body"><path d="M0 0H215V127L229 141L253 145H298V434H0Z" /></clipPath>
+      <clipPath id="fold-welcome-hand"><path d="M215 0H298V145H253L229 141L215 127Z" /></clipPath>
+    </defs>
+    <g class="fold-body">
+      <image href={source} width="298" height="434" clip-path="url(#fold-welcome-body)" />
+      <g class="fold-hand"><image href={source} width="298" height="434" clip-path="url(#fold-welcome-hand)" /></g>
+    </g>
+  </svg>
+</button>
+<style>
+  .fold-greeting { display: block; position: relative; padding: 0; border: 0; background: transparent; flex: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .fold-still, .fold-rig { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .fold-rig { display: none; overflow: visible; }
+  .fold-greeting[data-ready] .fold-still { visibility: hidden; }
+  .fold-greeting[data-ready] .fold-rig { display: block; }
+  .fold-body { transform-origin: 149px 414px; }
+  .fold-hand { transform-origin: 238px 144px; }
+  .is-greeting .fold-body { animation: fold-welcome-sway 2400ms ease-in-out both; }
+  .is-greeting .fold-hand { animation: fold-welcome-wave 2400ms ease-in-out both; }
+  @keyframes fold-welcome-wave {
+    0%, 62%, 100% { transform: rotate(0deg); }
+    12% { transform: rotate(-14deg); }
+    23% { transform: rotate(16deg); }
+    34% { transform: rotate(-12deg); }
+    45% { transform: rotate(12deg); }
+    54% { transform: rotate(-5deg); }
+  }
+  @keyframes fold-welcome-sway {
+    0%, 100% { transform: rotate(0deg) translateY(0); }
+    22% { transform: rotate(-1.5deg) translateY(-3px); }
+    48% { transform: rotate(1deg) translateY(-1px); }
+    72% { transform: rotate(-.5deg) translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fold-greeting { cursor: default; }
+    .fold-greeting[data-ready] .fold-still { visibility: visible; }
+    .fold-greeting[data-ready] .fold-rig { display: none; }
+    .fold-body, .fold-hand { animation: none !important; }
+  }
+</style>
+<script>
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  document.querySelectorAll<HTMLButtonElement>("[data-fold-greeting]").forEach(button => {
+    let visible = false;
+    let greeted = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => { button.classList.remove("is-greeting"); clearTimeout(timer); };
+    const greet = () => {
+      if (reduced.matches || document.hidden || !visible || button.classList.contains("is-greeting")) return;
+      button.classList.add("is-greeting");
+      timer = setTimeout(stop, 2450);
+    };
+    const preference = () => { stop(); button.disabled = reduced.matches; };
+    button.dataset.ready = "true";
+    preference();
+    button.addEventListener("pointerenter", greet);
+    button.addEventListener("click", greet);
+    // Native button keyboard activation replays the same finite greeting.
+    reduced.addEventListener("change", preference);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+    const observer = new IntersectionObserver(entries => {
+      visible = entries[0].isIntersecting;
+      if (!visible) stop();
+      else if (!greeted) { greeted = true; greet(); }
+    }, { threshold: .6 });
+    observer.observe(button);
+  });
+</script>

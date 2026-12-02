@@ -58,8 +58,11 @@ render, and `e2e/brand-splash.spec.ts` enforces that.
 - Olive-lime goes on light surfaces, reverse on dark.
 - Pass `decorative` when a labelled parent or nearby text already says OneLedger.
 - The mark is **not square** (236×138). Use the app-icon tile in square slots.
-- Tokens `brand-olive`, `brand-lime` and `brand-cream` are for brand surfaces.
-  Accent, success, warning, error and category colours are unchanged.
+- On the web, the accent is Steady olive and the page ground is cream
+  (`web/app/globals.css`). Cards stay white. Success, warning, error and
+  category colours are unchanged. Lime is for brand surfaces only: it is too
+  light to carry text on cream or white. Statement and report PDFs and emails
+  have their own colours and did not change.
 - "Your Financial Companion" was not added anywhere: no approved copy placement
   was supplied.
 
@@ -75,9 +78,11 @@ reduced motion the finished art shows. On web a change applies immediately. On
 mobile it is picked up through `AccessibilityInfo`, and parts already playing
 are swapped for the still. That live change has not been tried on a device.
 
-**No limb, blink or head movement exists or is imitated.** The kit supplies flat
-renders. A real wave needs approved artwork or a rig; `FoldAsset.clip` in
-`web/lib/brand/fold.ts` marks where one would attach.
+The app placements use stills and short whole-image entrances. The owner subsequently
+requested a landing-page greeting: `marketing/src/components/FoldGreeting.astro`
+uses a 2D clipping rig for the supplied Welcome image, with a 2.4-second wrist wave
+and body sway. It rests between greetings and supports reduced motion. This is not
+a 3D rig or a new source asset. See `docs/mascot-motion-and-sign-in.md`.
 
 Mobile has no custom startup overlay, and the OS splash is static.
 
@@ -237,3 +242,17 @@ been sent: delivered emails load it. Replace Fold art under a new `/v2/` path.
 - `brand-source/oneledger/` keeps the previous identity's originals as a record.
 - Open mobile pull requests that edit Home or the theme may need conflicts
   resolved.
+
+## Marketing and sign-in integration
+
+The separate Astro marketing site uses white/near-black chrome, the approved black
+Steady lockup, and selective Fold illustrations. Its first-party signup/login URLs
+continue to point to the customer app. Its source lives under `marketing/`; no
+private brand boards or original source kits are published with it.
+
+Mobile sign-in now centers its branding, gives Welcome a deliberate circular
+backdrop, and uses a neutral primary action. `BrandLogo` accepts black/white as
+explicit themes in addition to its existing olive/reverse defaults. Existing Fold
+feature switches, revised mascot assets, customer splash and financial workflows
+are preserved. The native web preview now guards the unavailable
+`Appearance.setColorScheme` override, covered by a regression test.

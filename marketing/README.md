@@ -1,0 +1,43 @@
+# OneLedger marketing site
+
+Recovered from `claude/redesign-implementation-20372a` on 2026-11-29.
+An independent Astro site with the existing OneLedger branding, homepage,
+features, pricing, sample insights and responsive navigation.
+
+## Local development and checks
+
+Run `npm ci`, then `npm run dev`. Before publishing, run `npm run typecheck`,
+`npm test`, `npm run build` and `npm run check`.
+
+## Domains
+
+- `oneledger.me` redirects to `www.oneledger.me`.
+- `www.oneledger.me` serves this marketing project (`oneledger-marketing`).
+- `app.oneledger.me` serves the existing customer app (`web`), including login.
+- `api.oneledger.me` retains its existing app / Edge Function routing.
+
+`PUBLIC_SITE_URL` defaults to `https://www.oneledger.me`.
+`PUBLIC_APP_URL` defaults to `https://app.oneledger.me`; all account CTAs use it.
+
+`vercel.json` preserves legacy app links with temporary redirects to `app.`,
+including authentication, invitations, pairing, payment requests and statement
+verification. `/api/*` proxies to the app so installed mobile builds and cron
+jobs using the old website address continue working. Keep these rules until
+those clients and scheduled jobs have migrated.
+
+The historical audit in `docs/domain-architecture-and-cutover.md` describes
+the November 19 state. See `docs/restoration-2026-11-29.md` for this restoration.
+
+## Deployment and rollback
+
+Deploy from this directory, linked explicitly to `dolyindesigns-projects` /
+`oneledger-marketing` (`prj_Iv2Hcif8pMsa4LwEKSKdbJ21lu7c`). Build and verify
+before moving `www.oneledger.me` from `web` to this project. The app deployment
+and database do not need replacement for this cutover.
+
+Rollback by moving `www.oneledger.me` back to project `web`
+(`prj_Bu4VkEft2EJvgxxnYfnkkp6AMCsw`). Leave `app.` and `api.` attached to `web`.
+
+Pricing and feature availability were recovered from the previous approved
+marketing work. Checkout is labelled as not launched. Illustrations use sample
+data; the privacy link points to the app's existing mobile privacy policy.

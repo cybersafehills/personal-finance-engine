@@ -173,10 +173,11 @@ IP). Users behind one shared IP could see initials when it trips.
   download), any iOS or Android device or simulator, Playwright. Walk through
   two accounts on a development project before enabling.
 
-## Found while testing (not caused or fixed by this change)
+## Found while testing (not caused by this change, fixed separately)
 
-`execute_account_deletion` fails for any user with an SMS-verified payment:
-deleting the transaction nulls `payment_intents.linked_transaction_id`, which
+`execute_account_deletion` failed for any user with an SMS-verified payment:
+deleting the transaction nulled `payment_intents.linked_transaction_id`, which
 violates `payment_intents_verified_needs_link`. Reproduced on the harness with
-an ordinary payment and no sharing rows. Fix this before relying on SMS
-reconciliation in `apply` mode.
+an ordinary payment and no sharing rows. Migration
+`20270131000000_verified_intent_transaction_deletion.sql` fixes it. Confirm
+that migration is applied before relying on SMS reconciliation in `apply` mode.
