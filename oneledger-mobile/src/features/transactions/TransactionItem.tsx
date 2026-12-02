@@ -67,10 +67,12 @@ export function TransactionItem({
       }
       style={({ pressed }) => [styles.row, compact && styles.compact, pressed && styles.pressed]}
     >
+      {/* A payment received through your request shows the photo its sender shared. */}
       {sender ? <SenderAvatar slot={sender} fallbackName={name} size={44} /> : (
-        <View style={[styles.icon, transaction.direction === "in" && styles.iconIn]} accessible={false}>
-        {letters ? <Text variant="bodyStrong" color={transaction.direction === "in" ? "moneyPositive" : "textSecondary"}>{letters}</Text> : <Feather name={transaction.direction === "in" ? "arrow-down-left" : "arrow-up-right"} size={19} color={colors.textPrimary} />}
-      </View>
+        // Decoration: the name beside it says who, so screen readers skip it (as with the photo).
+        <View style={[styles.icon, transaction.direction === "in" && styles.iconIn]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {letters ? <Text variant="bodyStrong" color={transaction.direction === "in" ? "moneyPositive" : "textSecondary"}>{letters}</Text> : <Feather name={transaction.direction === "in" ? "arrow-down-left" : "arrow-up-right"} size={19} color={colors.textPrimary} />}
+        </View>
       )}
       <View style={styles.text}>
         <Text variant="bodyStrong" numberOfLines={1}>{shown}</Text>

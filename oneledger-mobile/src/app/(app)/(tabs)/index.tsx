@@ -19,7 +19,6 @@ import { QuickTransfer } from "@/features/home/QuickTransfer";
 import { ReportBanner } from "@/features/home/ReportBanner";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 import type { Wallet } from "@/features/wallets/types";
-import { BudgetOutlook } from "@/features/home/BudgetOutlook";
 import { SaveOnSavingsCard } from "@/features/save-on/SaveOnSavingsCard";
 import { IntelligenceCard } from "@/features/insights/IntelligenceCard";
 import { useOutlookData } from "@/features/insights/useOutlookData";
@@ -130,7 +129,6 @@ export default function Home() {
       </HomeSection>
       <GuidesHomeCard loaded={!walletsQuery.loading && !recentQuery.loading && !walletsQuery.error && !recentQuery.error} />
       <PartnerHomePlacement ready={!homeBlock} blockedBy={homeBlock}/>
-      <BudgetOutlook result={budget.data} currency={currency} now={now} error={budget.error} />
       {/* Forecast and spending pace are RWF-only on the server, so other currencies don't show them. */}
       {currency === "RWF" ? <IntelligenceCard key={`insights.${activeId}`} outlook={outlook.data} error={outlook.error} /> : null}
       {/* Save On summary: only once it has saved (or is saving) something. */}
