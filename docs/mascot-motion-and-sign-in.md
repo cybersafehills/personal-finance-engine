@@ -31,3 +31,25 @@ Final visual inspection of the new sign-in layout is pending: automatic browser
 approval review rejected access to the local preview after an earlier usage-limit
 block. No alternative browser surface or screenshot mechanism was used to bypass
 that rejection. No accounts were accessed or deployed versions changed.
+
+## Customer web account entry — 2026-11-30
+
+The customer website's `/login` and `/signup` now share
+`web/components/auth/AuthForm.module.css`: a near-black page, white Steady
+lockup, outlined dark form, neutral primary action and visible keyboard focus.
+Login uses the welcome still; signup uses the guide still in a smaller white
+portrait stage. Both respect the existing Fold disable flag. Other routes retain
+their existing theme.
+
+Signup keeps its existing server action, password requirements, confirmation
+routing and safe return destination. Its password guidance and visibility
+control remain available; strength feedback uses neutral tones with the existing
+lime only at the strongest level. The former promotional benefit list is replaced
+by a short introduction and privacy note.
+
+Scoped lint, TypeScript and the local production build passed. Forty signed-out
+UI checks passed across the initial run and a targeted corrected-assertion rerun,
+covering signup validation before any provider request, password visibility,
+accessibility, nine viewport sizes, splash behavior and unchanged login visual
+baselines. The auth callback test requires the disposable auth service and is
+covered in CI; no production account was created in these checks.
