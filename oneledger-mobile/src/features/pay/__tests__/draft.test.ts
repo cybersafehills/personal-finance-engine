@@ -1,4 +1,4 @@
-import { readDraft, writeDraft, removeDraft, DRAFT_TTL_MS, type PaymentDraft } from "../draft";
+import { takeDraft, readDraft, writeDraft, removeDraft, DRAFT_TTL_MS, type PaymentDraft } from "../draft";
 import { createKeyTracker } from "../key";
 const mockValues = new Map<string, string>();
 jest.mock("@/lib/device-store", () => ({ deviceStore: { get: async (k: string) => mockValues.get(k) ?? null, set: async (k: string, v: string) => { mockValues.set(k, v); }, remove: async (k: string) => { mockValues.delete(k); } } }));
@@ -29,5 +29,12 @@ it("serializes clearing behind pending saves so a completed draft cannot reappea
   const saving = writeDraft("u1", "w1", draft);
   const clearing = removeDraft("u1", "w1");
   await Promise.all([saving, clearing]);
+  expect(await readDraft("u1", "w1")).toBeNull();
+});
+
+it("allows only one reader to consume a recovery copy", async () => {
+  await writeDraft("u1", "w1", draft);
+  const results = await Promise.all([takeDraft("u1", "w1"), takeDraft("u1", "w1")]);
+  expect(results.filter(Boolean)).toEqual([draft]);
   expect(await readDraft("u1", "w1")).toBeNull();
 });

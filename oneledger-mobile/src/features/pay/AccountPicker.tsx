@@ -17,7 +17,7 @@ export function AccountPicker({
   disabled = false,
   onSelect,
 }: {
-  appearance?: "default" | "card";
+  appearance?: "default" | "card" | "compact";
   accounts: readonly { id: string; name: string }[];
   selectedId: string | null;
   disabled?: boolean;
@@ -28,6 +28,7 @@ export function AccountPicker({
   const [open, setOpen] = useState(false);
   const selected = accounts.find((a) => a.id === selectedId) ?? accounts[0];
   if (!selected) return null;
+  const compact = appearance === "compact";
   const card = appearance === "card";
   const cardContent = (
     <>
@@ -38,6 +39,7 @@ export function AccountPicker({
       </View>
     </>
   );
+  if (accounts.length === 1 && compact) return <Text variant="caption" color="onSolid" accessibilityLabel={`Paying from ${selected.name}`} style={styles.compactSingle}>{selected.name}</Text>;
   if (accounts.length === 1 && card) return <View style={[styles.field, styles.card]}>{cardContent}</View>;
   if (accounts.length === 1) {
     return (
@@ -54,11 +56,11 @@ export function AccountPicker({
         accessibilityState={{ expanded: open, disabled }}
         disabled={disabled}
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.field, card && styles.card, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.field, card && styles.card, compact && styles.compact, pressed && styles.pressed]}
       >
-        {card ? cardContent : <><Text variant="label" color="textMuted">From</Text>
+        {compact ? <Text variant="caption" color="onSolid" numberOfLines={1} style={styles.grow}>{selected.name}</Text> : card ? cardContent : <><Text variant="label" color="textMuted">From</Text>
         <Text variant="bodyStrong" numberOfLines={1} style={styles.grow}>{selected.name}</Text></>}
-        <Feather name="chevron-down" size={20} color={colors.accent} />
+        <Feather name="chevron-down" size={compact ? 14 : 20} color={compact ? colors.onSolid : colors.accent} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close account list" style={styles.scrim} onPress={() => setOpen(false)}>
@@ -94,6 +96,8 @@ export function AccountPicker({
 }
 
 const useStyles = makeStyles((c) => StyleSheet.create({
+  compact: { minHeight: 44, maxWidth: "100%", flexShrink: 1, borderWidth: 0, paddingHorizontal: 8, backgroundColor: "rgba(255,255,255,0.12)", gap: 4 },
+  compactSingle: { flexShrink: 1, paddingHorizontal: 6, paddingVertical: 8 },
   card: { minHeight: 64, paddingVertical: 10, borderColor: c.borderSubtle, backgroundColor: c.background },
   accountIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: c.accentBg },
   single: { textAlign: "center" },

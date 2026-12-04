@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
+import { createPayIntent } from "@/api/mobile-api";
 import PayNew from "@/app/(app)/pay-new";
 import { setPayConfigCache } from "@/features/pay/config-cache";
 import { resetRouterMock, router, setParams } from "@/test/router-mock";
@@ -43,6 +44,7 @@ const savingOffer = {
 
 beforeEach(() => {
   resetRouterMock();
+  jest.mocked(createPayIntent).mockClear();
   mockOffer.mockReset();
   mockStart.mockReset();
   mockAccounts.mockReset();
@@ -107,8 +109,8 @@ describe("Pay a person with Save On", () => {
   it("says it checked when there is nothing to save, instead of staying silent", async () => {
     await render(<PayNew />);
     await fill("078 123 4567", "10000");
-    expect(screen.getByText("Save On is checking fees…")).toBeTruthy();
-    expect(await screen.findByText("Save On checked: no cheaper way to send 10,000 RWF with your setting.", {}, { timeout: 2000 })).toBeTruthy();
+    expect(screen.getByText("Save On · Checking fees…")).toBeTruthy();
+    expect(await screen.findByText("Save On · No saving suggested", {}, { timeout: 2000 })).toBeTruthy();
     expect(screen.queryByText("Lower fees available")).toBeNull();
     expect(screen.queryByText("Above the eKash limit for one transfer")).toBeNull();
   });
@@ -128,7 +130,7 @@ describe("Pay a person with Save On", () => {
     mockPrefs.mockResolvedValue({ ok: true, preferences: { feeSavingEnabled: false, threshold: "balanced" }, levels: {} });
     await render(<PayNew />);
     await fill("078 123 4567", "180000");
-    await fireEvent.press(await screen.findByRole("button", { name: "Save On is off. Tap to turn it on." }, { timeout: 2000 }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Save On · Off. Turn on" }, { timeout: 2000 }));
     expect(router.push).toHaveBeenCalledWith("/save-on");
   });
 
@@ -136,7 +138,7 @@ describe("Pay a person with Save On", () => {
     mockOffer.mockResolvedValue({ ok: false, reason: "error", code: null, message: "x" });
     await render(<PayNew />);
     await fill("078 123 4567", "180000");
-    expect(await screen.findByText("Save On couldn't check fees just now. You can still send.", {}, { timeout: 2000 })).toBeTruthy();
+    expect(await screen.findByText("Save On · Fees unavailable. Retry", {}, { timeout: 2000 })).toBeTruthy();
   });
 
   it("is invisible when Save On is off for this user", async () => {
@@ -198,4 +200,26 @@ describe("the amount box", () => {
     expect(amountWidth("1800", 1)).toBeGreaterThan(amountWidth("180", 1));
     expect(amountWidth("1800", 1.25)).toBeGreaterThan(amountWidth("1800", 1));
   });
+});
+
+it("retries a failed fee lookup on Send and shows the recovered offer before creating a payment", async () => {
+  setPayConfigCache({ paySplits: true });
+  mockOffer.mockResolvedValueOnce({ ok: false, reason: "error", code: null, message: "offline" }).mockResolvedValue({ ok: true, offer: savingOffer });
+  await render(<PayNew />);
+  await fill("078 123 4567", "180000");
+  await screen.findByText("Save On · Fees unavailable. Retry", {}, { timeout: 2000 });
+  await fireEvent.press(screen.getByRole("button", { name: "Send 180,000 RWF" }));
+  expect(await screen.findByRole("button", { name: "Split into 2 parts" })).toBeTruthy();
+  expect(mockOffer).toHaveBeenCalledTimes(2);
+  expect(createPayIntent).not.toHaveBeenCalled();
+});
+
+it("lets a user retry a failed check without submitting the payment", async () => {
+  setPayConfigCache({ paySplits: true });
+  mockOffer.mockResolvedValueOnce({ ok: false, reason: "error", code: null, message: "offline" }).mockResolvedValue({ ok: true, offer: savingOffer });
+  await render(<PayNew />);
+  await fill("078 123 4567", "180000");
+  await fireEvent.press(await screen.findByRole("button", { name: "Save On · Fees unavailable. Retry" }, { timeout: 2000 }));
+  expect(await screen.findByRole("button", { name: /Lower fees available/ }, { timeout: 2000 })).toBeTruthy();
+  expect(createPayIntent).not.toHaveBeenCalled();
 });
