@@ -1,0 +1,74 @@
+[
+  {
+    "design": "a",
+    "width": 375,
+    "review": true,
+    "providerDemo": true,
+    "accountChange": true,
+    "overflow": false
+  },
+  {
+    "design": "b",
+    "width": 375,
+    "review": true,
+    "providerDemo": true,
+    "accountChange": true,
+    "overflow": false
+  },
+  {
+    "design": "c",
+    "width": 375,
+    "review": true,
+    "providerDemo": true,
+    "accountChange": true,
+    "overflow": false
+  },
+  {
+    "design": "a",
+    "width": 390,
+    "review": true,
+    "providerDemo": true,
+    "accountChange": true,
+    "overflow": false
+  },
+  {
+    "design": "b",
+    "width": 390,
+    "review": true,
+    "providerDemo": true,
+    "accountChange": true,
+    "overflow": false
+  },
+  {
+    "design": "c",
+    "width": 390,
+    "review": true,
+    "providerDemo": true,
+    "accountChange": true,
+    "overflow": false
+  },
+  {
+    "design": "a",
+    "width": 430,
+    "review": true,
+    "providerDemo": true,
+    "accountChange": true,
+    "overflow": false
+  },
+  {
+    "design": "b",
+    "width": 430,
+    "review": true,
+    "providerDemo": true,
+    "accountChange": true,
+    "overflow": false
+  },
+  {
+    "design": "c",
+    "width": 430,
+    "review": true,
+    "providerDemo": true,
+    "accountChange": true,
+    "overflow": false
+  }
+]

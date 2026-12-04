@@ -50,21 +50,21 @@ export function BudgetRing({ result, currency, now, error }: { result: BudgetsRe
       ].filter(Boolean).join(". ")
     : `${error ? "Budget unavailable" : result && !result.ok ? result.message : result ? `No active ${currency} budget` : "Loading your budget"}. View plan`;
   return (
-    <Pressable testID="budget-ring" accessibilityRole="button" accessibilityLabel={label} onPress={() => router.navigate("/plan")} style={styles.button}>
+    <Pressable testID="budget-ring" accessibilityRole="button" accessibilityLabel={label} onPress={() => router.navigate("/plan")} style={[styles.button, { backgroundColor: colors.brandAmber }]}>
       <Svg width={52} height={52} viewBox="0 0 52 52" style={StyleSheet.absoluteFill} accessible={false}>
-        <Circle cx={26} cy={26} r={R} fill="none" stroke={colors.onSolid} strokeOpacity={0.25} strokeWidth={5} />
+        <Circle cx={26} cy={26} r={R} fill="none" stroke={colors.onAmber} strokeOpacity={0.25} strokeWidth={5} />
         {fraction > 0 ? <Circle testID="budget-ring-arc" cx={26} cy={26} r={R} fill="none" stroke={arc} strokeWidth={5} strokeLinecap="round" strokeDasharray={`${fraction * LENGTH} ${LENGTH}`} transform="rotate(-90 26 26)" /> : null}
       </Svg>
       <View pointerEvents="none">
         {budget && percent !== null
-          ? <Text color="onSolid" style={styles.percent} maxFontSizeMultiplier={1}>{percent > 999 ? "999+" : `${percent}%`}</Text>
-          : <Feather name="target" size={18} color={colors.onSolid} />}
+          ? <Text color="onAmber" style={styles.percent} maxFontSizeMultiplier={1}>{percent > 999 ? "999+" : `${percent}%`}</Text>
+          : <Feather name="target" size={18} color={colors.onAmber} />}
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { width: 52, height: 52, alignItems: "center", justifyContent: "center" },
+  button: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   percent: { fontSize: 12, lineHeight: 15 },
 });
