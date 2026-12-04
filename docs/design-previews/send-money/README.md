@@ -33,6 +33,23 @@ To reproduce with Playwright installed: `NODE_PATH=/absolute/path/to/web/node_mo
 
 ## App changes delivered alongside this review
 
-The Home balance-card Plan control now has the same shared orange fill as Pay, with a contrasting target/percentage; its dimensions, budget status arc and Plan route are preserved. More shows descriptions only for Payment requests, Payment activity, Save On and USSD directory, plus the explicitly labelled partner previews/offers. Settings retains explanations for the Pay hold action, CSV import, Integrations, developer tools, account visibility, report delivery and sign-in/privacy distinctions. Familiar destinations lose redundant sentences. Appearance and App lock retain their actual current values. Existing black text and semibold labels remain.
+Correction after user clarification: the Home balance-card privacy eye (eye / eye-off) uses the shared orange. The budget Plan control was restored to its original styling. The card dimensions and privacy toggle behavior are preserved. More shows descriptions only for Payment requests, Payment activity, Save On and USSD directory, plus the explicitly labelled partner previews/offers. Settings retains explanations for the Pay hold action, CSV import, Integrations, developer tools, account visibility, report delivery and sign-in/privacy distinctions. Familiar destinations lose redundant sentences. Appearance and App lock retain their actual current values. Existing black text and semibold labels remain.
 
 Hidden More hints remain search metadata, so removing their visual copy does not reduce search coverage. Feature flags, routes and all existing draft/auth/onboarding/backend behavior remain untouched.
+
+
+## Round two — after visual and layout feedback
+
+The user rejected A/B/C because the appearance was too plain and the layouts did not suit them. `round-two.html` presents three new compositions; the native Send Money route remains unchanged.
+
+| Concept | Different composition | Interaction and practical cost |
+| --- | --- | --- |
+| D — Amount canvas | Large green amount area; recipient and payer below; pinned amount summary and review | Amount is the visual starting point. Recipient is still required before review. More emphasis on amount means recipient information is lower down. Reuses the amount, receiver and account models with a native keyboard. |
+| E — People first | Searchable recipient directory, then a bottom sheet containing amount and payer | Recipient selection scopes the next decision and keeps the directory clean. Adds a selection step; the sheet needs keyboard avoidance and scroll handling on small phones. New recipient and QR remain direct entry points. |
+| F — Payment slip | Single paper-like surface connects From and To and contains the editable amount | Clear source/destination relationship with fewer separate cards. New recipients require a chooser, rather than an always-visible recipient input. Receipt styling must remain explicitly labelled as transfer details before submission, never as proof of payment. |
+
+All three retain the same honest fee handling, editable draft, review and simulated provider action. Amount presets, recipient changes and account changes are interactive. E additionally supports live directory filtering and returning from its account chooser to the transfer sheet. These concepts do not add provider capabilities or new backend dependencies. The production work, after approval, must retain the conditional receiver/provider behavior described above.
+
+Round two evidence: `round-two-comparison.png`, `design-d.png`, `design-e.png`, `design-e-transfer.png`, `design-f.png`, and `round-two-verification.json`. They are browser prototypes with fictional data. Checks cover all three at 375/390/430 px, no horizontal overflow, review/demo handoff, and E search, amount presets and account selection. Reproduce with `NODE_PATH=/absolute/path/to/web/node_modules node verify-round-two.cjs`.
+
+The updated app's Home tests (30), lint and typecheck pass. Wallet fixtures with the original and current cards both measure 189 px with the same Plan control at 375/390/430 px in both themes. The screenshot in `../menu-refinements/wallet-light.png` shows the orange privacy eye and restored white budget icon.
