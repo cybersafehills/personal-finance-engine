@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 
 import Setup from "@/app/setup";
 import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
+import { Platform } from "react-native";
 
 const mockRefresh = jest.fn();
 const calls: string[] = [];
@@ -13,6 +14,8 @@ const mockComplete = ok("complete");
 const mockHasAccount = jest.fn();
 const mockCreateAccount = ok("account");
 let mockLoading = false;
+const mockSaved = { step: "profile", firstName: "", lastName: "", countryCode: "RW", currency: null, timezone: null, locale: null, intent: null as string | null };
+jest.mock("@/features/capture/capture", () => ({ captureSupported: true }));
 
 jest.mock("@/features/onboarding/service", () => ({
   saveProfile: (x: unknown) => mockProfile(x),
@@ -29,7 +32,7 @@ jest.mock("@/features/onboarding/service", () => ({
   ],
 }));
 jest.mock("@/features/onboarding/SetupGate", () => ({
-  useSetupGate: () => ({ loading: mockLoading, state: { step: "profile", firstName: "", lastName: "", countryCode: "RW", currency: null, timezone: null, locale: null }, refresh: () => mockRefresh() }),
+  useSetupGate: () => ({ loading: mockLoading, state: mockSaved, refresh: () => mockRefresh() }),
 }));
 
 beforeEach(() => {
@@ -37,6 +40,8 @@ beforeEach(() => {
   [mockProfile, mockPrefs, mockIntent, mockComplete, mockRefresh, mockHasAccount, mockCreateAccount].forEach((m) => m.mockClear());
   mockHasAccount.mockResolvedValue(true);
   mockLoading = false;
+  mockSaved.step = "profile";
+  mockSaved.intent = null;
   takeAfterSetupRoute();
 });
 
@@ -53,6 +58,64 @@ async function toTracking() {
 }
 
 describe("Account setup in the app", () => {
+  it("resumes intent after preferences, then tracking after the intent is saved", async () => {
+    mockSaved.step = "setup";
+    const view = await render(<Setup />);
+    expect(screen.getByText("How will you use OneLedger?")).toBeTruthy();
+    expect(screen.queryByText("What should we call you?")).toBeNull();
+    await view.unmount();
+    mockSaved.intent = "business";
+    await render(<Setup />);
+    expect(screen.getByText("Track your mobile money automatically")).toBeTruthy();
+    expect(mockProfile).not.toHaveBeenCalled();
+  });
+
+  it("offers native Android tracking and routes to its connection flow", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
+    try {
+      mockSaved.step = "setup";
+      mockSaved.intent = "personal";
+      await render(<Setup />);
+      expect(screen.getByText("Allow notification access")).toBeTruthy();
+      await fireEvent.press(screen.getByRole("button", { name: "Set up Automatic Tracking" }));
+      await waitFor(() => expect(mockComplete).toHaveBeenCalled());
+      expect(takeAfterSetupRoute()).toBe("/connect");
+    } finally { jest.restoreAllMocks(); }
+  });
+
+  it("does not finish or assume there is an account when the account check fails", async () => {
+    mockHasAccount.mockResolvedValue(null);
+    await toTracking();
+    await fireEvent.press(screen.getByRole("button", { name: "Set up Automatic Tracking" }));
+    expect(await screen.findByText("Couldn't check your accounts. Please try again.")).toBeTruthy();
+    expect(mockComplete).not.toHaveBeenCalled();
+    expect(mockCreateAccount).not.toHaveBeenCalled();
+  });
+
+  it("retries completion without creating a second account after the first was saved", async () => {
+    mockHasAccount.mockResolvedValue(false);
+    mockComplete.mockImplementationOnce(async () => ({ ok: false, message: "Couldn't finish setup." }) as never);
+    await toTracking();
+    await fireEvent.press(screen.getByRole("button", { name: "Set up Automatic Tracking" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Add account and continue" }));
+    expect(await screen.findByText("Couldn't finish setup.")).toBeTruthy();
+    expect(screen.getByText("Your account is saved. Continue to finish setup.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Continue to tracking" }));
+    await waitFor(() => expect(mockComplete).toHaveBeenCalledTimes(2));
+    expect(mockCreateAccount).toHaveBeenCalledTimes(1);
+    expect(takeAfterSetupRoute()).toBe("/shortcuts");
+  });
+
+  it("recovers from a thrown save failure and re-enables Continue", async () => {
+    mockProfile.mockRejectedValueOnce(new Error("network unavailable"));
+    await render(<Setup />);
+    await fireEvent.changeText(screen.getByLabelText("First name"), "Cielo");
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("Couldn't save this step. Please try again.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("How should your money read?")).toBeTruthy();
+  });
+
   it("asks the questions in order, saving each one", async () => {
     await toTracking();
     expect(calls).toEqual(["profile", "preferences", "intent"]);
@@ -88,10 +151,10 @@ describe("Account setup in the app", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Set up Automatic Tracking" }));
     await screen.findByText("Which account are your messages for?");
     expect(mockComplete).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole("radio", { name: "Airtel Money" }));
-    expect(screen.getByLabelText("Account name").props.value).toBe("Airtel Money (Primary)");
+    expect(screen.queryByRole("radio", { name: "Airtel Money" })).toBeNull();
+    expect(screen.getByLabelText("Account name").props.value).toBe("MTN MoMo (Primary)");
     await fireEvent.press(screen.getByRole("button", { name: "Add account and continue" }));
-    await waitFor(() => expect(mockCreateAccount).toHaveBeenCalledWith({ name: "Airtel Money (Primary)", provider: "airtel_money", currency: "RWF" }));
+    await waitFor(() => expect(mockCreateAccount).toHaveBeenCalledWith({ name: "MTN MoMo (Primary)", provider: "mtn_momo", currency: "RWF" }));
     await waitFor(() => expect(mockComplete).toHaveBeenCalledTimes(1));
     expect(takeAfterSetupRoute()).toBe("/shortcuts");
   });

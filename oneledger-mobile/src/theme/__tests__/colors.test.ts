@@ -92,3 +92,15 @@ describe.each(Object.entries(palettes))("%s palette: creative, nav and icon cont
     for (const endpoint of [p.iconMoneyStart, p.iconMoneyEnd, p.iconLearningStart, p.iconLearningEnd, p.iconCommunicationStart, p.iconCommunicationEnd, p.iconNeutralStart, p.iconNeutralEnd]) expect(contrastRatio(p.onSolid, endpoint)).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe.each(Object.entries(palettes))("%s palette: amber brand roles", (_name, p) => {
+  it("keeps dark text readable on amber default and pressed actions", () => {
+    expect(contrastRatio(p.onAmber, p.brandAmber)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(p.onAmber, p.brandAmberPressed)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("separates recommendations from warnings and keeps progress visible", () => {
+    expect(p.insightBg).not.toEqual(p.attentionBg);
+    expect(contrastRatio(p.insightInk, p.insightBg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(p.goalProgress, p.surface)).toBeGreaterThanOrEqual(3);
+  });
+});

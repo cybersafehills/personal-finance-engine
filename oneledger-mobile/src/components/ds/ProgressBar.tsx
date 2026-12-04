@@ -3,9 +3,9 @@ import { StyleSheet, View } from "react-native";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, type ColorToken } from "@/theme/tokens";
 
-export type ProgressTone = "accent" | "positive" | "attention";
+export type ProgressTone = "goal" | "accent" | "positive" | "attention";
 
-const TONE_TOKEN = { accent: "accent", positive: "moneyPositive", attention: "attention" } as const satisfies Record<ProgressTone, ColorToken>;
+const TONE_TOKEN = { goal: "goalProgress", accent: "accent", positive: "moneyPositive", attention: "attention" } as const satisfies Record<ProgressTone, ColorToken>;
 
 /**
  * A horizontal meter. `fraction` is clamped to 0-1. Exposed to screen readers

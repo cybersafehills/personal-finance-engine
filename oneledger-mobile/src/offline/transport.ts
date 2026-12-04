@@ -1,3 +1,4 @@
+import { withTimeout } from "@/lib/with-timeout";
 import { supabase } from "@/api/supabase";
 import { listManualAccounts } from "@/features/manual/actions";
 
@@ -19,7 +20,7 @@ async function applySetCategory(op: OutboxOp) {
   const p = JSON.parse(op.payload) as SetCategoryPayload;
   let result;
   try {
-    result = await requireClient().rpc("sync_set_category", {
+    result = await withTimeout(async () => await requireClient().rpc("sync_set_category", {
       p_op_id: op.op_id,
       p_transaction_id: p.transaction_id,
       p_category: p.category,
@@ -27,7 +28,7 @@ async function applySetCategory(op: OutboxOp) {
       p_base_category: p.base_category,
       p_base_subcategory: p.base_subcategory,
       p_force: p.force,
-    });
+    }));
   } catch {
     throw new TransportError("network", "network_unreachable");
   }
@@ -47,7 +48,7 @@ export const supabaseTransport: SyncTransport = {
     const p = JSON.parse(op.payload) as CreateManualPayload;
     let result;
     try {
-      result = await requireClient().rpc("sync_create_manual_transaction", {
+      result = await withTimeout(async () => await requireClient().rpc("sync_create_manual_transaction", {
         p_op_id: op.op_id,
         p_id: p.transaction_id,
         p_account_id: p.p_account_id,
@@ -58,7 +59,7 @@ export const supabaseTransport: SyncTransport = {
         p_occurred_at: p.p_occurred_at,
         p_counterparty_name: p.p_counterparty_name,
         p_notes: p.p_notes,
-      });
+      }));
     } catch {
       throw new TransportError("network", "network_unreachable");
     }
@@ -75,11 +76,11 @@ export const supabaseTransport: SyncTransport = {
   async fetchChanges(after, limit) {
     let result;
     try {
-      result = await requireClient().rpc("sync_transactions_changes", {
+      result = await withTimeout(async () => await requireClient().rpc("sync_transactions_changes", {
         p_after_updated_at: after.updatedAt,
         p_after_id: after.id,
         p_limit: limit,
-      });
+      }));
     } catch {
       throw new TransportError("network", "network_unreachable");
     }
@@ -91,7 +92,7 @@ export const supabaseTransport: SyncTransport = {
 
   async fetchAccounts() {
     try {
-      return await listManualAccounts();
+      return await withTimeout(() => listManualAccounts());
     } catch (error) {
       throw classifyError({ message: error instanceof Error ? error.message : "" });
     }

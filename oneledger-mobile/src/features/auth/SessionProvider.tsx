@@ -17,6 +17,7 @@ import { supabase } from "@/api/supabase";
 import { armGreeting, endGreeting } from "@/features/brand/signin-greeting";
 import { disablePush } from "@/features/push/push";
 import { clearSenderPhotos } from "@/features/transfer-photos/cache";
+import { withTimeout } from "@/lib/with-timeout";
 
 export type ActionResult = { ok: true } | { ok: false; message: string; code?: string };
 /** `needsCode`: the address must be confirmed with the emailed code before the account can be used. */
@@ -25,6 +26,8 @@ export type SignUpResult = { ok: true; needsCode: boolean } | { ok: false; messa
 type SessionContextValue = {
   /** True until the stored session has been read on launch. */
   loading: boolean;
+  startupError: string | null;
+  retrySession(): void;
   session: Session | null;
   /** Signed in, but a second factor is enrolled and not yet verified. */
   mfaRequired: boolean;
@@ -48,8 +51,11 @@ const NOT_CONFIGURED: ActionResult = {
 /** Whether the current session still owes a second factor (same rule as web). */
 async function readMfaRequired(): Promise<boolean> {
   if (!supabase) return false;
-  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  return data?.nextLevel === "aal2" && data.currentLevel !== "aal2";
+  const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error || !data?.currentLevel || !data.nextLevel) {
+    throw error ?? new Error("Could not check sign-in assurance");
+  }
+  return data.nextLevel === "aal2" && data.currentLevel !== "aal2";
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -57,24 +63,47 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(supabase !== null);
   const [session, setSession] = useState<Session | null>(null);
   const [mfaRequired, setMfaRequired] = useState(false);
+  const [startupError, setStartupError] = useState<string | null>(null);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+
+  const retrySession = useCallback(() => {
+    setLoading(true);
+    setStartupError(null);
+    setRestoreAttempt((attempt) => attempt + 1);
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
     const client = supabase;
     let active = true;
+    let restored = false;
 
-    (async () => {
-      const { data } = await client.auth.getSession();
-      const required = data.session ? await readMfaRequired() : false;
-      if (!active) return;
-      setSession(data.session);
-      setMfaRequired(required);
-      setLoading(false);
+    void (async () => {
+      try {
+        const result = await withTimeout(async () => {
+          const { data, error } = await client.auth.getSession();
+          if (error) throw error;
+          const required = data.session ? await readMfaRequired() : false;
+          return { session: data.session, required };
+        });
+        if (!active) return;
+        // Publish only after assurance has been checked. A failed check must
+        // never make the signed-in area available, even via an auth event.
+        restored = true;
+        setMfaRequired(result.required);
+        setSession(result.session);
+      } catch {
+        if (!active) return;
+        setSession(null);
+        setStartupError("Your sign-in couldn't be restored. Please try again.");
+      } finally {
+        if (active) setLoading(false);
+      }
     })();
 
     const { data: listener } = client.auth.onAuthStateChange(
       (event, next) => {
-        if (!active) return;
+        if (!active || !restored) return;
         setSession(next);
         if (event === "SIGNED_OUT") {
           clearSenderPhotos();
@@ -88,7 +117,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [restoreAttempt]);
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<ActionResult> => {
@@ -190,7 +219,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!verified) {
       return { ok: false, message: "That code didn't match. Try again." };
     }
-    setMfaRequired(await readMfaRequired());
+    try {
+      setMfaRequired(await withTimeout(() => readMfaRequired()));
+    } catch {
+      return { ok: false, message: "Couldn't confirm verification. Please try again." };
+    }
     return { ok: true };
   }, []);
 
@@ -206,8 +239,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ loading, session, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut }),
-    [loading, session, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut],
+    () => ({ loading, startupError, retrySession, session, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut }),
+    [loading, startupError, retrySession, session, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut],
   );
 
   return (
@@ -219,4 +252,9 @@ export function useSession(): SessionContextValue {
   const value = useContext(SessionContext);
   if (!value) throw new Error("useSession must be used inside SessionProvider");
   return value;
+}
+
+/** Optional identity for device-only preferences; never an authorization check. */
+export function useSessionUserId(): string | null {
+  return useContext(SessionContext)?.session?.user.id ?? null;
 }

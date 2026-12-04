@@ -40,6 +40,10 @@ import {
 } from "@/features/pay/recipients";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
+import { useSessionUserId } from "@/features/auth/SessionProvider";
+import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
+import { usePaymentDraft } from "@/features/pay/usePaymentDraft";
+import { PaymentCheck } from "@/features/pay/PaymentCheck";
 
 const MAX_RWF = 999_999_999;
 const PRESETS = [500, 1000, 2000, 5000, 10000];
@@ -64,7 +68,7 @@ export const amountWidth = (text: string, fontScale: number) =>
 const CHECK_RECEIVER = "Check the receiver.";
 
 export default function PayNew() {
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
   const params = useLocalSearchParams<{ type?: string; contact?: string; saved?: string; template?: string; to?: string; name?: string; merchantCode?: string; merchantName?: string }>();
   // One screen for people, banks and merchants; the receiver decides which. A type this
   // screen can't handle shows nothing to pay.
@@ -91,7 +95,7 @@ export default function PayNew() {
     const code = posterPrefill(params).merchantCode;
     return code ? { text: code, choice: "merchant" } : null;
   });
-  const tracker = useRef(createKeyTracker()).current;
+  const [tracker] = useState(createKeyTracker);
   const inFlight = useRef(false);
   const [recipientText, setRecipientText] = useState(() => posterPrefill(params).merchantCode);
   const [name, setName] = useState(() => posterPrefill(params).name);
@@ -109,6 +113,19 @@ export default function PayNew() {
   // Someone picked from the row: their number is already known, so only the amount is asked.
   const [picked, setPicked] = useState<string | null>(null);
   const [moreName, setMoreName] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const userId = useSessionUserId();
+  const { activeId } = useActiveSpace();
+  const draft = usePaymentDraft(userId, activeId, !!(params.contact || params.to || params.saved || params.template || params.merchantCode), {
+    receiver: recipientText, name, amount: amountText, accountId,
+    choice: receiverChoice?.text === recipientText ? receiverChoice.choice : null,
+    request: tracker.snapshot(),
+  }, (saved) => {
+    setRecipientText(saved.receiver); setName(saved.name); setAmountText(saved.amount); setAccountId(saved.accountId);
+    setReceiverChoice(saved.choice ? { text: saved.receiver, choice: saved.choice } : null);
+    if (saved.request) tracker.restore(saved.request);
+    setActive(saved.receiver ? "amount" : "number"); setRestored(true);
+  });
 
   // People paid before, rebuilt here from the user's own data.
   const loadQuick = useCallback(() => loadQuickContacts().catch(() => [] as QuickContact[]), []);
@@ -199,7 +216,8 @@ export default function PayNew() {
   }
 
   // The first account that can do the job is preselected (like the web form).
-  const chosenId = accounts?.find((a) => a.id === accountId)?.id ?? accounts?.[0]?.id ?? null;
+  const missingDraftAccount = restored && !!accountId && !!accounts && !accounts.some(a => a.id === accountId);
+  const chosenId = missingDraftAccount ? null : accounts?.find((a) => a.id === accountId)?.id ?? accounts?.[0]?.id ?? null;
 
   // Save On: whether the person chose to send over eKash, and the server's offer for this
   // amount. The server decides the parts; nothing is computed here. Hidden unless the
@@ -268,7 +286,10 @@ export default function PayNew() {
 
   /** Back to an empty form, so nothing carries over to the next payee. */
   function startAgain() {
+    void draft.clear().then(() => draft.resumeSaving());
     setRecipientText("");
+    setAmountText("");
+    setRestored(false);
     setName("");
     setSaveContact(false);
     setMessage(null);
@@ -349,6 +370,7 @@ export default function PayNew() {
       if (await offerAppears(amount, recipient.msisdn)) return;
       if (offer?.kind === "capacity") return setMessage("Use the split option above for this amount.");
       const key = tracker.keyFor([kind, recipient.msisdn ?? recipient.merchantCode, chosenId, amount].join("|"));
+      await draft.persist(tracker.snapshot());
       const result = await createPayIntent({
         paymentType: kind,
         amountMinor: amount,
@@ -359,6 +381,7 @@ export default function PayNew() {
         sourceAccountId: chosenId,
       });
       if (!result.ok) return setMessage(result.message);
+      await draft.clear();
       const unrecorded = fromLink ? false : await handOff(result.intent);
       const contactNote = await keepContact(recipient);
       router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(unrecorded ? { dialed: "1" } : {}), ...(contactNote ? { contactNote } : {}) } });
@@ -510,6 +533,7 @@ export default function PayNew() {
     setSaveOnBusy(true);
     try {
       const key = tracker.keyFor(["save-on", kind, recipient.msisdn ?? recipient.merchantCode, chosenId, amount].join("|"));
+      await draft.persist(tracker.snapshot());
       const result = await startSaveOn({
         paymentType: kind,
         amountMinor: amount,
@@ -520,6 +544,7 @@ export default function PayNew() {
         sourceAccountId: chosenId,
       });
       if (!result.ok) return setMessage(result.message);
+      await draft.clear();
       const contactNote = await keepContact(recipient);
       router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(contactNote ? { contactNote } : {}) } });
     } catch {
@@ -576,6 +601,11 @@ export default function PayNew() {
       <ScreenHeader title={person ? "Send money" : "Pay merchant"} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {draft.notice ? <View style={{ gap: space[2] }}>
+            <Text variant="label" accessibilityLiveRegion="polite">{draft.notice}</Text>
+            <Button label="Discard saved payment draft" variant="ghost" size="sm" disabled={submitting} onPress={startAgain} />
+          </View> : null}
+          {missingDraftAccount ? <Text color="attention" accessibilityRole="alert">The saved paying account is no longer available. Choose an account before continuing.</Text> : null}
           <PartnerPlacement slot="top" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} />
 
           <QuickRow
@@ -763,6 +793,7 @@ export default function PayNew() {
             <AccountPicker accounts={accounts ?? []} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} />
           )}
 
+          {!ussd && amount !== null && recipientText.trim() ? <PaymentCheck receiver={recipientText} name={name} account={accounts?.find(a => a.id === chosenId)?.name ?? null} amount={amount} offer={offer} /> : null}
           <View style={styles.links}>
             {manual && active === "number" && !ussd ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Type letters" onPress={() => { setLetters(true); setActive(null); }} style={styles.link}>
@@ -811,7 +842,7 @@ export default function PayNew() {
                   placeholderTextColor={colors.placeholder}
                   keyboardType="number-pad"
                   editable={!submitting}
-                  style={[styles.amountInput, { width: amountWidth(amountText, fontScale) }]}
+                  style={[styles.amountInput, { width: Math.min(amountWidth(amountText, fontScale), Math.max(120, width - 110)), height: Math.ceil(64 * Math.min(fontScale, MAX_FONT_SCALE)) }]}
                 />
               </View>
             </Pressable>}
@@ -897,6 +928,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   captionRow: { width: "100%", minHeight: 44, alignItems: "center", justifyContent: "center" },
   clearAbs: { position: "absolute", right: 0, top: 0 },
   amountInput: { padding: 0, flexShrink: 1, height: 64, textAlign: "left", fontSize: 42, fontFamily: fonts.semibold, color: colors.textPrimary },
-  presets: { flexDirection: "row", justifyContent: "space-between", gap: 6 },
+  presets: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 },
   preset: { flex: 1, minHeight: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
 }));

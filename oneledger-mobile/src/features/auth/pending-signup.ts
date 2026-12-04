@@ -12,17 +12,21 @@ export async function savePendingSignup(email: string): Promise<void> {
   }
 }
 
-export async function loadPendingSignup(): Promise<string | null> {
+export async function loadPendingSignupDetails(): Promise<{ email: string; at: number } | null> {
   try {
     const raw = await deviceStore.get(KEY);
     if (!raw) return null;
     const value = JSON.parse(raw) as { email?: unknown; at?: unknown };
     // A day is longer than any code lives.
-    if (typeof value.email !== "string" || typeof value.at !== "number" || Date.now() - value.at > 24 * 3600 * 1000) return null;
-    return value.email;
+    if (typeof value.email !== "string" || typeof value.at !== "number" || !Number.isFinite(value.at) || value.at > Date.now() || Date.now() - value.at > 24 * 3600 * 1000) return null;
+    return { email: value.email, at: value.at };
   } catch {
     return null;
   }
+}
+
+export async function loadPendingSignup(): Promise<string | null> {
+  return (await loadPendingSignupDetails())?.email ?? null;
 }
 
 export async function clearPendingSignup(): Promise<void> {

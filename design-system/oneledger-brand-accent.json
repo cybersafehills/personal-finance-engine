@@ -1,0 +1,18 @@
+{
+  "light": {
+    "brandAmber": "#d98b32",
+    "brandAmberPressed": "#c77b29",
+    "onAmber": "#201b13",
+    "insightBg": "#f4e6ce",
+    "insightInk": "#75470d",
+    "goalProgress": "#99600d"
+  },
+  "dark": {
+    "brandAmber": "#d98b32",
+    "brandAmberPressed": "#c77b29",
+    "onAmber": "#201b13",
+    "insightBg": "#3c2b18",
+    "insightInk": "#f4d4a2",
+    "goalProgress": "#e6a653"
+  }
+}

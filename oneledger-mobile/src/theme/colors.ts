@@ -1,3 +1,5 @@
+import { lightBrandAccent, darkBrandAccent } from "./brand-accent";
+
 // The two palettes. Every token exists in both (the `Palette` type makes a missing
 // or extra key a compile error), and tests check contrast for the pairs that carry
 // text. Naming is by ROLE, not by hue, so a token can change colour per theme:
@@ -50,6 +52,7 @@ const creativeColors = {
 } as const;
 
 export const lightColors = {
+  ...lightBrandAccent,
   ...creativeColors,
   // Steady's warm cream is the page ground; cards stay white on top of it.
   background: "#faf7ef",
@@ -131,6 +134,7 @@ export type ColorToken = keyof typeof lightColors;
 export type Palette = { readonly [K in ColorToken]: string };
 
 export const darkColors: Palette = {
+  ...darkBrandAccent,
   ...creativeColors,
   background: "#0d0e11",
   guideScrim: "#000000",

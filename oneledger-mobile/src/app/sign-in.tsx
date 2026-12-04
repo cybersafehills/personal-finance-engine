@@ -34,14 +34,14 @@ export default function SignIn() {
     }
     setBusy(true);
     setProblem(null);
-    const result = await signIn(email.trim(), password);
-    setBusy(false);
-    if (!result.ok) {
-      setProblem(signInProblem(result));
-      return;
-    }
-    setPassword("");
-    releaseAfterSignIn();
+    try {
+      const result = await signIn(email.trim(), password);
+      if (!result.ok) return setProblem(signInProblem(result));
+      setPassword("");
+      releaseAfterSignIn();
+    } catch {
+      setProblem({ kind: "unreachable", title: "Couldn't sign in", message: "Check your connection and try again." });
+    } finally { setBusy(false); }
   }
 
   const open = (path: string) => void Linking.openURL(`${config.apiBaseUrl}${path}`);
