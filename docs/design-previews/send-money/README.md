@@ -67,3 +67,13 @@ All have Contacts, New recipient, alphabetic input and a header menu for existin
 Browser captures: `keypad-upper-comparison.png`, `design-g.png`, `design-h.png`, `design-i.png`. `keypad-upper-verification.json` records nine runs at 375×667, 390×844 and 430×932, verifying that the lower panel markup and position are identical across concepts for each viewport. Additional checks exercise receiver/amount keypad entry, contact selection, account selection and a demo-only Send action. Upper content scrolls on short screens while the keypad stays pinned. These are browser design samples, not native screenshots.
 
 Reproduce: `NODE_PATH=/absolute/path/to/web/node_modules node verify-keypad-upper.cjs`.
+
+## Save On visible in G/H/I
+
+`keypad-saveon.html` adds an illustrative eligible offer directly above Enter amount, inside the pinned lower panel. It retains the amount display, keypad, Send and QR controls. Upper layouts are tightened to fit the extra banner; on short screens the upper content can scroll.
+
+The demonstration uses the existing app's educational example: RWF 180,000 as 150,000 + 30,000, illustrating fees of 1,500 versus 500 and savings of 1,000. These are explicitly example figures, not a live tariff lookup or provider offer. Production would show only the server-calculated eligible offer and preserve the existing SaveOnBanner/SaveOnSheet logic.
+
+Tap the banner for a bottom sheet showing the example comparison, parts, separate-approval explanation and demo-only split/single actions. Back to amount closes the sheet without changing the draft. Editing the amount hides the fixed example offer. No plan, dialer or payment is created. Native app files remain unchanged.
+
+Evidence: `saveon-comparison.png`, `saveon-g.png`, `saveon-h.png`, `saveon-i.png`, `saveon-details.png` and `saveon-verification.json`. Nine browser runs at 375×667, 390×844 and 430×932 verified placement above the amount, sheet opening, draft preservation on dismissal, demo-only actions, stale sample-offer removal after amount edits and no horizontal overflow. Reproduce using `NODE_PATH=/absolute/path/to/web/node_modules node verify-saveon.cjs`.
