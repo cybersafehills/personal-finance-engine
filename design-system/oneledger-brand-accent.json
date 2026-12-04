@@ -5,7 +5,22 @@
     "onAmber": "#000000",
     "insightBg": "#f4e6ce",
     "insightInk": "#75470d",
-    "goalProgress": "#c2610c"
+    "goalProgress": "#c2610c",
+    "menuCanvas": "#efeff4",
+    "menuSeparator": "#eeeef2",
+    "menuMuted": "#686b74",
+    "menuMoneyBg": "#edf5f3",
+    "menuMoneyInk": "#26786e",
+    "menuPreferenceBg": "#edf2fb",
+    "menuPreferenceInk": "#356bb1",
+    "menuPeopleBg": "#f2eef9",
+    "menuPeopleInk": "#77549b",
+    "menuWarmBg": "#fbf3e6",
+    "menuWarmInk": "#986018",
+    "menuNeutralBg": "#eef1f5",
+    "menuNeutralInk": "#526879",
+    "menuDangerBg": "#fcf0ed",
+    "menuDangerInk": "#b83d3d"
   },
   "dark": {
     "brandAmber": "#b85a0c",
@@ -13,6 +28,21 @@
     "onAmber": "#ffffff",
     "insightBg": "#3c2b18",
     "insightInk": "#f4d4a2",
-    "goalProgress": "#b85a0c"
+    "goalProgress": "#b85a0c",
+    "menuCanvas": "#101216",
+    "menuSeparator": "#2c3038",
+    "menuMuted": "#b1b4bf",
+    "menuMoneyBg": "#1d3530",
+    "menuMoneyInk": "#8ed0bb",
+    "menuPreferenceBg": "#24324b",
+    "menuPreferenceInk": "#a8c6f2",
+    "menuPeopleBg": "#33283f",
+    "menuPeopleInk": "#ceb6e5",
+    "menuWarmBg": "#3c2c17",
+    "menuWarmInk": "#ebc18b",
+    "menuNeutralBg": "#29323d",
+    "menuNeutralInk": "#bdcddc",
+    "menuDangerBg": "#3c2423",
+    "menuDangerInk": "#f6b0a3"
   }
 }

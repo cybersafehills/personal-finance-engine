@@ -113,3 +113,14 @@ describe.each(Object.entries(palettes))("%s palette: unified tracking orange", (
     expect(contrastRatio(p.onSolid, p.payStart)).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe.each(Object.entries(palettes))("%s grouped menu contrast", (_name, p) => {
+  it("keeps secondary text readable on cards and the menu canvas", () => {
+    for (const bg of [p.surface, p.menuCanvas]) expect(contrastRatio(p.menuMuted, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("keeps meaningful icons visible on their pastel tiles", () => {
+    for (const [ink, bg] of [[p.menuMoneyInk,p.menuMoneyBg],[p.menuPreferenceInk,p.menuPreferenceBg],[p.menuPeopleInk,p.menuPeopleBg],[p.menuWarmInk,p.menuWarmBg],[p.menuNeutralInk,p.menuNeutralBg],[p.menuDangerInk,p.menuDangerBg]]) {
+      expect(contrastRatio(ink,bg)).toBeGreaterThanOrEqual(3);
+    }
+  });
+});

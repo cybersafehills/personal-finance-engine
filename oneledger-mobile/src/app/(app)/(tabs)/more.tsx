@@ -41,11 +41,11 @@ export default function More() {
     }>
       <ProfileSummary onPress={() => router.push("/profile")} />
       {showRecording ? <TrackingConsole /> : null}
-      <TextField compact label="Search tools" placeholder="Search tools" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} returnKeyType="search" leading={<Feather name="search" size={19} color={colors.textMuted} />} />
+      <TextField compact appearance="menu" label="Search tools" placeholder="Search tools" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} returnKeyType="search" leading={<Feather name="search" size={19} color={colors.textMuted} />} />
       <GuideSuggestion id="documents" enabled={flags?.statements === true && !query} />
       {groups.map((group) => (
         <MenuGroup key={group.title} title={group.title}>
-          {group.links.map((link) => <GuideAnchor key={link.route} enabled={link.route !== "/statements" || flags?.statements === true} id={link.route === "/reports" ? "reports-entry" : link.route === "/statements" ? "statements-entry" : `tool-${link.route}`}><MenuRow role="link" icon={MORE_ICONS[link.route]} label={link.label} onPress={() => router.push(link.route)} /></GuideAnchor>)}
+          {group.links.map((link) => <GuideAnchor key={link.route} enabled={link.route !== "/statements" || flags?.statements === true} id={link.route === "/reports" ? "reports-entry" : link.route === "/statements" ? "statements-entry" : `tool-${link.route}`}><MenuRow role="link" icon={MORE_ICONS[link.route]} label={link.label} hint={link.hint} onPress={() => router.push(link.route)} /></GuideAnchor>)}
         </MenuGroup>
       ))}
       {showOffers ? <MenuGroup title="Discover"><MenuRow role="link" icon="gift" label="Offers & partners" hint="Explore clearly labelled partner benefits" onPress={() => router.push("/partner-offers")}/></MenuGroup> : null}

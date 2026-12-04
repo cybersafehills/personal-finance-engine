@@ -26,6 +26,19 @@ beforeEach(() => {
 });
 
 describe("Settings screen", () => {
+  it("opens the existing plan comparison without offering a purchase", async () => {
+    await render(<Settings />);
+    await fireEvent.press(screen.getByRole("link", { name: "Explore plans" }));
+    expect(router.push).toHaveBeenLastCalledWith("/plan");
+    expect(screen.queryByText(/Upgrade to Plus/i)).toBeNull();
+  });
+
+  it("opens the existing help guides from Support", async () => {
+    await render(<Settings />);
+    await fireEvent.press(screen.getByRole("link", { name: "Guides & help" }));
+    expect(router.push).toHaveBeenLastCalledWith("/guides");
+  });
+
   it("requires confirmation before signing out and lets the person cancel", async () => {
     await render(<Settings />);
     await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));

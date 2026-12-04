@@ -11,7 +11,9 @@ import { Pressable, StyleSheet, Switch, View } from "react-native";
 import { radii, space } from "@/theme/tokens";
 
 import { Text } from "./Text";
-import { IconTile } from "./BrandIcon";
+import { SoftIconTile } from "./BrandIcon";
+import { fonts } from "@/theme/typography";
+import { withAlpha } from "@/theme/alpha";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 type FeatherName = React.ComponentProps<typeof Feather>["name"];
@@ -35,12 +37,13 @@ export function ListGroup({
   const rows = Children.toArray(children).filter(isValidElement) as ReactElement<{ divider?: boolean }>[];
   return (
     <View style={[styles.group, variant === "menu" && styles.menuGroup]}>
-      {title ? (
-        <Text variant="caption" color="textMuted" accessibilityRole="header" style={[styles.title, variant === "menu" && styles.menuTitle]}>
+      {title && variant !== "menu" ? (
+        <Text variant="caption" color="textMuted" accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
       ) : null}
       <View style={[styles.surface, variant === "menu" && styles.menuSurface]}>
+        {title && variant === "menu" ? <Text variant="caption" color="menuMuted" accessibilityRole="header" style={styles.menuTitle}>{title}</Text> : null}
         {rows.map((row, index) => cloneElement(row, { divider: index < rows.length - 1 }))}
       </View>
       {footer ? (
@@ -107,7 +110,7 @@ export function ListRow({
   const body = (
     <>
       {icon ? menu ? (
-        destructive ? <View style={[styles.iconTile, { backgroundColor: colors.needsMapBg }]}><Feather name={icon} size={21} color={tone}/></View> : <IconTile name={icon}/>
+        <SoftIconTile name={icon}/>
       ) : <Feather name={icon} size={16} color={tone} /> : null}
       <View style={styles.text}>
         <Text variant="bodyStrong" numberOfLines={menu ? undefined : 1} style={[menu && styles.menuLabel, destructive ? { color: colors.danger } : selected ? { color: colors.accent } : undefined]}>
@@ -118,7 +121,7 @@ export function ListRow({
             {hint}
           </Text>
         ) : null}
-        {valueBelow && typeof value === "string" ? <Text selectable variant="label" color="textSecondary" style={{ flexShrink: 1 }}>{value}</Text> : null}
+        {valueBelow && typeof value === "string" ? <Text selectable variant="label" color={menu ? "menuMuted" : "textSecondary"} style={{ flexShrink: 1 }}>{value}</Text> : null}
       </View>
       {typeof value === "string" ? valueBelow ? null : (
         <Text variant="label" color="textMuted" numberOfLines={1} ellipsizeMode="middle" style={menu ? styles.value : undefined}>
@@ -127,7 +130,6 @@ export function ListRow({
       ) : (
         value
       )}
-      {external && menu ? <Text variant="caption" color="textMuted" style={styles.web}>Web</Text> : null}
       {onToggle ? (
         <Switch
           value={!!toggle}
@@ -140,9 +142,9 @@ export function ListRow({
       ) : selected ? (
         <Feather name="check" size={20} color={colors.accent} />
       ) : onPress && !destructive && selected === undefined ? (
-        <Feather name={external && !menu ? "external-link" : "chevron-right"} size={external && !menu ? 14 : 16} color={colors.textMuted} />
+        <Feather name={external ? "external-link" : "chevron-right"} size={menu ? 20 : external ? 14 : 16} color={menu ? colors.menuMuted : colors.textMuted} />
       ) : null}
-      {divider && menu ? <View pointerEvents="none" style={[styles.insetDivider, { left: icon ? 58 : 16 }]} /> : null}
+      {divider && menu ? <View pointerEvents="none" style={[styles.insetDivider, { left: icon ? 66 : 18 }]} /> : null}
     </>
   );
 
@@ -152,7 +154,8 @@ export function ListRow({
       <Pressable
         accessibilityRole={role}
         accessibilityLabel={a11yLabel ?? label}
-        accessibilityHint={menu && external ? "Opens in your browser" : undefined}
+        accessibilityHint={menu && external ? "Opens in your browser" : hint}
+        accessibilityValue={typeof value === "string" ? { text: value } : undefined}
         accessibilityState={selected !== undefined ? { selected, checked: selected } : undefined}
         onPress={onPress}
         style={({ pressed }) => [...frame, pressed && styles.pressed]}
@@ -188,14 +191,12 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   pressed: { backgroundColor: colors.accentBg },
   text: { flex: 1, gap: 1 },
   menuGroup: { gap: space[2] },
-  menuTitle: { textTransform: "none", letterSpacing: 0, paddingHorizontal: space[2], fontSize: 13, lineHeight: 18 },
-  menuSurface: { borderRadius: radii.card, borderWidth: StyleSheet.hairlineWidth, boxShadow: "none" },
-  menuRow: { minHeight: 56, paddingHorizontal: space[4], paddingVertical: space[3] },
-  menuLabel: { fontSize: 16, lineHeight: 22 },
-  menuHint: { fontSize: 13, lineHeight: 18 },
-  iconTile: { width: 30, height: 30, borderRadius: 9, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderSubtle, backgroundColor: colors.accentBg, alignItems: "center", justifyContent: "center" },
-  insetDivider: { position: "absolute", right: 16, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderSubtle },
+  menuTitle: { textTransform: "uppercase", letterSpacing: 0.85, paddingHorizontal: 18, paddingTop: 17, paddingBottom: 5, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
+  menuSurface: { borderRadius: 28, borderWidth: 0, boxShadow: `0 7px 22px ${withAlpha(colors.creativeShadow, 0.035)}` },
+  menuRow: { minHeight: 66, paddingHorizontal: 18, paddingVertical: 15, gap: 14 },
+  menuLabel: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 23 },
+  menuHint: { color: colors.menuMuted, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, paddingTop: 2 },
+  insetDivider: { position: "absolute", right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.menuSeparator },
   value: { flexShrink: 1, maxWidth: 110 },
-  web: { backgroundColor: colors.background, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5, fontSize: 11 },
   switch: { minHeight: 44 },
 }));
