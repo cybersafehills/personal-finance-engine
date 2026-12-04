@@ -23,7 +23,7 @@ Integration-specific adjustments: preview scripts and mobile README now use port
 - Honest tracking labels distinguishing setup tests from accepted real messages.
 - Offline queue isolation, recovery, conflicts and non-destructive encrypted database handling.
 - Existing header/layout/partner refinements and locked dependency updates.
-- Amber wallet Pay/default star, insight recommendations, goal creation/progress and contrast tests; green central navigation Pay retained.
+- Amber wallet Pay/default star, insight recommendations, goal creation/progress and contrast tests; centered navigation Pay matched to Automatic Tracking orange per the latest owner request.
 
 ## Run the one preview
 
@@ -52,3 +52,7 @@ Results are recorded below after the checks finish. Android/iOS JavaScript expor
 - Snapshot manifest: `docs/unified-mobile-source-manifest.json`. All source files match it except the explicitly documented preview-port/README adjustments.
 
 The integration is saved in a local commit for review; no push or production deployment was performed. The original 8081 and 8090 source worktrees are preserved. Device-level online/offline, provider handoff, native capture, encrypted persistence, push and biometric testing remain separate from this automated validation.
+
+## Orange consistency refinement (2026-12-04)
+
+The wallet Pay, goal actions, default-star/icon accents and goal progress now use the same fill as Set up Automatic Tracking: light #C2610C, dark #B85A0C. The centered navigation Pay is now a solid matching orange, replacing its green gradient. Its white icon passes the non-text contrast threshold; the caption remains outside the coloured circle. Normal light-theme text on the orange uses black for contrast, and dark-theme text uses white. Recommendation surface tints remain distinct from warning states. Payment handlers, hold action, navigation geometry and existing Tracking CTA are unchanged. Palette tests enforce the equality of these role mappings in both themes.

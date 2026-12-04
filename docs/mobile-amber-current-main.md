@@ -8,7 +8,7 @@ Source: `design-system/oneledger-brand-accent.json`. Run `python3 scripts/genera
 
 Visible changes on the existing preview:
 
-- Wallet-card Pay: Golden Amber #D98B32, dark #201B13 label/icon, darker pressed state. Existing enabled/account gates and route selection remain unchanged. Request stays secondary. The central bottom-navigation Pay button keeps its existing green.
+- Wallet-card Pay: Automatic Tracking orange #C2610C in light mode / #B85A0C in dark mode, accessible contrasting label/icon, darker pressed state. Existing enabled/account gates and route selection remain unchanged. Request stays secondary. The central bottom-navigation Pay button now uses the same Tracking orange, per the latest owner request.
 - Default-wallet star: amber; wallet selection/default behavior unchanged.
 - Money-outlook recommendation rows: light amber background and amber icon container with dark glyphs. Existing insight visibility and privacy rules remain.
 - Create a goal: opt-in amber Button variant; existing destructive, urgent and primary variants retained.

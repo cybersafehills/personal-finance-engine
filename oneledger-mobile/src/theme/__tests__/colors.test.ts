@@ -77,8 +77,8 @@ describe.each(Object.entries(palettes))("%s palette: creative, nav and icon cont
     expect(contrastRatio(p.placeholder, p.surface)).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(p.placeholder, p.surface)).toBeLessThan(contrastRatio(p.textPrimary, p.surface) / 2);
   });
-  it("keeps white text readable across the whole balance card and Pay button (4.5:1)", () => {
-    for (const endpoint of [p.heroStart, p.heroEnd, p.payStart, p.payEnd]) expect(contrastRatio(p.onSolid, endpoint)).toBeGreaterThanOrEqual(4.5);
+  it("keeps white text readable across the whole balance card (4.5:1)", () => {
+    for (const endpoint of [p.heroStart, p.heroEnd]) expect(contrastRatio(p.onSolid, endpoint)).toBeGreaterThanOrEqual(4.5);
   });
   it("keeps the money in and out bars visible on the surface and the chosen column (3:1)", () => {
     for (const bar of [p.barIn, p.barOut]) for (const bg of [p.surface, p.background]) expect(contrastRatio(bar, bg)).toBeGreaterThanOrEqual(3);
@@ -94,7 +94,7 @@ describe.each(Object.entries(palettes))("%s palette: creative, nav and icon cont
 });
 
 describe.each(Object.entries(palettes))("%s palette: amber brand roles", (_name, p) => {
-  it("keeps dark text readable on amber default and pressed actions", () => {
+  it("keeps text readable on orange default and pressed actions", () => {
     expect(contrastRatio(p.onAmber, p.brandAmber)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(p.onAmber, p.brandAmberPressed)).toBeGreaterThanOrEqual(4.5);
   });
@@ -102,5 +102,14 @@ describe.each(Object.entries(palettes))("%s palette: amber brand roles", (_name,
     expect(p.insightBg).not.toEqual(p.attentionBg);
     expect(contrastRatio(p.insightInk, p.insightBg)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(p.goalProgress, p.surface)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+
+describe.each(Object.entries(palettes))("%s palette: unified tracking orange", (_name, p) => {
+  it("matches brand accents, progress and centered Pay to the tracking action", () => {
+    for (const fill of [p.brandAmber, p.goalProgress, p.payStart, p.payEnd]) expect(fill).toEqual(p.moneyRequestSolid);
+    // The centered button carries an icon; its text caption is outside the orange fill.
+    expect(contrastRatio(p.onSolid, p.payStart)).toBeGreaterThanOrEqual(3);
   });
 });

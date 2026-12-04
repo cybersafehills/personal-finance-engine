@@ -104,8 +104,8 @@ export const lightColors = {
   /** The balance card (white text across the whole gradient) and the Pay button. */
   heroStart: "#24471f",
   heroEnd: "#1b3617",
-  payStart: "#384717",
-  payEnd: "#2a3611",
+  payStart: lightBrandAccent.brandAmber,
+  payEnd: lightBrandAccent.brandAmber,
   /** Money in / money out bars on Home. */
   barIn: "#52691f",
   barOut: "#0b7f7a",
@@ -179,8 +179,8 @@ export const darkColors: Palette = {
   /** The balance card (white text across the whole gradient) and the Pay button. */
   heroStart: "#24471f",
   heroEnd: "#325a2c",
-  payStart: "#4a5d1f",
-  payEnd: "#384717",
+  payStart: darkBrandAccent.brandAmber,
+  payEnd: darkBrandAccent.brandAmber,
   /** Money in / money out bars on Home. */
   barIn: "#bed742",
   barOut: "#47d0c4",
