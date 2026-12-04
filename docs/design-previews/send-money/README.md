@@ -53,3 +53,17 @@ All three retain the same honest fee handling, editable draft, review and simula
 Round two evidence: `round-two-comparison.png`, `design-d.png`, `design-e.png`, `design-e-transfer.png`, `design-f.png`, and `round-two-verification.json`. They are browser prototypes with fictional data. Checks cover all three at 375/390/430 px, no horizontal overflow, review/demo handoff, and E search, amount presets and account selection. Reproduce with `NODE_PATH=/absolute/path/to/web/node_modules node verify-round-two.cjs`.
 
 The updated app's Home tests (30), lint and typecheck pass. Wallet fixtures with the original and current cards both measure 189 px with the same Plan control at 375/390/430 px in both themes. The screenshot in `../menu-refinements/wallet-light.png` shows the orange privacy eye and restored white budget icon.
+
+## Keypad retained — upper-section concepts G/H/I
+
+The user clarified that the existing lower keypad view should stay, and only the upper section needs redesigning. `keypad-upper.html` supersedes the previous rounds as the current design discussion. It keeps a shared lower panel across all three samples: amount, delete, phone-layout keypad, Send and QR shortcut. No new review step or native app change is introduced by this round.
+
+- G: recent avatars, compact outlined receiver field, paying account as a simple line. Closest to the current screen and easiest to adopt.
+- H: green receiver panel, smaller recent-recipient chips, separate paying-account row. Gives the destination stronger visual emphasis.
+- I: recent-recipient chips above a grouped receiver/account panel. Keeps transfer details together while leaving the keypad prominent.
+
+All have Contacts, New recipient, alphabetic input and a header menu for existing additional payment options. The keypad edits the selected receiver or amount, with an explicit active-entry caption. No replacement contacts API, account API or payment behavior is proposed. Production implementation must preserve all draft, parser, provider, fee, scanner and eligibility behavior described earlier. The prototype uses masked sample numbers and performs no network calls or financial actions.
+
+Browser captures: `keypad-upper-comparison.png`, `design-g.png`, `design-h.png`, `design-i.png`. `keypad-upper-verification.json` records nine runs at 375×667, 390×844 and 430×932, verifying that the lower panel markup and position are identical across concepts for each viewport. Additional checks exercise receiver/amount keypad entry, contact selection, account selection and a demo-only Send action. Upper content scrolls on short screens while the keypad stays pinned. These are browser design samples, not native screenshots.
+
+Reproduce: `NODE_PATH=/absolute/path/to/web/node_modules node verify-keypad-upper.cjs`.
