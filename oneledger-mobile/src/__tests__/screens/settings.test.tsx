@@ -61,9 +61,9 @@ describe("Settings screen", () => {
   it("explains a failed browser launch", async () => {
     (Linking.openURL as jest.Mock).mockRejectedValueOnce(new Error("no browser"));
     // The only rows that still open the web are the ones the server switches on.
-    mockFlags.mockResolvedValue({ integrations: true });
+    mockFlags.mockResolvedValue({ developer: true });
     await render(<Settings />);
-    await fireEvent.press(await screen.findByRole("link", { name: "Integrations" }));
+    await fireEvent.press(await screen.findByRole("link", { name: "Developer platform" }));
     expect(await screen.findByText("Couldn't open your browser. Please try again.")).toBeTruthy();
   });
 
@@ -100,7 +100,8 @@ describe("Settings screen", () => {
     mockFlags.mockResolvedValue({ integrations: true, developer: true, spaces: true });
     await render(<Settings />);
     await fireEvent.press(await screen.findByRole("link", { name: "Integrations" }));
-    expect(Linking.openURL).toHaveBeenCalledWith("https://www.example.test/integrations");
+    expect(router.push).toHaveBeenCalledWith("/integrations");
+    expect(Linking.openURL).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Developer platform" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: "Account sharing" }));
     expect(router.push).toHaveBeenCalledWith("/account-sharing");

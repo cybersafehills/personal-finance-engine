@@ -25,10 +25,10 @@ export function MenuScreen({ title, subtitle, root = false, action, children }: 
     <Screen backgroundColor={colors.menuCanvas} edges={root ? ["top", "left", "right"] : ["left", "right", "bottom"]} contentStyle={layout.content}>
       {root ? null : <Stack.Screen options={{ title, headerTitle: "", headerStyle: { backgroundColor: colors.menuCanvas } }} />}
       <GuideAnchor id={`page-${title.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><View style={layout.heading}>
-        <Text variant="display" accessibilityRole="header" style={layout.headingText}>{title}</Text>
+        <Text variant="display" color="menuText" accessibilityRole="header" style={layout.headingText}>{title}</Text>
         {action}
       </View></GuideAnchor>
-      {subtitle ? <Text color="textMuted" style={layout.subtitle}>{subtitle}</Text> : null}
+      {subtitle ? <Text color="menuMuted" style={layout.subtitle}>{subtitle}</Text> : null}
       {children}
     </Screen>
   );
@@ -48,7 +48,7 @@ export function ProfileSummary({ onPress, external = false, subtitle = "space" }
     <Pressable accessibilityRole="link" accessibilityLabel="Your profile" accessibilityHint={external ? "Opens profile and region in your browser" : "Edit your profile"} onPress={onPress} style={({ pressed }) => [styles.profile, pressed && styles.pressed]}>
       <AccountAvatar fallbackName={name} size={56}/>
       <View style={layout.grow}>
-        <Text variant="heading" numberOfLines={1} ellipsizeMode="middle" style={styles.profileName}>{subtitle === "email" && name === email ? "Your profile" : name}</Text>
+        <Text variant="heading" color="menuText" numberOfLines={1} ellipsizeMode="middle" style={styles.profileName}>{subtitle === "email" && name === email ? "Your profile" : name}</Text>
         <Text variant="label" color="menuMuted" numberOfLines={1} style={styles.profileSubtitle}>{subtitle === "email" ? email ?? "Manage your account" : active?.name ?? "Personal Space"}</Text>
       </View>
       <Feather name={external ? "external-link" : "chevron-right"} size={20} color={colors.menuMuted} />
@@ -115,7 +115,7 @@ const layout = StyleSheet.create({
 });
 const useStyles = makeStyles((c) => StyleSheet.create({
   profile: { flexDirection: "row", alignItems: "center", gap: 16, padding: 18, borderRadius: 28, backgroundColor: c.surface, minHeight: 94, boxShadow: `0 7px 22px ${withAlpha(c.creativeShadow, 0.035)}` },
-  profileName: { fontSize: 18, lineHeight: 25 },
+  profileName: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 25 },
   profileSubtitle: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21 },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: c.accentBg },
   pressed: { backgroundColor: c.accentBg },

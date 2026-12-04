@@ -43,7 +43,7 @@ export function ListGroup({
         </Text>
       ) : null}
       <View style={[styles.surface, variant === "menu" && styles.menuSurface]}>
-        {title && variant === "menu" ? <Text variant="caption" color="menuMuted" accessibilityRole="header" style={styles.menuTitle}>{title}</Text> : null}
+        {title && variant === "menu" ? <Text variant="caption" color="menuText" accessibilityRole="header" style={styles.menuTitle}>{title}</Text> : null}
         {rows.map((row, index) => cloneElement(row, { divider: index < rows.length - 1 }))}
       </View>
       {footer ? (
@@ -191,10 +191,10 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   pressed: { backgroundColor: colors.accentBg },
   text: { flex: 1, gap: 1 },
   menuGroup: { gap: space[2] },
-  menuTitle: { textTransform: "uppercase", letterSpacing: 0.85, paddingHorizontal: 18, paddingTop: 17, paddingBottom: 5, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
+  menuTitle: { textTransform: "uppercase", letterSpacing: 0.85, paddingHorizontal: 18, paddingTop: 17, paddingBottom: 5, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18 },
   menuSurface: { borderRadius: 28, borderWidth: 0, boxShadow: `0 7px 22px ${withAlpha(colors.creativeShadow, 0.035)}` },
   menuRow: { minHeight: 66, paddingHorizontal: 18, paddingVertical: 15, gap: 14 },
-  menuLabel: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 23 },
+  menuLabel: { color: colors.menuText, fontFamily: fonts.semibold, fontSize: 17, lineHeight: 23 },
   menuHint: { color: colors.menuMuted, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, paddingTop: 2 },
   insetDivider: { position: "absolute", right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.menuSeparator },
   value: { flexShrink: 1, maxWidth: 110 },

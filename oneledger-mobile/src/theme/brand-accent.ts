@@ -8,7 +8,7 @@ export const lightBrandAccent = {
   "goalProgress": "#c2610c",
   "menuCanvas": "#efeff4",
   "menuSeparator": "#eeeef2",
-  "menuMuted": "#686b74",
+  "menuMuted": "#242424",
   "menuMoneyBg": "#edf5f3",
   "menuMoneyInk": "#26786e",
   "menuPreferenceBg": "#edf2fb",
@@ -20,7 +20,8 @@ export const lightBrandAccent = {
   "menuNeutralBg": "#eef1f5",
   "menuNeutralInk": "#526879",
   "menuDangerBg": "#fcf0ed",
-  "menuDangerInk": "#b83d3d"
+  "menuDangerInk": "#b83d3d",
+  "menuText": "#111111"
 } as const;
 export const darkBrandAccent = {
   "brandAmber": "#b85a0c",
@@ -31,7 +32,7 @@ export const darkBrandAccent = {
   "goalProgress": "#b85a0c",
   "menuCanvas": "#101216",
   "menuSeparator": "#2c3038",
-  "menuMuted": "#b1b4bf",
+  "menuMuted": "#d1d3db",
   "menuMoneyBg": "#1d3530",
   "menuMoneyInk": "#8ed0bb",
   "menuPreferenceBg": "#24324b",
@@ -43,5 +44,6 @@ export const darkBrandAccent = {
   "menuNeutralBg": "#29323d",
   "menuNeutralInk": "#bdcddc",
   "menuDangerBg": "#3c2423",
-  "menuDangerInk": "#f6b0a3"
+  "menuDangerInk": "#f6b0a3",
+  "menuText": "#f3f4f6"
 } as const;

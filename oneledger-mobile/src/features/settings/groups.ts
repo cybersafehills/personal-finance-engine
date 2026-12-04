@@ -12,7 +12,7 @@ export type SettingsRow = {
   icon: React.ComponentProps<typeof Feather>["name"];
   description: string;
   /** A screen in this app. */
-  route?: "/plan" | "/import-statement" | "/account-sharing" | "/accounts" | "/privacy" | "/sign-in-security" | "/profile" | "/report-settings" | "/security" | "/notifications" | "/space-members" | "/pay-button" | "/appearance";
+  route?: "/integrations" | "/plan" | "/import-statement" | "/account-sharing" | "/accounts" | "/privacy" | "/sign-in-security" | "/profile" | "/report-settings" | "/security" | "/notifications" | "/space-members" | "/pay-button" | "/appearance";
   /** A page on the web, opened in the browser (the user may need to sign in). */
   webPath?: string;
   /** Shown only when the server says this feature is on (an unknown answer hides it). */
@@ -31,7 +31,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   { title: "Accounts & data", description: "Accounts and connections.", rows: [
     { label: "Financial accounts", icon: "credit-card", description: "Manage your MoMo, bank and cash accounts.", route: "/accounts" },
     { label: "Import a statement", icon: "download", description: "Import past transactions from a CSV file.", route: "/import-statement" },
-    { label: "Integrations", icon: "link", description: "Connect services and move your data.", webPath: "/integrations", onlyWhenOn: "integrations" },
+    { label: "Integrations", icon: "link", description: "Connect services and move your data.", route: "/integrations", onlyWhenOn: "integrations" },
     { label: "Developer platform", icon: "code", description: "API keys, webhooks and the marketplace.", webPath: "/integrations/developer", onlyWhenOn: "developer" },
   ] },
   { title: "Spaces", description: "Shared workspaces and account visibility.", rows: [
