@@ -63,7 +63,7 @@ async function fill(recipient: string, amount: string) {
 describe("Pay a person with Save On", () => {
   it("offers no split over eKash, which the live server would code for the wrong network", async () => {
     await render(<PayNew />);
-    await screen.findByText("Paying from MTN MoMo");
+    await screen.findByLabelText("Paying from MTN MoMo");
     await fill("072 588 5223", "25000000");
     expect(screen.getByText(/eKash sends up to 10,000,000 RWF/)).toBeTruthy();
     await new Promise((r) => setTimeout(r, 600));

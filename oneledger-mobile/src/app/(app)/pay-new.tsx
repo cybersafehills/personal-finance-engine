@@ -1,5 +1,5 @@
 import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Linking from "expo-linking";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
@@ -599,6 +599,7 @@ export default function PayNew() {
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
       <ScreenHeader title={person ? "Send money" : "Pay merchant"} />
+      <Stack.Screen options={{ headerRight: () => <Pressable accessibilityRole="button" accessibilityLabel="More ways to pay" disabled={submitting} onPress={() => router.push("/pay-sheet")} style={styles.headerMore}><Feather name="more-horizontal" size={22} color={colors.textPrimary}/></Pressable> }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {draft.notice ? <View style={{ gap: space[2] }}>
@@ -608,20 +609,9 @@ export default function PayNew() {
           {missingDraftAccount ? <Text color="attention" accessibilityRole="alert">The saved paying account is no longer available. Choose an account before continuing.</Text> : null}
           <PartnerPlacement slot="top" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} />
 
-          <QuickRow
-            contacts={rowContacts}
-            selectedKey={picked}
-            onSelect={(c) => (!submitting ? choose(c) : undefined)}
-            first={{
-              label: "New",
-              accessibilityLabel: "Pay a new receiver",
-              selected: manual,
-              // Tapped again while typing a new number, it must not wipe what was typed.
-              onPress: () => (chosenContact ? startAgain() : setActive("number")),
-            }}
-          />
-
           <ReceiverField
+              appearance="spotlight"
+              leadingActions={manual && !ussd ? <Pressable accessibilityRole="button" accessibilityLabel="Type letters" disabled={submitting} onPress={() => { setLetters(true); setActive(null); }} style={styles.panelLetters}><Text variant="caption" color="onSolid">ABC · Type letters</Text></Pressable> : undefined}
               label="Receiver"
               value={recipientText}
               onChangeText={(t) => {
@@ -668,6 +658,8 @@ export default function PayNew() {
               }
               trailing={
                 <ContactPickButton
+                  inverse
+                  disabled={submitting}
                   small
                   pick={() => pickPhoneContact(undefined, { accounts: true })}
                   onPicked={(c) => {
@@ -684,6 +676,22 @@ export default function PayNew() {
                 />
               }
             />
+
+          <QuickRow
+            appearance="chips"
+            disabled={submitting}
+            contacts={rowContacts}
+            selectedKey={picked}
+            onSelect={(c) => (!submitting ? choose(c) : undefined)}
+            first={{
+              label: "New",
+              accessibilityLabel: "Pay a new receiver",
+              selected: manual,
+              // Tapped again while typing a new number, it must not wipe what was typed.
+              onPress: () => (chosenContact ? startAgain() : setActive("number")),
+            }}
+          />
+
 
           {receiverMessage ? (
             <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>
@@ -790,21 +798,10 @@ export default function PayNew() {
                 : "Merchant payments need an MTN MoMo account in OneLedger."}
             </Text>
           ) : (
-            <AccountPicker accounts={accounts ?? []} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} />
+            <AccountPicker appearance="card" accounts={accounts ?? []} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} />
           )}
 
           {!ussd && amount !== null && recipientText.trim() ? <PaymentCheck receiver={recipientText} name={name} account={accounts?.find(a => a.id === chosenId)?.name ?? null} amount={amount} offer={offer} /> : null}
-          <View style={styles.links}>
-            {manual && active === "number" && !ussd ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Type letters" onPress={() => { setLetters(true); setActive(null); }} style={styles.link}>
-                <Text variant="caption" color="accent">ABC</Text>
-              </Pressable>
-            ) : null}
-            <Pressable accessibilityRole="button" accessibilityLabel="More ways to pay" disabled={submitting} onPress={() => router.push("/pay-sheet")} style={styles.link}>
-              <Feather name="grid" size={15} color={colors.accent} />
-              <Text variant="caption" color="accent">More</Text>
-            </Pressable>
-          </View>
 
           {/* Sponsored, below the form; rotation pauses while the form is in use. */}
           <PartnerPlacement slot="bottom" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} />
@@ -912,9 +909,9 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   content: { paddingHorizontal: 20, paddingVertical: 6, gap: 8, width: "100%", maxWidth: 480, alignSelf: "center" },
   footer: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 8, gap: 6, width: "100%", maxWidth: 480, alignSelf: "center", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle, backgroundColor: colors.surface },
   center: { textAlign: "center" },
-  nameButton: { width: 34, height: 34, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
-  links: { flexDirection: "row", justifyContent: "center", gap: 10 },
-  link: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 36, paddingHorizontal: 12 },
+  nameButton: { width: 44, height: 44, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
+  panelLetters: { minHeight: 44, justifyContent: "center", paddingHorizontal: 6, marginRight: "auto" },
+  headerMore: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   nameButtonOn: { backgroundColor: colors.accentSolid },
   share: { minHeight: 32, alignItems: "center", justifyContent: "center" },
   saveOnStatus: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.accentBg },

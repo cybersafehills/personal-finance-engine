@@ -13,6 +13,8 @@ import { fonts, MAX_FONT_SCALE } from "@/theme/typography";
  */
 export function ReceiverField({
   label,
+  appearance = "default",
+  leadingActions,
   active,
   error,
   detected,
@@ -25,6 +27,8 @@ export function ReceiverField({
   ...input
 }: TextInputProps & {
   label: string;
+  appearance?: "default" | "spotlight";
+  leadingActions?: ReactNode;
   active: boolean;
   error?: string;
   /** "Bank account · eKash", "Merchant code"… */
@@ -41,37 +45,42 @@ export function ReceiverField({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const spotlight = appearance === "spotlight";
   const length = String(input.value ?? "").length;
   return (
     <View style={{ gap: 4 }}>
-      <View style={[styles.box, active && styles.active, !!error && styles.invalid]}>
+      <View style={[styles.box, active && styles.active, spotlight && styles.spotlight, spotlight && active && styles.spotlightActive, !!error && styles.invalid]}>
+        {spotlight ? <Text variant="caption" color="onSolid">Send to</Text> : null}
         <View style={styles.line}>
-          <Text variant="label" color="textMuted">To</Text>
+          {!spotlight ? <Text variant="label" color="textMuted">To</Text> : null}
           <TextInput
             accessibilityLabel={label}
             accessibilityHint={error}
             showSoftInputOnFocus={false}
             maxFontSizeMultiplier={MAX_FONT_SCALE}
-            placeholderTextColor={colors.placeholder}
+            placeholderTextColor={spotlight ? colors.onSolid : colors.placeholder}
             {...input}
-            style={[styles.input, length > 17 && styles.long, length > 24 && styles.longer, !input.value && styles.empty]}
+            style={[styles.input, length > 17 && styles.long, length > 24 && styles.longer, !input.value && styles.empty, spotlight && styles.spotlightInput]}
           />
         </View>
-        {name ? <Text variant="label" color="textSecondary" numberOfLines={1}>{name}</Text> : null}
-        {hint ? <Text variant="caption" color="attention" accessibilityLiveRegion="polite">{hint}</Text> : null}
-        <View style={styles.foot}>
-          <View style={styles.kind}>
+        {name ? spotlight ? (
+          <Text variant="caption" color="onSolid"><Text variant="caption" color="onSolid">{name}</Text> · Name supplied, not provider verified</Text>
+        ) : <Text variant="label" color="textSecondary" numberOfLines={1}>{name}</Text> : null}
+        {hint ? <Text variant="caption" color={spotlight ? "onSolid" : "attention"} accessibilityLiveRegion="polite">{hint}</Text> : null}
+        <View style={[styles.foot, spotlight && styles.spotlightFoot]}>
+          <View style={[styles.kind, spotlight && styles.spotlightKind, spotlight && !detected && !onChange && { display: "none" }]}>
             {detected ? (
-              <View style={styles.chip}>
-                <Text variant="caption" color="accent" accessibilityLiveRegion="polite">{detected}</Text>
+              <View style={[styles.chip, spotlight && styles.spotlightChip]}>
+                <Text variant="caption" color={spotlight ? "onSolid" : "accent"} accessibilityLiveRegion="polite">{detected}</Text>
               </View>
             ) : null}
             {onChange && changeLabel ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={changeLabel} onPress={onChange} hitSlop={10} style={styles.change}>
-                <Text variant="caption" color="accent" style={styles.underline}>{changeLabel}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={changeLabel} onPress={onChange} disabled={input.editable === false} hitSlop={10} style={styles.change}>
+                <Text variant="caption" color={spotlight ? "onSolid" : "accent"} style={styles.underline}>{changeLabel}</Text>
               </Pressable>
             ) : null}
           </View>
+          {leadingActions}
           {accessory}
           {trailing}
         </View>
@@ -82,6 +91,12 @@ export function ReceiverField({
 }
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
+  spotlight: { backgroundColor: colors.homeGradientStart, borderColor: colors.homeGradientStart, borderRadius: 24, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10, gap: 6 },
+  spotlightActive: { borderColor: colors.homeGradientEnd },
+  spotlightInput: { color: colors.onSolid },
+  spotlightFoot: { flexWrap: "wrap", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(255,255,255,0.25)", paddingTop: 6 },
+  spotlightKind: { flexBasis: "100%", flexGrow: 1 },
+  spotlightChip: { backgroundColor: "rgba(255,255,255,0.12)" },
   box: { gap: 4, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 6, borderRadius: 18, borderCurve: "continuous", borderWidth: 2, borderColor: "transparent", backgroundColor: colors.background },
   active: { borderColor: colors.accent, backgroundColor: colors.surface },
   invalid: { borderColor: colors.attention },

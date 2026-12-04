@@ -187,7 +187,7 @@ describe("which account pays", () => {
 
   it("is a plain line with one account", async () => {
     await render(<PayNew />);
-    await screen.findByText("Paying from MTN MoMo");
+    await screen.findByLabelText("Paying from MTN MoMo");
     expect(screen.queryByRole("button", { name: /Change account/ })).toBeNull();
   });
 
@@ -385,7 +385,7 @@ describe("one tap pays: the dialer opens with the server's code", () => {
     setParams(params);
     mockCreate.mockResolvedValue(draft());
     await render(<PayNew />);
-    await screen.findByText("Paying from MTN MoMo");
+    await screen.findByLabelText("Paying from MTN MoMo");
     expect(screen.getByText(/You'll check the code before dialing/)).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "5000");
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
@@ -420,7 +420,7 @@ describe("the dial pad", () => {
   it("types the number, moves on to the amount, and deletes", async () => {
     setParams({});
     await render(<PayNew />);
-    await screen.findByText("Paying from MTN MoMo");
+    await screen.findByLabelText("Paying from MTN MoMo");
     await press("0781234567");
     await press("50009");
     await fireEvent.press(screen.getByRole("button", { name: "Delete last digit" }));
@@ -432,7 +432,7 @@ describe("the dial pad", () => {
 
   it("has no Person and Merchant tabs: one box takes any receiver and names it", async () => {
     await render(<PayNew />);
-    await screen.findByText("Paying from MTN MoMo");
+    await screen.findByLabelText("Paying from MTN MoMo");
     expect(screen.queryByRole("tab")).toBeNull();
     const box = screen.getByLabelText("Receiver");
     for (const [typed, kind] of [["0781234567", "MTN number"], ["0725885223", "Airtel number · eKash"], ["000123456789", "Bank account · eKash"], ["445566", "Merchant code"]]) {
@@ -443,7 +443,7 @@ describe("the dial pad", () => {
 
   it("pays a typed merchant code as a merchant, and lets a wrong reading be corrected", async () => {
     await render(<PayNew />);
-    await screen.findByText("Paying from MTN MoMo");
+    await screen.findByLabelText("Paying from MTN MoMo");
     await fireEvent.changeText(screen.getByLabelText("Receiver"), "445566");
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "2000");
     await fireEvent.press(screen.getByRole("button", { name: "Pay 2,000 RWF" }));
@@ -510,7 +510,7 @@ describe("sent over eKash because of who is being paid", () => {
   const ACCOUNT = "4004100123456789";
   const on = async () => {
     await render(<PayNew />);
-    await screen.findByText("Paying from MTN MoMo");
+    await screen.findByLabelText("Paying from MTN MoMo");
   };
 
   it("accepts the account from contacts and dials the eKash code, with no mobile-money draft", async () => {
@@ -614,7 +614,7 @@ describe("sent over eKash because of who is being paid", () => {
   it("opens Airtel's own menu from an Airtel account, never an MTN-style code", async () => {
     mockAccounts.mockResolvedValue([{ id: "acc2", name: "Airtel Money", provider: "airtel_money" }]);
     await render(<PayNew />);
-    await screen.findByText("Paying from Airtel Money");
+    await screen.findByLabelText("Paying from Airtel Money");
     await fireEvent.changeText(screen.getByLabelText("Receiver"), "0781234567");
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "2000");
     expect(screen.getByText("MTN number · eKash")).toBeTruthy();
@@ -691,7 +691,7 @@ describe("sent over eKash because of who is being paid", () => {
   it("needs a second tap when a link filled in who to pay", async () => {
     setParams({ type: "pay_person", to: "0725885223" });
     await render(<PayNew />);
-    await screen.findByText("Paying from MTN MoMo");
+    await screen.findByLabelText("Paying from MTN MoMo");
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "2000");
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
     expect(await screen.findByText(/Check this code, then tap Send again/)).toBeTruthy();
