@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from "react-native";
 
 import { Text } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -46,6 +46,11 @@ export function ReceiverField({
   const styles = useStyles();
   const { colors } = useTheme();
   const spotlight = appearance === "spotlight";
+  const field = useRef<TextInputInstance>(null);
+  useEffect(() => {
+    if (active && input.editable !== false) field.current?.focus();
+    else field.current?.blur();
+  }, [active, input.editable, input.value]);
   const length = String(input.value ?? "").length;
   return (
     <View style={{ gap: 4 }}>
@@ -54,17 +59,22 @@ export function ReceiverField({
         <View style={styles.line}>
           {!spotlight ? <Text variant="label" color="textMuted">To</Text> : null}
           <TextInput
+            ref={field}
             accessibilityLabel={label}
             accessibilityHint={error}
             showSoftInputOnFocus={false}
             maxFontSizeMultiplier={MAX_FONT_SCALE}
             placeholderTextColor={spotlight ? colors.onSolid : colors.placeholder}
             {...input}
+            caretHidden={false}
+            cursorColor={spotlight ? colors.onSolid : colors.accent}
+            selectionColor={spotlight ? colors.onSolid : colors.accent}
+            selection={active ? input.selection ?? { start: length, end: length } : input.selection}
             style={[styles.input, length > 17 && styles.long, length > 24 && styles.longer, !input.value && styles.empty, spotlight && styles.spotlightInput]}
           />
         </View>
         {name ? spotlight ? (
-          <Text variant="caption" color="onSolid"><Text variant="caption" color="onSolid">{name}</Text> · Name supplied, not provider verified</Text>
+          <Text variant="caption" color="onSolid"><Text variant="caption" color="onSolid">{name}</Text></Text>
         ) : <Text variant="label" color="textSecondary" numberOfLines={1}>{name}</Text> : null}
         {hint ? <Text variant="caption" color={spotlight ? "onSolid" : "attention"} accessibilityLiveRegion="polite">{hint}</Text> : null}
         <View style={[styles.foot, spotlight && styles.spotlightFoot]}>

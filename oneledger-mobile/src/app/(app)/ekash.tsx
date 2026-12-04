@@ -178,9 +178,6 @@ export default function Ekash() {
         ) : null}
         <Button label="Pay with eKash" fullWidth disabled={!ready} onPress={onPay} />
         <Button label="Share or copy code" variant="secondary" fullWidth disabled={!ready} onPress={onShare} />
-        <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>
-          This opens your dialer with the code ready. You approve it with your provider, on your own phone. OneLedger never asks for your PIN.
-        </Text>
         {note ? (
           <Text variant="caption" color="textSecondary" accessibilityRole="alert">
             {note}

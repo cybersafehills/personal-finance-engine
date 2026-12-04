@@ -17,7 +17,7 @@ export default function PaymentActivity() {
 
   return (
     <Screen>
-      <ScreenHeader title="Payment activity" subtitle="Payments you prepared, and where each one stands" />
+      <ScreenHeader title="Payment activity" />
       {loading && !data ? (
         <Text variant="label" color="textMuted">
           Loading…

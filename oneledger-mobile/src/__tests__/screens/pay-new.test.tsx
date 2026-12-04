@@ -393,7 +393,7 @@ describe("one tap pays: the dialer opens with the server's code", () => {
     mockCreate.mockResolvedValue(draft());
     await render(<PayNew />);
     await screen.findByLabelText("Paying from MTN MoMo");
-    expect(screen.getByText(/You'll check the code before dialing/)).toBeTruthy();
+    expect(screen.queryByText(/You'll check the code before dialing/)).toBeNull();
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "5000");
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: "/pay/[id]", params: { id: "i1" } }));

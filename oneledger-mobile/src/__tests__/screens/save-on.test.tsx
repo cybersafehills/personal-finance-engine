@@ -22,10 +22,13 @@ beforeEach(() => {
 const ON = { ok: true, preferences: { feeSavingEnabled: true, threshold: "balanced" }, levels: LEVELS };
 
 describe("Save On settings", () => {
-  it("welcomes someone new with the explanation open, in plain words", async () => {
+  it("keeps setup concise and opens educational details only on request", async () => {
     await render(<SaveOn />);
     expect(await screen.findByText("Keep more of what you send")).toBeTruthy();
+    expect(screen.queryByText(/OneLedger never moves your money/)).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "How Save On works" }));
     expect(screen.getByText(/OneLedger never moves your money/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Where it works" }));
     expect(screen.getByText(/Between two MTN numbers/)).toBeTruthy();
     expect(screen.getByText(/above RWF 10,000,000 has to go in parts/)).toBeTruthy();
     expect(screen.getByLabelText("Fees: 1,500 RWF as one transfer, 500 RWF as 2 parts. You keep 1,000 RWF.")).toBeTruthy();

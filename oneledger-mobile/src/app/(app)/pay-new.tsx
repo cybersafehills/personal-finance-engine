@@ -45,7 +45,6 @@ import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { usePaymentDraft } from "@/features/pay/usePaymentDraft";
 import { PaymentClearButton } from "@/features/pay/PaymentClearButton";
-import { PaymentCheck } from "@/features/pay/PaymentCheck";
 
 const MAX_RWF = 999_999_999;
 const PRESETS = [500, 1000, 2000, 5000, 10000];
@@ -563,9 +562,9 @@ export default function PayNew() {
   const amount = parseAmountRwf(amountText);
   // What the box can be read as instead, when the same digits allow it.
   const other = (receiver.kind === "merchant" || receiver.kind === "ekash_account") ? receiver.canBe[0] : undefined;
-  const note = ussd ? "OneLedger doesn't see or keep what you dial. Your phone asks you to confirm before it runs."
+  const note = ussd ? null
     : receiver.kind === "needs_mtn" || receiver.kind === "invalid" && recipientText.trim().length >= 8 && !message ? receiverProblem(receiver)
-    : airtelMenu ? "Airtel's eKash opens in its menu: no ready-made code is verified yet."
+    : airtelMenu ? "Continue in Airtel’s menu."
     : null;
   const receiverMessage = message && (message.startsWith(CHECK_RECEIVER) || message === receiverProblem(receiver)) ? message : null;
   const saveOnStatus: "checking" | "unavailable" | "off" | "none" | null = offerKey === null || offer ? null
@@ -787,7 +786,6 @@ export default function PayNew() {
           ) : null}
 
 
-          {!ussd && amount !== null && recipientText.trim() ? <PaymentCheck receiver={recipientText} name={name} account={accounts?.find(a => a.id === chosenId)?.name ?? null} amount={amount} offer={offer} /> : null}
 
           {/* Sponsored, below the form; rotation pauses while the form is in use. */}
           <PartnerPlacement slot="bottom" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} />
@@ -864,11 +862,6 @@ export default function PayNew() {
               </Pressable>
             ) : null}
           </View>
-          {fromLink ? (
-            <Text variant="caption" color="textMuted" style={styles.center}>
-              Filled in from a link or scan. You&apos;ll check the code before dialing.
-            </Text>
-          ) : null}
         </View>
       </KeyboardAvoidingView>
       {offer ? (
