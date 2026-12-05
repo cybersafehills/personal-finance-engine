@@ -32,7 +32,7 @@ Once the gateway contract arrives, replace the local selection summary with a se
 
 ## Verification
 
-- Full mobile suite: 214 suites / 1,977 tests passed, including 12 focused paywall/carousel tests. Explicit artwork dimensions, responsive sizing, failed-image retry, card navigation, yearly totals and disabled checkout are covered.
+- Full mobile suite: 214 suites / 1,978 tests passed, including 13 focused paywall/carousel tests. Explicit artwork dimensions, responsive sizing, failed-image retry, card navigation, yearly totals and disabled checkout are covered.
 - TypeScript and Expo lint passed.
 - iOS, Android and web JavaScript exports passed; no native binary was built.
 - Browser rendering of the actual RN components with fictional Space/current-plan data: 24 plan/theme/viewport combinations at 375×667, 390×844, 430×932 and 768×1024. No page-width overflow; CTA remains visible. Selection summary and current-plan interactions passed.
@@ -55,3 +55,9 @@ The previous paywall route `/(app)/plan` collided with `/(app)/(tabs)/plan` (the
 The horizontal deck now has a bounded height derived from the tallest measured card, including larger text and changes in width. Its flex growth/shrink are disabled. All main page content, including the footer and comparison, belongs to the single vertical scroller. Nested scrolling is enabled, with directional locking for the horizontal deck.
 
 Verification covers navigation-overlay removal/restoration, Settings destinations, the absence of native-stack status-bar overrides, the complete footer being inside the scroller, and growing card measurements. Browser component checks reached the Privacy link and continuation button, expanded the comparison and returned from its modal across four portrait/landscape dimensions in both themes. Status-bar behavior itself requires a phone check; the browser fixture stubs it. The fresh Expo bundle has the unique route and lacks the crashing override. Reload JS after the Metro cache restart to discard the old native screen options.
+
+## Pinned Continue and complete scene (latest layout)
+
+Continue and the selected total are now in a dedicated nonshrinking action bar outside the vertical scroller. The plan details, comparison and legal links remain scrollable above it. The shorter heading and smaller art frame leave more room on phones. The full PNG scene is fitted with contain inside an explicitly bounded frame (20% of viewport height, bounded by the original ratio and a minimum of 128 points), so the artwork is never stretched or cropped to fill a shorter box. The side margins are intentional to preserve the full illustration.
+
+The latest checks assert that the action lives outside the scroller, that all three PNGs decode, the shortened frame uses contain, and Continue remains on screen across the 24 plan/theme/viewport cases. New screenshots and results have a `pinned-` prefix. All native status-bar and unique-route fixes remain in place.

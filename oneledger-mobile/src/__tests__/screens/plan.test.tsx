@@ -88,14 +88,15 @@ describe("Native plan paywall", () => {
     expect(screen.getByRole("radio", { name: "Yearly, RWF 60,000 per year" })).toBeChecked();
   });
 
-it("keeps the complete paywall and continuation controls in the vertical scroller without native status-bar overrides", async () => {
+it("pins the continuation controls outside the scroller without native status-bar overrides", async () => {
   const stack = jest.spyOn(Stack, "Screen");
   try {
     await render(<PlanAndBilling />);
     const scroll = screen.getByTestId("paywall-details-scroll");
     expect(scroll.props.scrollEnabled).toBe(true);
     expect(scroll.props.nestedScrollEnabled).toBe(true);
-    expect(within(scroll).getByRole("button", { name: "Continue with VIP" })).toBeTruthy();
+    expect(within(scroll).queryByRole("button", { name: "Continue with VIP" })).toBeNull();
+    expect(within(screen.getByTestId("paywall-action-bar")).getByRole("button", { name: "Continue with VIP" })).toBeTruthy();
     expect(within(scroll).getByRole("link", { name: "Privacy notice" })).toBeTruthy();
     expect(stack.mock.calls.at(-1)?.[0].options).not.toHaveProperty("statusBarStyle");
     expect(stack.mock.calls.at(-1)?.[0].options).not.toHaveProperty("statusBarHidden");

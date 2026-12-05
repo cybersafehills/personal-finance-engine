@@ -58,3 +58,10 @@ it("bounds the horizontal deck to the measured card height so longer cards remai
   await fireEvent(card, "layout", { nativeEvent: { layout: { width: 334, height: 640, x: 0, y: 0 } } });
   expect(screen.getByTestId("paywall-plan-carousel")).toHaveStyle({ height: 640, flexGrow: 0, flexShrink: 0 });
 });
+
+it("fits the full mascot scene inside a shorter display frame without cropping it", async () => {
+  await render(<PlanCardCarousel interval="monthly" selected="vip" onSelect={jest.fn()} width={390} artworkHeight={160} />);
+  const image = screen.getByTestId("paywall-art-vip");
+  expect(image).toHaveStyle({ width: 334, height: 160 });
+  expect(image.props.resizeMode).toBe("contain");
+});

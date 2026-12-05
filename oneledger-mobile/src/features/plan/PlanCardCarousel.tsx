@@ -16,8 +16,8 @@ const ART = [
 ];
 const ACTIVITIES = ["A little clarity, every day.", "More room for your goals.", "Give your business a clear view."];
 
-export function PlanCardCarousel({ selected, interval, onSelect, width }: {
-  selected: PlanId; interval: Interval; onSelect(id: PlanId): void; width: number;
+export function PlanCardCarousel({ selected, interval, onSelect, width, artworkHeight }: {
+  selected: PlanId; interval: Interval; onSelect(id: PlanId): void; width: number; artworkHeight?: number;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -31,8 +31,8 @@ export function PlanCardCarousel({ selected, interval, onSelect, width }: {
   const stride = cardWidth + 12;
   // Static RN images inherit their asset dimensions unless explicitly overridden.
   // Both dimensions must be set: absoluteFill alone kept the original 1448×1086.
-  const artworkSize = { width: cardWidth, height: cardWidth * 3 / 4 };
-  const [measured, setMeasured] = useState<{ width: number; heights: Record<string, number> }>({ width: 0, heights: {} });
+  const artworkSize = { width: cardWidth, height: artworkHeight ?? cardWidth * 3 / 4 };
+  const [measured, setMeasured] = useState<{ width: number; artworkHeight?: number; heights: Record<string, number> }>({ width: 0, heights: {} });
   const heights = measured.width === cardWidth ? Object.values(measured.heights) : [];
   const deckHeight = heights.length ? Math.max(...heights) : artworkSize.height + 260;
   function measureCard(id: string, height: number) {
@@ -95,13 +95,13 @@ export function PlanCardCarousel({ selected, interval, onSelect, width }: {
 }
 const useStyles = makeStyles(c => StyleSheet.create({
   deck: { gap: 12, alignItems: "flex-start" }, card: { borderRadius: 28, overflow: "hidden", backgroundColor: c.background },
-  art: { backgroundColor: c.insightBg }, fallback: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 24 },
+  art: { backgroundColor: c.background }, fallback: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 24 },
   fallbackText: { textAlign: "center" }, retry: { minHeight: 44, paddingHorizontal: 12, borderRadius: 22, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: c.surface },
-  details: { padding: 18, gap: 10 }, titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  details: { padding: 14, gap: 6 }, titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   title: { flex: 1, fontSize: 22, lineHeight: 28, letterSpacing: -0.7 },
   priceRow: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: 5, marginBottom: 4 },
   price: { fontFamily: fonts.semibold, fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
-  benefits: { gap: 9 }, benefit: { flexDirection: "row", alignItems: "center", gap: 8 }, benefitLabel: { flex: 1, fontSize: 13, lineHeight: 19 },
+  benefits: { gap: 6 }, benefit: { flexDirection: "row", alignItems: "center", gap: 8 }, benefitLabel: { flex: 1, fontSize: 13, lineHeight: 19 },
   navigation: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 4 },
   arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   dots: { flexDirection: "row", alignItems: "center", justifyContent: "center", height: 44 },
