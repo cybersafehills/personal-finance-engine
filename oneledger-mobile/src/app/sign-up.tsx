@@ -9,6 +9,7 @@ import { PASSWORD_REQUIREMENT_HINT, validateRegistration } from "@/features/auth
 import { isConfigured } from "@/lib/config";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
+import { withTimeout } from "@/lib/with-timeout";
 
 // Creating an account without leaving the app. The server emails an 8-digit code (and a
 // link); the next screen takes the code. The account's questions follow once it is confirmed.
@@ -30,12 +31,15 @@ export default function SignUp() {
     setProblem(null);
     if (checked.emailError || checked.passwordError) return;
     setBusy(true);
-    const result = await signUp(checked.email, password);
-    setBusy(false);
-    if (!result.ok) return setProblem(result.message);
-    setPassword("");
-    // With confirmations off the session is already here and the navigator moves on by itself.
-    if (result.needsCode) router.push({ pathname: "/verify-email", params: { email: checked.email } });
+    try {
+      const result = await withTimeout(() => signUp(checked.email, password));
+      if (!result.ok) return setProblem(result.message);
+      setPassword("");
+      // With confirmations off the session is already here and the navigator moves on by itself.
+      if (result.needsCode) router.push({ pathname: "/verify-email", params: { email: checked.email } });
+    } catch {
+      setProblem("Couldn't finish creating your account. Check your email before trying again, in case a code was sent.");
+    } finally { setBusy(false); }
   }
 
   return (

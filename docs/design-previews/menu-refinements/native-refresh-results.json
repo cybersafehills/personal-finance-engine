@@ -1,0 +1,80 @@
+[
+  {
+    "screen": "wallet",
+    "width": 375,
+    "mode": "light",
+    "beforeHeight": 189,
+    "afterHeight": 189
+  },
+  {
+    "screen": "integrations",
+    "width": 375,
+    "mode": "light",
+    "overflow": false
+  },
+  {
+    "screen": "wallet",
+    "width": 375,
+    "mode": "dark",
+    "beforeHeight": 189,
+    "afterHeight": 189
+  },
+  {
+    "screen": "integrations",
+    "width": 375,
+    "mode": "dark",
+    "overflow": false
+  },
+  {
+    "screen": "wallet",
+    "width": 390,
+    "mode": "light",
+    "beforeHeight": 189,
+    "afterHeight": 189
+  },
+  {
+    "screen": "integrations",
+    "width": 390,
+    "mode": "light",
+    "overflow": false
+  },
+  {
+    "screen": "wallet",
+    "width": 390,
+    "mode": "dark",
+    "beforeHeight": 189,
+    "afterHeight": 189
+  },
+  {
+    "screen": "integrations",
+    "width": 390,
+    "mode": "dark",
+    "overflow": false
+  },
+  {
+    "screen": "wallet",
+    "width": 430,
+    "mode": "light",
+    "beforeHeight": 189,
+    "afterHeight": 189
+  },
+  {
+    "screen": "integrations",
+    "width": 430,
+    "mode": "light",
+    "overflow": false
+  },
+  {
+    "screen": "wallet",
+    "width": 430,
+    "mode": "dark",
+    "beforeHeight": 189,
+    "afterHeight": 189
+  },
+  {
+    "screen": "integrations",
+    "width": 430,
+    "mode": "dark",
+    "overflow": false
+  }
+]

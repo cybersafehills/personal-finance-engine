@@ -47,7 +47,7 @@ export default function AppLayout() {
         <Stack.Screen name="sign-in-security" options={{ title: "Sign-in & security" }} />
         <Stack.Screen name="account-sharing" options={{ title: "Account sharing" }} />
         <Stack.Screen name="import-statement" options={{ title: "Import a statement" }} />
-        <Stack.Screen name="plan" options={{ title: "Plan & billing" }} />
+        <Stack.Screen name="plan-billing" options={{ title: "Plan & billing", headerShown: false }} />
         <Stack.Screen name="connect" options={{ presentation: "modal", headerShown: false }} />
         {/* The Pay button's launcher: a native bottom sheet (grabber, drag to dismiss, two detents). */}
         <Stack.Screen

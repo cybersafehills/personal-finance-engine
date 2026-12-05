@@ -1,0 +1,8 @@
+{
+  "host": "Doltons-MacBook-Air.local:8081",
+  "paywallUniqueRoute": true,
+  "oldDuplicateRouteRemoved": true,
+  "nativeStackStatusBarOverrideRemoved": true,
+  "supportedExpoStatusBarUsed": true,
+  "paywallScrollEnabled": true
+}

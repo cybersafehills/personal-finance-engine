@@ -6,16 +6,18 @@ import { Text } from "@/components/ds";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { MenuGroup, MenuRow } from "@/features/settings/MenuUI";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { kindLabel } from "@/features/spaces/spaces";
+import { hitSlopFor } from "@/theme/tokens";
 
-export function HomeSpaceSwitcher({ name }: { name: string }) {
+export function HomeSpaceSwitcher({ name, compact = false, guideEnabled = true }: { name?: string; compact?: boolean; guideEnabled?: boolean }) {
   const { active,spaces,setActive }=useActiveSpace();
   const [open,setOpen]=useState(false);
   const {colors}=useTheme();
   const styles=useStyles();
   return <View style={styles.wrapper}>
-    <GuideAnchor id="space-switcher" enabled={spaces.length > 1} follow={() => setOpen(true)}><Pressable accessibilityRole="button" accessibilityLabel={`Change Space, ${active?.name ?? "Workspace"}`} disabled={spaces.length===0} onPress={()=>setOpen(true)} style={styles.trigger}>
-      <View style={styles.pill}><Text variant="caption" color="textMuted" numberOfLines={1} style={{flexShrink:1}}>{active?.name ?? "Workspace"}</Text><Feather name="chevron-down" size={13} color={colors.textMuted}/></View>
-      <Text variant="heading" numberOfLines={1} style={styles.name}>{name}</Text>
+    <GuideAnchor id="space-switcher" enabled={guideEnabled && spaces.length > 1} follow={() => setOpen(true)}><Pressable accessibilityRole="button" accessibilityLabel={`Change Space, ${active?.name ?? "Workspace"}`} accessibilityValue={compact && active ? {text:kindLabel(active.kind)} : undefined} hitSlop={compact ? hitSlopFor(40) : undefined} disabled={spaces.length===0} onPress={()=>setOpen(true)} style={compact ? styles.compactTrigger : styles.trigger}>
+      <View style={styles.pill}><Text variant="caption" color={compact ? "onSolid" : "textMuted"} numberOfLines={1} style={[{flexShrink:1},compact&&styles.compactLabel]}>{compact ? active ? kindLabel(active.kind) : "Space" : active?.name ?? "Workspace"}</Text><Feather name="chevron-down" size={13} color={compact ? colors.onSolid : colors.textMuted}/></View>
+      {compact ? null : <Text variant="heading" numberOfLines={1} style={styles.name}>{name}</Text>}
     </Pressable></GuideAnchor>
     <Modal transparent animationType="fade" visible={open} onRequestClose={()=>setOpen(false)}><View style={styles.scrim}><View style={styles.sheet} accessibilityViewIsModal>
       <MenuGroup title="Choose a Space">{spaces.map(s=><MenuRow key={s.id} label={s.name} selected={active?.id===s.id} role="radio" onPress={()=>{setActive(s.id);setOpen(false);}}/>)}</MenuGroup>
@@ -26,6 +28,8 @@ export function HomeSpaceSwitcher({ name }: { name: string }) {
 const useStyles=makeStyles(c=>StyleSheet.create({
   wrapper:{alignSelf:"flex-start",maxWidth:"100%"},
   trigger:{minHeight:44,justifyContent:"center",alignItems:"flex-start"},
+  compactTrigger:{height:40,justifyContent:"center",paddingHorizontal:6,maxWidth:110},
+  compactLabel:{fontSize:12,lineHeight:16},
   name:{fontSize:19,lineHeight:24},
   pill:{flexDirection:"row",alignItems:"center",gap:4,maxWidth:"100%"},
   close:{minHeight:44,justifyContent:"center",alignItems:"center"},

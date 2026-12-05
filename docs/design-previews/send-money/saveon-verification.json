@@ -1,0 +1,101 @@
+[
+  {
+    "design": "g",
+    "width": 375,
+    "height": 667,
+    "bannerAboveAmount": true,
+    "detailsSheet": true,
+    "dismissPreservesDraft": true,
+    "bothActionsDemoOnly": true,
+    "amountChangeClearsSampleOffer": true,
+    "overflow": false
+  },
+  {
+    "design": "h",
+    "width": 375,
+    "height": 667,
+    "bannerAboveAmount": true,
+    "detailsSheet": true,
+    "dismissPreservesDraft": true,
+    "bothActionsDemoOnly": true,
+    "amountChangeClearsSampleOffer": true,
+    "overflow": false
+  },
+  {
+    "design": "i",
+    "width": 375,
+    "height": 667,
+    "bannerAboveAmount": true,
+    "detailsSheet": true,
+    "dismissPreservesDraft": true,
+    "bothActionsDemoOnly": true,
+    "amountChangeClearsSampleOffer": true,
+    "overflow": false
+  },
+  {
+    "design": "g",
+    "width": 390,
+    "height": 844,
+    "bannerAboveAmount": true,
+    "detailsSheet": true,
+    "dismissPreservesDraft": true,
+    "bothActionsDemoOnly": true,
+    "amountChangeClearsSampleOffer": true,
+    "overflow": false
+  },
+  {
+    "design": "h",
+    "width": 390,
+    "height": 844,
+    "bannerAboveAmount": true,
+    "detailsSheet": true,
+    "dismissPreservesDraft": true,
+    "bothActionsDemoOnly": true,
+    "amountChangeClearsSampleOffer": true,
+    "overflow": false
+  },
+  {
+    "design": "i",
+    "width": 390,
+    "height": 844,
+    "bannerAboveAmount": true,
+    "detailsSheet": true,
+    "dismissPreservesDraft": true,
+    "bothActionsDemoOnly": true,
+    "amountChangeClearsSampleOffer": true,
+    "overflow": false
+  },
+  {
+    "design": "g",
+    "width": 430,
+    "height": 932,
+    "bannerAboveAmount": true,
+    "detailsSheet": true,
+    "dismissPreservesDraft": true,
+    "bothActionsDemoOnly": true,
+    "amountChangeClearsSampleOffer": true,
+    "overflow": false
+  },
+  {
+    "design": "h",
+    "width": 430,
+    "height": 932,
+    "bannerAboveAmount": true,
+    "detailsSheet": true,
+    "dismissPreservesDraft": true,
+    "bothActionsDemoOnly": true,
+    "amountChangeClearsSampleOffer": true,
+    "overflow": false
+  },
+  {
+    "design": "i",
+    "width": 430,
+    "height": 932,
+    "bannerAboveAmount": true,
+    "detailsSheet": true,
+    "dismissPreservesDraft": true,
+    "bothActionsDemoOnly": true,
+    "amountChangeClearsSampleOffer": true,
+    "overflow": false
+  }
+]

@@ -1,6 +1,6 @@
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { Alert, AppState, View } from "react-native";
+import { router } from "expo-router";
+import { useState } from "react";
+import { Alert, View } from "react-native";
 
 import {
   Badge,
@@ -23,6 +23,14 @@ import {
   healthDisplay,
 } from "@/features/capture/health-display";
 import { space } from "@/theme/tokens";
+import { useQuery } from "@/hooks/useQuery";
+import { withTimeout } from "@/lib/with-timeout";
+
+async function loadHealth() {
+  const health = await withTimeout(() => getCaptureHealth());
+  if (!health) throw new Error("Tracking status unavailable");
+  return { health, checkedAt: Date.now() };
+}
 
 const TEST_MESSAGES = {
   ok: "Test sent. OneLedger received it.",
@@ -36,39 +44,25 @@ const TEST_MESSAGES = {
 // Status of automatic recording on this phone. Read-only view of the native
 // engine's health plus the few actions JS is allowed to trigger.
 export default function Capture() {
-  const [health, setHealth] = useState<CaptureHealth | null>(null);
-  // When `health` was read; "last sent" is shown relative to this.
-  const [checkedAt, setCheckedAt] = useState(0);
+  const { data, error, refresh } = useQuery(loadHealth, { refreshIntervalMs: 30_000 });
+  const health: CaptureHealth | null = data?.health ?? null;
+  const checkedAt = data?.checkedAt ?? 0;
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    const next = await getCaptureHealth();
-    setHealth(next);
-    setCheckedAt(Date.now());
-  }, []);
-
-  // Refresh when the screen is shown and when the user comes back from
-  // system settings (where notification access is granted).
-  useFocusEffect(
-    useCallback(() => {
-      refresh();
-    }, [refresh]),
-  );
-  useEffect(() => {
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") refresh();
-    });
-    return () => subscription.remove();
-  }, [refresh]);
-
   async function runTest() {
+    if (busy) return;
     setBusy(true);
     setNotice(null);
-    const result = await sendCaptureTest();
-    setBusy(false);
-    if (result) setNotice(TEST_MESSAGES[result]);
-    refresh();
+    try {
+      const result = await withTimeout(() => sendCaptureTest());
+      setNotice(result ? TEST_MESSAGES[result] : "Couldn't send the test. Try again.");
+    } catch {
+      setNotice("Couldn't send the test. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+      refresh();
+    }
   }
 
   function confirmDisconnect() {
@@ -81,9 +75,13 @@ export default function Capture() {
           text: "Disconnect",
           style: "destructive",
           onPress: async () => {
-            await disconnectDevice();
-            setNotice(null);
-            refresh();
+            try {
+              await withTimeout(() => disconnectDevice());
+              setNotice(null);
+              refresh();
+            } catch {
+              setNotice("Couldn't disconnect this phone. Please try again.");
+            }
           },
         },
       ],
@@ -110,8 +108,11 @@ export default function Capture() {
     );
   }
 
-  if (!health) {
-    return <Screen>{header}</Screen>;
+  if (error || !health) {
+    return <Screen>{header}<Card>
+      <Text accessibilityRole={error ? "alert" : undefined}>{error ? "Couldn't check tracking status. Please try again." : "Checking tracking status…"}</Text>
+      {error ? <Button label="Try again" onPress={refresh} /> : null}
+    </Card></Screen>;
   }
 
   const display = healthDisplay(health.state);

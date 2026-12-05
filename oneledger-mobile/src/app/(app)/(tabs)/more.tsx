@@ -41,16 +41,16 @@ export default function More() {
     }>
       <ProfileSummary onPress={() => router.push("/profile")} />
       {showRecording ? <TrackingConsole /> : null}
-      <TextField compact label="Search tools" placeholder="Search tools" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} returnKeyType="search" leading={<Feather name="search" size={19} color={colors.textMuted} />} />
+      <TextField compact appearance="menu" label="Search tools" placeholder="Search tools" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} returnKeyType="search" leading={<Feather name="search" size={19} color={colors.textMuted} />} />
       <GuideSuggestion id="documents" enabled={flags?.statements === true && !query} />
       {groups.map((group) => (
         <MenuGroup key={group.title} title={group.title}>
-          {group.links.map((link) => <GuideAnchor key={link.route} enabled={link.route !== "/statements" || flags?.statements === true} id={link.route === "/reports" ? "reports-entry" : link.route === "/statements" ? "statements-entry" : `tool-${link.route}`}><MenuRow role="link" icon={MORE_ICONS[link.route]} label={link.label} onPress={() => router.push(link.route)} /></GuideAnchor>)}
+          {group.links.map((link) => <GuideAnchor key={link.route} enabled={link.route !== "/statements" || flags?.statements === true} id={link.route === "/reports" ? "reports-entry" : link.route === "/statements" ? "statements-entry" : `tool-${link.route}`}><MenuRow role="link" icon={MORE_ICONS[link.route]} label={link.label} hint={link.showHint ? link.hint : undefined} onPress={() => router.push(link.route)} /></GuideAnchor>)}
         </MenuGroup>
       ))}
       {showOffers ? <MenuGroup title="Discover"><MenuRow role="link" icon="gift" label="Offers & partners" hint="Explore clearly labelled partner benefits" onPress={() => router.push("/partner-offers")}/></MenuGroup> : null}
       {showPartnerPreview ? <MenuGroup title="Design preview"><MenuRow role="link" icon="layout" label="Partner placement preview" hint="Review example advertising in the mobile app" onPress={() => router.push("/partner-preview")}/></MenuGroup> : null}
-      {showGuides ? <MenuGroup title="Here to help"><GuideAnchor id="guides-entry"><MenuRow role="link" icon="help-circle" label="Guides & help" hint="Start, resume or replay a quick guide" onPress={() => router.push("/guides")} /></GuideAnchor></MenuGroup> : null}
+      {showGuides ? <MenuGroup title="Here to help"><GuideAnchor id="guides-entry"><MenuRow role="link" icon="help-circle" label="Guides & help" onPress={() => router.push("/guides")} /></GuideAnchor></MenuGroup> : null}
       {!groups.length && !showRecording && !showGuides && !showOffers && !showPartnerPreview ? <View style={styles.empty}><Feather name="search" size={32} color={colors.textMuted} /><Text variant="heading">No tools found</Text><Text color="textMuted">Try “wallet”, “report” or “settings”.</Text></View> : null}
     </MenuScreen>
   );

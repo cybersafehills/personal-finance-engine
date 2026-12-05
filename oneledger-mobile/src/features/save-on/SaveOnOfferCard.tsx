@@ -82,9 +82,6 @@ export function SaveOnOfferCard({
           {offer.source.asOf ? ` · verified ${offer.source.asOf.slice(0, 10)}` : ""}
         </Text>
       ) : null}
-      <Text variant="caption" color="textSecondary">
-        {SAVE_ON.howItWorks}
-      </Text>
 
       {onLearnMore ? <Button label={SAVE_ON.learnMore} variant="ghost" fullWidth onPress={onLearnMore} /> : null}
     </Card>

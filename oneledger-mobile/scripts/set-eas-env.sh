@@ -19,7 +19,7 @@ for NAME in EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY; do
   [ -n "$VALUE" ] || { echo "$NAME is empty in $FILE" >&2; exit 1; }
   # env:set creates or updates, so this is safe to re-run.
   npx eas-cli@latest env:set --name "$NAME" --value "$VALUE" \
-    --environment preview --environment production \
+    --environment development --environment preview --environment production \
     --visibility plaintext --non-interactive
 done
 echo "Done. EXPO_PUBLIC_API_BASE_URL is set per profile in eas.json."

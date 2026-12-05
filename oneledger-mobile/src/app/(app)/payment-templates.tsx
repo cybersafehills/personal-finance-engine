@@ -17,7 +17,7 @@ export default function PaymentTemplates() {
 
   return (
     <Screen>
-      <ScreenHeader title="Payment templates" subtitle="Saved payments you can reuse" />
+      <ScreenHeader title="Payment templates" />
       {loading && !data ? (
         <Text variant="label" color="textMuted">
           Loading…
