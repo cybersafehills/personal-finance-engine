@@ -18,7 +18,7 @@ describe("Native plan paywall", () => {
   it("compares published prices and previews a selection without charging or changing current access", async () => {
     await render(<PlanAndBilling />);
     await waitFor(() => expect(mockLoad).toHaveBeenCalledWith("s1"));
-    for (const plan of ["Personal", "VIP", "Business"]) expect(screen.getByRole("tab", { name: `${plan} plan` })).toBeTruthy();
+    for (const plan of ["Personal", "VIP", "Business"]) expect(screen.getByRole("button", { name: `Show ${plan}` })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Monthly, RWF 5,000 per month" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("radio", { name: "Yearly, RWF 60,000 per year" }));
     await fireEvent.press(screen.getByRole("button", { name: "Continue with VIP" }));
@@ -34,10 +34,10 @@ describe("Native plan paywall", () => {
 
   it("updates totals for every plan and labels limited rollout benefits", async () => {
     await render(<PlanAndBilling />);
-    await fireEvent.press(screen.getByRole("tab", { name: "Personal plan" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Show Personal" }));
     expect(screen.getByRole("radio", { name: "Monthly, RWF 2,500 per month" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Yearly, RWF 30,000 per year" })).toBeTruthy();
-    await fireEvent.press(screen.getByRole("tab", { name: "Business plan" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
     expect(screen.getByRole("radio", { name: "Monthly, RWF 10,000 per month" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Yearly, RWF 120,000 per year" })).toBeTruthy();
     expect(screen.getByText("Limited rollout")).toBeTruthy();
@@ -72,3 +72,17 @@ describe("Native plan paywall", () => {
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 });
+
+  it("keeps the selected card, billing amount and continuation summary synchronized", async () => {
+    await render(<PlanAndBilling />);
+    await fireEvent.press(screen.getByRole("radio", { name: "Yearly, RWF 60,000 per year" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Next plan" }));
+    expect(screen.getByText("OneLedger Business")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Yearly, RWF 120,000 per year" })).toBeChecked();
+    await fireEvent.press(screen.getByRole("button", { name: "Continue with Business" }));
+    expect(screen.getByText("RWF 120,000 / year")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Back to plans" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Previous plan" }));
+    expect(screen.getByText("OneLedger VIP")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Yearly, RWF 60,000 per year" })).toBeChecked();
+  });

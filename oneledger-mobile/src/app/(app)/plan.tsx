@@ -5,9 +5,9 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Badge, Button, Text } from "@/components/ds";
-import { PlanArtCarousel } from "@/features/plan/PlanArtCarousel";
-import { CATEGORIES, formatRwf, PAYWALL_BENEFITS, PLANS, priceRwf, STATUS_LABEL, type Interval, type PlanId } from "@/features/plan/catalog";
+import { Button, Text } from "@/components/ds";
+import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
+import { CATEGORIES, formatRwf, PLANS, priceRwf, STATUS_LABEL, type Interval, type PlanId } from "@/features/plan/catalog";
 import { loadPlan } from "@/features/plan/queries";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useQuery } from "@/hooks/useQuery";
@@ -42,23 +42,18 @@ export default function PlanAndBilling() {
     catch { setLinkError("Couldn't open that page. Please try again."); }
   }
   return <SafeAreaView style={styles.safe} edges={["top", "left", "right", "bottom"]}>
-    <Stack.Screen options={{ headerShown: false, title: "Plans" }} />
+    <Stack.Screen options={{ headerShown: false, title: "Plans", statusBarStyle: "light" }} />
     <View style={[styles.frame, { width: frameWidth }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close plans" onPress={() => router.back()} style={styles.close}><Feather name="x" size={23} color={colors.textPrimary}/></Pressable>
-        <Text variant="caption" color="textSecondary">ONELEDGER PLANS</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="View your current plan" onPress={() => setSheet("current")} style={styles.current}><Text variant="caption">Your plan</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close plans" onPress={() => router.back()} style={styles.close}><Feather name="x" size={23} color={colors.onSolid}/></Pressable>
+        <Text variant="caption" color="onSolid">ONELEDGER</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="View your current plan" onPress={() => setSheet("current")} style={styles.current}><Text variant="caption" color="onSolid">Your plan</Text></Pressable>
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <PlanArtCarousel selected={selected} onSelect={setSelected} width={frameWidth}/>
-        <View style={styles.brandLine}><Text variant="title" style={styles.brandName} accessibilityRole="header">OneLedger</Text><View style={styles.planBadge}><Text variant="bodyStrong" color="insightInk">{plan.name}</Text></View></View>
-        <View style={styles.planTabs} accessibilityRole="tablist">{PLANS.map(item => <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={`${item.name} plan`} accessibilityState={{ selected: selected === item.id }} onPress={() => setSelected(item.id)} style={[styles.planTab, selected === item.id && styles.planTabOn]}><Text variant="label">{item.name}</Text></Pressable>)}</View>
-        <View style={styles.benefits}>{PAYWALL_BENEFITS[selected].map(benefit => <View key={benefit.label} style={styles.benefit}>
-          <View style={styles.benefitIcon}><Feather name={benefit.icon} size={18} color={colors.accent}/></View>
-          <Text style={styles.benefitLabel}>{benefit.label}</Text>
-          {benefit.status === "rollout" ? <Badge variant="attention">Limited rollout</Badge> : <Feather name="check-circle" size={20} color={colors.moneyPositive}/>}
-        </View>)}</View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Compare all plan features" accessibilityState={{ expanded: compare }} onPress={() => setCompare(v => !v)} style={styles.compareButton}><Text variant="caption" color="textSecondary">{compare ? "Hide full comparison" : "Compare all features"}</Text><Feather name={compare ? "chevron-up" : "chevron-down"} size={15} color={colors.textMuted}/></Pressable>
+      <ScrollView testID="paywall-details-scroll" style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        <View style={styles.intro}><Text variant="title" color="onSolid" accessibilityRole="header" style={styles.headline}>A plan for{"\n"}your next chapter.</Text></View>
+        <View style={styles.billing}>{(["monthly", "yearly"] as const).map(period => <Pressable key={period} accessibilityRole="radio" accessibilityLabel={`${period === "monthly" ? "Monthly" : "Yearly"}, ${formatRwf(priceRwf(selected, period))} per ${period === "monthly" ? "month" : "year"}`} accessibilityState={{ checked: interval === period }} onPress={() => setInterval(period)} style={[styles.billingOption, interval === period && styles.billingOn]}><Text variant="label" color={interval === period ? "textPrimary" : "onSolid"}>{period === "monthly" ? "Monthly" : "Yearly"}</Text></Pressable>)}</View>
+        <PlanCardCarousel selected={selected} interval={interval} onSelect={setSelected} width={frameWidth}/>
+        <Pressable accessibilityRole="button" accessibilityLabel="Compare all plan features" accessibilityState={{ expanded: compare }} onPress={() => setCompare(v => !v)} style={styles.compareButton}><Text variant="caption" color="onSolid">{compare ? "Hide full comparison" : "Compare all features"}</Text><Feather name={compare ? "chevron-up" : "chevron-down"} size={15} color={colors.onSolid}/></Pressable>
         {compare ? <View style={styles.comparison}>{CATEGORIES.filter(category => category.rows.some(row => row[selected] !== false)).map(category => <View key={category.title} style={styles.category}>
           <Text variant="bodyStrong">{category.title}</Text>
           {category.rows.filter(row => row[selected] !== false).map(row => <View key={row.name} style={styles.comparisonRow}>
@@ -68,14 +63,11 @@ export default function PlanAndBilling() {
         </View>)}</View> : null}
       </ScrollView>
       <View style={styles.footer}>
-        <View style={styles.periods}>{(["monthly", "yearly"] as const).map(period => <Pressable key={period} accessibilityRole="radio" accessibilityLabel={`${period === "monthly" ? "Monthly" : "Yearly"}, ${formatRwf(priceRwf(selected, period))} per ${period === "monthly" ? "month" : "year"}`} accessibilityState={{ checked: interval === period }} onPress={() => setInterval(period)} style={[styles.period, interval === period && styles.periodOn]}>
-          <View style={styles.periodTop}><Text variant="bodyStrong">{period === "monthly" ? "Monthly" : "Yearly"}</Text>{interval === period ? <Feather name="check-circle" size={18} color={colors.brandAmber}/> : null}</View>
-          <View style={styles.priceLine}><Text variant="caption" color="textSecondary">RWF</Text><Text tabular style={styles.price}>{priceRwf(selected, period).toLocaleString("en-US")}</Text></View><Text variant="caption" color="textSecondary">per {period === "monthly" ? "month" : "year"}</Text>
-        </Pressable>)}</View>
+        <View style={styles.footerSummary} accessibilityLiveRegion="polite"><Text variant="caption" color="onSolid">{plan.name} · {interval === "monthly" ? "Monthly" : "Yearly"}</Text><Text variant="bodyStrong" color="onSolid" tabular>{formatRwf(total)}</Text></View>
         <Button label={`Continue with ${plan.name}`} fullWidth onPress={() => setSheet("selection")}/>
-        <Text variant="caption" color="textSecondary" style={styles.center}>Checkout coming soon · No payment today</Text>
-        <View style={styles.legal}><Pressable accessibilityRole="link" accessibilityLabel="Billing details" onPress={() => void legal("billing")} style={styles.legalLink}><Text variant="caption" color="textSecondary">Billing details</Text></Pressable><Text variant="caption" color="textMuted">·</Text><Pressable accessibilityRole="link" accessibilityLabel="Privacy notice" onPress={() => void legal("privacy")} style={styles.legalLink}><Text variant="caption" color="textSecondary">Privacy</Text></Pressable></View>
-        {linkError ? <Text variant="caption" color="attention" accessibilityRole="alert">{linkError}</Text> : null}
+        <Text variant="caption" color="onSolid" style={styles.center}>Checkout coming soon · No payment today</Text>
+        <View style={styles.legal}><Pressable accessibilityRole="link" accessibilityLabel="Billing details" onPress={() => void legal("billing")} style={styles.legalLink}><Text variant="caption" color="onSolid">Billing details</Text></Pressable><Text variant="caption" color="onSolid">·</Text><Pressable accessibilityRole="link" accessibilityLabel="Privacy notice" onPress={() => void legal("privacy")} style={styles.legalLink}><Text variant="caption" color="onSolid">Privacy</Text></Pressable></View>
+        {linkError ? <Text variant="caption" color="onSolid" accessibilityRole="alert">{linkError}</Text> : null}
       </View>
     </View>
     <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
@@ -97,30 +89,22 @@ export default function PlanAndBilling() {
 }
 
 const useStyles = makeStyles(c => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.background }, frame: { flex: 1, alignSelf: "center", maxWidth: "100%" },
+  safe: { flex: 1, backgroundColor: c.heroStart }, frame: { flex: 1, alignSelf: "center", maxWidth: "100%" },
   header: { paddingHorizontal: 20, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  close: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: c.borderSubtle },
-  current: { minHeight: 44, paddingHorizontal: 14, borderRadius: 24, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" },
-  scroll: { flex: 1 }, body: { paddingTop: 6, paddingBottom: 12, gap: 6 },
-  brandLine: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 20 },
-  brandName: { fontSize: 28, lineHeight: 36, fontFamily: fonts.semibold, letterSpacing: -0.8 },
-  planBadge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12, backgroundColor: c.insightBg },
-  planTabs: { flexDirection: "row", gap: 6, marginHorizontal: 20, marginTop: 10, borderRadius: 24, padding: 4, backgroundColor: c.surface },
-  planTab: { flex: 1, minHeight: 44, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  planTabOn: { backgroundColor: c.insightBg }, benefits: { paddingHorizontal: 22, marginTop: 10, gap: 10 },
-  benefit: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 },
-  benefitIcon: { width: 34, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: c.accentBg },
-  benefitLabel: { flex: 1, fontSize: 14, lineHeight: 20 }, grow: { flex: 1 },
-  compareButton: { minHeight: 44, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  close: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)" },
+  current: { minHeight: 44, paddingHorizontal: 14, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
+  scroll: { flex: 1 }, body: { paddingBottom: 12, gap: 6 },
+  intro: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 12 },
+  headline: { fontSize: 30, lineHeight: 34, letterSpacing: -1, fontFamily: fonts.semibold },
+  billing: { flexDirection: "row", marginHorizontal: 24, marginBottom: 12, padding: 4, borderRadius: 28, gap: 4, backgroundColor: "rgba(255,255,255,0.12)" },
+  billingOption: { flex: 1, minHeight: 44, borderRadius: 24, alignItems: "center", justifyContent: "center", padding: 8 }, billingOn: { backgroundColor: c.accentBg },
+  grow: { flex: 1 }, compareButton: { minHeight: 44, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
   comparison: { marginHorizontal: 20, padding: 16, backgroundColor: c.surface, borderRadius: 20, gap: 18 },
   category: { gap: 10 }, comparisonRow: { flexDirection: "row", gap: 10, justifyContent: "space-between" },
-  footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 0, gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.borderSubtle, backgroundColor: c.background },
-  periods: { flexDirection: "row", gap: 12 }, period: { flex: 1, padding: 12, gap: 2, borderRadius: 22, borderWidth: 1.5, borderColor: c.borderSubtle, backgroundColor: c.surface },
-  periodOn: { borderWidth: 1.5, borderColor: c.brandAmber, backgroundColor: c.insightBg }, periodTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6, marginBottom: 4 },
-  priceLine: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: 4 },
-  price: { fontFamily: fonts.semibold, fontSize: 22, lineHeight: 28, letterSpacing: -0.5 }, center: { textAlign: "center" },
+  footer: { paddingHorizontal: 20, paddingTop: 12, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(255,255,255,0.2)", backgroundColor: c.heroStart },
+  footerSummary: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 4 }, center: { textAlign: "center" },
   legal: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: -8 }, legalLink: { minHeight: 44, minWidth: 64, alignItems: "center", justifyContent: "center" },
   scrim: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
   sheet: { width: "100%", maxWidth: 520, maxHeight: "85%", alignSelf: "center", backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: "hidden" },
-  sheetContent: { padding: 24, gap: 16, paddingBottom: 32 }, summary: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
+  sheetContent: { padding: 24, gap: 16, paddingBottom: 32 }, summary: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 12 },
 }));
