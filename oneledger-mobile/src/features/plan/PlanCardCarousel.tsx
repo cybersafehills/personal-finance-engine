@@ -32,6 +32,16 @@ export function PlanCardCarousel({ selected, interval, onSelect, width }: {
   // Static RN images inherit their asset dimensions unless explicitly overridden.
   // Both dimensions must be set: absoluteFill alone kept the original 1448×1086.
   const artworkSize = { width: cardWidth, height: cardWidth * 3 / 4 };
+  const [measured, setMeasured] = useState<{ width: number; heights: Record<string, number> }>({ width: 0, heights: {} });
+  const heights = measured.width === cardWidth ? Object.values(measured.heights) : [];
+  const deckHeight = heights.length ? Math.max(...heights) : artworkSize.height + 260;
+  function measureCard(id: string, height: number) {
+    if (height <= 0) return;
+    setMeasured(old => {
+      if (old.width === cardWidth && Math.abs((old.heights[id] ?? 0) - height) < 0.5) return old;
+      return { width: cardWidth, heights: { ...(old.width === cardWidth ? old.heights : {}), [id]: height } };
+    });
+  }
   useEffect(() => {
     scroll.current?.scrollTo({ x: index * stride, animated: !reduced && isBrandMotionEnabled() });
   }, [index, stride, reduced]);
@@ -47,12 +57,13 @@ export function PlanCardCarousel({ selected, interval, onSelect, width }: {
   function step(delta: number) { onSelect(PLANS[(index + delta + PLANS.length) % PLANS.length].id); }
   return <View>
     <ScrollView testID="paywall-plan-carousel" ref={scroll} horizontal showsHorizontalScrollIndicator={false}
+      style={{ height: deckHeight, flexGrow: 0, flexShrink: 0 }} nestedScrollEnabled directionalLockEnabled
       snapToInterval={stride} decelerationRate="fast" contentOffset={{ x: index * stride, y: 0 }}
       onContentSizeChange={align} onLayout={align}
       onScrollBeginDrag={() => { dragging.current = true; }} onMomentumScrollEnd={settled}
       onScrollEndDrag={event => { if (Math.abs(event.nativeEvent.velocity?.x ?? 1) < 0.01) settled(event); }}
       contentContainerStyle={[styles.deck, { paddingHorizontal: (width - cardWidth) / 2 }]}>
-      {PLANS.map((plan, i) => <View key={plan.id} testID={`paywall-card-${plan.id}`} style={[styles.card, { width: cardWidth }]}
+      {PLANS.map((plan, i) => <View key={plan.id} testID={`paywall-card-${plan.id}`} style={[styles.card, { width: cardWidth }]} onLayout={event => measureCard(plan.id, event.nativeEvent.layout.height)}
         accessibilityElementsHidden={i !== index} importantForAccessibility={i !== index ? "no-hide-descendants" : "auto"}>
         <View style={[artworkSize, styles.art]}>
           {enabled && !failed[i] ? <Image testID={`paywall-art-${plan.id}`} source={ART[i]} resizeMode="contain" style={artworkSize}

@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import PlanAndBilling from "@/app/(app)/plan";
+import { Stack } from "expo-router";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import PlanAndBilling from "@/app/(app)/plan-billing";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
@@ -86,3 +87,17 @@ describe("Native plan paywall", () => {
     expect(screen.getByText("OneLedger VIP")).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Yearly, RWF 60,000 per year" })).toBeChecked();
   });
+
+it("keeps the complete paywall and continuation controls in the vertical scroller without native status-bar overrides", async () => {
+  const stack = jest.spyOn(Stack, "Screen");
+  try {
+    await render(<PlanAndBilling />);
+    const scroll = screen.getByTestId("paywall-details-scroll");
+    expect(scroll.props.scrollEnabled).toBe(true);
+    expect(scroll.props.nestedScrollEnabled).toBe(true);
+    expect(within(scroll).getByRole("button", { name: "Continue with VIP" })).toBeTruthy();
+    expect(within(scroll).getByRole("link", { name: "Privacy notice" })).toBeTruthy();
+    expect(stack.mock.calls.at(-1)?.[0].options).not.toHaveProperty("statusBarStyle");
+    expect(stack.mock.calls.at(-1)?.[0].options).not.toHaveProperty("statusBarHidden");
+  } finally { stack.mockRestore(); }
+});

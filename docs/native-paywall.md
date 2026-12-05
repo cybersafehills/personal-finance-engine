@@ -1,6 +1,6 @@
 # Native focused-card paywall
 
-Implemented on `/plan` in the unified mobile preview. Open More → Settings → Explore plans (or Settings → Plan & billing). Close returns to the preceding screen. The existing current-plan read remains available under Your plan.
+Implemented on `/plan-billing` in the unified mobile preview. Open More → Settings → Explore plans (or Settings → Plan & billing). Close returns to the preceding screen. The existing current-plan read remains available under Your plan.
 
 ## Published catalog
 
@@ -20,9 +20,9 @@ Available, limited-rollout and planned features retain the published status. The
 
 Three original Fold illustrations were generated from the existing guide reference: writing a ledger, watering plants, and organizing folders. The original brand assets are untouched. Static local PNGs are bundled under `oneledger-mobile/assets/paywall`. These are activity scenes, not rigged character animations.
 
-The approved focused-card design uses a deep green canvas, a monthly/yearly toggle above self-contained plan cards, and a fixed selected-plan summary with the amber action. Swipe the snapping carousel, use Previous/Next, or tap a named pagination control. The scene, benefits, prices and selection summary follow the same selected plan. Programmatic carousel movement does not feed back as a user selection. OS Reduce Motion and the existing brand motion/Fold rollback switches are respected. Failed or disabled artwork has a decorative fallback; the named selectors still work.
+The approved focused-card design uses a deep green canvas, a monthly/yearly toggle above self-contained plan cards, and a selected-plan summary with the amber action at the bottom of the scroll content. Swipe the snapping carousel, use Previous/Next, or tap a named pagination control. The scene, benefits, prices and selection summary follow the same selected plan. Programmatic carousel movement does not feed back as a user selection. OS Reduce Motion and the existing brand motion/Fold rollback switches are respected. Failed or disabled artwork has a decorative fallback; the named selectors still work.
 
-The selected price and amber action stay in a fixed footer; benefits and comparison scroll on short screens. Touch targets are at least 44 points. Monthly/yearly cards announce the full price and billing period.
+One bounded vertical scroller contains the cards, comparison, selected price, action and legal links. The header remains at the top; the horizontal deck has an explicit measured height and does not consume the parent scroll area. Touch targets are at least 44 points. Monthly/yearly cards announce the full price and billing period.
 
 ## Gateway boundary
 
@@ -32,7 +32,7 @@ Once the gateway contract arrives, replace the local selection summary with a se
 
 ## Verification
 
-- Full mobile suite: 214 suites / 1,974 tests passed, including 10 focused paywall/carousel tests. Explicit artwork dimensions, responsive sizing, failed-image retry, card navigation, yearly totals and disabled checkout are covered.
+- Full mobile suite: 214 suites / 1,977 tests passed, including 12 focused paywall/carousel tests. Explicit artwork dimensions, responsive sizing, failed-image retry, card navigation, yearly totals and disabled checkout are covered.
 - TypeScript and Expo lint passed.
 - iOS, Android and web JavaScript exports passed; no native binary was built.
 - Browser rendering of the actual RN components with fictional Space/current-plan data: 24 plan/theme/viewport combinations at 375×667, 390×844, 430×932 and 768×1024. No page-width overflow; CTA remains visible. Selection summary and current-plan interactions passed.
@@ -45,3 +45,13 @@ The previous artwork used `StyleSheet.absoluteFill` without explicit width/heigh
 `PlanCardCarousel` now gives the Image explicit numeric display width and height at the source's 4:3 ratio with `resizeMode="contain"`. The complete scene fits, including after a width/orientation change. Images still use static bundled `require` sources; no hardcoded development URI is shipped. A failed load reserves the same frame and offers Reload image; plan selection and benefits remain usable. Brand rollback switches still apply.
 
 Live checks fetched all three PNGs using the Expo Go hostname and React Native asset URL format. Every response was HTTP 200, image/png, and byte-identical to its bundled source. The iOS bundle contains the new component and explicit dimensions. Results are in `docs/design-previews/paywall/focused-live-assets.json`; focused component screenshots/results have a `focused-` prefix. The standard React Native image resolution/size behavior was checked against the installed SDK and [React Native Image documentation](https://reactnative.dev/docs/image). This verifies serving and layout logic; a physical phone screenshot has not been captured.
+
+## Expo Go status-bar, route and scroll repair
+
+Removed `Stack.Screen`'s native `statusBarStyle` option after it triggered RNScreenWindowTraits' UIViewControllerBasedStatusBarAppearance assertion in Expo Go. The page now uses the SDK 58 `expo-status-bar` component, which is included in Expo Go, without changing Info.plist or requiring a native rebuild.
+
+The previous paywall route `/(app)/plan` collided with `/(app)/(tabs)/plan` (the budgeting tab). The paywall now has the unique `/plan-billing` route; both Settings entry points and the registered stack screen were updated. Budget navigation and guides retain `/plan`. Both global navigation overlays return null on `/plan-billing`, including the floating Pay launcher. They restore when returning to More.
+
+The horizontal deck now has a bounded height derived from the tallest measured card, including larger text and changes in width. Its flex growth/shrink are disabled. All main page content, including the footer and comparison, belongs to the single vertical scroller. Nested scrolling is enabled, with directional locking for the horizontal deck.
+
+Verification covers navigation-overlay removal/restoration, Settings destinations, the absence of native-stack status-bar overrides, the complete footer being inside the scroller, and growing card measurements. Browser component checks reached the Privacy link and continuation button, expanded the comparison and returned from its modal across four portrait/landscape dimensions in both themes. Status-bar behavior itself requires a phone check; the browser fixture stubs it. The fresh Expo bundle has the unique route and lacks the crashing override. Reload JS after the Metro cache restart to discard the old native screen options.

@@ -1,6 +1,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import { router, Stack } from "expo-router";
 import * as Linking from "expo-linking";
+import { StatusBar } from "expo-status-bar";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -42,14 +43,15 @@ export default function PlanAndBilling() {
     catch { setLinkError("Couldn't open that page. Please try again."); }
   }
   return <SafeAreaView style={styles.safe} edges={["top", "left", "right", "bottom"]}>
-    <Stack.Screen options={{ headerShown: false, title: "Plans", statusBarStyle: "light" }} />
+    <StatusBar style="light" />
+    <Stack.Screen options={{ headerShown: false, title: "Plans" }} />
     <View style={[styles.frame, { width: frameWidth }]}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close plans" onPress={() => router.back()} style={styles.close}><Feather name="x" size={23} color={colors.onSolid}/></Pressable>
         <Text variant="caption" color="onSolid">ONELEDGER</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="View your current plan" onPress={() => setSheet("current")} style={styles.current}><Text variant="caption" color="onSolid">Your plan</Text></Pressable>
       </View>
-      <ScrollView testID="paywall-details-scroll" style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView testID="paywall-details-scroll" style={styles.scroll} contentContainerStyle={styles.body} scrollEnabled nestedScrollEnabled showsVerticalScrollIndicator>
         <View style={styles.intro}><Text variant="title" color="onSolid" accessibilityRole="header" style={styles.headline}>A plan for{"\n"}your next chapter.</Text></View>
         <View style={styles.billing}>{(["monthly", "yearly"] as const).map(period => <Pressable key={period} accessibilityRole="radio" accessibilityLabel={`${period === "monthly" ? "Monthly" : "Yearly"}, ${formatRwf(priceRwf(selected, period))} per ${period === "monthly" ? "month" : "year"}`} accessibilityState={{ checked: interval === period }} onPress={() => setInterval(period)} style={[styles.billingOption, interval === period && styles.billingOn]}><Text variant="label" color={interval === period ? "textPrimary" : "onSolid"}>{period === "monthly" ? "Monthly" : "Yearly"}</Text></Pressable>)}</View>
         <PlanCardCarousel selected={selected} interval={interval} onSelect={setSelected} width={frameWidth}/>
@@ -61,14 +63,14 @@ export default function PlanAndBilling() {
             <Text variant="caption" color={row.status === "available" ? "moneyPositive" : "textMuted"}>{STATUS_LABEL[row.status]}</Text>
           </View>)}
         </View>)}</View> : null}
+        <View style={styles.footer}>
+          <View style={styles.footerSummary} accessibilityLiveRegion="polite"><Text variant="caption" color="onSolid">{plan.name} · {interval === "monthly" ? "Monthly" : "Yearly"}</Text><Text variant="bodyStrong" color="onSolid" tabular>{formatRwf(total)}</Text></View>
+          <Button label={`Continue with ${plan.name}`} fullWidth onPress={() => setSheet("selection")}/>
+          <Text variant="caption" color="onSolid" style={styles.center}>Checkout coming soon · No payment today</Text>
+          <View style={styles.legal}><Pressable accessibilityRole="link" accessibilityLabel="Billing details" onPress={() => void legal("billing")} style={styles.legalLink}><Text variant="caption" color="onSolid">Billing details</Text></Pressable><Text variant="caption" color="onSolid">·</Text><Pressable accessibilityRole="link" accessibilityLabel="Privacy notice" onPress={() => void legal("privacy")} style={styles.legalLink}><Text variant="caption" color="onSolid">Privacy</Text></Pressable></View>
+          {linkError ? <Text variant="caption" color="onSolid" accessibilityRole="alert">{linkError}</Text> : null}
+        </View>
       </ScrollView>
-      <View style={styles.footer}>
-        <View style={styles.footerSummary} accessibilityLiveRegion="polite"><Text variant="caption" color="onSolid">{plan.name} · {interval === "monthly" ? "Monthly" : "Yearly"}</Text><Text variant="bodyStrong" color="onSolid" tabular>{formatRwf(total)}</Text></View>
-        <Button label={`Continue with ${plan.name}`} fullWidth onPress={() => setSheet("selection")}/>
-        <Text variant="caption" color="onSolid" style={styles.center}>Checkout coming soon · No payment today</Text>
-        <View style={styles.legal}><Pressable accessibilityRole="link" accessibilityLabel="Billing details" onPress={() => void legal("billing")} style={styles.legalLink}><Text variant="caption" color="onSolid">Billing details</Text></Pressable><Text variant="caption" color="onSolid">·</Text><Pressable accessibilityRole="link" accessibilityLabel="Privacy notice" onPress={() => void legal("privacy")} style={styles.legalLink}><Text variant="caption" color="onSolid">Privacy</Text></Pressable></View>
-        {linkError ? <Text variant="caption" color="onSolid" accessibilityRole="alert">{linkError}</Text> : null}
-      </View>
     </View>
     <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
       <View style={styles.scrim}><View accessibilityViewIsModal style={styles.sheet}><ScrollView contentContainerStyle={styles.sheetContent}>
@@ -93,7 +95,7 @@ const useStyles = makeStyles(c => StyleSheet.create({
   header: { paddingHorizontal: 20, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   close: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)" },
   current: { minHeight: 44, paddingHorizontal: 14, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
-  scroll: { flex: 1 }, body: { paddingBottom: 12, gap: 6 },
+  scroll: { flex: 1 }, body: { paddingBottom: 12, gap: 6, flexGrow: 1 },
   intro: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 12 },
   headline: { fontSize: 30, lineHeight: 34, letterSpacing: -1, fontFamily: fonts.semibold },
   billing: { flexDirection: "row", marginHorizontal: 24, marginBottom: 12, padding: 4, borderRadius: 28, gap: 4, backgroundColor: "rgba(255,255,255,0.12)" },

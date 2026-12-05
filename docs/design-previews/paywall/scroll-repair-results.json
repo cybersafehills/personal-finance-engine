@@ -1,0 +1,74 @@
+[
+  {
+    "width": 375,
+    "height": 667,
+    "mode": "light",
+    "scrollHeight": 917,
+    "viewportHeight": 607,
+    "footerReachable": true,
+    "comparisonScrollHeight": 2127
+  },
+  {
+    "width": 375,
+    "height": 667,
+    "mode": "dark",
+    "scrollHeight": 917,
+    "viewportHeight": 607,
+    "footerReachable": true,
+    "comparisonScrollHeight": 2127
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "mode": "light",
+    "scrollHeight": 929,
+    "viewportHeight": 784,
+    "footerReachable": true,
+    "comparisonScrollHeight": 2121
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "mode": "dark",
+    "scrollHeight": 929,
+    "viewportHeight": 784,
+    "footerReachable": true,
+    "comparisonScrollHeight": 2121
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "mode": "light",
+    "scrollHeight": 959,
+    "viewportHeight": 872,
+    "footerReachable": true,
+    "comparisonScrollHeight": 2133
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "mode": "dark",
+    "scrollHeight": 959,
+    "viewportHeight": 872,
+    "footerReachable": true,
+    "comparisonScrollHeight": 2133
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "mode": "light",
+    "scrollHeight": 1026,
+    "viewportHeight": 330,
+    "footerReachable": true,
+    "comparisonScrollHeight": 2200
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "mode": "dark",
+    "scrollHeight": 1026,
+    "viewportHeight": 330,
+    "footerReachable": true,
+    "comparisonScrollHeight": 2200
+  }
+]

@@ -13,7 +13,7 @@ export type SettingsRow = {
   description: string;
   showDescription?: boolean;
   /** A screen in this app. */
-  route?: "/integrations" | "/plan" | "/import-statement" | "/account-sharing" | "/accounts" | "/privacy" | "/sign-in-security" | "/profile" | "/report-settings" | "/security" | "/notifications" | "/space-members" | "/pay-button" | "/appearance";
+  route?: "/integrations" | "/plan-billing" | "/import-statement" | "/account-sharing" | "/accounts" | "/privacy" | "/sign-in-security" | "/profile" | "/report-settings" | "/security" | "/notifications" | "/space-members" | "/pay-button" | "/appearance";
   /** A page on the web, opened in the browser (the user may need to sign in). */
   webPath?: string;
   /** Shown only when the server says this feature is on (an unknown answer hides it). */
@@ -41,7 +41,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   ] },
   { title: "Reports & plan", description: "Summary preferences and your subscription.", rows: [
     { label: "Report schedule", icon: "calendar", description: "Choose when and where summaries arrive.", showDescription: true, route: "/report-settings" },
-    { label: "Plan & billing", icon: "file-text", description: "Your plan and what it includes.", route: "/plan" },
+    { label: "Plan & billing", icon: "file-text", description: "Your plan and what it includes.", route: "/plan-billing" },
   ] },
   { title: "Security & privacy", description: "Protect your account and this phone.", rows: [
     { label: "App lock", icon: "lock", description: "Require your fingerprint, face or phone passcode.", route: "/security" },

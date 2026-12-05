@@ -43,7 +43,7 @@ function GlobalPayButton({config}:{config:Awaited<ReturnType<typeof fetchPayConf
  useEffect(()=>{keyboard.set(withTiming(keyboardHeight,{duration:180,reduceMotion:ReduceMotion.System}));},[keyboard,keyboardHeight]);
  const animated=useAnimatedStyle(()=>{const away=awayProgress?.get()??0,c=compactProgress?.get()??0;return {left:(width-48)/2+(width-insets.right-16-48-(width-48)/2)*away,bottom:Math.max(keyboard.get()+18,gap+28-8*c),transform:[{scale:(1+(PAY_CENTRE_SCALE-1)*(1-away))*(1-0.06*c)}]};});
  const labelStyle=useAnimatedStyle(()=>({opacity:(1-(compactProgress?.get()??0))*(1-(awayProgress?.get()??0))}));
- const hidden=keyboardHeight>0||["/pay-sheet","/scan","/connect"].includes(path)||path.startsWith("/pay-new")||path.startsWith("/pay-again");
+ const hidden=keyboardHeight>0||["/pay-sheet","/scan","/connect","/plan-billing"].includes(path)||path.startsWith("/pay-new")||path.startsWith("/pay-again");
  if(!payOn||hidden)return null;
  return <View pointerEvents="box-none" style={StyleSheet.absoluteFill}><Animated.View testID="global-pay-position" style={[styles.floating,animated]}><GuideAnchor persistent id="pay-launcher"><PayTabButton floating onPress={()=>{Keyboard.dismiss();router.push(ready?.assistedPay?"/pay-new":"/pay-sheet");}} onHold={target?()=>{Keyboard.dismiss();router.push(target);}:undefined} holdMs={prefs.durationMs} hint={holdHint(prefs,ready)}/></GuideAnchor>{onTabs?<Animated.View accessibilityElementsHidden style={[{position:"absolute",top:54,width:48,alignItems:"center"},labelStyle]}><Text variant="caption" color="textPrimary" style={{fontSize:11,lineHeight:14}}>Pay</Text></Animated.View>:null}</Animated.View></View>;
 }
@@ -56,6 +56,6 @@ function GlobalNavigation() {
    const away = awayProgress?.get() ?? 0;
    return { opacity: 1 - away, transform: [{ translateY: 14 * away }], display: away >= 1 ? "none" : "flex" };
  });
- if (keyboardHeight > 0 || ["/pay-sheet", "/scan", "/connect"].includes(path) || path.startsWith("/pay-new") || path.startsWith("/pay-again")) return null;
+ if (keyboardHeight > 0 || ["/pay-sheet", "/scan", "/connect", "/plan-billing"].includes(path) || path.startsWith("/pay-new") || path.startsWith("/pay-again")) return null;
  return <Animated.View testID="navigation-dock" pointerEvents={onTabs ? "box-none" : "none"} accessibilityElementsHidden={!onTabs} importantForAccessibility={onTabs ? "auto" : "no-hide-descendants"} style={[{position:"absolute",left:0,right:0,bottom:0,zIndex:90}, transition]}><MotionTabBar/></Animated.View>;
 }

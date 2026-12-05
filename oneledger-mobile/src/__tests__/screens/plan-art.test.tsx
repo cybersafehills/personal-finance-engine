@@ -51,3 +51,10 @@ it("can retry an asset error without dropping the selected plan or its benefits"
   expect(screen.getByTestId("paywall-art-vip")).toBeTruthy();
   expect(select).not.toHaveBeenCalled();
 });
+
+it("bounds the horizontal deck to the measured card height so longer cards remain vertically reachable", async () => {
+  await render(<PlanCardCarousel interval="monthly" selected="vip" onSelect={jest.fn()} width={390} />);
+  const card = screen.getByTestId("paywall-card-vip");
+  await fireEvent(card, "layout", { nativeEvent: { layout: { width: 334, height: 640, x: 0, y: 0 } } });
+  expect(screen.getByTestId("paywall-plan-carousel")).toHaveStyle({ height: 640, flexGrow: 0, flexShrink: 0 });
+});

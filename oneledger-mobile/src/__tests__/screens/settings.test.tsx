@@ -29,7 +29,7 @@ describe("Settings screen", () => {
   it("opens the existing plan comparison without offering a purchase", async () => {
     await render(<Settings />);
     await fireEvent.press(screen.getByRole("link", { name: "Explore plans" }));
-    expect(router.push).toHaveBeenLastCalledWith("/plan");
+    expect(router.push).toHaveBeenLastCalledWith("/plan-billing");
     expect(screen.queryByText(/Upgrade to Plus/i)).toBeNull();
   });
 
@@ -123,7 +123,7 @@ describe("Settings screen", () => {
     await fireEvent.press(screen.getByRole("link", { name: "Import a statement" }));
     expect(router.push).toHaveBeenCalledWith("/import-statement");
     await fireEvent.press(screen.getByRole("link", { name: "Plan & billing" }));
-    expect(router.push).toHaveBeenCalledWith("/plan");
+    expect(router.push).toHaveBeenCalledWith("/plan-billing");
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
