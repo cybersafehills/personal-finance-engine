@@ -92,6 +92,8 @@ export async function getCurrentBalance(): Promise<CurrentBalance | null> {
     .eq("currency", "RWF")
     .eq("workspace_id", workspaceId)
     .not("balance_after_rwf", "is", null)
+    .eq("settlement_state", "settled")
+    .lte("occurred_at", new Date().toISOString())
     // Phase U: a transaction merged into its canonical duplicate is kept
     // for evidence but is never a live transaction - here it must not be
     // mistaken for the latest balance snapshot.

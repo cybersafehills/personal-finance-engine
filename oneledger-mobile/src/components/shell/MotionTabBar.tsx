@@ -2,13 +2,12 @@ import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { BrandNavIcon } from "@/components/ds/BrandIcon";
 import { router, Tabs, usePathname } from "expo-router";
 import type { ComponentProps } from "react";
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useAnimatedStyle, useReducedMotion } from "react-native-reanimated";
 import { Text } from "@/components/ds/Text";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { useTheme } from "@/theme/ThemeProvider";
-import { withAlpha } from "@/theme/alpha";
 import { DOCK_BODY, dockBottomGap } from "./dockClearance";
 import { useNavigationChrome } from "./NavigationChromeContext";
 
@@ -45,9 +44,10 @@ export function MotionTabBar(props: Partial<TabProps> = {}) {
   });
   return (
     <Animated.View pointerEvents={keyboardHeight > 0 ? "none" : "box-none"} accessibilityLabel="Main navigation" style={frameStyle}>
+      <View pointerEvents="none" style={[styles.backdrop, { backgroundColor: colors.surface }]} />
       <Animated.View style={[styles.dock, {
-        // Almost solid: content passing behind must not read through as clutter.
-        backgroundColor: withAlpha(colors.surface, 0.98),
+        // Solid: content passing behind must not read through as clutter.
+        backgroundColor: colors.surface,
         borderColor: colors.borderSubtle,
         boxShadow: "0 4px 16px rgba(0, 0, 0, 0.10)",
       }, dockStyle]}>
@@ -113,7 +113,7 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation }: {
             <BrandNavIcon name={item.icon} selected={focused} />
           </Animated.View>
           <Animated.View style={labelStyle} accessibilityElementsHidden={compact}>
-            <Text variant="caption" style={{ fontSize: 10, lineHeight: 14 }} color={focused ? "navSelectedInk" : "textPrimary"}>{item.name === "transactions" && width < 70 ? "Activity" : item.label}</Text>
+            <Text variant="caption" style={{ fontSize: 11, lineHeight: 14 }} color={focused ? "navSelectedInk" : "textPrimary"}>{item.name === "transactions" && width < 70 ? "Activity" : item.label}</Text>
           </Animated.View>
         </PressableScale>
       </GuideAnchor>
@@ -121,6 +121,7 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation }: {
   );
 }
 const styles = StyleSheet.create({
+  backdrop: { position: "absolute", left: 0, right: 0, top: 36, bottom: 0 },
   dock: { position: "absolute", top: 8, borderRadius: 22, borderCurve: "continuous", borderWidth: StyleSheet.hairlineWidth },
 });
 

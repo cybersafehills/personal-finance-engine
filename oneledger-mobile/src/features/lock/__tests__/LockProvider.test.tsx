@@ -5,11 +5,13 @@ import { AppState } from "react-native";
 
 import { LockProvider, useLock } from "../LockProvider";
 import { RELOCK_AFTER_MS } from "../lock-policy";
+import { AUTH_TIMEOUT_MS } from "@/lib/with-timeout";
 
 const mockStore = new Map<string, string>();
+const mockStoreGet = jest.fn();
 jest.mock("@/lib/device-store", () => ({
   deviceStore: {
-    get: async (key: string) => mockStore.get(key) ?? null,
+    get: (key: string) => mockStoreGet(key),
     set: async (key: string, value: string) => {
       mockStore.set(key, value);
     },
@@ -56,6 +58,7 @@ function deviceHasBiometrics(has: boolean) {
 
 beforeEach(() => {
   mockStore.clear();
+  mockStoreGet.mockReset().mockImplementation(async (key: string) => mockStore.get(key) ?? null);
   auth.hasHardwareAsync.mockReset();
   auth.isEnrolledAsync.mockReset();
   auth.authenticateAsync.mockReset();
@@ -76,6 +79,34 @@ const send = (state: string) =>
   });
 
 describe("LockProvider: launch", () => {
+  it("keeps the app locked on a storage error, then restores the saved preference on retry", async () => {
+    mockStore.set("lock.enabled", "1");
+    mockStoreGet.mockRejectedValueOnce(new Error("keychain unavailable"));
+    await mountLock();
+    expect(lock.locked).toBe(true);
+    expect(lock.startupError).toBeTruthy();
+    await act(async () => lock.retryStartup());
+    await waitFor(() => expect(lock.loading).toBe(false));
+    expect(lock).toMatchObject({ startupError: null, enabled: true, locked: true });
+  });
+
+  it("bounds a stalled lock preference read and ignores the late result", async () => {
+    jest.useFakeTimers();
+    try {
+      let finish!: (value: string | null) => void;
+      mockStoreGet.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      await render(<LockProvider><Probe /></LockProvider>);
+      await act(async () => { await jest.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS); });
+      expect(lock).toMatchObject({ loading: false, locked: true });
+      expect(lock.startupError).toBeTruthy();
+      await act(async () => finish(null));
+      expect(lock.locked).toBe(true);
+      expect(lock.startupError).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("locks on a cold start when the lock is on and the device can unlock", async () => {
     mockStore.set("lock.enabled", "1");
     await mountLock();

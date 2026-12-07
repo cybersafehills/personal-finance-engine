@@ -76,10 +76,13 @@ import {
   type WriteResult,
 } from "@/features/spaces/members-parse";
 import { config } from "@/lib/config";
+import { withTimeout } from "@/lib/with-timeout";
 
 // Client for the web app's /api/mobile/* endpoints (ADR 0019): operations
 // that must run on the server (sign-in lockout and security emails now,
 // MFA-gated mutations later).
+
+import { SIGN_IN_UNREACHABLE } from "@/features/auth/sign-in-problem";
 
 export type SignInResponse =
   | {
@@ -88,9 +91,9 @@ export type SignInResponse =
       refreshToken: string;
       mfaRequired: boolean;
     }
-  | { ok: false; message: string };
+  | { ok: false; message: string; code?: string };
 
-const GENERIC_ERROR = "Couldn't sign in. Check your connection and try again.";
+const GENERIC_ERROR = SIGN_IN_UNREACHABLE;
 
 /** Maps the endpoint's JSON to a typed result. Exported for tests. */
 export function parseSignInResponse(
@@ -126,6 +129,7 @@ export function parseSignInResponse(
   return {
     ok: false,
     message: typeof data.message === "string" ? data.message : GENERIC_ERROR,
+    ...(typeof data.error === "string" ? { code: data.error } : {}),
   };
 }
 
@@ -133,24 +137,25 @@ export async function signInWithPassword(
   email: string,
   password: string,
 ): Promise<SignInResponse> {
-  let response: Response;
   try {
-    response = await fetch(`${config.apiBaseUrl}/api/mobile/auth/sign-in`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, password }),
+    return await withTimeout(async (signal) => {
+      const response = await fetch(`${config.apiBaseUrl}/api/mobile/auth/sign-in`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password }),
+        signal,
+      });
+      let body: unknown = null;
+      try {
+        body = await response.json();
+      } catch {
+        // Non-JSON error page; the status still decides the message.
+      }
+      return parseSignInResponse(response.status, body);
     });
   } catch {
     return { ok: false, message: GENERIC_ERROR };
   }
-
-  let body: unknown = null;
-  try {
-    body = await response.json();
-  } catch {
-    // Non-JSON error page; fall through to the generic message.
-  }
-  return parseSignInResponse(response.status, body);
 }
 
 /**
@@ -285,6 +290,7 @@ const intentFailure = (result: Exclude<Awaited<ReturnType<typeof bearerGet>>, { 
 };
 
 export type CreatePayIntentBody = {
+  networkSlug?: "ekash";
   paymentType: "pay_person" | "pay_merchant";
   amountMinor: number;
   idempotencyKey: string;

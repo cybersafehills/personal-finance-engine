@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "../../../../components/PageHeader";
 import { EmptyState } from "../../../../components/EmptyState";
@@ -16,13 +17,15 @@ const EVENT_LABEL: Record<string, string> = {
   cancelled: "Cancelled",
   marked_paid_by_owner: "Marked paid by you (not verified)",
   matched: "Linked to an incoming payment",
+  reminder_due: "Request expiry reminder",
+  expired_notice: "Request expired",
 };
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-4 border-b border-border-subtle py-2 text-sm">
       <span className="text-text-muted">{label}</span>
-      <span className="text-right text-text-primary">{value}</span>
+      <span className="min-w-0 break-words text-right text-text-primary">{value}</span>
     </div>
   );
 }
@@ -53,7 +56,7 @@ export default async function PaymentRequestDetailPage({ params }: PageProps<"/p
     r.status === "open" || r.status === "expired" ? getMatchCandidates(r) : Promise.resolve([]),
   ]);
   const b = statusBadge(r.status);
-  const amount = isSupportedCurrency(r.currency)
+  const amount = r.amount_minor === null ? `Payer chooses · ${r.currency}` : isSupportedCurrency(r.currency)
     ? formatMoney(BigInt(r.amount_minor), r.currency)
     : `${r.amount_minor} ${r.currency}`;
 
@@ -72,6 +75,7 @@ export default async function PaymentRequestDetailPage({ params }: PageProps<"/p
           label={r.destination_type === "momo_phone" ? "Mobile Money number" : "Merchant code"}
           value={r.destination_type === "momo_phone" ? formatMsisdn(r.destination_value) : r.destination_value}
         />
+        {r.description ? <Field label="Description" value={r.description} /> : null}
         {r.reference ? <Field label="Reference" value={r.reference} /> : null}
         <Field label="Valid until" value={new Date(r.expires_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Kigali" })} />
         <Field label="Created" value={new Date(r.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Kigali" })} />
@@ -82,12 +86,15 @@ export default async function PaymentRequestDetailPage({ params }: PageProps<"/p
         again. To share a new link, cancel this request and create another.
       </p>
 
+      {r.matched_transaction_id ? <Link className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline" href={`/transactions/${r.matched_transaction_id}`}>View the linked transaction</Link> : null}
+
       <PaymentRequestActions
         id={r.id}
         status={r.status}
+        openAmount={r.amount_minor === null}
         candidates={candidates.map((c) => ({
           id: c.id,
-          who: c.counterparty_name ?? "Unknown sender",
+          who: `${c.counterparty_name ?? "Unknown sender"} · ${formatMoney(BigInt(c.principal_effect_rwf), "RWF")}`,
           when: new Date(c.occurred_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Kigali" }),
         }))}
       />

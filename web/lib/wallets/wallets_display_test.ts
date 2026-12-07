@@ -93,7 +93,7 @@ Deno.test("totals: per currency, uncertainty carried, unavailable excluded", () 
 
 Deno.test("labels match the mobile app's words", () => {
   assertEquals(STATUS_LABEL, {
-    confirmed: "Confirmed",
+    confirmed: "Reported by message",
     estimated: "Estimated",
     stale: "Out of date",
     unavailable: "Not available",

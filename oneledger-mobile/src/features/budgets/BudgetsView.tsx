@@ -1,3 +1,4 @@
+import { FoldFigure } from "@/components/brand/FoldFigure";
 import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
 import { GuideSuggestion } from "@/features/guides/GuideSuggestion";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
@@ -7,6 +8,8 @@ import { useCallback, type ReactNode } from "react";
 import { Platform, View } from "react-native";
 
 import { useSession } from "@/features/auth/SessionProvider";
+import { PlanGoals } from "@/features/goals/PlanGoals";
+import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { BudgetDrafts } from "./BudgetDrafts";
 import { AllocationEditor } from "./AllocationEditor";
@@ -36,6 +39,7 @@ import { useQuery } from "@/hooks/useQuery";
 import { config } from "@/lib/config";
 import { formatMoney } from "@/lib/money";
 import { space } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
 
 const money = (minor: number, currency: Budget["currency"]) =>
   formatMoney(BigInt(Math.round(minor)), currency);
@@ -82,6 +86,7 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
       ) : data && data.budgets.length === 0 ? (
         <EmptyState
           variant="setup"
+          illustration={<FoldFigure pose="seated" height={104} />}
           title="No active budget"
           description={showDrafts ? "Activate a draft to track your spending here." : "Set one up on the web and its progress shows here."}
           action={
@@ -103,11 +108,18 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
           </BudgetCard>
         ))
       ) : null}
+
+      {embedded && activeId ? <PlanGoals key={activeId} workspaceId={activeId} /> : null}
     </Screen>
   );
 }
 
 function BudgetCard({ budget, children, guideEnabled = false }: { budget: Budget; children?: ReactNode; guideEnabled?: boolean }) {
+  // Like the drafts above and Home's budget card: the eye hides amounts here too.
+  // Status badges stay; bars and alert wording go, since both give amounts away.
+  const { amountsHidden } = usePrivacy();
+  const { colors } = useTheme();
+  const shown = (minor: number) => (amountsHidden ? "••••••" : money(minor, budget.currency));
   const sum = totals(budget.allocations);
   const worst = statusDisplay(worstStatus(budget.allocations));
   const pace = paceLabel(budget.elapsedFraction);
@@ -126,19 +138,21 @@ function BudgetCard({ budget, children, guideEnabled = false }: { budget: Budget
           <Badge variant={worst.variant}>{worst.label}</Badge>
         </View>
         <Text variant="title" tabular>
-          {money(sum.actualMinor, budget.currency)}
-          <Text variant="label" color="textMuted">{` of ${money(sum.targetMinor, budget.currency)}`}</Text>
+          {shown(sum.actualMinor)}
+          <Text variant="label" color="textMuted">{` of ${shown(sum.targetMinor)}`}</Text>
         </Text>
-        <ProgressBar
-          fraction={sum.percentUsed === null ? 0 : sum.percentUsed / 100}
-          tone={worst.variant === "attention" ? "attention" : "accent"}
-          label={`${budget.name} budget used`}
-        />
-        <Text variant="label" color="textSecondary" tabular>
-          {sum.remainingMinor >= 0
-            ? `${money(sum.remainingMinor, budget.currency)} left`
-            : `${money(-sum.remainingMinor, budget.currency)} over`}
-        </Text>
+        {amountsHidden ? <Text variant="label" color="textMuted">Amounts hidden</Text> : <>
+          <ProgressBar
+            fraction={sum.percentUsed === null ? 0 : sum.percentUsed / 100}
+            tone={worst.variant === "attention" ? "attention" : "accent"}
+            label={`${budget.name} budget used`}
+          />
+          <Text variant="label" color="textSecondary" tabular>
+            {sum.remainingMinor >= 0
+              ? `${money(sum.remainingMinor, budget.currency)} left`
+              : `${money(-sum.remainingMinor, budget.currency)} over`}
+          </Text>
+        </>}
         {children}
       </Card>
 
@@ -148,7 +162,7 @@ function BudgetCard({ budget, children, guideEnabled = false }: { budget: Budget
           <Text variant="label" color="textSecondary">
             Worth a look
           </Text>
-          {budget.alerts.map((alert) => (
+          {amountsHidden ? <Text variant="label" color="textMuted">Show amounts to read the alerts.</Text> : budget.alerts.map((alert) => (
             <Text
               key={alert.id}
               variant="label"
@@ -167,33 +181,37 @@ function BudgetCard({ budget, children, guideEnabled = false }: { budget: Budget
         </Card>
       ) : null}
 
-      {budget.allocations.map((a) => {
-        const status = statusDisplay(a.status);
-        return (
-          <Card key={a.type} style={{ gap: space[2] }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text variant="bodyStrong">{a.label}</Text>
-              <Badge variant={status.variant}>{status.label}</Badge>
+      {budget.allocations.length ? <Card style={{ gap: space[3] }}>
+        {budget.allocations.map((a, index) => {
+          const status = statusDisplay(a.status);
+          return (
+            <View key={a.type} style={[{ gap: space[2] }, index > 0 && { borderTopWidth: 1, borderTopColor: colors.borderSubtle, paddingTop: space[3] }]}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space[2] }}>
+                <Text variant="bodyStrong">{a.label}</Text>
+                <Badge variant={status.variant}>{status.label}</Badge>
+              </View>
+              {amountsHidden ? <Text variant="label" color="textMuted">Amounts hidden</Text> : <>
+                <ProgressBar
+                  fraction={barFraction(a)}
+                  tone={tone(a.status)}
+                  label={`${a.label} budget used`}
+                />
+                <Text variant="label" color="textSecondary" tabular>
+                  {money(a.actualMinor, budget.currency)} of {money(a.targetMinor, budget.currency)}
+                  {a.remainingMinor >= 0
+                    ? ` · ${money(a.remainingMinor, budget.currency)} left`
+                    : ` · ${money(-a.remainingMinor, budget.currency)} over`}
+                </Text>
+                {a.projectedMinor !== null ? (
+                  <Text variant="caption" color="textMuted" tabular>
+                    On this pace you&apos;ll reach about {money(a.projectedMinor, budget.currency)}.
+                  </Text>
+                ) : null}
+              </>}
             </View>
-            <ProgressBar
-              fraction={barFraction(a)}
-              tone={tone(a.status)}
-              label={`${a.label} budget used`}
-            />
-            <Text variant="label" color="textSecondary" tabular>
-              {money(a.actualMinor, budget.currency)} of {money(a.targetMinor, budget.currency)}
-              {a.remainingMinor >= 0
-                ? ` · ${money(a.remainingMinor, budget.currency)} left`
-                : ` · ${money(-a.remainingMinor, budget.currency)} over`}
-            </Text>
-            {a.projectedMinor !== null ? (
-              <Text variant="caption" color="textMuted" tabular>
-                On this pace you&apos;ll reach about {money(a.projectedMinor, budget.currency)}.
-              </Text>
-            ) : null}
-          </Card>
-        );
-      })}
+          );
+        })}
+      </Card> : null}
     </>
   );
 }

@@ -26,6 +26,19 @@ beforeEach(() => {
 });
 
 describe("Settings screen", () => {
+  it("opens the existing plan comparison without offering a purchase", async () => {
+    await render(<Settings />);
+    await fireEvent.press(screen.getByRole("link", { name: "Explore plans" }));
+    expect(router.push).toHaveBeenLastCalledWith("/plan-billing");
+    expect(screen.queryByText(/Upgrade to Plus/i)).toBeNull();
+  });
+
+  it("opens the existing help guides from Support", async () => {
+    await render(<Settings />);
+    await fireEvent.press(screen.getByRole("link", { name: "Guides & help" }));
+    expect(router.push).toHaveBeenLastCalledWith("/guides");
+  });
+
   it("requires confirmation before signing out and lets the person cancel", async () => {
     await render(<Settings />);
     await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
@@ -47,8 +60,10 @@ describe("Settings screen", () => {
 
   it("explains a failed browser launch", async () => {
     (Linking.openURL as jest.Mock).mockRejectedValueOnce(new Error("no browser"));
+    // The only rows that still open the web are the ones the server switches on.
+    mockFlags.mockResolvedValue({ developer: true });
     await render(<Settings />);
-    await fireEvent.press(screen.getByRole("link", { name: "Financial accounts" }));
+    await fireEvent.press(await screen.findByRole("link", { name: "Developer platform" }));
     expect(await screen.findByText("Couldn't open your browser. Please try again.")).toBeTruthy();
   });
 
@@ -85,8 +100,44 @@ describe("Settings screen", () => {
     mockFlags.mockResolvedValue({ integrations: true, developer: true, spaces: true });
     await render(<Settings />);
     await fireEvent.press(await screen.findByRole("link", { name: "Integrations" }));
-    expect(Linking.openURL).toHaveBeenCalledWith("https://www.example.test/integrations");
+    expect(router.push).toHaveBeenCalledWith("/integrations");
+    expect(Linking.openURL).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Developer platform" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Account sharing" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("link", { name: "Account sharing" }));
+    expect(router.push).toHaveBeenCalledWith("/account-sharing");
+  });
+
+  it("puts Reports & plan above Security & privacy", () => {
+    const titles = visibleSettingsGroups(null).map((g) => g.title);
+    expect(titles.indexOf("Reports & plan")).toBe(titles.indexOf("Security & privacy") - 1);
+  });
+
+  it("opens Financial accounts and Privacy in the app", async () => {
+    await render(<Settings />);
+    await fireEvent.press(screen.getByRole("link", { name: "Financial accounts" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Privacy" }));
+    expect(router.push).toHaveBeenCalledWith("/accounts");
+    expect(router.push).toHaveBeenCalledWith("/privacy");
+    await fireEvent.press(screen.getByRole("link", { name: "Sign-in & security" }));
+    expect(router.push).toHaveBeenCalledWith("/sign-in-security");
+    await fireEvent.press(screen.getByRole("link", { name: "Import a statement" }));
+    expect(router.push).toHaveBeenCalledWith("/import-statement");
+    await fireEvent.press(screen.getByRole("link", { name: "Plan & billing" }));
+    expect(router.push).toHaveBeenCalledWith("/plan-billing");
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("keeps Delete account last, below Sign out, and asks twice before the deletion page", async () => {
+    await render(<Settings />);
+    const labels = screen.getAllByRole(/^(button|link)$/).map((node) => node.props.accessibilityLabel);
+    expect(labels.slice(-2)).toEqual(["Sign out", "Delete account"]);
+    await fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
+    expect(screen.getByText("Delete your account?")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Keep my account" }));
+    expect(router.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Yes, continue to delete" }));
+    expect(router.push).toHaveBeenCalledWith("/delete-account");
+    expect(Linking.openURL).not.toHaveBeenCalled();
   });
 });

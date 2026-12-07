@@ -218,7 +218,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     alignSelf: "center",
   },
   logoHit: { minHeight: CONTROL_HEIGHT.md, justifyContent: "center", paddingRight: space[3] },
-  actions: { flexDirection: "row", alignItems: "center", gap: space[1] },
+  actions: { flex: 1, flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: space[1] },
   iconButton: {
     width: CONTROL_HEIGHT.md,
     height: CONTROL_HEIGHT.md,

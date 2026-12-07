@@ -33,10 +33,10 @@ describe("parseOfferResponse", () => {
   it("treats no offer as a normal answer, not a failure", () => {
     expect(parseOfferResponse(200, { ok: true, offer: null })).toEqual({ ok: true, offer: null });
   });
-  it("never guesses: an unreadable or one-part offer is no offer", () => {
-    expect(parseOfferResponse(200, { ok: true, offer: { ...offer, parts: [offer.parts[0]] } })).toEqual({ ok: true, offer: null });
-    expect(parseOfferResponse(200, { ok: true, offer: { ...offer, totalMinor: "-5" } })).toEqual({ ok: true, offer: null });
-    expect(parseOfferResponse(200, { ok: true, offer: { ...offer, kind: "mystery" } })).toEqual({ ok: true, offer: null });
+  it("reports unreadable offers as a failed check rather than no savings", () => {
+    expect(parseOfferResponse(200, { ok: true, offer: { ...offer, parts: [offer.parts[0]] } })).toMatchObject({ ok: false, code: "invalid_offer" });
+    expect(parseOfferResponse(200, { ok: true, offer: { ...offer, totalMinor: "-5" } })).toMatchObject({ ok: false, code: "invalid_offer" });
+    expect(parseOfferResponse(200, { ok: true, offer: { ...offer, kind: "mystery" } })).toMatchObject({ ok: false, code: "invalid_offer" });
   });
   it("fails on errors, passing a safe server message through", () => {
     expect(parseOfferResponse(403, { ok: false, error: "feature_disabled", message: "Splits are not turned on for your account." })).toMatchObject({

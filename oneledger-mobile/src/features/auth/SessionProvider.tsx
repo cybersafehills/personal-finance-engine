@@ -10,20 +10,33 @@ import {
 } from "react";
 
 import { signInWithPassword } from "@/api/mobile-api";
+import { config } from "@/lib/config";
+import { clearPendingSignup, savePendingSignup } from "./pending-signup";
+import { cleanCode, registrationErrorMessage, SIGNUP_CODE_LENGTH, validateRegistration } from "./registration";
 import { supabase } from "@/api/supabase";
 import { armGreeting, endGreeting } from "@/features/brand/signin-greeting";
 import { disablePush } from "@/features/push/push";
 import { clearSenderPhotos } from "@/features/transfer-photos/cache";
+import { withTimeout } from "@/lib/with-timeout";
 
-export type ActionResult = { ok: true } | { ok: false; message: string };
+export type ActionResult = { ok: true } | { ok: false; message: string; code?: string };
+/** `needsCode`: the address must be confirmed with the emailed code before the account can be used. */
+export type SignUpResult = { ok: true; needsCode: boolean } | { ok: false; message: string };
 
 type SessionContextValue = {
   /** True until the stored session has been read on launch. */
   loading: boolean;
+  startupError: string | null;
+  retrySession(): void;
   session: Session | null;
   /** Signed in, but a second factor is enrolled and not yet verified. */
   mfaRequired: boolean;
   signIn(email: string, password: string): Promise<ActionResult>;
+  /** Creates an account in the app. The server emails a code (and a link) to confirm the address. */
+  signUp(email: string, password: string): Promise<SignUpResult>;
+  /** Confirms the address with the emailed code; the session then arrives like a sign-in. */
+  verifySignupCode(email: string, code: string): Promise<ActionResult>;
+  resendSignupCode(email: string): Promise<ActionResult>;
   verifyMfa(code: string): Promise<ActionResult>;
   signOut(): Promise<void>;
 };
@@ -38,8 +51,11 @@ const NOT_CONFIGURED: ActionResult = {
 /** Whether the current session still owes a second factor (same rule as web). */
 async function readMfaRequired(): Promise<boolean> {
   if (!supabase) return false;
-  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  return data?.nextLevel === "aal2" && data.currentLevel !== "aal2";
+  const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error || !data?.currentLevel || !data.nextLevel) {
+    throw error ?? new Error("Could not check sign-in assurance");
+  }
+  return data.nextLevel === "aal2" && data.currentLevel !== "aal2";
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -47,24 +63,47 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(supabase !== null);
   const [session, setSession] = useState<Session | null>(null);
   const [mfaRequired, setMfaRequired] = useState(false);
+  const [startupError, setStartupError] = useState<string | null>(null);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+
+  const retrySession = useCallback(() => {
+    setLoading(true);
+    setStartupError(null);
+    setRestoreAttempt((attempt) => attempt + 1);
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
     const client = supabase;
     let active = true;
+    let restored = false;
 
-    (async () => {
-      const { data } = await client.auth.getSession();
-      const required = data.session ? await readMfaRequired() : false;
-      if (!active) return;
-      setSession(data.session);
-      setMfaRequired(required);
-      setLoading(false);
+    void (async () => {
+      try {
+        const result = await withTimeout(async () => {
+          const { data, error } = await client.auth.getSession();
+          if (error) throw error;
+          const required = data.session ? await readMfaRequired() : false;
+          return { session: data.session, required };
+        });
+        if (!active) return;
+        // Publish only after assurance has been checked. A failed check must
+        // never make the signed-in area available, even via an auth event.
+        restored = true;
+        setMfaRequired(result.required);
+        setSession(result.session);
+      } catch {
+        if (!active) return;
+        setSession(null);
+        setStartupError("Your sign-in couldn't be restored. Please try again.");
+      } finally {
+        if (active) setLoading(false);
+      }
     })();
 
     const { data: listener } = client.auth.onAuthStateChange(
       (event, next) => {
-        if (!active) return;
+        if (!active || !restored) return;
         setSession(next);
         if (event === "SIGNED_OUT") {
           clearSenderPhotos();
@@ -78,7 +117,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [restoreAttempt]);
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<ActionResult> => {
@@ -108,25 +147,83 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const signUp = useCallback(async (rawEmail: string, password: string): Promise<SignUpResult> => {
+    if (!supabase) return { ok: false, message: "This build isn't connected to OneLedger yet." };
+    const checked = validateRegistration(rawEmail, password);
+    if (checked.emailError || checked.passwordError) return { ok: false, message: (checked.emailError ?? checked.passwordError)! };
+    const { data, error } = await supabase.auth.signUp({
+      email: checked.email,
+      password,
+      // The link in the same email lands on the web's confirm page; the code works in the app.
+      options: config.apiBaseUrl ? { emailRedirectTo: `${config.apiBaseUrl}/auth/confirm` } : undefined,
+    });
+    if (error) return { ok: false, message: registrationErrorMessage(error.message) };
+    // An address that already has an account comes back as a user with no identities, and no email is sent.
+    if (data.user && (data.user.identities?.length ?? 1) === 0) {
+      return { ok: false, message: "That address already has an account. Sign in instead." };
+    }
+    if (data.session) return { ok: true, needsCode: false };
+    await savePendingSignup(checked.email);
+    return { ok: true, needsCode: true };
+  }, []);
+
+  const verifySignupCode = useCallback(async (email: string, code: string): Promise<ActionResult> => {
+    if (!supabase) return NOT_CONFIGURED;
+    const token = cleanCode(code);
+    if (token.length !== SIGNUP_CODE_LENGTH) return { ok: false, message: `Enter the ${SIGNUP_CODE_LENGTH}-digit code from the email.` };
+    const { error } = await supabase.auth.verifyOtp({ type: "email", email, token });
+    if (error) {
+      return {
+        ok: false,
+        message: /expired/i.test(error.message) ? "That code has expired. Ask for a new one." : "That code didn't match. Check the email and try again.",
+      };
+    }
+    await clearPendingSignup();
+    // The session arrives through onAuthStateChange, exactly as after a sign-in.
+    return { ok: true };
+  }, []);
+
+  const resendSignupCode = useCallback(async (email: string): Promise<ActionResult> => {
+    if (!supabase) return NOT_CONFIGURED;
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: config.apiBaseUrl ? { emailRedirectTo: `${config.apiBaseUrl}/auth/confirm` } : undefined,
+    });
+    if (error) return { ok: false, message: registrationErrorMessage(error.message) };
+    return { ok: true };
+  }, []);
+
   const verifyMfa = useCallback(async (code: string): Promise<ActionResult> => {
     if (!supabase) return NOT_CONFIGURED;
     const { data: factors, error: listError } =
       await supabase.auth.mfa.listFactors();
-    const factor = factors?.totp?.[0];
-    if (listError || !factor) {
+    const enrolled = factors?.totp ?? [];
+    if (listError || enrolled.length === 0) {
       return {
         ok: false,
         message: "Couldn't find your authenticator. Sign in again.",
       };
     }
-    const { error } = await supabase.auth.mfa.challengeAndVerify({
-      factorId: factor.id,
-      code,
-    });
-    if (error) {
+    // With a backup authenticator, the code may come from any of them. Only a
+    // wrong code moves on to the next; other errors (rate limit, network) stop.
+    let verified = false;
+    for (const factor of enrolled) {
+      const { error } = await supabase.auth.mfa.challengeAndVerify({
+        factorId: factor.id,
+        code,
+      });
+      if (!error) { verified = true; break; }
+      if (error.code !== "mfa_verification_failed") break;
+    }
+    if (!verified) {
       return { ok: false, message: "That code didn't match. Try again." };
     }
-    setMfaRequired(await readMfaRequired());
+    try {
+      setMfaRequired(await withTimeout(() => readMfaRequired()));
+    } catch {
+      return { ok: false, message: "Couldn't confirm verification. Please try again." };
+    }
     return { ok: true };
   }, []);
 
@@ -142,8 +239,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ loading, session, mfaRequired, signIn, verifyMfa, signOut }),
-    [loading, session, mfaRequired, signIn, verifyMfa, signOut],
+    () => ({ loading, startupError, retrySession, session, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut }),
+    [loading, startupError, retrySession, session, mfaRequired, signIn, signUp, verifySignupCode, resendSignupCode, verifyMfa, signOut],
   );
 
   return (
@@ -155,4 +252,9 @@ export function useSession(): SessionContextValue {
   const value = useContext(SessionContext);
   if (!value) throw new Error("useSession must be used inside SessionProvider");
   return value;
+}
+
+/** Optional identity for device-only preferences; never an authorization check. */
+export function useSessionUserId(): string | null {
+  return useContext(SessionContext)?.session?.user.id ?? null;
 }

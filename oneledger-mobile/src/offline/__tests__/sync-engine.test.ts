@@ -17,6 +17,37 @@ async function setup() {
 }
 
 describe("offline create", () => {
+  it("does not share an in-flight sync between different users' databases", async () => {
+    const a = await setup(), b = await setup();
+    await a.record("a"); await b.record("b");
+    let release!: () => void, started!: () => void;
+    const waiting = new Promise<void>(r => { release = r; });
+    const began = new Promise<void>(r => { started = r; });
+    const original = a.server.applyOp.bind(a.server);
+    a.server.applyOp = async op => { started(); await waiting; return original(op); };
+    const first = a.sync();
+    await began;
+    try {
+      await b.sync();
+      expect(b.server.rows.map(row => row.id)).toEqual(["tx-b"]);
+      expect(a.server.rows).toHaveLength(0);
+    } finally { release(); await first; }
+  });
+
+  it("stops an old session after an in-flight delivery and safely replays when it returns", async () => {
+    const a = await setup(); await a.record("1"); await a.record("2");
+    let active = true;
+    const original = a.server.applyOp.bind(a.server);
+    a.server.applyOp = async op => { const result = await original(op); active = false; return result; };
+    expect((await a.sync({ isActive: () => active })).stoppedFor).toBe("cancelled");
+    expect(a.server.rows).toHaveLength(1);
+    expect(await summarizeOutbox(a.db)).toMatchObject({ inFlight: 1, pending: 1 });
+    active = true; a.server.applyOp = original;
+    const report = await a.sync({ isActive: () => active });
+    expect(report.replayed).toBe(1);
+    expect(a.server.rows).toHaveLength(2);
+  });
+
   it("is durable and shown as pending, with the outbox row written in the same transaction", async () => {
     const { db, record } = await setup();
     await record("1");

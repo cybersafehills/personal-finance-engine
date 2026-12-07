@@ -1,6 +1,8 @@
 # OneLedger Shortcut releases
 
-The current release is **3.1.0**, one installed shortcut named **OneLedger Capture**.
+**3.2.2 is published** (Apple installer: https://www.icloud.com/shortcuts/334ab9adfc084982a294bc37a1d161aa; verified 2 Dec 2026: approved, 51 actions, the automation survived sharing) (it also reports every real message with a notification): it adds the Messages automation inside the shortcut (see docs/oneledger-capture-shortcut.md, "One-switch release"). The source in `source/v3` is 3.2.2.
+
+The published release is **3.1.0**, one installed shortcut named **OneLedger Capture**.
 Apple installer: https://www.icloud.com/shortcuts/d8ea3c4ec279424c9d08fe3512d350c9
 
 Run `python3 scripts/ios-shortcuts/build.py` to generate credential-free source plists, then `python3 -m unittest discover -s scripts/ios-shortcuts` for protocol regression checks. The combined source is `source/v3/OneLedger Capture.shortcut`. Sign with Apple's `shortcuts sign --mode anyone --input <absolute-source> --output <absolute-release>`. Keep the output basename unchanged.

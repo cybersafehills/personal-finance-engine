@@ -1,4 +1,4 @@
-import { chooseRwandanNumber, numberShape, pickPhoneContact } from "../phone-contacts";
+import { chooseAccountNumber, chooseRwandanNumber, numberShape, pickPhoneContact } from "../phone-contacts";
 
 const contact = (name: string, numbers: string[]) => ({
   getFullName: async () => name,
@@ -59,5 +59,20 @@ describe("numberShape", () => {
     expect(numberShape("+250 788 123 456")).toBe("+### ### ### ###");
     expect(numberShape("(0) 788-123456")).toBe("(#) ###-######");
     expect(numberShape("")).toBe("");
+  });
+});
+
+describe("bank accounts saved in contacts, for eKash", () => {
+  it("takes the account only when eKash allows it", async () => {
+    const load = picker(contact("My bank", ["4004 1001 2345 6789"]));
+    expect(await pickPhoneContact(load)).toMatchObject({ ok: false, message: "That contact has no Rwandan mobile number." });
+    expect(await pickPhoneContact(load, { accounts: true })).toEqual({ ok: true, contact: { name: "My bank", number: "4004100123456789" } });
+  });
+  it("still prefers a Rwandan mobile number", async () => {
+    expect(await pickPhoneContact(picker(contact("Mum", ["4004100123456789", "0788123456"])), { accounts: true })).toMatchObject({ contact: { number: "0788123456" } });
+  });
+  it("keeps leading zeroes, drops invisible marks, and refuses anything that could rewrite the code", () => {
+    expect(chooseAccountNumber(["\u202a0001 2345 678\u202c"])).toBe("00012345678");
+    expect(chooseAccountNumber(["*182#", "+1 212 555 0100", "(250) 99", "12#34"])).toBeNull();
   });
 });

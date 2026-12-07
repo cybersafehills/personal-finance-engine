@@ -197,9 +197,6 @@ export default function UssdCode() {
           onPress={onDial}
         />
         <Button label="Share or copy code" variant="secondary" fullWidth disabled={!dialString} onPress={onShare} />
-        <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>
-          You approve it with your provider, on your own phone. OneLedger never asks for your PIN.
-        </Text>
         {note ? (
           <Text variant="caption" color="textSecondary" accessibilityRole="alert">
             {note}

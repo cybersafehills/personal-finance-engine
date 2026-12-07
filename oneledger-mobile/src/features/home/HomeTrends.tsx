@@ -1,4 +1,6 @@
+import { router } from "expo-router";
 import { useCallback,useState } from "react";
+import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { KeyboardAvoidingView,Modal,Platform,Pressable,ScrollView,View } from "react-native";
 import { fetchInsights } from "@/api/mobile-api";
 import { Button,Text,TextField } from "@/components/ds";
@@ -11,6 +13,9 @@ import { currencyBlock } from "./live-data";
 import { HomeSection } from "./HomeCards";
 import { TrendChart } from "./Charts";
 import { fillTrendWindow,trendWindow,type TrendRange } from "./trend-range";
+
+/** "1 Jun 2026" from an instant, in Kigali time. */
+function dayLabel(iso:string){const [y,m,d]=kigaliDateKey(iso).split("-").map(Number);return `${d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1]} ${y}`;}
 
 export function HomeTrends({currency,scope,nowIso,day}:{currency:SupportedCurrency;scope:string;nowIso:string;day:string}){
  const now=new Date(nowIso);
@@ -28,7 +33,8 @@ export function HomeTrends({currency,scope,nowIso,day}:{currency:SupportedCurren
  const action=<Pressable accessibilityRole="button" accessibilityLabel="Choose trend date range" onPress={()=>{setError(null);setOpen(true);}} style={{minHeight:44,paddingHorizontal:5,justifyContent:"center"}}><Text variant="caption" color="accent">{window.label} ⌄</Text></Pressable>;
  return <><HomeSection guideId="home-trends" title="Cash flow trends" subtitle={`Income and expenses · ${currency}`} collapsible pinScope={scope} sectionId="trends" action={action} dense>
   {data?.result.ok?<TrendChart points={points} currency={currency} granularity={data.window.granularity}/>:<Text variant="caption" color="textMuted">{data&&!data.result.ok?data.result.message:query.error??"Loading your trend…"}</Text>}
-  <Text variant="caption" color="textMuted" style={{fontSize:10,lineHeight:14}}>{kigaliDateKey(window.from)} – {kigaliDateKey(new Date(Date.parse(window.to)-1).toISOString())} · {window.granularity} buckets · selected dates only</Text>
+  <Text variant="caption" color="textMuted" style={{fontSize:12,lineHeight:16}}>{dayLabel(window.from)} – {dayLabel(new Date(Date.parse(window.to)-1).toISOString())}</Text>
+  <GuideAnchor id="home-cash-flow"><Button label="See cash flow details" variant="secondary" fullWidth onPress={()=>router.push({pathname:"/cash-flow",params:{currency}})}/></GuideAnchor>
  </HomeSection>
  <Modal transparent visible={open} animationType="fade" onRequestClose={()=>setOpen(false)}><View style={{flex:1,backgroundColor:"rgba(0,0,0,.4)",justifyContent:"center",padding:20}}><KeyboardAvoidingView behavior={Platform.OS==="ios"?"padding":"height"} style={{maxHeight:"90%"}}><ScrollView keyboardShouldPersistTaps="handled" style={{backgroundColor:colors.surface,borderRadius:18}} contentContainerStyle={{padding:18,gap:10}} accessibilityViewIsModal><Text variant="heading">Trend date range</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{[1,3,6,12].map(months=><Button key={months} label={`${months} month${months===1?"":"s"}`} size="sm" variant="secondary" onPress={()=>{setRange({kind:"months",months:months as 1|3|6|12});setOpen(false);}}/>)}</View><Text variant="caption" color="textMuted">Or choose dates (up to 400 days).</Text><TextField label="From date" placeholder="YYYY-MM-DD" value={from} onChangeText={setFrom} autoCapitalize="none"/><TextField label="To date" placeholder="YYYY-MM-DD" value={to} onChangeText={setTo} autoCapitalize="none"/>{error?<Text color="attention">{error}</Text>:null}<Button label="Apply dates" onPress={apply}/><Button label="Close date range" variant="ghost" onPress={()=>setOpen(false)}/></ScrollView></KeyboardAvoidingView></View></Modal></>;
 }

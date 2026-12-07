@@ -15,7 +15,7 @@ export type ResolveResult =
 /**
  * Resolve a shared payment-request token for the PUBLIC page. Uses the ANON
  * key (not the service role): the only thing anon may call is the
- * resolve_payment_request function, which takes the SHA-256 digest - the raw
+ * resolve_payment_request_with_details function, which takes the SHA-256 digest - the raw
  * token never leaves this process. A malformed token is "not found" without
  * any network call. Infrastructure failure is "unavailable" (never leaks why).
  */
@@ -30,7 +30,7 @@ export async function resolvePaymentRequestToken(
   const supabase = createClient(url, anon, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { data, error } = await supabase.rpc("resolve_payment_request", {
+  const { data, error } = await supabase.rpc("resolve_payment_request_with_details", {
     p_token_hash: await hashToken(token),
   });
   if (error) return { kind: "unavailable" };

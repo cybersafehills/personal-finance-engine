@@ -14,7 +14,7 @@ const PROVIDERS = [
   { value: "other", label: "Other" },
 ] as const;
 
-// The "Connect your money" step body. One account first (created right
+// The "Track your mobile money automatically" step body (optional; the page offers Skip). One account first (created right
 // here - no trip to Settings), then the pairing + verify wizard inline.
 export function OnboardingConnectStep({
   accounts,
@@ -103,7 +103,7 @@ export function OnboardingConnectStep({
         <button
           type="submit"
           disabled={isPending || !name.trim()}
-          className="min-h-11 w-fit rounded-control bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50"
+          className="min-h-11 w-fit rounded-control bg-urgent px-4 text-sm font-semibold text-urgent-foreground disabled:opacity-50"
         >
           {isPending ? "Adding…" : "Add this account"}
         </button>

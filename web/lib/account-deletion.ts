@@ -1,5 +1,7 @@
 import "server-only";
 
+import { getUserForRequest } from "./mobile-api";
+import { mobileAccessToken } from "./mobile-session-context";
 import { supabaseSession } from "./supabase-session-server";
 
 // Account deletion request state (ADR 0016, audit F12). Dark behind
@@ -28,13 +30,13 @@ export type AccountDeletionRequest = {
   cancelledAt: string | null;
 };
 
-export async function getAccountDeletionRequest(): Promise<
-  AccountDeletionRequest | null
-> {
+export async function getAccountDeletionRequest(
+  options: { throwOnError?: boolean } = {},
+): Promise<AccountDeletionRequest | null> {
   const supabase = await supabaseSession();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await getUserForRequest(supabase.auth, mobileAccessToken());
   if (!user) return null;
 
   const { data, error } = await supabase
@@ -43,6 +45,7 @@ export async function getAccountDeletionRequest(): Promise<
     .eq("user_id", user.id)
     .maybeSingle();
 
+  if (error && options.throwOnError) throw new Error(error.message);
   if (error || !data) return null;
 
   return {

@@ -37,6 +37,9 @@ export default async function SettingsPage() {
         subtitle="Your profile, accounts, Spaces, and how OneLedger works for you."
       />
 
+      {process.env.REFERRALS_ENABLED === "true" ? (
+        <Link href="/settings/referrals" className="mb-5 block min-h-11 text-accent underline">Invite friends</Link>
+      ) : null}
       <div className="flex flex-col gap-6">
         {groups.map((group) => (
           <section key={group.key} className="flex flex-col gap-2">

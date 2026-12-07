@@ -7,7 +7,7 @@ import {
   WAITING_GRACE_DAYS,
   type IosDeviceStatus,
 } from "../ios-health";
-import { AUTOMATION_STEPS, CAPTURE_SHORTCUT_NAME, CONNECT_SHORTCUT_NAME } from "../shortcuts";
+import { automationSteps, CAPTURE_SHORTCUT_NAME } from "../shortcuts";
 
 const NOW = Date.parse("2026-11-15T12:00:00Z");
 const ago = (ms: number) => new Date(NOW - ms).toISOString();
@@ -78,17 +78,16 @@ describe("iosHealthDisplay", () => {
 });
 
 describe("IOS_TROUBLESHOOTING", () => {
-  it("is complete, and names the Shortcuts exactly as the setup steps do", () => {
+  it("is complete, and names the Shortcut exactly as the setup steps do", () => {
     expect(IOS_TROUBLESHOOTING.length).toBeGreaterThanOrEqual(4);
     for (const t of IOS_TROUBLESHOOTING) {
       expect(t.problem.length).toBeGreaterThan(10);
       expect(t.fix.length).toBeGreaterThan(20);
     }
     const all = IOS_TROUBLESHOOTING.map((t) => t.fix).join(" ");
-    expect(all).toContain(`“${CONNECT_SHORTCUT_NAME}”`);
     expect(all).toContain(`“${CAPTURE_SHORTCUT_NAME}”`);
     // The advice must agree with the automation steps (trigger word).
-    expect(AUTOMATION_STEPS.join(" ")).toContain("RWF");
+    expect(automationSteps(27).join(" ")).toContain("RWF");
     expect(all).toContain("RWF");
   });
 });

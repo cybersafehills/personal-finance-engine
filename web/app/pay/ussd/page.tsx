@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FavouriteOrder } from "../../../components/ussd/DirectoryPreferences";
 import { PageHeader } from "../../../components/PageHeader";
 import { EmptyState } from "../../../components/EmptyState";
 import { Badge } from "../../../components/Badge";
@@ -12,6 +13,7 @@ import {
   getFavouriteCodeIds,
   getFavourites,
   getRecentServices,
+  getFrequentServices,
   getServiceDirectory,
 } from "../../../lib/ussd/queries";
 import {
@@ -48,12 +50,13 @@ export default async function UssdDirectoryPage({
   const providerSlug = typeof sp.provider === "string" ? sp.provider : undefined;
   const filtered = Boolean(query || category || providerSlug);
 
-  const [codes, providers, favouriteIds, favourites, recent, networks] = await Promise.all([
+  const [codes, providers, favouriteIds, favourites, recent, frequent, networks] = await Promise.all([
     getServiceDirectory({ query, category, providerSlug }),
     getActiveProviders(),
     getFavouriteCodeIds(),
     getFavourites(),
-    getRecentServices(1),
+    getRecentServices(6),
+    getFrequentServices(),
     query ? searchPaymentNetworks(query) : getPublishedNetworks(),
   ]);
 
@@ -69,6 +72,7 @@ export default async function UssdDirectoryPage({
       <PageHeader title={t.title} subtitle={t.subtitle} backHref="/" backLabel="Home" />
 
       <DirectoryControls providers={providers} />
+      <Link href="/pay/suggest?type=new_service" className="my-4 inline-flex min-h-11 items-center text-sm text-accent underline">Request a missing service</Link>
 
       {networks.length > 0 && (
         <section className="mb-5">
@@ -105,6 +109,7 @@ export default async function UssdDirectoryPage({
       {!filtered && favourites.length > 0 && (
         <section className="mb-5">
           <h2 className="mb-1 text-sm font-semibold text-text-secondary">{t.favourites}</h2>
+          <FavouriteOrder items={favourites.map(c => ({ id: c.id, name: c.display_name_en }))} />
           <ul>
             {favourites.map((code) => (
               <ServiceCodeRow key={code.id} code={code} favourited />
@@ -117,7 +122,7 @@ export default async function UssdDirectoryPage({
         <section className="mb-5">
           <h2 className="mb-1 text-sm font-semibold text-text-secondary">{t.recent}</h2>
           <ul>
-            {recent.slice(0, 1).map((code) => (
+            {recent.map((code) => (
               <ServiceCodeRow
                 key={code.id}
                 code={code}
@@ -127,6 +132,11 @@ export default async function UssdDirectoryPage({
           </ul>
         </section>
       )}
+
+      {!filtered && frequent.length > 0 ? <section className="mb-5">
+        <h2 className="mb-1 text-sm font-semibold text-text-secondary">Frequently used</h2>
+        <ul>{frequent.map(code => <ServiceCodeRow key={code.id} code={code} favourited={favouriteIds.has(code.id)} />)}</ul>
+      </section> : null}
 
       <section>
         {!filtered && (favourites.length > 0 || recent.length > 0) && (

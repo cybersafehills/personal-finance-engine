@@ -1,3 +1,4 @@
+import { FoldFigure } from "@/components/brand/FoldFigure";
 import { IconTile } from "@/components/ds/BrandIcon";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import Feather from "@expo/vector-icons/Feather";
@@ -208,19 +209,16 @@ export function PayLauncher({
             accessibilityRole="button"
             accessibilityLabel={LAUNCHER_LINKS.ussd.label}
             onPress={openDirectory}
-            style={(pressed) => [styles.primary, pressed && { backgroundColor: colors.accentSolidPressed }]}
+            style={(pressed) => [styles.primary, pressed && { backgroundColor: colors.brandAmberPressed }]}
           >
-            <Text variant="bodyStrong" color="onSolid" style={styles.flex}>
+            <Text variant="bodyStrong" color="onAmber" style={styles.flex}>
               {LAUNCHER_LINKS.ussd.label}
             </Text>
-            <Feather name="arrow-right" size={16} color={colors.onSolid} />
+            <Feather name="arrow-right" size={16} color={colors.onAmber} />
           </PressableScale>
         </Animated.View>
 
         <Animated.View entering={rise(step++)} style={styles.footer}>
-          <Text variant="caption" color="textMuted" style={styles.note}>
-            OneLedger never asks for your Mobile Money or banking PIN and can&apos;t send money for you.
-          </Text>
 
           <Pressable
             accessibilityRole="button"
@@ -245,6 +243,8 @@ export function PayLauncher({
           exiting={FadeOut.duration(120).reduceMotion(ReduceMotion.System)}
         >
           <Animated.View entering={dialogIn} style={styles.dialog}>
+            {/* A help pop-up, not a payment: Fold explains. Kept small so it fits the sheet. */}
+            <View style={{ alignItems: "center" }}><FoldFigure pose="guide" height={72} /></View>
             <Text variant="heading" accessibilityRole="header">
               {INFO[info].title}
             </Text>
@@ -383,10 +383,9 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     paddingHorizontal: space[4],
     borderRadius: radii.control,
     borderCurve: "continuous",
-    backgroundColor: colors.accentSolid,
+    backgroundColor: colors.brandAmber,
   },
   footer: { gap: space[2] },
-  note: { textAlign: "center" },
   // "Close" sits below the content, centred, so it is the last thing under the thumb.
   close: {
     alignSelf: "center",

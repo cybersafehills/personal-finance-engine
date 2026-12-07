@@ -41,12 +41,16 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const [authNeeded, setAuthNeeded] = useState(false);
   const [summary, setSummary] = useState<OutboxSummary>(EMPTY_SUMMARY);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [syncFailed, setSyncFailed] = useState(false);
+  const [unavailableDetail, setUnavailableDetail] = useState<string | null>(null);
 
   const refreshCounts = useCallback(async () => {
-    const db = opened.current?.db;
-    if (!db) return;
-    setSummary(await summarizeOutbox(db));
-    setLastSyncedAt((await getCursor(db, TX_STREAM)).lastSyncedAt);
+    const handle = opened.current;
+    if (!handle) return;
+    const [counts, cursor] = await Promise.all([summarizeOutbox(handle.db), getCursor(handle.db, TX_STREAM)]);
+    if (opened.current !== handle) return;
+    setSummary(counts);
+    setLastSyncedAt(cursor.lastSyncedAt);
   }, []);
 
   const syncNow = useCallback(
@@ -59,16 +63,22 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       setSyncing(true);
       flight.task = (async () => {
         try {
-          const report: SyncReport = await runSync({ db: handle.db, transport: supabaseTransport, ignoreBackoff });
+          const report: SyncReport = await runSync({ db: handle.db, transport: supabaseTransport, ignoreBackoff, isActive: () => opened.current === handle });
           if (opened.current !== handle) return;
           setAuthNeeded(report.stoppedFor === "auth");
           setOnline(report.stoppedFor !== "offline");
+          setSyncFailed(report.stoppedFor === "error");
           const complete = (await getCursor(handle.db, TX_STREAM)).complete;
           if (opened.current !== handle) return;
           if (userId && complete) setOfflineRuntime({ db: handle.db, userId, bootstrapped: true });
+        } catch {
+          if (opened.current === handle) setSyncFailed(true);
         } finally {
           if (syncFlight.current === flight) syncFlight.current = null;
-          if (opened.current === handle) { setSyncing(false); await refreshCounts(); }
+          if (opened.current === handle) {
+            setSyncing(false);
+            await refreshCounts().catch(() => { if (opened.current === handle) setSyncFailed(true); });
+          }
         }
       })();
       return flight.task;
@@ -90,13 +100,21 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         }
         opened.current = handle;
         const complete = (await getCursor(handle.db, TX_STREAM)).complete;
+        if (cancelled || opened.current !== handle) return;
         setOfflineRuntime({ db: handle.db, userId, bootstrapped: complete });
         setAvailable(true);
         await refreshCounts();
         void syncNow(true);
       } catch (error) {
         // No encryption / unreadable store: stay online-only, never fall back to plaintext.
-        if (!(error instanceof OfflineUnavailableError)) console.warn("offline: could not start", error instanceof Error ? error.message : String(error));
+        if (cancelled) return;
+        setUnavailableDetail(error instanceof OfflineUnavailableError && error.reason === "no_encryption"
+          ? "This build has no encrypted offline storage. Stay connected to save changes."
+          : "Offline storage couldn't be opened. Existing local data has been preserved. Restart the app to try again; stay online meanwhile.");
+        setOfflineRuntime(null);
+        const handle = opened.current;
+        opened.current = null;
+        await handle?.close().catch(() => undefined);
         setAvailable(false);
       }
     })();
@@ -108,7 +126,12 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       setAvailable(false);
       setSummary(EMPTY_SUMMARY);
       setLastSyncedAt(null);
-      void handle?.close();
+      setAuthNeeded(false);
+      setSyncFailed(false);
+      setSyncing(false);
+      setUnavailableDetail(null);
+      const flight = syncFlight.current?.handle === handle ? syncFlight.current.task : null;
+      void Promise.resolve(flight).catch(() => undefined).then(() => handle?.close()).catch(() => undefined);
     };
   }, [userId, refreshCounts, syncNow]);
 
@@ -130,7 +153,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!available) return;
     setLocalWriteHandler(() => {
-      void refreshCounts();
+      void refreshCounts().catch(() => setSyncFailed(true));
       void syncNow(false);
     });
     return () => setLocalWriteHandler(null);
@@ -146,13 +169,13 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const syncOnDemand = useCallback(() => syncNow(true), [syncNow]);
   const value = useMemo<OfflineValue>(
     () => ({
-      status: deriveSyncStatus({ available, online, syncing, summary, authNeeded }),
+      status: deriveSyncStatus({ available, online, syncing, summary, authNeeded, syncFailed, hasSynced: lastSyncedAt !== null, unavailableDetail }),
       summary,
       lastSyncedAt,
       available,
       newId: () => Crypto.randomUUID(),
       notifyLocalWrite: () => {
-        void refreshCounts();
+        void refreshCounts().catch(() => setSyncFailed(true));
         void syncNow(false);
       },
       syncNow: syncOnDemand,
@@ -161,7 +184,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         await syncNow(true);
       },
     }),
-    [available, online, syncing, summary, authNeeded, lastSyncedAt, refreshCounts, syncNow, syncOnDemand],
+    [available, online, syncing, summary, authNeeded, syncFailed, unavailableDetail, lastSyncedAt, refreshCounts, syncNow, syncOnDemand],
   );
 
   return <OfflineContext.Provider value={value}>{children}</OfflineContext.Provider>;
