@@ -38,10 +38,10 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
   const pending = useSyncExternalStore(subscribeNativeActions, pendingNativeAction, () => null);
   useEffect(() => {
-    if (!fontsReady || loading || lock.loading || startupFailure || !session || mfaRequired || lock.locked || lock.obscured) return;
+    if (!fontsReady || loading || lock.loading || startupFailure || !session || mfaRequired || setup.needed || setup.loading || lock.locked || lock.obscured) return;
     const target = takePendingNativeAction();
     if (target) router.replace(target as Href);
-  }, [fontsReady, loading, lock.loading, startupFailure, session, mfaRequired, lock.locked, lock.obscured, pending]);
+  }, [fontsReady, loading, lock.loading, startupFailure, session, mfaRequired, setup.needed, setup.loading, lock.locked, lock.obscured, pending]);
 
   function retryStartup() {
     if (startupError) retrySession();
