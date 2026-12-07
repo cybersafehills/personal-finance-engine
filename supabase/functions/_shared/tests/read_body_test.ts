@@ -32,7 +32,7 @@ Deno.test("readTextWithLimit: rejects one byte over", async () => {
   assertEquals(await readTextWithLimit(req, 5), null);
 });
 
-Deno.test("readTextWithLimit: rejects on declared length without reading", async () => {
+Deno.test("readTextWithLimit: rejects on declared length alone", async () => {
   const req = new Request("http://local.test", {
     method: "POST",
     headers: { "content-length": "1000000" },
@@ -63,4 +63,44 @@ Deno.test("readTextWithLimit: an absent body is empty", async () => {
     await readTextWithLimit(new Request("http://local.test"), 10),
     "",
   );
+});
+
+/** A pull-based body that records how much of it the reader actually took. */
+function tracked(chunkBytes: number, chunks: number, declared?: number) {
+  const state = { pulled: 0, cancelled: false };
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (state.pulled === chunks) return controller.close();
+      state.pulled++;
+      controller.enqueue(new Uint8Array(chunkBytes));
+    },
+    cancel() {
+      state.cancelled = true;
+    },
+  });
+  const headers: HeadersInit = declared === undefined
+    ? {}
+    : { "content-length": String(declared) };
+  const req = new Request("http://local.test", {
+    method: "POST",
+    headers,
+    body,
+  });
+  return { req, state };
+}
+
+// Answering before the upload is read can leave the caller with no response.
+Deno.test("readTextWithLimit: reads an oversized body to the end before refusing", async () => {
+  for (const declared of [100_000, undefined]) {
+    const { req, state } = tracked(10_000, 10, declared);
+    assertEquals(await readTextWithLimit(req, 64 * 1024), null);
+    assertEquals(state, { pulled: 10, cancelled: false });
+  }
+});
+
+Deno.test("readTextWithLimit: stops draining a body far over the limit", async () => {
+  const { req, state } = tracked(256 * 1024, 1000);
+  assertEquals(await readTextWithLimit(req, 64 * 1024), null);
+  assertEquals(state.cancelled, true);
+  assertEquals(state.pulled < 10, true);
 });
