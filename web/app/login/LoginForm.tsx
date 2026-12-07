@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { EyeIcon, EyeOffIcon, LockIcon, MailIcon } from "../../components/auth/AuthIcon";
+import { EyeIcon, EyeOffIcon } from "../../components/auth/AuthIcon";
+import { AUTH_BUTTON, AUTH_INPUT, AUTH_LABEL, AUTH_LINK } from "../../components/auth/AuthStage";
 import { signIn } from "./actions";
 
 export function LoginForm({ next }: { next: string }) {
@@ -14,7 +15,7 @@ export function LoginForm({ next }: { next: string }) {
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-card border border-border-subtle bg-surface p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-16px_rgba(7,20,58,0.18)]"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         setError(null);
@@ -24,64 +25,43 @@ export function LoginForm({ next }: { next: string }) {
         });
       }}
     >
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-text-secondary">Email</span>
-        <span className="relative flex items-center">
-          <MailIcon className="pointer-events-none absolute left-3 h-4 w-4 text-text-muted" />
-          <input
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-            className="min-h-11 w-full rounded-control border border-border-strong bg-surface py-2 pl-9 pr-3 text-sm text-text-primary transition-colors focus:border-accent"
-            placeholder="you@example.com"
-          />
-        </span>
+      <label className="flex flex-col gap-2">
+        <span className={AUTH_LABEL}>Email</span>
+        <input
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          required
+          className={AUTH_INPUT}
+          placeholder="you@example.com"
+        />
       </label>
 
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-text-secondary">Password</span>
+      <label className="flex flex-col gap-2">
+        <span className={AUTH_LABEL}>Password</span>
         <span className="relative flex items-center">
-          <LockIcon className="pointer-events-none absolute left-3 h-4 w-4 text-text-muted" />
           <input
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required
-            className="min-h-11 w-full rounded-control border border-border-strong bg-surface py-2 pl-9 pr-10 text-sm text-text-primary transition-colors focus:border-accent"
+            className={`${AUTH_INPUT} pr-12`}
           />
           <button
             type="button"
             onClick={() => setShowPassword((visible) => !visible)}
-            className="absolute right-0 flex h-11 w-10 items-center justify-center text-text-muted hover:text-text-primary"
+            className="absolute right-1 flex h-11 w-11 items-center justify-center text-text-muted hover:text-text-primary"
             aria-label={showPassword ? "Hide password" : "Show password"}
           >
-            {showPassword ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+            {showPassword ? <EyeOffIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
           </button>
         </span>
       </label>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="mt-1 flex min-h-11 items-center justify-center gap-2 rounded-control bg-accent px-4 text-sm font-semibold text-accent-foreground shadow-sm transition-[opacity,transform] hover:opacity-95 active:scale-[0.99] disabled:opacity-50 disabled:active:scale-100"
-      >
-        {isPending && (
-          <span
-            aria-hidden
-            className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-accent-foreground/40 border-t-accent-foreground"
-          />
-        )}
-        {isPending ? "Signing in…" : "Sign in"}
-      </button>
-
-      <Link
-        href="/auth/reset-password"
-        className="text-center text-sm font-medium text-accent hover:underline"
-      >
-        Forgot your password?
+      <Link href="/auth/reset-password" className={`-mt-1 self-end py-1 text-sm ${AUTH_LINK}`}>
+        Forgot password?
       </Link>
 
       {error && (
@@ -89,6 +69,13 @@ export function LoginForm({ next }: { next: string }) {
           {error}
         </p>
       )}
+
+      <button type="submit" disabled={isPending} className={AUTH_BUTTON}>
+        {isPending && (
+          <span aria-hidden className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+        )}
+        {isPending ? "Signing in…" : "Sign in"}
+      </button>
     </form>
   );
 }

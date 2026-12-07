@@ -45,6 +45,9 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** Sign-in screens that fill the window and carry their own layout. */
+const AUTH_STAGE_ROUTES = new Set(["/login", "/signup", "/verify-email", "/auth/mfa"]);
+
 // First-run routes get their own focused frame (own layout, own back
 // control) - the app header and bottom nav would only invite the user to
 // wander off mid-setup. `/onboarding/*` carries its own OnboardingTopBar;
@@ -151,7 +154,10 @@ export function AppShell({
   // Show the app chrome only for a signed-in user who is NOT in first-run
   // setup. Unauthenticated pages (login/signup/verify) never had it; the
   // onboarding subtree opts out too so setup stays a single focused task.
-  const showChrome = Boolean(userEmail) && !isFirstRunRoute(pathname);
+  // The signed-out "split stage" screens fill the window; the two-step screen
+  // is signed in but is part of signing in, so it has no navigation either.
+  const stage = AUTH_STAGE_ROUTES.has(pathname);
+  const showChrome = Boolean(userEmail) && !isFirstRunRoute(pathname) && !stage;
 
   // The fixed financial-journey nav, filtered by the active experience
   // mode (personal/household/business all keep the four core destinations;
@@ -259,7 +265,11 @@ export function AppShell({
           giving Home's desktop two-column grid (app/page.tsx) room to
           breathe without stretching every other page's simple stacked
           lists to an uncomfortable width. */}
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-5 sm:px-6 sm:pb-10 sm:pt-6 lg:max-w-5xl lg:px-8">
+      <main
+        className={stage
+          ? "w-full flex-1"
+          : "mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-5 sm:px-6 sm:pb-10 sm:pt-6 lg:max-w-5xl lg:px-8"}
+      >
         {children}
       </main>
 

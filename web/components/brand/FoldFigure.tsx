@@ -11,6 +11,7 @@ export function FoldFigure({
   pose,
   height,
   enter = false,
+  eager = false,
   className = "",
 }: {
   pose: FoldPose;
@@ -18,6 +19,8 @@ export function FoldFigure({
   height: number;
   /** A short one-shot entrance of the whole still. Reduced motion skips it. */
   enter?: boolean;
+  /** Load at once: for a figure that is the first thing on the screen. */
+  eager?: boolean;
   className?: string;
 }) {
   if (!isFoldEnabled()) return null;
@@ -26,6 +29,7 @@ export function FoldFigure({
     <Image
       src={asset.src}
       alt=""
+      loading={eager ? "eager" : undefined}
       aria-hidden="true"
       data-fold={pose}
       height={height}
