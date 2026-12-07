@@ -9,6 +9,7 @@ import {
   timestampWithinTolerance,
   verifySvixSignature,
 } from "./lib.ts";
+import { readTextWithLimit } from "../_shared/read-body.ts";
 
 // inbound-email (ADR 0018 Slice B): the Resend Inbound webhook. Mail sent
 // to a source's private address (`u+<token>@<domain>`) is verified,
@@ -29,6 +30,9 @@ import {
 //   - attachments are size-capped and only CSV/TSV/txt are parsed
 //   - the import RPC re-validates and de-dupes every row
 
+// Attachments arrive inline (up to 5 MB decoded each, see lib.ts). This is a
+// generous memory ceiling of our own, not a provider limit.
+const MAX_BODY_BYTES = 40 * 1024 * 1024;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
   "";
@@ -70,7 +74,11 @@ Deno.serve(async (request: Request) => {
     return json({ ok: false, error: "missing_signature" }, 401);
   }
 
-  const body = await request.text();
+  const body = await readTextWithLimit(request, MAX_BODY_BYTES);
+  if (body === null) {
+    logEvent("rejected", { reason: "payload_too_large" });
+    return json({ ok: false, error: "payload_too_large" }, 413);
+  }
 
   const signatureOk = await verifySvixSignature({
     secret: config.secret,
