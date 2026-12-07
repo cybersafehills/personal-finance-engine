@@ -2,22 +2,27 @@ import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 
-import { Badge, Text } from "@/components/ds";
+import { Text } from "@/components/ds";
 import { isBrandMotionEnabled, useFoldEnabled } from "@/components/brand/flags";
 import { useReduceMotion } from "@/components/brand/useReduceMotion";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
-import { PAYWALL_BENEFITS, PLANS, priceRwf, type Interval, type PlanId } from "./catalog";
+import { PLANS, type PlanId } from "./catalog";
+import { PLAN_ROOM } from "./rooms";
 
+// The scenes are 4:3. Each fills a square box; `focus` says which part of the
+// extra width to keep (0 = left edge, 0.5 = centre).
 const ART = [
-  require("../../../assets/paywall/fold-ledger.png"),
-  require("../../../assets/paywall/fold-garden.png"),
-  require("../../../assets/paywall/fold-workspace.png"),
+  { source: require("../../../assets/paywall/fold-ledger.png"), focus: 0.5 },
+  { source: require("../../../assets/paywall/fold-garden.png"), focus: 0.5 },
+  { source: require("../../../assets/paywall/fold-workspace.png"), focus: 0.55 },
 ];
 const ACTIVITIES = ["A little clarity, every day.", "More room for your goals.", "Give your business a clear view."];
+const GAP = 16;
 
-export function PlanCardCarousel({ selected, interval, onSelect, width, artworkHeight }: {
-  selected: PlanId; interval: Interval; onSelect(id: PlanId): void; width: number; artworkHeight?: number;
+/** Swipeable mascot boxes, one per plan, with the neighbouring plans peeking in. */
+export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
+  selected: PlanId; onSelect(id: PlanId): void; width: number; tileSize: number;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -27,21 +32,8 @@ export function PlanCardCarousel({ selected, interval, onSelect, width, artworkH
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [failed, setFailed] = useState<Record<number, boolean>>({});
   const index = PLANS.findIndex(p => p.id === selected);
-  const cardWidth = Math.max(200, width - 56);
-  const stride = cardWidth + 12;
-  // Static RN images inherit their asset dimensions unless explicitly overridden.
-  // Both dimensions must be set: absoluteFill alone kept the original 1448×1086.
-  const artworkSize = { width: cardWidth, height: artworkHeight ?? cardWidth * 3 / 4 };
-  const [measured, setMeasured] = useState<{ width: number; artworkHeight?: number; heights: Record<string, number> }>({ width: 0, heights: {} });
-  const heights = measured.width === cardWidth ? Object.values(measured.heights) : [];
-  const deckHeight = heights.length ? Math.max(...heights) : artworkSize.height + 260;
-  function measureCard(id: string, height: number) {
-    if (height <= 0) return;
-    setMeasured(old => {
-      if (old.width === cardWidth && Math.abs((old.heights[id] ?? 0) - height) < 0.5) return old;
-      return { width: cardWidth, heights: { ...(old.width === cardWidth ? old.heights : {}), [id]: height } };
-    });
-  }
+  const stride = tileSize + GAP;
+  const { room, ink } = PLAN_ROOM[selected];
   useEffect(() => {
     scroll.current?.scrollTo({ x: index * stride, animated: !reduced && isBrandMotionEnabled() });
   }, [index, stride, reduced]);
@@ -54,56 +46,49 @@ export function PlanCardCarousel({ selected, interval, onSelect, width, artworkH
     const next = Math.max(0, Math.min(PLANS.length - 1, Math.round(event.nativeEvent.contentOffset.x / stride)));
     if (next !== index) onSelect(PLANS[next].id);
   }
-  function step(delta: number) { onSelect(PLANS[(index + delta + PLANS.length) % PLANS.length].id); }
   return <View>
     <ScrollView testID="paywall-plan-carousel" ref={scroll} horizontal showsHorizontalScrollIndicator={false}
-      style={{ height: deckHeight, flexGrow: 0, flexShrink: 0 }} nestedScrollEnabled directionalLockEnabled
+      style={{ height: tileSize, flexGrow: 0, flexShrink: 0 }} nestedScrollEnabled directionalLockEnabled
       snapToInterval={stride} decelerationRate="fast" contentOffset={{ x: index * stride, y: 0 }}
       onContentSizeChange={align} onLayout={align}
       onScrollBeginDrag={() => { dragging.current = true; }} onMomentumScrollEnd={settled}
       onScrollEndDrag={event => { if (Math.abs(event.nativeEvent.velocity?.x ?? 1) < 0.01) settled(event); }}
-      contentContainerStyle={[styles.deck, { paddingHorizontal: (width - cardWidth) / 2 }]}>
-      {PLANS.map((plan, i) => <View key={plan.id} testID={`paywall-card-${plan.id}`} style={[styles.card, { width: cardWidth }]} onLayout={event => measureCard(plan.id, event.nativeEvent.layout.height)}
+      contentContainerStyle={[styles.deck, { paddingHorizontal: Math.max(0, (width - tileSize) / 2) }]}>
+      {PLANS.map((plan, i) => <View key={plan.id} testID={`paywall-card-${plan.id}`}
+        style={[styles.tile, { width: tileSize, height: tileSize, borderRadius: tileSize * 0.16 }, i !== index && styles.aside]}
         accessibilityElementsHidden={i !== index} importantForAccessibility={i !== index ? "no-hide-descendants" : "auto"}>
-        <View style={[artworkSize, styles.art]}>
-          {enabled && !failed[i] ? <Image testID={`paywall-art-${plan.id}`} source={ART[i]} resizeMode="contain" style={artworkSize}
+        {enabled && !failed[i] ? <Pressable accessible={false} onPress={() => onSelect(plan.id)}>
+          <Image testID={`paywall-art-${plan.id}`} source={ART[i].source} resizeMode="cover"
+            // Both dimensions must be set, or a bundled image keeps its own 1448×1086.
+            style={{ width: tileSize * 4 / 3, height: tileSize, marginLeft: -(tileSize / 3) * ART[i].focus }}
             accessible={false} onError={() => setFailed(old => ({ ...old, [i]: true }))} accessibilityIgnoresInvertColors />
-            : <View style={styles.fallback}><Feather name={i === 0 ? "book-open" : i === 1 ? "target" : "briefcase"} size={36} color={colors.insightInk}/>
-              <Text variant="bodyStrong" color="insightInk" style={styles.fallbackText}>{ACTIVITIES[i]}</Text>
-              {enabled ? <Pressable accessibilityRole="button" accessibilityLabel={`Retry ${plan.name} illustration`} style={styles.retry} onPress={() => setFailed(old => ({ ...old, [i]: false }))}><Feather name="refresh-cw" size={16} color={colors.textPrimary}/><Text variant="caption">Reload image</Text></Pressable> : null}
-            </View>}
-        </View>
-        <View style={styles.details}>
-          <View style={styles.titleRow}><Text variant="heading" accessibilityRole="header" style={styles.title}>OneLedger {plan.name}</Text><Text variant="caption" color="textMuted">0{i + 1} / 03</Text></View>
-          <View style={styles.priceRow}><Text tabular style={styles.price}>{priceRwf(plan.id, interval).toLocaleString("en-US")}</Text><Text variant="caption" color="textSecondary">RWF / {interval === "monthly" ? "month" : "year"}</Text></View>
-          <View style={styles.benefits}>{PAYWALL_BENEFITS[plan.id].map(benefit => <View key={benefit.label} style={styles.benefit}>
-            <Feather name="check" size={15} color={colors.moneyPositive}/><Text style={styles.benefitLabel}>{benefit.label}</Text>
-            {benefit.status === "rollout" ? <Badge variant="attention">Limited rollout</Badge> : null}
-          </View>)}</View>
-        </View>
+        </Pressable>
+          : <View style={styles.fallback}><Feather name={i === 0 ? "book-open" : i === 1 ? "target" : "briefcase"} size={30} color={colors.insightInk}/>
+            <Text variant="caption" color="insightInk" style={styles.center}>{ACTIVITIES[i]}</Text>
+            {enabled ? <Pressable accessibilityRole="button" accessibilityLabel={`Retry ${plan.name} illustration`} style={styles.retry} onPress={() => setFailed(old => ({ ...old, [i]: false }))}><Feather name="refresh-cw" size={16} color={colors.textPrimary}/><Text variant="caption">Reload image</Text></Pressable> : null}
+          </View>}
       </View>)}
     </ScrollView>
-    <View style={styles.navigation}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Previous plan" onPress={() => step(-1)} style={styles.arrow}><Feather name="chevron-left" size={22} color={colors.onSolid}/></Pressable>
-      <View style={styles.dots}>{PLANS.map((plan, i) => <Pressable key={plan.id} accessibilityRole="button" accessibilityLabel={`Show ${plan.name}`} accessibilityState={{ selected: index === i }} onPress={() => onSelect(plan.id)} style={styles.dotTarget}>
-        <View style={[styles.dot, { width: index === i ? 22 : 6, opacity: index === i ? 1 : 0.55 }]} />
-      </Pressable>)}</View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Next plan" onPress={() => step(1)} style={styles.arrow}><Feather name="chevron-right" size={22} color={colors.onSolid}/></Pressable>
+    <View style={styles.name} accessible accessibilityRole="header" accessibilityLabel={`OneLedger ${PLANS[index].name}`}>
+      <Text style={styles.wordmark}>OneLedger</Text>
+      <View style={[styles.tag, { backgroundColor: colors[ink] }]}><Text variant="label" color={room}>{PLANS[index].name}</Text></View>
     </View>
-
+    <View style={styles.dots}>{PLANS.map((plan, i) => <Pressable key={plan.id} accessibilityRole="button" accessibilityLabel={`Show ${plan.name}`} accessibilityState={{ selected: index === i }} onPress={() => onSelect(plan.id)} style={styles.dotTarget}>
+      <View style={[styles.dot, index === i ? styles.dotOn : null]} />
+    </Pressable>)}</View>
   </View>;
 }
 const useStyles = makeStyles(c => StyleSheet.create({
-  deck: { gap: 12, alignItems: "flex-start" }, card: { borderRadius: 28, overflow: "hidden", backgroundColor: c.background },
-  art: { backgroundColor: c.background }, fallback: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 24 },
-  fallbackText: { textAlign: "center" }, retry: { minHeight: 44, paddingHorizontal: 12, borderRadius: 22, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: c.surface },
-  details: { padding: 14, gap: 6 }, titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  title: { flex: 1, fontSize: 22, lineHeight: 28, letterSpacing: -0.7 },
-  priceRow: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: 5, marginBottom: 4 },
-  price: { fontFamily: fonts.semibold, fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
-  benefits: { gap: 6 }, benefit: { flexDirection: "row", alignItems: "center", gap: 8 }, benefitLabel: { flex: 1, fontSize: 13, lineHeight: 19 },
-  navigation: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 4 },
-  arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  dots: { flexDirection: "row", alignItems: "center", justifyContent: "center", height: 44 },
-  dotTarget: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }, dot: { height: 6, borderRadius: 3, backgroundColor: c.onSolid },
+  deck: { gap: GAP, alignItems: "center" },
+  tile: { overflow: "hidden", backgroundColor: c.insightBg, borderCurve: "continuous" },
+  aside: { transform: [{ scale: 0.94 }] },
+  fallback: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8, padding: 12 }, center: { textAlign: "center" },
+  retry: { minHeight: 44, paddingHorizontal: 12, borderRadius: 22, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: c.surface },
+  name: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 8, paddingHorizontal: 20 },
+  wordmark: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 30, letterSpacing: -0.8 },
+  tag: { borderRadius: 9, paddingHorizontal: 10, paddingVertical: 3 },
+  dots: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginVertical: -6 },
+  dotTarget: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  dot: { height: 7, width: 7, borderRadius: 4, backgroundColor: c.textPrimary, opacity: 0.22 },
+  dotOn: { width: 22, opacity: 1 },
 }));
