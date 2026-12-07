@@ -77,7 +77,7 @@ jobs:
       # Robolectric fetches its android-all framework jar at test time via its
       # own fetcher (not Gradle), which flakes on CI network hiccups.
       - name: Cache Robolectric framework jars
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-android-all-${{ runner.os }}-mobile-v1
