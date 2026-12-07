@@ -18,8 +18,8 @@ const TRANSACTION_CAP = 10_000;
 
 export type AccountDataExport = {
   exportedAt: string;
-  /** 2 adds counterparties, balanceObservations and paymentRequests (OneLedger 3.0). */
-  schemaVersion: 2;
+  /** 3 adds private referral history, service favourites and directory suggestions. */
+  schemaVersion: 3;
   profile: Record<string, unknown> | null;
   workspaces: unknown[];
   financialSources: unknown[];
@@ -41,6 +41,11 @@ export type AccountDataExport = {
   /** Payments the user prepared for other people's requests, with their
    *  profile-photo sharing choice and any revocation. */
   paymentRequestPayments: unknown[];
+  referralCodes: unknown[];
+  referralAttributions: unknown[];
+  referralEvents: unknown[];
+  serviceFavourites: unknown[];
+  serviceRequests: unknown[];
 };
 
 // Explicit columns, never "*": the payment_requests table holds a token digest
@@ -71,6 +76,11 @@ export async function assembleAccountDataExport(): Promise<
     balanceObservations,
     paymentRequests,
     paymentRequestPayments,
+    referralCodes,
+    referralAttributions,
+    referralEvents,
+    serviceFavourites,
+    serviceRequests,
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase
@@ -101,6 +111,11 @@ export async function assembleAccountDataExport(): Promise<
       .from("payment_request_payers")
       .select("payment_intent_id, share_photo, chosen_at, revoked_at, created_at")
       .eq("payer_user_id", user.id),
+    supabase.from("referral_codes").select("id, campaign_id, code, created_at"),
+    supabase.from("referral_attributions").select("id, campaign_id, status, reward_status, created_at, updated_at"),
+    supabase.from("referral_events").select("id, attribution_id, event_type, created_at"),
+    supabase.from("service_favourites").select("service_code_id, sort_position, created_at").eq("user_id", user.id),
+    supabase.from("directory_suggestions").select("id, suggestion_type, body, status, created_at").eq("suggester_user_id", user.id),
   ]);
 
   const requestIds = (paymentRequests.data ?? []).map((r) => r.id);
@@ -113,7 +128,7 @@ export async function assembleAccountDataExport(): Promise<
 
   return {
     exportedAt: new Date().toISOString(),
-    schemaVersion: 2,
+    schemaVersion: 3,
     profile: (profile.data as Record<string, unknown> | null) ?? null,
     workspaces: memberships.data ?? [],
     financialSources: sources.data ?? [],
@@ -131,5 +146,10 @@ export async function assembleAccountDataExport(): Promise<
     paymentRequests: paymentRequests.data ?? [],
     paymentRequestEvents: requestEvents.data ?? [],
     paymentRequestPayments: paymentRequestPayments.data ?? [],
+    referralCodes: referralCodes.data ?? [],
+    referralAttributions: referralAttributions.data ?? [],
+    referralEvents: referralEvents.data ?? [],
+    serviceFavourites: serviceFavourites.data ?? [],
+    serviceRequests: serviceRequests.data ?? [],
   };
 }

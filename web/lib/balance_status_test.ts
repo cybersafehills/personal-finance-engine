@@ -122,3 +122,13 @@ Deno.test("accepts string/bigint numerics (PostgREST bigint) and negative balanc
 Deno.test("custom threshold respected", () => {
   assertEquals(deriveBalance(row(), NOW, 60 * 60 * 1000).status, "stale");
 });
+
+Deno.test("invalid or future observation timestamps never produce a current balance", () => {
+  for (const baseline_as_of of ["garbage", "2026-11-15T12:00:00.001Z"]) {
+    const d = deriveBalance(row({ baseline_as_of }), NOW);
+    assertEquals(d.status, "unavailable");
+    assertEquals(d.amountMinor, null);
+  }
+  assertEquals(deriveBalance(row(), new Date("invalid")).status, "unavailable");
+  assertEquals(deriveBalance(row(), NOW, NaN).status, "unavailable");
+});

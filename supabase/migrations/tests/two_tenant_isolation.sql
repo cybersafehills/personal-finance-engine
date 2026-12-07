@@ -50,6 +50,7 @@ insert into tt.allow values
   ('open_select',    'regulatory_authorities', 'public reference data, SELECT only'),
   ('open_select',    'service_operators',      'public reference data, SELECT only'),
   ('anon_function',  'invite_preview',         'invite landing page, takes an unguessable token hash and returns a redacted preview'),
+  ('anon_function',  'resolve_payment_request_with_details', 'same capability-token resolver plus the requester-authored public description; no owner, wallet, history or contact discovery'),
   ('anon_function',  'resolve_payment_request','public payment-request link: takes only the SHA-256 digest of an unguessable 256-bit token and returns the minimum a payer needs (docs/oneledger-3/s5-payment-requests.md)');
 
 -- Per-table column values the generic row builder cannot infer from types and
