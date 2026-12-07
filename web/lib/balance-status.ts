@@ -66,7 +66,11 @@ export function deriveBalance(
 ): DerivedBalance {
   if (
     row.baseline_amount_minor === null || row.baseline_as_of === null ||
-    row.baseline_source === null
+    row.baseline_source === null ||
+    !Number.isFinite(now.getTime()) ||
+    !Number.isFinite(Date.parse(row.baseline_as_of)) ||
+    Date.parse(row.baseline_as_of) > now.getTime() ||
+    !Number.isFinite(staleAfterMs) || staleAfterMs < 0
   ) {
     return {
       status: "unavailable",

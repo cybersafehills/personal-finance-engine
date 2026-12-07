@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Share, View } from "react-native";
 
 import { Button, Card, Chip, QrCode, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { FormSection } from "@/features/pay/FlowParts";
 import { createRequest } from "@/features/requests/actions";
 import {
   CURRENCIES,
@@ -92,9 +93,6 @@ export default function RequestNew() {
             </Text>
           </Card>
         )}
-        <Text variant="caption" color="textMuted">
-          OneLedger does not collect or verify the payment. When the money arrives, open the request and link the payment (or mark it paid yourself).
-        </Text>
         <Button label="View this request" variant="secondary" fullWidth onPress={() => router.replace({ pathname: "/request/[id]", params: { id: done.id } })} />
       </Screen>
     );
@@ -104,16 +102,16 @@ export default function RequestNew() {
     <Screen>
       <ScreenHeader title="New payment request" />
 
+      <FormSection title="How much?">
       <TextField label="Amount" value={input.amountText} onChangeText={(t) => set("amountText", t)} keyboardType="decimal-pad" autoComplete="off" error={errors.amount} />
       <View style={{ flexDirection: "row", gap: space[2] }}>
         {CURRENCIES.map((c: SupportedCurrency) => (
           <Chip key={c} label={c} selected={input.currency === c} onPress={() => set("currency", c)} />
         ))}
       </View>
+      </FormSection>
 
-      <Text variant="label" color="textSecondary">
-        Where should it be sent?
-      </Text>
+      <FormSection title="Where should it be sent?">
       <View style={{ flexDirection: "row", gap: space[2] }}>
         <Chip label="Mobile Money number" selected={input.destinationType === "momo_phone"} onPress={() => set("destinationType", "momo_phone")} />
         <Chip label="Merchant code" selected={input.destinationType === "merchant_code"} onPress={() => set("destinationType", "merchant_code")} />
@@ -126,7 +124,9 @@ export default function RequestNew() {
         autoComplete="off"
         error={errors.destination}
       />
+      </FormSection>
 
+      <FormSection title="What the payer sees">
       <TextField label="Name the payer will see" value={input.name} onChangeText={(t) => set("name", t)} maxLength={80} error={errors.name} />
       <TextField label="Reference (optional)" value={input.reference} onChangeText={(t) => set("reference", t)} maxLength={64} error={errors.reference} />
 
@@ -138,10 +138,8 @@ export default function RequestNew() {
           <Chip key={x.hours} label={x.label} selected={input.expiresInHours === x.hours} onPress={() => set("expiresInHours", x.hours)} />
         ))}
       </View>
+      </FormSection>
 
-      <Text variant="caption" color="textMuted">
-        The payer sees the name and number above, with a note that OneLedger does not verify them or the payment. Double-check the number - money sent to a wrong number may not be recoverable.
-      </Text>
       {formError ? (
         <Text variant="label" color="attention" accessibilityRole="alert">
           {formError}

@@ -67,9 +67,12 @@ describe("Transactions screen", () => {
     expect(router.push).toHaveBeenCalledWith("/add-transaction");
   });
 
-  it("shows the lifetime chips and explains them on tap", async () => {
+  it("shows the lifetime chips under Filters and explains them on tap", async () => {
     mockGetTransactions.mockResolvedValue([row("1", "Kigali Fresh")]);
     await render(<Transactions />);
+    await screen.findByText("Kigali Fresh");
+    expect(screen.queryByText("3,830,678 RWF")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Filters" }));
 
     expect(await screen.findByText("3,830,678 RWF")).toBeTruthy();
     expect(screen.getByText("28,950,556 RWF")).toBeTruthy();
@@ -95,7 +98,9 @@ describe("Transactions screen", () => {
     mockGetTransactions.mockResolvedValue([row("1", "Kigali Fresh")]);
     await render(<Transactions />);
 
-    await fireEvent.press(await screen.findByLabelText("Manage categories"));
+    await screen.findByText("Kigali Fresh");
+    await fireEvent.press(screen.getByRole("button", { name: "Filters" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Manage categories" }));
     expect(router.push).toHaveBeenCalledWith("/categories");
     expect(screen.queryByText(/Review queue/)).toBeNull();
   });
@@ -184,8 +189,13 @@ describe("Transactions screen", () => {
     mockGetTransactions.mockResolvedValue([]);
     await render(<Transactions />);
     expect(await screen.findByLabelText("Search")).toBeTruthy();
-    // Direction, period and review are chips on a single row.
-    for (const label of ["All", "In", "Out", "All time", "7 days", "30 days", "This month", "To review"]) {
+    // Direction is always on show; period and review open from the Filters button.
+    for (const label of ["All", "Money in", "Money out"]) {
+      expect(screen.getByRole("button", { name: new RegExp(`^${label}(, selected)?$`) })).toBeTruthy();
+    }
+    expect(screen.queryByRole("button", { name: "7 days" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Filters" }));
+    for (const label of ["All", "Money in", "Money out", "All time", "7 days", "30 days", "This month", "To review"]) {
       expect(screen.getAllByRole("button", { name: new RegExp(`^${label}(, selected)?$`) }).length).toBeGreaterThan(0);
     }
   });
@@ -233,10 +243,21 @@ describe("live ledger accuracy", () => {
     expect(screen.getByText("Reversed")).toBeTruthy();
     expect(screen.getAllByText("RWF 1,000")).toHaveLength(3);
     expect(screen.getByText("−$123.45")).toBeTruthy();
-    expect(screen.getByText("Fee $1.00")).toBeTruthy();
+    // Fees live on the detail screen so each row stays to two short lines.
+    expect(screen.queryByText(/Fee \$/)).toBeNull();
   });
 });
 
+
+it("keeps an active period filter in view after the panel is closed", async () => {
+ mockGetTransactions.mockResolvedValue([row("1","Merchant")]);
+ await render(<Transactions />);await screen.findByText("Merchant");
+ await fireEvent.press(screen.getByRole("button",{name:"Filters"}));
+ await fireEvent.press(screen.getByRole("button",{name:"7 days"}));
+ await fireEvent.press(screen.getByRole("button",{name:"Filters, 1 on"}));
+ expect(screen.getByRole("button",{name:"7 days, selected"})).toBeTruthy();
+ expect(screen.queryByRole("button",{name:"30 days"})).toBeNull();
+});
 
 it("keeps the selected wallet filter when opened from wallet detail", async () => {
  setParams({accountId:"wallet-1",walletName:"My wallet",period:"all",reset:"wallet"});

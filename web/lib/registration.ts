@@ -1,3 +1,9 @@
+/**
+ * Digits in the emailed sign-up code. Must equal `otp_length` in
+ * supabase/config.toml and in the hosted project's Auth settings (8). The
+ * web verify form and the mobile app both read this, so they cannot drift.
+ */
+export const SIGNUP_CODE_LENGTH = 8;
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 256;
 

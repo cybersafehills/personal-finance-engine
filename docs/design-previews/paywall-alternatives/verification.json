@@ -1,0 +1,98 @@
+[
+  {
+    "design": "a",
+    "width": 375,
+    "height": 667,
+    "overflow": false,
+    "ctaVisible": true,
+    "selection": "passed"
+  },
+  {
+    "design": "b",
+    "width": 375,
+    "height": 667,
+    "overflow": false,
+    "ctaVisible": true,
+    "selection": "passed"
+  },
+  {
+    "design": "c",
+    "width": 375,
+    "height": 667,
+    "overflow": false,
+    "ctaVisible": true,
+    "selection": "passed"
+  },
+  {
+    "design": "a",
+    "width": 390,
+    "height": 844,
+    "overflow": false,
+    "ctaVisible": true,
+    "selection": "passed"
+  },
+  {
+    "design": "b",
+    "width": 390,
+    "height": 844,
+    "overflow": false,
+    "ctaVisible": true,
+    "selection": "passed"
+  },
+  {
+    "design": "c",
+    "width": 390,
+    "height": 844,
+    "overflow": false,
+    "ctaVisible": true,
+    "selection": "passed"
+  },
+  {
+    "design": "a",
+    "width": 430,
+    "height": 932,
+    "overflow": false,
+    "ctaVisible": true,
+    "selection": "passed"
+  },
+  {
+    "design": "b",
+    "width": 430,
+    "height": 932,
+    "overflow": false,
+    "ctaVisible": true,
+    "selection": "passed"
+  },
+  {
+    "design": "c",
+    "width": 430,
+    "height": 932,
+    "overflow": false,
+    "ctaVisible": true,
+    "selection": "passed"
+  },
+  {
+    "design": "a",
+    "width": 844,
+    "height": 390,
+    "overflow": false,
+    "ctaVisible": true,
+    "selection": "passed"
+  },
+  {
+    "design": "b",
+    "width": 844,
+    "height": 390,
+    "overflow": false,
+    "ctaVisible": true,
+    "selection": "passed"
+  },
+  {
+    "design": "c",
+    "width": 844,
+    "height": 390,
+    "overflow": false,
+    "ctaVisible": true,
+    "selection": "passed"
+  }
+]

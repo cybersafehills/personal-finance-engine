@@ -11,6 +11,8 @@ const mockOpenUrl = jest.fn();
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("expo-linking", () => ({ openURL: (url: string) => mockOpenUrl(url) }));
+jest.mock("@/features/pay/linked", () => ({ getLinkedTransactionId: async () => null }));
+jest.mock("@/features/categories/queries", () => ({ getCategoryOptions: async () => [] }));
 jest.mock("@/api/mobile-api", () => ({
   fetchPayIntent: (id: string) => mockFetch(id),
   recordPayHandoff: (id: string, body: unknown) => mockHandoff(id, body),
@@ -38,6 +40,17 @@ const loaded = (over: Record<string, unknown> = {}) => ({ ok: true, intent: inte
 
 let shareSpy: jest.SpyInstance;
 
+it("does not misreport a recording failure as an unsupported dialer or dial the draft twice", async () => {
+  mockHandoff.mockRejectedValue(new Error("recording unavailable"));
+  await render(<PayReview />);
+  await fireEvent.press(await screen.findByText("Open phone dialer"));
+  expect(await screen.findByText(/Your dialer opened, but its status couldn't be recorded/)).toBeTruthy();
+  expect(mockHandoff).toHaveBeenCalledTimes(1);
+  expect(mockHandoff).toHaveBeenCalledWith("intent-9", { method: "dialer", outcome: "dialer_opened" });
+  expect(screen.getByRole("button", { name: "Open phone dialer" }).props.accessibilityState.disabled).toBe(true);
+  expect(mockOpenUrl).toHaveBeenCalledTimes(1);
+});
+
 beforeEach(() => {
   resetRouterMock();
   setParams({ id: "intent-9" });
@@ -58,7 +71,9 @@ describe("Pay review screen", () => {
     expect(await screen.findByText("*182*1*1*0788123456*5000#")).toBeTruthy();
     expect(screen.getByText("5,000 RWF")).toBeTruthy();
     // The whole number: the payer must be able to check who they are paying.
-    expect(screen.getByText("Jean · 078 812 3456")).toBeTruthy();
+    expect(screen.getByText("Jean")).toBeTruthy();
+    expect(screen.getByText("078 812 3456")).toBeTruthy();
+    expect(screen.getByLabelText("Step 1 of 3: Review")).toBeTruthy();
     expect(screen.getByText("Draft")).toBeTruthy();
     expect(screen.getByText(/never asks for your Mobile Money or banking PIN/)).toBeTruthy();
   });
@@ -134,18 +149,25 @@ describe("Pay review screen", () => {
   });
 });
 
+it("warns against paying twice when the dialer was opened but not recorded", async () => {
+  setParams({ id: "intent-9", dialed: "1" });
+  await render(<PayReview />);
+  expect(await screen.findByText(/already opened for this payment/)).toBeTruthy();
+});
+
 describe("Payment status", () => {
   it("shows the whole number on the status screen too, never masked", async () => {
     mockFetch.mockResolvedValue(loaded({ state: "awaiting_verification" }));
     await render(<PayReview />);
-    expect(await screen.findByText("Jean · 078 812 3456")).toBeTruthy();
+    expect(await screen.findByText("078 812 3456")).toBeTruthy();
+    expect(screen.getByLabelText("Step 3 of 3: Confirm")).toBeTruthy();
     expect(screen.queryByText(/••••/)).toBeNull();
   });
 
   it("falls back to the masked number from an older server that does not send it", async () => {
     mockFetch.mockResolvedValue(loaded({ recipientMsisdn: null }));
     await render(<PayReview />);
-    expect(await screen.findByText("Jean · •••• ••• 3456")).toBeTruthy();
+    expect(await screen.findByText("•••• ••• 3456")).toBeTruthy();
   });
 
   it("shows a spinner, and no tick, while a handed-off payment waits for the provider", async () => {
@@ -169,6 +191,21 @@ describe("Payment status", () => {
     await render(<PayReview />);
     expect(await screen.findByText("Marked as sent")).toBeTruthy();
     expect(screen.getByText(/you confirmed this payment/)).toBeTruthy();
+    expect(screen.getByTestId("status-self-confirmed")).toBeTruthy();
+    expect(screen.queryByTestId("status-tick")).toBeNull();
+  });
+
+  it.each([
+    ["requires_reconciliation", "Needs reconciliation", /Don't pay again/],
+    ["cancelled", "Cancelled", /was cancelled/],
+    ["something_new", "In progress", /on the web before paying again/],
+  ])("never offers to dial a payment that is %s", async (state, badge, notice) => {
+    mockFetch.mockResolvedValue(loaded({ state }));
+    await render(<PayReview />);
+    expect(await screen.findByText(badge)).toBeTruthy();
+    expect(screen.getByText(notice)).toBeTruthy();
+    expect(screen.queryByText("Open phone dialer")).toBeNull();
+    expect(screen.queryByText("Share or copy code")).toBeNull();
   });
 
   it.each([

@@ -135,7 +135,7 @@ export function mobileSessionFresh(token: string, maxMinutes: number): boolean {
 /** Thrown by a POST handler to answer with a specific status and code. */
 export class MobileApiError extends Error {
   constructor(
-    readonly status: 400 | 403 | 404 | 409 | 413 | 422,
+    readonly status: 400 | 403 | 404 | 409 | 413 | 422 | 503,
     readonly code: string,
     /** A safe, user-facing sentence (never raw database text); defaults to the code. */
     message: string = code,

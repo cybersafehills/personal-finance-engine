@@ -7,6 +7,7 @@ import {
   verifySignupCode,
 } from "../app/verify-email/actions";
 import { AlertIcon, MailIcon } from "./auth/AuthIcon";
+import { SIGNUP_CODE_LENGTH } from "../lib/registration";
 
 type VerificationStatus = "expired" | "invalid" | "missing" | null;
 
@@ -80,7 +81,7 @@ export function VerifyEmailPanel({
           )}
       </p>
       <p className="mt-2 text-sm text-text-muted">
-        Enter the 6-digit code from that email below, or just tap the link in
+        Enter the {SIGNUP_CODE_LENGTH}-digit code from that email below, or just tap the link in
         it - either one verifies your address.
       </p>
 
@@ -108,16 +109,16 @@ export function VerifyEmailPanel({
             inputMode="numeric"
             autoComplete="one-time-code"
             pattern="[0-9]*"
-            maxLength={6}
+            maxLength={SIGNUP_CODE_LENGTH}
             value={code}
             onChange={(event) =>
-              setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-            placeholder="123456"
+              setCode(event.target.value.replace(/\D/g, "").slice(0, SIGNUP_CODE_LENGTH))}
+            placeholder={"12345678".slice(0, SIGNUP_CODE_LENGTH)}
             className="min-h-11 rounded-control border border-border-strong bg-surface px-3 text-center text-lg tracking-[0.4em] text-text-primary focus:border-accent"
           />
           <button
             type="submit"
-            disabled={isVerifying || code.length < 6}
+            disabled={isVerifying || code.length < SIGNUP_CODE_LENGTH}
             className="min-h-11 rounded-control bg-accent px-4 text-sm font-semibold text-accent-foreground shadow-sm transition-opacity hover:opacity-95 disabled:opacity-50"
           >
             {isVerifying ? "Verifying…" : "Verify and continue"}

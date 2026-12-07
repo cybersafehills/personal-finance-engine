@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { supabaseSession } from "../../../../lib/supabase-session-server";
 import { assembleAccountDataExport } from "../../../../lib/account-data";
 import { isAccountDeletionEnabled } from "../../../../lib/account-deletion";
+import { cancelDeletion, scheduleDeletion } from "../../../../lib/account/deletion-core";
 
 export type DataActionResult = { ok: true } | { ok: false; error: string };
 
@@ -32,18 +33,8 @@ export async function requestAccountDeletion(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in." };
 
-  const { error } = await supabase.rpc("request_account_deletion", {
-    p_reason: reason.trim() || null,
-  });
-  if (error) {
-    // Surface the RPC's own guard message (sole owner of a shared Space);
-    // fall back to a generic line for anything else.
-    const msg = /shared Spaces/i.test(error.message)
-      ? error.message
-      : "Could not schedule deletion. Try again.";
-    console.error("requestAccountDeletion failed:", error.message);
-    return { ok: false, error: msg };
-  }
+  const outcome = await scheduleDeletion(supabase, reason);
+  if (!outcome.ok) return { ok: false, error: outcome.error };
   revalidatePath("/settings/privacy/data");
   return { ok: true };
 }
@@ -55,11 +46,8 @@ export async function cancelAccountDeletion(): Promise<DataActionResult> {
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in." };
 
-  const { error } = await supabase.rpc("cancel_account_deletion");
-  if (error) {
-    console.error("cancelAccountDeletion failed:", error.message);
-    return { ok: false, error: "Could not cancel. Try again." };
-  }
+  const outcome = await cancelDeletion(supabase);
+  if (!outcome.ok) return { ok: false, error: outcome.error };
   revalidatePath("/settings/privacy/data");
   return { ok: true };
 }

@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useCallback } from "react";
 
+import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Button, EmptyState, ListGroup, ListRow, Screen, ScreenHeader, Text } from "@/components/ds";
 import { getPaymentActivity, paymentHint } from "@/features/pay/activity";
 import { useQuery } from "@/hooks/useQuery";
@@ -16,7 +17,7 @@ export default function PaymentActivity() {
 
   return (
     <Screen>
-      <ScreenHeader title="Payment activity" subtitle="Payments you prepared, and where each one stands" />
+      <ScreenHeader title="Payment activity" />
       {loading && !data ? (
         <Text variant="label" color="textMuted">
           Loading…
@@ -24,7 +25,7 @@ export default function PaymentActivity() {
       ) : error && !data ? (
         <EmptyState title={error} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
       ) : data && data.length === 0 ? (
-        <EmptyState variant="setup" title="No payments yet" description="Payments you prepare from Pay will show up here." />
+        <EmptyState variant="setup" illustration={<FoldFigure pose="seated" height={104} />} title="No payments yet" description="Payments you prepare from Pay will show up here." action={<Button label="Open Pay" variant="secondary" onPress={() => router.push("/pay-sheet")} />} />
       ) : (
         <ListGroup>
           {(data ?? []).map((p) => (

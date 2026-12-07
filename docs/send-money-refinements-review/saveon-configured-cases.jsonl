@@ -1,0 +1,5 @@
+{"amount":1500,"mode":"Every Franc","result":{"status":"plan","singleFeeMinor":"100","plannedFeeMinor":"40","savingsMinor":"60","parts":[{"index":1,"amountMinor":"1000","feeMinor":"20"},{"index":2,"amountMinor":"500","feeMinor":"20"}]}}
+{"amount":10000,"mode":"Every Franc","result":{"status":"none","reason":"no_saving"}}
+{"amount":50000,"mode":"Every Franc","result":{"status":"none","reason":"no_saving"}}
+{"amount":10500,"mode":"Every Franc","result":{"status":"plan","singleFeeMinor":"250","plannedFeeMinor":"120","savingsMinor":"130","parts":[{"index":1,"amountMinor":"10000","feeMinor":"100"},{"index":2,"amountMinor":"500","feeMinor":"20"}]}}
+{"amount":180000,"mode":"Every Franc","result":{"status":"plan","singleFeeMinor":"1500","plannedFeeMinor":"500","savingsMinor":"1000","parts":[{"index":1,"amountMinor":"150000","feeMinor":"250"},{"index":2,"amountMinor":"30000","feeMinor":"250"}]}}

@@ -47,7 +47,7 @@ export function useFocusEffect(effect: () => void | (() => void)) {
  * can still assert which screen they are on.
  */
 export const Stack = {
-  Screen({ options }: { options?: { title?: string }; children?: ReactNode }) {
-    return options?.title ? <Text accessibilityRole="header">{options.title}</Text> : null;
+  Screen({ options }: { options?: { title?: string; headerRight?: () => ReactNode }; children?: ReactNode }) {
+    return <>{options?.title ? <Text accessibilityRole="header">{options.title}</Text> : null}{options?.headerRight?.()}</>;
   },
 };

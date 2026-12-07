@@ -1,7 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AppState, Linking, Platform } from "react-native";
 
-import ShortcutsGuide from "@/app/(app)/shortcuts";
+import AutomaticTracking from "@/app/(app)/shortcuts";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 const mockListAccounts = jest.fn();
@@ -12,23 +12,18 @@ const mockDeliveryStatus = jest.fn();
 const mockLoadId = jest.fn();
 const mockSaveId = jest.fn();
 const mockClearId = jest.fn();
-jest.mock("@/features/ios-shortcuts/install-state", () => ({
- EMPTY_INSTALL: {connect:{opened:false,added:false},capture:{opened:false,added:false}},
- loadShortcutInstall: async () => ({connect:{opened:false,added:false},capture:{opened:false,added:false}}),
- saveShortcutInstall: jest.fn(),
-}));
-const links = { combined: "", connect: "https://www.icloud.com/shortcuts/connect", capture: "https://www.icloud.com/shortcuts/capture" };
+const mockLoadDone = jest.fn();
+const mockSaveDone = jest.fn();
+let iosVersion: jest.SpyInstance;
+const mockSettings = { url: "https://www.icloud.com/shortcuts/combined", bundled: false };
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
+jest.mock("expo-linking", () => ({ createURL: (path: string) => `oneledger://${path}` }));
 jest.mock("@/lib/config", () => ({
   config: {
-    get combinedShortcutUrl() { return links.combined; },
-    get connectShortcutUrl() {
-      return links.connect;
-    },
-    get captureShortcutUrl() {
-      return links.capture;
-    },
+    apiBaseUrl: "https://web.test",
+    get combinedShortcutUrl() { return mockSettings.url; },
+    get shortcutHasAutomation() { return mockSettings.bundled; },
   },
 }));
 jest.mock("@/features/pairing/pairing", () => ({
@@ -42,27 +37,35 @@ jest.mock("@/features/ios-shortcuts/store", () => ({
   loadIosDeviceCredentialId: () => mockLoadId(),
   saveIosDeviceCredentialId: (id: string) => mockSaveId(id),
   clearIosDeviceCredentialId: () => mockClearId(),
+  loadIosSetupDone: () => mockLoadDone(),
+  saveIosSetupDone: (id: string) => mockSaveDone(id),
 }));
 
 const account = { id: "a1", name: "MTN MoMo", provider: "mtn_momo", workspaceId: "w1" };
-const started = (over: Record<string, unknown> = {}) => ({
-  ok: true,
-  token: "olp_TESTTOKEN123",
-  sessionId: "s1",
-  expiresAtIso: new Date(Date.now() + 10 * 60_000).toISOString(),
-  ...over,
-});
+const active = { status: "active", createdAtIso: new Date().toISOString(), lastUsedAtIso: null };
+const evidence = (over: Record<string, unknown> = {}) => ({ testAt: null, captureAt: null, rejection: null, ...over });
+const back = "&x-success=oneledger%3A%2F%2Fshortcuts&x-cancel=oneledger%3A%2F%2Fshortcuts&x-error=oneledger%3A%2F%2Fshortcuts";
+const runUrl = (input: string) =>
+  `shortcuts://x-callback-url/run-shortcut?name=OneLedger%20Capture&input=text&text=${input}${back}`;
 
 beforeEach(() => {
   jest.useFakeTimers();
   resetRouterMock();
-  [mockListAccounts, mockStartPairing, mockPairingStatus, mockDeviceStatus, mockDeliveryStatus, mockLoadId, mockSaveId, mockClearId].forEach((m) => m.mockReset());
-  links.combined = "";
-  links.connect = "https://www.icloud.com/shortcuts/connect";
-  links.capture = "https://www.icloud.com/shortcuts/capture";
+  [mockListAccounts, mockStartPairing, mockPairingStatus, mockDeviceStatus, mockDeliveryStatus, mockLoadId, mockSaveId, mockClearId, mockLoadDone, mockSaveDone].forEach((m) => m.mockReset());
+  mockSettings.url = "https://www.icloud.com/shortcuts/combined";
+  mockSettings.bundled = false;
+  iosVersion = jest.spyOn(Platform, "Version", "get");
+  iosVersion.mockReturnValue("27.0");
   mockListAccounts.mockResolvedValue({ ok: true, accounts: [account] });
+  mockStartPairing.mockResolvedValue({
+    ok: true, token: "olp_TESTTOKEN123", sessionId: "s1",
+    expiresAtIso: new Date(Date.now() + 10 * 60_000).toISOString(),
+  });
+  mockPairingStatus.mockResolvedValue({ status: "pending", deviceCredentialId: null });
+  mockDeviceStatus.mockResolvedValue(active);
+  mockDeliveryStatus.mockResolvedValue(evidence());
   mockLoadId.mockResolvedValue(null);
-  mockDeliveryStatus.mockResolvedValue(null);
+  mockLoadDone.mockResolvedValue(null);
   jest.spyOn(Linking, "openURL").mockResolvedValue(true as never);
 });
 afterEach(() => {
@@ -70,288 +73,268 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-async function toConnectStep() {
-  await fireEvent.press(await screen.findByText("I've added them"));
-}
-
-async function finishAutomation() {
- while (screen.queryByText("Next instruction")) await fireEvent.press(screen.getByText("Next instruction"));
- await fireEvent.press(screen.getByText("I’ve saved the trigger"));
-}
-
+const press = async (label: string) => fireEvent.press(await screen.findByRole("button", { name: label }));
 async function tick(ms: number) {
-  await act(async () => {
-    jest.advanceTimersByTime(ms);
-  });
+  await act(async () => { jest.advanceTimersByTime(ms); });
+}
+async function toCheck() {
+  await render(<AutomaticTracking />);
+  if (mockSettings.bundled) {
+    await press("Add the shortcut");
+    await press("I’ve added the shortcut");
+  } else await press("I already have it");
+  await screen.findByText("Check your shortcut");
+}
+async function toTurnOn() {
+  await toCheck();
+  await press("Verify shortcut");
+  mockPairingStatus.mockResolvedValue({ status: "consumed", deviceCredentialId: "cred-9" });
+  mockDeliveryStatus.mockResolvedValue(evidence({ testAt: new Date().toISOString() }));
+  await tick(3_100);
+  await tick(3_100);
+  await screen.findByText("Turn on automatic tracking");
 }
 
-describe("iPhone guide: add the Shortcuts", () => {
-  it("offers both Shortcuts and opens each link", async () => {
-    await render(<ShortcutsGuide />);
-    await fireEvent.press(await screen.findByRole("button", { name: "Add “Connect to OneLedger”" }));
-    expect(Linking.openURL).toHaveBeenLastCalledWith(links.connect);
-    await fireEvent.press(screen.getByRole("button", { name: "Add “OneLedger Capture”" }));
-    expect(Linking.openURL).toHaveBeenLastCalledWith(links.capture);
-  });
-
-  it("offers a single button when both Shortcuts share one link", async () => {
-    links.capture = "";
-    await render(<ShortcutsGuide />);
-    expect(await screen.findByRole("button", { name: "Add “Connect to OneLedger”" })).toBeTruthy();
-    expect(screen.queryByText("Add “OneLedger Capture”")).toBeNull();
-  });
-
-  it("offers web setup rather than unverified manual build steps when installation links are missing", async () => {
-    links.connect = "";links.capture = "";
-    await render(<ShortcutsGuide />);
-    expect(await screen.findByText(/Shortcut installation is unavailable/)).toBeTruthy();
-    expect(screen.getByRole("button",{name:"I've added them"}).props.accessibilityState.disabled).toBe(true);
-    expect(screen.queryByText(/Shortcut 1:/)).toBeNull();
+describe("step 1: add the shortcut", () => {
+  it("opens the one shortcut, then asks for confirmation", async () => {
+    await render(<AutomaticTracking />);
+    await press("Add the shortcut");
+    expect(Linking.openURL).toHaveBeenLastCalledWith(mockSettings.url);
+    await press("I’ve added the shortcut");
+    expect(await screen.findByText("Check your shortcut")).toBeTruthy();
     expect(mockStartPairing).not.toHaveBeenCalled();
   });
 
-  it("tells the person when a link could not be opened", async () => {
+  it("makes an older copy be replaced once the shortcut ships its automation", async () => {
+    mockSettings.bundled = true;
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText(/Delete any older OneLedger Capture/)).toBeTruthy();
+    expect(screen.getByText("I already have it")).toBeTruthy();
+  });
+
+  it("says when the link cannot be opened and does not offer to continue as added", async () => {
     (Linking.openURL as jest.Mock).mockRejectedValue(new Error("no handler"));
-    await render(<ShortcutsGuide />);
-    await fireEvent.press(await screen.findByRole("button", { name: "Add “Connect to OneLedger”" }));
-    expect(await screen.findByText(/Could not open the download/)).toBeTruthy();
+    await render(<AutomaticTracking />);
+    await press("Add the shortcut");
+    expect(await screen.findByText(/Couldn’t open the shortcut/)).toBeTruthy();
+    expect(screen.queryByText("I’ve added the shortcut")).toBeNull();
+  });
+
+  it("offers web setup when the build has no install link", async () => {
+    mockSettings.url = "";
+    await render(<AutomaticTracking />);
+    await press("Set up on the web");
+    expect(Linking.openURL).toHaveBeenLastCalledWith("https://web.test/integrations/connections/pair");
   });
 });
 
-describe("iPhone guide: connect", () => {
-  it("creates a code, opens the Shortcut with it, and waits", async () => {
-    mockStartPairing.mockResolvedValue(started());
-    await render(<ShortcutsGuide />);
-    await toConnectStep();
-
-    await fireEvent.press(await screen.findByRole("button", { name: "Connect this iPhone" }));
-
-    await waitFor(() => expect(mockStartPairing).toHaveBeenCalledWith(account));
-    expect(Linking.openURL).toHaveBeenLastCalledWith(
-      "shortcuts://run-shortcut?name=Connect%20to%20OneLedger&input=text&text=olp_TESTTOKEN123",
-    );
-    expect(await screen.findByText("olp_TESTTOKEN123")).toBeTruthy();
-    expect(screen.getByText(/Waiting for this iPhone to connect/)).toBeTruthy();
+describe("step 2: check the shortcut", () => {
+  it("connects with one tap without showing the code, and asks Shortcuts to come back", async () => {
+    await toCheck();
+    await press("Verify shortcut");
+    expect(mockStartPairing).toHaveBeenCalledWith(account);
+    expect(Linking.openURL).toHaveBeenLastCalledWith(runUrl("olp_TESTTOKEN123"));
+    expect(screen.queryByText(/olp_/)).toBeNull();
   });
 
-  it("moves on by itself once the Shortcut redeems the code, and remembers the connection", async () => {
-    mockStartPairing.mockResolvedValue(started());
-    mockPairingStatus.mockResolvedValue({ status: "pending", deviceCredentialId: null });
-    await render(<ShortcutsGuide />);
-    await toConnectStep();
-    await fireEvent.press(await screen.findByRole("button", { name: "Connect this iPhone" }));
-    await screen.findByText(/Waiting for this iPhone to connect/);
+  it("does not pass while the server has seen nothing, then offers another try", async () => {
+    await toCheck();
+    await press("Verify shortcut");
+    await tick(9_000);
+    expect(screen.queryByText("OneLedger couldn’t check the shortcut")).toBeNull();
+    await tick(15_000);
+    expect(screen.getByText("OneLedger couldn’t check the shortcut")).toBeTruthy();
+    expect(screen.queryByText("Turn on automatic tracking")).toBeNull();
+    await press("Try again");
+    expect(mockStartPairing).toHaveBeenCalledTimes(2);
+  });
 
+  it("runs the connection test once paired, and needs the server to accept it", async () => {
+    await toCheck();
+    await press("Verify shortcut");
     mockPairingStatus.mockResolvedValue({ status: "consumed", deviceCredentialId: "cred-9" });
     await tick(3_100);
-
-    expect(await screen.findByText(/This iPhone is connected/)).toBeTruthy();
     expect(mockSaveId).toHaveBeenCalledWith("cred-9");
-  });
-
-  it("does not move on while the code is still pending", async () => {
-    mockStartPairing.mockResolvedValue(started());
-    mockPairingStatus.mockResolvedValue({ status: "pending", deviceCredentialId: null });
-    await render(<ShortcutsGuide />);
-    await toConnectStep();
-    await fireEvent.press(await screen.findByRole("button", { name: "Connect this iPhone" }));
-    await screen.findByText(/Waiting for this iPhone to connect/);
-
-    await tick(9_000);
-    expect(screen.queryByText(/This iPhone is connected/)).toBeNull();
-    expect(mockSaveId).not.toHaveBeenCalled();
-  });
-
-  it("offers a fresh code when the first one expired unused", async () => {
-    mockStartPairing.mockResolvedValue(started());
-    mockPairingStatus.mockResolvedValue({ status: "expired", deviceCredentialId: null });
-    await render(<ShortcutsGuide />);
-    await toConnectStep();
-    await fireEvent.press(await screen.findByRole("button", { name: "Connect this iPhone" }));
-    await screen.findByText(/Waiting for this iPhone to connect/);
-
+    expect(Linking.openURL).toHaveBeenLastCalledWith(runUrl("oneledger%3Atest"));
+    await tick(6_000);
+    expect(screen.queryByText("Turn on automatic tracking")).toBeNull();
+    mockDeliveryStatus.mockResolvedValue(evidence({ testAt: new Date().toISOString() }));
     await tick(3_100);
-    expect(await screen.findByText(/That code expired before it was used/)).toBeTruthy();
-    expect(screen.getByText("Get a new code and connect")).toBeTruthy();
+    expect(await screen.findByText("Turn on automatic tracking")).toBeTruthy();
   });
 
-  it("shows why a code could not be created", async () => {
+  it("retries only the test when this iPhone is already paired", async () => {
+    await toCheck();
+    await press("Verify shortcut");
+    mockPairingStatus.mockResolvedValue({ status: "consumed", deviceCredentialId: "cred-9" });
+    await tick(3_100);
+    mockDeliveryStatus.mockResolvedValue(evidence({ rejection: { created_at: new Date().toISOString(), reason_code: "INVALID_CAPTURE_PAYLOAD" } }));
+    await tick(3_100);
+    expect(screen.getByText(/turned away/)).toBeTruthy();
+    await press("Try again");
+    expect(mockStartPairing).toHaveBeenCalledTimes(1);
+    expect(Linking.openURL).toHaveBeenLastCalledWith(runUrl("oneledger%3Atest"));
+    // The same old rejection does not fail the retry on its own.
+    await tick(3_100);
+    expect(screen.queryByText("OneLedger couldn’t check the shortcut")).toBeNull();
+  });
+
+  it("does not count time spent in Shortcuts as a stall", async () => {
+    let onChange: (state: string) => void = () => {};
+    jest.spyOn(AppState, "addEventListener").mockImplementation(((_: string, listener: (s: string) => void) => {
+      onChange = listener;
+      return { remove: () => {} };
+    }) as never);
+    await toCheck();
+    await press("Verify shortcut");
+    await act(async () => { jest.setSystemTime(Date.now() + 60_000); onChange("active"); });
+    await tick(3_100);
+    expect(screen.queryByText("OneLedger couldn’t check the shortcut")).toBeNull();
+    await tick(21_000);
+    expect(screen.getByText("OneLedger couldn’t check the shortcut")).toBeTruthy();
+  });
+
+  it("shows a failure straight away when Shortcuts cannot be opened", async () => {
+    await toCheck();
+    (Linking.openURL as jest.Mock).mockRejectedValue(new Error("no handler"));
+    await press("Verify shortcut");
+    expect(await screen.findByText("OneLedger couldn’t check the shortcut")).toBeTruthy();
+    await press("Add the shortcut again");
+    expect(await screen.findByRole("button", { name: "Add the shortcut" })).toBeTruthy();
+  });
+
+  it("shows why a check could not start", async () => {
     mockStartPairing.mockResolvedValue({ ok: false, message: "Only the account owner can connect a phone." });
-    await render(<ShortcutsGuide />);
-    await toConnectStep();
-    await fireEvent.press(await screen.findByRole("button", { name: "Connect this iPhone" }));
+    await toCheck();
+    await press("Verify shortcut");
     expect(await screen.findByText("Only the account owner can connect a phone.")).toBeTruthy();
   });
 
-  it("explains when the Connect Shortcut cannot be opened, and keeps the code on screen", async () => {
-    mockStartPairing.mockResolvedValue(started());
-    await render(<ShortcutsGuide />);
-    await toConnectStep();
-    (Linking.openURL as jest.Mock).mockRejectedValue(new Error("no handler"));
-    await fireEvent.press(await screen.findByRole("button", { name: "Connect this iPhone" }));
-    expect(await screen.findByText(/Couldn't open the Shortcut/)).toBeTruthy();
-    expect(screen.getByText("olp_TESTTOKEN123")).toBeTruthy();
+  it("explains a thrown network error", async () => {
+    mockStartPairing.mockRejectedValue(new Error("offline"));
+    await toCheck();
+    await press("Verify shortcut");
+    expect(await screen.findByText(/Couldn’t start the check/)).toBeTruthy();
+  });
+
+  it("asks for the account only when there is more than one", async () => {
+    await toCheck();
+    expect(screen.queryByText("Which account are these messages for?")).toBeNull();
+    await screen.unmount();
+    mockListAccounts.mockResolvedValue({ ok: true, accounts: [account, { ...account, id: "a2", name: "Second" }] });
+    await toCheck();
+    expect(await screen.findByText("Which account are these messages for?")).toBeTruthy();
   });
 
   it("explains when there is no MoMo account yet", async () => {
     mockListAccounts.mockResolvedValue({ ok: true, accounts: [] });
-    await render(<ShortcutsGuide />);
-    await toConnectStep();
-    expect(await screen.findByText("No MTN MoMo account yet")).toBeTruthy();
+    await toCheck();
+    expect(await screen.findByText(/Add your MTN MoMo account/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Verify shortcut" }).props.accessibilityState.disabled).toBe(true);
   });
 });
 
-describe("iPhone guide: forwarding and checking", () => {
-  async function toAutomateStep() {
-    mockStartPairing.mockResolvedValue(started());
-    mockPairingStatus.mockResolvedValue({ status: "consumed", deviceCredentialId: "cred-9" });
-    await render(<ShortcutsGuide />);
-    await toConnectStep();
-    await fireEvent.press(await screen.findByRole("button", { name: "Connect this iPhone" }));
-    await screen.findByText(/Waiting for this iPhone to connect/);
-    await tick(3_100);
-    await screen.findByText(/This iPhone is connected/);
-  }
+describe("step 3: turn it on", () => {
+  it("does not restart a saved connection when its status is temporarily unavailable", async () => {
+    mockLoadId.mockResolvedValue("cred-9");
+    mockDeviceStatus.mockRejectedValueOnce(new Error("network unavailable"));
+    mockLoadDone.mockResolvedValue("cred-9");
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText("Couldn't check your saved tracking setup. Please try again.")).toBeTruthy();
+    expect(screen.queryByText("I already have it")).toBeNull();
+    await press("Try again");
+    expect(await screen.findByText("You’re all set")).toBeTruthy();
+    expect(mockClearId).not.toHaveBeenCalled();
+    expect(mockStartPairing).not.toHaveBeenCalled();
+  });
+  it("shows the manual steps while the published shortcut has no automation", async () => {
+    await toTurnOn();
+    expect(screen.getByText(/Message contains RWF|Message Contains/)).toBeTruthy();
+    expect(screen.queryByText("I don’t see it")).toBeNull();
+    await press("Open Shortcuts");
+    expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://");
+    await press("I’ve turned it on");
+    expect(mockSaveDone).toHaveBeenCalledWith("cred-9");
+    expect(await screen.findByText("You’re all set")).toBeTruthy();
+    await press("Done");
+    expect(router.back).toHaveBeenCalled();
+  });
 
-  it("lists the Messages automation steps and opens the Shortcuts app", async () => {
-    await toAutomateStep();
-    expect(screen.getByText("Create a Message automation")).toBeTruthy();
+  it("is a single switch once the shortcut ships with the automation, with the steps as a fallback", async () => {
+    mockSettings.bundled = true;
+    await toTurnOn();
+    expect(screen.getByText(/tap the arrow next to/)).toBeTruthy();
+    expect(screen.queryByText("It’s already on")).toBeNull();
+    expect(screen.queryByText("1.")).toBeNull();
+    await press("Open the shortcut");
+    expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://open-shortcut?name=OneLedger%20Capture");
+    await press("I’ve turned it on");
+    expect(await screen.findByText("You’re all set")).toBeTruthy();
+  });
 
-    await fireEvent.press(screen.getByText("Open Shortcuts"));
+  it("gives an older iPhone the manual steps even when the shortcut ships its automation", async () => {
+    mockSettings.bundled = true;
+    iosVersion.mockReturnValue("26.4");
+    await toTurnOn();
+    expect(screen.queryByText(/tap the arrow next to/)).toBeNull();
+    expect(screen.getByText("1.")).toBeTruthy();
+    expect(screen.getByText("It’s already on")).toBeTruthy();
+    await press("Open Shortcuts");
     expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://");
   });
 
-  it("waits for the first message after the automation is set up", async () => {
-    mockDeviceStatus.mockResolvedValue({ status: "active", createdAtIso: new Date().toISOString(), lastUsedAtIso: null });
-    await toAutomateStep();
-    await finishAutomation();
-    expect(await screen.findByText("Connection not verified this visit")).toBeTruthy();
-  });
-
-  it("confirms it is working once a message has come through", async () => {
-    mockDeviceStatus.mockResolvedValue({
-      status: "active",
-      createdAtIso: new Date(Date.now() - 3_600_000).toISOString(),
-      lastUsedAtIso: new Date().toISOString(),
-    });
-    await toAutomateStep();
-    await finishAutomation();
-    expect(await screen.findByText("Connection not verified this visit")).toBeTruthy();
-  });
-
-  it("shows troubleshooting on request, and lets the person finish", async () => {
-    mockDeviceStatus.mockResolvedValue({ status: "active", createdAtIso: new Date().toISOString(), lastUsedAtIso: null });
-    await toAutomateStep();
-    await finishAutomation();
-
-    await fireEvent.press(await screen.findByText("It isn't working"));
-    expect(screen.getByText("The automation asks me to confirm every time")).toBeTruthy();
-    expect(screen.getByText("I reinstalled the Shortcuts or got a new iPhone")).toBeTruthy();
-
-    await fireEvent.press(screen.getByText("Finish"));
-    expect(router.back).toHaveBeenCalled();
+  it("keeps the manual steps one tap away if the automation is missing", async () => {
+    mockSettings.bundled = true;
+    await toTurnOn();
+    await press("No automation there?");
+    expect(screen.getByText("1.")).toBeTruthy();
   });
 });
 
-describe("iPhone guide: coming back later", () => {
-  it("resumes at the check step when the remembered connection is still active", async () => {
-    mockLoadId.mockResolvedValue("cred-9");
-    mockDeviceStatus.mockResolvedValue({
-      status: "active",
-      createdAtIso: new Date(Date.now() - 86_400_000).toISOString(),
-      lastUsedAtIso: new Date().toISOString(),
-    });
-    await render(<ShortcutsGuide />);
-    expect(await screen.findByText("Connection not verified this visit")).toBeTruthy();
-    expect(screen.queryByText("I've added them")).toBeNull();
+describe("coming back later", () => {
+  beforeEach(() => mockLoadId.mockResolvedValue("cred-9"));
+
+  it("resumes into the test when it never passed, without pairing again", async () => {
+    await render(<AutomaticTracking />);
+    await screen.findByText("Check your shortcut");
+    await press("Verify shortcut");
+    expect(Linking.openURL).toHaveBeenLastCalledWith(runUrl("oneledger%3Atest"));
+    expect(mockStartPairing).not.toHaveBeenCalled();
+  });
+
+  it("reopens the last step when the test passed but it was never confirmed", async () => {
+    mockDeliveryStatus.mockResolvedValue(evidence({ testAt: new Date().toISOString() }));
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText("Turn on automatic tracking")).toBeTruthy();
+  });
+
+  it("shows all set once confirmed, without claiming a message arrived", async () => {
+    mockLoadDone.mockResolvedValue("cred-9");
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText("You’re all set")).toBeTruthy();
+    expect(screen.getByText(/next mobile money message will confirm it/)).toBeTruthy();
+    expect(screen.queryByText(/Last message received/)).toBeNull();
+  });
+
+  it("shows all set and the last message when real messages are arriving", async () => {
+    mockDeliveryStatus.mockResolvedValue(evidence({ captureAt: new Date().toISOString() }));
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText(/Last message received/)).toBeTruthy();
+  });
+
+  it("starts over on Restart, and offers help on request", async () => {
+    mockLoadDone.mockResolvedValue("cred-9");
+    await render(<AutomaticTracking />);
+    await press("Not working?");
+    expect(screen.getByText("It asks me to confirm every time")).toBeTruthy();
+    await press("Restart");
+    expect(mockClearId).toHaveBeenCalled();
+    expect(await screen.findByRole("button", { name: "Add the shortcut" })).toBeTruthy();
   });
 
   it("starts from the top when the remembered connection was revoked", async () => {
-    mockLoadId.mockResolvedValue("cred-9");
-    mockDeviceStatus.mockResolvedValue({ status: "revoked", createdAtIso: new Date().toISOString(), lastUsedAtIso: null });
-    await render(<ShortcutsGuide />);
-    expect(await screen.findByText("I've added them")).toBeTruthy();
+    mockDeviceStatus.mockResolvedValue({ ...active, status: "revoked" });
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText("I already have it")).toBeTruthy();
   });
-
-  it("forgets the old connection and starts connecting again on request", async () => {
-    mockLoadId.mockResolvedValue("cred-9");
-    mockDeviceStatus.mockResolvedValue({
-      status: "active",
-      createdAtIso: new Date(Date.now() - 86_400_000).toISOString(),
-      lastUsedAtIso: new Date().toISOString(),
-    });
-    await render(<ShortcutsGuide />);
-    await fireEvent.press(await screen.findByText("Connect this iPhone again"));
-    expect(mockClearId).toHaveBeenCalled();
-    expect(await screen.findByRole("button", { name: "Connect this iPhone" })).toBeTruthy();
-  });
-});
-
-it("offers a retryable error when pairing cannot reach the server",async()=>{
- mockStartPairing.mockRejectedValue(new Error("offline"));
- await render(<ShortcutsGuide/>);await toConnectStep();
- await fireEvent.press(await screen.findByRole("button",{name:"Connect this iPhone"}));
- expect(await screen.findByText(/Couldn’t create a connection/)).toBeTruthy();
- expect(screen.queryByText(/This iPhone is connected/)).toBeNull();
-});
-
-it("keeps download and Added states separate and offers reinstall", async () => {
- await render(<ShortcutsGuide />);
- await fireEvent.press(await screen.findByRole("button", {name:"Add “Connect to OneLedger”"}));
- expect(await screen.findByRole("button", {name:"Add it again “Connect to OneLedger”"})).toBeTruthy();
- const check = screen.getByRole("checkbox", {name:"Connect to OneLedger added"});
- expect(check.props.accessibilityState.checked).toBe(false);
- await fireEvent.press(check);
- expect(screen.getByRole("checkbox", {name:"Connect to OneLedger added"}).props.accessibilityState.checked).toBe(true);
- expect(screen.getByRole("checkbox", {name:"OneLedger Capture added"}).props.accessibilityState.checked).toBe(false);
- expect(mockStartPairing).not.toHaveBeenCalled();
-});
-it("offers a fresh pairing attempt without waiting for expiry", async () => {
- mockStartPairing.mockResolvedValue(started());mockPairingStatus.mockResolvedValue({status:"pending",deviceCredentialId:null});
- await render(<ShortcutsGuide/>);await toConnectStep();
- await fireEvent.press(await screen.findByRole("button", {name:"Connect this iPhone"}));
- await fireEvent.press(await screen.findByRole("button", {name:"Get a new code and connect"}));
- expect(mockStartPairing).toHaveBeenCalledTimes(2);
-});
-
-it("installs only the merged shortcut and runs that name for pairing", async () => {
- links.combined="https://www.icloud.com/shortcuts/combined";
- mockStartPairing.mockResolvedValue(started());
- await render(<ShortcutsGuide/>);
- expect(screen.queryByRole("button",{name:"Add “Connect to OneLedger”"})).toBeNull();
- await fireEvent.press(await screen.findByRole("button",{name:"Add “OneLedger Capture”"}));
- expect(Linking.openURL).toHaveBeenLastCalledWith(links.combined);
- await fireEvent.press(screen.getByText("I’ve added OneLedger Capture"));
- await fireEvent.press(await screen.findByRole("button",{name:"Connect this iPhone"}));
- expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://run-shortcut?name=OneLedger%20Capture&input=text&text=olp_TESTTOKEN123");
-});
-
-it("requires a fresh successful test event, never stale activity or a rejection", async () => {
- mockLoadId.mockResolvedValue("cred-9");
- mockDeviceStatus.mockResolvedValue({status:"active",createdAtIso:new Date().toISOString(),lastUsedAtIso:new Date(Date.now()-86400000).toISOString()});
- mockDeliveryStatus.mockResolvedValue({testAt:new Date(Date.now()-86400000).toISOString(),captureAt:null,rejection:null});
- await render(<ShortcutsGuide/>);
- await fireEvent.press(await screen.findByText("Test connection without a payment"));
- expect(Linking.openURL).toHaveBeenLastCalledWith("shortcuts://run-shortcut?name=OneLedger%20Capture&input=text&text=oneledger%3Atest");
- expect(screen.queryByText("Connection test received")).toBeNull();
- mockDeliveryStatus.mockResolvedValue({testAt:null,captureAt:null,rejection:{created_at:new Date().toISOString(),reason_code:"INVALID_CAPTURE_PAYLOAD"}});
- await tick(5100);
- expect(await screen.findByText(/latest request was rejected/)).toBeTruthy();
- expect(screen.queryByText("Connection test received")).toBeNull();
- mockDeliveryStatus.mockResolvedValue({testAt:new Date().toISOString(),captureAt:null,rejection:null});
- await tick(5100);
- expect(await screen.findByText("Connection test received")).toBeTruthy();
-});
-
-it("distinguishes connection tests and old captures from a newly accepted message", async () => {
- mockLoadId.mockResolvedValue("cred-9");
- mockDeviceStatus.mockResolvedValue({status:"active",createdAtIso:new Date().toISOString(),lastUsedAtIso:new Date().toISOString()});
- mockDeliveryStatus.mockResolvedValue({testAt:new Date().toISOString(),captureAt:new Date(Date.now()-86400000).toISOString(),rejection:null});
- await render(<ShortcutsGuide/>);
- expect(await screen.findByText("Waiting for an incoming message")).toBeTruthy();
- expect(screen.queryByText("New message received")).toBeNull();
- mockDeliveryStatus.mockResolvedValue({testAt:new Date().toISOString(),captureAt:new Date(Date.now()+1000).toISOString(),rejection:null});
- await tick(5100);
- expect(await screen.findByText("New message received")).toBeTruthy();
- expect(screen.queryByText("Connection test received")).toBeNull();
 });

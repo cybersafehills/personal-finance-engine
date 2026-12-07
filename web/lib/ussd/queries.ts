@@ -197,6 +197,7 @@ export async function getFavourites(): Promise<FavouriteListItem[]> {
     .select(
       `created_at, service_code:service_codes!inner(${LIST_COLUMNS})`,
     )
+    .order("sort_position", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(50);
 
@@ -306,4 +307,26 @@ export async function getActiveProviders(): Promise<ProviderRow[]> {
     return [];
   }
   return (data ?? []) as ProviderRow[];
+}
+
+/** Frequently used within the existing privacy-limited 50-event history. */
+export async function getFrequentServices(limit = 6): Promise<ServiceCodeListItem[]> {
+  const supabase = await supabaseSession();
+  const { data, error } = await supabase.from("service_recent_usage")
+    .select(`action, occurred_at, service_code:service_codes!inner(${LIST_COLUMNS})`)
+    .in("action", ["opened_dialer", "copied_code", "used_template"])
+    .order("occurred_at", { ascending: false }).limit(50);
+  if (error) return [];
+  const counts = new Map<string, { code: ServiceCodeListItem; count: number; latest: number }>();
+  for (const row of data ?? []) {
+    const r = row as unknown as { occurred_at: string; service_code: ServiceCodeListItem | null };
+    const code = r.service_code;
+    const at = Date.parse(r.occurred_at);
+    if (!code || !Number.isFinite(at)) continue;
+    const previous = counts.get(code.id);
+    counts.set(code.id, { code, count: (previous?.count ?? 0) + 1, latest: Math.max(at, previous?.latest ?? -Infinity) });
+  }
+  return [...counts.values()].filter(c => c.count >= 2)
+    .sort((a, b) => b.count - a.count || b.latest - a.latest || a.code.id.localeCompare(b.code.id))
+    .slice(0, limit).map(c => c.code);
 }

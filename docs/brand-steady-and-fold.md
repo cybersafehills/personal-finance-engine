@@ -43,6 +43,9 @@ node scripts/generate-brand-assets.mjs <logo-kit-dir> <mascot-kit-dir>
 | `*/fold/{welcome,spending-review,guide}.webp` | `poses/…-transparent.webp` | none |
 | `*/fold/{seated,thinking}.webp` | `poses/…-transparent.png` | **derivative**: the supplied WebPs are lossless (about 240KB each), so these are re-encoded at quality 90, same pixel size (44KB and 52KB). Composited on light and dark, mean difference is under 1 of 255; the largest is 14 (Seated, one pixel in 406,400) and 12 (Thinking). |
 | `web/public/brand/oneledger/fold/v1/email-spending-review.png` | spending-review PNG | scaled to 146×240 |
+| `web/public/brand/oneledger/fold/v1/email-confirm-email.png` | confirm-email PNG (envelope) | scaled to 144×240; the sign-up confirmation email |
+| `web/public/brand/oneledger/fold/v1/email-invitation.png` | invitation PNG (waving by a door) | scaled to 247×240; the invitation emails |
+| `web/public/brand/oneledger/fold/v1/email-statement-ready.png` | statement-ready PNG (folder) | scaled to 148×240; the scheduled-statement email |
 
 **Split-mark check.** Rendered in the same Chromium at 236, 944 and 1888px wide,
 the split mark differs from the master only in anti-aliasing: at most 18 of 255

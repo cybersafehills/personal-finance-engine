@@ -54,6 +54,8 @@ const PUBLIC_PATHS = [
   // needed to pay; 404 when PAYMENT_REQUESTS_ENABLED is unset; per-IP
   // rate-limited. Non-custodial: it never takes or verifies a payment.
   "/r",
+  // Public invitation landing; never reveals a referrer identity or writes attribution.
+  "/join",
 ];
 
 // Of those, only these should redirect an already-signed-in user away -
@@ -99,6 +101,11 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
+  // Validate before rendering/streaming, so malformed invitation URLs get a
+  // real 404 rather than a streamed notFound() response with HTTP 200.
+  if (pathname.startsWith("/join/") && (process.env.REFERRALS_ENABLED !== "true" || !/^\/join\/[0-9a-f]{32}$/.test(pathname))) {
+    return new NextResponse("Invitation unavailable", { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" } });
+  }
 
   if (!user && !matchesAny(pathname, PUBLIC_PATHS)) {
     const loginUrl = new URL("/login", request.url);

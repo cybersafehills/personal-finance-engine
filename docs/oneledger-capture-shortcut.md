@@ -111,6 +111,68 @@ step-by-step with screenshots and a confirmation check.
 
 ---
 
+## In-app setup (mobile, three steps)
+
+1. **Add the shortcut** - opens the published iCloud link.
+2. **Check your shortcut** - one tap creates the pairing session and runs the
+   shortcut with the token through `shortcuts://x-callback-url/run-shortcut`,
+   so Shortcuts returns to the app. Once the session is `consumed`, the app runs
+   `oneledger:test`. The step passes only on the server's accepted-test record.
+3. **Turn on automatic tracking** - see below. This one is self-reported: the
+   app cannot see the automation, so only a real incoming message proves it.
+
+## One-switch release (3.2.2: published)
+
+**Published 2 Dec 2026:** https://www.icloud.com/shortcuts/334ab9adfc084982a294bc37a1d161aa. Apple's record is approved and its
+unsigned shortcut still carries the one `WFMessageTrigger` (Message contains
+RWF) and the 3.2.2 changes. The mobile app uses it by default (see
+`oneledger-mobile/src/lib/config.ts`); the web wizard still points at the
+older 3.1.0 link and its hand-made steps. Older iPhones (before iOS 27) get the
+hand-made steps in the app too. The automation arrives **switched off** and
+Apple offers no way to preset that (the on/off state is kept in the phone's
+own database, not in the shortcut file, and Dial It's also arrives off).
+
+**iPhone result (30 Nov 2026, 3.2.0 by AirDrop):** the trigger arrived as
+"Message contains RWF", switched **off**. A message received afterwards produced
+no request on the server. Whether the switch had been turned on by then is not
+known, so triggered recording is still unproven. 3.2.1 shows a notification for
+every real message it handles.
+
+**Second iPhone result (1 Dec 2026, 3.2.1):** iOS ran "Received a message
+Containing 'RWF' -> Running OneLedger Capture" while the phone was locked, and
+the shortcut answered "No incoming message supplied" - so the trigger works but
+the message text did not get through. Cause of the blank result: **not
+established.** Two suspects: the capture path's "Match Text" step was never
+exercised on a phone, and the incoming message may not become its body text
+unless read as Text. 3.2.2 changes both (a "contains RWF" condition, input read
+as Text) and, when no text arrives, the notification now shows what the
+shortcut did receive (blank, a sender name, or something else). Unverified on a
+phone until the next run.
+
+`build.py` now puts the Messages automation inside the shortcut, as a top-level
+`WFWorkflowTriggers` entry (`WFMessageTrigger`, **Message contains RWF**). The
+condition format comes from Apple's own definition in WorkflowKit on macOS 27,
+and Apple's `WFWorkflowFile` parser loads it from the built file. The user then
+only switches it on. 3.1.0, the published link, has no trigger.
+
+Still to do, in order:
+
+1. Sign: `shortcuts sign --mode anyone --input <source/v3 file> --output <dir>/"OneLedger Capture.shortcut"`.
+2. On an iPhone, delete the old OneLedger Capture, then AirDrop and add the
+   signed file. **Verify:** the automation appears under Shortcuts ->
+   Automation, whether it starts off, that Confirm Before Run is off, and that
+   a real incoming message is recorded with the app closed and phone locked.
+3. Only then publish with Share -> Copy iCloud Link, add that link on a phone
+   to confirm the trigger survives sharing, and update
+   `oneledger-mobile/src/lib/config.ts` and `web/lib/published-shortcuts.ts`.
+   In the **same change**, set `EXPO_PUBLIC_SHORTCUT_HAS_AUTOMATION=true` (or
+   change the default): the flag with the old link would send people to a
+   shortcut with no automation. Restart Metro with `--clear` after editing env.
+   The web wizard still describes building the automation by hand; update it too.
+
+Triggers in a shortcut file need iOS 27 as far as we know. Older versions are
+untested; the "I don't see it" button keeps the manual steps available.
+
 ## Verified backend contract
 
 Checked against `supabase/functions/capture/handler.ts` +

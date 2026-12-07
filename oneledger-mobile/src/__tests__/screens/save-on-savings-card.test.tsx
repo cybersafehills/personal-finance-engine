@@ -42,15 +42,14 @@ describe("Save On savings card (full)", () => {
     expect(await screen.findByText("Saved with Save On")).toBeTruthy();
     expect(screen.getAllByText("1,000 RWF").length).toBeGreaterThan(0);
     expect(screen.getByText(/Last month · 1 payment in parts · 2 transfers/)).toBeTruthy();
-    expect(screen.getByText("As one transfer: 1,500 RWF in fees")).toBeTruthy();
-    expect(screen.getByText("As parts: 500 RWF in fees")).toBeTruthy();
-    expect(screen.getByText("Saved 1,000 RWF (66% of the fees)")).toBeTruthy();
+    expect(screen.getByLabelText("Fees: 1,500 RWF as one transfer, 500 RWF as 2 parts. You keep 1,000 RWF.")).toBeTruthy();
+    expect(screen.getByText("66% of the one-transfer fees kept in your pocket")).toBeTruthy();
 
     // The same plan finished ten days ago, so it is outside the last 7 days: nothing saved there.
     await fireEvent.press(screen.getByRole("button", { name: "Last 7 days" }));
     expect(screen.getByText("Nothing saved yet")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Last 2 weeks" }));
-    expect(screen.getByText("Saved 1,000 RWF (66% of the fees)")).toBeTruthy();
+    expect(screen.getByText("66% of the one-transfer fees kept in your pocket")).toBeTruthy();
   });
 
   it("offers every window the person asked for", async () => {
@@ -65,7 +64,8 @@ describe("Save On savings card (full)", () => {
     await render(<SaveOnSavingsCard />);
     expect(await screen.findByText("1 in progress: about 500 RWF more once every part is sent.")).toBeTruthy();
     expect(screen.getByText("Latest savings")).toBeTruthy();
-    expect(screen.getByText(/180,000 RWF in 2 parts · saved 1,000 RWF/)).toBeTruthy();
+    expect(screen.getByText("180,000 RWF in 2 parts")).toBeTruthy();
+    expect(screen.getByText("Saved 1,000 RWF")).toBeTruthy();
     expect(screen.getByText(/Estimates from your provider's published fees/)).toBeTruthy();
   });
 
@@ -97,7 +97,7 @@ describe("Save On savings card (Home tile)", () => {
     await render(<SaveOnSavingsCard compact />);
     expect(await screen.findByText("1,000 RWF")).toBeTruthy();
     expect(screen.getByText("Last month")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "See all savings" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Saved with Save On, last month: 1,000 RWF. See all savings" }));
     expect(router.push).toHaveBeenCalledWith("/save-on");
   });
 

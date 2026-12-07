@@ -30,7 +30,9 @@ export type MoreRoute =
 export type MoreLink = {
   route: MoreRoute;
   label: string;
+  /** Search metadata; displayed only when it adds useful context. */
   hint: string;
+  showHint?: boolean;
   requires?: MoreFlag;
   /** Dark by default: shown only when the server says it is on (not when the answer is unknown). */
   onlyWhenOn?: boolean;
@@ -60,11 +62,11 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
   {
     title: "Payments",
     links: [
-      { route: "/requests", label: "Payment requests", hint: "Ask someone to pay you with a link.", requires: "paymentRequests", onlyWhenOn: true },
-      { route: "/payment-activity", label: "Payment activity", hint: "Payments you prepared, and where each one stands.", requires: "assistedPay", onlyWhenOn: true },
+      { route: "/requests", label: "Payment requests", hint: "Ask someone to pay you with a link.", showHint: true, requires: "paymentRequests", onlyWhenOn: true },
+      { route: "/payment-activity", label: "Payment activity", hint: "Prepared payments and their status.", showHint: true, requires: "assistedPay", onlyWhenOn: true },
       { route: "/payment-templates", label: "Payment templates", hint: "Saved payments you can reuse.", requires: "assistedPay", onlyWhenOn: true },
-      { route: "/save-on", label: "Save On", hint: "Cheaper ways to send, when there is one.", requires: "paySplits", onlyWhenOn: true },
-      { route: "/ussd", label: "USSD directory", hint: "Verified codes for Mobile Money, banking and government services.", requires: "ussdDirectory", onlyWhenOn: true },
+      { route: "/save-on", label: "Save On", hint: "Find lower-cost ways to send.", showHint: true, requires: "paySplits", onlyWhenOn: true },
+      { route: "/ussd", label: "USSD directory", hint: "Browse Mobile Money, banking and service codes.", showHint: true, requires: "ussdDirectory", onlyWhenOn: true },
     ],
   },
   {
