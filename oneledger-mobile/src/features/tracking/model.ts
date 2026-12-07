@@ -1,6 +1,7 @@
 import type { CaptureHealth } from "@/features/capture/capture";
 import { healthDisplay } from "@/features/capture/health-display";
-import { iosHealthState, type IosDeviceStatus } from "@/features/ios-shortcuts/ios-health";
+import { iosHealthState, lastHeardLabel, type IosDeviceStatus } from "@/features/ios-shortcuts/ios-health";
+import type { ShortcutDeliveryStatus } from "@/features/pairing/pairing";
 
 // What the Automatic Tracking console on More says, from the same real signals
 // each platform already has (the server's record of the iPhone connection; the
@@ -26,23 +27,29 @@ const IOS_ROUTE = "/shortcuts" as const;
 export const CHECKING: ConsoleModel = { tone: "neutral", status: "Checking…", detail: "Checking your connection.", action: "Open", cta: false, route: IOS_ROUTE };
 
 export function iosConsoleModel(
-  data: { device: IosDeviceStatus | null; finished: boolean; now: number } | null,
+  data: { device: IosDeviceStatus | null; finished: boolean; delivery: ShortcutDeliveryStatus | null; now: number } | null,
   failed: boolean,
 ): ConsoleModel {
   if (failed) return { tone: "attention", status: "Can’t check", detail: "Status unavailable.", action: "Open", cta: false, route: IOS_ROUTE };
   if (!data) return CHECKING;
-  const { device, finished, now } = data;
+  const { device, finished, delivery, now } = data;
   if (!device) {
     return { tone: "neutral", status: "Not set up", detail: "Add transactions automatically.", action: "Set up", cta: true, route: IOS_ROUTE };
   }
-  if (device.status === "active" && !finished) {
+  if (device.status !== "active") return { tone: "attention", status: "Off", detail: "This iPhone was disconnected.", action: "Set up again", cta: true, route: IOS_ROUTE };
+  if (!delivery) return { tone: "attention", status: "Can’t check", detail: "Connected. Message status is unavailable.", action: "Check it", cta: true, route: IOS_ROUTE };
+  if (!finished && !delivery.captureAt) {
     return { tone: "attention", status: "Almost done", detail: "Turn on the automation.", action: "Finish setup", cta: true, route: IOS_ROUTE };
   }
-  switch (iosHealthState(device, now)) {
+  if (delivery.rejection && Date.parse(delivery.rejection.created_at) > Date.parse(delivery.captureAt ?? "1970-01-01")) {
+    return { tone: "attention", status: "Needs attention", detail: "The latest message couldn't be added.", action: "Check it", cta: true, route: IOS_ROUTE };
+  }
+  // A setup test updates last_used_at too; only captureAt proves a message arrived.
+  switch (iosHealthState({ ...device, lastUsedAtIso: delivery.captureAt }, now)) {
     case "working":
-      return { tone: "positive", status: "On", detail: "Adding transactions automatically.", action: "View", cta: false, route: IOS_ROUTE };
+      return { tone: "positive", status: "Receiving", detail: `Last message ${lastHeardLabel(delivery.captureAt!, now)}.`, action: "View", cta: false, route: IOS_ROUTE };
     case "waiting":
-      return { tone: "neutral", status: "On", detail: "Waiting for your first message.", action: "View", cta: false, route: IOS_ROUTE };
+      return { tone: "neutral", status: "Waiting", detail: "Setup complete. Waiting for a MoMo message.", action: "View", cta: false, route: IOS_ROUTE };
     case "quiet":
       return { tone: "attention", status: "Quiet", detail: "Nothing received lately.", action: "Check it", cta: true, route: IOS_ROUTE };
     case "disconnected":
@@ -50,7 +57,7 @@ export function iosConsoleModel(
   }
 }
 
-export function androidConsoleModel(health: Pick<CaptureHealth, "state"> | null, failed: boolean): ConsoleModel {
+export function androidConsoleModel(health: (Pick<CaptureHealth, "state"> & Partial<Pick<CaptureHealth, "pendingCount">>) | null, failed: boolean): ConsoleModel {
   if (failed) return { tone: "attention", status: "Can’t check", detail: "Status unavailable.", action: "Open", cta: false, route: "/capture" };
   if (!health) return { ...CHECKING, route: "/capture" };
   const display = healthDisplay(health.state);
@@ -60,7 +67,9 @@ export function androidConsoleModel(health: Pick<CaptureHealth, "state"> | null,
     ? "Add transactions automatically."
     : display.action === "allow_access" ? "Needs permission to read messages."
     : display.action === "reconnect" ? "This phone was disconnected."
-    : display.variant === "positive" ? "Adding transactions automatically."
+    : health.state === "degraded" ? `${health.pendingCount ?? 0} messages waiting to send. Open status to check.`
+    : health.state === "send_failed_permanent" ? "Some messages couldn't be sent. Open status to check."
+    : display.variant === "positive" ? "Ready to forward recognised MoMo messages."
     : "Needs your attention.";
   return { tone: display.variant === "positive" ? "positive" : needsAction || display.variant === "attention" ? "attention" : "neutral", status: needsAction && health.state === "setup_required" ? "Not set up" : display.label, detail, action, cta: needsAction, route: needsAction ? "/connect" : "/capture" };
 }

@@ -1,5 +1,5 @@
 import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Linking from "expo-linking";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
@@ -15,6 +15,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ServiceTiles } from "@/features/pay/ServiceTiles";
 import { getPaymentTemplate } from "@/features/pay/activity";
 import { getPayConfigCache } from "@/features/pay/config-cache";
+import { SaveOnStatusRow } from "@/features/save-on/SaveOnStatusRow";
 import { SaveOnBanner, SaveOnSheet } from "@/features/save-on/SaveOnSheet";
 import type { SaveOnOffer } from "@/features/save-on/types";
 import type { PayIntent } from "@/features/pay/types";
@@ -40,6 +41,10 @@ import {
 } from "@/features/pay/recipients";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
+import { useSessionUserId } from "@/features/auth/SessionProvider";
+import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
+import { usePaymentDraft } from "@/features/pay/usePaymentDraft";
+import { PaymentClearButton } from "@/features/pay/PaymentClearButton";
 
 const MAX_RWF = 999_999_999;
 const PRESETS = [500, 1000, 2000, 5000, 10000];
@@ -64,7 +69,7 @@ export const amountWidth = (text: string, fontScale: number) =>
 const CHECK_RECEIVER = "Check the receiver.";
 
 export default function PayNew() {
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
   const params = useLocalSearchParams<{ type?: string; contact?: string; saved?: string; template?: string; to?: string; name?: string; merchantCode?: string; merchantName?: string }>();
   // One screen for people, banks and merchants; the receiver decides which. A type this
   // screen can't handle shows nothing to pay.
@@ -91,7 +96,7 @@ export default function PayNew() {
     const code = posterPrefill(params).merchantCode;
     return code ? { text: code, choice: "merchant" } : null;
   });
-  const tracker = useRef(createKeyTracker()).current;
+  const [tracker] = useState(createKeyTracker);
   const inFlight = useRef(false);
   const [recipientText, setRecipientText] = useState(() => posterPrefill(params).merchantCode);
   const [name, setName] = useState(() => posterPrefill(params).name);
@@ -109,6 +114,19 @@ export default function PayNew() {
   // Someone picked from the row: their number is already known, so only the amount is asked.
   const [picked, setPicked] = useState<string | null>(null);
   const [moreName, setMoreName] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const userId = useSessionUserId();
+  const { activeId } = useActiveSpace();
+  const draft = usePaymentDraft(userId, activeId, !!(params.contact || params.to || params.saved || params.template || params.merchantCode), {
+    receiver: recipientText, name, amount: amountText, accountId,
+    choice: receiverChoice?.text === recipientText ? receiverChoice.choice : null,
+    request: tracker.snapshot(),
+  }, (saved) => {
+    setRecipientText(saved.receiver); setName(saved.name); setAmountText(saved.amount); setAccountId(saved.accountId);
+    setReceiverChoice(saved.choice ? { text: saved.receiver, choice: saved.choice } : null);
+    if (saved.request) tracker.restore(saved.request);
+    setActive(saved.receiver ? "amount" : "number"); setRestored(true);
+  });
 
   // People paid before, rebuilt here from the user's own data.
   const loadQuick = useCallback(() => loadQuickContacts().catch(() => [] as QuickContact[]), []);
@@ -199,7 +217,8 @@ export default function PayNew() {
   }
 
   // The first account that can do the job is preselected (like the web form).
-  const chosenId = accounts?.find((a) => a.id === accountId)?.id ?? accounts?.[0]?.id ?? null;
+  const missingDraftAccount = restored && !!accountId && !!accounts && !accounts.some(a => a.id === accountId);
+  const chosenId = missingDraftAccount ? null : accounts?.find((a) => a.id === accountId)?.id ?? accounts?.[0]?.id ?? null;
 
   // Save On: whether the person chose to send over eKash, and the server's offer for this
   // amount. The server decides the parts; nothing is computed here. Hidden unless the
@@ -216,7 +235,6 @@ export default function PayNew() {
   const kind: PayKind = receiver.kind === "merchant" || receiver.kind === "needs_mtn" ? "pay_merchant" : "pay_person";
   const overLimit = overEkash && (parseAmountRwf(amountText) ?? 0) > EKASH_LIMIT_RWF;
   // eKash pays a wallet or a bank account; letters in an account ID need the phone's keyboard.
-  const [letters, setLetters] = useState(false);
   // The phone-like merchant code and amount already checked once.
   const [checkedShort, setCheckedShort] = useState<string | null>(null);
   // A code from a link is shown first; this is the one the payer has seen.
@@ -228,7 +246,7 @@ export default function PayNew() {
   const [contactBusy, setContactBusy] = useState(false);
   // Bumped on return to this screen, so a changed Save On setting is asked about again.
   const [offerRevision, setOfferRevision] = useState(0);
-  useFocusEffect(useCallback(() => { setOfferRevision((v) => v + 1); }, []));
+  useFocusEffect(useCallback(() => { setOfferRevision((v) => v + 1); }, [setOfferRevision]));
   const typedAmount = parseAmountRwf(amountText);
   const offerKey =
     splitsOn && kind === "pay_person" && receiver.kind === "momo" && typedAmount !== null ? JSON.stringify([chosenId, receiver.msisdn, typedAmount, offerRevision]) : null;
@@ -268,7 +286,10 @@ export default function PayNew() {
 
   /** Back to an empty form, so nothing carries over to the next payee. */
   function startAgain() {
+    void draft.clear().then(() => draft.resumeSaving());
     setRecipientText("");
+    setAmountText("");
+    setRestored(false);
     setName("");
     setSaveContact(false);
     setMessage(null);
@@ -276,7 +297,6 @@ export default function PayNew() {
     setPicked(null);
     setMoreName(false);
     setActive("number");
-    setLetters(false);
     setReceiverChoice(null);
   }
 
@@ -302,7 +322,7 @@ export default function PayNew() {
   // Asked again on the tap itself, so an offer still on its way isn't missed. True means
   // "stop here": a split is now on show. A failed check never blocks a payment.
   async function offerAppears(amountMinor: number, recipientMsisdn?: string): Promise<boolean> {
-    if (!splitsOn || !offerKey || offerFor?.key === offerKey) return false;
+    if (!splitsOn || !offerKey || (offerFor?.key === offerKey && !offerFor.problem)) return false;
     const checked = await fetchSaveOnOffer({ paymentType: kind, amountMinor, sourceAccountId: chosenId ?? undefined, recipientMsisdn }).catch(() => null);
     if (!checked?.ok || !checked.offer) return false;
     setOfferFor({ key: offerKey, offer: checked.offer });
@@ -349,6 +369,7 @@ export default function PayNew() {
       if (await offerAppears(amount, recipient.msisdn)) return;
       if (offer?.kind === "capacity") return setMessage("Use the split option above for this amount.");
       const key = tracker.keyFor([kind, recipient.msisdn ?? recipient.merchantCode, chosenId, amount].join("|"));
+      await draft.persist(tracker.snapshot());
       const result = await createPayIntent({
         paymentType: kind,
         amountMinor: amount,
@@ -359,6 +380,7 @@ export default function PayNew() {
         sourceAccountId: chosenId,
       });
       if (!result.ok) return setMessage(result.message);
+      await draft.clear();
       const unrecorded = fromLink ? false : await handOff(result.intent);
       const contactNote = await keepContact(recipient);
       router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(unrecorded ? { dialed: "1" } : {}), ...(contactNote ? { contactNote } : {}) } });
@@ -469,11 +491,7 @@ export default function PayNew() {
   }
 
   /** Clears the box the pad is typing into (amount or receiver): tap for one digit, hold for all. */
-  const clearButton = (
-    <Pressable accessibilityRole="button" accessibilityLabel="Delete last digit" accessibilityHint="Hold to clear the box" disabled={submitting} hitSlop={8} onPress={() => erase(false)} onLongPress={() => erase(true)} style={({ pressed }) => [styles.backspace, pressed && { opacity: 0.6 }]}>
-      <Feather name="delete" size={24} color={colors.textPrimary} />
-    </Pressable>
-  );
+  const clearButton = <PaymentClearButton restored={draft.restored} disabled={submitting || saveOnBusy} onDelete={() => erase(false)} onDiscard={startAgain} />;
 
   const shareableCode = overEkash && dialled && dialled.receiver === recipientText ? dialled.code : null;
 
@@ -510,6 +528,7 @@ export default function PayNew() {
     setSaveOnBusy(true);
     try {
       const key = tracker.keyFor(["save-on", kind, recipient.msisdn ?? recipient.merchantCode, chosenId, amount].join("|"));
+      await draft.persist(tracker.snapshot());
       const result = await startSaveOn({
         paymentType: kind,
         amountMinor: amount,
@@ -520,6 +539,7 @@ export default function PayNew() {
         sourceAccountId: chosenId,
       });
       if (!result.ok) return setMessage(result.message);
+      await draft.clear();
       const contactNote = await keepContact(recipient);
       router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(contactNote ? { contactNote } : {}) } });
     } catch {
@@ -542,16 +562,15 @@ export default function PayNew() {
   const amount = parseAmountRwf(amountText);
   // What the box can be read as instead, when the same digits allow it.
   const other = (receiver.kind === "merchant" || receiver.kind === "ekash_account") ? receiver.canBe[0] : undefined;
-  const note = ussd ? "OneLedger doesn't see or keep what you dial. Your phone asks you to confirm before it runs."
+  const note = ussd ? null
     : receiver.kind === "needs_mtn" || receiver.kind === "invalid" && recipientText.trim().length >= 8 && !message ? receiverProblem(receiver)
-    : airtelMenu ? "Airtel's eKash opens in its menu: no ready-made code is verified yet."
+    : airtelMenu ? "Continue in Airtel’s menu."
     : null;
   const receiverMessage = message && (message.startsWith(CHECK_RECEIVER) || message === receiverProblem(receiver)) ? message : null;
-  const saveOnStatus = offerKey === null || offer ? null
-    : offerFor?.key !== offerKey ? "Save On is checking fees…"
-    : offerFor.problem ? "Save On couldn't check fees just now. You can still send."
-    : offerFor.off ? "Save On is off. Tap to turn it on."
-    : `Save On checked: no cheaper way to send ${formatRwf(typedAmount!)} with your setting.`;
+  const saveOnStatus: "checking" | "unavailable" | "off" | "none" | null = offerKey === null || offer ? null
+    : offerFor?.key !== offerKey ? "checking"
+    : offerFor.problem ? "unavailable"
+    : offerFor.off ? "off" : "none";
 
   if (services) {
     return (
@@ -571,14 +590,34 @@ export default function PayNew() {
   const manual = !chosenContact;
   const showName = !ussd && (moreName || saveContact);
 
+  const payerControl = (
+    <View style={styles.payerControl}>
+      {ussd ? null : loading ? (
+        <Text variant="caption" color="onSolid" style={styles.payerHint}>Loading your accounts…</Text>
+      ) : error ? (
+        <Text variant="caption" color="onSolid" accessibilityRole="alert" style={styles.payerHint}>Couldn&apos;t load your accounts. Go back and try again.</Text>
+      ) : accounts && accounts.length === 0 ? (
+        <Text variant="caption" color="onSolid" style={styles.payerHint}>
+          {person ? "You need a mobile-money account in OneLedger to prepare a payment." : "Merchant payments need an MTN MoMo account in OneLedger."}
+        </Text>
+      ) : (
+        <AccountPicker appearance="compact" accounts={accounts ?? []} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} />
+      )}
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
       <ScreenHeader title={person ? "Send money" : "Pay merchant"} />
+      <Stack.Screen options={{ headerRight: () => <Pressable accessibilityRole="button" accessibilityLabel="More ways to pay" disabled={submitting} onPress={() => router.push("/pay-sheet")} style={styles.headerMore}><Feather name="more-horizontal" size={22} color={colors.textPrimary}/></Pressable> }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {missingDraftAccount ? <Text color="attention" accessibilityRole="alert">The saved paying account is no longer available. Choose an account before continuing.</Text> : null}
           <PartnerPlacement slot="top" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} />
 
           <QuickRow
+            appearance="chips"
+            disabled={submitting}
             contacts={rowContacts}
             selectedKey={picked}
             onSelect={(c) => (!submitting ? choose(c) : undefined)}
@@ -591,7 +630,10 @@ export default function PayNew() {
             }}
           />
 
+
           <ReceiverField
+              appearance="spotlight"
+              leadingActions={payerControl}
               label="Receiver"
               value={recipientText}
               onChangeText={(t) => {
@@ -600,24 +642,20 @@ export default function PayNew() {
                 setContactProblem(null);
                 setMessage(null);
               }}
-              onFocus={() => setActive(letters ? null : "number")}
-              onPressIn={() => setActive(letters ? null : "number")}
-              onBlur={() => { if (letters) { setLetters(false); setActive((current) => current ?? "amount"); } }}
-              active={active === "number" || letters}
+              onFocus={() => setActive("number")}
+              onPressIn={() => setActive("number")}
+              active={active === "number"}
               error={contactProblem ?? undefined}
               placeholder="Number, account or code"
-              keyboardType={letters ? "default" : "phone-pad"}
-              showSoftInputOnFocus={letters}
+              keyboardType="phone-pad"
+              showSoftInputOnFocus={false}
               autoCapitalize="none"
               autoCorrect={false}
-              key={letters ? "letters" : "digits"}
-              autoFocus={letters}
               editable={!submitting}
               detected={receiverLabel(receiver)}
               hint={missingDigitsNote(receiver) ?? undefined}
               changeLabel={other === "account" ? "It's a bank account" : other === "merchant" ? "It's a merchant code" : undefined}
               onChange={other ? () => { setReceiverChoice({ text: recipientText, choice: other }); setMessage(null); } : undefined}
-              name={showName ? undefined : name || undefined}
               accessory={ussd ? undefined :
                 <Pressable
                   accessibilityRole="button"
@@ -638,6 +676,8 @@ export default function PayNew() {
               }
               trailing={
                 <ContactPickButton
+                  inverse
+                  disabled={submitting}
                   small
                   pick={() => pickPhoneContact(undefined, { accounts: true })}
                   onPicked={(c) => {
@@ -654,6 +694,7 @@ export default function PayNew() {
                 />
               }
             />
+
 
           {receiverMessage ? (
             <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>
@@ -744,36 +785,7 @@ export default function PayNew() {
             <Button label="Remove this saved code" variant="ghost" size="sm" onPress={async () => { setCodes(await removeCode(pickedCode.id)); startAgain(); }} />
           ) : null}
 
-          {/* The paying account decides the route, so it is always on show. */}
-          {ussd ? null : loading ? (
-            <Text variant="label" color="textMuted" style={styles.center}>
-              Loading your accounts…
-            </Text>
-          ) : error ? (
-            <Text variant="label" color="attention" style={styles.center}>
-              Couldn&apos;t load your accounts. Go back and try again.
-            </Text>
-          ) : accounts && accounts.length === 0 ? (
-            <Text variant="label" color="textSecondary" style={styles.center}>
-              {person
-                ? "You need a mobile-money account in OneLedger to prepare a payment."
-                : "Merchant payments need an MTN MoMo account in OneLedger."}
-            </Text>
-          ) : (
-            <AccountPicker accounts={accounts ?? []} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} />
-          )}
 
-          <View style={styles.links}>
-            {manual && active === "number" && !ussd ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Type letters" onPress={() => { setLetters(true); setActive(null); }} style={styles.link}>
-                <Text variant="caption" color="accent">ABC</Text>
-              </Pressable>
-            ) : null}
-            <Pressable accessibilityRole="button" accessibilityLabel="More ways to pay" disabled={submitting} onPress={() => router.push("/pay-sheet")} style={styles.link}>
-              <Feather name="grid" size={15} color={colors.accent} />
-              <Text variant="caption" color="accent">More</Text>
-            </Pressable>
-          </View>
 
           {/* Sponsored, below the form; rotation pauses while the form is in use. */}
           <PartnerPlacement slot="bottom" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} />
@@ -781,12 +793,8 @@ export default function PayNew() {
 
         <View style={styles.footer} testID="pay-footer">
           {offer ? <SaveOnBanner offer={offer} onOpen={() => { setMessage(null); setSheetFor(offerKey); }} /> : null}
-          {saveOnStatus ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={saveOnStatus} onPress={() => router.push("/save-on")} style={styles.saveOnStatus}>
-              <Feather name="percent" size={14} color={colors.accent} />
-              <Text variant="caption" color="textSecondary" style={{ flexShrink: 1 }} accessibilityLiveRegion="polite">{saveOnStatus}</Text>
-            </Pressable>
-          ) : null}
+          {saveOnStatus ? <SaveOnStatusRow status={saveOnStatus} amount={formatRwf(typedAmount!)} disabled={submitting || saveOnBusy}
+            onSettings={() => router.push("/save-on")} onRetry={() => { setOfferFor(null); setOfferRevision(v => v + 1); }} /> : null}
           {/* Pinned above the pad, so the amount is always in view while dialling. It steps
               aside only while the phone's own keyboard is up for the name. */}
           {active ? (
@@ -811,7 +819,7 @@ export default function PayNew() {
                   placeholderTextColor={colors.placeholder}
                   keyboardType="number-pad"
                   editable={!submitting}
-                  style={[styles.amountInput, { width: amountWidth(amountText, fontScale) }]}
+                  style={[styles.amountInput, { width: Math.min(amountWidth(amountText, fontScale), Math.max(120, width - 110)), height: Math.ceil(64 * Math.min(fontScale, MAX_FONT_SCALE)) }]}
                 />
               </View>
             </Pressable>}
@@ -826,6 +834,7 @@ export default function PayNew() {
               <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting} symbols symbolsDisabled={active === "amount" && !ussd} />
             </>
           ) : null}
+          {draft.notice ? <Text variant="caption" color="attention" accessibilityRole="alert">{draft.notice}</Text> : null}
           {message && !receiverMessage && !(offer && sheetFor === offerKey) ? (
             <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>
               {message}
@@ -853,11 +862,6 @@ export default function PayNew() {
               </Pressable>
             ) : null}
           </View>
-          {fromLink ? (
-            <Text variant="caption" color="textMuted" style={styles.center}>
-              Filled in from a link or scan. You&apos;ll check the code before dialing.
-            </Text>
-          ) : null}
         </View>
       </KeyboardAvoidingView>
       {offer ? (
@@ -881,14 +885,13 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   content: { paddingHorizontal: 20, paddingVertical: 6, gap: 8, width: "100%", maxWidth: 480, alignSelf: "center" },
   footer: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 8, gap: 6, width: "100%", maxWidth: 480, alignSelf: "center", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle, backgroundColor: colors.surface },
   center: { textAlign: "center" },
-  nameButton: { width: 34, height: 34, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
-  links: { flexDirection: "row", justifyContent: "center", gap: 10 },
-  link: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 36, paddingHorizontal: 12 },
+  nameButton: { width: 44, height: 44, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
+  payerControl: { flexShrink: 1, maxWidth: "100%", marginRight: "auto" },
+  payerHint: { fontSize: 11, lineHeight: 15, flexShrink: 1 },
+  headerMore: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   nameButtonOn: { backgroundColor: colors.accentSolid },
   share: { minHeight: 32, alignItems: "center", justifyContent: "center" },
-  saveOnStatus: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.accentBg },
   actions: { flexDirection: "row", alignItems: "center", gap: 10 },
-  backspace: { width: 44, height: 44, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
   codeCard: { gap: 8, padding: 12, borderRadius: 16, backgroundColor: colors.background },
   codeActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   scan: { width: 52, height: 52, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.accentBg },
@@ -897,6 +900,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   captionRow: { width: "100%", minHeight: 44, alignItems: "center", justifyContent: "center" },
   clearAbs: { position: "absolute", right: 0, top: 0 },
   amountInput: { padding: 0, flexShrink: 1, height: 64, textAlign: "left", fontSize: 42, fontFamily: fonts.semibold, color: colors.textPrimary },
-  presets: { flexDirection: "row", justifyContent: "space-between", gap: 6 },
+  presets: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 },
   preset: { flex: 1, minHeight: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
 }));

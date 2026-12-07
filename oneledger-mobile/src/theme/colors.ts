@@ -1,3 +1,5 @@
+import { lightBrandAccent, darkBrandAccent } from "./brand-accent";
+
 // The two palettes. Every token exists in both (the `Palette` type makes a missing
 // or extra key a compile error), and tests check contrast for the pairs that carry
 // text. Naming is by ROLE, not by hue, so a token can change colour per theme:
@@ -50,6 +52,7 @@ const creativeColors = {
 } as const;
 
 export const lightColors = {
+  ...lightBrandAccent,
   ...creativeColors,
   // Steady's warm cream is the page ground; cards stay white on top of it.
   background: "#faf7ef",
@@ -101,8 +104,8 @@ export const lightColors = {
   /** The balance card (white text across the whole gradient) and the Pay button. */
   heroStart: "#24471f",
   heroEnd: "#1b3617",
-  payStart: "#384717",
-  payEnd: "#2a3611",
+  payStart: lightBrandAccent.brandAmber,
+  payEnd: lightBrandAccent.brandAmber,
   /** Money in / money out bars on Home. */
   barIn: "#52691f",
   barOut: "#0b7f7a",
@@ -131,6 +134,7 @@ export type ColorToken = keyof typeof lightColors;
 export type Palette = { readonly [K in ColorToken]: string };
 
 export const darkColors: Palette = {
+  ...darkBrandAccent,
   ...creativeColors,
   background: "#0d0e11",
   guideScrim: "#000000",
@@ -175,8 +179,8 @@ export const darkColors: Palette = {
   /** The balance card (white text across the whole gradient) and the Pay button. */
   heroStart: "#24471f",
   heroEnd: "#325a2c",
-  payStart: "#4a5d1f",
-  payEnd: "#384717",
+  payStart: darkBrandAccent.brandAmber,
+  payEnd: darkBrandAccent.brandAmber,
   /** Money in / money out bars on Home. */
   barIn: "#bed742",
   barOut: "#47d0c4",

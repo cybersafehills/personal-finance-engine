@@ -26,6 +26,7 @@ export function Screen({
   edges = ["left", "right", "bottom"],
   contentStyle,
   footer,
+  backgroundColor,
 }: {
   children: ReactNode;
   /** Vertically centre the content (sign-in style screens). */
@@ -39,13 +40,15 @@ export function Screen({
   contentStyle?: StyleProp<ViewStyle>;
   /** Actions pinned under the scrolling content (guided flows). */
   footer?: ReactNode;
+  /** Local surface treatment, e.g. grouped settings. Defaults to the app canvas. */
+  backgroundColor?: string;
 }) {
   const styles = useStyles();
   const onScroll=useChromeScroll();
   const {onTabs}=useNavigationChrome();
   const dock=useDockClearance();
   return (
-    <SafeAreaView style={styles.safe} edges={onTabs ? edges.filter(edge => edge !== "bottom") : edges}>
+    <SafeAreaView style={[styles.safe, backgroundColor ? { backgroundColor } : undefined]} edges={onTabs ? edges.filter(edge => edge !== "bottom") : edges}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}

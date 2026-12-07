@@ -97,3 +97,18 @@ it("shows only Pay on detail pages and restores the full centred dock on return"
  const dockWidth = width - 24;
  expect(StyleSheet.flatten(screen.getByTestId("nav-position-plan").props.style).left).toBeCloseTo(dockWidth * 3 / 5);
 });
+
+it("removes both navigation overlays on the paywall and restores them on returning to More", async () => {
+ const tree = await render(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
+ await screen.findByRole("button", {name:"Pay"});
+ mockPath = "/plan-billing";
+ await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
+ expect(screen.getByText("false:false:false")).toBeTruthy();
+ expect(screen.queryByTestId("navigation-dock", {includeHiddenElements:true})).toBeNull();
+ expect(screen.queryByTestId("global-pay-position", {includeHiddenElements:true})).toBeNull();
+ expect(screen.queryByRole("button", {name:"Pay"})).toBeNull();
+ mockPath = "/more";
+ await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
+ expect(screen.getAllByRole("tab")).toHaveLength(4);
+ expect(screen.getByRole("button", {name:"Pay"})).toBeTruthy();
+});

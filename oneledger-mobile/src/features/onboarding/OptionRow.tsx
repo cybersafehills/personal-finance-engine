@@ -17,12 +17,13 @@ function Radio({ on }: { on: boolean }) {
 }
 
 /** One choice in a list of choices: a full-width row, the whole row is the tap target. */
-export function OptionRow({ label, help, selected, onPress }: { label: string; help?: string; selected: boolean; onPress(): void }) {
+export function OptionRow({ label, help, selected, onPress, disabled = false }: { label: string; help?: string; selected: boolean; onPress(): void; disabled?: boolean }) {
   const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected, checked: selected }}
+      accessibilityState={{ selected, checked: selected, disabled }}
+      disabled={disabled}
       accessibilityLabel={help ? `${label}. ${help}` : label}
       onPress={onPress}
       style={({ pressed }) => [styles.row, selected && styles.rowOn, pressed && styles.pressed]}
@@ -37,13 +38,14 @@ export function OptionRow({ label, help, selected, onPress }: { label: string; h
 }
 
 /** A short choice that fits several to a row (currencies): a tile with a tick when chosen. */
-export function OptionTile({ label, selected, onPress }: { label: string; selected: boolean; onPress(): void }) {
+export function OptionTile({ label, selected, onPress, disabled = false }: { label: string; selected: boolean; onPress(): void; disabled?: boolean }) {
   const styles = useStyles();
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected, checked: selected }}
+      accessibilityState={{ selected, checked: selected, disabled }}
+      disabled={disabled}
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => [styles.tile, selected && styles.tileOn, pressed && styles.pressed]}
@@ -55,14 +57,14 @@ export function OptionTile({ label, selected, onPress }: { label: string; select
 }
 
 /** Two or three short choices side by side, one always chosen (language). */
-export function Segmented<T extends string>({ options, value, onChange, label }: { options: readonly { value: T; label: string }[]; value: T; onChange(v: T): void; label: string }) {
+export function Segmented<T extends string>({ options, value, onChange, label, disabled = false }: { options: readonly { value: T; label: string }[]; value: T; onChange(v: T): void; label: string; disabled?: boolean }) {
   const styles = useStyles();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.segmented}>
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ selected: on, checked: on }} accessibilityLabel={o.label} onPress={() => onChange(o.value)} style={[styles.seg, on && styles.segOn]}>
+          <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ selected: on, checked: on, disabled }} disabled={disabled} accessibilityLabel={o.label} onPress={() => onChange(o.value)} style={[styles.seg, on && styles.segOn]}>
             <Text variant="bodyStrong" color={on ? "onSolid" : "textPrimary"}>{o.label}</Text>
           </Pressable>
         );

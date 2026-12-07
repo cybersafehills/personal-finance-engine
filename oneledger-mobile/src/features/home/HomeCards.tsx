@@ -16,7 +16,6 @@ import { formatMoney, type SupportedCurrency } from "@/lib/money";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { compactMoney, retainedPercent } from "./live-data";
 import { usePinnedSection } from "./usePinnedSection";
-import { HomeSpaceSwitcher } from "./HomeSpaceSwitcher";
 import { Donut } from "./Charts";
 
 export function HomeHeader({ name, unread }: { name: string; unread: number }) {
@@ -25,8 +24,7 @@ export function HomeHeader({ name, unread }: { name: string; unread: number }) {
   return <View testID="home-header">
     <View style={styles.header}>
       <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push("/profile")} style={styles.avatar}><AccountAvatar fallbackName={name} size={48}/></Pressable>
-      {/* The person's name under the current Space; tapping either opens the Space picker. */}
-      <View style={styles.identity}><HomeSpaceSwitcher name={name === "there" ? "Welcome" : name.split(" ")[0]}/></View>
+      <View style={styles.identity} />
       <Pressable accessibilityRole="button" accessibilityLabel="Search transactions" onPress={() => { const request=String(Date.now()); router.navigate({pathname:"/transactions",params:{focusSearch:request,reset:request,accountId:"",walletName:"",category:"",period:"all"}}); }} style={styles.iconButton}><Feather name="search" size={20} color={colors.textPrimary} /></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`Notifications, ${unread} unread`} onPress={() => router.push("/notifications")} style={styles.iconButton}><Feather name="bell" size={20} color={colors.textPrimary} />{unread > 0 ? <View style={styles.notificationDot} /> : null}</Pressable>
     </View>

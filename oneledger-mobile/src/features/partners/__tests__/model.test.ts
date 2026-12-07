@@ -1,4 +1,4 @@
-import { eligiblePreviewOffers, initialPartnerPreview, initialPlacements, nextIndex, placementOffers, placementReason, previewHomeOffer, previewHomeReason, sevenDaysAfter } from "../model";
+import { EMPTY_FEED, eligiblePreviewOffers, initialPartnerPreview, initialPlacements, nextIndex, parsePartnerFeed, placementOffers, placementReason, previewHomeOffer, previewHomeReason, sevenDaysAfter, sponsorLabel } from "../model";
 const today = "2026-11-23";
 const active = () => ({ ...initialPartnerPreview(), enabled: true });
 it("keeps all placements off until explicitly enabled", () => {
@@ -58,7 +58,6 @@ it("uses Apple-widget formats and a five second loop by default, and only loops 
   expect(nextIndex(0, 1, true)).toBe(0);
 });
 
-import { EMPTY_FEED, parsePartnerFeed, sponsorLabel } from "../model";
 const offerRow = { id: "11111111-1111-1111-1111-111111111111", brandId: "b1", brand: "Acme", category: "Learning", title: "Build a skill", benefit: "Intro course", eligibility: "Adults", terms: "Terms apply to this offer", destination: "https://example.com/x", endsOn: "2099-12-31", homeFeatured: true };
 it("parses a live feed and drops anything malformed or unsafe", () => {
   const feed = parsePartnerFeed({

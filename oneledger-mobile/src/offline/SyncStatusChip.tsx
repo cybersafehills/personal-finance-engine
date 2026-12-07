@@ -15,7 +15,7 @@ import { makeStyles } from "@/theme/ThemeProvider";
 export function SyncStatusChip() {
   const styles = useStyles();
   const { status } = useOffline();
-  if (status.kind === "synced" || status.kind === "unavailable") return null;
+  if (status.kind === "synced") return null;
   const attention = status.kind === "attention";
   return (
     <Pressable

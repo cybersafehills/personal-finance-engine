@@ -1,0 +1,164 @@
+[
+  {
+    "width": 375,
+    "mode": "light",
+    "state": "normal",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "light",
+    "state": "offer",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "light",
+    "state": "status",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "dark",
+    "state": "normal",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "dark",
+    "state": "offer",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "dark",
+    "state": "status",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "light",
+    "state": "normal",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "light",
+    "state": "offer",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "light",
+    "state": "status",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "dark",
+    "state": "normal",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "dark",
+    "state": "offer",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "dark",
+    "state": "status",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 430,
+    "mode": "light",
+    "state": "normal",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 430,
+    "mode": "light",
+    "state": "offer",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 430,
+    "mode": "light",
+    "state": "status",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 430,
+    "mode": "dark",
+    "state": "normal",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 430,
+    "mode": "dark",
+    "state": "offer",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  },
+  {
+    "width": 430,
+    "mode": "dark",
+    "state": "status",
+    "contactsAboveReceiver": true,
+    "noABC": true,
+    "noNameAnnotation": true,
+    "overflow": false
+  }
+]

@@ -1,0 +1,60 @@
+[
+  {
+    "surface": "mobile components",
+    "theme": "light",
+    "cursorFocusedAfterKeypad": true,
+    "cursorAtEnd": true,
+    "focusLeavesForAmount": true,
+    "buttonFill": "rgb(194, 97, 12)"
+  },
+  {
+    "surface": "mobile components",
+    "theme": "dark",
+    "cursorFocusedAfterKeypad": true,
+    "cursorAtEnd": true,
+    "focusLeavesForAmount": true,
+    "buttonFill": "rgb(184, 90, 12)"
+  },
+  {
+    "surface": "web",
+    "theme": "light",
+    "primaryRolesConsistent": true,
+    "hover": "rgb(184, 90, 12)",
+    "financialStatusPreserved": true
+  },
+  {
+    "surface": "web",
+    "theme": "dark",
+    "primaryRolesConsistent": true,
+    "hover": "rgb(159, 77, 8)",
+    "financialStatusPreserved": true
+  },
+  {
+    "surface": "console",
+    "theme": "light",
+    "primaryRolesConsistent": true,
+    "hover": "rgb(184, 90, 12)",
+    "financialStatusPreserved": true
+  },
+  {
+    "surface": "console",
+    "theme": "dark",
+    "primaryRolesConsistent": true,
+    "hover": "rgb(159, 77, 8)",
+    "financialStatusPreserved": true
+  },
+  {
+    "surface": "marketing",
+    "theme": "light",
+    "primaryRolesConsistent": true,
+    "hover": "rgb(184, 90, 12)",
+    "financialStatusPreserved": true
+  },
+  {
+    "surface": "marketing",
+    "theme": "dark",
+    "primaryRolesConsistent": true,
+    "hover": "rgb(159, 77, 8)",
+    "financialStatusPreserved": true
+  }
+]

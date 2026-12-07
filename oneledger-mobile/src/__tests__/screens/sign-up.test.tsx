@@ -16,6 +16,15 @@ const fill = async (email: string, password: string) => {
 };
 
 describe("Create account screen", () => {
+  it("reports a thrown failure and lets the person retry instead of remaining busy", async () => {
+    mockSignUp.mockRejectedValueOnce(new Error("network unavailable")).mockResolvedValue({ ok: true, needsCode: true });
+    await render(<SignUp />);
+    await fill("me@example.com", "abcd1234");
+    await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByText(/Check your email before trying again/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: "/verify-email", params: { email: "me@example.com" } }));
+  });
   it("creates the account and goes to the code screen", async () => {
     mockSignUp.mockResolvedValue({ ok: true, needsCode: true });
     await render(<SignUp />);

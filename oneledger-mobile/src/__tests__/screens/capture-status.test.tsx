@@ -43,6 +43,27 @@ async function settle() {
 }
 
 describe("Automatic Tracking screen", () => {
+  it("shows a recoverable error when native status fails, then reloads", async () => {
+    mockHealth.mockRejectedValueOnce(new Error("native unavailable"));
+    await render(<Capture />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Working")).toBeTruthy();
+  });
+
+  it("treats a missing native response as unavailable instead of loading forever", async () => {
+    mockHealth.mockResolvedValue(null);
+    await render(<Capture />);
+    expect(await screen.findByText("Couldn't check tracking status. Please try again.")).toBeTruthy();
+  });
+
+  it("recovers from a thrown test failure and allows another test", async () => {
+    mockTest.mockRejectedValueOnce(new Error("network failed"));
+    await render(<Capture />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Send a test" }));
+    expect(await screen.findByText("Couldn't send the test. Check your connection and try again.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Send a test" }));
+    expect(await screen.findByText("Test sent. OneLedger received it.")).toBeTruthy();
+  });
   it("shows the status and the counters", async () => {
     await render(<Capture />);
     expect(await screen.findByText("Working")).toBeTruthy();

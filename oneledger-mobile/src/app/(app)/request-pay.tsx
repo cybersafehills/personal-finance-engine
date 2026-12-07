@@ -48,7 +48,7 @@ function PayRequestForm({ scanned }: { scanned: string | null }) {
 
   return (
     <Screen>
-      <ScreenHeader title="Pay a request" subtitle="Pay someone who sent you a OneLedger request" />
+      <ScreenHeader title="Pay a request" />
       <Card style={{ gap: space[3] }}>
         {scanned ? (
           <Text color="textSecondary">You scanned a payment request. Review the amount and number before you pay.</Text>

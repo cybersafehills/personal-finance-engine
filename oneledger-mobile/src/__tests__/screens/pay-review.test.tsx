@@ -40,6 +40,17 @@ const loaded = (over: Record<string, unknown> = {}) => ({ ok: true, intent: inte
 
 let shareSpy: jest.SpyInstance;
 
+it("does not misreport a recording failure as an unsupported dialer or dial the draft twice", async () => {
+  mockHandoff.mockRejectedValue(new Error("recording unavailable"));
+  await render(<PayReview />);
+  await fireEvent.press(await screen.findByText("Open phone dialer"));
+  expect(await screen.findByText(/Your dialer opened, but its status couldn't be recorded/)).toBeTruthy();
+  expect(mockHandoff).toHaveBeenCalledTimes(1);
+  expect(mockHandoff).toHaveBeenCalledWith("intent-9", { method: "dialer", outcome: "dialer_opened" });
+  expect(screen.getByRole("button", { name: "Open phone dialer" }).props.accessibilityState.disabled).toBe(true);
+  expect(mockOpenUrl).toHaveBeenCalledTimes(1);
+});
+
 beforeEach(() => {
   resetRouterMock();
   setParams({ id: "intent-9" });

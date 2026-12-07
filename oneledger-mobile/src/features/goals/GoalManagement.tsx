@@ -93,7 +93,7 @@ export function NewGoalControl({ scope, onSaved }: { scope: GoalScope; onSaved()
 
   if (!open) return (
     <View style={{ gap: space[2] }}>
-      <Button label="Create a goal" onPress={() => { setOpen(true); setMessage(null); }} />
+      <Button label="Create a goal" variant="accent" onPress={() => { setOpen(true); setMessage(null); }} />
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
     </View>
   );

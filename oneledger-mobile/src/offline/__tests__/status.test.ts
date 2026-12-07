@@ -4,6 +4,11 @@ const none = { pending: 0, inFlight: 0, retrying: 0, needsAttention: 0, conflict
 const base = { available: true, online: true, syncing: false, summary: none, authNeeded: false };
 
 describe("deriveSyncStatus", () => {
+  it("never calls an unfinished first download or a failed sync up to date", () => {
+    expect(deriveSyncStatus({ ...base, hasSynced: false }).label).toBe("First sync pending");
+    expect(deriveSyncStatus({ ...base, syncFailed: true }).kind).toBe("attention");
+    expect(deriveSyncStatus({ ...base, syncFailed: true, syncing: true }).kind).toBe("syncing");
+  });
   it("up to date", () => expect(deriveSyncStatus(base).kind).toBe("synced"));
   it("offline with saved changes", () => {
     const s = deriveSyncStatus({ ...base, online: false, summary: { ...none, pending: 2 } });

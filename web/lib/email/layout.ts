@@ -81,6 +81,11 @@ export type EmailOptions = {
 
 const LOGO_PATH = "/brand/oneledger/email/v2/logo.png";
 
+// Many mail apps hold pictures back until the reader allows them. The logo's name then
+// stands in for it, so these styles draw that name as a wordmark, not small link text.
+const LOGO_FALLBACK_STYLE =
+  `font:700 22px/31px ${FONT};letter-spacing:-.02em;color:${BRAND.ink};text-decoration:none;`;
+
 const paragraph = (html: string) =>
   `<tr><td style="padding:0 0 18px;font:400 16px/1.6 ${FONT};color:${BRAND.ink};">${html}</td></tr>`;
 
@@ -195,7 +200,7 @@ export function renderEmail(o: EmailOptions): string {
     <tr><td style="padding:0 4px 22px;" align="left">
       <a href="${
     esc(home)
-  }" style="text-decoration:none;"><img src="${logo}" width="150" height="31" alt="OneLedger" style="display:block;border:0;"></a>
+  }" style="${LOGO_FALLBACK_STYLE}"><img src="${logo}" width="150" height="31" alt="OneLedger" style="display:block;border:0;${LOGO_FALLBACK_STYLE}"></a>
     </td></tr>
     <tr><td class="inner" bgcolor="#ffffff" style="background:#ffffff;border:1px solid ${BRAND.line};border-radius:28px;padding:38px 36px 30px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
