@@ -38,6 +38,7 @@ export type MobileConfig = {
   paySplits: boolean;
   trustedRecipients: boolean;
   paymentRequests: boolean;
+  referrals: boolean;
   statements: boolean;
   insights: boolean;
   bills: boolean;
@@ -66,6 +67,7 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
       },
       workspaceId,
     ),
+    referrals: process.env.REFERRALS_ENABLED === "true",
     statements: isFinancialStatementsEnabled(),
     insights: isIntelligenceEnabled(workspaceId),
     bills: isBillsEnabled(workspaceId),

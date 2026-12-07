@@ -14,6 +14,10 @@ import type { NotificationRow } from "../lib/queries";
 
 function hrefFor(n: NotificationRow): string | null {
   switch (n.resourceType) {
+    case "payment_request":
+      return n.resourceId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(n.resourceId) ? `/pay/requests/${n.resourceId}` : "/pay/requests";
+    case "referral":
+      return "/settings/referrals";
     case "workspace":
       return "/settings/workspace";
     case "budget":

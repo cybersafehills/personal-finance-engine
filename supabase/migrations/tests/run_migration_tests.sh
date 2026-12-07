@@ -726,7 +726,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # pay_split_preferences (+2 = 157).
 # Payment-request photo sharing (20270130000000) adds payment_request_payers
 # (RLS on, payer reads own rows only; written by SECURITY DEFINER functions). 157 + 1 = 158.
-if [ "$TABLE_COUNT" = "158" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Financial experience (20270202/03) adds 4 tables. 158 + 4 = 162.
+if [ "$TABLE_COUNT" = "162" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -881,10 +882,11 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # pay_split_preferences (own row only, by RLS). 179 + 4 = 183.
 # Save On savings (20270129000000): SELECT on save_on_plan_outcomes_v (security_invoker). 183 + 1 = 184.
 # Payment-request photo sharing (20270130000000): SELECT on payment_request_payers (own rows, by RLS). 184 + 1 = 185.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "185" ]; then
-  pass "authenticated holds exactly the 185 table grants expected, no more"
+# Financial experience (20270202/03) adds 3 table grants. 185 + 3 = 188.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "188" ]; then
+  pass "authenticated holds exactly the 188 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 185 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 188 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -911,10 +913,10 @@ ANON_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p joi
 # OneLedger 3.0 S5 (20261226000000) adds resolve_payment_request: the public
 # resolver for a shared payment-request link. It takes only a SHA-256 digest and
 # returns the minimum a payer needs. A second, deliberate anon function.
-if [ "$ANON_FN_EXEC_COUNT" = "2" ]; then
-  pass "anon holds EXECUTE on exactly two functions (invite_preview, resolve_payment_request) after the full chain"
+if [ "$ANON_FN_EXEC_COUNT" = "3" ]; then
+  pass "anon holds EXECUTE on exactly three functions (invite_preview and both payment-request resolvers) after the full chain"
 else
-  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 2 (invite_preview, resolve_payment_request)"
+  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 3 (invite_preview, resolve_payment_request, resolve_payment_request_with_details)"
 fi
 
 # authenticated gains EXECUTE on is_workspace_member() in Phase B (the RLS
@@ -1110,10 +1112,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Payment-request photo sharing (20270130000000): create_payment_request_intent,
 # payment_request_photo_option, set_payment_request_photo_choice, revoke_my_shared_photos
 # = +4 (199). The resolver, the eligibility helper and the trigger function are not callable.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "199" ]; then
-  pass "authenticated holds EXECUTE on exactly the 199 functions expected, no more"
+# Financial experience (20270202/03) adds 8 callable functions. 199 + 8 = 207.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "207" ]; then
+  pass "authenticated holds EXECUTE on exactly the 207 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 199 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 207 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10762,6 +10765,8 @@ else
 fi
 rm -f $ARTIFACT_DIR/pfe_vl_rb.log
 
+# Financial experience adds four RLS tables, three SELECT grants, six RPCs.
+source "$SCRIPT_DIR/financial_experience.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
