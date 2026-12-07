@@ -1,0 +1,114 @@
+[
+  {
+    "screen": "settings",
+    "theme": "light",
+    "width": 375,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "settings",
+    "theme": "dark",
+    "width": 375,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "more",
+    "theme": "light",
+    "width": 375,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "more",
+    "theme": "dark",
+    "width": 375,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "settings",
+    "theme": "light",
+    "width": 390,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "settings",
+    "theme": "dark",
+    "width": 390,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "more",
+    "theme": "light",
+    "width": 390,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "more",
+    "theme": "dark",
+    "width": 390,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "settings",
+    "theme": "light",
+    "width": 430,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "settings",
+    "theme": "dark",
+    "width": 430,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "more",
+    "theme": "light",
+    "width": 430,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "more",
+    "theme": "dark",
+    "width": 430,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "settings",
+    "theme": "light",
+    "width": 768,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "settings",
+    "theme": "dark",
+    "width": 768,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "more",
+    "theme": "light",
+    "width": 768,
+    "overflow": false,
+    "interactions": "passed"
+  },
+  {
+    "screen": "more",
+    "theme": "dark",
+    "width": 768,
+    "overflow": false,
+    "interactions": "passed"
+  }
+]

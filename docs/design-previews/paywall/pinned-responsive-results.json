@@ -1,0 +1,170 @@
+[
+  {
+    "width": 375,
+    "height": 667,
+    "mode": "light",
+    "plan": "Personal",
+    "ctaVisible": true
+  },
+  {
+    "width": 375,
+    "height": 667,
+    "mode": "light",
+    "plan": "VIP",
+    "ctaVisible": true
+  },
+  {
+    "width": 375,
+    "height": 667,
+    "mode": "light",
+    "plan": "Business",
+    "ctaVisible": true
+  },
+  {
+    "width": 375,
+    "height": 667,
+    "mode": "dark",
+    "plan": "Personal",
+    "ctaVisible": true
+  },
+  {
+    "width": 375,
+    "height": 667,
+    "mode": "dark",
+    "plan": "VIP",
+    "ctaVisible": true
+  },
+  {
+    "width": 375,
+    "height": 667,
+    "mode": "dark",
+    "plan": "Business",
+    "ctaVisible": true
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "mode": "light",
+    "plan": "Personal",
+    "ctaVisible": true
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "mode": "light",
+    "plan": "VIP",
+    "ctaVisible": true
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "mode": "light",
+    "plan": "Business",
+    "ctaVisible": true
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "mode": "dark",
+    "plan": "Personal",
+    "ctaVisible": true
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "mode": "dark",
+    "plan": "VIP",
+    "ctaVisible": true
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "mode": "dark",
+    "plan": "Business",
+    "ctaVisible": true
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "mode": "light",
+    "plan": "Personal",
+    "ctaVisible": true
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "mode": "light",
+    "plan": "VIP",
+    "ctaVisible": true
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "mode": "light",
+    "plan": "Business",
+    "ctaVisible": true
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "mode": "dark",
+    "plan": "Personal",
+    "ctaVisible": true
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "mode": "dark",
+    "plan": "VIP",
+    "ctaVisible": true
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "mode": "dark",
+    "plan": "Business",
+    "ctaVisible": true
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "mode": "light",
+    "plan": "Personal",
+    "ctaVisible": true
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "mode": "light",
+    "plan": "VIP",
+    "ctaVisible": true
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "mode": "light",
+    "plan": "Business",
+    "ctaVisible": true
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "mode": "dark",
+    "plan": "Personal",
+    "ctaVisible": true
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "mode": "dark",
+    "plan": "VIP",
+    "ctaVisible": true
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "mode": "dark",
+    "plan": "Business",
+    "ctaVisible": true
+  }
+]

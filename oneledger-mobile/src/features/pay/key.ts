@@ -21,6 +21,13 @@ export function createKeyTracker(make: () => string = newRequestId) {
   let lastFingerprint: string | null = null;
   let lastKey: string | null = null;
   return {
+    snapshot(): { fingerprint: string; key: string } | null {
+      return lastFingerprint && lastKey ? { fingerprint: lastFingerprint, key: lastKey } : null;
+    },
+    restore(value: { fingerprint: string; key: string }) {
+      lastFingerprint = value.fingerprint;
+      lastKey = value.key;
+    },
     keyFor(fingerprint: string): string {
       if (lastKey === null || fingerprint !== lastFingerprint) {
         lastKey = make();

@@ -12,17 +12,19 @@ import { useQuery } from "@/hooks/useQuery";
 import { withAlpha } from "@/theme/alpha";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
+import { withTimeout } from "@/lib/with-timeout";
 
 import { androidConsoleModel, iosConsoleModel, WEB_CONSOLE, type ConsoleModel } from "./model";
 
 /**
- * Automatic Tracking in More: one row, the same size and shape as its
- * neighbours, set apart only by a blended blue-to-green fill. It shows the live
+ * Automatic Tracking in More: one rounded status row, set apart by a
+ * restrained forest-to-green fill. It shows the live
  * status and opens the setup or status screen.
  */
 export function TrackingConsole() {
   if (captureSupported) return <AndroidConsole />;
   if (Platform.OS === "ios") return <IosConsole />;
+  if (Platform.OS === "android") return <ConsoleCard model={{ tone: "neutral", status: "Not available", detail: "This preview can't record money messages.", action: "Open", cta: false, route: "/capture" }} />;
   return <ConsoleCard model={WEB_CONSOLE} />;
 }
 
@@ -32,8 +34,14 @@ function IosConsole() {
 }
 
 function AndroidConsole() {
-  const { data, error, loading } = useQuery(getCaptureHealth);
+  const { data, error, loading } = useQuery(loadAndroidHealth, { refreshIntervalMs: 30_000 });
   return <ConsoleCard model={androidConsoleModel(loading ? null : data, !!error)} />;
+}
+
+async function loadAndroidHealth() {
+  const health = await withTimeout(() => getCaptureHealth());
+  if (!health) throw new Error("Tracking status unavailable");
+  return health;
 }
 
 export function ConsoleCard({ model }: { model: ConsoleModel }) {
@@ -61,7 +69,7 @@ export function ConsoleCard({ model }: { model: ConsoleModel }) {
         <View style={styles.icon}><Feather name="zap" size={18} color={colors.onSolid} /></View>
         <View style={styles.copy}>
           <Text variant="bodyStrong" color="onSolid" style={styles.title}>Automatic Tracking</Text>
-          <Text variant="caption" numberOfLines={1} style={styles.detail}>{model.detail}</Text>
+          <Text variant="caption" style={styles.detail}>{model.detail}</Text>
         </View>
         <View style={styles.pill}>
           {model.cta ? null : <View style={[styles.dot, { backgroundColor: dot }]} />}
@@ -78,10 +86,10 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space[3],
-    minHeight: 56,
+    minHeight: 78,
     paddingHorizontal: space[4],
     paddingVertical: space[3],
-    borderRadius: radii.card,
+    borderRadius: 28,
     borderCurve: "continuous",
     overflow: "hidden",
     backgroundColor: colors.accentSolid,

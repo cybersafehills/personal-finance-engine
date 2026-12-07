@@ -57,10 +57,15 @@ export async function openUserDatabase(userId: string): Promise<OpenedDb> {
         "This build has no database encryption, so offline storage is switched off.",
       );
     }
-    await native.execAsync(`PRAGMA key = "x'${key}'"`);
-    // Reading the schema proves the key is right (a wrong key reads as "not a database").
-    await native.getAllAsync("SELECT count(*) FROM sqlite_master");
-    await native.execAsync("PRAGMA journal_mode = WAL");
+    try {
+      await native.execAsync(`PRAGMA key = "x'${key}'"`);
+      // Reading the schema proves the key is right (a wrong key reads as "not a database").
+      await native.getAllAsync("SELECT count(*) FROM sqlite_master");
+      await native.execAsync("PRAGMA journal_mode = WAL");
+    } catch (error) {
+      await native.closeAsync().catch(() => undefined);
+      throw error;
+    }
     return native;
   };
 
@@ -69,25 +74,9 @@ export async function openUserDatabase(userId: string): Promise<OpenedDb> {
     native = await open();
   } catch (error) {
     if (error instanceof OfflineUnavailableError) throw error;
-    if (!created) {
-      // The key exists but no longer opens the file (restored from a backup, or the
-      // keystore was reset). The contents are unreadable by anyone; start fresh and
-      // re-download from the server. Unsynced changes in the old file are lost.
-      await SQLite.deleteDatabaseAsync(file).catch(() => undefined);
-      try {
-        native = await open();
-      } catch (retry) {
-        throw new OfflineUnavailableError("key_lost", retry instanceof Error ? retry.message : "Could not reopen the local database.");
-      }
-    } else {
-      // A brand-new key with an existing file: the file belongs to a lost key.
-      await SQLite.deleteDatabaseAsync(file).catch(() => undefined);
-      try {
-        native = await open();
-      } catch (retry) {
-        throw new OfflineUnavailableError("open_failed", retry instanceof Error ? retry.message : "Could not open the local database.");
-      }
-    }
+    // A storage error may be temporary. Never delete unreadable financial data:
+    // it may contain unsynced changes that cannot be downloaded from the server.
+    throw new OfflineUnavailableError(created ? "open_failed" : "key_lost", "Local storage could not be opened. Existing data has been preserved.");
   }
 
   const db = createSqlDb({
@@ -95,7 +84,8 @@ export async function openUserDatabase(userId: string): Promise<OpenedDb> {
     run: async (sql, params) => void (await native.runAsync(sql, params)),
     all: (sql, params) => native.getAllAsync(sql, params),
   });
-  await migrate(db);
+  try { await migrate(db); }
+  catch (error) { await native.closeAsync().catch(() => undefined); throw error; }
   return { db, slug, close: () => native.closeAsync() };
 }
 

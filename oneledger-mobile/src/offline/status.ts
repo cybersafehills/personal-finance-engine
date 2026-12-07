@@ -12,10 +12,13 @@ export function deriveSyncStatus(input: {
   syncing: boolean;
   summary: OutboxSummary;
   authNeeded: boolean;
+  syncFailed?: boolean;
+  hasSynced?: boolean;
+  unavailableDetail?: string | null;
 }): SyncStatus {
   const { summary } = input;
   const waiting = summary.pending + summary.inFlight + summary.retrying;
-  if (!input.available) return { kind: "unavailable", label: "Online only", detail: "Offline saving isn't available on this build." };
+  if (!input.available) return { kind: "unavailable", label: "Online only", detail: input.unavailableDetail ?? "Offline saving isn't available on this build. Stay connected to save changes." };
   if (summary.conflicts > 0 && !input.authNeeded) {
     return {
       kind: "attention",
@@ -40,8 +43,10 @@ export function deriveSyncStatus(input: {
     };
   }
   if (input.syncing) return { kind: "syncing", label: "Syncing…", detail: "Sending changes and checking for new activity." };
+  if (input.syncFailed) return { kind: "attention", label: "Couldn't sync", detail: "Your saved changes are still on this device. Retry to check for new activity." };
   if (waiting > 0) return { kind: "pending", label: `${waiting} to sync`, detail: "Saved on this device, waiting to be sent." };
-  return { kind: "synced", label: "Up to date", detail: "Everything on this device is synced." };
+  if (input.hasSynced === false) return { kind: "pending", label: "First sync pending", detail: "Keep OneLedger online to finish preparing offline data." };
+  return { kind: "synced", label: "Up to date", detail: "Your last sync completed. New changes will be checked when connected." };
 }
 
 /** Plain-language reason for a held operation. Never includes payload contents. */

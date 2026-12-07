@@ -48,7 +48,7 @@ export default function SaveOn() {
   const levels: SaveOnLevels = data?.ok ? data.levels : {};
   const active = !!savings && hasSavingsActivity(savings);
   const on = prefs?.feeSavingEnabled === true;
-  // Someone new gets the explanation open; someone already using it can open it when wanted.
+  // Feature state still selects the hero; educational sections open only on request.
   const newHere = !!prefs && !on && !active;
 
   async function save(next: SaveOnPrefs) {
@@ -171,7 +171,7 @@ export default function SaveOn() {
         </Card>
       ) : null}
 
-      <Disclosure key={`how.${newHere}`} title={S.howTitle} startOpen={newHere}>
+      <Disclosure key={`how.${newHere}`} title={S.howTitle} startOpen={false}>
         {S.how.map((step, i) => (
           <View key={step.title} style={styles.step}>
             <View style={styles.rail}>
@@ -190,7 +190,7 @@ export default function SaveOn() {
         </View>
       </Disclosure>
 
-      <Disclosure key={`kinds.${newHere}`} title={S.kindsTitle} startOpen={newHere}>
+      <Disclosure key={`kinds.${newHere}`} title={S.kindsTitle} startOpen={false}>
         {S.kinds.map((kind) => (
           <View key={kind.title} style={styles.kind}>
             <View style={styles.levelHead}>

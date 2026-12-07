@@ -29,7 +29,7 @@ export type ActionResult = { ok: true } | { ok: false; message: string };
 
 const NOT_CONFIGURED = "This build isn't connected to OneLedger yet.";
 
-/** Active MTN MoMo accounts the signed-in user can see (RLS-scoped). */
+/** Active RWF MTN MoMo accounts the signed-in user can see (RLS-scoped). */
 export async function listPairableAccounts(): Promise<
   { ok: true; accounts: PairableAccount[] } | { ok: false; message: string }
 > {
@@ -41,6 +41,7 @@ export async function listPairableAccounts(): Promise<
     .is("archived_at", null)
     // Only MoMo is recognised on the phone today (see ProviderMatchers).
     .eq("provider", "mtn_momo")
+    .eq("currency", "RWF")
     .order("is_primary", { ascending: false })
     .order("created_at", { ascending: true });
 
@@ -146,17 +147,19 @@ export async function getDeviceLastUsedAt(
 
 /**
  * Status of one device credential: what the iPhone health view needs. Null
- * when the credential cannot be read (deleted, or not this user's).
+ * when it is missing (deleted, or not this user's). Read errors throw so a
+ * temporary outage is never presented as a new, unconfigured phone.
  */
 export async function getDeviceStatus(
   deviceCredentialId: string,
 ): Promise<IosDeviceStatus | null> {
   if (!supabase) return null;
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("device_credentials")
     .select("status, created_at, last_used_at")
     .eq("id", deviceCredentialId)
     .maybeSingle();
+  if (error) throw new Error("Could not check this phone's connection");
   if (!data) return null;
   const status = data.status as string;
   if (status !== "active" && status !== "paused" && status !== "revoked") return null;

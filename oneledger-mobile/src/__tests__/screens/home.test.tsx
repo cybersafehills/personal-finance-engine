@@ -203,10 +203,15 @@ it("falls back to an available wallet when the saved landing wallet was removed"
 });
 
 
-it("opens the Space picker from the compact top row",async()=>{
+it("opens the Space picker from the account type inside the balance card",async()=>{
  mockSpace.spaces=[{id:"w1",name:"Personal",kind:"personal"},{id:"w2",name:"Household",kind:"household"}];
  await renderHome();await screen.findAllByText("Real MoMo wallet");
- await fireEvent.press(within(screen.getByTestId("home-header")).getByRole("button",{name:"Change Space, Personal"}));
+ const header=within(screen.getByTestId("home-header"));
+ expect(header.queryByRole("button",{name:/Change Space/})).toBeNull();
+ expect(header.queryByText("Verified")).toBeNull();
+ const picker=within(screen.getByTestId("balance-card")).getByRole("button",{name:"Change Space, Personal"});
+ expect(picker.props.accessibilityValue).toEqual({text:"Personal"});
+ await fireEvent.press(picker);
  await fireEvent.press(await screen.findByText("Household"));expect(mockSpace.setActive).toHaveBeenCalledWith("w2");
 });
 it("removes the banner and opens a fresh focused search",async()=>{
@@ -249,7 +254,8 @@ it("applies an inclusive custom trend range to the API instead of slicing six mo
   const content=within(screen.getByTestId("home-content-scroll"));
   expect(content.queryByTestId("home-header")).toBeNull();
   await fireEvent(screen.getByTestId("home-content-scroll"),"scroll",{nativeEvent:{contentOffset:{y:650}}});
-  expect(toolbar.getByRole("button",{name:/Change Space/})).toBeTruthy();
+  expect(toolbar.queryByRole("button",{name:/Change Space/})).toBeNull();
+  expect(toolbar.getByRole("button",{name:"Your profile"})).toBeTruthy();
   expect(toolbar.getByRole("button",{name:/Notifications/})).toBeTruthy();
   await fireEvent.press(toolbar.getByRole("button",{name:"Search transactions"}));
   expect(router.navigate).toHaveBeenLastCalledWith(expect.objectContaining({pathname:"/transactions",params:expect.objectContaining({focusSearch:expect.any(String)})}));

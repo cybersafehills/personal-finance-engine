@@ -10,10 +10,9 @@ import { Text } from "./Text";
 import { PressableScale } from "./PressableScale";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
-/** `positive` (green) is for the one action that moves money forward, such as paying someone. */
-/** `destructive` is only for an action that removes something, such as deleting the account. */
-/** `urgent` (orange) is for the one step a new person should not put off, such as setting up Automatic Tracking. */
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "positive" | "destructive" | "urgent";
+/** Primary, accent, positive and urgent actions share the orange brand fill.
+ * Destructive, secondary and ghost retain their distinct action hierarchy. */
+export type ButtonVariant = "accent" | "primary" | "secondary" | "ghost" | "positive" | "destructive" | "urgent";
 
 export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
   label: string;
@@ -37,8 +36,8 @@ export function Button({
   const styles = useStyles();
   const { colors } = useTheme();
   const inactive = disabled || loading;
-  const foreground = variant === "destructive" ? "danger"
-    : variant === "primary" || variant === "positive" || variant === "urgent" ? "onSolid" : "accent";
+  const primaryAction = variant === "primary" || variant === "accent" || variant === "positive" || variant === "urgent";
+  const foreground = primaryAction ? "onAmber" : variant === "destructive" ? "danger" : "accent";
 
   return (
     <PressableScale
@@ -51,13 +50,7 @@ export function Button({
         styles.base,
         size === "sm" && styles.small,
         fullWidth && styles.fullWidth,
-        variant === "primary" && {
-          backgroundColor: pressed ? colors.accentSolidPressed : colors.accentSolid,
-        },
-        variant === "positive" && {
-          backgroundColor: pressed ? colors.moneyPositiveSolidPressed : colors.moneyPositiveSolid,
-        },
-        variant === "urgent" && { backgroundColor: colors.moneyRequestSolid },
+        primaryAction && { backgroundColor: pressed ? colors.brandAmberPressed : colors.brandAmber },
         variant === "destructive" && [
           styles.destructive,
           pressed && { backgroundColor: colors.needsMapBg },

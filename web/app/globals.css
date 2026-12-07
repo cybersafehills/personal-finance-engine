@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./primary-actions.generated.css";
 
 /*
  * Design tokens. Every color/radius/shadow used across the app should

@@ -83,7 +83,6 @@ export function PartnerWideCard({ offer, onDismiss }: { offer: PartnerOffer; onD
 }
 /** Small-widget proportions (1 : 1). Shown as a pair, each half the width. The whole card opens the offer. */
 export function PartnerSquareCard({ offer }: { offer: PartnerOffer }) {
-  const { colors } = useTheme();
   const palette = usePalette(offer.category);
   const styles = useStyles();
   return <Pressable testID="partner-square" accessibilityRole="button" accessibilityLabel="View offer" accessibilityHint={`Sponsored. View ${offer.brand} eligibility and terms`} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.square, { backgroundColor: palette[1], opacity: pressed ? 0.92 : 1 }]}>

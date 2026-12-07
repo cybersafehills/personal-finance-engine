@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import VerifyEmail from "@/app/verify-email";
 
@@ -12,11 +12,33 @@ jest.mock("@/features/auth/SessionProvider", () => ({
   useSession: () => ({ verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: (e: string) => mockResend(e) }),
 }));
 jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ releaseAfterSignIn: () => mockRelease() }) }));
-jest.mock("@/features/auth/pending-signup", () => ({ loadPendingSignup: async () => null }));
+jest.mock("@/features/auth/pending-signup", () => ({ loadPendingSignupDetails: async () => null, savePendingSignup: async () => {} }));
 
 beforeEach(() => { [mockVerify, mockResend, mockRelease].forEach((m) => m.mockReset()); mockParams = { email: "me@example.com" }; });
 
 describe("Verify email screen", () => {
+  it("recovers from thrown verification failures without leaving the button busy", async () => {
+    mockVerify.mockRejectedValueOnce(new Error("network failed")).mockResolvedValue({ ok: true });
+    await render(<VerifyEmail />);
+    await fireEvent.changeText(screen.getByLabelText("Verification code"), "12345678");
+    await fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
+    expect(await screen.findByText("Couldn't verify this code. Check your connection and try again.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
+    await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));
+  });
+  it("uses elapsed clock time for resend cooldowns and permits a retry after a failed resend", async () => {
+    jest.useFakeTimers();
+    try {
+      mockResend.mockRejectedValueOnce(new Error("network failed")).mockResolvedValue({ ok: true });
+      await render(<VerifyEmail />);
+      await act(async () => { await jest.advanceTimersByTimeAsync(60_000); });
+      await fireEvent.press(screen.getByRole("button", { name: "Send a new code" }));
+      expect(screen.getByText("Couldn't request a new code. Check your connection and try again.")).toBeTruthy();
+      await fireEvent.press(screen.getByRole("button", { name: "Send a new code" }));
+      expect(mockResend).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole("button", { name: /Send a new code in 60s/ }).props.accessibilityState.disabled).toBe(true);
+    } finally { jest.useRealTimers(); }
+  });
   it("says where the 8-digit code was sent", async () => {
     await render(<VerifyEmail />);
     expect(screen.getByText("We sent a 8-digit code to me@example.com.")).toBeTruthy();

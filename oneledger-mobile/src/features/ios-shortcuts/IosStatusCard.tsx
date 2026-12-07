@@ -5,6 +5,7 @@ import { Button, Card, Text } from "@/components/ds";
 import { getDeviceStatus, getShortcutDeliveryStatus } from "@/features/pairing/pairing";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
+import { withTimeout } from "@/lib/with-timeout";
 
 import { loadIosDeviceCredentialId, loadIosSetupDone } from "./store";
 
@@ -12,19 +13,20 @@ import { loadIosDeviceCredentialId, loadIosSetupDone } from "./store";
 // the connection remembered from setup (when it last sent anything). They
 // refresh whenever the screen comes back into focus.
 export function useTrackingDevice() {
-  const load = useCallback(async () => {
-    const id = await loadIosDeviceCredentialId();
+  const load = useCallback(() => withTimeout(async () => {
+    const id = await loadIosDeviceCredentialId(true);
     const device = id ? await getDeviceStatus(id) : null;
     // The setup test alone also counts as "heard from", so being on needs the
     // last step confirmed, or a real message.
     let finished = false;
+    const delivery = id && device ? await getShortcutDeliveryStatus(id) : null;
     if (id && device) {
       finished = (await loadIosSetupDone()) === id
-        || !!(await getShortcutDeliveryStatus(id).catch(() => null))?.captureAt;
+        || !!delivery?.captureAt;
     }
-    return { device, finished, now: Date.now() };
-  }, []);
-  return useQuery(load);
+    return { device, finished, delivery, now: Date.now() };
+  }), []);
+  return useQuery(load, { refreshIntervalMs: 30_000 });
 }
 
 /** Home's invitation to set up tracking; gone once setup is finished. */
