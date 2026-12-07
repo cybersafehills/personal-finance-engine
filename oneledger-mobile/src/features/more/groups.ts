@@ -4,7 +4,7 @@
 // answer (offline, older server) hides nothing, so nothing that worked
 // before disappears.
 
-export type MoreFlag = "fold" | "wallets" | "people" | "paymentRequests" | "insightsCenter" | "statements" | "insights" | "spaces" | "bills" | "integrations" | "developer" | "assistedPay" | "ussdDirectory" | "paySplits";
+export type MoreFlag = "fold" | "referrals" | "wallets" | "people" | "paymentRequests" | "insightsCenter" | "statements" | "insights" | "spaces" | "bills" | "integrations" | "developer" | "assistedPay" | "ussdDirectory" | "paySplits";
 
 export type MoreFlags = Partial<Record<MoreFlag, boolean>>;
 
@@ -25,7 +25,8 @@ export type MoreRoute =
   | "/space-members"
   | "/notifications"
   | "/security"
-  | "/settings";
+  | "/settings"
+  | "/referrals";
 
 export type MoreLink = {
   route: MoreRoute;
@@ -62,6 +63,7 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
   {
     title: "Payments",
     links: [
+      { route: "/referrals", label: "Invite friends", hint: "Your invitations and referral history.", requires: "referrals", onlyWhenOn: true },
       { route: "/requests", label: "Payment requests", hint: "Ask someone to pay you with a link.", showHint: true, requires: "paymentRequests", onlyWhenOn: true },
       { route: "/payment-activity", label: "Payment activity", hint: "Prepared payments and their status.", showHint: true, requires: "assistedPay", onlyWhenOn: true },
       { route: "/payment-templates", label: "Payment templates", hint: "Saved payments you can reuse.", requires: "assistedPay", onlyWhenOn: true },
@@ -95,7 +97,7 @@ export function parseMoreFlags(status: number, body: unknown): MoreFlags | null 
   if (b.ok !== true || typeof b.config !== "object" || b.config === null) return null;
   const c = b.config as Record<string, unknown>;
   const flags: MoreFlags = {};
-  for (const key of ["fold", "wallets", "people", "paymentRequests", "insightsCenter", "statements", "insights", "spaces", "bills", "integrations", "developer", "assistedPay", "ussdDirectory", "paySplits"] as const) {
+  for (const key of ["fold", "referrals", "wallets", "people", "paymentRequests", "insightsCenter", "statements", "insights", "spaces", "bills", "integrations", "developer", "assistedPay", "ussdDirectory", "paySplits"] as const) {
     if (typeof c[key] === "boolean") flags[key] = c[key];
   }
   return flags;

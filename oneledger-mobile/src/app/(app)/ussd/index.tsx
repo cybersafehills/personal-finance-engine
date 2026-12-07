@@ -4,8 +4,10 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { Button, Card, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { DirectoryPreferences } from "@/features/ussd/DirectoryPreferences";
+import { filterDirectory } from "@/features/ussd/directory";
 import { pinFeatured } from "@/features/ussd/featured";
-import { getFavouriteIds, getFavourites, getServiceDirectory, toggleFavourite } from "@/features/ussd/queries";
+import { getFavouriteIds, getFavourites, getDirectorySnapshot, getUsedServices, toggleFavourite } from "@/features/ussd/queries";
 import { CATEGORY_LABELS, DIRECTORY_CATEGORIES, type DirectoryCategory, type ServiceCodeListItem } from "@/features/ussd/types";
 import { useQuery } from "@/hooks/useQuery";
 import { MIN_TOUCH_TARGET, space } from "@/theme/tokens";
@@ -22,17 +24,20 @@ export default function UssdDirectory() {
     : null;
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<DirectoryCategory | null>(initial);
-  const filtered = query.trim() !== "" || category !== null;
+  const [providerSlug, setProviderSlug] = useState<string | null>(null);
+  const filtered = query.trim() !== "" || category !== null || providerSlug !== null;
 
   const load = useCallback(async () => {
-    const [codes, favourites, favouriteIds] = await Promise.all([
-      getServiceDirectory({ query, category: category ?? undefined }),
-      filtered ? Promise.resolve([] as ServiceCodeListItem[]) : getFavourites(),
-      getFavouriteIds(),
+    const snapshot = await getDirectorySnapshot();
+    // The offline snapshot contains public entries only. No private history or
+    // favourites are fetched while browsing it, and no offline writes are queued.
+    if (snapshot.cachedAt !== null) return { ...snapshot, favourites: [] as ServiceCodeListItem[], favouriteIds: new Set<string>(), recent: [] as ServiceCodeListItem[], frequent: [] as ServiceCodeListItem[] };
+    const [favourites, favouriteIds, used] = await Promise.all([
+      getFavourites(), getFavouriteIds(), getUsedServices(),
     ]);
-    return { codes, favourites, favouriteIds };
-  }, [query, category, filtered]);
-  const { data, loading, error, refresh } = useQuery(load);
+    return { ...snapshot, favourites, favouriteIds, ...used };
+  }, []);
+  const { data, loading, error, refresh } = useQuery(load, { refreshIntervalMs: 30_000 });
   const [toggling, setToggling] = useState<string | null>(null);
 
   async function star(code: ServiceCodeListItem, isFavourite: boolean) {
@@ -48,6 +53,9 @@ export default function UssdDirectory() {
   }
 
   const favouriteIds = data?.favouriteIds ?? new Set<string>();
+  const codes = filterDirectory(data?.codes ?? [], { query, category: category ?? undefined, providerSlug: providerSlug ?? undefined });
+  const providers = [...new Map((data?.codes ?? []).filter(c => c.providerSlug).map(c => [c.providerSlug!, c.provider])).entries()];
+  const offline = data?.cachedAt != null;
 
   return (
     <Screen>
@@ -62,6 +70,16 @@ export default function UssdDirectory() {
         ))}
       </ScrollView>
 
+      {providers.length > 0 ? <View style={{ gap: space[2] }}>
+        <Text variant="label">Provider</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+          <Chip label="All providers" selected={providerSlug === null} onPress={() => setProviderSlug(null)} />
+          {providers.map(([slug, name]) => <Chip key={slug} label={name} selected={providerSlug === slug} onPress={() => setProviderSlug(providerSlug === slug ? null : slug)} />)}
+        </View>
+      </View> : null}
+      {offline ? <Card><Text accessibilityRole="alert">{data?.codes.length ? `Offline directory · saved ${new Date(data.cachedAt!).toLocaleTimeString()}. Connect to recheck availability and open a service. This copy expires after 15 minutes.` : "No unexpired offline directory is saved on this device. Reconnect to load services."}</Text><Button label="Reconnect" variant="secondary" onPress={refresh} /></Card> : null}
+      {!offline ? <DirectoryPreferences favourites={data?.favourites ?? []} refresh={refresh} /> : null}
+
       {loading && !data ? (
         <Text variant="label" color="textMuted">
           Loading…
@@ -73,15 +91,18 @@ export default function UssdDirectory() {
           {!filtered && data.favourites.length > 0 ? (
             <Section title="Favourites" codes={data.favourites} favouriteIds={favouriteIds} onStar={star} />
           ) : null}
-          {data.codes.length === 0 ? (
+          {!filtered && data.recent.length > 0 ? <Section title="Recently used" codes={data.recent} favouriteIds={favouriteIds} onStar={star} /> : null}
+          {!filtered && data.frequent.length > 0 ? <Section title="Frequently used" codes={data.frequent} favouriteIds={favouriteIds} onStar={star} /> : null}
+          {codes.length === 0 ? (
             <EmptyState
-              title={filtered ? "No matching services" : "The directory is empty"}
+              title={filtered ? "No matching services" : offline ? "Connect to load services" : "The directory is empty"}
               description={filtered ? "Try a different search term, or clear the filters." : "No published services yet. Check back soon."}
             />
           ) : (
             <Section
               title={!filtered && data.favourites.length > 0 ? "All services" : null}
-              codes={pinFeatured(data.codes)}
+              codes={pinFeatured(codes)}
+              readOnly={offline}
               favouriteIds={favouriteIds}
               onStar={star}
             />
@@ -97,10 +118,12 @@ function Section({
   codes,
   favouriteIds,
   onStar,
+  readOnly = false,
 }: {
   title: string | null;
   codes: ServiceCodeListItem[];
   favouriteIds: Set<string>;
+  readOnly?: boolean;
   onStar: (code: ServiceCodeListItem, isFavourite: boolean) => void;
 }) {
   const { colors } = useTheme();
@@ -127,6 +150,8 @@ function Section({
               <Pressable
                 accessibilityRole="link"
                 accessibilityLabel={code.name}
+                disabled={readOnly}
+                accessibilityState={{ disabled: readOnly }}
                 onPress={() => router.push({ pathname: "/ussd/[slug]", params: { slug: code.slug } })}
                 style={{ flex: 1, minHeight: 56, justifyContent: "center", paddingVertical: space[3], gap: 2 }}
               >
@@ -139,7 +164,7 @@ function Section({
                   {`${code.template} · ${code.provider} · ${CATEGORY_LABELS[code.category] ?? ""}`}
                 </Text>
               </Pressable>
-              <Pressable
+              {!readOnly ? <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={isFavourite ? `Remove ${code.name} from favourites` : `Add ${code.name} to favourites`}
                 accessibilityState={{ selected: isFavourite }}
@@ -147,7 +172,7 @@ function Section({
                 style={{ width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: "center", justifyContent: "center" }}
               >
                 <Feather name="star" size={20} color={isFavourite ? colors.accent : colors.textMuted} />
-              </Pressable>
+              </Pressable> : null}
             </View>
           );
         })}

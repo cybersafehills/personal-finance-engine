@@ -1,9 +1,13 @@
+import { bearerPost } from "@/api/bearer";
 import { supabase } from "@/api/supabase";
 import { activeWorkspace } from "@/features/pay/payment-accounts";
 
+import { getOfflineRuntime } from "@/offline/runtime";
+import { readDirectoryCache, writeDirectoryCache } from "./directory-cache";
+import { filterDirectory, rankUsedServices } from "./directory";
+
 import type { ParamKind } from "./capability";
 import {
-  DIRECTORY_CATEGORIES,
   type DirectoryCategory,
   type ServiceCodeDetail,
   type ServiceCodeListItem,
@@ -14,7 +18,7 @@ import {
 // their effective window, so there is no manual state filtering here.
 
 const LIST_COLUMNS =
-  "id, slug, category, display_name_en, ussd_template, accepts_parameters, state, verified_at, provider:service_providers!inner(display_name)";
+  "id, slug, category, display_name_en, ussd_template, accepts_parameters, state, verified_at, description_en, effective_to, provider:service_providers!inner(display_name, slug)";
 
 type ListRow = {
   id: string;
@@ -25,7 +29,9 @@ type ListRow = {
   accepts_parameters: boolean;
   state: string;
   verified_at: string | null;
-  provider: { display_name: string } | { display_name: string }[];
+  description_en?: string | null;
+  effective_to?: string | null;
+  provider: { display_name: string; slug?: string } | { display_name: string; slug?: string }[];
 };
 
 export function toListItem(row: ListRow): ServiceCodeListItem {
@@ -40,6 +46,9 @@ export function toListItem(row: ListRow): ServiceCodeListItem {
     state: row.state,
     verified: row.verified_at != null,
     provider: provider?.display_name ?? "",
+    providerSlug: provider?.slug ?? "",
+    description: row.description_en,
+    effectiveTo: row.effective_to,
   };
 }
 
@@ -48,19 +57,53 @@ export function safeSearchTerm(term: string): string {
   return term.replace(/[%,()]/g, " ").trim();
 }
 
-export async function getServiceDirectory(filters: { query?: string; category?: string } = {}): Promise<ServiceCodeListItem[]> {
+export async function getDirectorySnapshot(): Promise<{ codes: ServiceCodeListItem[]; cachedAt: number | null }> {
   if (!supabase) throw new Error("not connected");
-  let q = supabase.from("service_codes").select(LIST_COLUMNS).order("display_name_en", { ascending: true }).limit(200);
-  const safe = filters.query ? safeSearchTerm(filters.query) : "";
-  if (safe) {
-    q = q.or(`display_name_en.ilike.%${safe}%,description_en.ilike.%${safe}%,ussd_template.ilike.%${safe}%`);
+  const runtime = getOfflineRuntime();
+  try {
+    const { data, error } = await supabase.from("service_codes").select(LIST_COLUMNS)
+      .order("display_name_en", { ascending: true }).limit(200);
+    if (error) {
+      // Do not resurrect revoked/unauthorized configuration from disk.
+      if (!/^TypeError: (?:Failed to fetch|Network request failed|fetch failed)/i.test(error.message)) throw error;
+      throw new TypeError("Directory connection unavailable");
+    }
+    const codes = ((data ?? []) as unknown as ListRow[]).map(toListItem);
+    if (runtime && getOfflineRuntime() !== runtime) throw new Error("account changed");
+    if (runtime) await writeDirectoryCache(runtime.db, codes).catch(() => undefined);
+    return { codes, cachedAt: null };
+  } catch (error) {
+    // Only transport failures allow an offline read, never auth or server rejection.
+    if (!(error instanceof TypeError) || !runtime || getOfflineRuntime() !== runtime) throw error;
+    const cached = await readDirectoryCache(runtime.db);
+    if (getOfflineRuntime() !== runtime) throw error;
+    if (!cached) return { codes: [], cachedAt: Date.now() };
+    return { codes: cached.codes, cachedAt: cached.fetchedAt };
   }
-  if (filters.category && (DIRECTORY_CATEGORIES as string[]).includes(filters.category)) {
-    q = q.eq("category", filters.category);
-  }
-  const { data, error } = await q;
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as unknown as ListRow[]).map(toListItem);
+}
+
+export async function getServiceDirectory(filters: { query?: string; category?: string; providerSlug?: string } = {}): Promise<ServiceCodeListItem[]> {
+  return filterDirectory((await getDirectorySnapshot()).codes, filters);
+}
+
+/** Existing per-user RLS history; no phone, amount, or filled template is stored. */
+export async function getUsedServices(): Promise<{ recent: ServiceCodeListItem[]; frequent: ServiceCodeListItem[] }> {
+  if (!supabase) throw new Error("not connected");
+  const { data, error } = await supabase.from("service_recent_usage")
+    .select(`action, occurred_at, service_code:service_codes!inner(${LIST_COLUMNS})`)
+    .order("occurred_at", { ascending: false }).limit(50);
+  if (error) throw new Error("Could not load recent services");
+  const rows = (data ?? []) as unknown as { action: string; occurred_at: string; service_code: ListRow | null }[];
+  return rankUsedServices(rows.flatMap(r => r.service_code ? [{ action: r.action, occurredAt: r.occurred_at, code: toListItem(r.service_code) }] : []));
+}
+
+export async function recordDialerUsage(serviceCodeId: string): Promise<void> {
+  if (!supabase) return;
+  const { workspaceId, userId } = await activeWorkspace();
+  await supabase.from("service_recent_usage").insert({
+    user_id: userId, workspace_id: workspaceId, service_code_id: serviceCodeId,
+    action: "opened_dialer", capability_outcome: "dialer_opened",
+  });
 }
 
 export async function getFavourites(): Promise<ServiceCodeListItem[]> {
@@ -68,6 +111,7 @@ export async function getFavourites(): Promise<ServiceCodeListItem[]> {
   const { data, error } = await supabase
     .from("service_favourites")
     .select(`created_at, service_code:service_codes!inner(${LIST_COLUMNS})`)
+    .order("sort_position", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) throw new Error(error.message);
@@ -84,7 +128,7 @@ export async function getFavouriteIds(): Promise<Set<string>> {
   return new Set((data ?? []).map((r) => (r as { service_code_id: string }).service_code_id));
 }
 
-const DETAIL_SELECT = `${LIST_COLUMNS}, description_en, official_source_url, official_source_label, risk_text, caution_text, replacement_code_id,
+const DETAIL_SELECT = `${LIST_COLUMNS}, official_source_url, official_source_label, risk_text, caution_text, replacement_code_id,
   parameters:service_code_parameters(key, label_en, kind, required, position, format_regex, format_hint_en, min_length, max_length),
   steps:service_code_steps(position, instruction_en)`;
 
@@ -190,4 +234,20 @@ export async function reportServiceCode(serviceCodeId: string, reportType: Repor
   } catch {
     return "Could not send your report.";
   }
+}
+
+
+export async function reorderFavourites(ids: string[]): Promise<void> {
+  if (!supabase) throw new Error("Not connected");
+  const { error } = await supabase.rpc("reorder_service_favourites", { p_ids: ids });
+  if (error) throw new Error("Your favourites could not be reordered.");
+}
+export async function requestService(details: string): Promise<void> {
+  const text = details.trim();
+  if (text.length < 10 || text.length > 500 || /[\u0000-\u001f\u007f-\u009f]/.test(text)) throw new Error("Describe the service in 10–500 characters.");
+  const result = await bearerPost("/api/mobile/directory-suggestions", { body: text });
+  if (result.kind !== "response" || result.status !== 200 ||
+    typeof result.body !== "object" || result.body === null ||
+    (result.body as { ok?: unknown }).ok !== true ||
+    (result.body as { submitted?: unknown }).submitted !== true) throw new Error("Your request could not be sent. Suggestions may be unavailable; please try again later.");
 }

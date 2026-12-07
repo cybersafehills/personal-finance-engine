@@ -5,7 +5,9 @@ import { Geist_500Medium } from "@expo-google-fonts/geist/500Medium";
 import { Geist_600SemiBold } from "@expo-google-fonts/geist/600SemiBold";
 import { Geist_700Bold } from "@expo-google-fonts/geist/700Bold";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, router, type Href } from "expo-router";
+import { useEffect, useSyncExternalStore } from "react";
+import { pendingNativeAction, subscribeNativeActions, takePendingNativeAction } from "@/features/native-actions/routes";
 
 import { SessionProvider, useSession } from "@/features/auth/SessionProvider";
 import { SessionStartupScreen } from "@/features/auth/SessionStartupScreen";
@@ -33,6 +35,13 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const welcome = useWelcomeSeen();
   const setup = useSetupGate();
   const startupFailure = startupError ?? lock.startupError ?? null;
+
+  const pending = useSyncExternalStore(subscribeNativeActions, pendingNativeAction, () => null);
+  useEffect(() => {
+    if (!fontsReady || loading || lock.loading || startupFailure || !session || mfaRequired || lock.locked || lock.obscured) return;
+    const target = takePendingNativeAction();
+    if (target) router.replace(target as Href);
+  }, [fontsReady, loading, lock.loading, startupFailure, session, mfaRequired, lock.locked, lock.obscured, pending]);
 
   function retryStartup() {
     if (startupError) retrySession();

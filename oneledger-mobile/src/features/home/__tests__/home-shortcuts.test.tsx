@@ -16,7 +16,7 @@ const wallet = { id: "a", name: "Real MoMo wallet", provider: "mtn_momo", curren
 describe("Home wallet cards", () => {
   it("keeps a hidden balance out of the screen and the spoken label", async () => {
     await render(<PrivacyProvider userId="u1"><WalletStrip wallets={[wallet]} /></PrivacyProvider>);
-    expect(await screen.findByRole("button", { name: "Open Real MoMo wallet, amount hidden, Confirmed" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Open Real MoMo wallet, amount hidden, Reported by message" })).toBeTruthy();
     expect(screen.queryByText(/14,416/)).toBeNull();
     expect(screen.queryByLabelText(/14,416/)).toBeNull();
   });
