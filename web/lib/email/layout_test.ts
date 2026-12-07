@@ -172,3 +172,10 @@ Deno.test("layout: white page, black pill button, no cream", () => {
   assertStringIncludes(html, 'bgcolor="#121212"');
   assert(!/#f3efe6|#f4efe6/i.test(html));
 });
+
+Deno.test("layout: with pictures blocked, the logo's name reads as a dark, bold wordmark", () => {
+  const html = renderEmail(base);
+  const logo = html.match(/<img [^>]*alt="OneLedger"[^>]*>/)?.[0] ?? "";
+  assertStringIncludes(logo, "font:700 22px/31px");
+  assertStringIncludes(logo, "color:#121212");
+});
