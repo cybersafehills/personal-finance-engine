@@ -1,5 +1,6 @@
 "use client";
 
+import { AUTH_STAGE_ROUTES } from "../lib/auth-stage-routes";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -44,9 +45,6 @@ function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
-
-/** Sign-in screens that fill the window and carry their own layout. */
-const AUTH_STAGE_ROUTES = new Set(["/login", "/signup", "/verify-email", "/auth/mfa"]);
 
 // First-run routes get their own focused frame (own layout, own back
 // control) - the app header and bottom nav would only invite the user to

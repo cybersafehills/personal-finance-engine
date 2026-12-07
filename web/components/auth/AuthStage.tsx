@@ -74,7 +74,6 @@ export function AuthStage({
         <FoldFigure
           pose={pose}
           height={320}
-          enter
           eager
           className={`relative !h-40 !w-auto ${points.length > 0 ? "lg:!h-64" : "lg:!h-80"}`}
         />

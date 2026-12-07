@@ -16,6 +16,7 @@ test("brand artwork is served signed out", async ({ request }) => {
     ["/brand/oneledger/fold/v1/email-spending-review.png", "image/png"],
     ["/brand/oneledger/steady/mark-olive-lime.svg", "image/svg+xml"],
     ["/brand/oneledger/steady/horizontal-olive-lime.svg", "image/svg+xml"],
+    ["/brand/oneledger/stage-strokes.svg", "image/svg+xml"],
   ];
   for (const [path, type] of files) {
     const response = await request.get(path, { maxRedirects: 0 });

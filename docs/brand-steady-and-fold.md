@@ -58,7 +58,8 @@ olive stage with a Fold still (`web/components/auth/AuthStage.tsx`,
 `platform/components/auth/AuthStage.tsx`). Their main button is olive, not the
 amber action colour. The console's copies are byte copies, not produced by the
 generator script: `platform/public/brand/fold/{seated,thinking}.webp` and
-`platform/public/brand/steady-mark-reverse.svg`.
+`platform/public/brand/steady-mark-reverse.svg`. The stage's line pattern is a
+generated `stage-strokes.svg` in each app's `public/brand`.
 
 ## Using the identity
 
