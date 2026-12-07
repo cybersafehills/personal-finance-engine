@@ -19,7 +19,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   buildBalanceReconciliationRows,
   chunk,
-  type LedgerTxnRow,
+  type HeldBalanceTxnRow,
+  withHeldBalance,
 } from "./reconcile.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -93,7 +94,7 @@ async function reconcileAccount(
   const { data, error } = await supabase
     .from("transactions")
     .select(
-      "id, occurred_at, created_at, balance_after_rwf, direction, status, amount_rwf, fee_rwf",
+      "id, occurred_at, created_at, balance_after_rwf, direction, status, amount_rwf, fee_rwf, transaction_balances(balance_after_rwf)",
     )
     .eq("account_id", accountId)
     .order("occurred_at", { ascending: true })
@@ -103,7 +104,7 @@ async function reconcileAccount(
 
   const rows = buildBalanceReconciliationRows(
     accountId,
-    (data ?? []) as LedgerTxnRow[],
+    ((data ?? []) as unknown as HeldBalanceTxnRow[]).map(withHeldBalance),
     calculatedAt,
   );
   if (rows.length === 0) return { checkpoints: 0 };
