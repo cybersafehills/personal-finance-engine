@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Share, View } from "react-native";
 
 import { Button, Card, Chip, QrCode, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
-import { FormSection, SafetyNote } from "@/features/pay/FlowParts";
+import { FormSection } from "@/features/pay/FlowParts";
 import { createRequest } from "@/features/requests/actions";
 import {
   CURRENCIES,
@@ -93,9 +93,6 @@ export default function RequestNew() {
             </Text>
           </Card>
         )}
-        <Text variant="caption" color="textMuted">
-          OneLedger does not collect or verify the payment. When the money arrives, open the request and link the payment (or mark it paid yourself).
-        </Text>
         <Button label="View this request" variant="secondary" fullWidth onPress={() => router.replace({ pathname: "/request/[id]", params: { id: done.id } })} />
       </Screen>
     );
@@ -143,7 +140,6 @@ export default function RequestNew() {
       </View>
       </FormSection>
 
-      <SafetyNote>The payer sees the name and number above, with a note that OneLedger does not verify them or the payment. Double-check the number - money sent to a wrong number may not be recoverable.</SafetyNote>
       {formError ? (
         <Text variant="label" color="attention" accessibilityRole="alert">
           {formError}

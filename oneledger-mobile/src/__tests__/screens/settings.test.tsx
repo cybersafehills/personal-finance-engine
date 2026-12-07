@@ -26,6 +26,19 @@ beforeEach(() => {
 });
 
 describe("Settings screen", () => {
+  it("opens the existing plan comparison without offering a purchase", async () => {
+    await render(<Settings />);
+    await fireEvent.press(screen.getByRole("link", { name: "Explore plans" }));
+    expect(router.push).toHaveBeenLastCalledWith("/plan-billing");
+    expect(screen.queryByText(/Upgrade to Plus/i)).toBeNull();
+  });
+
+  it("opens the existing help guides from Support", async () => {
+    await render(<Settings />);
+    await fireEvent.press(screen.getByRole("link", { name: "Guides & help" }));
+    expect(router.push).toHaveBeenLastCalledWith("/guides");
+  });
+
   it("requires confirmation before signing out and lets the person cancel", async () => {
     await render(<Settings />);
     await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
@@ -48,9 +61,9 @@ describe("Settings screen", () => {
   it("explains a failed browser launch", async () => {
     (Linking.openURL as jest.Mock).mockRejectedValueOnce(new Error("no browser"));
     // The only rows that still open the web are the ones the server switches on.
-    mockFlags.mockResolvedValue({ integrations: true });
+    mockFlags.mockResolvedValue({ developer: true });
     await render(<Settings />);
-    await fireEvent.press(await screen.findByRole("link", { name: "Integrations" }));
+    await fireEvent.press(await screen.findByRole("link", { name: "Developer platform" }));
     expect(await screen.findByText("Couldn't open your browser. Please try again.")).toBeTruthy();
   });
 
@@ -87,7 +100,8 @@ describe("Settings screen", () => {
     mockFlags.mockResolvedValue({ integrations: true, developer: true, spaces: true });
     await render(<Settings />);
     await fireEvent.press(await screen.findByRole("link", { name: "Integrations" }));
-    expect(Linking.openURL).toHaveBeenCalledWith("https://www.example.test/integrations");
+    expect(router.push).toHaveBeenCalledWith("/integrations");
+    expect(Linking.openURL).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Developer platform" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: "Account sharing" }));
     expect(router.push).toHaveBeenCalledWith("/account-sharing");
@@ -109,7 +123,7 @@ describe("Settings screen", () => {
     await fireEvent.press(screen.getByRole("link", { name: "Import a statement" }));
     expect(router.push).toHaveBeenCalledWith("/import-statement");
     await fireEvent.press(screen.getByRole("link", { name: "Plan & billing" }));
-    expect(router.push).toHaveBeenCalledWith("/plan");
+    expect(router.push).toHaveBeenCalledWith("/plan-billing");
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 

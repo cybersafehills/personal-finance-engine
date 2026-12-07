@@ -235,6 +235,18 @@ describe("step 2: check the shortcut", () => {
 });
 
 describe("step 3: turn it on", () => {
+  it("does not restart a saved connection when its status is temporarily unavailable", async () => {
+    mockLoadId.mockResolvedValue("cred-9");
+    mockDeviceStatus.mockRejectedValueOnce(new Error("network unavailable"));
+    mockLoadDone.mockResolvedValue("cred-9");
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText("Couldn't check your saved tracking setup. Please try again.")).toBeTruthy();
+    expect(screen.queryByText("I already have it")).toBeNull();
+    await press("Try again");
+    expect(await screen.findByText("You’re all set")).toBeTruthy();
+    expect(mockClearId).not.toHaveBeenCalled();
+    expect(mockStartPairing).not.toHaveBeenCalled();
+  });
   it("shows the manual steps while the published shortcut has no automation", async () => {
     await toTurnOn();
     expect(screen.getByText(/Message contains RWF|Message Contains/)).toBeTruthy();

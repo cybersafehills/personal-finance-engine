@@ -21,7 +21,7 @@ export default function Requests() {
 
   return (
     <Screen>
-      <ScreenHeader title="Payment requests" subtitle="Ask someone to pay you with a link" />
+      <ScreenHeader title="Payment requests" />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
         <View style={{ flexGrow: 1 }}><Button label="New request" onPress={() => router.push("/request-new")} fullWidth /></View>
         <View style={{ flexGrow: 1 }}><Button label="Pay someone's request" variant="secondary" onPress={() => router.push("/request-pay")} fullWidth /></View>

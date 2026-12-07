@@ -107,7 +107,7 @@ function GoalCard({ goal, children }: { goal: Goal; children?: ReactNode }) {
         </Text>
         <ProgressBar
           fraction={percent / 100}
-          tone={reached ? "positive" : "accent"}
+          tone={reached ? "positive" : "goal"}
           label={`${goal.name} progress`}
         />
         <Text variant="label" color="textSecondary" tabular>

@@ -143,3 +143,14 @@ describe("Sign-in screen", () => {
     expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
   });
 });
+
+it("releases the sign-in form after a thrown session-adoption failure", async () => {
+  mockSignIn.mockRejectedValueOnce(new Error("keychain unavailable")).mockResolvedValue({ ok: true });
+  await render(<SignIn />);
+  await fireEvent.changeText(screen.getByLabelText("Email"), "me@example.com");
+  await fireEvent.changeText(screen.getByLabelText("Password"), "password");
+  await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+  expect(await screen.findByText("Check your connection and try again.")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));
+});

@@ -22,7 +22,9 @@ function tint(key: string) {
 }
 
 /** A sideways row of people to pay, led by one extra tile. Home and Pay share it. */
-export function QuickRow({ contacts, selectedKey, onSelect, first }: {
+export function QuickRow({ contacts, selectedKey, onSelect, first, appearance = "default", disabled = false }: {
+  appearance?: "default" | "chips";
+  disabled?: boolean;
   contacts: readonly QuickContact[];
   selectedKey?: string | null;
   onSelect(contact: QuickContact): void;
@@ -30,11 +32,12 @@ export function QuickRow({ contacts, selectedKey, onSelect, first }: {
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const chips = appearance === "chips";
   const firstTile = (
-    <Pressable accessibilityRole="button" accessibilityLabel={first.accessibilityLabel} accessibilityState={{ selected: !!first.selected }} onPress={first.onPress} style={styles.tile}>
-      <View style={[styles.circle, styles.dashed]}><Feather name="plus" size={22} color={colors.textPrimary} /></View>
+    <Pressable accessibilityRole="button" accessibilityLabel={first.accessibilityLabel} accessibilityState={{ selected: !!first.selected }} disabled={disabled} onPress={first.onPress} style={[styles.tile, chips && styles.chipTile, chips && first.selected && styles.chipSelected]}>
+      <View style={[styles.circle, styles.dashed, chips && styles.chipCircle]}><Feather name="plus" size={22} color={colors.textPrimary} /></View>
       <Text variant="caption" numberOfLines={1}>{first.label}</Text>
-      <View style={[styles.mark, first.selected && styles.markOn]} />
+      {!chips ? <View style={[styles.mark, first.selected && styles.markOn]} /> : null}
     </Pressable>
   );
   return (
@@ -44,12 +47,12 @@ export function QuickRow({ contacts, selectedKey, onSelect, first }: {
         const t = tint(c.key);
         const selected = selectedKey === c.key;
         return (
-          <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={c.trusted ? `${c.name} (trusted)` : c.name} accessibilityState={{ selected }} onPress={() => onSelect(c)} style={styles.tile}>
-            <View style={[styles.circle, { backgroundColor: t.bg }, selected && styles.ringed]}>
-              <Text variant="bodyStrong" style={{ color: t.ink }}>{initialsOf(c.name)}</Text>
+          <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={c.trusted ? `${c.name} (trusted)` : c.name} accessibilityState={{ selected }} disabled={disabled} onPress={() => onSelect(c)} style={[styles.tile, chips && styles.chipTile, chips && selected && styles.chipSelected]}>
+            <View style={[styles.circle, { backgroundColor: t.bg }, selected && !chips && styles.ringed, chips && styles.chipCircle]}>
+              <Text variant={chips ? "caption" : "bodyStrong"} style={{ color: t.ink }}>{initialsOf(c.name)}</Text>
             </View>
             <Text variant="caption" numberOfLines={1} color={selected ? "textPrimary" : "textMuted"}>{c.name.split(/\s+/)[0]}</Text>
-            <View style={[styles.mark, selected && styles.markOn]} />
+            {!chips ? <View style={[styles.mark, selected && styles.markOn]} /> : null}
           </Pressable>
         );
       })}
@@ -58,6 +61,9 @@ export function QuickRow({ contacts, selectedKey, onSelect, first }: {
 }
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
+  chipTile: { width: "auto", flexDirection: "row", minHeight: 44, paddingLeft: 6, paddingRight: 12, paddingVertical: 5, gap: 7, borderWidth: 1, borderColor: colors.borderSubtle, borderRadius: 999, backgroundColor: colors.surface },
+  chipSelected: { borderColor: colors.accent, backgroundColor: colors.accentBg },
+  chipCircle: { width: 28, height: 28 },
   row: { gap: 10, paddingHorizontal: 2 },
   tile: { width: 62, alignItems: "center", gap: 4 },
   circle: { width: 52, height: 52, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },

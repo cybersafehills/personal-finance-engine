@@ -8,6 +8,7 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 
 import { SessionProvider, useSession } from "@/features/auth/SessionProvider";
+import { SessionStartupScreen } from "@/features/auth/SessionStartupScreen";
 import { ActiveSpaceProvider } from "@/features/spaces/ActiveSpaceProvider";
 import { LockProvider, useLock } from "@/features/lock/LockProvider";
 import { LockScreen } from "@/features/lock/LockScreen";
@@ -27,12 +28,21 @@ import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate
 // state underneath survives a lock/unlock.
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { colors } = useTheme();
-  const { loading, session, mfaRequired } = useSession();
+  const { loading, startupError, retrySession, session, mfaRequired } = useSession();
   const lock = useLock();
   const welcome = useWelcomeSeen();
   const setup = useSetupGate();
+  const startupFailure = startupError ?? lock.startupError ?? null;
 
-  if (!fontsReady || loading || lock.loading) return null;
+  function retryStartup() {
+    if (startupError) retrySession();
+    if (lock.startupError) lock.retryStartup();
+  }
+
+  if (!fontsReady) return null;
+  if (loading || lock.loading || startupFailure) {
+    return <SessionStartupScreen error={startupFailure} onRetry={retryStartup} />;
+  }
   if (!session && welcome.seen === null) return null;
 
   const signedIn = !!session;
@@ -74,7 +84,12 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
 function SetupGateFromSession({ children }: { children: React.ReactNode }) {
   const { session } = useSession();
-  return <SetupGateProvider userId={session?.user.id ?? null}>{children}</SetupGateProvider>;
+  return <SetupGateProvider key={session?.user.id ?? "signed-out"} userId={session?.user.id ?? null}>{children}</SetupGateProvider>;
+}
+
+function OfflineFromSession({ children }: { children: React.ReactNode }) {
+  const { session } = useSession();
+  return <OfflineProvider key={session?.user.id ?? "signed-out"}>{children}</OfflineProvider>;
 }
 
 export default function RootLayout() {
@@ -96,13 +111,13 @@ export default function RootLayout() {
         <SessionProvider>
           <LockProvider>
             <PrivacyProvider>
-              <OfflineProvider>
+              <OfflineFromSession>
                 <ActiveSpaceProvider>
                   <SetupGateFromSession>
                     <RootNavigator fontsReady={fontsLoaded || !!fontError} />
                   </SetupGateFromSession>
                 </ActiveSpaceProvider>
-              </OfflineProvider>
+              </OfflineFromSession>
             </PrivacyProvider>
           </LockProvider>
         </SessionProvider>

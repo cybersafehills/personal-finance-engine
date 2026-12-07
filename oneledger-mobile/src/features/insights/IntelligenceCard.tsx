@@ -53,7 +53,7 @@ export function IntelligenceCard({ outlook, error }: { outlook: OutlookData | nu
             onPress={() => open(row.key)}
             style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && styles.pressed]}
           >
-            <View style={styles.icon}><Feather name={row.icon} size={18} color={colors.accent} /></View>
+            <View style={styles.icon}><Feather name={row.icon} size={18} color={colors.onAmber} /></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="bodyStrong">{row.title}</Text>
               <Text variant="caption" color="textSecondary">{row.detail}</Text>
@@ -67,9 +67,9 @@ export function IntelligenceCard({ outlook, error }: { outlook: OutlookData | nu
 }
 
 const useStyles = makeStyles((c) => StyleSheet.create({
-  rows: { marginTop: space[1] },
+  rows: { marginTop: space[1], backgroundColor: c.insightBg, borderRadius: 16, paddingHorizontal: space[3] },
   row: { flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3], minHeight: 56 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: c.borderSubtle },
   pressed: { opacity: 0.6 },
-  icon: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.accentBg, alignItems: "center", justifyContent: "center" },
+  icon: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.brandAmber, alignItems: "center", justifyContent: "center" },
 }));

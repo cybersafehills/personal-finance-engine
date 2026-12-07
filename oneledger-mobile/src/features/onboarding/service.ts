@@ -14,6 +14,7 @@ export type SetupState = {
   currency: string | null;
   timezone: string | null;
   locale: string | null;
+  intent: "personal" | "household" | "business" | null;
 };
 
 export type SaveResult = { ok: true } | { ok: false; message: string };
@@ -24,7 +25,7 @@ export async function loadSetupState(userId: string): Promise<SetupState | null>
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("profiles")
-    .select("first_name, last_name, country_code, preferred_currency, timezone, locale, onboarding_step")
+    .select("first_name, last_name, country_code, preferred_currency, timezone, locale, onboarding_step, onboarding_intent")
     .eq("id", userId)
     .maybeSingle();
   if (error || !data) return null;
@@ -36,11 +37,12 @@ export async function loadSetupState(userId: string): Promise<SetupState | null>
     currency: data.preferred_currency ?? null,
     timezone: data.timezone ?? null,
     locale: data.locale ?? null,
+    intent: ["personal", "household", "business"].includes(data.onboarding_intent) ? data.onboarding_intent : null,
   };
 }
 
-/** The questions are still open while the profile or preferences step has not been saved. */
-export const needsSetup = (state: SetupState | null): boolean => state?.step === "profile" || state?.step === "preferences";
+/** Saving preferences advances to setup; the intent and optional tracking choice still remain. */
+export const needsSetup = (state: SetupState | null): boolean => !!state && state.step !== "completed";
 
 async function call(fn: string, args: Record<string, unknown>, failure: string): Promise<SaveResult> {
   if (!supabase) return NOT_CONNECTED;
@@ -71,12 +73,12 @@ export const ACCOUNT_PROVIDERS = [
   { value: "other", label: "Other", name: "My account" },
 ] as const;
 
-/** Whether this person already has an account in their space; null when it can't be read. */
+/** Whether tracking has a supported MTN MoMo account; null means the check failed. */
 export async function hasAccount(): Promise<boolean | null> {
   if (!supabase) return null;
   try {
     const { workspaceId } = await activeWorkspace();
-    const { count, error } = await supabase.from("accounts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).eq("is_active", true);
+    const { count, error } = await supabase.from("accounts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).eq("is_active", true).is("archived_at", null).eq("provider", "mtn_momo").eq("currency", "RWF");
     return error ? null : (count ?? 0) > 0;
   } catch {
     return null;

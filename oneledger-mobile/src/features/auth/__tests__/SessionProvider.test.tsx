@@ -1,5 +1,6 @@
 import { act, render, waitFor } from "@testing-library/react-native";
 import { useEffect } from "react";
+import { AUTH_TIMEOUT_MS } from "@/lib/with-timeout";
 
 import { supabase } from "@/api/supabase";
 
@@ -78,6 +79,72 @@ beforeEach(() => {
 });
 
 describe("SessionProvider: launch", () => {
+  it("recovers from rejected secure storage without exposing a session", async () => {
+    auth.getSession.mockRejectedValueOnce(new Error("storage failure"));
+    await mountSession();
+    expect(ctx).toMatchObject({ session: null, loading: false });
+    expect(ctx.startupError).toBeTruthy();
+
+    auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+    await act(async () => ctx.retrySession());
+    await waitFor(() => expect(ctx.loading).toBe(false));
+    expect(ctx).toMatchObject({ session: SESSION, startupError: null });
+  });
+
+  it("treats a returned session error as a recoverable startup failure", async () => {
+    auth.getSession.mockResolvedValue({ data: { session: SESSION }, error: new Error("refresh failed") });
+    await mountSession();
+    expect(ctx.session).toBeNull();
+    expect(ctx.startupError).toBeTruthy();
+    expect(auth.mfa.getAuthenticatorAssuranceLevel).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { data: null, error: new Error("assurance unavailable") },
+    { data: null, error: null },
+    { data: { currentLevel: null, nextLevel: null }, error: null },
+  ])("keeps the app closed when assurance cannot be determined: %j", async (result) => {
+    auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+    auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue(result);
+    await mountSession();
+    expect(ctx.session).toBeNull();
+    expect(ctx.startupError).toBeTruthy();
+    await act(async () => auth.onAuthStateChange.mock.calls[0][0]("INITIAL_SESSION", SESSION));
+    expect(ctx.session).toBeNull();
+  });
+
+  it("can retry a rejected assurance check and still require MFA", async () => {
+    auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+    auth.mfa.getAuthenticatorAssuranceLevel.mockRejectedValueOnce(new Error("read failed"));
+    await mountSession();
+    expect(ctx.session).toBeNull();
+    auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: "aal1", nextLevel: "aal2" } });
+    await act(async () => ctx.retrySession());
+    await waitFor(() => expect(ctx.loading).toBe(false));
+    expect(ctx).toMatchObject({ session: SESSION, startupError: null, mfaRequired: true });
+  });
+
+  it("ends a stalled restoration and ignores its late result after retry", async () => {
+    jest.useFakeTimers();
+    try {
+      let finish!: (value: unknown) => void;
+      auth.getSession.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      await render(<SessionProvider><Probe /></SessionProvider>);
+      expect(ctx.loading).toBe(true);
+      await act(async () => { await jest.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS); });
+      expect(ctx).toMatchObject({ loading: false, session: null });
+      expect(ctx.startupError).toBeTruthy();
+
+      auth.getSession.mockResolvedValue({ data: { session: null } });
+      await act(async () => ctx.retrySession());
+      expect(ctx).toMatchObject({ loading: false, startupError: null, session: null });
+      await act(async () => finish({ data: { session: SESSION } }));
+      expect(ctx.session).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("starts signed out when nothing is stored", async () => {
     await mountSession();
     expect(ctx).toMatchObject({ session: null, mfaRequired: false });

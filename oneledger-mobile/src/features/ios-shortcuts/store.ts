@@ -15,10 +15,11 @@ export async function saveIosDeviceCredentialId(id: string): Promise<void> {
   }
 }
 
-export async function loadIosDeviceCredentialId(): Promise<string | null> {
+export async function loadIosDeviceCredentialId(strict = false): Promise<string | null> {
   try {
     return await deviceStore.get(KEY);
-  } catch {
+  } catch (error) {
+    if (strict) throw error;
     return null;
   }
 }

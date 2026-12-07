@@ -12,6 +12,7 @@ import {
 import { AppState, Platform } from "react-native";
 
 import { deviceStore } from "@/lib/device-store";
+import { withTimeout } from "@/lib/with-timeout";
 
 import { shouldLockOnLaunch, shouldLockOnResume } from "./lock-policy";
 
@@ -25,6 +26,8 @@ const PREF_KEY = "lock.enabled";
 type LockContextValue = {
   /** True until the stored preference has been read. */
   loading: boolean;
+  startupError: string | null;
+  retryStartup(): void;
   /** The device has biometrics or a passcode set up that we can use. */
   available: boolean;
   enabled: boolean;
@@ -76,31 +79,47 @@ export function LockProvider({ children }: { children: ReactNode }) {
   const [enabled, setEnabledState] = useState(false);
   const [locked, setLocked] = useState(false);
   const [obscured, setObscured] = useState(false);
+  const [startupError, setStartupError] = useState<string | null>(null);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+
+  const retryStartup = useCallback(() => {
+    setLoading(true);
+    setStartupError(null);
+    setRestoreAttempt((attempt) => attempt + 1);
+  }, []);
 
   const enabledRef = useRef(false);
   const backgroundedAt = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
-    (async () => {
-      const [stored, canUse] = await Promise.all([
-        deviceStore.get(PREF_KEY),
-        detectAvailable(),
-      ]);
-      if (!active) return;
-      // If biometrics were removed from the device since the lock was
-      // turned on, the lock cannot be satisfied; treat it as off.
-      const isEnabled = stored === "1" && canUse;
-      enabledRef.current = isEnabled;
-      setAvailable(canUse);
-      setEnabledState(isEnabled);
-      setLocked(shouldLockOnLaunch(isEnabled));
-      setLoading(false);
+    void (async () => {
+      try {
+        const [stored, canUse] = await withTimeout(() => Promise.all([
+          deviceStore.get(PREF_KEY),
+          detectAvailable(),
+        ]));
+        if (!active) return;
+        // If biometrics were removed from the device since the lock was
+        // turned on, the lock cannot be satisfied; treat it as off.
+        const isEnabled = stored === "1" && canUse;
+        enabledRef.current = isEnabled;
+        setAvailable(canUse);
+        setEnabledState(isEnabled);
+        setLocked(shouldLockOnLaunch(isEnabled));
+      } catch {
+        if (!active) return;
+        // Unknown preferences must not silently disable a previously enabled lock.
+        setLocked(true);
+        setStartupError("Your app lock settings couldn't be restored. Please try again.");
+      } finally {
+        if (active) setLoading(false);
+      }
     })();
     return () => {
       active = false;
     };
-  }, []);
+  }, [restoreAttempt]);
 
   useEffect(() => {
     if (Platform.OS === "web") return;
@@ -153,6 +172,8 @@ export function LockProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       loading,
+      startupError,
+      retryStartup,
       available,
       enabled,
       locked,
@@ -163,6 +184,8 @@ export function LockProvider({ children }: { children: ReactNode }) {
     }),
     [
       loading,
+      startupError,
+      retryStartup,
       available,
       enabled,
       locked,

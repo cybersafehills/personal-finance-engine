@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { AppState, StyleSheet, View } from "react-native";
 
 import { Button, Screen, Text, TextField } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
-import { loadPendingSignup } from "@/features/auth/pending-signup";
+import { loadPendingSignupDetails, savePendingSignup } from "@/features/auth/pending-signup";
+import { withTimeout } from "@/lib/with-timeout";
 import { cleanCode, RESEND_COOLDOWN_SECONDS, SIGNUP_CODE_LENGTH } from "@/features/auth/registration";
 import { useLock } from "@/features/lock/LockProvider";
 import { makeStyles } from "@/theme/ThemeProvider";
@@ -26,42 +27,70 @@ export default function VerifyEmail() {
   const [problem, setProblem] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resending, setResending] = useState(false);
+  const inFlight = useRef(false);
   // A code was just sent, so the first resend waits out the server's one-minute limit.
   const [wait, setWait] = useState(params.email ? RESEND_COOLDOWN_SECONDS : 0);
+  const [nextSendAt, setNextSendAt] = useState(() => params.email ? Date.now() + RESEND_COOLDOWN_SECONDS * 1000 : 0);
   const mounted = useRef(true);
 
-  useEffect(() => () => { mounted.current = false; }, []);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     if (saved) return;
-    void loadPendingSignup().then((found) => { if (mounted.current && found) setSaved(found); });
+    void loadPendingSignupDetails().then((found) => {
+      if (mounted.current && found) {
+        setSaved(found.email);
+        setNextSendAt(found.at + RESEND_COOLDOWN_SECONDS * 1000);
+        setWait(Math.max(0, Math.ceil((found.at + RESEND_COOLDOWN_SECONDS * 1000 - Date.now()) / 1000)));
+      }
+    }).catch(() => undefined);
   }, [saved]);
   useEffect(() => {
-    if (wait <= 0) return;
-    const timer = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
+    if (!nextSendAt) return;
+    const update = () => setWait(Math.min(RESEND_COOLDOWN_SECONDS, Math.max(0, Math.ceil((nextSendAt - Date.now()) / 1000))));
+    const timer = setInterval(update, 1000);
+    const subscription = AppState.addEventListener("change", state => { if (state === "active") update(); });
+    return () => { clearInterval(timer); subscription.remove(); };
+  }, [nextSendAt]);
 
   async function verify() {
-    if (busy || !email) return;
+    if (inFlight.current || !email) return;
+    inFlight.current = true;
     setBusy(true);
     setProblem(null);
-    const result = await verifySignupCode(email, code);
-    if (!mounted.current) return;
-    setBusy(false);
-    if (!result.ok) return setProblem(result.message);
-    // The session is in: the navigator moves to the account questions.
-    releaseAfterSignIn();
+    try {
+      const result = await withTimeout(() => verifySignupCode(email, code));
+      if (!mounted.current) return;
+      if (!result.ok) return setProblem(result.message);
+      releaseAfterSignIn();
+    } catch {
+      if (mounted.current) setProblem("Couldn't verify this code. Check your connection and try again.");
+    } finally {
+      inFlight.current = false;
+      if (mounted.current) setBusy(false);
+    }
   }
 
   async function resend() {
-    if (!email || wait > 0) return;
+    if (!email || Date.now() < nextSendAt || inFlight.current) return;
+    inFlight.current = true;
+    setResending(true);
     setNote(null);
     setProblem(null);
-    const result = await resendSignupCode(email);
-    if (!mounted.current) return;
-    if (!result.ok) return setProblem(result.message);
-    setWait(RESEND_COOLDOWN_SECONDS);
-    setNote("A new code is on its way.");
+    try {
+      const result = await withTimeout(() => resendSignupCode(email));
+      if (!mounted.current) return;
+      if (!result.ok) return setProblem(result.message);
+      setNextSendAt(Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
+      setWait(RESEND_COOLDOWN_SECONDS);
+      setNote("A new code is on its way.");
+      await savePendingSignup(email);
+    } catch {
+      if (mounted.current) setProblem("Couldn't request a new code. Check your connection and try again.");
+    } finally {
+      inFlight.current = false;
+      if (mounted.current) setResending(false);
+    }
   }
 
   return (
@@ -79,6 +108,7 @@ export default function VerifyEmail() {
 
       <TextField
         label="Verification code"
+        editable={!busy && !resending}
         value={code}
         onChangeText={(t) => { setCode(cleanCode(t)); setProblem(null); }}
         placeholder={"12345678".slice(0, SIGNUP_CODE_LENGTH)}
@@ -92,8 +122,8 @@ export default function VerifyEmail() {
       />
       {note ? <Text variant="label" color="textSecondary" accessibilityLiveRegion="polite">{note}</Text> : null}
 
-      <Button label="Verify and continue" fullWidth loading={busy} disabled={code.length !== SIGNUP_CODE_LENGTH || !email} onPress={verify} />
-      <Button label={wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"} variant="secondary" fullWidth disabled={!email || wait > 0} onPress={resend} />
+      <Button label="Verify and continue" fullWidth loading={busy} disabled={resending || code.length !== SIGNUP_CODE_LENGTH || !email} onPress={verify} />
+      <Button label={wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"} variant="secondary" fullWidth loading={resending} disabled={!email || wait > 0 || busy} onPress={resend} />
 
       <View style={styles.grow} />
 

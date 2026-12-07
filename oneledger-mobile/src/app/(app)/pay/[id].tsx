@@ -46,6 +46,7 @@ export default function PayReview() {
   const [note, setNote] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [settleError, setSettleError] = useState<string | null>(null);
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
   // The photo choice belongs to one draft: another payment starts off again.
   const [shareFor, setShareFor] = useState<string | null>(null);
 
@@ -63,8 +64,12 @@ export default function PayReview() {
       // Skip while the app is in the background (the next tick after it returns catches up).
       if (AppState.currentState === "background" || AppState.currentState === "inactive") return;
       setNow(Date.now());
-      const result = await fetchPayIntent(id);
-      if (active && result.ok) setLatest(result.intent);
+      try {
+        const result = await fetchPayIntent(id);
+        if (active && result.ok) setLatest(result.intent);
+      } catch {
+        if (active) setNote("Couldn't refresh payment status. Check your provider's messages before trying again.");
+      }
     };
     const timer = setInterval(tick, POLL_MS);
     return () => {
@@ -135,14 +140,21 @@ export default function PayReview() {
   // Only ever on an explicit tap, never automatically. iOS shows its own
   // "Call?" confirmation for the USSD code.
   async function onDial() {
-    if (!instruction?.ok || busy) return;
+    if (!instruction?.ok || busy || intent!.state === "draft" && (openedFor === intent!.id || dialed === "1")) return;
     setBusy(true);
     setNote(null);
+    let opened = false;
     try {
       await Linking.openURL(instruction.telHref);
+      opened = true;
+      setOpenedFor(intent!.id);
       await report({ method: "dialer", outcome: "dialer_opened" });
     } catch {
-      await report({ method: "dialer", outcome: "dialer_unsupported" }, PAY_COPY.dialerFailed);
+      if (opened) setNote("Your dialer opened, but its status couldn't be recorded. Payment is not confirmed. Check your provider before trying again.");
+      else {
+        try { await report({ method: "dialer", outcome: "dialer_unsupported" }, PAY_COPY.dialerFailed); }
+        catch { setNote(PAY_COPY.dialerFailed); }
+      }
     } finally {
       setBusy(false);
     }
@@ -152,10 +164,13 @@ export default function PayReview() {
     if (busy) return;
     setBusy(true);
     setSettleError(null);
-    const result = await settlePayIntent(intent!.id, outcome);
-    setBusy(false);
-    if (result.ok) setLatest(result.intent);
-    else setSettleError(result.message);
+    try {
+      const result = await settlePayIntent(intent!.id, outcome);
+      if (result.ok) setLatest(result.intent);
+      else setSettleError(result.message);
+    } catch {
+      setSettleError("Couldn't save that update. Check your provider's messages and try again.");
+    } finally { setBusy(false); }
   }
 
   // A payment that is one part of a Save On plan also shows the whole plan.
@@ -309,7 +324,8 @@ export default function PayReview() {
             </Text>
           ) : null}
           {codeBox(instruction.display)}
-          <Button label="Open phone dialer" fullWidth loading={busy} onPress={onDial} />
+          <Button label="Open phone dialer" fullWidth loading={busy} disabled={openedFor === intent.id || dialed === "1"} onPress={onDial} />
+          {openedFor === intent.id || dialed === "1" ? <Button label="Refresh payment status" variant="secondary" onPress={refresh} /> : null}
           <Button label="Share or copy code" variant="secondary" fullWidth disabled={busy} onPress={onShare} />
           <SafetyNote>{PAY_COPY.handoffNotice}</SafetyNote>
         </View>
