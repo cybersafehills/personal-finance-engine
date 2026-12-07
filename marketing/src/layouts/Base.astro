@@ -35,7 +35,7 @@ const nav = [{label: "Features", href: "/features"}, {label: "How it works", hre
           </nav>
           <a href={LOGIN_URL} class="hidden text-base hover:underline lg:inline-flex">Log in</a>
           <a href="/download" class="hidden text-base hover:underline xl:inline-flex">Get the app</a>
-          <a href={SIGNUP_URL} class="header-cta btn btn-primary hidden lg:inline-flex">Get started</a>
+          <a href={SIGNUP_URL} class="header-cta btn btn-outline hidden lg:inline-flex">Get started</a>
           <button id="menu-btn" class="grid h-12 w-12 place-items-center rounded-full border border-line lg:hidden" aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14" /></svg>
           </button>
@@ -44,7 +44,7 @@ const nav = [{label: "Features", href: "/features"}, {label: "How it works", hre
       <nav id="mobile-nav" aria-label="Mobile" hidden class="border-b border-line bg-white lg:hidden">
         <div class="container-x flex flex-col gap-1 pb-6 text-base">
           {nav.map(n => <a class="py-3" aria-current={Astro.url.pathname === n.href || (n.href === "/use-cases" && Astro.url.pathname.startsWith("/use-cases/")) ? "page" : undefined} href={n.href}>{n.label}</a>)}
-          <a class="py-3" href="/download">Get the app</a><a class="py-3" href={LOGIN_URL}>Log in</a><a href={SIGNUP_URL} class="btn btn-primary mt-2">Get started</a>
+          <a class="py-3" href="/download">Get the app</a><a class="py-3" href={LOGIN_URL}>Log in</a><a href={SIGNUP_URL} class="btn btn-outline mt-2">Get started</a>
         </div>
       </nav>
     </header>

@@ -12,12 +12,16 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
 <Base title="OneLedger — A clearer picture of your money" description="Bring your wallets together, understand your spending and plan ahead. Meet OneLedger, a clearer way to manage everyday money.">
   <script type="application/ld+json" set:html={JSON.stringify(schema)} slot="head" />
   <section class="container-x hero" aria-labelledby="hero-title">
-    <FoldGreeting height={160} class="mx-auto mb-7" />
-    <h1 id="hero-title">See where your money goes.<span>Plan where it takes you.</span></h1>
-    <p class="hero-copy">Bring your wallets together, understand where your money goes, and make room for what matters next. Built for iOS, Android and the web.</p>
-    <div class="hero-actions"><a href={SIGNUP_URL} class="btn btn-primary btn-large">Get started</a><a class="text-link" href="/product-tour">Explore the product tour</a></div>
+    <div class="hero-main">
+      <FoldGreeting height={160} />
+      <h1 id="hero-title">See where your money goes.<span>Plan where it takes you.</span></h1>
+      <p class="hero-copy">Your wallets, spending and plans in one place. On iOS, Android and the web.</p>
+      <div class="hero-actions">
+        <a href={SIGNUP_URL} class="btn btn-primary btn-large">Get started</a>
+        <div class="hero-links"><a class="text-link" href="/product-tour">Explore the product tour</a><a class="text-link" href="#demo">Try the demo</a></div>
+      </div>
+    </div>
     <StoreBadges />
-    <a class="text-link hero-demo-link" href="#demo">Explore the interactive demo</a>
   </section>
 
   <section id="demo" class="container-x" aria-label="Explore a sample OneLedger overview">

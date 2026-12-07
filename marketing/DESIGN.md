@@ -46,6 +46,11 @@ pricing, FAQ and final CTA. Section gaps scale from 80px to 160px.
 Media uses 28–32px radii, app-window panels 14–20px, actions and filters full pills.
 No cream/serif surfaces or terracotta buttons remain in the active design system.
 
+Owner direction, 2026-12-07: the home hero fills exactly the first screen, with
+the store badges at its foot and the demo below the fold. Mascot and headline
+scale with screen height. The header "Get started" is white with a black outline;
+the hero "Get started" stays the one filled (amber) action.
+
 ## Interaction
 
 Demo: native buttons expose `aria-pressed` and controlled panels; a Next button
