@@ -38,7 +38,7 @@ export type SyncReport = {
   conflicts: number;
   retrying: number;
   pulled: number;
-  stoppedFor: "offline" | "auth" | "error" | null;
+  stoppedFor: "offline" | "auth" | "error" | "cancelled" | null;
 };
 
 export type SyncDeps = {
@@ -48,18 +48,22 @@ export type SyncDeps = {
   random?: () => number;
   /** Ignore retry timers (used when connectivity has just returned or the user taps Retry). */
   ignoreBackoff?: boolean;
+  /** Stops an old account's run before it can start more work under a new session. */
+  isActive?: () => boolean;
 };
 
-let running: Promise<SyncReport> | null = null;
+const running = new WeakMap<SqlDb, Promise<SyncReport>>();
 
 /** Single-flight: overlapping triggers (launch + foreground + connectivity) share one run. */
 export function runSync(deps: SyncDeps): Promise<SyncReport> {
-  if (!running) {
-    running = syncOnce(deps).finally(() => {
-      running = null;
+  let task = running.get(deps.db);
+  if (!task) {
+    task = syncOnce(deps).finally(() => {
+      running.delete(deps.db);
     });
+    running.set(deps.db, task);
   }
-  return running;
+  return task;
 }
 
 async function syncOnce(deps: SyncDeps): Promise<SyncReport> {
@@ -67,16 +71,26 @@ async function syncOnce(deps: SyncDeps): Promise<SyncReport> {
   const now = deps.now ?? Date.now;
   const random = deps.random ?? Math.random;
   const report: SyncReport = { pushed: 0, replayed: 0, rejected: 0, conflicts: 0, retrying: 0, pulled: 0, stoppedFor: null };
+  const cancelled = () => {
+    if (deps.isActive?.() !== false) return false;
+    report.stoppedFor = "cancelled";
+    return true;
+  };
 
+  if (cancelled()) return report;
   await recoverInFlight(db);
 
   // ---- Push: oldest first, dependencies respected, stop on offline/auth. ----
   for (;;) {
+    if (cancelled()) return report;
     const op = await nextEligible(db, now(), deps.ignoreBackoff === true);
+    if (cancelled()) return report;
     if (!op) break;
     await markInFlight(db, op);
     try {
+      if (cancelled()) return report;
       const result = await transport.applyOp(op);
+      if (cancelled()) return report;
       if (result.status === "conflict") {
         await holdConflict(db, op, result.server);
         report.conflicts += 1;
@@ -86,6 +100,7 @@ async function syncOnce(deps: SyncDeps): Promise<SyncReport> {
       report.pushed += 1;
       if (result.status === "replayed") report.replayed += 1;
     } catch (error) {
+      if (cancelled()) return report;
       const failure = error instanceof TransportError ? error : new TransportError("server", "server_error");
       if (failure.kind === "network") {
         // Not the operation's fault: no attempt is counted. Stop and wait for connectivity.
@@ -117,7 +132,10 @@ async function syncOnce(deps: SyncDeps): Promise<SyncReport> {
 
   // ---- Pull: accounts, then incremental transaction changes. ----
   try {
-    await upsertAccounts(db, await transport.fetchAccounts());
+    if (cancelled()) return report;
+    const accounts = await transport.fetchAccounts();
+    if (cancelled()) return report;
+    await upsertAccounts(db, accounts);
 
     const cursor = await getCursor(db, TX_STREAM);
     let after = {
@@ -125,7 +143,9 @@ async function syncOnce(deps: SyncDeps): Promise<SyncReport> {
       id: null as string | null,
     };
     for (let page = 0; page < MAX_PULL_PAGES; page++) {
+      if (cancelled()) return report;
       const rows = await transport.fetchChanges(after, PAGE_SIZE);
+      if (cancelled()) return report;
       const nowIso = new Date(now()).toISOString();
       await applyServerPage(db, TX_STREAM, rows, nowIso, { advanceCursor: true });
       report.pulled += rows.length;
@@ -133,6 +153,7 @@ async function syncOnce(deps: SyncDeps): Promise<SyncReport> {
       const last = rows[rows.length - 1];
       after = { updatedAt: last.updated_at, id: last.id };
     }
+    if (cancelled()) return report;
     await markPullComplete(db, TX_STREAM, new Date(now()).toISOString());
   } catch (error) {
     const failure = error instanceof TransportError ? error : null;

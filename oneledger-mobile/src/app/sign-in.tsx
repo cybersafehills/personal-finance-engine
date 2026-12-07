@@ -1,56 +1,62 @@
+import Feather from "@expo/vector-icons/Feather";
+import * as Linking from "expo-linking";
+import { router } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
+
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { useFoldEnabled } from "@/components/brand/flags";
-import { BrandLogo } from "@/components/brand/BrandLogo";
-import * as Linking from "expo-linking";
-import { useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
-
-import { Card, Screen, Text, TextField } from "@/components/ds";
+import { SteadyLockup } from "@/components/brand/SteadyLockup";
+import { Button, Card, Screen, Text, TextField } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
+import { signInProblem, type SignInProblem } from "@/features/auth/sign-in-problem";
 import { useLock } from "@/features/lock/LockProvider";
 import { config, isConfigured } from "@/lib/config";
-import { radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
-import { PressableScale } from "@/components/ds/PressableScale";
+import { radii, space } from "@/theme/tokens";
 
 export default function SignIn() {
   const styles = useStyles();
+  const { colors } = useTheme();
   const foldEnabled = useFoldEnabled();
-  const { colors, isDark } = useTheme();
   const { signIn } = useSession();
   const { releaseAfterSignIn } = useLock();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<SignInProblem | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit() {
     if (busy) return;
     if (!email.trim() || !password) {
-      setError("Enter your email and password.");
+      setProblem({ kind: "inline", message: "Enter your email and password." });
       return;
     }
     setBusy(true);
-    setError(null);
-    const result = await signIn(email.trim(), password);
-    setBusy(false);
-    if (!result.ok) {
-      setError(result.message);
-      return;
-    }
-    setPassword("");
-    releaseAfterSignIn();
+    setProblem(null);
+    try {
+      const result = await signIn(email.trim(), password);
+      if (!result.ok) return setProblem(signInProblem(result));
+      setPassword("");
+      releaseAfterSignIn();
+    } catch {
+      setProblem({ kind: "unreachable", title: "Couldn't sign in", message: "Check your connection and try again." });
+    } finally { setBusy(false); }
   }
 
+  const open = (path: string) => void Linking.openURL(`${config.apiBaseUrl}${path}`);
+  const notice = problem && problem.kind !== "inline" ? problem : null;
+  const paused = notice?.kind === "paused";
+
   return (
-    <Screen centered edges={["top", "left", "right", "bottom"]} contentStyle={styles.content}>
+    <Screen edges={["top", "left", "right", "bottom"]} contentStyle={styles.content}>
       <View style={styles.header}>
-        <BrandLogo variant="horizontal" theme={isDark ? "white" : "black"} height={30} />
+        <SteadyLockup height={36} animated />
         {foldEnabled ? <View style={styles.mascotStage}><FoldFigure pose="welcome" height={104} /></View> : null}
-        <View style={styles.intro}>
-          <Text variant="title" accessibilityRole="header" style={styles.center}>Welcome back.</Text>
-          <Text color="textMuted" style={styles.center}>Sign in to see your money.</Text>
-        </View>
+        <Text variant="title" accessibilityRole="header" style={styles.heading}>
+          Welcome back
+        </Text>
+        <Text color="textSecondary">Sign in to see your money.</Text>
       </View>
 
       {!isConfigured ? (
@@ -62,61 +68,93 @@ export default function SignIn() {
         </Card>
       ) : null}
 
-      <Card style={styles.form}>
-        <TextField
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          keyboardType="email-address"
-          textContentType="username"
-          returnKeyType="next"
+      {notice ? (
+        <View style={[styles.notice, paused && styles.noticePaused]} accessibilityRole="alert" accessible>
+          <Feather name={paused ? "clock" : "alert-circle"} size={20} color={paused ? colors.attention : colors.textPrimary} />
+          <View style={styles.noticeText}>
+            <Text variant="bodyStrong" color={paused ? "attention" : "textPrimary"}>{notice.title}</Text>
+            <Text variant="label" color={paused ? "attention" : "textSecondary"}>{notice.message}</Text>
+          </View>
+        </View>
+      ) : null}
+
+      <TextField
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="Enter your email"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="email"
+        keyboardType="email-address"
+        textContentType="username"
+        returnKeyType="next"
+      />
+      <TextField
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        placeholder="Enter your password"
+        secureTextEntry
+        autoCapitalize="none"
+        autoComplete="current-password"
+        textContentType="password"
+        returnKeyType="go"
+        onSubmitEditing={submit}
+        error={problem?.kind === "inline" ? problem.message : undefined}
+      />
+
+      {problem?.kind === "inline" && /not confirmed/i.test(problem.message) ? (
+        <Button
+          label="Enter the code from your email"
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push({ pathname: "/verify-email", params: { email: email.trim().toLowerCase() } })}
         />
-        <TextField
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
-          autoComplete="current-password"
-          textContentType="password"
-          returnKeyType="go"
-          onSubmitEditing={submit}
-          error={error ?? undefined}
-        />
-        <PressableScale accessibilityRole="button" accessibilityLabel="Sign in" accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={submit} style={pressed => [styles.submit, pressed && styles.pressed, busy && styles.busy]}>
-          {busy ? <ActivityIndicator color={colors.surface} /> : <Text variant="bodyStrong" style={styles.submitText}>Sign in</Text>}
-        </PressableScale>
-      </Card>
+      ) : null}
 
       {config.apiBaseUrl ? (
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="New here? Create your account on the web"
-          onPress={() => Linking.openURL(`${config.apiBaseUrl}/signup`)}
-          style={pressed => [styles.signup, pressed && styles.pressed]}
-        >
-          <Text variant="bodyStrong" color="textSecondary" style={styles.signupText}>New here? Create your account on the web</Text>
-        </PressableScale>
+        <View style={styles.forgot}>
+          {/* The reset link only completes in the browser that asked for it, so this opens the web page. */}
+          <Button label="Forgot password?" variant="ghost" onPress={() => open("/auth/reset-password")} />
+        </View>
       ) : null}
+
+      <Button
+        label={notice?.kind === "unreachable" ? "Try again" : "Sign in"}
+        fullWidth
+        loading={busy}
+        onPress={submit}
+      />
+
+      <View style={styles.grow} />
+
+      <Button
+        label="New here? Create an account"
+        variant="ghost"
+        fullWidth
+        onPress={() => router.push("/sign-up")}
+      />
     </Screen>
   );
 }
 
-
-const useStyles = makeStyles(colors => StyleSheet.create({
-  content: { maxWidth: 440, gap: space[5], paddingTop: space[8] },
-  header: { alignItems: "center", gap: space[5], paddingBottom: space[1] },
-  mascotStage: { width: 124, height: 124, borderRadius: 62, backgroundColor: colors.onSolid, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  intro: { alignItems: "center", gap: space[2] },
-  center: { textAlign: "center" },
-  form: { padding: space[6], gap: space[5] },
-  submit: { minHeight: 52, alignItems: "center", justifyContent: "center", borderRadius: radii.control, backgroundColor: colors.textPrimary, paddingHorizontal: space[4] },
-  submitText: { color: colors.surface },
-  signup: { minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: space[2], borderRadius: radii.control },
-  signupText: { textAlign: "center", textDecorationLine: "underline" },
-  pressed: { opacity: .8 },
-  busy: { opacity: .6 },
+const useStyles = makeStyles((colors) => StyleSheet.create({
+  content: { flexGrow: 1, paddingHorizontal: space[6], paddingBottom: space[4] },
+  header: { gap: space[2], marginTop: space[6], marginBottom: space[2] },
+  mascotStage: { alignSelf: "center", width: 124, height: 124, borderRadius: 62, backgroundColor: colors.onSolid, alignItems: "center", justifyContent: "center", overflow: "hidden", marginTop: space[4] },
+  heading: { marginTop: space[6], fontSize: 30, lineHeight: 36 },
+  forgot: { flexDirection: "row", justifyContent: "flex-end", marginRight: -space[3] },
+  grow: { flexGrow: 1 },
+  notice: {
+    flexDirection: "row",
+    gap: space[3],
+    padding: space[4],
+    borderRadius: radii.control,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  noticePaused: { backgroundColor: colors.attentionBg, borderColor: colors.attentionBg },
+  noticeText: { flex: 1, gap: 2 },
 }));

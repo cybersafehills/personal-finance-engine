@@ -58,7 +58,7 @@ export function buildPayerRoute(
   serviceCode: InstructionServiceCode | null,
 ): PayerRoute | null {
   const target = payerRouteTarget(view);
-  if (!target || !view.destination || !serviceCode) return null;
+  if (!target || !view.destination || !serviceCode || view.amountMinor === null) return null;
 
   const filled = buildUssdInstruction(
     {

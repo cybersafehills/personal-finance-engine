@@ -23,12 +23,13 @@ export type CreateResult =
 export type CreateCore = {
   supabase: SupabaseClient;
   workspaceId: string;
-  amountMinor: bigint;
+  amountMinor: bigint | null;
   currency: string;
   destinationType: string;
   destinationValue: string;
   recipientDisplay: string;
   reference: string;
+  description?: string;
   expiresInHours: number;
   idempotencyKey: string;
 };
@@ -59,6 +60,7 @@ export async function createPaymentRequestCore(
       destinationValue: i.destinationValue,
       recipientDisplay: i.recipientDisplay,
       reference: i.reference,
+      description: i.description,
       expiresAt,
     },
     new Date(),
@@ -95,20 +97,36 @@ export async function createPaymentRequestCore(
   if (existing) return { ok: true, id: existing.id, url: null, replayed: true };
 
   const token = generateToken();
-  const { data, error } = await i.supabase.rpc("create_payment_request", {
+  const tokenHash = await hashToken(token);
+  const { data, error } = await i.supabase.rpc("create_payment_request_with_details", {
     p_workspace_id: i.workspaceId,
-    p_amount_minor: i.amountMinor.toString(),
+    p_amount_minor: i.amountMinor?.toString() ?? null,
     p_currency: i.currency,
     p_destination_type: i.destinationType,
     p_destination_value: i.destinationValue,
     p_recipient_display: i.recipientDisplay,
+    p_description: i.description?.trim() || null,
     p_reference: i.reference.trim() === "" ? null : i.reference,
     p_expires_at: expiresAt.toISOString(),
-    p_token_hash: await hashToken(token),
+    p_token_hash: tokenHash,
     p_idempotency_key: i.idempotencyKey,
   });
   if (error || typeof data !== "string") {
     return { ok: false, error: friendlyRequestError(error?.message) };
+  }
+  // A concurrent creator may have won the same idempotency key while this
+  // call waited in the RPC. Never return our losing token for its request.
+  const { data: stored, error: readError } = await i.supabase
+    .from("payment_requests")
+    .select("token_hash")
+    .eq("id", data)
+    .eq("workspace_id", i.workspaceId)
+    .single();
+  if (readError || !stored) {
+    return { ok: false, error: "The request may have been created. Check your requests before trying again." };
+  }
+  if (stored.token_hash !== tokenHash) {
+    return { ok: true, id: data, url: null, replayed: true };
   }
   return {
     ok: true,

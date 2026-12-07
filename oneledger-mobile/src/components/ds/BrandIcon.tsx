@@ -6,13 +6,27 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { contrastRatio } from "@/theme/contrast";
 
 type IconName = ComponentProps<typeof Feather>["name"];
+
+/** Quiet, tinted tiles for grouped menus. Existing gradient tiles stay available elsewhere. */
+export function SoftIconTile({ name, size = 34 }: { name: IconName; size?: number }) {
+  const { colors: c } = useTheme();
+  const [backgroundColor, color] = ["trash-2", "log-out"].includes(name) ? [c.menuDangerBg, c.menuDangerInk]
+    : ["users", "user", "message-circle", "heart", "gift"].includes(name) ? [c.menuPeopleBg, c.menuPeopleInk]
+    : ["star", "award", "target", "flag", "percent"].includes(name) ? [c.menuWarmBg, c.menuWarmInk]
+    : ["sun", "moon", "calendar", "clock", "bell", "globe", "smartphone"].includes(name) ? [c.menuPreferenceBg, c.menuPreferenceInk]
+    : ["lock", "shield", "settings", "help-circle", "eye", "code"].includes(name) ? [c.menuNeutralBg, c.menuNeutralInk]
+    : [c.menuMoneyBg, c.menuMoneyInk];
+  return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: 11, backgroundColor, alignItems: "center", justifyContent: "center" }}>
+    <Feather name={name} size={20} color={color} />
+  </View>;
+}
 // Anything not listed (home, globe, link, code, layout…) intentionally takes the brand violet.
 // Semantic families keep the same meaning in menus, settings and service shortcuts.
 export function iconGradient(name: IconName, colors: ReturnType<typeof useTheme>["colors"]): readonly [string, string] {
   if (["dollar-sign", "download", "trending-up", "check-circle", "repeat", "credit-card", "send", "plus-circle", "file-text", "copy", "pie-chart", "bar-chart-2"].includes(name)) return [colors.iconMoneyStart, colors.iconMoneyEnd];
   if (["book-open", "zap", "star", "award", "target", "flag", "calendar", "sun"].includes(name)) return [colors.iconLearningStart, colors.iconLearningEnd];
   if (["mail", "message-circle", "heart", "gift", "bell", "smartphone", "users", "user", "inbox"].includes(name)) return [colors.iconCommunicationStart, colors.iconCommunicationEnd];
-  if (["settings", "lock", "shield", "help-circle", "log-out", "eye"].includes(name)) return [colors.iconNeutralStart, colors.iconNeutralEnd];
+  if (["settings", "lock", "shield", "help-circle", "log-out", "eye", "trash-2"].includes(name)) return [colors.iconNeutralStart, colors.iconNeutralEnd];
   return [colors.homeGradientStart, colors.homeGradientEnd];
 }
 /** Glyph colour for a bare icon on the page/surface: the family colour end that reads best in the current theme. */

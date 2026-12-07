@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
 import { Alert, View } from "react-native";
 
+import { FoldFigure } from "@/components/brand/FoldFigure";
+import { Payee } from "@/features/pay/FlowParts";
 import { Badge, Button, Card, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { formatLocalMsisdn } from "@/features/pay/target";
 import {
@@ -67,17 +69,16 @@ export default function Recipients() {
       ) : error && !data ? (
         <EmptyState title={error} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
       ) : data && data.length === 0 ? (
-        <EmptyState title="No saved recipients yet" description="Add someone you pay often to fill them in faster." />
+        <EmptyState variant="setup" illustration={<FoldFigure pose="seated" height={104} />} title="No saved recipients yet" description="Add someone you pay often to fill them in faster." />
       ) : (
         (data ?? []).map((r) => (
           <Card key={r.id} style={{ gap: space[2] }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], flexWrap: "wrap" }}>
-              <Text variant="bodyStrong">{r.name}</Text>
-              {r.trusted ? <Badge variant="positive">Trusted by you</Badge> : null}
-            </View>
-            <Text variant="label" color="textSecondary" tabular>
-              {r.msisdn ? formatLocalMsisdn(r.msisdn) : r.merchantCode ? `Merchant code ${r.merchantCode}` : r.accountReference ? `Account ${r.accountReference}` : ""}
-            </Text>
+            <Payee
+              name={r.name}
+              detail={r.msisdn ? formatLocalMsisdn(r.msisdn) : r.merchantCode ? `Merchant code ${r.merchantCode}` : r.accountReference ? `Account ${r.accountReference}` : ""}
+              merchant={!!r.merchantCode}
+            />
+            {r.trusted ? <Badge variant="positive">Trusted by you</Badge> : null}
             <View style={{ flexDirection: "row", gap: space[2] }}>
               <Button
                 label={r.trusted ? "Remove trust" : "Mark as trusted"}

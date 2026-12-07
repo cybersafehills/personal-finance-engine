@@ -28,11 +28,13 @@ export function PaymentRequestForm({ defaultName }: { defaultName: string }) {
   const [created, setCreated] = useState<Created | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const [openAmount, setOpenAmount] = useState(false);
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("RWF");
   const [destType, setDestType] = useState<"momo_phone" | "merchant_code">("momo_phone");
   const [dest, setDest] = useState("");
   const [name, setName] = useState(defaultName);
+  const [description, setDescription] = useState("");
   const [reference, setReference] = useState("");
   const [hours, setHours] = useState(168);
 
@@ -43,11 +45,13 @@ export function PaymentRequestForm({ defaultName }: { defaultName: string }) {
     setError(null);
     const res = await createPaymentRequestAction({
       amountText: amount,
+      openAmount,
       currency,
       destinationType: destType,
       destinationValue: dest,
       recipientDisplay: name,
       reference,
+      description,
       expiresInHours: hours,
       idempotencyKey: idem,
     });
@@ -56,7 +60,7 @@ export function PaymentRequestForm({ defaultName }: { defaultName: string }) {
       setError(res.error);
       return;
     }
-    const minor = parseAmountMinor(amount, currency) ?? 0n;
+    const minor = openAmount ? null : parseAmountMinor(amount, currency) ?? 0n;
     setCreated({
       id: res.id,
       url: res.url,
@@ -133,6 +137,10 @@ export function PaymentRequestForm({ defaultName }: { defaultName: string }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
+      <label className="flex min-h-11 items-center gap-2 text-sm text-text-primary">
+        <input type="checkbox" checked={openAmount} onChange={e => setOpenAmount(e.target.checked)} />
+        Let the payer choose the amount
+      </label>
       <div className="grid grid-cols-3 gap-3">
         <label className={`${label} col-span-2`}>
           Amount
@@ -143,7 +151,8 @@ export function PaymentRequestForm({ defaultName }: { defaultName: string }) {
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="5,000"
-            required
+            required={!openAmount}
+            disabled={openAmount}
           />
         </label>
         <label className={label}>
@@ -183,6 +192,10 @@ export function PaymentRequestForm({ defaultName }: { defaultName: string }) {
       <label className={label}>
         Name shown to the payer
         <input className={field} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />
+      </label>
+      <label className={label}>
+        Description (optional, visible to the payer)
+        <input className={field} value={description} onChange={e => setDescription(e.target.value)} maxLength={280} />
       </label>
       <label className={label}>
         Reference (optional)

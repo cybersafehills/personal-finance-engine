@@ -6,7 +6,9 @@ import { Stack } from "expo-router";
 import { NavigationChromeProvider } from "@/components/shell/NavigationChrome";
 import { View,Platform } from "react-native";
 
+import { AfterSetupRoute } from "@/features/onboarding/AfterSetupRoute";
 import { PushBridge } from "@/features/push/PushBridge";
+import { LiveUpdates } from "@/features/realtime/LiveUpdates";
 import { fonts } from "@/theme/typography";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -16,7 +18,9 @@ export default function AppLayout() {
   return (
     <ProfileProvider><PartnerPreviewProvider><GuidesProvider><NavigationChromeProvider><View style={{flex:1}}>
       <PushBridge />
+      <LiveUpdates />
       <GreetingScreenWatcher />
+      <AfterSetupRoute />
       <Stack
         screenOptions={{
           // Pushed screens get a native navigation header: back arrow, title and
@@ -34,8 +38,16 @@ export default function AppLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         {/* Screens whose body has no ScreenHeader get their title here. */}
         <Stack.Screen name="transaction/[id]" options={{ title: "Transaction" }} />
+        <Stack.Screen name="cash-flow" options={{ title: "Cash flow" }} />
         <Stack.Screen name="category/[id]" options={{ title: "Choose a category" }} />
-        <Stack.Screen name="shortcuts" options={{ title: "Record MoMo on iPhone" }} />
+        <Stack.Screen name="shortcuts" options={{ title: "Automatic Tracking" }} />
+        <Stack.Screen name="delete-account" options={{ title: "Delete account" }} />
+        <Stack.Screen name="accounts" options={{ title: "Financial accounts" }} />
+        <Stack.Screen name="privacy" options={{ title: "Privacy" }} />
+        <Stack.Screen name="sign-in-security" options={{ title: "Sign-in & security" }} />
+        <Stack.Screen name="account-sharing" options={{ title: "Account sharing" }} />
+        <Stack.Screen name="import-statement" options={{ title: "Import a statement" }} />
+        <Stack.Screen name="plan-billing" options={{ title: "Plan & billing", headerShown: false }} />
         <Stack.Screen name="connect" options={{ presentation: "modal", headerShown: false }} />
         {/* The Pay button's launcher: a native bottom sheet (grabber, drag to dismiss, two detents). */}
         <Stack.Screen

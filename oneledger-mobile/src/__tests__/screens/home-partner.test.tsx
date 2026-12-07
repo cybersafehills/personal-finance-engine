@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { PartnerPreviewProvider, usePartnerPreview } from "@/features/partners/PartnerPreviewProvider";
 import { Button } from "@/components/ds";
 import Home from "@/app/(app)/(tabs)/index";
 import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
 import type { CurrencyOverview } from "@/features/insights/types";
 import { homePeriods } from "@/features/home/live-data";
-import { router, resetRouterMock } from "@/test/router-mock";
+import { resetRouterMock } from "@/test/router-mock";
 
 const mockWallets = jest.fn(), mockInsights = jest.fn(), mockRecent = jest.fn(), mockBalance = jest.fn(), mockBudget = jest.fn();
 const mockStoreGet=jest.fn(),mockStoreSet=jest.fn();
@@ -36,7 +36,6 @@ beforeEach(() => {
   mockRecent.mockResolvedValue([txn("1"),txn("2"),txn("3"),txn("4")]);
   mockInsights.mockImplementation((p:{from:string,to:string}) => ({ok:true,workspaceId:"w1",overview:{from:p.from,to:p.to,latestTxnAt:null,skippedCurrencies:0,currencies:[block(p.from===homePeriods(new Date()).previousFrom?100000n:120000n,30000n)]}}));
 });
-const renderHome=()=>render(<PrivacyProvider><Home /></PrivacyProvider>);
 
 function Start(){ const p=usePartnerPreview(); return <Button label="start preview" onPress={p.start}/>; }
 const renderWith=()=>render(<PartnerPreviewProvider><Start/><PrivacyProvider><Home /></PrivacyProvider></PartnerPreviewProvider>);

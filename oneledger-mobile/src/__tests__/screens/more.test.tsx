@@ -15,10 +15,7 @@ jest.mock("@/features/capture/capture", () => ({
   getCaptureHealth: () => mockHealth(),
 }));
 jest.mock("@/features/ios-shortcuts/IosStatusCard", () => ({
-  IosStatusCard: ({ compact }: { compact?: boolean }) => {
-    const { Text } = jest.requireActual("react-native");
-    return <Text>{compact ? "IOS COMPACT STATUS" : "IOS STATUS CARD"}</Text>;
-  },
+  useTrackingDevice: () => ({ data: null, error: null, loading: true }),
 }));
 jest.mock("@/features/notifications/queries", () => ({ getUnreadNotificationCount: () => mockUnread() }));
 beforeEach(() => {
@@ -30,17 +27,23 @@ beforeEach(() => {
   mockUnread.mockResolvedValue(0);
 });
 describe("Option B More", () => {
-  it("shows the real account and compact recording status", async () => {
+  it("puts Automatic Tracking right below the profile, as a single row with the live status", async () => {
     await render(<More />);
     expect(screen.getByText("me@example.com")).toBeTruthy();
     expect(await screen.findByText("Working")).toBeTruthy();
+    const order = screen.getAllByRole("link").map((node) => node.props.accessibilityLabel);
+    expect(order.indexOf("Your profile")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("Automatic Tracking")).toBe(order.indexOf("Your profile") + 1);
+    expect(order.indexOf("Automatic Tracking")).toBeLessThan(order.indexOf("Settings"));
     expect(screen.queryByText("Sign out")).toBeNull();
   });
   it("keeps tools directly accessible without a category hub", async () => {
     mockFlags.mockResolvedValue({ wallets: true, paymentRequests: true });
     await render(<More />);
     await screen.findByText("Working");
-    for (const [label, path] of [["Wallets", "/wallets"], ["Categories", "/categories"], ["Automatic recording", "/capture"], ["Statements", "/statements"], ["Goals", "/goals"], ["Payment requests", "/requests"], ["Settings", "/settings"]] as const) {
+    await fireEvent.press(screen.getByRole("link", { name: "Automatic Tracking" }));
+    expect(router.push).toHaveBeenLastCalledWith("/capture");
+    for (const [label, path] of [["Wallets", "/wallets"], ["Categories", "/categories"], ["Statements", "/statements"], ["Goals", "/goals"], ["Payment requests", "/requests"], ["Settings", "/settings"]] as const) {
       await fireEvent.press(screen.getByRole("link", { name: label }));
       expect(router.push).toHaveBeenLastCalledWith(path);
     }
@@ -96,21 +99,22 @@ describe("Option B More", () => {
   it("keeps the recording setup route when searching for it", async () => {
     mockHealth.mockResolvedValue({ state: "permission_required" });
     await render(<More />);
-    await screen.findByText("Set it up");
-    await fireEvent.changeText(screen.getByLabelText("Search tools"), "recording");
-    await fireEvent.press(screen.getByRole("link", { name: "Automatic recording" }));
+    await screen.findByText("Fix this");
+    await fireEvent.changeText(screen.getByLabelText("Search tools"), "tracking");
+    await fireEvent.press(screen.getByRole("link", { name: "Automatic Tracking" }));
     expect(router.push).toHaveBeenCalledWith("/connect");
   });
-  it("shows the compact iPhone row instead of the large setup card", async () => {
+  it("shows the console on iPhone from the server's record of the connection", async () => {
     flags.captureSupported = false;
     await render(<More />);
-    expect(screen.getByText("IOS COMPACT STATUS")).toBeTruthy();
-    expect(screen.queryByText("IOS STATUS CARD")).toBeNull();
+    expect(screen.getByText("Automatic Tracking")).toBeTruthy();
+    expect(screen.getByText("Checking…")).toBeTruthy();
   });
   it("keeps the recording entry reachable when status cannot load", async () => {
     mockHealth.mockRejectedValue(new Error("offline"));
     await render(<More />);
-    await fireEvent.press(await screen.findByText("Check status"));
+    expect(await screen.findByText("Can’t check")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("link", { name: "Automatic Tracking" }));
     expect(router.push).toHaveBeenCalledWith("/capture");
   });
 });

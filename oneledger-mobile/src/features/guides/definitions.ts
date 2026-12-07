@@ -38,14 +38,14 @@ function tool(id: string, title: string, route: string, pageAnchor: string, body
 export function guideDefinitions(ios: boolean): GuideDefinition[] {
   const home = section("home", "Home", [
     { id: "home-wallet", anchor: "overview", route: "/", title: "Your money at a glance", body: "See your balances and recent activity here. Tap the eye on a wallet to hide its amount." },
-    { id: "home-add", anchor: "add-transaction", route: "/", title: "Cash counts, too", body: "Use Add transaction for cash or missing activity. Recording it does not send money." },
-    { id: "home-cash-flow", anchor: "home-cash-flow", route: "/", title: "Follow money in and money out", body: "Compare money received and spent. A monthly comparison needs enough recorded activity." },
+    { id: "home-add", anchor: "add-transaction", route: "/", title: "Cash counts, too", body: "Use the Add or Record button for cash or missing activity. Recording it does not send money." },
+    { id: "home-cash-flow", anchor: "home-cash-flow", route: "/", title: "Follow money in and money out", body: "Under the trend graph, open cash flow details to compare money received and spent. Expand Trends if it is closed." },
     { id: "home-recent", anchor: "home-recent", route: "/", title: "Your latest activity", body: "Recent transactions give you a quick check. View all opens the full list, where you can search and filter." },
     { id: "home-spending", anchor: "home-spending", route: "/", title: "Understand your spending", body: "Expand this section to see spending by category. Pin it to keep it open." },
     { id: "home-trends", anchor: "home-trends", route: "/", title: "Look beyond today", body: "Expand Trends to compare activity over time. New accounts may not have enough data yet." },
   ]);
   const wallets = section("wallets", "Wallets", [
-    { id: "wallets-entry", anchor: "home-wallets-manage", route: "/", title: "Keep your accounts together", body: "Manage opens the accounts you can see in this Space.", action: "Open Wallets" },
+    { id: "wallets-entry", anchor: "home-wallets-manage", route: "/", title: "Keep your accounts together", body: "All wallets opens the accounts you can see in this Space.", action: "Open Wallets" },
     { id: "wallets-page", anchor: "page-wallets", route: "/wallets", title: "A place for each balance", body: "Open a wallet for its balance and activity. Check the source and last-update time." },
   ]);
   const transaction = section("transaction", "Transactions", [
@@ -79,7 +79,7 @@ export function guideDefinitions(ios: boolean): GuideDefinition[] {
   ]);
   const recording = section("recording", "Automatic recording", [
     { id: "recording-entry", anchor: "recording", route: "/more", title: "Let your phone help", body: ios ? "Find iPhone Shortcut setup here. You choose what to enable." : "Find phone recording setup here. Notification access remains your choice.", action: "Open recording", follow: true, entry: true },
-    { id: "recording-page", anchor: "recording-page", route: ios ? "/shortcuts" : "/connect", title: "Understand the setup before enabling it", body: ios ? "Read the pairing and Shortcut instructions first. This guide installs nothing and changes no device settings." : "Read what OneLedger receives before granting access. This guide changes no permissions." },
+    { id: "recording-page", anchor: "recording-page", route: ios ? "/shortcuts" : "/connect", title: "Understand the setup before enabling it", body: ios ? "Setup is three short steps. This guide installs nothing and changes no device settings." : "Read what OneLedger receives before granting access. This guide changes no permissions." },
   ]);
   const spaces = section("spaces", "Spaces", [
     { id: "spaces-entry", anchor: "space-switcher", route: "/", title: "Check which Space you are in", body: "This is your active Space. Switching changes the activity you see, without automatically sharing an account." },
@@ -95,7 +95,7 @@ export function guideDefinitions(ios: boolean): GuideDefinition[] {
     { id: "appearance-page", anchor: "page-appearance", route: "/appearance", title: "Follow your phone or choose a theme", body: "Select a theme here when you want to change it. The tour leaves your current preference in place." },
     { id: "security-entry", anchor: "setting-security", route: "/settings", title: "Protect access on this phone", body: "App lock helps protect the app when you return to it. Its availability depends on your device.", action: "Open App lock" },
     { id: "security-page", anchor: "page-app-lock", route: "/security", title: "App lock is your choice", body: "Read the available lock options here. Enabling or disabling protection requires its own action and device verification; the tour changes nothing." },
-    { id: "accounts-entry", anchor: "setting-accounts", route: "/settings", title: "Accounts, imports and sharing", body: "Financial accounts and Import a statement open their management tools on the web. Use those actions later to add accounts or historical activity. The tour does not open a browser or alter your data." },
+    { id: "accounts-entry", anchor: "setting-accounts", route: "/settings", title: "Accounts, imports and sharing", body: "Financial accounts and Import a statement both open in the app. Use them later to add accounts or past activity. The tour does not alter your data." },
   ]);
   const short = (id: GuideId, title: string, group: GuideGroup, description: string, icon: GuideDefinition["icon"], steps: GuideStep[]): GuideDefinition => ({
     id, title, group, description, icon, steps,

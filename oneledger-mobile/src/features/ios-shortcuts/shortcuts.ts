@@ -1,50 +1,95 @@
 // The iPhone path (ADR 0019 §9). iOS does not let an app observe other
 // apps' notifications, so on iPhone OneLedger records MoMo messages through
-// one combined Apple Shortcut plus a Messages trigger the user approves.
-// "OneLedger Capture" pairs interactively and records incoming messages.
-// "Connect to OneLedger" is retained for legacy two-shortcut installs.
-// Spec: docs/oneledger-capture-shortcut.md. Names must match exactly; the
-// run URL and the automation refer to them by name.
+// one Apple Shortcut ("OneLedger Capture") plus a Messages automation the
+// user turns on. Setup is three steps: add, check, turn on.
+// Spec: docs/oneledger-capture-shortcut.md. The name must match exactly; the
+// run URL and the automation refer to the shortcut by name.
 
-export const CONNECT_SHORTCUT_NAME = "Connect to OneLedger";
 export const CAPTURE_SHORTCUT_NAME = "OneLedger Capture";
 
 /**
- * Runs the pairing Shortcut with the one-time code as its input. Same URL
- * as web/lib/pairing.ts `devicePairShortcutRunUrl`. encodeURIComponent
- * encodes spaces as %20, never "+": the Shortcuts URL scheme treats "+"
- * literally and reports "the file doesn't exist".
+ * Runs the Shortcut with `input`. encodeURIComponent encodes spaces as %20,
+ * never "+": the Shortcuts URL scheme treats "+" literally and reports "the
+ * file doesn't exist". With `returnUrl`, uses Apple's x-callback-url form so
+ * Shortcuts brings the person back whether the run succeeds, fails or is
+ * cancelled. Coming back is not proof: the app still asks the server.
  */
-export function connectShortcutRunUrl(token: string, name = CONNECT_SHORTCUT_NAME): string {
-  return [
-    `shortcuts://run-shortcut?name=${encodeURIComponent(name)}`,
+export function runShortcutUrl(input: string, returnUrl?: string): string {
+  const query = [
+    `name=${encodeURIComponent(CAPTURE_SHORTCUT_NAME)}`,
     "input=text",
-    `text=${encodeURIComponent(token)}`,
-  ].join("&");
+    `text=${encodeURIComponent(input)}`,
+  ];
+  if (!returnUrl) return `shortcuts://run-shortcut?${query.join("&")}`;
+  const back = encodeURIComponent(returnUrl);
+  query.push(`x-success=${back}`, `x-cancel=${back}`, `x-error=${back}`);
+  return `shortcuts://x-callback-url/run-shortcut?${query.join("&")}`;
 }
 
-/** Opens the Shortcuts app (for building the Messages automation). */
+/** Explicit test input avoids treating an empty Text output as a message. */
+export const CAPTURE_TEST_INPUT = "oneledger:test";
+
+/** Opens the Shortcuts app (for turning on the Messages automation). */
 export const SHORTCUTS_APP_URL = "shortcuts://";
 
-export type IosGuideStep = "install" | "connect" | "automate" | "verify";
+/**
+ * Opens OneLedger Capture's own page in Shortcuts, where its built-in
+ * automation switch lives (Apple's documented open-shortcut action).
+ */
+export const OPEN_CAPTURE_SHORTCUT_URL = `shortcuts://open-shortcut?name=${encodeURIComponent(CAPTURE_SHORTCUT_NAME)}`;
+
+/**
+ * The first iOS release known to carry a Messages automation inside a shared
+ * shortcut. Seen working on one iPhone running iOS 27; earlier releases keep
+ * automations apart from shortcuts, so they get the hand-made steps instead.
+ */
+export const BUILT_IN_AUTOMATION_MIN_IOS = 27;
+
+/** `version` is React Native's Platform.Version (a string like "27.0" on iOS). Unknown (a browser preview) counts as supported. */
+export function builtInAutomationSupported(version: string | number | undefined): boolean {
+  const major = Number.parseInt(String(version), 10);
+  return Number.isFinite(major) ? major >= BUILT_IN_AUTOMATION_MIN_IOS : true;
+}
+
+export type IosGuideStep = "add" | "check" | "turnOn";
 
 export const IOS_GUIDE_STEPS: { key: IosGuideStep; title: string }[] = [
-  { key: "install", title: "Add the Shortcuts" },
-  { key: "connect", title: "Connect this iPhone" },
-  { key: "automate", title: "Turn on forwarding" },
-  { key: "verify", title: "Check it works" },
+  { key: "add", title: "Add the shortcut" },
+  { key: "check", title: "Check your shortcut" },
+  { key: "turnOn", title: "Turn on automatic tracking" },
 ];
 
 export function iosGuideStepNumber(step: IosGuideStep): number {
   return IOS_GUIDE_STEPS.findIndex((s) => s.key === step) + 1;
 }
 
+/**
+ * Building the Messages automation by hand, for a shortcut release that does
+ * not ship with it. Bold marks the exact controls in Apple's screens.
+ */
+export function automationSteps(iosMajorVersion: number): string[] {
+  if (iosMajorVersion >= 27) {
+    return [
+      "In **Shortcuts → Automation**, add a **Message** automation.",
+      "Change **Sender** to **Message contains RWF**. Keep only that row.",
+      "Add **Run Shortcut → OneLedger Capture**, with the message as **Input**.",
+      "Turn **Automation** on and **Confirm Before Run** off.",
+    ];
+  }
+  return [
+    "In **Shortcuts → Automation**, tap **+ → Message**.",
+    "Set **Message Contains** to **RWF**.",
+    "Choose **Run Immediately**, then **Next**.",
+    "Choose **OneLedger Capture**, with the message as **Input**.",
+  ];
+}
+
 export type PairingStatus = "pending" | "consumed" | "expired" | "cancelled";
 
 /**
- * What the connect step should show for a pairing session. A session past
- * its expiry is treated as expired even if the server's sweep has not
- * marked it yet (the server re-checks on redemption regardless).
+ * Where a pairing session stands. A session past its expiry is treated as
+ * expired even if the server's sweep has not marked it yet (the server
+ * re-checks on redemption regardless).
  */
 export function connectPhase(
   status: PairingStatus | null,
@@ -56,23 +101,3 @@ export function connectPhase(
   if (expiresAtIso && new Date(expiresAtIso).getTime() <= nowMs) return "expired";
   return "waiting";
 }
-
-/** "9 min left" / "less than a minute left" for the code's countdown. */
-export function expiryLabel(expiresAtIso: string, nowMs: number): string {
-  const ms = new Date(expiresAtIso).getTime() - nowMs;
-  if (ms <= 0) return "Expired";
-  const minutes = Math.floor(ms / 60_000);
-  return minutes < 1 ? "Less than a minute left" : `${minutes} min left`;
-}
-
-/** Compact iOS 27 reference. The visible guide selects the device's layout. */
-export const AUTOMATION_STEPS: string[] = [
-  "Open Shortcuts → Automation. Add a Message trigger that runs OneLedger Capture with the received message as input.",
-  "Change the left Sender label to Message and set contains RWF. Remove unfinished or duplicate conditions.",
-  "Expand the trigger: Automation on, Confirm Before Run off.",
-  "Allow Running When Locked in Edit → Info → Privacy. Return with the back arrow to save.",
-];
-
-/** Explicit test input avoids treating an empty Text output as a message. */
-export const CAPTURE_TEST_INPUT = "oneledger:test";
-export const captureTestRunUrl = () => `shortcuts://run-shortcut?name=${encodeURIComponent(CAPTURE_SHORTCUT_NAME)}&input=text&text=${encodeURIComponent(CAPTURE_TEST_INPUT)}`;

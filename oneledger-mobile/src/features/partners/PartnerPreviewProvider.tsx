@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSession } from "@/features/auth/SessionProvider";
 import { kigaliDateKey } from "@/lib/kigali-time";
-import { EMPTY_FEED, PREVIEW_OFFERS, initialPartnerPreview, sevenDaysAfter, type PartnerFeed, type PartnerPreviewState } from "./model";
+import { EMPTY_FEED, PREVIEW_OFFERS, initialPartnerPreview, sevenDaysAfter, type PartnerFeed, type PartnerOffer, type PartnerPreviewState } from "./model";
 import { fetchPartnerFeed } from "./feed";
 import { DEFAULT_PREVIEW, PartnerPreviewContext } from "./context";
 
 export { usePartnerPreview } from "./context";
+
+const NO_OFFERS: readonly PartnerOffer[] = [];
 
 /**
  * Two sources of sponsored content, never mixed:
@@ -32,7 +34,7 @@ export function PartnerPreviewProvider({ children }: { children: ReactNode }) {
   const live = !previewOn && feed.enabled && feed.offers.length > 0;
   const mode: "preview" | "live" | "off" = previewOn ? "preview" : live ? "live" : "off";
   const state = useMemo(() => previewOn ? current : live ? { ...current, enabled: true, placements: feed.placements, scenario: "returning" as const } : DEFAULT_PREVIEW, [previewOn, live, current, feed.placements]);
-  const catalog = previewOn ? PREVIEW_OFFERS : live ? feed.offers : [];
+  const catalog = previewOn ? PREVIEW_OFFERS : live ? feed.offers : NO_OFFERS;
   const today = kigaliDateKey(new Date().toISOString());
   const change = useCallback((apply: (previous: PartnerPreviewState) => PartnerPreviewState) => {
     setSnapshot(previous => ({ owner, state: apply(previous.owner === owner ? previous.state : initialPartnerPreview()) }));

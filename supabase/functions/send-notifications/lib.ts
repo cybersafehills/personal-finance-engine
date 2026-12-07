@@ -6,6 +6,8 @@ export type DeliveryConfig =
   | { enabled: true; apiKey: string; from: string }
   | { enabled: false; reason: string };
 
+import { type Block, esc, renderEmail } from "../_shared/email-layout.ts";
+
 const DEFAULT_FROM = "OneLedger <notifications@oneledger.app>";
 
 export function secretsEqual(
@@ -74,19 +76,39 @@ export type ResendRequest = {
   to: string[];
   subject: string;
   text: string;
+  html: string;
 };
 
 /** Maps one outbox row to a Resend `POST /emails` body. */
 export function buildResendRequest(
   row: PendingEmail,
   from: string,
+  /** https origin the logo is served from; empty leaves the picture out. */
+  assetBase = "",
 ): ResendRequest {
   const body = (row.body ?? "").trim();
+  const blocks: Block[] = body.length > 0
+    ? body.split(/\n{2,}/).map((part) => ({
+      type: "p",
+      html: esc(part).replace(/\n/g, "<br>"),
+    }))
+    : [];
+  const reason =
+    "You're getting this because of your OneLedger notification settings. Change them any time in Settings, Notifications.";
   return {
     from,
     to: [row.email],
     subject: row.title,
     text: body.length > 0 ? `${row.title}\n\n${body}` : row.title,
+    html: renderEmail({
+      preheader: body.slice(0, 110) || row.title,
+      heading: row.title,
+      blocks,
+      reason,
+      assetBase: /^https:\/\//i.test(assetBase)
+        ? assetBase.replace(/\/$/, "")
+        : "",
+    }),
   };
 }
 
