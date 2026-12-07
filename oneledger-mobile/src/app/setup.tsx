@@ -179,7 +179,7 @@ function SetupForm() {
               <Text variant="title" accessibilityRole="header">Track your mobile money automatically</Text>
               <Text color="textSecondary">See what you send and receive without adding each transaction yourself.</Text>
               <View style={styles.list}>
-                {(Platform.OS === "android" ? ["Connect this phone", "Allow notification access", "Send a test message"] : ["Add the OneLedger shortcut", "Check your shortcut", "Turn on the automation"]).map((t, i) => (
+                {(Platform.OS === "android" ? ["See what OneLedger reads", "Connect this phone", "Allow notification access"] : ["Add the OneLedger shortcut", "Check your shortcut", "Turn on the automation"]).map((t, i) => (
                   <View key={t} style={styles.stepRow}>
                     <View style={styles.num}><Text variant="caption" color="onSolid">{i + 1}</Text></View>
                     <Text variant="bodyStrong" style={styles.flex}>{t}</Text>
