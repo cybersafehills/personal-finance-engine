@@ -81,6 +81,29 @@ async function findConfirmationUrl(to: string): Promise<string> {
   throw new Error(`No confirmation email for ${to} after 20s`);
 }
 
+/** Polls Mailpit for the newest message to `to` and returns the sign-up code printed in it. */
+async function findSignupCode(to: string): Promise<string> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const listRes = await fetch(
+      `${MAIL_BASE}/api/v1/messages?query=${encodeURIComponent(`to:${to}`)}`,
+    );
+    if (listRes.ok) {
+      const list = (await listRes.json()) as { messages?: Array<{ ID: string }> };
+      const id = list.messages?.[0]?.ID;
+      if (id) {
+        const msgRes = await fetch(`${MAIL_BASE}/api/v1/message/${id}`);
+        if (msgRes.ok) {
+          const msg = (await msgRes.json()) as { Text?: string };
+          const match = (msg.Text ?? "").match(/\b(\d{8})\b/);
+          if (match) return match[1];
+        }
+      }
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error(`No sign-up code in the email for ${to} after 20s`);
+}
+
 test.afterEach(async () => {
   const db = admin();
   const { data } = await db.auth.admin.listUsers();
@@ -122,4 +145,18 @@ test("signup confirmation email authenticates and starts profile onboarding", as
   await expect(
     page.getByRole("heading", { name: "What should we call you?" }),
   ).toBeVisible();
+});
+
+test("the emailed code verifies the address from the verify page", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("Email").fill(NEW_USER.email);
+  await page.getByLabel("Password", { exact: true }).fill(NEW_USER.password);
+  await page.getByRole("button", { name: /sign up|create account/i }).click();
+  await expect(page).toHaveURL(/\/verify-email$/);
+
+  const code = await findSignupCode(NEW_USER.email);
+  await page.getByLabel("Verification code").fill(code);
+  await page.getByRole("button", { name: "Verify and continue" }).click();
+
+  await expect(page).toHaveURL(/\/onboarding\/profile$/);
 });

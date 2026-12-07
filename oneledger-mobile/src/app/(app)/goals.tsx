@@ -11,6 +11,7 @@ import {
   sortGoals,
 } from "@/features/goals/display";
 import { useSession } from "@/features/auth/SessionProvider";
+import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { ArchiveGoalControl, NewGoalControl } from "@/features/goals/GoalManagement";
 import { canManageGoals } from "@/features/goals/management";
 import { GoalContributions } from "@/features/goals/GoalContributions";
@@ -75,6 +76,8 @@ export default function Goals() {
 }
 
 function GoalCard({ goal, children }: { goal: Goal; children?: ReactNode }) {
+  // The same rule as this goal's contributions: full privacy hides amounts here.
+  const { fullPrivacy } = usePrivacy();
   const money = (minor: number) => Number.isSafeInteger(minor) ? formatAmount(minor, goal.currency, false) : "Amount unavailable";
   const percent = percentComplete(goal);
   const reached = goal.status === "completed" || isReached(goal);
@@ -97,23 +100,25 @@ function GoalCard({ goal, children }: { goal: Goal; children?: ReactNode }) {
           )}
         </View>
       ) : null}
-      <Text variant="title" tabular>
-        {money(goal.currentMinor)}
-        <Text variant="label" color="textMuted">{` of ${money(goal.targetMinor)}`}</Text>
-      </Text>
-      <ProgressBar
-        fraction={percent / 100}
-        tone={reached ? "positive" : "accent"}
-        label={`${goal.name} progress`}
-      />
-      <Text variant="label" color="textSecondary" tabular>
-        {Math.round(percent)}% there
-      </Text>
-      {notes.map((note) => (
-        <Text key={note} variant="caption" color="textMuted">
-          {note}
+      {fullPrivacy ? <Text variant="label" color="textMuted">Amounts hidden</Text> : <>
+        <Text variant="title" tabular>
+          {money(goal.currentMinor)}
+          <Text variant="label" color="textMuted">{` of ${money(goal.targetMinor)}`}</Text>
         </Text>
-      ))}
+        <ProgressBar
+          fraction={percent / 100}
+          tone={reached ? "positive" : "goal"}
+          label={`${goal.name} progress`}
+        />
+        <Text variant="label" color="textSecondary" tabular>
+          {Math.round(percent)}% there
+        </Text>
+        {notes.map((note) => (
+          <Text key={note} variant="caption" color="textMuted">
+            {note}
+          </Text>
+        ))}
+      </>}
       {children}
     </Card>
   );

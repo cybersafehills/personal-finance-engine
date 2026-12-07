@@ -33,11 +33,17 @@ export function PayerPayActions({
   route,
   numberText,
   amountText,
+  amountCopyText,
+  openAmount = false,
+  currency = "RWF",
 }: {
   route: { networkLabel: string; dial: string; telHref: string } | null;
   /** The number / code the payer would type by hand. */
   numberText: string;
   amountText: string;
+  amountCopyText: string | null;
+  openAmount?: boolean;
+  currency?: string;
 }) {
   return (
     <section
@@ -67,13 +73,13 @@ export function PayerPayActions({
         )
         : (
           <p className="text-sm text-text-secondary">
-            Open your Mobile Money menu and send {amountText} to the number
+            Open your Mobile Money menu and send {openAmount ? `an amount you choose in ${currency}` : amountText} to the number
             below.
           </p>
         )}
       <div className="flex flex-wrap gap-2">
         <CopyButton label="Copy number" value={numberText} />
-        <CopyButton label="Copy amount" value={amountText.replace(/[^0-9]/g, "")} />
+        {!openAmount && amountCopyText ? <CopyButton label="Copy amount" value={amountCopyText} /> : null}
       </div>
     </section>
   );

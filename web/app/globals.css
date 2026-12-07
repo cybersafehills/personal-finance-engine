@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./primary-actions.generated.css";
 
 /*
  * Design tokens. Every color/radius/shadow used across the app should
@@ -26,6 +27,10 @@
   --money-negative: var(--text-primary);
   --attention: #92620a;
   --attention-bg: #fdf3d9;
+  /* The one step a new person shouldn't put off (Automatic Tracking): orange, white text. */
+  --urgent: #c2610c;
+  --urgent-foreground: #ffffff;
+  --urgent-bg: #fdf0e2;
   /* A very light rose wash for list rows that still need the user's
      action (an unmapped category, uncategorized spend). Deliberately
      restrained - this is a "not done yet" tint, not an error state. */
@@ -89,6 +94,9 @@
   --color-money-negative: var(--money-negative);
   --color-attention: var(--attention);
   --color-attention-bg: var(--attention-bg);
+  --color-urgent: var(--urgent);
+  --color-urgent-foreground: var(--urgent-foreground);
+  --color-urgent-bg: var(--urgent-bg);
   --color-needs-map-bg: var(--needs-map-bg);
   --color-needs-map-border: var(--needs-map-border);
   --color-notification-badge: var(--notification-badge);

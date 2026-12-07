@@ -96,23 +96,23 @@ export type Troubleshooting = { problem: string; fix: string };
 // Wording mirrors the setup steps in shortcuts.ts so the names match.
 export const IOS_TROUBLESHOOTING: Troubleshooting[] = [
   {
-    problem: "The Shortcut says it can't be found or the file doesn't exist",
-    fix: "The installed shortcut must be named “OneLedger Capture”. If you still use the older “Connect to OneLedger”, update to the combined release from setup.",
+    problem: "The check says the shortcut can't be found",
+    fix: "It must be named “OneLedger Capture”. Tap Restart and add it again.",
   },
   {
-    problem: "The automation asks me to confirm every time",
-    fix: "On iOS 27, expand the trigger and turn Confirm Before Run off. On iOS 17–26, choose Run Immediately, or turn Ask Before Running off.",
+    problem: "Shortcuts shows “Configure Sender”",
+    fix: "Change the Sender label to Message, contains RWF, and remove the extra row. If you can't, pick the sender of a real MoMo message.",
   },
   {
-    problem: "A MoMo message came in but nothing was recorded",
-    fix: "On iOS 27, use one Message contains RWF condition with no unfinished Sender row. Keep Automation on and Confirm Before Run off. Use Test connection in OneLedger and allow the shortcut’s file and network prompts. The Message trigger must run OneLedger Capture with the received message as its input; a trigger alone cannot record anything.",
+    problem: "It asks me to confirm every time",
+    fix: "On iOS 27, turn Confirm Before Run off. On iOS 17–26, choose Run Immediately.",
   },
   {
-    problem: "It says disconnected or the code expired",
-    fix: "Go back to Connect this iPhone and get a new code. Codes work once and expire after a few minutes.",
+    problem: "A message came in but nothing was recorded",
+    fix: "Check the automation is on and passes the received message as Input to OneLedger Capture. Don't use Ask Each Time or typed text. Allow any Shortcuts prompts.",
   },
   {
-    problem: "I reinstalled the Shortcuts or got a new iPhone",
-    fix: "Each iPhone connects once. Go back to Connect this iPhone and get a new code; the old connection stays disconnected.",
+    problem: "I have a new iPhone or reinstalled the shortcut",
+    fix: "Tap Restart and go through the three steps again.",
   },
 ];

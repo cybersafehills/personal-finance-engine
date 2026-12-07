@@ -160,7 +160,8 @@ describe("activity row", () => {
   });
   it("leaves every other transaction as it was", async () => {
     await render(<TransactionItem transaction={txn} />);
-    expect(screen.queryByText("SS")).toBeNull();
+    // The row's own initials badge is part of every row; no photo and no "From" are added.
+    expect(images()).toHaveLength(0);
     expect(screen.queryByText(/From /)).toBeNull();
   });
 });

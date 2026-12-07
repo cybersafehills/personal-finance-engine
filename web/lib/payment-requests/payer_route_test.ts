@@ -66,3 +66,7 @@ Deno.test("merchant code uses the merchant template", () => {
 Deno.test("no service code => no route", () => {
   assertEquals(buildPayerRoute(base, null), null);
 });
+
+Deno.test("open amounts never generate a zero-amount dialer handoff", () => {
+  assertEquals(buildPayerRoute({ ...base, amountMinor: null }, sendMoney), null);
+});

@@ -59,8 +59,8 @@ export function parseOfferResponse(status: number, body: unknown): SaveOnResult<
   if (status === 200 && isRecord(body) && body.ok === true) {
     if (body.offer === null || body.offer === undefined) return { ok: true, offer: null };
     const offer = parseOffer(body.offer);
-    // A response we can't read is "no offer", never a guessed one.
-    return { ok: true, offer };
+    // An unreadable offer is a failed check, not evidence that splitting costs more.
+    return offer ? { ok: true, offer } : { ok: false, reason: "error", code: "invalid_offer", message: "Save On couldn't read the fee offer. Try again." };
   }
   return failureOf(status, body);
 }

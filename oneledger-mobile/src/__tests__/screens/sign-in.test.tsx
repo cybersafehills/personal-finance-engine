@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import SignIn from "@/app/sign-in";
+import { router } from "@/test/router-mock";
 
 const mockSignIn = jest.fn();
 const mockRelease = jest.fn();
@@ -13,6 +14,7 @@ jest.mock("@/features/auth/SessionProvider", () => ({
 jest.mock("@/features/lock/LockProvider", () => ({
   useLock: () => ({ releaseAfterSignIn: () => mockRelease() }),
 }));
+jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("expo-linking", () => ({ openURL: (url: string) => mockOpenUrl(url) }));
 jest.mock("@/lib/config", () => ({
   config: {
@@ -102,15 +104,53 @@ describe("Sign-in screen", () => {
     expect(screen.getByText(/isn't connected to OneLedger yet/)).toBeTruthy();
   });
 
-  it("links to creating an account on the web", async () => {
+  it("opens in-app account creation", async () => {
     await render(<SignIn />);
-    await fireEvent.press(screen.getByText("New here? Create your account on the web"));
-    expect(mockOpenUrl).toHaveBeenCalledWith("https://app.example.test/signup");
+    await fireEvent.press(screen.getByRole("button", { name: "New here? Create an account" }));
+    expect(router.push).toHaveBeenCalledWith("/sign-up");
+    expect(mockOpenUrl).not.toHaveBeenCalled();
   });
 
-  it("offers no sign-up link when there is no API base", async () => {
-    mockConfig.apiBaseUrl = "";
+  it("offers the code screen when the address is not confirmed yet", async () => {
+    mockSignIn.mockResolvedValue({ ok: false, code: "invalid_credentials", message: "Email not confirmed" });
     await render(<SignIn />);
-    expect(screen.queryByText(/Create your account/)).toBeNull();
+    await fill("Me@Example.com", "hunter2");
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Enter the code from your email" }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/verify-email", params: { email: "me@example.com" } });
   });
+
+  it("opens the web reset page for a forgotten password", async () => {
+    await render(<SignIn />);
+    await fireEvent.press(screen.getByRole("button", { name: "Forgot password?" }));
+    expect(mockOpenUrl).toHaveBeenCalledWith("https://app.example.test/auth/reset-password");
+  });
+
+  it("explains a pause without echoing a countdown", async () => {
+    mockSignIn.mockResolvedValue({ ok: false, code: "locked_out", message: "Too many attempts. Try again in a few minutes." });
+    await render(<SignIn />);
+    await fill("me@example.com", "wrong");
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText("Too many attempts")).toBeTruthy();
+    expect(screen.getByText("Try again in a few minutes.")).toBeTruthy();
+  });
+
+  it("offers another try when there was no answer", async () => {
+    mockSignIn.mockResolvedValue({ ok: false, message: "Couldn't sign in. Check your connection and try again." });
+    await render(<SignIn />);
+    await fill("me@example.com", "hunter2");
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});
+
+it("releases the sign-in form after a thrown session-adoption failure", async () => {
+  mockSignIn.mockRejectedValueOnce(new Error("keychain unavailable")).mockResolvedValue({ ok: true });
+  await render(<SignIn />);
+  await fireEvent.changeText(screen.getByLabelText("Email"), "me@example.com");
+  await fireEvent.changeText(screen.getByLabelText("Password"), "password");
+  await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+  expect(await screen.findByText("Check your connection and try again.")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));
 });

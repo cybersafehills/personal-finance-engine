@@ -1,11 +1,12 @@
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { fetchSaveOnPlan, nextSaveOnPart, stopSaveOn } from "@/api/mobile-api";
 import { Button, Card, Text } from "@/components/ds";
 import { useQuery } from "@/hooks/useQuery";
-import { space } from "@/theme/tokens";
+import { makeStyles } from "@/theme/ThemeProvider";
+import { radii, space } from "@/theme/tokens";
 
 import { rwf } from "./format";
 import { SAVE_ON } from "./messages";
@@ -25,6 +26,7 @@ export function SaveOnPlanPanel({
   currentIntentId: string;
   refreshKey: string;
 }) {
+  const styles = useStyles();
   const load = useCallback(() => fetchSaveOnPlan(planId), [planId, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const { data, refresh } = useQuery(load);
   const [busy, setBusy] = useState(false);
@@ -71,15 +73,21 @@ export function SaveOnPlanPanel({
         {plan.kind === "capacity" ? t.subtitleCapacity : t.subtitleSaving}
       </Text>
 
-      <View style={{ gap: space[1] }}>
+      {/* Numbers, never ticks: a part you confirmed yourself is not proof the money arrived. */}
+      <View style={{ gap: space[2] }}>
         {plan.plannedPartsMinor.map((amount, i) => {
           const prepared = plan.parts.find((p) => p.index === i + 1);
           const here = prepared?.intentId === currentIntentId;
           return (
-            <Text key={i} variant={here ? "bodyStrong" : "label"} tabular>
-              {SAVE_ON.partRow(i + 1, rwf(amount))}
-              {here ? `  ·  ${t.thisPayment}` : ""}
-            </Text>
+            <View key={i} style={[styles.step, here && styles.stepHere]}>
+              <View style={[styles.number, !!prepared && styles.numberPrepared]}>
+                <Text variant="caption" color={prepared ? "onSolid" : "textSecondary"}>{String(i + 1)}</Text>
+              </View>
+              <Text variant={here ? "bodyStrong" : "label"} tabular style={styles.stepText}>
+                {SAVE_ON.partRow(i + 1, rwf(amount))}
+                {here ? `  ·  ${t.thisPayment}` : ""}
+              </Text>
+            </View>
           );
         })}
       </View>
@@ -127,3 +135,11 @@ export function SaveOnPlanPanel({
     </Card>
   );
 }
+
+const useStyles = makeStyles((c) => StyleSheet.create({
+  step: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[2], borderRadius: radii.control, borderWidth: 1, borderColor: c.borderSubtle },
+  stepHere: { borderColor: c.accent, backgroundColor: c.accentBg },
+  stepText: { flex: 1 },
+  number: { minWidth: 28, minHeight: 28, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.borderStrong },
+  numberPrepared: { backgroundColor: c.accentSolid, borderColor: c.accentSolid },
+}));

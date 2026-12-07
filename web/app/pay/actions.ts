@@ -205,3 +205,15 @@ export async function reportServiceCode(
     return { ok: false, error: "Something went wrong." };
   }
 }
+
+export async function reorderFavouritesAction(ids: string[]): Promise<PayActionResult> {
+  try {
+    assertUssdDirectoryEnabled(await getActiveWorkspaceId());
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 50 || ids.some(id => typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))) return { ok: false, error: "Refresh your favourites and try again." };
+    const supabase = await supabaseSession();
+    const { error } = await supabase.rpc("reorder_service_favourites", { p_ids: ids });
+    if (error) return { ok: false, error: "Your favourites could not be reordered." };
+    revalidatePath("/pay/ussd");
+    return { ok: true };
+  } catch { return { ok: false, error: "Services are unavailable." }; }
+}
