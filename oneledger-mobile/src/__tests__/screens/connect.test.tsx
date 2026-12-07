@@ -11,7 +11,6 @@ const mockSendTest = jest.fn();
 const mockOpenAccessSettings = jest.fn();
 const mockListAccounts = jest.fn();
 const mockConnectThisPhone = jest.fn();
-const mockStore = new Map<string, string>();
 const flags = { supported: true };
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
@@ -28,14 +27,6 @@ jest.mock("@/features/capture/capture", () => ({
 jest.mock("@/features/pairing/pairing", () => ({
   listPairableAccounts: () => mockListAccounts(),
   connectThisPhone: (account: unknown) => mockConnectThisPhone(account),
-}));
-jest.mock("@/lib/device-store", () => ({
-  deviceStore: {
-    get: async (key: string) => mockStore.get(key) ?? null,
-    set: async (key: string, value: string) => {
-      mockStore.set(key, value);
-    },
-  },
 }));
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://app.example.test" } }));
 
@@ -55,7 +46,6 @@ let appState: ((s: string) => void) | undefined;
 
 beforeEach(() => {
   resetRouterMock();
-  mockStore.clear();
   [mockHealth, mockPair, mockSendTest, mockOpenAccessSettings, mockListAccounts, mockConnectThisPhone].forEach((m) =>
     m.mockReset(),
   );
@@ -83,6 +73,7 @@ describe("Connect wizard: disclosure and connecting", () => {
     expect(screen.getByText("What is sent to OneLedger")).toBeTruthy();
     expect(screen.getByText("What stays on your phone")).toBeTruthy();
     expect(screen.getByText(/does not read your SMS inbox/)).toBeTruthy();
+    expect(screen.getByText("Step 1 of 3")).toBeTruthy();
     // Nothing is connected or enabled before the person agrees.
     expect(mockConnectThisPhone).not.toHaveBeenCalled();
     expect(mockOpenAccessSettings).not.toHaveBeenCalled();
@@ -99,21 +90,30 @@ describe("Connect wizard: disclosure and connecting", () => {
     await render(<Connect />);
     await acceptDisclosure();
 
-    expect(await screen.findByText("Which account do this phone's MoMo messages belong to?")).toBeTruthy();
+    expect(await screen.findByText("MTN MoMo")).toBeTruthy();
+    expect(screen.queryByText("Which account are these messages for?")).toBeNull();
     mockHealth.mockResolvedValue(health({ paired: true, state: "permission_required" }));
-    await fireEvent.press(screen.getByText("Connect this phone"));
+    await fireEvent.press(screen.getByRole("button", { name: "Connect this phone" }));
 
     await waitFor(() => expect(mockConnectThisPhone).toHaveBeenCalledWith(account));
     expect(await screen.findByText("Open notification settings")).toBeTruthy();
+  });
+
+  it("asks which account only when there is more than one", async () => {
+    mockListAccounts.mockResolvedValue({ ok: true, accounts: [account, { ...account, id: "a2", name: "Second" }] });
+    await render(<Connect />);
+    await acceptDisclosure();
+    expect(await screen.findByText("Which account are these messages for?")).toBeTruthy();
   });
 
   it("shows why connecting failed and stays on the step", async () => {
     mockConnectThisPhone.mockResolvedValue({ ok: false, message: "Couldn't reach OneLedger." });
     await render(<Connect />);
     await acceptDisclosure();
-    await fireEvent.press(await screen.findByText("Connect this phone"));
+    await screen.findByText("MTN MoMo");
+    await fireEvent.press(screen.getByRole("button", { name: "Connect this phone" }));
     expect(await screen.findByText("Couldn't reach OneLedger.")).toBeTruthy();
-    expect(screen.getByText("Connect this phone")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect this phone" })).toBeTruthy();
   });
 
   it("explains when there is no MoMo account yet, with a way to add one on the web", async () => {
@@ -202,34 +202,39 @@ describe("Connect wizard: resuming from real state", () => {
     await act(async () => {
       appState!("active");
     });
-    expect(await screen.findByText("Keep it running")).toBeTruthy();
-  });
-
-  it("finishes the battery step and remembers it was seen", async () => {
-    mockHealth.mockResolvedValue(health({ paired: true, notificationAccessGranted: true, state: "active", detail: "Recording is working." }));
-    await render(<Connect />);
-
-    expect(await screen.findByText(/stop apps in the background to save battery/)).toBeTruthy();
-    await fireEvent.press(screen.getByText("Done"));
-
-    expect(await screen.findByText("Automatic recording is on")).toBeTruthy();
-    expect(mockStore.get("connect.keepRunningSeen")).toBe("1");
-    expect(screen.getByText("Recording is working.")).toBeTruthy();
+    expect(await screen.findByText("You’re all set")).toBeTruthy();
   });
 
   it("lands straight on the finished state once everything is in place", async () => {
-    mockStore.set("connect.keepRunningSeen", "1");
-    mockHealth.mockResolvedValue(health({ paired: true, notificationAccessGranted: true, state: "active", detail: "All good." }));
+    mockHealth.mockResolvedValue(health({ paired: true, notificationAccessGranted: true, state: "active" }));
     await render(<Connect />);
-    expect(await screen.findByText("Automatic recording is on")).toBeTruthy();
+    expect(await screen.findByText("You’re all set")).toBeTruthy();
     expect(screen.queryByText(/Step \d of/)).toBeNull();
+  });
+
+  it("does not claim all set while messages cannot be delivered", async () => {
+    mockHealth.mockResolvedValue(
+      health({ paired: true, notificationAccessGranted: true, state: "send_failed_permanent", detail: "1 message(s) couldn't be delivered." }),
+    );
+    await render(<Connect />);
+    expect(await screen.findByText("Needs attention")).toBeTruthy();
+    expect(screen.getByText("1 message(s) couldn't be delivered.")).toBeTruthy();
+    expect(screen.queryByText("You’re all set")).toBeNull();
   });
 });
 
 describe("Connect wizard: the finished state", () => {
   beforeEach(() => {
-    mockStore.set("connect.keepRunningSeen", "1");
     mockHealth.mockResolvedValue(health({ paired: true, notificationAccessGranted: true, state: "active" }));
+  });
+
+  it("keeps the battery advice, with a way to the app's settings", async () => {
+    await render(<Connect />);
+    await fireEvent.press(await screen.findByText("Show me how"));
+    expect(screen.getByText(/Choose Unrestricted/)).toBeTruthy();
+    expect(screen.getByText(/Auto-start/)).toBeTruthy();
+    await fireEvent.press(screen.getByText("Open app settings"));
+    expect(Linking.openSettings).toHaveBeenCalled();
   });
 
   it("sends a test and confirms OneLedger received it", async () => {
@@ -248,12 +253,12 @@ describe("Connect wizard: the finished state", () => {
 
   it("finishes", async () => {
     await render(<Connect />);
-    await fireEvent.press(await screen.findByText("Finish"));
+    await fireEvent.press(await screen.findByText("Done"));
     expect(router.back).toHaveBeenCalled();
   });
 });
 
-describe("Connect wizard: where automatic recording is not available", () => {
+describe("Connect wizard: where Automatic Tracking is not available", () => {
   beforeEach(() => {
     flags.supported = false;
   });

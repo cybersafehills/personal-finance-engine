@@ -77,8 +77,8 @@ export function guideDefinitions(ios: boolean): GuideDefinition[] {
     { id: "pay-request", anchor: "pay-request", route: "/pay-sheet", title: "Ask someone to pay you", body: "Request payment prepares a link to share. The other person chooses whether to pay. This guide creates no requests and shares no links." },
     { id: "pay-services", anchor: "pay-services", route: "/pay-sheet", title: "Find payments and services", body: "Use the available tiles for payments or services. Review every detail before confirming with your provider." },
   ]);
-  const recording = section("recording", "Automatic recording", [
-    { id: "recording-entry", anchor: "recording", route: "/more", title: "Let your phone help", body: ios ? "Find iPhone Shortcut setup here. You choose what to enable." : "Find phone recording setup here. Notification access remains your choice.", action: "Open recording", follow: true, entry: true },
+  const recording = section("recording", "Automatic Tracking", [
+    { id: "recording-entry", anchor: "recording", route: "/more", title: "Let your phone help", body: ios ? "Find iPhone Shortcut setup here. You choose what to enable." : "Find Automatic Tracking setup here. Notification access remains your choice.", action: "Open tracking", follow: true, entry: true },
     { id: "recording-page", anchor: "recording-page", route: ios ? "/shortcuts" : "/connect", title: "Understand the setup before enabling it", body: ios ? "Setup is three short steps. This guide installs nothing and changes no device settings." : "Read what OneLedger receives before granting access. This guide changes no permissions." },
   ]);
   const spaces = section("spaces", "Spaces", [
@@ -108,7 +108,7 @@ export function guideDefinitions(ios: boolean): GuideDefinition[] {
       { ...home[1], id: "add-entry", action: "Open manual entry" },
       { id: "add-page", anchor: "page-add-a-transaction", route: "/add-transaction", title: "Choose the account and amount", body: "Enter the details, then review before saving. This guide records nothing and never sends money." },
     ])),
-    short("recording", "Record automatically", "Start here", ios ? "Find iPhone Shortcut setup" : "Find phone recording setup", "radio", recording),
+    short("recording", "Automatic Tracking", "Start here", ios ? "Find iPhone Shortcut setup" : "Find phone tracking setup", "radio", recording),
     short("transaction", "Find a transaction", "Track & understand", "Open activity, search and filter", "list", transaction.slice(0, 3)),
     short("details", "Understand a transaction", "Track & understand", "Open a record and check its category", "list", transaction.slice(3)),
     short("inbox", "Know what needs attention", "Track & understand", "Find reviews and inspect the source", "inbox", inbox),

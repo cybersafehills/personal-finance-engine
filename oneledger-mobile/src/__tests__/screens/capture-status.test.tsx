@@ -42,7 +42,7 @@ async function settle() {
   await act(async () => {});
 }
 
-describe("Automatic recording screen", () => {
+describe("Automatic Tracking screen", () => {
   it("shows the status and the counters", async () => {
     await render(<Capture />);
     expect(await screen.findByText("Working")).toBeTruthy();
@@ -50,6 +50,12 @@ describe("Automatic recording screen", () => {
     expect(screen.getByText("Never")).toBeTruthy();
     expect(screen.getByText("2")).toBeTruthy();
     expect(screen.getByText("1")).toBeTruthy();
+  });
+
+  it("asks nothing of the person while tracking is working", async () => {
+    await render(<Capture />);
+    await screen.findByText("Working");
+    expect(screen.queryByRole("button", { name: /Set it up|Fix this|Connect again/ })).toBeNull();
   });
 
   it("explains when the device cannot record automatically", async () => {
