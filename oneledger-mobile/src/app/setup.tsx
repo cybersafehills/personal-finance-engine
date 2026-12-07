@@ -3,20 +3,45 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, Text, TextField } from "@/components/ds";
+import { captureSupported } from "@/features/capture/capture";
 import { setAfterSetupRoute } from "@/features/onboarding/after-setup";
 import { COUNTRIES, CURRENCIES, INTENTS, LOCALES, TIMEZONES, currencyForCountry, timezoneForCountry } from "@/features/onboarding/options";
 import { OptionRow, OptionTile, Segmented } from "@/features/onboarding/OptionRow";
 import { ACCOUNT_PROVIDERS, completeSetup, createFirstAccount, hasAccount, saveIntent, savePreferences, saveProfile } from "@/features/onboarding/service";
 import { useSetupGate } from "@/features/onboarding/SetupGate";
+import { listPairableAccounts } from "@/features/pairing/pairing";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
 type Step = "profile" | "preferences" | "intent" | "tracking" | "account";
 
+// What the tracking step promises, per phone. Android only recognises MTN MoMo messages.
+const ANDROID_TRACKING = {
+  route: "/connect",
+  steps: ["See what OneLedger reads", "Connect this phone", "Turn on notification access"],
+  providers: ACCOUNT_PROVIDERS.filter((p) => p.value === "mtn_momo"),
+  accountTitle: "Add your MTN MoMo account",
+  accountHelp: "Tracking on this phone reads MTN MoMo messages. You can add other accounts later.",
+};
+const IOS_TRACKING = {
+  route: "/shortcuts",
+  steps: ["Add the OneLedger shortcut", "Turn on the automation", "Send a test message"],
+  providers: ACCOUNT_PROVIDERS,
+  accountTitle: "Which account are your messages for?",
+  accountHelp: "Tracking attaches to one account. Add it now; you can add more later.",
+};
+
+/** Whether there is an account tracking can attach to; null when it can't be read. */
+async function hasTrackableAccount(): Promise<boolean | null> {
+  if (!captureSupported) return hasAccount();
+  const result = await listPairableAccounts().catch(() => null);
+  return result?.ok ? result.accounts.length > 0 : null;
+}
+
 // The account questions, in the app, on a white page like the website: name, country and
-// language; currency and time zone; how it will be used; then, on iPhone, the optional
-// Automatic Tracking step with its Skip. Choosing to set tracking up when there is no account
-// yet asks for one first (tracking needs an account to attach to). Each step is saved as it
+// language; currency and time zone; how it will be used; then, on phones that can track, the
+// optional Automatic Tracking step with its Skip. Choosing to set tracking up when there is no
+// account it can use yet asks for one first. Each step is saved as it
 // goes, so closing the app midway resumes at the first unfinished question.
 /** Holds a spinner while the app learns where this person is, so the form always starts from what is saved. */
 export default function Setup() {
@@ -37,7 +62,8 @@ function SetupForm() {
   const styles = useStyles();
   const gate = useSetupGate();
   const saved = gate.state;
-  const hasTracking = Platform.OS === "ios";
+  const hasTracking = Platform.OS === "ios" || captureSupported;
+  const tracking = captureSupported ? ANDROID_TRACKING : IOS_TRACKING;
   const progress: Step[] = hasTracking ? ["profile", "preferences", "intent", "tracking"] : ["profile", "preferences", "intent"];
   const [step, setStep] = useState<Step>(saved?.step === "preferences" ? "preferences" : "profile");
   const index = Math.max(0, progress.indexOf(step === "account" ? "tracking" : step));
@@ -87,10 +113,10 @@ function SetupForm() {
     if (busy) return;
     setBusy(true);
     setProblem(null);
-    const has = await hasAccount();
+    const has = await hasTrackableAccount();
     setBusy(false);
     if (has === false) return go("account");
-    await finish("/shortcuts");
+    await finish(tracking.route);
   }
 
   function pickProvider(value: string) {
@@ -168,7 +194,7 @@ function SetupForm() {
               <Text variant="title" accessibilityRole="header">Track your mobile money automatically</Text>
               <Text color="textSecondary">See what you send and receive without adding each transaction yourself.</Text>
               <View style={styles.list}>
-                {["Add the OneLedger shortcut", "Turn on the automation", "Send a test message"].map((t, i) => (
+                {tracking.steps.map((t, i) => (
                   <View key={t} style={styles.stepRow}>
                     <View style={styles.num}><Text variant="caption" color="onSolid">{i + 1}</Text></View>
                     <Text variant="bodyStrong" style={styles.flex}>{t}</Text>
@@ -180,10 +206,10 @@ function SetupForm() {
 
           {step === "account" ? (
             <>
-              <Text variant="title" accessibilityRole="header">Which account are your messages for?</Text>
-              <Text color="textSecondary">Tracking attaches to one account. Add it now; you can add more later.</Text>
+              <Text variant="title" accessibilityRole="header">{tracking.accountTitle}</Text>
+              <Text color="textSecondary">{tracking.accountHelp}</Text>
               <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Kind of account">
-                {ACCOUNT_PROVIDERS.map((p) => <OptionRow key={p.value} label={p.label} selected={provider === p.value} onPress={() => pickProvider(p.value)} />)}
+                {tracking.providers.map((p) => <OptionRow key={p.value} label={p.label} selected={provider === p.value} onPress={() => pickProvider(p.value)} />)}
               </View>
               <TextField label="Account name" value={accountName} onChangeText={setAccountName} autoCapitalize="words" maxLength={60} help={`Money in ${currency}.`} />
             </>
@@ -204,7 +230,7 @@ function SetupForm() {
           ) : null}
           {step === "account" ? (
             <>
-              <Button label="Add account and continue" variant="urgent" fullWidth loading={busy} onPress={() => run(() => createFirstAccount({ name: accountName, provider, currency }), () => finish("/shortcuts"))} />
+              <Button label="Add account and continue" variant="urgent" fullWidth loading={busy} onPress={() => run(() => createFirstAccount({ name: accountName, provider, currency }), () => finish(tracking.route))} />
               <Button label="Skip for now" variant="ghost" fullWidth disabled={busy} onPress={() => void finish(null)} />
             </>
           ) : null}

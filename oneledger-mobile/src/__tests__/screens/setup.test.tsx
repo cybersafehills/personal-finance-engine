@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Platform } from "react-native";
 
 import Setup from "@/app/setup";
 import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
@@ -13,6 +14,15 @@ const mockComplete = ok("complete");
 const mockHasAccount = jest.fn();
 const mockCreateAccount = ok("account");
 let mockLoading = false;
+const mockPairable = jest.fn();
+const mockEngine = { supported: false };
+
+jest.mock("@/features/capture/capture", () => ({
+  get captureSupported() {
+    return mockEngine.supported;
+  },
+}));
+jest.mock("@/features/pairing/pairing", () => ({ listPairableAccounts: () => mockPairable() }));
 
 jest.mock("@/features/onboarding/service", () => ({
   saveProfile: (x: unknown) => mockProfile(x),
@@ -37,6 +47,8 @@ beforeEach(() => {
   [mockProfile, mockPrefs, mockIntent, mockComplete, mockRefresh, mockHasAccount, mockCreateAccount].forEach((m) => m.mockClear());
   mockHasAccount.mockResolvedValue(true);
   mockLoading = false;
+  mockEngine.supported = false;
+  mockPairable.mockReset().mockResolvedValue({ ok: true, accounts: [{ id: "a1" }] });
   takeAfterSetupRoute();
 });
 
@@ -141,5 +153,48 @@ describe("Account setup in the app", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Could not save your profile. Try again.")).toBeTruthy();
     expect(screen.queryByText("How should your money read?")).toBeNull();
+  });
+});
+
+describe("Account setup on Android", () => {
+  beforeEach(() => {
+    mockEngine.supported = true;
+    jest.replaceProperty(Platform, "OS", "android");
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  async function startTracking() {
+    await toTracking();
+    await fireEvent.press(screen.getByRole("button", { name: "Set up Automatic Tracking" }));
+  }
+
+  it("offers the optional step with Android's own steps", async () => {
+    await toTracking();
+    expect(screen.getByText("Turn on notification access")).toBeTruthy();
+    expect(screen.queryByText("Add the OneLedger shortcut")).toBeNull();
+    expect(screen.getByRole("button", { name: "Skip for now" })).toBeTruthy();
+  });
+
+  it("opens the Android setup when there is already a MoMo account", async () => {
+    await startTracking();
+    await waitFor(() => expect(takeAfterSetupRoute()).toBe("/connect"));
+    expect(mockHasAccount).not.toHaveBeenCalled();
+  });
+
+  it("asks for a MoMo account when there is none it can use, offering no other kind", async () => {
+    mockPairable.mockResolvedValue({ ok: true, accounts: [] });
+    await startTracking();
+    await screen.findByText("Add your MTN MoMo account");
+    expect(screen.getByRole("radio", { name: "MTN MoMo" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "Airtel Money" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Add account and continue" }));
+    await waitFor(() => expect(mockCreateAccount).toHaveBeenCalledWith({ name: "MTN MoMo (Primary)", provider: "mtn_momo", currency: "RWF" }));
+    await waitFor(() => expect(takeAfterSetupRoute()).toBe("/connect"));
+  });
+
+  it("goes on to the setup, which shows the problem, when accounts can't be read", async () => {
+    mockPairable.mockResolvedValue({ ok: false, message: "Couldn't load your accounts. Try again." });
+    await startTracking();
+    await waitFor(() => expect(takeAfterSetupRoute()).toBe("/connect"));
   });
 });
