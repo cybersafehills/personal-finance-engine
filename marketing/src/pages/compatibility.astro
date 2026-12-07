@@ -1,0 +1,15 @@
+---
+import Base from "../layouts/Base.astro";
+import PageIntro from "../components/PageIntro.astro";
+import { APP_URL } from "../config";
+---
+<Base title="Device & provider support — OneLedger" description="Understand manual tracking, Android notification capture, iPhone Shortcuts and provider-dependent availability before connecting OneLedger.">
+  <PageIntro eyebrow="Device & provider support" title="Start with what works for you." description="Manual records give you a place to begin. Automatic capture depends on your phone, supported message patterns and the connections enabled in your account." />
+  <section class="container-x reading-width pb-24" aria-label="Supported ways to record activity">
+    <article class="reading-section"><h2>Manual tracking</h2><p>Add income and expenses, choose a wallet and category, and build your own record. You can start without giving notification access or connecting a capture device.</p><a href="/product-tour" class="text-link">Follow a sample purchase</a></article>
+    <article class="reading-section"><h2>Android notification capture</h2><p>When available in your account, connect your Android phone and explicitly grant notification access. The app checks notifications against supported financial-provider message patterns. Messages that do not match are discarded on the phone.</p><p>Recognition depends on the provider, the app posting the notification and its message format. MTN Mobile Money is an example described in the mobile privacy policy; this is not a promise that every MTN message or country is supported.</p></article>
+    <article class="reading-section"><h2>iPhone Shortcuts</h2><p>iOS does not allow OneLedger to read other apps’ notifications. You can configure an Apple Shortcuts automation to forward a supported financial message to your account. You create and control that automation; it is a separate setup step.</p></article>
+    <article class="reading-section"><h2>Check your own connection</h2><p>Open the app’s Connections area to see the setup options and provider availability enabled for your account. A tracked wallet is a record of an account; it does not imply a direct connection to every bank or mobile-money provider.</p><a href={`${APP_URL}/settings/connections`} class="btn btn-primary">Open connection settings</a></article>
+    <article class="reading-section"><h2>Availability by region</h2><p>Provider coverage and store distribution can differ by country. OneLedger does not publish a universal bank or country coverage guarantee. Check your device’s store listing and the options in your account before relying on an automated workflow.</p><a href="/download" class="text-link">Find your app options</a></article>
+  </section>
+</Base>

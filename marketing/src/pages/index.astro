@@ -1,26 +1,27 @@
 ---
+import StoreBadges from "../components/StoreBadges.astro";
 import Base from "../layouts/Base.astro";
 import FoldMascot from "../components/FoldMascot.astro";
 import FoldGreeting from "../components/FoldGreeting.astro";
 import PricingCards from "../components/PricingCards.astro";
+import { QUESTIONS } from "../data/questions";
 import { SIGNUP_URL, PRIVACY_URL } from "../config";
-const faqs = [
-  { q: "What is OneLedger?", a: "OneLedger is a personal finance app for organising wallets and transactions, understanding spending, and planning with budgets and reports." },
-  { q: "Does OneLedger hold my money?", a: "OneLedger is a tracking and insight tool. It does not hold your funds. Payment utilities depend on the providers and features available in your account." },
-  { q: "Can I use it on my phone?", a: "Yes. The web app works in a mobile browser. A dedicated mobile app is in development and is not yet available in the app stores." },
-  { q: "How much does it cost?", a: "Personal is RWF 2,500 a month, VIP is RWF 5,000 and Business is RWF 10,000. Yearly billing is 12 monthly payments with no discount. Online subscription checkout has not launched yet." },
-  { q: "What can I do with a business workspace?", a: "Keep business wallets and categories separate from your personal money. See the features page for availability; some business intelligence and team capabilities are still planned or in limited rollout." },
-  { q: "Where can I learn about my data?", a: "The mobile app privacy policy is linked below. For questions about your account or financial information, contact us through the app." },
-];
+const faqs = QUESTIONS.slice(0, 5);
 const schema = { "@context": "https://schema.org", "@type": "Organization", name: "OneLedger", url: "https://www.oneledger.me" };
 ---
 <Base title="OneLedger — A clearer picture of your money" description="Bring your wallets together, understand your spending and plan ahead. Meet OneLedger, a clearer way to manage everyday money.">
   <script type="application/ld+json" set:html={JSON.stringify(schema)} slot="head" />
   <section class="container-x hero" aria-labelledby="hero-title">
-    <FoldGreeting height={128} class="mx-auto mb-7" />
-    <h1 id="hero-title">Meet OneLedger.<span>Make sense of your money.</span></h1>
-    <p class="hero-copy">Your wallets, spending and plans. Together at last.</p>
-    <div class="hero-actions"><a href={SIGNUP_URL} class="btn btn-primary btn-large">Get started</a><a class="text-link" href="#demo">Take a quick look</a></div>
+    <div class="hero-main">
+      <FoldGreeting height={160} />
+      <h1 id="hero-title">See where your money goes.<span>Plan where it takes you.</span></h1>
+      <p class="hero-copy">Your wallets, spending and plans in one place. On iOS, Android and the web.</p>
+      <div class="hero-actions">
+        <a href={SIGNUP_URL} class="btn btn-primary btn-large">Get started</a>
+        <div class="hero-links"><a class="text-link" href="/product-tour">Explore the product tour</a><a class="text-link" href="#demo">Try the demo</a></div>
+      </div>
+    </div>
+    <StoreBadges />
   </section>
 
   <section id="demo" class="container-x" aria-label="Explore a sample OneLedger overview">
@@ -43,7 +44,7 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
             </div>
             <div id="demo-spending" data-panel="spending" hidden>
               <div class="flex flex-wrap items-center justify-between gap-3"><p class="demo-kicker">Where your money went</p><div class="billing-switch" role="group" aria-label="Sample period"><button type="button" data-period="month" class="ibtn" aria-pressed="true">This month</button><button type="button" data-period="week" class="ibtn" aria-pressed="false">This week</button></div></div>
-              <p id="total" class="demo-number" aria-live="polite">RWF 218,400</p>
+              <div class="demo-review-heading"><p id="total" class="demo-number" aria-live="polite">RWF 218,400</p><FoldMascot pose="spending-review" height={124} /></div>
               <ul id="chart" class="space-y-4" aria-label="Sample spending by category">
                 {[["Food & groceries",82000,100],["Transport",54400,66],["Shopping",42000,51],["Bills",28000,34],["Other",12000,15]].map(([name,value,width]) => <li class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-sm"><span>{name}</span><span>{Number(value).toLocaleString("en-US")} RWF</span><span class="col-span-2 h-1.5 rounded-full bg-pale"><span class="block h-full rounded-full bg-ink" style={`width:${width}%`}></span></span></li>)}
               </ul>
@@ -63,6 +64,8 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
     </div>
   </section>
 
+  <section class="container-x section-space" aria-label="Your money and your choices"><div class="trust-strip"><article><h3>Start with one wallet.</h3><p>Record activity manually, then explore the connections supported for your phone.</p><a href="/compatibility" class="text-link">Device & provider support</a></article><article><h3>Your funds stay with you.</h3><p>Budgets and goals help you track your plans. They do not hold, reserve or move money.</p></article><article><h3>Keep control of your records.</h3><p>Review account data and export your records from the customer app.</p><a href="/your-data" class="text-link">Your data & controls</a></article></div></section>
+
   <section id="features" class="container-x section-space" aria-labelledby="features-title">
     <div class="section-heading"><h2 id="features-title">Money is part of life.<br />Make it easier to follow.</h2><p>From the everyday purchase to the bigger plan. OneLedger brings the picture together.</p></div>
     <div class="use-case-grid">
@@ -72,15 +75,15 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
     </div>
   </section>
 
-  <section class="container-x section-space" aria-labelledby="more-title"><div class="soft-callout"><h2 id="more-title">Everyday money.<br />A bigger picture.</h2><p>Wallets, budgets, reports and shared spaces. Explore what OneLedger does today and what’s coming next.</p><a href="/features" class="btn btn-primary">Explore all features</a></div></section>
+  <section class="container-x section-space" aria-labelledby="more-title"><div class="soft-callout"><h2 id="more-title">Everyday money.<br />A bigger picture.</h2><p>Wallets, budgets, reports and shared spaces. See the tools behind a clearer financial routine, from everyday spending to your next savings goal.</p><a href="/features" class="btn btn-primary">Explore all features</a></div></section>
 
   <section id="how-it-works" class="container-x section-space" aria-labelledby="how-title"><div class="section-heading"><h2 id="how-title">Start small.<br />See things more clearly.</h2><p>Create your account, bring your activity together, and build a picture of your money at your own pace.</p></div><ol class="mt-14 grid gap-10 md:grid-cols-3"><li class="border-t border-line pt-6"><p class="mb-6 text-sm text-muted">Getting started</p><h3>Create your space.</h3><p class="mt-4 text-muted">Set up your OneLedger account and choose what you want to keep track of.</p></li><li class="border-t border-line pt-6"><p class="mb-6 text-sm text-muted">Bringing it together</p><h3>Add your activity.</h3><p class="mt-4 text-muted">Add wallets and transactions. Supported connections depend on your device and provider.</p></li><li class="border-t border-line pt-6"><p class="mb-6 text-sm text-muted">Making it useful</p><h3>Find your next step.</h3><p class="mt-4 text-muted">Review categories, set a budget, or start a savings goal. Your money, with more context.</p></li></ol></section>
 
   <section id="pricing" class="container-x section-space" aria-labelledby="pricing-title"><div class="section-heading mb-12"><h2 id="pricing-title">A plan for your kind of money.</h2><p>Personal finances, bigger ambitions, or a business of your own. Choose the space that fits.</p></div><PricingCards /><p class="mt-6 text-center"><a href="/pricing" class="text-link">Compare every feature</a></p></section>
 
-  <section id="faq" class="container-x section-space" aria-labelledby="faq-title"><div class="section-heading"><h2 id="faq-title">Questions.</h2></div><div class="faq-list">{faqs.map((f,i) => <details name="home-faq" open={i === 0}><summary>{f.q}</summary><p>{f.a}</p></details>)}<p class="mt-6 text-sm text-muted"><a class="text-link" href={PRIVACY_URL}>Mobile app privacy policy</a></p></div></section>
+  <section id="faq" class="container-x section-space" aria-labelledby="faq-title"><div class="section-heading"><h2 id="faq-title">Questions.</h2></div><div class="faq-list">{faqs.map((f,i) => <details name="home-faq" open={i === 0}><summary>{f.q}</summary><p>{f.a}</p></details>)}<p class="mt-6 text-sm text-muted"><a class="text-link" href={PRIVACY_URL}>Mobile app privacy policy</a> · <a class="text-link" href="/help">More questions</a></p></div></section>
 
-  <section class="container-x section-space closing" aria-labelledby="closing-title"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2 id="closing-title">Get to know your money.</h2><p>A clearer picture starts with one place.</p><a href={SIGNUP_URL} class="btn btn-primary btn-large">Get started</a></section>
+  <section class="container-x section-space closing" aria-labelledby="closing-title"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2 id="closing-title">Get to know your money.</h2><p>A clearer picture starts with one place.</p><div class="flex flex-wrap justify-center gap-4"><a href={SIGNUP_URL} class="btn btn-primary btn-large">Get started</a><a href="/download" class="btn btn-secondary btn-large">Explore the apps</a></div></section>
 
   <script>
     const views = ["wallets", "spending", "budgets"];
