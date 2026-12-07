@@ -36,6 +36,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-native-actions.cjs",
       "expo-status-bar",
       "expo-font",
       [

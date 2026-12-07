@@ -41,3 +41,68 @@ describe("describeFreshness", () => {
   it("stale", () => expect(describeFreshness({ lastSyncedAtIso: "2026-11-10T00:00:00Z", unsyncedCount: 0, nowMs: now }).caveat).toBe("may_be_stale"));
   it("fresh", () => expect(describeFreshness({ lastSyncedAtIso: "2026-11-17T11:00:00Z", unsyncedCount: 0, nowMs: now }).caveat).toBe("none"));
 });
+
+it("does not use failed, pending, invalid or unknown-sync observations as confirmed", () => {
+  for (const over of [
+    { settlement_state: "failed" }, { settlement_state: "pending" },
+    { sync_state: "unknown" }, { occurred_at: "invalid" },
+    { balance_after_rwf: Number.MAX_SAFE_INTEGER + 1 },
+  ]) {
+    expect(computeLocalBalance([tx({ balance_after_rwf: 1000, ...over })]).confirmedRwf).toBeNull();
+  }
+});
+it("invalid and future sync times cannot be up to date", () => {
+  for (const lastSyncedAtIso of ["invalid", "2099-01-01T00:00:00Z"]) {
+    expect(describeFreshness({ lastSyncedAtIso, unsyncedCount: 0, nowMs: Date.now() }).caveat).toBe("may_be_stale");
+  }
+});
+it("includes synced activity after a balance message, once, with fees", () => {
+  const payment = tx({ id: "later", occurred_at: "2026-11-17T09:00:00Z", principal_effect_rwf: -100, fee_effect_rwf: -10 });
+  const b = computeLocalBalance([tx({ balance_after_rwf: 1000 }), payment, payment]);
+  expect(b.confirmedRwf).toBe(1000);
+  expect(b.estimatedRwf).toBe(890);
+  expect(b.includesUnsynced).toBe(false);
+});
+it("withholds an estimate when later activity has unresolved effects", () => {
+  expect(computeLocalBalance([tx({ balance_after_rwf: 1000 }), tx({ occurred_at: "2026-11-17T09:00:00Z", settlement_state: "pending" })]).estimatedRwf).toBeNull();
+});
+it("never rounds a derived balance outside the safe integer range", () => {
+  const b = computeLocalBalance([
+    tx({ balance_after_rwf: Number.MAX_SAFE_INTEGER }),
+    tx({ occurred_at: "2026-11-17T09:00:00Z", principal_effect_rwf: 2 }),
+  ]);
+  expect(b.estimatedRwf).toBeNull();
+});
+it("null pending accounting effects do not produce a guessed estimate", () => {
+  expect(computeLocalBalance([tx({ balance_after_rwf: 1000 }), tx({ sync_state: "pending", principal_effect_rwf: null })]).estimatedRwf).toBeNull();
+});
+it("does not confirm a future observation or estimate from future activity", () => {
+  const now = Date.parse("2026-11-17T08:30:00Z");
+  expect(computeLocalBalance([tx({ occurred_at: "2026-11-17T09:00:00Z", balance_after_rwf: 1000 })], now).confirmedRwf).toBeNull();
+  expect(computeLocalBalance([tx({ balance_after_rwf: 1000 }), tx({ occurred_at: "2026-11-17T09:00:00Z", principal_effect_rwf: -100 })], now).estimatedRwf).toBeNull();
+});
+
+it("does not let array ordering choose between conflicting simultaneous balance observations", () => {
+  const a = tx({ id: "a", balance_after_rwf: 1000 });
+  const b = tx({ id: "b", balance_after_rwf: 900 });
+  for (const rows of [[a, b], [b, a]]) {
+    expect(computeLocalBalance(rows)).toMatchObject({ confirmedRwf: null, estimatedRwf: null });
+  }
+});
+it("withholds estimates when a simultaneous effect has no provable order relative to the balance", () => {
+  const a = tx({ id: "observation", balance_after_rwf: 1000 });
+  const b = tx({ id: "payment", principal_effect_rwf: -100, fee_effect_rwf: -10 });
+  for (const rows of [[a, b], [b, a]]) {
+    expect(computeLocalBalance(rows)).toMatchObject({ confirmedRwf: 1000, estimatedRwf: null });
+  }
+});
+it("ignores failed simultaneous effects rather than making a valid balance ambiguous", () => {
+  expect(computeLocalBalance([tx({ balance_after_rwf: 1000 }), tx({ settlement_state: "failed", principal_effect_rwf: -100 })]).estimatedRwf).toBe(1000);
+});
+
+it("withholds estimates for unsynced activity with invalid or future timestamps", () => {
+  const now = Date.parse("2026-11-17T08:30:00Z");
+  for (const occurred_at of ["invalid", "2026-11-17T09:00:00Z"]) {
+    expect(computeLocalBalance([tx({ balance_after_rwf: 1000 }), tx({ sync_state: "pending", occurred_at, principal_effect_rwf: -100 })], now).estimatedRwf).toBeNull();
+  }
+});

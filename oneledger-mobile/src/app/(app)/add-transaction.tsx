@@ -40,10 +40,10 @@ export default function AddTransaction() {
   const offline = useOffline();
   const { data: accounts, loading, error, refresh } = useQuery(loadAccounts);
 
-  const params = useLocalSearchParams<{accountId?:string}>();
+  const params = useLocalSearchParams<{accountId?:string;entry?:string}>();
   const [accountId, setAccountId] = useState<string | null>(typeof params.accountId === "string" ? params.accountId : null);
-  const [type, setType] = useState<ManualTransactionType>("merchant_payment");
-  const [direction, setDirection] = useState<"in" | "out">("out");
+  const [type, setType] = useState<ManualTransactionType>(params.entry === "income" ? "money_received" : "merchant_payment");
+  const [direction, setDirection] = useState<"in" | "out">(params.entry === "income" ? "in" : "out");
   const [amountText, setAmountText] = useState("");
   const [feeText, setFeeText] = useState("");
   const [whenKind, setWhenKind] = useState<When["kind"]>("now");

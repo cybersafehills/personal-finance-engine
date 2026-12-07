@@ -4,6 +4,8 @@
 
 export type PushTarget =
   | { pathname: "/transaction/[id]"; params: { id: string } }
+  | { pathname: "/request/[id]"; params: { id: string } }
+  | { pathname: "/referrals" }
   | { pathname: "/forecast" }
   | { pathname: "/notifications" };
 
@@ -18,6 +20,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function pushTarget(data: unknown): PushTarget {
   if (typeof data === "object" && data !== null) {
     const { resourceType, resourceId } = data as Record<string, unknown>;
+    if (resourceType === "referral") return { pathname: "/referrals" };
+    if (resourceType === "payment_request" && typeof resourceId === "string" && UUID.test(resourceId)) {
+      return { pathname: "/request/[id]", params: { id: resourceId } };
+    }
     // "Your forecast has been updated" (insight.forecast_update) carries no id.
     if (resourceType === "forecast") return { pathname: "/forecast" };
     if (

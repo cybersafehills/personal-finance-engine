@@ -13,12 +13,18 @@ const mockFavouriteIds = jest.fn();
 const mockToggle = jest.fn();
 const mockBySlug = jest.fn();
 const mockReport = jest.fn();
+const mockSnapshot = jest.fn();
+const mockUsed = jest.fn();
+const mockDialUsage = jest.fn();
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("expo-linking", () => ({ openURL: jest.fn() }));
 jest.mock("@/features/ussd/queries", () => ({
   ...jest.requireActual("@/features/ussd/queries"),
   getServiceDirectory: (f: unknown) => mockDirectory(f),
+  getDirectorySnapshot: () => mockSnapshot(),
+  getUsedServices: () => mockUsed(),
+  recordDialerUsage: (id: string) => mockDialUsage(id),
   getFavourites: () => mockFavourites(),
   getFavouriteIds: () => mockFavouriteIds(),
   toggleFavourite: (id: string, now: boolean) => mockToggle(id, now),
@@ -36,13 +42,17 @@ const code = (over: Partial<ServiceCodeListItem> = {}): ServiceCodeListItem => (
   state: "published",
   verified: true,
   provider: "MTN",
+  providerSlug: "mtn",
   ...over,
 });
 
 beforeEach(() => {
   resetRouterMock();
-  [mockDirectory, mockFavourites, mockFavouriteIds, mockToggle, mockBySlug, mockReport, Linking.openURL as jest.Mock].forEach((m) => m.mockReset());
-  mockDirectory.mockResolvedValue([code(), code({ id: "c2", slug: "airtel", name: "Airtel balance", verified: false, provider: "Airtel" })]);
+  [mockDirectory, mockFavourites, mockFavouriteIds, mockToggle, mockBySlug, mockReport, mockSnapshot, mockUsed, mockDialUsage, Linking.openURL as jest.Mock].forEach((m) => m.mockReset());
+  mockDirectory.mockResolvedValue([code(), code({ id: "c2", slug: "airtel", name: "Airtel balance", verified: false, provider: "Airtel", providerSlug: "airtel" })]);
+  mockSnapshot.mockImplementation(async () => ({ codes: await mockDirectory(), cachedAt: null }));
+  mockUsed.mockResolvedValue({ recent: [], frequent: [] });
+  mockDialUsage.mockResolvedValue(undefined);
   mockFavourites.mockResolvedValue([]);
   mockFavouriteIds.mockResolvedValue(new Set());
   mockToggle.mockResolvedValue(true);
@@ -82,16 +92,40 @@ describe("USSD directory", () => {
     await render(<UssdDirectory />);
     await screen.findByText("Check balance");
     await fireEvent.changeText(screen.getByLabelText("Search"), "airtel");
-    await waitFor(() => expect(mockDirectory).toHaveBeenLastCalledWith({ query: "airtel", category: undefined }));
+    expect(screen.queryByText("Check balance")).toBeNull();
+    expect(screen.getByText("Airtel balance")).toBeTruthy();
+    expect(mockDirectory).toHaveBeenCalledTimes(1);
   });
 
   it("filters by category and toggles it off", async () => {
     await render(<UssdDirectory />);
     await screen.findByText("Check balance");
     await fireEvent.press(screen.getByRole("button", { name: "Banking" }));
-    await waitFor(() => expect(mockDirectory).toHaveBeenLastCalledWith({ query: "", category: "banking" }));
+    expect(screen.queryByText("Check balance")).toBeNull();
+    expect(screen.getByText("No matching services")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Banking, selected" }));
-    await waitFor(() => expect(mockDirectory).toHaveBeenLastCalledWith({ query: "", category: undefined }));
+    expect(screen.getByText("Check balance")).toBeTruthy();
+  });
+
+  it("filters providers without another network request", async () => {
+    await render(<UssdDirectory />);
+    await screen.findByText("Check balance");
+    await fireEvent.press(screen.getByRole("button", { name: "Airtel" }));
+    expect(screen.queryByText("Check balance")).toBeNull();
+    expect(screen.getByText("Airtel balance")).toBeTruthy();
+    expect(mockDirectory).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps cached entries read-only and avoids private online reads", async () => {
+    mockSnapshot.mockResolvedValue({ codes: [code()], cachedAt: Date.now() });
+    await render(<UssdDirectory />);
+    const entry = await screen.findByRole("link", { name: "Check balance" });
+    expect(entry.props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(entry);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(mockFavouriteIds).not.toHaveBeenCalled();
+    expect(mockUsed).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Add Check balance to favourites" })).toBeNull();
   });
 
   it("says so when nothing matches", async () => {
