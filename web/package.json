@@ -40,5 +40,8 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5"
   }
 }

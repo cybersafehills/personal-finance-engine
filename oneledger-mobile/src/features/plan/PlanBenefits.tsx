@@ -14,10 +14,7 @@ export function PlanBenefits({ plan, stacked }: { plan: PlanId; stacked: boolean
   return <View style={styles.grid}>{PAYWALL_BENEFITS[plan].map(benefit =>
     <View key={benefit.label} accessible style={[styles.benefit, stacked ? styles.full : styles.half]}>
       <View style={[styles.icon, { backgroundColor: colors[room] }]}><Feather name={benefit.icon} size={15} color={colors[ink]}/></View>
-      <View style={styles.text}>
-        <Text variant="caption">{benefit.label}</Text>
-        {benefit.status === "rollout" ? <Text variant="caption" color="attention">Limited rollout</Text> : null}
-      </View>
+      <Text variant="caption" style={styles.text}>{benefit.label}</Text>
     </View>)}</View>;
 }
 const useStyles = makeStyles(c => StyleSheet.create({

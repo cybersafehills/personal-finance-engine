@@ -1,0 +1,12 @@
+---
+// A real OneLedger screen (made-up data) inside a CSS device frame.
+interface Props { screen: string; alt: string; class?: string; }
+const { screen, alt, class: extra } = Astro.props;
+const phone = screen.startsWith("iphone-");
+const [width, height] = phone ? [804, 1748] : [1600, 1118];
+---
+<div class:list={["device", phone ? "device-phone" : "device-tablet", extra]}>
+  <div class="device-screen">
+    <img src={`/product/screens/${screen}.webp`} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+  </div>
+</div>

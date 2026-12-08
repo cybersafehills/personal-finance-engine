@@ -10,7 +10,7 @@ import { Button, Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { PlanBenefits } from "@/features/plan/PlanBenefits";
 import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
-import { CATEGORIES, formatRwf, MONTHLY_RWF, PLANS, priceRwf, STATUS_LABEL, type Interval, type PlanId } from "@/features/plan/catalog";
+import { CATEGORIES, formatRwf, MONTHLY_RWF, PLANS, priceRwf, type Interval, type PlanId } from "@/features/plan/catalog";
 import { loadPlan } from "@/features/plan/queries";
 import { PLAN_ROOM } from "@/features/plan/rooms";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
@@ -105,7 +105,6 @@ export default function PlanAndBilling() {
             <Text variant="bodyStrong">{category.title}</Text>
             {category.rows.filter(row => row[selected] !== false).map(row => <View key={row.name} style={styles.comparisonRow}>
               <View style={styles.grow}><Text variant="caption">{row.name}</Text>{typeof row[selected] === "string" ? <Text variant="caption" color="textSecondary">{String(row[selected])}</Text> : null}</View>
-              <Text variant="caption" color={row.status === "available" ? "moneyPositive" : "textMuted"}>{STATUS_LABEL[row.status]}</Text>
             </View>)}
           </View>)}
         </> : <>

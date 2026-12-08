@@ -1,0 +1,17 @@
+---
+import { IOS_STORE_URL, ANDROID_STORE_URL } from "../config";
+interface Props { align?: "left" | "center"; compact?: boolean; }
+const { align = "center", compact = false } = Astro.props;
+const stores = [
+  { id: "ios", label: "Download OneLedger on the App Store", url: IOS_STORE_URL, asset: "/stores/app-store.svg", width: 144, height: 48 },
+  { id: "android", label: "Get OneLedger on Google Play", url: ANDROID_STORE_URL, asset: "/stores/google-play.png", width: 186, height: 72 },
+];
+const pending = stores.filter(s => !s.url);
+const note = pending.length === 2 ? "Store downloads open at launch." : pending.length ? `${pending[0].id === "ios" ? "iOS" : "Android"} downloads open at launch.` : "";
+---
+<div class:list={["store-downloads", align === "left" && "store-downloads-left", compact && "store-downloads-compact"]}>
+  <div class="store-badges" role="group" aria-label="OneLedger mobile apps">
+    {stores.map(s => s.url ? <a href={s.url} class="store-choice" data-store={s.id} aria-label={s.label}><img src={s.asset} alt="" width={s.width} height={s.height} loading="lazy" /></a> : <button type="button" class="store-choice" data-store={s.id} disabled aria-label={`${s.label}. Downloads open at launch.`}><img src={s.asset} alt="" width={s.width} height={s.height} loading="lazy" /></button>)}
+  </div>
+  {note && <p class="store-status">{note}</p>}
+</div>

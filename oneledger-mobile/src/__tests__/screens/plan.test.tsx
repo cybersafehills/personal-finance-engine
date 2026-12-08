@@ -42,7 +42,7 @@ describe("Native plan paywall", () => {
     expect(screen.queryByRole("button", { name: /Restore/ })).toBeNull();
   });
 
-  it("updates totals for every plan and labels limited rollout benefits", async () => {
+  it("updates totals for every plan and shows no availability labels", async () => {
     await render(<PlanAndBilling />);
     await fireEvent.press(screen.getByRole("button", { name: "Show Personal" }));
     expect(screen.getByRole("radio", { name: "Monthly, RWF 2,500 per month" })).toBeTruthy();
@@ -50,10 +50,10 @@ describe("Native plan paywall", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
     expect(screen.getByRole("radio", { name: "Monthly, RWF 10,000 per month" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Yearly, RWF 120,000 per year" })).toBeTruthy();
-    expect(screen.getByText("Limited rollout")).toBeTruthy();
-    expect(screen.queryByText("Planned")).toBeNull();
+    expect(screen.queryByText("Limited rollout")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Compare all plan features" }));
-    expect(screen.getAllByText("Planned").length).toBeGreaterThan(0);
+    expect(screen.getByText("Business management")).toBeTruthy();
+    for (const label of ["Available", "Limited rollout", "Planned"]) expect(screen.queryByText(label)).toBeNull();
   });
 
   it("shows an existing legacy tier and trial truthfully, separate from commercial plan selection", async () => {

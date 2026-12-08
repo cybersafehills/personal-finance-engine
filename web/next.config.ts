@@ -36,6 +36,10 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // Loaded by Node at run time, not bundled: the patched unzipper it pulls in
+  // (package.json overrides) mentions an optional AWS package we don't install,
+  // which the bundler would try, and fail, to resolve.
+  serverExternalPackages: ["exceljs"],
   // Payment-request links carry a secret token in the path: never cache the
   // page, never index it, and never send it as a Referer to another site.
   async headers() {
