@@ -87,7 +87,7 @@ jobs:
       - name: deno check (_shared entry points)
         run: |
           set -euo pipefail
-          for f in accounting kigali-time log money reconciliation statement-parse types; do
+          for f in accounting kigali-time log money read-body reconciliation statement-parse types; do
             deno check "supabase/functions/_shared/$f.ts"
           done
 

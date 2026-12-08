@@ -1,12 +1,12 @@
 ---
 import Base from "../layouts/Base.astro";
 import PricingCards from "../components/PricingCards.astro";
-import { CATEGORIES, STATUS_LABEL } from "../data/plans";
+import { CATEGORIES } from "../data/plans";
 const cols = ["personal", "vip", "business"] as const;
 const names = { personal: "Personal", vip: "VIP", business: "Business" };
 const show = (v: string | boolean) => (v === true ? "Included" : v === false ? "Not included" : v);
 const faqs = [
-  { q: "Is there a discount for paying yearly?", a: "No. Yearly billing is exactly 12 monthly payments: RWF 30,000, 60,000 or 120,000 a year." },
+  { q: "How are plan prices shown?", a: "Prices are in Rwandan francs (RWF). Choose monthly or yearly to see the total for that billing period." },
   { q: "Can I buy a plan online today?", a: "Not yet. Subscription checkout is being built and has not launched, so prices here are the approved plan prices but no payment is taken on this site. You can create an account and use OneLedger now." },
   { q: "What happens to my data if I change plan?", a: "Your existing financial records are kept. A lower plan only limits creating new items beyond its allowance, such as extra wallets or budgets." },
   { q: "Are taxes or payment charges included?", a: "This has not been confirmed yet. We will state any applicable taxes or processing charges before you pay." },
@@ -14,23 +14,23 @@ const faqs = [
   { q: "Is OneLedger Business an accounting or payroll tool?", a: "No. Business helps freelancers, sole proprietors and small businesses keep business money organised and separate from personal money. It does not provide accounting, payroll, tax or invoicing." },
 ];
 ---
-<Base title="Pricing — OneLedger" description="OneLedger Personal RWF 2,500/month, VIP RWF 5,000/month, Business RWF 10,000/month. Yearly billing is 12 monthly payments with no discount.">
+<Base title="Pricing — OneLedger" description="OneLedger Personal RWF 2,500/month, VIP RWF 5,000/month, Business RWF 10,000/month. Compare monthly and yearly plans for your personal finances or business.">
   <section class="py-16 sm:py-24">
     <div class="container-x">
       <div class="section-heading mb-12">
         <p class="eyebrow">Pricing</p>
         <h1 class="mt-3 text-navy">Simple plans for every kind of money.</h1>
-        <p class="mt-4 text-lg text-muted">Choose how you want to understand and manage your finances. Monthly or yearly, at the same price per month.</p>
+        <p class="mt-4 text-lg text-muted">Choose how you want to understand and manage your finances. Choose a billing period and compare the tools and limits that fit your needs.</p>
       </div>
       <h2 class="sr-only">Choose a plan</h2>
       <PricingCards />
     </div>
   </section>
 
+  <section class="container-x pb-20" aria-labelledby="plan-fit"><h2 id="plan-fit" class="text-center">Find your starting point.</h2><div class="steps-grid"><article><h3>Personal · Your everyday routine</h3><p class="mt-4 text-muted">For individual tracking with up to 5 wallets, 5 active budgets and 3 active savings goals.</p></article><article><h3>VIP · More room to plan</h3><p class="mt-4 text-muted">For unlimited wallets, budgets and goals, plus a Shared Space with a partner or family.</p></article><article><h3>Business · Keep work separate</h3><p class="mt-4 text-muted">For a dedicated business workspace and business wallets and categories.</p></article></div><div class="info-note mt-10"><h3>Before you choose</h3><p class="mt-3">No subscription payment is taken on this website. Paid checkout and its renewal, cancellation and refund terms will be published before billing starts. Your existing records remain available if your plan changes.</p><a href="#pricing-questions" class="text-link mt-3">Read the billing details</a></div></section>
   <section class="bg-pale py-16 sm:py-24">
     <div class="container-x mx-auto max-w-4xl">
       <h2 class="text-center text-navy">Compare plans</h2>
-      <p class="mx-auto mt-3 max-w-xl text-center text-sm text-muted">Each feature shows whether it is available now, in limited rollout, or planned. We only mark what the product supports today as available.</p>
       <div class="mt-8 space-y-3">
         {CATEGORIES.map((c, i) => (
           <details open={i === 0} class="group rounded-2xl border border-line bg-canvas">
@@ -38,7 +38,7 @@ const faqs = [
             <ul class="divide-y divide-line border-t border-line">
               {c.rows.map((r) => (
                 <li class="p-4">
-                  <div class="flex flex-wrap items-baseline justify-between gap-2"><p class="font-semibold">{r.name}</p><span class:list={["rounded-full px-2 py-0.5 text-xs font-bold", r.status === "available" ? "bg-[#e9f7f0] text-positive" : r.status === "rollout" ? "bg-[#fdf3d9] text-[#7a5208]" : "bg-pale text-muted"]}>{STATUS_LABEL[r.status]}</span></div>
+                  <div class="flex flex-wrap items-baseline justify-between gap-2"><p class="font-semibold">{r.name}</p></div>
                   {r.help && <p class="mt-1 text-sm text-muted">{r.help}</p>}
                   <dl class="mt-3 grid grid-cols-3 gap-2 text-sm">
                     {cols.map((k) => (<div><dt class="text-xs text-muted">{names[k]}</dt><dd class:list={[r[k] === false && "text-muted"]}>{show(r[k])}</dd></div>))}
@@ -54,7 +54,7 @@ const faqs = [
 
   <section class="py-16 sm:py-24">
     <div class="container-x mx-auto max-w-3xl">
-      <h2 class="mb-8 text-center text-navy">Pricing questions</h2>
+      <h2 id="pricing-questions" class="mb-8 text-center text-navy">Pricing questions</h2>
       {faqs.map((f) => (
         <details class="group border-b border-line py-5"><summary class="flex cursor-pointer list-none justify-between gap-4 font-bold text-navy">{f.q}<span aria-hidden="true" class="text-brand">+</span></summary><p class="pt-3 text-muted">{f.a}</p></details>
       ))}
