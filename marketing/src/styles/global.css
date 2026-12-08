@@ -67,20 +67,6 @@ button, input, select, textarea { font: inherit; }
 .demo-controls { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-bottom: 32px; }
 .demo-controls button, .filter-button { border-radius: 999px; padding: 10px 20px; min-height: 44px; background: #fff; color: #555; font-size: .875rem; border: 1px solid transparent; }
 .demo-controls button[aria-pressed="true"], .filter-button[aria-pressed="true"] { background: #121212; color: white; }
-.demo-window { max-width: 1000px; margin: auto; border: 1px solid #d8e0e9; border-radius: 20px; background: #fff; overflow: hidden; box-shadow: 0 16px 48px #1529430a; text-align: left; }
-.demo-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--color-line); padding: 20px 28px; font-size: .875rem; }
-.demo-toolbar img { width: 122px; height: auto; }
-.demo-layout { display: grid; grid-template-columns: 185px minmax(0,1fr); min-height: 365px; }
-.demo-sidebar { padding: 28px 18px; border-right: 1px solid var(--color-line); color: #636363; font-size: .875rem; }
-.demo-sidebar span { display: block; padding: 11px 14px; border-radius: 10px; }
-.demo-sidebar .selected { background: #f0f0f0; color: #121212; }
-.demo-content { padding: 32px; min-width: 0; }
-.demo-kicker { font-size: .875rem; color: #636363; }
-.demo-number { font-size: clamp(1.7rem, 4vw, 2.75rem); font-weight: 500; letter-spacing: -.05em; line-height: 1.2; margin: 8px 0 24px; font-variant-numeric: tabular-nums; }
-.demo-wallets { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.demo-wallet { padding: 20px; background: #f5f7fa; border-radius: 14px; }
-.demo-wallet strong { display: block; font-size: 1.1rem; font-weight: 500; margin-top: 12px; }
-.demo-wallet small { color: #636363; font-size: .8125rem; }
 .demo-line { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid #eee; padding: 13px 0; font-size: .875rem; }
 .demo-line:last-child { border: 0; }
 .demo-note { margin: 20px auto 0; color: #4d6077; font-size: .8125rem; text-align: center; }
@@ -88,12 +74,10 @@ button, input, select, textarea { font: inherit; }
 .use-case-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 28px; margin-top: 56px; }
 .use-case-card h3 { margin-top: 24px; }
 .use-case-card p { color: #636363; margin-top: 12px; font-size: 1rem; line-height: 1.6; }
-.mini-stage { display: grid; place-content: center; min-height: 285px; border-radius: 28px; padding: 28px; background: #f3f4f0; }
+.mini-stage { height: 340px; overflow: hidden; border-radius: 28px; padding: 28px 28px 0; background: #f3f4f0; }
+.mini-stage .device-phone { max-width: 230px; margin-inline: auto; }
 .mini-stage.mint { background: #e3eee8; }
 .mini-stage.peach { background: #f3e8de; }
-.mini-paper { width: 100%; min-width: 210px; padding: 24px; background: #fff; border-radius: 16px; box-shadow: 0 8px 24px #00000005; }
-.mini-paper small { display: block; font-size: .8125rem; color: #636363; }
-.mini-paper strong { display: block; font-size: 1.5rem; font-weight: 500; letter-spacing: -.04em; margin: 8px 0; }
 .progress-track { height: 8px; background: #e7e7e7; border-radius: 99px; overflow: hidden; margin-top: 20px; }
 .progress-fill { display: block; height: 100%; background: #121212; border-radius: inherit; }
 .soft-callout { border-radius: 32px; background: #f3f4f0; padding: 72px 32px; text-align: center; }
@@ -147,14 +131,7 @@ summary::-webkit-details-marker { display: none; }
   .demo-stage { padding: 24px 12px; border-radius: 24px; }
   .demo-controls { gap: 4px; margin-bottom: 20px; }
   .demo-controls button { padding: 9px 10px; font-size: .8125rem; }
-  .demo-toolbar { padding: 16px; }
-  .demo-layout { grid-template-columns: minmax(0,1fr); min-height: 380px; }
-  .demo-sidebar { display: none; }
-  .demo-content { padding: 22px 16px; }
-  .demo-wallet { padding: 16px 12px; }
-  .demo-wallet strong { font-size: .9375rem; }
   .use-case-grid { grid-template-columns: 1fr; gap: 40px; margin-top: 40px; }
-  .mini-stage { min-height: 260px; }
   .soft-callout { padding: 48px 24px; border-radius: 24px; }
   .pricing-card { padding: 28px 24px; }
   .pricing-card .plan-description { min-height: auto; }
@@ -260,7 +237,6 @@ summary::-webkit-details-marker { display: none; }
 .app-hero > .text-link { margin-top: 20px; }
 .app-showcase { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 72px; }
 .pocket-stage { border-radius: 32px; background: var(--color-sky); padding: 40px; }
-.pocket-preview { max-width: 340px; margin-inline: auto; border: 1px solid var(--color-line); border-radius: 28px; background: white; padding: 32px 24px; }
 @media (max-width: 767px) { .app-showcase { grid-template-columns: 1fr; gap: 32px; } .pocket-stage { padding: 28px 18px; } .app-hero { padding-top: 40px; padding-bottom: 64px; } }
 
 /* Motion owns transforms; CSS only transitions selection colors. */
@@ -278,9 +254,6 @@ summary::-webkit-details-marker { display: none; }
 }
 
 main details > summary:focus-visible { outline-offset: -3px; }
-.demo-review-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-right: 38px; margin: 14px 0 20px; }
-.demo-review-heading .demo-number { margin: 0; font-size: clamp(1.4rem, 3.5vw, 2.75rem); }
-@media (max-width: 767px) { .demo-review-heading { flex-wrap: wrap; } }
 
 /* Concrete workflows stay legible at phone sizes and work without JavaScript. */
 .trust-strip { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 40px; padding: 32px 0; border-block: 1px solid var(--color-line); }
@@ -332,4 +305,30 @@ main details > summary:focus-visible { outline-offset: -3px; }
   .download-options { padding: 28px 24px; gap: 32px; margin-bottom: 64px; }
   .tour-navigation .btn { width: 100%; }
   .account-captures { padding: 16px; gap: 12px; }
+}
+
+/* Device frames around real product screens. */
+.device { background: #121212; box-shadow: 0 18px 48px #15294324; }
+.device-screen { position: relative; overflow: hidden; background: #fff; }
+.device-screen img { display: block; width: 100%; height: auto; }
+.device-tablet { padding: 1.4%; border-radius: 2.6% / 3.7%; }
+.device-tablet .device-screen { border-radius: 1.4% / 2%; }
+.device-phone { padding: 6px; border-radius: 15% / 7%; }
+.device-phone .device-screen { border-radius: 13% / 6%; }
+.device-phone .device-screen::after { content: ""; position: absolute; top: 1.3%; left: 34.5%; width: 31%; height: 4.2%; border-radius: 999px; background: #000; }
+.device-scene { position: relative; max-width: 1040px; margin-inline: auto; padding: 0 15% 48px 0; }
+.device-scene > .device-phone { position: absolute; right: 0; bottom: 0; width: 23%; }
+.device-scene > .scene-mascot.fold-character-shell { position: absolute; left: 0; bottom: 0; }
+.device-pair { display: flex; justify-content: center; gap: 40px; }
+.device-pair .device-phone { width: min(270px, 46%); }
+/* Every step shares one grid cell, so the stage keeps the tallest height and its images load up front. */
+.device-panels { display: grid; grid-template-columns: minmax(0,1fr); align-items: center; }
+.device-panels > * { grid-area: 1 / 1; width: 100%; }
+.device-panels > .is-off, .device-panels > .is-off * { visibility: hidden !important; }
+.pocket-phone { max-width: 290px; margin-inline: auto; }
+@media (max-width: 767px) {
+  .device-scene { padding: 0; }
+  .device-scene > .device-tablet, .device-scene > .scene-mascot.fold-character-shell { display: none; }
+  .device-scene > .device-phone { position: static; width: min(270px, 82%); margin-inline: auto; }
+  .device-pair { gap: 12px; }
 }
