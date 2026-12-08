@@ -363,6 +363,8 @@ main details > summary:focus-visible { outline-offset: -3px; }
 .countdown { display: flex; justify-content: center; font-variant-numeric: tabular-nums; }
 .countdown [hidden] { display: none; }
 .countdown-units { display: flex; gap: 10px; }
+.countdown-label { align-self: center; margin-right: 8px; color: var(--color-muted); white-space: nowrap; }
+.waitlist-lead { margin-bottom: 16px; color: var(--color-muted); }
 .countdown-units > span { display: flex; flex-direction: column; align-items: center; min-width: 56px; padding: 10px 6px; border-radius: 16px; background: var(--color-sky); }
 .countdown-units b { font-size: 1.75rem; font-weight: 600; line-height: 1.1; }
 .countdown-units small { color: var(--color-muted); font-size: .75rem; }
@@ -407,4 +409,8 @@ main details > summary:focus-visible { outline-offset: -3px; }
   .countdown-compact .countdown-units > span:last-child { display: none; }
   .countdown-compact .countdown-units b { font-size: .8125rem; }
   .waitlist-open { padding: 0 12px; white-space: nowrap; }
+  .countdown-label { margin-right: 5px; }
+}
+@media (max-width: 374px) {
+  .countdown-label { display: none; }
 }

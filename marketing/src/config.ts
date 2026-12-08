@@ -18,6 +18,7 @@ export const WAITLIST_ENABLED = import.meta.env.PUBLIC_WAITLIST_ENABLED === "tru
 // Pre-launch countdown. One fixed instant (Kigali time), never "N days from
 // now", so every visitor and every rebuild counts to the same moment.
 export const LAUNCH_AT = "2026-12-28T18:00:00+02:00";
+// The day the mobile apps reach the App Store and Google Play.
 export const LAUNCH_DATE_LABEL = "28 December";
 // Posted straight to the app (not through the /api rewrite), so the app sees the
 // visitor's own address for rate limiting.

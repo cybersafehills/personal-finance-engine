@@ -130,7 +130,8 @@ is opt-in at release configuration with path/prop allowlists; see
 
 Owner direction: a small native element, not a banner. The home hero carries one
 countdown chip (`WaitlistTeaser.astro`) that opens the form in a native dialog;
-`/waitlist` is the shareable page (`?src=instagram` and the like tag the link).
+The launch it counts to is the mobile apps reaching the App Store and Google Play
+(owner, 2026-12-08), and the copy says so. `/waitlist` is the shareable page (`?src=instagram` and the like tag the link).
 "Get started" stays the hero's one filled action. The launch instant lives in
 `src/config.ts` (`LAUNCH_AT`); at zero the figures read "Launching now". Remove the
 chip, page and footer link once launched.
