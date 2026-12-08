@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { EyeIcon, EyeOffIcon, LockIcon, MailIcon } from "../../components/auth/AuthIcon";
+import { EyeIcon, EyeOffIcon } from "../../components/auth/AuthIcon";
+import { AUTH_BUTTON, AUTH_INPUT, AUTH_LABEL } from "../../components/auth/AuthStage";
 import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_REQUIREMENT_HINT,
@@ -33,7 +34,7 @@ export function SignUpForm({ next }: { next: string }) {
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-card border border-border-subtle bg-surface p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-16px_rgba(7,20,58,0.18)]"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         setError(null);
@@ -51,28 +52,24 @@ export function SignUpForm({ next }: { next: string }) {
         });
       }}
     >
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-text-secondary">Email</span>
-        <span className="relative flex items-center">
-          <MailIcon className="pointer-events-none absolute left-3 h-4 w-4 text-text-muted" />
+      <label className="flex flex-col gap-2">
+        <span className={AUTH_LABEL}>Email</span>
           <input
             type="email"
             autoComplete="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
-            className="min-h-11 w-full rounded-control border border-border-strong bg-surface py-2 pl-9 pr-3 text-sm text-text-primary transition-colors focus:border-accent"
+            className={AUTH_INPUT}
             placeholder="you@example.com"
           />
-        </span>
       </label>
 
-      <div className="flex flex-col gap-1.5 text-sm">
-        <label htmlFor="signup-password" className="font-medium text-text-secondary">
+      <div className="flex flex-col gap-2 text-sm">
+        <label htmlFor="signup-password" className={AUTH_LABEL}>
           Password
         </label>
         <span className="relative flex items-center">
-          <LockIcon className="pointer-events-none absolute left-3 h-4 w-4 text-text-muted" />
           <input
             id="signup-password"
             type={showPassword ? "text" : "password"}
@@ -83,15 +80,15 @@ export function SignUpForm({ next }: { next: string }) {
             minLength={MIN_PASSWORD_LENGTH}
             maxLength={256}
             aria-describedby="password-requirement"
-            className="min-h-11 w-full rounded-control border border-border-strong bg-surface py-2 pl-9 pr-10 text-sm text-text-primary transition-colors focus:border-accent"
+            className={`${AUTH_INPUT} pr-12`}
           />
           <button
             type="button"
             onClick={() => setShowPassword((visible) => !visible)}
-            className="absolute right-0 flex h-11 w-10 items-center justify-center text-text-muted hover:text-text-primary"
+            className="absolute right-1 flex h-11 w-11 items-center justify-center text-text-muted hover:text-text-primary"
             aria-label={showPassword ? "Hide password" : "Show password"}
           >
-            {showPassword ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+            {showPassword ? <EyeOffIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
           </button>
         </span>
 
@@ -124,30 +121,18 @@ export function SignUpForm({ next }: { next: string }) {
         </span>
       </div>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="mt-1 flex min-h-11 items-center justify-center gap-2 rounded-control bg-accent px-4 text-sm font-semibold text-accent-foreground shadow-sm transition-[opacity,transform] hover:opacity-95 active:scale-[0.99] disabled:opacity-50 disabled:active:scale-100"
-      >
-        {isPending && (
-          <span
-            aria-hidden
-            className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-accent-foreground/40 border-t-accent-foreground"
-          />
-        )}
-        {isPending ? "Creating account…" : "Create account"}
-      </button>
-
       {error && (
         <p role="alert" className="rounded-control bg-attention-bg px-3 py-2 text-sm text-attention">
           {error}
         </p>
       )}
 
-      <p className="text-center text-xs text-text-muted">
-        By creating an account you agree to keep your data yours - OneLedger
-        never sells it.
-      </p>
+      <button type="submit" disabled={isPending} className={AUTH_BUTTON}>
+        {isPending && (
+          <span aria-hidden className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+        )}
+        {isPending ? "Creating account…" : "Create account"}
+      </button>
     </form>
   );
 }

@@ -11,6 +11,7 @@ import { visibleSettingsGroups, type SettingsRow } from "@/features/settings/gro
 import { config } from "@/lib/config";
 import { useTheme } from "@/theme/ThemeProvider";
 import { PlanPreviewCard } from "@/features/settings/PlanPreviewCard";
+import { COMPANY_LINE } from "../../../../web/shared/company";
 
 export default function Settings() {
   const { preference } = useTheme();
@@ -45,6 +46,7 @@ export default function Settings() {
       {/* Last on the page and apart from everything else, so it is never tapped by habit. */}
       <DeleteAccountRow onConfirm={() => router.push("/delete-account")} />
       <Text variant="caption" color="menuMuted" style={{ textAlign: "center", paddingVertical: 4 }}>{["OneLedger", Constants.expoConfig?.version].filter(Boolean).join(" ")}</Text>
+      <Text variant="caption" color="menuMuted" style={{ textAlign: "center", paddingBottom: 4 }}>{COMPANY_LINE}</Text>
     </MenuScreen>
   );
 }

@@ -10,6 +10,7 @@ import { isConfigured } from "@/lib/config";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 import { withTimeout } from "@/lib/with-timeout";
+import { COMPANY_LINE } from "../../../web/shared/company";
 
 // Creating an account without leaving the app. The server emails an 8-digit code (and a
 // link); the next screen takes the code. The account's questions follow once it is confirmed.
@@ -91,6 +92,7 @@ export default function SignUp() {
       <View style={styles.grow} />
 
       <Button label="Already have an account? Sign in" variant="ghost" fullWidth onPress={() => router.back()} />
+      <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>{COMPANY_LINE}</Text>
     </Screen>
   );
 }

@@ -52,6 +52,14 @@
   /* One restrained accent for navigation/focus/primary actions. */
   --accent: #384717;
   --accent-foreground: #ffffff;
+  /* A quiet olive tint behind accent-coloured initials. */
+  --accent-bg: #eaf0d0;
+  /* Home's charts, matching the mobile app: money in / first slice, money
+     out / second slice, then two more slices. */
+  --chart-1: #52691f;
+  --chart-2: #2b7fc0;
+  --chart-3: #f7ad66;
+  --chart-4: #b9c0d0;
   /* Darker variants of --accent / --money-positive for a button's "done"
      state (e.g. a Shortcut the user has already tapped to add) - same hue,
      visibly pressed/settled rather than a different color scheme. */
@@ -96,6 +104,9 @@
   --color-lifetime-badge-text: var(--lifetime-badge-text);
 
   --color-accent: var(--accent);
+  --color-accent-bg: var(--accent-bg);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-pressed: var(--accent-pressed);
   --color-money-positive-pressed: var(--money-positive-pressed);

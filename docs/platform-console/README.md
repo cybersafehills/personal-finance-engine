@@ -243,3 +243,19 @@ Open before production:
 4. Approvals + staff management (grant/suspend) behind dual approval.
 5. Support tickets and security incidents (new tables).
 6. Design-system gaps (drawer, confirm dialog, skeletons) and an axe + mobile pass.
+
+## Waitlist (`/customers/waitlist`)
+
+Pre-launch sign-ups from the marketing site (migration `20270205000000_launch_waitlist.sql`).
+
+- **Privacy exception:** this is the one console surface that shows email
+  addresses. The people typed them in to be contacted about the launch, and no
+  row is linked to a customer account.
+- Permissions `view_waitlist` (page) and `manage_waitlist` (CSV export, removal):
+  Platform Owner and Platform Administrator only.
+- List views, exports and removals are written to the audit log by the database.
+- Launch instant: `LAUNCH_AT` in `marketing/src/config.ts` and
+  `platform/lib/waitlist.ts`. Change both together.
+- Go-live order: database migration, then the web app (`POST /api/waitlist`),
+  then the console, then the marketing site last, built with
+  `PUBLIC_WAITLIST_ENABLED=true` (off by default).

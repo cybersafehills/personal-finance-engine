@@ -16,6 +16,7 @@ test("brand artwork is served signed out", async ({ request }) => {
     ["/brand/oneledger/fold/v1/email-spending-review.png", "image/png"],
     ["/brand/oneledger/steady/mark-olive-lime.svg", "image/svg+xml"],
     ["/brand/oneledger/steady/horizontal-olive-lime.svg", "image/svg+xml"],
+    ["/brand/oneledger/stage-strokes.svg", "image/svg+xml"],
   ];
   for (const [path, type] of files) {
     const response = await request.get(path, { maxRedirects: 0 });
@@ -28,7 +29,7 @@ test("brand artwork is served signed out", async ({ request }) => {
 test("the login page renders with no application shell chrome", async ({ page }) => {
   await page.goto("/login");
 
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
   // exact: true - the show/hide toggle's own aria-label ("Show password")
   // also matches a substring search for "Password".
@@ -90,12 +91,23 @@ test("login page has no serious/critical automated accessibility violations", as
   expect(seriousOrWorse, JSON.stringify(seriousOrWorse, null, 2)).toEqual([]);
 });
 
+test("the sign-up page is accessible and makes no encryption claim", async ({ page }) => {
+  await page.goto("/signup");
+  await expect(page.getByRole("heading", { name: "Create your account." })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/end[- ]to[- ]end/i);
+  const results = await new AxeBuilder({ page }).analyze();
+  const seriousOrWorse = results.violations.filter(
+    (v) => v.impact === "serious" || v.impact === "critical",
+  );
+  expect(seriousOrWorse, JSON.stringify(seriousOrWorse, null, 2)).toEqual([]);
+});
+
 test(
   "login page - visual regression (desktop)",
   { tag: "@visual" },
   async ({ page }) => {
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     await expect(page).toHaveScreenshot("login-desktop.png", {
       fullPage: true,
     });
@@ -108,7 +120,7 @@ test(
   async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     await expect(page).toHaveScreenshot("login-mobile.png", { fullPage: true });
   },
 );
@@ -139,7 +151,7 @@ for (const bp of BREAKPOINTS) {
   test(`login page has no horizontal overflow at ${bp.name} (${bp.width}x${bp.height})`, async ({ page }) => {
     await page.setViewportSize({ width: bp.width, height: bp.height });
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     expect(
       await hasNoHorizontalOverflow(page),
       `horizontal overflow at ${bp.width}px`,
@@ -150,6 +162,6 @@ for (const bp of BREAKPOINTS) {
 test("login page renders correctly with prefers-reduced-motion and forced-colors", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
   await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
   expect(await hasNoHorizontalOverflow(page)).toBe(true);
 });

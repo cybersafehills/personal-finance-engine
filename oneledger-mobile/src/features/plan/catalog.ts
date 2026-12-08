@@ -1,6 +1,6 @@
-// Commercial display catalog, verified against https://www.oneledger.me/pricing.
+// The commercial catalogue shared with the website.
 // It describes prices; it never maps or changes workspace entitlements.
-export { PLANS, MONTHLY_RWF, priceRwf, formatRwf, CATEGORIES } from "../../../../marketing/src/data/plans";
+export { PLANS, INTERVALS, offeredIntervals, intervalFor, priceRwf, formatRwf, CATEGORIES } from "../../../../marketing/src/data/plans";
 export type { PlanId, Interval } from "../../../../marketing/src/data/plans";
 
 export const PAYWALL_BENEFITS = {

@@ -8,6 +8,7 @@ import {
   resolveExperienceMode,
 } from "../../lib/experience-mode/gate";
 import { visibleSettingsGroups } from "../../lib/settings-navigation";
+import { COMPANY_LINE } from "../../shared/company";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +70,7 @@ export default async function SettingsPage() {
           </section>
         ))}
       </div>
+      <p className="mt-8 text-center text-xs text-text-muted">{COMPANY_LINE}</p>
     </div>
   );
 }
