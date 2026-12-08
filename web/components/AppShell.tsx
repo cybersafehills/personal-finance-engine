@@ -272,8 +272,9 @@ export function AppShell({
         {children}
       </main>
 
-      {/* Signed-out and first-run pages. Signed-in users find this in Settings. */}
-      {!showChrome && (
+      {/* Signed-out and first-run pages. Signed-in users find this in Settings,
+          and the full-window sign-in screens carry it inside AuthStage. */}
+      {!showChrome && !stage && (
         <footer className="px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center text-xs text-text-muted">
           {COMPANY_LINE}
         </footer>
