@@ -355,3 +355,62 @@ main details > summary:focus-visible { outline-offset: -3px; }
   .feature-row-flip > .shot-stage { order: 0; }
   .shot-stage .device-phone { max-width: min(270px, 100%); }
 }
+
+/* Pre-launch waitlist: a small countdown chip in the hero, a dialog and /waitlist. */
+.waitlist-teaser { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin-bottom: clamp(8px, 1.8svh, 20px); padding: 4px 6px 4px 16px; border: 1px solid var(--color-line); border-radius: 999px; background: white; font-size: .875rem; }
+.waitlist-open { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 999px; background: var(--color-pale); font-weight: 500; }
+.waitlist-open:hover { background: var(--color-line); }
+.countdown { display: flex; justify-content: center; font-variant-numeric: tabular-nums; }
+.countdown [hidden] { display: none; }
+.countdown-units { display: flex; gap: 10px; }
+.countdown-label { align-self: center; margin-right: 8px; color: var(--color-muted); white-space: nowrap; }
+.waitlist-lead { margin-bottom: 16px; color: var(--color-muted); }
+.countdown-units > span { display: flex; flex-direction: column; align-items: center; min-width: 56px; padding: 10px 6px; border-radius: 16px; background: var(--color-sky); }
+.countdown-units b { font-size: 1.75rem; font-weight: 600; line-height: 1.1; }
+.countdown-units small { color: var(--color-muted); font-size: .75rem; }
+.countdown-compact .countdown-units { gap: 8px; }
+.countdown-compact .countdown-units > span { flex-direction: row; align-items: baseline; gap: 2px; min-width: 0; padding: 0; background: none; }
+.countdown-compact .countdown-units b { font-size: .9375rem; }
+.waitlist-dialog { width: min(560px, calc(100% - 2rem)); max-height: min(88vh, 860px); max-height: min(88dvh, 860px); margin: auto; padding: clamp(20px, 4vw, 36px); border: 0; border-radius: 28px; background: white; color: var(--color-ink); text-align: left; overflow-y: auto; overscroll-behavior: contain; }
+.waitlist-dialog::backdrop { background: #12121299; }
+.waitlist-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.waitlist-dialog-head h2 { font-size: 1.75rem; }
+.waitlist-close { flex: none; width: 44px; height: 44px; border: 1px solid var(--color-line); border-radius: 50%; font-size: 1.5rem; line-height: 1; }
+.waitlist-page { text-align: center; padding-block: 56px 96px; }
+.waitlist-page .countdown { margin-top: 32px; }
+.waitlist-panel { max-width: 600px; margin: 32px auto 0; padding: clamp(20px, 4vw, 40px); border: 1px solid var(--color-line); border-radius: 28px; text-align: left; }
+.waitlist-body { margin-top: 20px; }
+.waitlist-form[hidden], .waitlist-done[hidden] { display: none; }
+.waitlist-email, .waitlist-form legend { display: block; margin-bottom: 8px; font-weight: 500; }
+.waitlist-form input[type="email"] { width: 100%; min-height: 52px; padding: 12px 20px; border: 1px solid var(--color-line); border-radius: 999px; font-size: 1rem; }
+.waitlist-form fieldset { margin-top: 20px; }
+.choice-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice { position: relative; cursor: pointer; }
+.choice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.choice span { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--color-line); border-radius: 999px; font-size: .9375rem; }
+.choice input:checked + span { border-color: var(--color-ink); background: var(--color-ink); color: white; }
+.choice input:focus-visible + span { outline: 3px solid var(--color-brand-olive); outline-offset: 2px; }
+.waitlist-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.waitlist-error { margin-top: 16px; color: #a12a1c; }
+.waitlist-submit { width: 100%; margin-top: 24px; }
+.waitlist-submit:disabled { opacity: .6; }
+.waitlist-note { margin-top: 12px; color: var(--color-muted); font-size: .8125rem; line-height: 1.5; }
+.waitlist-done { text-align: center; }
+.waitlist-done p { margin-top: 12px; color: var(--color-muted); }
+.waitlist-share { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 16px; }
+/* The chip must not push the store badges off the first screen. */
+@media (max-height: 860px) {
+  .hero .waitlist-teaser { margin-bottom: 4px; }
+  .hero:has(.waitlist-teaser) .fold-character-shell { height: clamp(68px, 13svh, 150px) !important; margin-bottom: 8px; }
+}
+@media (max-width: 480px) {
+  .waitlist-teaser { flex-wrap: nowrap; gap: 8px; padding-left: 12px; font-size: .8125rem; }
+  .countdown-compact .countdown-units { gap: 5px; }
+  .countdown-compact .countdown-units > span:last-child { display: none; }
+  .countdown-compact .countdown-units b { font-size: .8125rem; }
+  .waitlist-open { padding: 0 12px; white-space: nowrap; }
+  .countdown-label { margin-right: 5px; }
+}
+@media (max-width: 374px) {
+  .countdown-label { display: none; }
+}

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OneLedger paywall options</title>
+<style>
+@font-face{font-family:Geist;src:url(assets/Geist_400Regular.ttf);font-weight:400}
+@font-face{font-family:Geist;src:url(assets/Geist_600SemiBold.ttf);font-weight:600}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Geist,system-ui,sans-serif;background:#e9e8e1;color:#18181b;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid #c2610c;outline-offset:2px}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+.board{display:flex;flex-wrap:wrap;gap:36px;justify-content:center;padding:32px 24px 48px}
+.col{width:390px}
+.col>h2{font-size:21px;font-weight:600;letter-spacing:-.4px}
+.col>p{font-size:13px;line-height:19px;color:#484850;margin:6px 0 16px;min-height:38px}
+.col .phone{width:390px;height:844px;border-radius:48px;box-shadow:0 18px 50px rgba(30,30,20,.16)}
+body.solo{background:#000}
+body.solo .phone{width:100vw;height:100vh;height:100dvh}
+
+.phone{container-type:size;position:relative;overflow:hidden;display:flex;flex-direction:column;--bg:#fbfaf5;--ink:#18181b;--muted:#5c5c63;--cta:#202023;--ctaInk:#fff;--tone:#067a4d;--toneBg:#eef6ea;--chip:rgba(24,24,27,.06);background:var(--bg);color:var(--ink);transition:background .3s}
+.status{display:flex;justify-content:space-between;padding:16px 30px 0;font-weight:600;font-size:15px;height:44px;flex:none}
+.status i{width:24px;height:12px;border:1.5px solid currentColor;border-radius:3px;margin-top:2px;opacity:.7}
+body.solo .status{visibility:hidden;height:12px;padding-top:0}
+.top{display:flex;justify-content:space-between;align-items:center;padding:6px 20px;flex:none}
+.pill{height:44px;min-width:44px;border-radius:22px;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:14px;padding:0 18px}
+.pill.x{padding:0}
+.brand{font-size:12px;font-weight:600;letter-spacing:1.6px}
+
+/* mascot boxes */
+.rail{--tile:min(60cqw,26cqh);flex:none;display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:8px calc(50cqw - var(--tile)/2)}
+.rail::-webkit-scrollbar{display:none}
+.tile{flex:none;width:var(--tile);height:var(--tile);border-radius:calc(var(--tile)*.16);overflow:hidden;scroll-snap-align:center;transition:transform .3s,opacity .3s;transform:scale(.94);padding:0;background:#f1e6d6}
+.tile.on{transform:none}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+
+.name{display:flex;justify-content:center;align-items:center;gap:9px;font-size:25px;font-weight:600;letter-spacing:-.8px;margin-top:4px;flex:none}
+.tag{font-size:13px;letter-spacing:0;background:var(--tone);color:#fff;border-radius:9px;padding:5px 10px}
+.dots{display:flex;justify-content:center;flex:none}
+.dots button{width:24px;height:24px;display:grid;place-items:center}
+.dots span{width:7px;height:7px;border-radius:4px;background:currentColor;opacity:.18;transition:width .25s}
+.dots .on span{width:22px;opacity:1}
+
+.list{flex:1;min-height:0;overflow-y:auto;padding:4px 24px 14px;scrollbar-width:none;list-style:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
+.list li{display:flex;align-items:center;gap:13px;min-height:44px}
+.ico{width:34px;height:34px;border-radius:17px;background:var(--toneBg);color:var(--tone);display:grid;place-items:center;flex:none}
+.ico svg{width:17px;height:17px}
+.label{flex:1;font-size:15px;line-height:19px}
+.label small{display:block;font-size:11px;line-height:15px;color:#92620a;font-weight:600}
+.tick{width:26px;height:26px;border-radius:13px;background:var(--tone);color:#fff;display:grid;place-items:center;flex:none}
+.tick svg{width:15px;height:15px;stroke-width:3}
+
+.bottom{flex:none;padding:0 20px 10px}
+.prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.price{gap:4px;text-align:left;border:2px solid rgba(24,24,27,.1);background:#fff;border-radius:22px;padding:12px 11px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;color:#18181b}
+.price.on{border-color:var(--tone);background:var(--toneBg)}
+.price .h{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:600}
+.price .radio{width:22px;height:22px;border-radius:11px;border:2px solid rgba(24,24,27,.18);display:grid;place-items:center}
+.price.on .radio{background:var(--tone);border-color:var(--tone);color:#fff}
+.price .radio svg{width:13px;height:13px;stroke-width:3.5;visibility:hidden}
+.price.on .radio svg{visibility:visible}
+.price .s{font-size:11.5px;color:#5c5c63}
+.price .v{font-size:20px;font-weight:600;letter-spacing:-.6px;margin-top:6px;white-space:nowrap}
+.price .v em{font-style:normal;font-weight:400;font-size:11px;letter-spacing:0;color:#5c5c63}
+.cta{width:100%;height:56px;border-radius:28px;background:var(--cta);color:var(--ctaInk);font-size:17px;font-weight:600}
+.note{color:var(--ink);text-align:center;font-size:12.5px;margin-top:9px;font-weight:600}
+.links{display:flex;justify-content:center;gap:2px;color:var(--muted)}
+.links button{font-size:11.5px;min-height:32px;padding:0 8px;text-decoration:underline;text-underline-offset:2px}
+
+/* option 2: the room takes the plan's colour */
+.v2{--cta:#24471f}
+.v2 .tile{box-shadow:0 14px 30px rgba(60,40,20,.16)}
+.v2 .grid{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start;list-style:none;padding:6px 20px 12px}
+.v2 .grid li{background:rgba(255,255,255,.75);border-radius:18px;padding:10px;display:flex;gap:9px;align-items:center;min-height:62px}
+.v2 .grid .ico{width:30px;height:30px}
+.v2 .grid .label{font-size:12.5px;line-height:16px}
+
+/* option 3: three small boxes, all visible */
+.v3{--bg:#24471f;--ink:#fff;--muted:#dfe6da;--chip:rgba(255,255,255,.13);--cta:#c2610c;--ctaInk:#000}
+.headline{font-size:27px;font-weight:600;letter-spacing:-1px;padding:6px 22px 10px;flex:none}
+.boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:0 16px 12px;flex:none}
+.box{border-radius:24px;padding:5px 5px 9px;background:rgba(255,255,255,.1);border:2px solid transparent;text-align:center;position:relative}
+.box.on{background:#fbfaf5;color:#18181b;border-color:#d8ee7a}
+.box img{width:100%;height:min(100cqw,13.5cqh);aspect-ratio:1;object-fit:cover;border-radius:18px;display:block}
+.box b{display:block;font-size:14px;font-weight:600;margin-top:7px}
+.box span{display:block;font-size:11px;opacity:.82}
+.box .tick{position:absolute;top:-6px;right:-5px;background:#d8ee7a;color:#1b3617;visibility:hidden}
+.box.on .tick{visibility:visible}
+.card{flex:1;min-height:0;display:flex;flex-direction:column;background:#fbfaf5;color:#18181b;margin:0 16px 12px;border-radius:26px;padding:12px 0 0}
+.card h3{font-size:13px;font-weight:600;padding:0 18px 2px;color:#5c5c63}
+.card .list{padding:0 16px 10px}
+.v3 .price{border-color:transparent}
+.v3 .price.on{border-color:#d8ee7a;background:#fbfaf5}
+
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:5}
+.sheet div.in{background:#fff;color:#18181b;width:100%;max-height:82%;overflow-y:auto;border-radius:28px 28px 0 0;padding:22px}
+.sheet h3{font-size:19px;margin-bottom:6px}
+.sheet h4{margin:14px 0 4px;font-size:14px}
+.sheet p{font-size:13px;line-height:21px;color:#34343b}
+.sheet .cta{margin-top:18px;--cta:#202023;--ctaInk:#fff}
+@container (max-height:720px){
+ .status{height:12px;padding-top:0;visibility:hidden}
+ .rail{--tile:21cqh;padding-top:2px;padding-bottom:0}
+ .name{font-size:20px;margin-top:2px}
+ .price{min-height:0;padding:8px 12px;border-radius:18px}
+ .price .s{display:none}
+ .price .v{font-size:19px;margin-top:0}
+ .prices{margin-bottom:8px}
+ .cta{height:48px}
+ .note{margin-top:6px}
+ .bottom{padding-bottom:4px}
+ .headline{font-size:22px;padding-top:0;padding-bottom:8px}
+ .box img{height:11cqh}
+ .box span{display:none}
+ .v3 .card{margin-bottom:8px;padding-top:8px}
+ .list li{min-height:38px}
+ .ico{width:30px;height:30px}
+ .v2 .grid li{min-height:52px;padding:8px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="board"></main>
+<script>
+// Preview snapshot of marketing/src/data/plans.ts and the app's PAYWALL_BENEFITS.
+const PLANS=[
+ {id:'personal',name:'Personal',tag:'Everyday',art:'ledger',pos:'50%',tone:'#a9521b',toneBg:'#fdf0e6',room:'#fbe7da',
+  rows:[['card','Up to 5 wallets'],['target','5 budgets · 3 savings goals'],['clock','Unlimited transaction history'],['pie','Everyday insights & reports']]},
+ {id:'vip',name:'VIP',tag:'Recommended',art:'garden',pos:'50%',tone:'#4c6b16',toneBg:'#eff5dc',room:'#eaf0cf',
+  rows:[['layers','Unlimited wallets, budgets & goals'],['users','A Shared Space for your household'],['pie','Advanced spending insights'],['trend','Cash-flow forecasting',1]]},
+ {id:'business',name:'Business',tag:'For teams',art:'workspace',pos:'55%',tone:'#6f4d96',toneBg:'#f2ecfa',room:'#ece2f6',
+  rows:[['brief','A dedicated business workspace'],['card','Business wallets & categories'],['bar','Business financial reports'],['users','Team roles & access',1]]}
+];
+const MONTHLY={personal:2500,vip:5000,business:10000};
+const I={
+ card:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ pie:'<path d="M21 15.5A9.5 9.5 0 1 1 8.5 3"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+ layers:'<path d="M12 3 2 8l10 5 10-5zM2 13l10 5 10-5"/>',
+ users:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 14 0v1M16 4a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6"/>',
+ trend:'<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>',
+ brief:'<rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+ bar:'<path d="M6 20v-6M12 20V4M18 20V10"/>',
+ check:'<path d="m5 12 5 5 9-10"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>'
+};
+const svg=n=>`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${I[n]}</svg>`;
+const n=v=>v.toLocaleString('en-US');
+const li=r=>`<li><span class="ico">${svg(r[0])}</span><span class="label">${r[1]}${r[2]?'<small>Limited rollout</small>':''}</span><span class="tick">${svg('check')}</span></li>`;
+const gridLi=r=>`<li><span class="ico">${svg(r[0])}</span><span class="label">${r[1]}${r[2]?'<small>Limited rollout</small>':''}</span></li>`;
+
+const OPTIONS={
+ 1:['1 · Gallery','Closest to your reference. Cream page, mascot box with neighbours peeking, ticked list, two price cards, dark button.'],
+ 2:['2 · Colour rooms','Each plan colours the whole page. Same small mascot box, with benefits in four small tiles.'],
+ 3:['3 · Three boxes','All three plans visible at once as small mascot boxes. OneLedger green, no swiping needed.']
+};
+
+function mount(host,variant,start){
+ const state={i:start,period:'monthly',sheet:null};
+ const el=document.createElement('section');el.className='phone v'+variant;el.setAttribute('aria-label','Option '+variant);host.append(el);
+ function render(){
+  const p=PLANS[state.i],m=MONTHLY[p.id];
+  const old=el.querySelector('.rail'),from=old?old.scrollLeft:null;
+  if(variant!==3){el.style.setProperty('--tone',p.tone);el.style.setProperty('--toneBg',variant===2?'#fff':p.toneBg)}
+  else{el.style.setProperty('--tone','#24471f');el.style.setProperty('--toneBg','#eff5dc')}
+  if(variant===2)el.style.setProperty('--bg',p.room);
+  const rail=`<div class="rail">${PLANS.map((q,i)=>`<button class="tile ${i===state.i?'on':''}" data-plan="${i}" aria-label="Show ${q.name}"><img src="assets/${q.art}.jpg" alt="" style="object-position:${q.pos}"></button>`).join('')}</div>`;
+  const name=`<h1 class="name">OneLedger <span class="tag">${p.name}</span></h1><div class="dots">${PLANS.map((q,i)=>`<button class="${i===state.i?'on':''}" data-plan="${i}" aria-label="${q.name}"><span></span></button>`).join('')}</div>`;
+  let middle;
+  if(variant===1)middle=rail+name+`<ul class="list">${p.rows.map(li).join('')}</ul>`;
+  else if(variant===2)middle=rail+name+`<ul class="grid">${p.rows.map(gridLi).join('')}</ul>`;
+  else middle=`<h1 class="headline">Pick your OneLedger.</h1><div class="boxes">${PLANS.map((q,i)=>`<button class="box ${i===state.i?'on':''}" data-plan="${i}" aria-pressed="${i===state.i}"><img src="assets/${q.art}.jpg" alt="" style="object-position:${q.pos}"><span class="tick">${svg('check')}</span><b>${q.name}</b><span>${n(MONTHLY[q.id])} / mo</span></button>`).join('')}</div><div class="card"><h3>Included with ${p.name}</h3><ul class="list">${p.rows.map(li).join('')}</ul></div>`;
+  const price=(key,title,sub,value,unit)=>`<button class="price ${state.period===key?'on':''}" data-period="${key}" aria-pressed="${state.period===key}"><span><span class="h">${title}<span class="radio">${svg('check')}</span></span><span class="s">${sub}</span></span><span class="v">${n(value)} <em>RWF / ${unit}</em></span></button>`;
+  el.innerHTML=`<div class="status"><span>9:41</span><i></i></div>
+  <header class="top"><button class="pill x" aria-label="Close">${svg('x')}</button>${variant===3?'<span class="brand">ONELEDGER</span>':''}<button class="pill" data-sheet="current">Your plan</button></header>
+  ${middle}
+  <div class="bottom"><div class="prices">${price('monthly','Monthly','Billed each month',m,'month')}${price('yearly','Yearly',`12 × ${n(m)}`,m*12,'year')}</div>
+  <button class="cta" data-sheet="selection">Continue with ${p.name}</button>
+  <p class="note">Checkout coming soon · No payment today</p>
+  <div class="links"><button data-sheet="compare">Compare all features</button><button>Billing details</button><button>Privacy</button></div></div>
+  ${state.sheet?sheet(p,m):''}`;
+  const r=el.querySelector('.rail');
+  if(r){const t=r.children[state.i],to=t.offsetLeft-r.children[0].offsetLeft;r.scrollLeft=from??to;if(from!==null)r.scrollTo({left:to,behavior:'smooth'});
+   let timer;r.addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeout(()=>{const step=r.children[1].offsetLeft-r.children[0].offsetLeft,i=Math.round(r.scrollLeft/step);if(i!==state.i&&r.isConnected){state.i=i;render()}},140)})}
+ }
+ function sheet(p,m){
+  let body;
+  if(state.sheet==='compare')body='<h3>Compare plans</h3>'+PLANS.map(q=>`<h4>${q.name}</h4>${q.rows.map(r=>`<p>${r[1]}${r[2]?' (limited rollout)':''}</p>`).join('')}`).join('');
+  else if(state.sheet==='current')body='<h3>Your current plan</h3><p>The app shows your real plan here.</p>';
+  else body=`<h3>OneLedger ${p.name}</h3><p>${state.period==='monthly'?'Monthly · '+n(m)+' RWF':'Yearly · '+n(m*12)+' RWF'}</p><p>Checkout is coming soon. Your current plan stays unchanged.</p>`;
+  return `<div class="sheet" role="dialog" aria-modal="true"><div class="in">${body}<button class="cta" data-sheet="">Back to plans</button></div></div>`;
+ }
+ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.plan!==undefined)state.i=+b.dataset.plan;
+  else if(b.dataset.period)state.period=b.dataset.period;
+  else if(b.dataset.sheet!==undefined)state.sheet=b.dataset.sheet||null;
+  else return;
+  render()});
+ render();
+}
+
+const q=new URLSearchParams(location.search),solo=+q.get('d');
+const planStart=Math.max(0,PLANS.findIndex(p=>p.id===(q.get('plan')||'vip')));
+const board=document.querySelector('.board');
+if(OPTIONS[solo]){document.body.className='solo';board.className='';mount(board,solo,planStart)}
+else for(const v of [1,2,3]){const c=document.createElement('div');c.className='col';c.innerHTML=`<h2>${OPTIONS[v][0]}</h2><p>${OPTIONS[v][1]}</p>`;board.append(c);mount(c,v,planStart)}
+</script>
+</body>
+</html>

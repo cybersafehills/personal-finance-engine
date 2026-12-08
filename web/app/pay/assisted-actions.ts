@@ -15,7 +15,11 @@ import {
   maskMsisdn,
   normalizeRwandaMsisdn,
 } from "../../lib/pay/phone";
+import { normalizeAccountReference } from "../../lib/pay/ekash";
 import { isSessionFresh } from "../../lib/pay/intents";
+import { buildUssdInstruction } from "../../lib/pay/instruction";
+import { buildTelHref } from "../../lib/ussd/capability";
+import { getServiceCodeById } from "../../lib/ussd/queries";
 import { recordPaymentHandoff } from "../../lib/pay/handoff";
 import {
   createPaymentIntent,
@@ -76,6 +80,58 @@ export async function createDraftIntent(
   } catch (err) {
     return mapErr(err);
   }
+}
+
+export type PreparedDraft =
+  | {
+    ok: true;
+    id: string;
+    /** True when this is a retry or double press that returned an older draft. */
+    existed: boolean;
+    sessionFresh: boolean;
+    /** The dial link for this draft's code, only when one was built. */
+    telHref: string | null;
+  }
+  | { ok: false; error: string };
+
+/**
+ * createDraftIntent plus the draft's own dial link, for the one-tap "prepare
+ * and dial" on a phone. The link comes from the same builder as the review
+ * page (the directory's published code), so what is dialled is what the review
+ * page would have shown. Deciding whether to dial is the caller's, through
+ * lib/pay/dial-gate.ts: this only reports.
+ */
+export async function prepareDraftForDial(
+  input: DraftInput,
+  /** Only a phone that may dial asks for the link; everyone else skips the extra reads. */
+  wantDialLink: boolean,
+): Promise<PreparedDraft> {
+  const res = await createDraftIntent(input);
+  if (!res.ok) return res;
+  const existed = res.existed === true;
+  if (!wantDialLink || existed) {
+    return { ok: true, id: res.id, existed, sessionFresh: false, telHref: null };
+  }
+  const sessionFresh = await isSessionFresh().catch(() => false);
+  let telHref: string | null = null;
+  try {
+    const { supabase } = await ctx();
+    const { data: row } = await supabase
+      .from("payment_intents")
+      .select(
+        "state, service_code_id, currency, amount_minor, recipient_msisdn_normalized, merchant_code, meter_number, billing_reference, government_reference",
+      )
+      .eq("id", res.id)
+      .maybeSingle();
+    if (row?.state === "draft" && row.service_code_id) {
+      const code = await getServiceCodeById(row.service_code_id);
+      const filled = buildUssdInstruction(row, code);
+      if (filled?.ok) telHref = buildTelHref(filled.dial);
+    }
+  } catch {
+    // No link: the review page still has the code.
+  }
+  return { ok: true, id: res.id, existed, sessionFresh, telHref };
 }
 
 export async function updateDraftIntent(
@@ -387,10 +443,17 @@ export async function createTrustedRecipient(
         error: "That doesn't look like a Rwandan mobile number.",
       };
     }
-    if (
-      !norm.normalized && !input.merchantCode?.trim() &&
-      !input.accountReference?.trim()
-    ) {
+    const merchantCode = input.merchantCode?.replace(/\s/g, "") || null;
+    if (merchantCode && !/^\d{3,12}$/.test(merchantCode)) {
+      return { ok: false, error: "Enter the merchant code: 3 to 12 digits." };
+    }
+    const accountReference = input.accountReference?.trim()
+      ? normalizeAccountReference(input.accountReference)
+      : null;
+    if (input.accountReference?.trim() && !accountReference) {
+      return { ok: false, error: "Enter a valid account number without * or #." };
+    }
+    if (!norm.normalized && !merchantCode && !accountReference) {
       return {
         ok: false,
         error: "Add a phone number, merchant code, or reference.",
@@ -405,8 +468,8 @@ export async function createTrustedRecipient(
       normalized_msisdn: norm.normalized,
       msisdn_display: norm.normalized ? norm.display : null,
       provider: input.provider ?? guessProvider(norm.normalized) ?? null,
-      merchant_code: input.merchantCode?.trim() || null,
-      account_reference: input.accountReference?.trim() || null,
+      merchant_code: merchantCode,
+      account_reference: accountReference,
       relationship: input.relationship?.trim() || null,
       default_category: input.defaultCategory?.trim() || null,
       trust_status: input.trustStatus === "trusted_by_user"

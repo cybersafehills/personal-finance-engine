@@ -4,17 +4,17 @@ Implemented on `/plan-billing` in the unified mobile preview. Open More → Sett
 
 ## Published catalog
 
-Verified 5 December 2026 against https://www.oneledger.me/pricing, including the live HTML yearly amounts:
+Prices revised 8 December 2026. `marketing/src/data/plans.ts` is the one source; the website and the app read it. Metro watches only that framework-free data directory alongside the existing web/shared financial contracts. No sibling dependency trees are exposed.
 
-| Plan | Monthly RWF | Yearly RWF |
-| --- | ---: | ---: |
-| Personal | 2,500 | 30,000 |
-| VIP | 5,000 | 60,000 |
-| Business | 10,000 | 120,000 |
+| Plan | Weekly RWF | Monthly RWF | Yearly RWF |
+| --- | ---: | ---: | ---: |
+| Personal | 1,000 | 4,000 | 48,000 |
+| VIP | 1,500 | 6,000 | 72,000 |
+| Business | not offered | 15,000 | 180,000 |
 
-Mobile reuses `marketing/src/data/plans.ts`; yearly is exactly twelve monthly payments, without a discount. Metro watches only that framework-free data directory alongside the existing web/shared financial contracts. No sibling dependency trees are exposed.
+Yearly is twelve monthly payments, without a discount. Monthly is selected first. The choice is kept between Personal and VIP; moving to Business while Weekly is selected switches it to Monthly, and Business shows no weekly card. With large text the choices stack one per row.
 
-Available, limited-rollout and planned features retain the published status. The main view presents four concise benefits; the complete comparison is expandable. Empty feature categories are omitted for the selected plan. No invented reviews, trial, restore action, discount, automatic renewal or cancellation promise was added. Billing details and privacy open the actual published destinations.
+No invented reviews, trial, restore action, discount, automatic renewal or cancellation promise was added. Billing details and privacy open the actual published destinations.
 
 ## Interaction and artwork
 
@@ -45,6 +45,8 @@ The previous artwork used `StyleSheet.absoluteFill` without explicit width/heigh
 `PlanCardCarousel` now gives the Image explicit numeric display width and height at the source's 4:3 ratio with `resizeMode="contain"`. The complete scene fits, including after a width/orientation change. Images still use static bundled `require` sources; no hardcoded development URI is shipped. A failed load reserves the same frame and offers Reload image; plan selection and benefits remain usable. Brand rollback switches still apply.
 
 Live checks fetched all three PNGs using the Expo Go hostname and React Native asset URL format. Every response was HTTP 200, image/png, and byte-identical to its bundled source. The iOS bundle contains the new component and explicit dimensions. Results are in `docs/design-previews/paywall/focused-live-assets.json`; focused component screenshots/results have a `focused-` prefix. The standard React Native image resolution/size behavior was checked against the installed SDK and [React Native Image documentation](https://reactnative.dev/docs/image). This verifies serving and layout logic; a physical phone screenshot has not been captured.
+
+The three scenes have since been re-encoded from 1448×1086 PNG (about 2 MB each) to 960×720 JPEG (under 150 KB each) to load faster in Expo Go and shrink the app. The live-check results above describe the earlier PNG files.
 
 ## Expo Go status-bar, route and scroll repair
 

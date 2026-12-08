@@ -2,6 +2,21 @@
 
 Scope of this branch: **marketing UI only** (`marketing/`). No shared backend, migration, or app change was made, to avoid colliding with Codex's work. Everything below marked *Proposed* is not implemented.
 
+## 0. Revised prices (2026-12-08)
+
+| Product | Price (RWF) | Previous |
+|---|---|---|
+| personal_weekly | 1,000 | new |
+| personal_monthly | 4,000 | 2,500 |
+| personal_yearly | 48,000 | 30,000 |
+| vip_weekly | 1,500 | new |
+| vip_monthly | 6,000 | 5,000 |
+| vip_yearly | 72,000 | 60,000 |
+| business_monthly | 15,000 | 10,000 |
+| business_yearly | 180,000 | 120,000 |
+
+Source: `src/data/plans.ts` (`PRICE_HISTORY_RWF` keeps earlier prices; append, never edit). This is a display catalogue only. Not done: a database catalogue with effective dates, a server-side quote, signup keeping `plan`/`interval`, web app plan selection, lifecycle states, limit enforcement, owner console pricing, subscription emails, payments.
+
 ## 1. Audit summary (repo state at b272783 + this change)
 
 | Area | Finding |
@@ -38,8 +53,8 @@ Source: `marketing/src/data/plans.ts`. "Available" = verified exists in the app 
 3. **Server enforcement**: count-based limits checked inside the RPCs/server actions that create wallets, budgets, goals (not UI only); return a typed `plan_limit_reached` error with an upgrade path. Downgrade never deletes data; it only blocks new creation past the limit.
 4. **Checkout**: provider TBD (no provider exists; recurring auto-charge for MTN/Airtel MoMo unverified → design explicit manual renewal first). Verify payments server-side via signed webhook + provider re-query; activate only from the verified event, never from a success URL.
 5. **Lifecycle**: pending→active on verified payment; active→canceled_active (access to period end)→expired; failed renewal→past_due→expired. Upgrade effective immediately with unpaid-difference handling *to be approved*; downgrade at period end. Historical data stays readable in every state.
-6. **Plan selection handoff**: `/signup?plan=<id>&interval=<monthly|yearly>` is already emitted by the marketing site; app must persist it through email verification and show an order summary (price from the shared config, never from the URL).
-7. **Single price source**: marketing uses `src/data/plans.ts`; the app should import the same integer amounts (shared package or generated file) with a CI test that both match 2500/5000/10000 and annual = 12x.
+6. **Plan selection handoff**: `/signup?plan=<id>&interval=<weekly|monthly|yearly>` is already emitted by the marketing site; app must persist it through email verification and show an order summary (price from the shared config, never from the URL).
+7. **Single price source**: marketing uses `src/data/plans.ts`; the app should import the same integer amounts (shared package or generated file) with a CI test that both match `src/data/plans.ts` and annual = 12x.
 
 ## 5. Open decisions (owner)
 Payment provider and methods; auto vs manual renewal; taxes/processing charges; trial/grace/refund/cancellation/proration terms; legal terms and a general web privacy policy; mapping of old plan names; whether creation caps conflict with ADR 0015; app-store rules before any in-app purchase link.

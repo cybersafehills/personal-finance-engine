@@ -5,7 +5,7 @@ const enabled = import.meta.env.PUBLIC_CONVERSION_ANALYTICS_ENABLED === "true";
 if (enabled && navigator.doNotTrack !== "1") {
   inject({ beforeSend: event => {
     const url = new URL(event.url);
-    const routes = new Set(["/", "/features", "/pricing", "/download", "/how-it-works", "/use-cases", "/use-cases/personal", "/use-cases/shared", "/use-cases/business", "/about", "/help", "/your-data", "/compatibility", "/product-tour"]);
+    const routes = new Set(["/", "/features", "/pricing", "/download", "/how-it-works", "/use-cases", "/use-cases/personal", "/use-cases/shared", "/use-cases/business", "/about", "/help", "/your-data", "/compatibility", "/product-tour", "/waitlist"]);
     if (!routes.has(url.pathname.replace(/\/$/, "") || "/")) return null;
     url.search = ""; url.hash = "";
     return { ...event, url: url.toString() };

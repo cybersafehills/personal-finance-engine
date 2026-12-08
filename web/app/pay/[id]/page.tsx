@@ -4,6 +4,8 @@ import { EmptyState } from "../../../components/EmptyState";
 import { ussdAmountMajor } from "../../../lib/pay/instruction";
 import { PaymentResultStatus } from "../../../components/pay/PaymentResultStatus";
 import { PaymentIntentPanel } from "../../../components/pay/PaymentIntentPanel";
+import { PaymentSuccessSheet } from "../../../components/pay/PaymentSuccessSheet";
+import { formatLocalMsisdn } from "../../../lib/pay/phone";
 import { getAccounts, getActiveWorkspaceId, getBudgets } from "../../../lib/queries";
 import { isPaymentIntentSurfaceEnabled } from "../../../lib/pay/gate";
 import {
@@ -22,8 +24,10 @@ export const dynamic = "force-dynamic";
 
 export default async function PaymentIntentPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ payee?: string; dialed?: string }>;
 }) {
   const workspaceId = await getActiveWorkspaceId();
   if (!isPaymentIntentSurfaceEnabled(workspaceId)) {
@@ -39,6 +43,9 @@ export default async function PaymentIntentPage({
   }
 
   const { id } = await params;
+  const query = await searchParams;
+  const payeeNotSaved = query.payee === "failed";
+  const dialedUnrecorded = query.dialed === "1";
   const result = await getPaymentIntent(id);
   if (!result) notFound();
   const { intent, events, reconciliations, linkedTransaction } = result;
@@ -84,6 +91,12 @@ export default async function PaymentIntentPage({
         backLabel={messages().pay.assisted.activityTitle}
       />
 
+      {payeeNotSaved && (
+        <p className="mb-4 text-sm text-attention" role="status">
+          The payee couldn&apos;t be saved. This payment is prepared as usual.
+        </p>
+      )}
+
       <div className="mb-5">
         <PaymentResultStatus
           intentId={intent.id}
@@ -94,6 +107,20 @@ export default async function PaymentIntentPage({
           recipient={intent.recipient_name}
         />
       </div>
+
+      {intent.state === "successful" && (
+        <PaymentSuccessSheet
+          intentId={intent.id}
+          verified={!!intent.verified_at}
+          updatedAt={intent.updated_at}
+          amountLabel={`${ussdAmountMajor(intent).toLocaleString()} ${intent.currency}`}
+          recipient={intent.recipient_name ?? (intent.merchant_code ? `merchant ${intent.merchant_code}` : null)}
+          number={intent.recipient_msisdn_normalized
+            ? formatLocalMsisdn(intent.recipient_msisdn_normalized)
+            : intent.recipient_msisdn_masked}
+          transactionId={intent.linked_transaction_id}
+        />
+      )}
 
       {split && (
         <div className="mb-5">
@@ -123,6 +150,7 @@ export default async function PaymentIntentPage({
       )}
 
       <PaymentIntentPanel
+        dialedUnrecorded={dialedUnrecorded}
         intent={intent}
         serviceCode={
           serviceCode
