@@ -52,6 +52,15 @@ the split mark differs from the master only in anti-aliasing: at most 18 of 255
 on any channel. The splash's finished frame is pixel-identical to its still
 render, and `e2e/brand-splash.spec.ts` enforces that.
 
+**Sign-in screens ("split stage").** The web's sign-in, create-account, email
+code and two-step screens, and the console's two, put the form beside a Steady
+olive stage with a Fold still (`web/components/auth/AuthStage.tsx`,
+`platform/components/auth/AuthStage.tsx`). Their main button is olive, not the
+amber action colour. The console's copies are byte copies, not produced by the
+generator script: `platform/public/brand/fold/{seated,thinking}.webp` and
+`platform/public/brand/steady-mark-reverse.svg`. The stage's line pattern is a
+generated `stage-strokes.svg` in each app's `public/brand`.
+
 ## Using the identity
 
 - Web: `OneLedgerLogo` (`variant` mark, horizontal or wordmark; `theme`

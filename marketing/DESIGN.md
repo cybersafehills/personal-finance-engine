@@ -125,3 +125,15 @@ supported workflows without invented security/coverage claims. Downloads use a
 stable public-page QR and only published product-store URLs. Conversion telemetry
 is opt-in at release configuration with path/prop allowlists; see
 `docs/product-journey-2026-12-02.md`.
+
+## Pre-launch waitlist (2026-12-08)
+
+Owner direction: a small native element, not a banner. The home hero carries one
+countdown chip (`WaitlistTeaser.astro`) that opens the form in a native dialog;
+`/waitlist` is the shareable page (`?src=instagram` and the like tag the link).
+"Get started" stays the hero's one filled action. The launch instant lives in
+`src/config.ts` (`LAUNCH_AT`); at zero the figures read "Launching now". Remove the
+chip, page and footer link once launched.
+While the chip is present, the hero mascot is smaller on screens up to 860px tall so
+the store badges stay on the first screen (very small phones, 568px tall, still scroll).
+All of it is off unless the build sets `PUBLIC_WAITLIST_ENABLED=true`.
