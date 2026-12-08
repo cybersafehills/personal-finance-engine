@@ -2,7 +2,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 
-import { Badge, Text } from "@/components/ds";
+import { Text } from "@/components/ds";
 import { isBrandMotionEnabled, useFoldEnabled } from "@/components/brand/flags";
 import { useReduceMotion } from "@/components/brand/useReduceMotion";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -78,7 +78,6 @@ export function PlanCardCarousel({ selected, interval, onSelect, width, artworkH
           <View style={styles.priceRow}><Text tabular style={styles.price}>{priceRwf(plan.id, interval).toLocaleString("en-US")}</Text><Text variant="caption" color="textSecondary">RWF / {interval === "monthly" ? "month" : "year"}</Text></View>
           <View style={styles.benefits}>{PAYWALL_BENEFITS[plan.id].map(benefit => <View key={benefit.label} style={styles.benefit}>
             <Feather name="check" size={15} color={colors.moneyPositive}/><Text style={styles.benefitLabel}>{benefit.label}</Text>
-            {benefit.status === "rollout" ? <Badge variant="attention">Limited rollout</Badge> : null}
           </View>)}</View>
         </View>
       </View>)}

@@ -5,7 +5,7 @@ import FoldMascot from "../components/FoldMascot.astro";
 import { QUESTIONS } from "../data/questions";
 import { LOGIN_URL, APP_URL } from "../config";
 ---
-<Base title="Help and questions — OneLedger" description="Find answers about getting started, wallets, shared spaces, feature availability, plans and account access in OneLedger.">
+<Base title="Help and questions — OneLedger" description="Find answers about getting started, wallets, shared spaces, features, plans and account access in OneLedger.">
   <PageIntro eyebrow="A little guidance" title="Let’s make it clearer." description="A few practical answers, whether you’re finding your way around or taking your first step."><FoldMascot slot="visual" pose="guide" height={144} class="mx-auto mb-7" eager /><label class="help-search"><span class="sr-only">Search questions</span><input type="search" id="help-search" placeholder="Search questions" /></label></PageIntro>
   <section class="container-x reading-width pb-20" aria-label="Frequently asked questions">
     <p id="help-count" class="text-sm text-muted" aria-live="polite" aria-atomic="true">{QUESTIONS.length} questions</p>
