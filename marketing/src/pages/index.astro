@@ -44,7 +44,7 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
         <FoldMascot pose="spending-review" height={124} class="scene-mascot" />
       </div>
       <div id="demo-sending" data-panel="sending" class="device-pair is-off">
-        <Device screen="iphone-home" alt="OneLedger on iPhone: a quick transfer row of recently paid people" />
+        <Device screen="iphone-home" alt="OneLedger on iPhone: Pay and Request buttons on the balance card, and recently paid people" />
         <Device screen="iphone-pay" alt="OneLedger send money screen with a recent recipient selected and their number filled in" />
       </div>
       <div id="demo-budgets" data-panel="budgets" class="device-scene is-off">
@@ -55,6 +55,50 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
       <p id="demo-step" class="demo-note" aria-live="polite">Step 1 of 4 · See your wallets together.</p>
       <button type="button" id="demo-next" class="demo-next">Next: understand your spending</button>
       <p class="demo-note">Real OneLedger screens with made-up people and amounts.<span class="max-md:hidden"> The iPad views are the web app.</span></p>
+    </div>
+  </section>
+
+  <section id="save-on" class="container-x section-space" aria-labelledby="save-title">
+    <div class="section-heading"><h2 id="save-title">Save On.<br />Keep more of what you send.</h2><p>Some MTN to MTN amounts cost less in fees when sent in parts. Save On spots them and shows you the difference. You decide.</p></div>
+    <ol class="shot-row">
+      <li><div class="shot-stage mint"><Device screen="iphone-pay-saveon" alt="Send money with 180,000 RWF entered and a notice: lower fees available, save 1,000 RWF" /></div><h3>Enter the amount.</h3><p>Send as usual. At 180,000 RWF, a note under the recipient says you can save 1,000 RWF in fees.</p></li>
+      <li><div class="shot-stage mint"><Device screen="iphone-pay-split" alt="Save On details: one transfer costs 1,500 RWF in fees, two parts of 150,000 and 30,000 RWF cost 500 RWF" /></div><h3>See exactly how.</h3><p>One transfer: 1,500 RWF in fees. As 150,000 and 30,000: 500 RWF. Split it, or send it as one.</p></li>
+      <li><div class="shot-stage mint"><Device screen="iphone-save-on" alt="Save On settings: a switch for suggestions and three levels, Every Franc, Worth It and Big Wins" /></div><h3>Stay in control.</h3><p>Save On is off until you turn it on. Choose how big a saving must be: Every Franc, Worth It or Big Wins.</p></li>
+    </ol>
+    <p class="shot-note">Fee savings apply to MTN to MTN transfers to a person. Amounts are estimates from published tariffs; your provider shows the final fee. You send and approve each part yourself.</p>
+  </section>
+
+  <section id="send" class="container-x section-space" aria-labelledby="send-title">
+    <div class="feature-row">
+      <div class="shot-stage"><Device screen="iphone-pay-any" alt="Empty Send money screen with one field for a number, account or code, and a scan button" /></div>
+      <div>
+        <h2 id="send-title">One box for whoever you’re paying.</h2>
+        <p class="feature-lead">Type the number. OneLedger works out what kind of payment it is, so you don’t have to pick a transfer type first.</p>
+        <dl class="feature-list">
+          <div><dt>Mobile numbers</dt><dd>Your own network, or another one through eKash.</dd></div>
+          <div><dt>Merchant codes</dt><dd>Pay an MTN MoMo merchant by their code.</dd></div>
+          <div><dt>Bank accounts</dt><dd>Send to an account number through eKash.</dd></div>
+          <div><dt>QR codes</dt><dd>Tap the scan button and point your camera at a supported payment QR code. You review it before paying.</dd></div>
+          <div><dt>Merchant posters</dt><dd>Snap a merchant’s MoMoPay poster. The code is read on your phone, you check it, then pay. The photo is deleted after reading.</dd></div>
+        </dl>
+        <p class="shot-note shot-note-left">If a number could mean two things, OneLedger asks. You approve every payment with your provider; OneLedger does not hold or move your money.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="get-paid" class="container-x section-space" aria-labelledby="paid-title">
+    <div class="feature-row feature-row-flip">
+      <div class="shot-stage peach"><Device screen="iphone-request" alt="New payment request: 25,000 RWF to a Mobile Money number, with the name and reference the payer sees and how long it is valid" /></div>
+      <div>
+        <h2 id="paid-title">Get paid with a link.</h2>
+        <p class="feature-lead">Tap Request, then share the link or its QR code with whoever is paying you.</p>
+        <dl class="feature-list">
+          <div><dt>You set the amount</dt><dd>Add a Mobile Money number or merchant code, the name the payer sees and a reference.</dd></div>
+          <div><dt>Or they choose it</dt><dd>On the web, tick “Let the payer choose the amount” and they enter it when they pay.</dd></div>
+          <div><dt>It expires</dt><dd>Keep a link valid for 1, 3, 7, 30 or 90 days.</dd></div>
+        </dl>
+        <p class="shot-note shot-note-left">The payer pays from their own mobile money. OneLedger does not collect or verify the payment.</p>
+      </div>
     </div>
   </section>
 

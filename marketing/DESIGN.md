@@ -43,6 +43,12 @@ the web app at iPad landscape size (say so; there is no separate iPad app). Capt
 with made-up people and amounts only, never real records. Recapture when the screen
 changes, and publish only screens whose features are switched on for customers.
 
+Owner direction, 2026-12-08: after the walkthrough the home page has three screen-led
+sections: Save On (`#save-on`: offer, split detail, settings), sending (`#send`: one
+recipient field, QR and merchant poster in text; there is no camera screenshot) and
+payment links (`#get-paid`). Never publish a real or scannable request link or QR.
+Choosing "payer enters the amount" is web-only until the phone app ships it.
+
 ## Composition
 
 1280px maximum content width; 24px desktop and 16px mobile minimum gutters.
