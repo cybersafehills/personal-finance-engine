@@ -48,3 +48,10 @@ test("Partners & Placements is a link only for roles holding view_partners", () 
   const without = flat({ role: "support_agent", permissions: ["view_aggregate_metrics"] });
   assert.equal(without.find((i) => i.label === "Partners & Placements"), undefined);
 });
+
+test("Waitlist is a link only for roles holding view_waitlist", () => {
+  const withIt = flat({ role: "platform_admin", permissions: ["view_waitlist"] });
+  assert.equal(withIt.find((i) => i.label === "Waitlist")?.href, "/customers/waitlist");
+  const without = flat({ role: "support_agent", permissions: ["view_customer_metadata"] });
+  assert.equal(without.find((i) => i.label === "Waitlist"), undefined);
+});

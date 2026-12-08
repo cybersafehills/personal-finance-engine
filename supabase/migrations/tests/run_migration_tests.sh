@@ -727,7 +727,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Payment-request photo sharing (20270130000000) adds payment_request_payers
 # (RLS on, payer reads own rows only; written by SECURITY DEFINER functions). 157 + 1 = 158.
 # Financial experience (20270202/03) adds 4 tables. 158 + 4 = 162.
-if [ "$TABLE_COUNT" = "162" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Launch waitlist (20270205000000) adds waitlist_signups and waitlist_rate_buckets
+# (RLS on, no authenticated grants). 162 + 2 = 164.
+if [ "$TABLE_COUNT" = "164" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1113,10 +1115,12 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # payment_request_photo_option, set_payment_request_photo_choice, revoke_my_shared_photos
 # = +4 (199). The resolver, the eligibility helper and the trigger function are not callable.
 # Financial experience (20270202/03) adds 8 callable functions. 199 + 8 = 207.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "207" ]; then
-  pass "authenticated holds EXECUTE on exactly the 207 functions expected, no more"
+# Launch waitlist (20270205000000) adds 4 console_waitlist_* RPCs; join_waitlist is
+# service-role only. 207 + 4 = 211.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "211" ]; then
+  pass "authenticated holds EXECUTE on exactly the 211 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 207 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 211 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10764,6 +10768,36 @@ else
   fail "Verified-intent deletion: rollback wrong (result='$VL_RB' post='$VL_RB_POST')"; sed 's/^/  VL| /' $ARTIFACT_DIR/pfe_vl_rb.log >&2
 fi
 rm -f $ARTIFACT_DIR/pfe_vl_rb.log
+
+# --- launch waitlist (20270205000000) ---
+wl_join() { # wl_join <email> <client>
+  psql -d pfe_rls -t -A -c "set role service_role; select public.join_waitlist('$1', 'instagram', 'fees', 'android', null, '$2');" 2>&1 | grep -v '^SET$' | tr '\n' ' '
+}
+check_console "waitlist: service role can add a sign-up" "$(wl_join ' First@Example.com ' wl-a)" "joined"
+check_console "waitlist: a repeat address gets the same answer" "$(wl_join 'first@example.com' wl-a)" "joined"
+check_console "waitlist: stored once, lower-cased" "$(psql -d pfe_rls -t -A -c "select count(*) || '|' || min(email) from public.waitlist_signups;")" "^1|first@example.com$"
+check_console "waitlist: a bad address is refused" "$(wl_join 'not-an-email' wl-a)" "violates check constraint"
+for i in $(seq 1 31); do WL_LAST="$(wl_join 'first@example.com' wl-noisy)"; done
+check_console "waitlist: one client is limited per hour" "$WL_LAST" "rate_limited"
+check_console "waitlist: another client is still accepted" "$(wl_join 'second@example.com' wl-b)" "joined"
+check_console "waitlist: customers cannot call join_waitlist" \
+  "$(console_call "$USER_A" aal2 "select public.join_waitlist('x@example.com','x','fees','iphone',null,'h');")" "permission denied"
+check_console "waitlist: customers cannot read the table" \
+  "$(console_call "$USER_A" aal2 "select count(*) from public.waitlist_signups;")" "permission denied"
+for fn in "console_waitlist_overview(30)" "console_waitlist_list()" "console_waitlist_export()"; do
+  check_console "waitlist: non-staff cannot call $fn" "$(console_call "$USER_A" aal2 "select public.$fn;")" "not_authorized"
+  check_console "waitlist: support agent cannot call $fn" "$(console_call "$CON_SUPPORT" aal2 "select public.$fn;")" "not_authorized"
+  check_console "waitlist: staff at aal1 cannot call $fn" "$(console_call "$CON_OWNER" aal1 "select public.$fn;")" "mfa_required"
+done
+check_console "waitlist: owner sees totals" "$(console_call "$CON_OWNER" aal2 "select public.console_waitlist_overview(30);")" '"total": 2'
+check_console "waitlist: owner can list sign-ups" "$(console_call "$CON_OWNER" aal2 "select public.console_waitlist_list();")" "second@example.com"
+check_console "waitlist: search narrows the list" "$(console_call "$CON_OWNER" aal2 "select 'rows=' || jsonb_array_length(public.console_waitlist_list(null, 'first'));")" "rows=1 "
+check_console "waitlist: owner can export" "$(console_call "$CON_OWNER" aal2 "select public.console_waitlist_export();")" "first@example.com"
+WL_ID="$(psql -d pfe_rls -t -A -c "select id from public.waitlist_signups where email = 'second@example.com';")"
+console_call "$CON_OWNER" aal2 "select public.console_waitlist_remove('$WL_ID');" >/dev/null
+check_console "waitlist: removal deletes the row" "$(psql -d pfe_rls -t -A -c "select count(*) from public.waitlist_signups;")" "^1$"
+check_console "waitlist: views, exports and removals are audited" \
+  "$(psql -d pfe_rls -t -A -c "select string_agg(distinct action, ',' order by action) from public.console_audit_events where action like 'waitlist.%';")" "waitlist.exported,waitlist.removed,waitlist.viewed"
 
 # Financial experience adds four RLS tables, three SELECT grants, six RPCs.
 source "$SCRIPT_DIR/financial_experience.sh"

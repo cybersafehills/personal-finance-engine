@@ -1,0 +1,19 @@
+---
+import { LAUNCH_AT, LAUNCH_DATE_LABEL } from "../config";
+interface Props { compact?: boolean; }
+const { compact = false } = Astro.props;
+---
+{/* Server HTML states the date; the script swaps in the ticking figures.
+    No aria-live: a screen reader must not announce every second. */}
+<span class:list={["countdown", compact && "countdown-compact"]} data-countdown={LAUNCH_AT}>
+  <span data-countdown-fallback>Launching {LAUNCH_DATE_LABEL}</span>
+  <span class="countdown-units" data-countdown-units role="timer" hidden>
+    <span><b data-unit="days">0</b><small>days</small></span>
+    <span><b data-unit="hours">00</b><small>hrs</small></span>
+    <span><b data-unit="minutes">00</b><small>min</small></span>
+    <span><b data-unit="seconds">00</b><small>sec</small></span>
+  </span>
+</span>
+<script>
+  import "../scripts/waitlist";
+</script>
