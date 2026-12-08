@@ -25,7 +25,7 @@ export const USE_CASES = [
       { title: "Return to the plan", text: "Review progress together and update the records as circumstances change. A goal tracks progress; it does not move or reserve funds." },
     ],
     features: ["Shared Space with a partner or family", "Active savings goals", "Transaction categories", "Role-based access"],
-    note: "Shared Spaces are listed on VIP and Business. Role-based access is in limited rollout; check what is enabled in your account.",
+    note: "Shared Spaces are listed on VIP and Business.",
   },
   {
     slug: "business", label: "For your business", title: "Business money. In its own space.",
@@ -38,7 +38,7 @@ export const USE_CASES = [
       { title: "Keep the record useful", text: "Categorise business income and expenses. Review transactions regularly so the record reflects what happened." },
       { title: "Review and export", text: "Use available reports and supported export formats to review your recorded activity outside the app when needed." },
     ],
-    features: ["Dedicated business workspace", "Business wallets and categorisation", "Financial reports", "Role-based access"],
+    features: ["Dedicated business workspace", "Business wallets and categorisation", "Financial reports", "Business cash-flow analysis and summaries", "Authorised users"],
     note: "OneLedger does not replace accounting, tax or professional advice.",
   },
 ] as const;

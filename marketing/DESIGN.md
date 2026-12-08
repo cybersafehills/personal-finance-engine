@@ -68,7 +68,7 @@ the hero "Get started" stays the one filled (amber) action.
 
 Demo: native buttons expose `aria-pressed` and controlled panels; a Next button
 walks through wallets, spending, sending money and budgets. Below 768px the iPad is
-hidden and the phone screen carries each step. Feature discovery combines availability pills with labeled search,
+hidden and the phone screen carries each step. Feature discovery uses a labeled search,
 result counts and resettable empty state. All configured features remain in static
 HTML without JavaScript. Existing billing choices preserve signup query parameters.
 FAQs use native disclosures; mobile navigation announces its open state and Escape
@@ -76,10 +76,13 @@ returns focus. Respect reduced motion and do not hide content behind entry effec
 
 ## Boundaries and checks
 
-Pricing and availability source: `src/data/plans.ts`. Keep signup/login/privacy URLs
+Pricing and plan-contents source: `src/data/plans.ts`.
+Owner direction, 2026-12-08: no availability labels (Available / Limited rollout /
+Planned) on the site or the app plan screen; every listed feature is to be built for
+the first App Store release (`../docs/first-release-planned-features.md`). Keep signup/login/privacy URLs
 and all domain redirects/API proxies. Marketing changes preserve domain redirects and API proxies. Account presentation extensions are scoped to the shared entry/setup frame; authentication actions and database policies remain unchanged.
 Run typecheck, pricing tests, build and static QA. Inspect desktop and 375px layouts,
-feature filter/search/reset, demo steps, monthly/yearly billing, FAQ and menu.
+feature search/reset, demo steps, monthly/yearly billing, FAQ and menu.
 
 ## Confirmed brand refresh (2026-11-29)
 

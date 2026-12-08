@@ -3,8 +3,8 @@ import { PLANS, MONTHLY_RWF, priceRwf, formatRwf } from "../data/plans";
 import { APP_URL } from "../config";
 const highlights: Record<string, string[]> = {
   personal: ["Full dashboard and unlimited history", "Up to 5 wallets, 5 budgets, 3 savings goals", "Basic reports, PDF and CSV exports"],
-  vip: ["Everything in Personal", "Unlimited wallets, budgets and goals", "Advanced insights, cash-flow forecasting*"],
-  business: ["Everything in VIP", "Separate business workspace", "Role-based access*"],
+  vip: ["Everything in Personal", "Unlimited wallets, budgets and goals", "Advanced insights, cash-flow forecasting"],
+  business: ["Everything in VIP", "Separate business workspace", "Team access and roles"],
 };
 ---
 <div id="pricing-cards" data-app={APP_URL}>
@@ -28,7 +28,7 @@ const highlights: Record<string, string[]> = {
       </article>
     ))}
   </div>
-  <p class="mt-6 text-center text-sm text-muted">Subscription checkout has not launched. Prices are in Rwandan francs (RWF). Choose monthly or yearly to see the total for your billing period. * Some features are in limited rollout; see the comparison for what is available today.</p>
+  <p class="mt-6 text-center text-sm text-muted">Subscription checkout has not launched. Prices are in Rwandan francs (RWF). Choose monthly or yearly to see the total for your billing period.</p>
 </div>
 <script>
   const root = document.getElementById("pricing-cards")!;
