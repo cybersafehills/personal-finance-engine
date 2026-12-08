@@ -14,6 +14,7 @@ import { useLock } from "@/features/lock/LockProvider";
 import { config, isConfigured } from "@/lib/config";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
+import { COMPANY_LINE } from "../../../web/shared/company";
 
 export default function SignIn() {
   const styles = useStyles();
@@ -135,6 +136,7 @@ export default function SignIn() {
         fullWidth
         onPress={() => router.push("/sign-up")}
       />
+      <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>{COMPANY_LINE}</Text>
     </Screen>
   );
 }

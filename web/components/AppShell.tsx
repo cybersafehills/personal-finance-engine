@@ -29,6 +29,7 @@ import {
   type PrimaryNavKey,
 } from "../lib/navigation";
 import type { WorkspaceSummary } from "../lib/queries";
+import { COMPANY_LINE } from "../shared/company";
 
 const NAV_ICONS: Record<
   PrimaryNavKey,
@@ -262,6 +263,13 @@ export function AppShell({
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-5 sm:px-6 sm:pb-10 sm:pt-6 lg:max-w-5xl lg:px-8">
         {children}
       </main>
+
+      {/* Signed-out and first-run pages. Signed-in users find this in Settings. */}
+      {!showChrome && (
+        <footer className="px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center text-xs text-text-muted">
+          {COMPANY_LINE}
+        </footer>
+      )}
 
       {/* Phone/tablet: a FIXED five-slot bottom bar - Home, Transactions, the
           elevated Pay action dead-centre, Plan, and More (master prompt

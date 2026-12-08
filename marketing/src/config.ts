@@ -10,3 +10,5 @@ export const PRIVACY_URL = `${APP_URL}/legal/privacy`;
 // Empty until publication. Invalid or generic store links fail the build.
 export const IOS_STORE_URL = verifiedStoreUrl(import.meta.env.PUBLIC_IOS_APP_STORE_URL, "ios");
 export const ANDROID_STORE_URL = verifiedStoreUrl(import.meta.env.PUBLIC_ANDROID_PLAY_STORE_URL, "android");
+// Keep in step with web/shared/company.ts.
+export const COMPANY_NAME = "CyberSafeHills & Partners Ltd";
