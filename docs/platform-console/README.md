@@ -48,6 +48,14 @@ Write rules: one SECURITY DEFINER function per command, `console_assert` first, 
 
 **Finding F6 (not fixed here):** customers have table-level UPDATE on `profiles` with an own-row policy, and only `is_platform_admin` is guarded. `profiles.status` (`active`/`suspended`) is therefore customer-writable, so a customer-suspend action in the console would not be enforceable. Customer suspend/restore is deliberately not built until `status` is protected the same way.
 
+## 1c. Price catalogue (2026-12-08)
+
+Migration `20270206000000` (2 tables, 1 function) and **Pricing** (`/revenue/pricing`, permission `view_pricing`): read-only current and historical list prices for the eight subscription products.
+
+- `subscription_products` and `subscription_price_versions` are append-only, including for `service_role`. Only `service_role` or a migration can insert, and every insert writes a console audit row.
+- Add a price by appending a version, never by editing one. The current price is the latest published version whose `effective_from` has passed. Change `marketing/src/data/plans.ts` with it: the migration harness fails when they differ.
+- These are list prices. No payment is collected, and nothing maps them to `workspace_plans` or enforces a limit (F2, F3 below still stand).
+
 ## 2. Repository audit (Part III)
 
 | # | Question | Finding |
@@ -129,6 +137,7 @@ Source of truth: `console_role_permissions` (seeded in the migration). ✔ = hel
 | manage_subscriptions | ✔ | ✔ | ✔ | | | |
 | manage_support_tickets | ✔ | ✔ | | | ✔ | |
 | configure_integrations | ✔ | ✔ | | | | |
+| view_pricing | ✔ | ✔ | ✔ | | | ✔ |
 | approve_refunds | | | ✔ | | | |
 | export_sensitive_reports | | | | | | |
 

@@ -730,7 +730,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Launch waitlist (20270205000000) adds waitlist_signups and waitlist_rate_buckets
 # (RLS on, no authenticated grants). 162 + 2 = 164.
 # Transactions-only shares (20270204000000) add transaction_balances (RLS on). 164 + 1 = 165.
-if [ "$TABLE_COUNT" = "165" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Price catalogue (20270206000000) adds subscription_products and
+# subscription_price_versions (RLS on, no authenticated grants). 165 + 2 = 167.
+if [ "$TABLE_COUNT" = "167" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1123,10 +1125,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Launch waitlist (20270205000000) adds 4 console_waitlist_* RPCs; join_waitlist is
 # service-role only. 207 + 4 = 211.
 # Transactions-only shares (20270204000000): can_view_source_balance_in_space (used by RLS). 211 + 1 = 212.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "212" ]; then
-  pass "authenticated holds EXECUTE on exactly the 212 functions expected, no more"
+# Price catalogue (20270206000000): console_pricing_catalogue. 212 + 1 = 213.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "213" ]; then
+  pass "authenticated holds EXECUTE on exactly the 213 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 212 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 213 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10810,6 +10813,7 @@ check_console "waitlist: views, exports and removals are audited" \
 
 # Financial experience adds four RLS tables, three SELECT grants, six RPCs.
 source "$SCRIPT_DIR/financial_experience.sh"
+source "$SCRIPT_DIR/pricing_catalogue.sh"
 
 # ===========================================================================
 # A "Transactions only" household link exposes no balance
