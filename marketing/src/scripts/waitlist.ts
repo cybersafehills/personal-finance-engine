@@ -7,6 +7,8 @@ function tick() {
     const units = root.querySelector<HTMLElement>("[data-countdown-units]")!;
     fallback.hidden = left > 0;
     units.hidden = left === 0;
+    const label = root.querySelector<HTMLElement>("[data-countdown-label]");
+    if (label) label.hidden = left === 0;
     if (left === 0) { fallback.textContent = "Launching now"; return; }
     const parts = {
       days: String(Math.floor(left / 86400)),

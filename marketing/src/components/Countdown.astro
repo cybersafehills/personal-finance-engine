@@ -6,7 +6,8 @@ const { compact = false } = Astro.props;
 {/* Server HTML states the date; the script swaps in the ticking figures.
     No aria-live: a screen reader must not announce every second. */}
 <span class:list={["countdown", compact && "countdown-compact"]} data-countdown={LAUNCH_AT}>
-  <span data-countdown-fallback>Launching {LAUNCH_DATE_LABEL}</span>
+  <span data-countdown-fallback>Apps launch {LAUNCH_DATE_LABEL}</span>
+  {compact && <span class="countdown-label" data-countdown-label hidden>Apps in</span>}
   <span class="countdown-units" data-countdown-units role="timer" hidden>
     <span><b data-unit="days">0</b><small>days</small></span>
     <span><b data-unit="hours">00</b><small>hrs</small></span>
