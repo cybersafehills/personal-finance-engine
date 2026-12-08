@@ -5,8 +5,9 @@ import FoldMascot from "../components/FoldMascot.astro";
 import Device from "../components/Device.astro";
 import FoldGreeting from "../components/FoldGreeting.astro";
 import PricingCards from "../components/PricingCards.astro";
+import WaitlistTeaser from "../components/WaitlistTeaser.astro";
 import { QUESTIONS } from "../data/questions";
-import { SIGNUP_URL, PRIVACY_URL } from "../config";
+import { SIGNUP_URL, PRIVACY_URL, WAITLIST_ENABLED } from "../config";
 const faqs = QUESTIONS.slice(0, 5);
 const schema = { "@context": "https://schema.org", "@type": "Organization", name: "OneLedger", url: "https://www.oneledger.me" };
 ---
@@ -14,6 +15,7 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
   <script type="application/ld+json" set:html={JSON.stringify(schema)} slot="head" />
   <section class="container-x hero" aria-labelledby="hero-title">
     <div class="hero-main">
+      {WAITLIST_ENABLED && <WaitlistTeaser />}
       <FoldGreeting height={160} />
       <h1 id="hero-title">See where your money goes.<span>Plan where it takes you.</span></h1>
       <p class="hero-copy">Your wallets, spending and plans in one place. On iOS, Android and the web.</p>

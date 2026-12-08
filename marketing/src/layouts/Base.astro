@@ -1,7 +1,7 @@
 ---
 import "../styles/global.css";
 import StoreBadges from "../components/StoreBadges.astro";
-import { SITE_URL, SIGNUP_URL, LOGIN_URL, PRIVACY_URL, COMPANY_NAME } from "../config";
+import { SITE_URL, SIGNUP_URL, LOGIN_URL, PRIVACY_URL, COMPANY_NAME, WAITLIST_ENABLED } from "../config";
 interface Props { title: string; description: string; noindex?: boolean; }
 const { title, description, noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, SITE_URL).toString();
@@ -52,7 +52,7 @@ const nav = [{label: "Features", href: "/features"}, {label: "How it works", hre
     <footer class="site-footer">
       <div class="container-x footer-grid">
         <div class="footer-brand"><a href="/" aria-label="OneLedger home"><img src="/brand/oneledger-logo-primary.png" alt="OneLedger" width="1600" height="327" class="h-auto w-[156px]" loading="lazy" /></a><p class="mt-4 text-base text-muted">A clearer picture of your money.</p></div>
-        <nav aria-label="Product"><h2>Product</h2><a href="/features">Features</a><a href="/product-tour">Product tour</a><a href="/#demo">Explore the demo</a><a href="/pricing">Pricing</a><a href="/download">iOS & Android apps</a></nav>
+        <nav aria-label="Product"><h2>Product</h2><a href="/features">Features</a><a href="/product-tour">Product tour</a><a href="/#demo">Explore the demo</a><a href="/pricing">Pricing</a><a href="/download">iOS & Android apps</a>{WAITLIST_ENABLED && <a href="/waitlist">Join the waitlist</a>}</nav>
         <nav aria-label="Get started"><h2>OneLedger</h2><a href="/how-it-works">How it works</a><a href="/use-cases">Use cases</a><a href="/about">About</a><a href="/help">Help & questions</a><a href={LOGIN_URL}>Log in</a><a href={SIGNUP_URL}>Create an account</a></nav>
         <nav aria-label="Privacy"><h2>Your information</h2><a href={PRIVACY_URL}>Mobile app privacy policy</a><a href="/your-data">Your data</a><a href="/compatibility">Device & provider support</a><a href="/help">Account help</a></nav>
       </div>

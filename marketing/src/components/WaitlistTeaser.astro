@@ -1,0 +1,17 @@
+---
+import Countdown from "./Countdown.astro";
+import WaitlistForm from "./WaitlistForm.astro";
+---
+<div class="waitlist-teaser">
+  <Countdown compact />
+  {/* A real link, so it still works without the dialog. */}
+  <a class="waitlist-open" href="/waitlist" data-waitlist-open="waitlist-dialog">Join the waitlist</a>
+</div>
+<dialog id="waitlist-dialog" class="waitlist-dialog" aria-labelledby="waitlist-dialog-title">
+  <div class="waitlist-dialog-head">
+    <h2 id="waitlist-dialog-title">Be first in line.</h2>
+    <button type="button" class="waitlist-close" data-waitlist-close aria-label="Close">×</button>
+  </div>
+  <Countdown />
+  <WaitlistForm idPrefix="waitlist-dialog" />
+</dialog>
