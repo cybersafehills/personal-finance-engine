@@ -1,0 +1,12 @@
+---
+import Base from "../layouts/Base.astro";
+import PageIntro from "../components/PageIntro.astro";
+import PageClosing from "../components/PageClosing.astro";
+import ProductTour from "../components/ProductTour.astro";
+---
+<Base title="Product tour — See everyday money come together | OneLedger" description="Follow a purchase from transaction record to spending category and monthly budget. Explore OneLedger with a guided, fictional example.">
+  <PageIntro eyebrow="A closer look" title="From one purchase to a clearer plan." description="Follow an everyday grocery run through your records, spending and budget. No sign-in or financial details needed." />
+  <section class="container-x" aria-label="Guided product walkthrough"><ProductTour /></section>
+  <section class="container-x section-space"><div class="trust-strip"><article><h3>Your records, together.</h3><p>Wallets, categories and budgets give the same purchase useful context.</p></article><article><h3>Your pace, your choice.</h3><p>Start with manual records. Explore supported capture options when you’re ready.</p><a href="/compatibility" class="text-link">Check device & provider support</a></article><article><h3>Your money stays yours.</h3><p>OneLedger tracks the plan. Budgets and goals do not move or reserve funds.</p><a href="/your-data" class="text-link">Explore your data controls</a></article></div></section>
+  <PageClosing />
+</Base>

@@ -33,8 +33,21 @@ OneLedger implementation choices:
 Use the confirmed Steady logo and Fold mascot per `../docs/brand-steady-and-fold.md`. Use the existing self-hosted Geist
 as a legal, available approximation of the reference’s Apfel/Boski Sans fonts.
 Do not copy its brandmark, proprietary media, source code or wordmark. No exact
-font match is claimed. Native HTML/CSS finance examples replace reference videos.
-The demo is explicitly fictional and never requests financial credentials.
+font match is claimed. Real product screens replace reference videos on the home
+and Apps pages. Their data is fictional and nothing requests financial credentials.
+
+Owner direction, 2026-12-08: home walkthrough, home feature cards and the Apps
+showcase use real screens, not drawn dashboards. `src/components/Device.astro` frames
+the images in `public/product/screens/`: `iphone-*` are the native app, `ipad-*` are
+the web app at iPad landscape size (say so; there is no separate iPad app). Capture
+with made-up people and amounts only, never real records. Recapture when the screen
+changes, and publish only screens whose features are switched on for customers.
+
+Owner direction, 2026-12-08: after the walkthrough the home page has three screen-led
+sections: Save On (`#save-on`: offer, split detail, settings), sending (`#send`: one
+recipient field, QR and merchant poster in text; there is no camera screenshot) and
+payment links (`#get-paid`). Never publish a real or scannable request link or QR.
+Choosing "payer enters the amount" is web-only until the phone app ships it.
 
 ## Composition
 
@@ -46,22 +59,35 @@ pricing, FAQ and final CTA. Section gaps scale from 80px to 160px.
 Media uses 28–32px radii, app-window panels 14–20px, actions and filters full pills.
 No cream/serif surfaces or terracotta buttons remain in the active design system.
 
+Owner direction, 2026-12-07: the home hero fills exactly the first screen, with
+the store badges at its foot and the demo below the fold. Mascot and headline
+scale with screen height. The header "Get started" is white with a black outline;
+the hero "Get started" stays the one filled (amber) action.
+
 ## Interaction
 
 Demo: native buttons expose `aria-pressed` and controlled panels; a Next button
-walks through wallets, spending and budgets. Monthly/week sample data uses live
-announcements. Feature discovery combines availability pills with labeled search,
+walks through wallets, spending, sending money and budgets. Below 768px the iPad is
+hidden and the phone screen carries each step. Feature discovery uses a labeled search,
 result counts and resettable empty state. All configured features remain in static
 HTML without JavaScript. Existing billing choices preserve signup query parameters.
 FAQs use native disclosures; mobile navigation announces its open state and Escape
 returns focus. Respect reduced motion and do not hide content behind entry effects.
 
+Owner direction, 2026-12-08: the home demo is a slideshow that advances every 7
+seconds and loops. It runs only while on screen and the tab is visible, holds during
+keyboard use, has a pause/play control, and starts paused under reduced motion.
+Choosing a step restarts the 7 seconds.
+
 ## Boundaries and checks
 
-Pricing and availability source: `src/data/plans.ts`. Keep signup/login/privacy URLs
-and all domain redirects/API proxies. No database, auth or customer-app changes.
+Pricing and plan-contents source: `src/data/plans.ts`.
+Owner direction, 2026-12-08: no availability labels (Available / Limited rollout /
+Planned) on the site or the app plan screen; every listed feature is to be built for
+the first App Store release (`../docs/first-release-planned-features.md`). Keep signup/login/privacy URLs
+and all domain redirects/API proxies. Marketing changes preserve domain redirects and API proxies. Account presentation extensions are scoped to the shared entry/setup frame; authentication actions and database policies remain unchanged.
 Run typecheck, pricing tests, build and static QA. Inspect desktop and 375px layouts,
-feature filter/search/reset, demo steps/periods, monthly/yearly billing, FAQ and menu.
+feature search/reset, demo steps, monthly/yearly billing, FAQ and menu.
 
 ## Confirmed brand refresh (2026-11-29)
 
@@ -71,12 +97,43 @@ and small accents. Fold Welcome accompanies the homepage introduction, Guide
 appears in closing/guidance sections, and Thinking appears on the 404 page.
 Do not recolor the character, replace informative text with imagery, imply a full 3D rig, or add mascots to every card. Hero/media surfaces remain white/neutral.
 
-## Welcome greeting motion
+## Page-aware Fold gestures
 
-The landing page uses `FoldGreeting.astro`, a small 2D rig of the approved Welcome
-render. It preserves the same position and height, separates the raised hand with
-SVG clipping, and plays a 2.4-second wrist wave with a restrained body sway. The
-button supports pointer interaction and native keyboard activation. It greets once
-on entering view, then rests; replay is explicit. Reduced-motion users see the
-original still render. Motion stops offscreen or when the document becomes hidden.
-The original mascot source files remain unchanged.
+`FoldMascot.astro` and `scripts/mascot.ts` share the approved stills as 2D puppets.
+Welcome waves its raised hand; Guide presents its floating card; Spending Review
+moves its paper with a reading lean; Seated rocks gently; Thinking gives a curious
+lean. These are layered 2D effects, not a full 3D rig or facial animation.
+`FoldGreeting.astro` delegates to the same component.
+
+Gestures play on entry and occasionally repeat while visible, with 8.5–14 second
+rest intervals. Hover, tap and native keyboard activation replay a gesture. A small
+44px-hit-area pause/resume control stores one preference for all mascots. Reduced
+motion always wins and shows the original still. Offscreen/hidden figures stop.
+
+Welcome is slightly larger on Home and Apps so its wave is readable. Guide appears
+in the Help introduction and reacts to searches/disclosures; a no-match search gets
+a curious lean. The spending step of the demo keeps the Reading pose beside the iPad.
+The 404 character responds encouragingly to the recovery link. All original assets
+remain unchanged. Do not add mascots to every card or animate store badge artwork.
+
+## Product evidence and conversion paths
+
+The guided product tour uses labelled fictional financial data and native controls.
+Current web signup/verification captures illustrate setup in How it works; preserve
+actual app styling, dimensions and provenance. Compatibility and Your data explain
+supported workflows without invented security/coverage claims. Downloads use a
+stable public-page QR and only published product-store URLs. Conversion telemetry
+is opt-in at release configuration with path/prop allowlists; see
+`docs/product-journey-2026-12-02.md`.
+
+## Pre-launch waitlist (2026-12-08)
+
+Owner direction: a small native element, not a banner. The home hero carries one
+countdown chip (`WaitlistTeaser.astro`) that opens the form in a native dialog;
+`/waitlist` is the shareable page (`?src=instagram` and the like tag the link).
+"Get started" stays the hero's one filled action. The launch instant lives in
+`src/config.ts` (`LAUNCH_AT`); at zero the figures read "Launching now". Remove the
+chip, page and footer link once launched.
+While the chip is present, the hero mascot is smaller on screens up to 860px tall so
+the store badges stay on the first screen (very small phones, 568px tall, still scroll).
+All of it is off unless the build sets `PUBLIC_WAITLIST_ENABLED=true`.

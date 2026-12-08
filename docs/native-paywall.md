@@ -46,6 +46,8 @@ The previous artwork used `StyleSheet.absoluteFill` without explicit width/heigh
 
 Live checks fetched all three PNGs using the Expo Go hostname and React Native asset URL format. Every response was HTTP 200, image/png, and byte-identical to its bundled source. The iOS bundle contains the new component and explicit dimensions. Results are in `docs/design-previews/paywall/focused-live-assets.json`; focused component screenshots/results have a `focused-` prefix. The standard React Native image resolution/size behavior was checked against the installed SDK and [React Native Image documentation](https://reactnative.dev/docs/image). This verifies serving and layout logic; a physical phone screenshot has not been captured.
 
+The three scenes have since been re-encoded from 1448×1086 PNG (about 2 MB each) to 960×720 JPEG (under 150 KB each) to load faster in Expo Go and shrink the app. The live-check results above describe the earlier PNG files.
+
 ## Expo Go status-bar, route and scroll repair
 
 Removed `Stack.Screen`'s native `statusBarStyle` option after it triggered RNScreenWindowTraits' UIViewControllerBasedStatusBarAppearance assertion in Expo Go. The page now uses the SDK 58 `expo-status-bar` component, which is included in Expo Go, without changing Info.plist or requiring a native rebuild.

@@ -1,0 +1,16 @@
+---
+interface Props { variant?: "spending" | "shared" | "business"; }
+const { variant = "spending" } = Astro.props;
+const shared = variant === "shared", business = variant === "business";
+---
+<div class="story-preview">
+  <div class="story-paper">
+    <p class="eyebrow">{shared ? "Shared Space · A goal together" : business ? "Business space · This month" : "Personal space · This month"}</p>
+    <h3 class="mt-5">{shared ? "Home emergency fund" : business ? "The month, at a glance." : "A little room to breathe."}</h3>
+    {shared ? <><p class="sample-total">RWF 360,000</p><p class="text-muted">of a RWF 600,000 goal</p><div class="progress-track"><span class="progress-fill" style="width:60%"></span></div><div class="demo-line mt-5"><span>Progress recorded</span><strong>60%</strong></div><p class="mt-4 text-sm text-muted">A goal tracks your records. It does not set aside money.</p></> : <>
+      <p class="sample-total">{business ? "RWF 420,000" : "RWF 218,400"}</p><p class="text-sm text-muted">Recorded expenses</p>
+      {(business ? [["Supplies", "180,000", 85], ["Transport", "140,000", 66], ["Other costs", "100,000", 48]] : [["Food & groceries", "82,000", 82], ["Transport", "54,400", 54], ["Shopping", "42,000", 42]]).map(([name,value,width]) => <div class="mt-5"><div class="flex justify-between gap-4 text-sm"><span>{name}</span><span>{value} RWF</span></div><div class="progress-track mt-2"><span class="progress-fill" style={`width:${width}%`}></span></div></div>)}
+    </>}
+  </div>
+  <p class="mt-5 text-center text-sm text-muted">Illustration with fictional data. Not connected to an account.</p>
+</div>
