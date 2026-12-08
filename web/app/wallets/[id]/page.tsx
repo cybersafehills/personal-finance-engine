@@ -101,9 +101,7 @@ export default async function WalletPage({ params }: PageProps<"/wallets/[id]">)
 
       <HomeSection
         title="Wallet activity"
-        action={wallet.financialSourceId
-          ? { href: `/transactions?account=${wallet.financialSourceId}`, label: "View all" }
-          : undefined}
+        action={{ href: `/transactions?wallet=${wallet.id}`, label: "View all" }}
       >
         {activity.length === 0 ? (
           <p className="text-sm text-text-muted">No transactions recorded for this wallet yet.</p>

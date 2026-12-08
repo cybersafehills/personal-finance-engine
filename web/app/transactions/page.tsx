@@ -34,6 +34,10 @@ export default async function TransactionsPage({
   })();
   const currency = str(sp.currency);
   const sourceId = str(sp.account);
+  // One wallet, linked from its page. Not the Account filter: that goes by
+  // financial source, which manual entries don't carry.
+  const wallet = str(sp.wallet);
+  const walletId = wallet && /^[0-9a-f-]{36}$/i.test(wallet) ? wallet : undefined;
   const amountMin = parseAmount(sp.min);
   const amountMax = parseAmount(sp.max);
 
@@ -46,6 +50,7 @@ export default async function TransactionsPage({
         direction,
         currency,
         sourceId,
+        accountId: walletId,
         amountMin,
         amountMax,
       }),
@@ -58,20 +63,21 @@ export default async function TransactionsPage({
   const accountOptions = accounts
     .filter((a) => a.financial_source_id)
     .map((a) => ({ sourceId: a.financial_source_id as string, label: a.name }));
+  const walletName = accounts.find((a) => a.id === walletId)?.name;
   const currencies = Array.from(new Set(accounts.map((a) => a.currency))).sort();
 
   const hasSearch = Boolean(
-    q || direction || currency || sourceId ||
+    q || direction || currency || sourceId || walletId ||
       amountMin !== undefined || amountMax !== undefined,
   );
 
   return (
     <div>
       <PageHeader
-        title={categoryFilter ?? "Transactions"}
+        title={categoryFilter ?? walletName ?? "Transactions"}
         action={
           <div className="flex items-center gap-3">
-            {categoryFilter && (
+            {(categoryFilter || walletId) && (
               <Link
                 href="/transactions"
                 className="rounded px-2 py-1 text-sm font-medium text-text-secondary hover:text-text-primary"

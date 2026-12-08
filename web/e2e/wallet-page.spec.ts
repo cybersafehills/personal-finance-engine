@@ -44,6 +44,14 @@ test("a wallet opens from the list and shows its month and activity", async ({ p
   await expect(page.getByText("Wallet Page Payee")).toBeVisible();
 });
 
+test("View all lists this wallet's transactions, manual ones included", async ({ page }) => {
+  await page.goto(`/wallets/${accountId}`);
+  await page.getByRole("link", { name: "View all" }).click();
+  await expect(page).toHaveURL(new RegExp(`/transactions\\?wallet=${accountId}$`));
+  await expect(page.getByRole("heading", { name: walletName, level: 1 })).toBeVisible();
+  await expect(page.getByText("Wallet Page Payee").first()).toBeVisible();
+});
+
 test("Add transaction starts on the wallet it was opened from", async ({ page }) => {
   await page.goto(`/wallets/${accountId}`);
   await page.getByRole("link", { name: "Add transaction" }).click();

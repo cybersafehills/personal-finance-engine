@@ -98,17 +98,17 @@ two can merge without conflicts.
 
 ## Slices
 
-1. **Home** (merged and deployed). Recent three with "View all", quick
-   transfer, spending breakdown, six-month cash-flow chart, wallet boxes, and a
-   new `/cash-flow` page with 1, 3, 6 and 12 months or custom dates.
+1. **Home** (merged and deployed). Recent three with "View all", quick transfer,
+   spending breakdown, six-month cash-flow chart, wallet boxes, and a new
+   `/cash-flow` page with 1, 3, 6 and 12 months or custom dates.
    - Quick transfer needs assisted pay. Spending, the chart and `/cash-flow` need
      the Insights flag. Wallet boxes need balance provenance.
    - A quick-transfer link names a saved recipient or a past transaction, never a
      phone number.
    - The mobile currency chips are not copied: each currency gets its own block.
    - Mobile's pinned and collapsible sections are not copied.
-2. **Home extras** (merged and deployed). Budget
-   ring on the balance card, budget forecast card, monthly-report banner.
+2. **Home extras** (merged and deployed). Budget ring on the balance card,
+   budget forecast card, monthly-report banner.
    - The forecast card replaces the "Budget status" card and now shows when no
      budget covers today. A finished month still offers the roll-over card.
    - Home and the Inbox now prefer the active budget that covers today.
@@ -118,8 +118,9 @@ two can merge without conflicts.
      forecast amounts and progress bar.
    - Without currency chips, the forecast shows one budget; the ring appears
      only on wallet cards in that budget's currency.
-3. **Pay: one receiver box** (merged and deployed). Paying a person, a bank account or a merchant from one box, eKash
-   to another network or a bank, saving a payee while paying.
+3. **Pay: one receiver box** (merged and deployed). Paying a person, a bank
+   account or a merchant from one box, eKash to another network or a bank,
+   saving a payee while paying.
    - The receiver decides the route. A number on the paying SIM's network or a
      merchant code becomes a saved draft, reviewed on the next page as before.
      Another network or a bank account goes over eKash and **creates no draft**
@@ -178,8 +179,9 @@ two can merge without conflicts.
    - The Plan page (`/budgets`) now shows the first two active goals, with a
      link to all goals.
    - Needs balance provenance. The month totals also need the Insights flag.
-   - "View all" appears only for a wallet that has a financial source, because
-     the Transactions filter works on sources.
+   - "View all" opens Transactions narrowed to that wallet (`?wallet=`). The
+     Account filter there goes by financial source, which manual entries don't
+     carry, so it would have left them out.
    - Not copied: sender photos in the activity list (slice 6).
 6. Profile and sender photos.
 7. Guides and More search.
@@ -261,4 +263,5 @@ two can merge without conflicts.
   preselected wallet on "Add transaction".
 - New `e2e/wallet-page.spec.ts` was **not run locally** (no Playwright browsers
   on this machine); CI on the pull request runs it.
-- Not checked: the dark theme, a real phone, production data.
+- Not checked: the dark theme, the balance eye and privacy mode on the wallet
+  page and Plan goals, a real phone, production data.
