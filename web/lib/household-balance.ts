@@ -1,8 +1,15 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 // A household transaction keeps its balance in transaction_balances, not on
 // the row (20270204000000). Signed-in readers get it back under their own
 // access rules; the service role bypasses those, so it asks explicitly.
+
+// Only what is used here. This file is tested by Deno without installed
+// packages, so it cannot import the Supabase types.
+type Db = {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  from(table: string): any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  rpc(name: string, args: Record<string, unknown>): any;
+};
 
 /**
  * The held balance of one transaction, or null. Pass the signed-in person's
@@ -10,7 +17,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * balance and nothing else.
  */
 export async function heldBalanceFor(
-  session: SupabaseClient,
+  session: Db,
   transactionId: string,
 ): Promise<number | null> {
   const { data, error } = await session
@@ -33,7 +40,7 @@ export type BalanceScope =
  * cannot establish means no balance.
  */
 export async function resolveBalanceScope(
-  service: SupabaseClient,
+  service: Db,
   workspaceId: string,
   userId: string,
 ): Promise<BalanceScope> {
@@ -70,7 +77,7 @@ export async function resolveBalanceScope(
  * households only.
  */
 export async function fetchBalanceBefore(
-  service: SupabaseClient,
+  service: Db,
   workspaceId: string,
   beforeUtc: Date,
   scope: BalanceScope,
