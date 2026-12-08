@@ -4,10 +4,14 @@ Goal: everything the phone app does should work on the web app
 (app.oneledger.me), so people can use OneLedger while the mobile apps are not
 yet released.
 
-**Mobile baseline:** `preview/tracking-live` at `c333c78` (30 Nov). That is 37
-commits ahead of `main`; most of the new mobile design is not merged yet.
+**Mobile baseline:** slices 1 to 4 were built from `preview/tracking-live` at
+`c333c78` (30 Nov). From slice 5 the baseline is `main` at `8870061`, where the
+mobile code is current.
 
-**Why the web looks old:** production web was deployed on 30 Nov, so this is not
+**Status (8 December):** slices 1 to 4 are merged and deployed. Slice 5 is built.
+The "Web today" column below describes the web before slice 1.
+
+**Why the web looked old before slice 1:** production web was deployed on 30 Nov, so this is not
 mainly a missed deploy (the deployed commit was not checked). The newer design
 and flows exist only in mobile code. The web already has most of the data layer.
 
@@ -94,7 +98,7 @@ two can merge without conflicts.
 
 ## Slices
 
-1. **Home** (built, not merged or deployed). Recent three with "View all", quick
+1. **Home** (merged and deployed). Recent three with "View all", quick
    transfer, spending breakdown, six-month cash-flow chart, wallet boxes, and a
    new `/cash-flow` page with 1, 3, 6 and 12 months or custom dates.
    - Quick transfer needs assisted pay. Spending, the chart and `/cash-flow` need
@@ -103,7 +107,7 @@ two can merge without conflicts.
      phone number.
    - The mobile currency chips are not copied: each currency gets its own block.
    - Mobile's pinned and collapsible sections are not copied.
-2. **Home extras** (built on top of slice 1, not merged or deployed). Budget
+2. **Home extras** (merged and deployed). Budget
    ring on the balance card, budget forecast card, monthly-report banner.
    - The forecast card replaces the "Budget status" card and now shows when no
      budget covers today. A finished month still offers the roll-over card.
@@ -114,8 +118,7 @@ two can merge without conflicts.
      forecast amounts and progress bar.
    - Without currency chips, the forecast shows one budget; the ring appears
      only on wallet cards in that budget's currency.
-3. **Pay: one receiver box** (built on top of slices 1 and 2, not merged or
-   deployed). Paying a person, a bank account or a merchant from one box, eKash
+3. **Pay: one receiver box** (merged and deployed). Paying a person, a bank account or a merchant from one box, eKash
    to another network or a bank, saving a payee while paying.
    - The receiver decides the route. A number on the paying SIM's network or a
      merchant code becomes a saved draft, reviewed on the next page as before.
@@ -141,8 +144,7 @@ two can merge without conflicts.
    - Not copied: the dial pad, one-tap prepare and dial, Save On pop-up and
      success sheet (slice 4), phone-contact picking and the paying-account
      ownership rule for households.
-4. **Pay: one-tap dial, pop-ups and the review page** (built on top of slices
-   1 to 3, not merged or deployed).
+4. **Pay: one-tap dial, pop-ups and the review page** (merged and deployed).
    - On a phone browser, the Prepare button also opens the dialer ("Prepare and
      dial · 5,000 RWF"). It dials only a brand-new draft with a valid code, a
      recent sign-in, no link-filled receiver and no Save On suggestion
@@ -169,7 +171,16 @@ two can merge without conflicts.
    - Not copied: the split plan inside the success sheet (it stays on the
      page; close the sheet to reach it), choosing a category inside the sheet,
      and the profile-photo sharing control.
-5. Wallet page and goals on Plan.
+5. **Wallet page and goals on Plan** (built, not merged or deployed).
+   - New `/wallets/[id]`: the balance card, money in and out this month, the
+     last 10 transactions and "Add transaction" with the wallet preselected.
+     Wallet names and the Home wallet boxes open it.
+   - The Plan page (`/budgets`) now shows the first two active goals, with a
+     link to all goals.
+   - Needs balance provenance. The month totals also need the Insights flag.
+   - "View all" appears only for a wallet that has a financial source, because
+     the Transactions filter works on sources.
+   - Not copied: sender photos in the activity list (slice 6).
 6. Profile and sender photos.
 7. Guides and More search.
 8. Screen-by-screen layout comparison of the "on the web already" list.
@@ -240,3 +251,14 @@ two can merge without conflicts.
 - **Not testable here: whether a real phone's browser opens the dialer from a
   link after the server has answered.** If it doesn't, the review page is fully
   usable and nothing is lost, but it is untested on a real phone.
+
+## Checks run on slice 5 (8 December)
+
+- `deno test` in `web/lib`: 1269 passed. Build and typecheck passed. Lint: no
+  errors.
+- Checked by screenshot against a disposable local database: the wallet page on
+  desktop and at phone width, the wallet list and Plan at phone width, and the
+  preselected wallet on "Add transaction".
+- New `e2e/wallet-page.spec.ts` was **not run locally** (no Playwright browsers
+  on this machine); CI on the pull request runs it.
+- Not checked: the dark theme, a real phone, production data.
