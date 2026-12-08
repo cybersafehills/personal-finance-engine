@@ -10,7 +10,7 @@ import { Button, Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { PlanBenefits } from "@/features/plan/PlanBenefits";
 import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
-import { CATEGORIES, formatRwf, MONTHLY_RWF, PLANS, priceRwf, type Interval, type PlanId } from "@/features/plan/catalog";
+import { CATEGORIES, formatRwf, intervalFor, INTERVALS, offeredIntervals, PLANS, priceRwf, type Interval, type PlanId } from "@/features/plan/catalog";
 import { loadPlan } from "@/features/plan/queries";
 import { PLAN_ROOM } from "@/features/plan/rooms";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
@@ -47,7 +47,13 @@ export default function PlanAndBilling() {
   }, [activeId]);
   const { data, error, refreshing, refresh } = useQuery(load);
   const plan = PLANS.find(p => p.id === selected)!;
-  const total = priceRwf(selected, interval);
+  const total = priceRwf(selected, interval)!;
+  const period = INTERVALS[interval];
+  function choosePlan(id: PlanId) {
+    setSelected(id);
+    // Moving to a plan that isn't sold weekly moves the choice to monthly.
+    setInterval(current => intervalFor(id, current));
+  }
   async function legal(path: "billing" | "privacy") {
     setLinkError(null);
     try { await Linking.openURL(path === "billing" ? "https://www.oneledger.me/pricing#pricing-questions" : `${config.apiBaseUrl}/legal/privacy`); }
@@ -57,14 +63,14 @@ export default function PlanAndBilling() {
   const pill = { backgroundColor: withAlpha(colors.textPrimary, 0.07) };
   // With large text or a very short window the price cards scroll, so the button stays on screen.
   const pinPrices = !largeText && usableHeight >= 560;
-  const choices = <View style={styles.prices}>{(["monthly", "yearly"] as const).map(period => {
-      const on = interval === period;
-      const unit = period === "monthly" ? "month" : "year";
-      const title = period === "monthly" ? "Monthly" : "Yearly";
-      return <Pressable key={period} accessibilityRole="radio" accessibilityLabel={`${title}, ${formatRwf(priceRwf(selected, period))} per ${unit}`} accessibilityState={{ checked: on }} onPress={() => setInterval(period)} style={[styles.price, short && styles.priceShort, on && { borderColor: colors[ink] }]}>
-        <View style={styles.priceHead}><Text variant="bodyStrong">{title}</Text><View style={[styles.radio, on && { backgroundColor: colors[ink], borderColor: colors[ink] }]}>{on ? <Feather name="check" size={13} color={colors[room]}/> : null}</View></View>
-        {short ? null : <Text variant="caption" color="textSecondary">{period === "monthly" ? "Billed each month" : `12 × ${MONTHLY_RWF[selected].toLocaleString("en-US")}`}</Text>}
-        <View style={styles.amountRow}><Text tabular numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>{priceRwf(selected, period).toLocaleString("en-US")}</Text><Text variant="caption" color="textSecondary" style={styles.unit}>RWF / {unit}</Text></View>
+  const choices = <View style={[styles.prices, largeText && styles.pricesStacked]}>{offeredIntervals(selected).map(option => {
+      const on = interval === option;
+      const { label, unit, note } = INTERVALS[option];
+      const amount = priceRwf(selected, option)!;
+      return <Pressable key={option} accessibilityRole="radio" accessibilityLabel={`${label}, ${formatRwf(amount)} per ${unit}`} accessibilityState={{ checked: on }} onPress={() => setInterval(option)} style={[styles.price, short && styles.priceShort, largeText && styles.priceWide, on && { borderColor: colors[ink] }]}>
+        <View style={styles.priceHead}><Text variant="label">{label}</Text><View style={[styles.radio, on && { backgroundColor: colors[ink], borderColor: colors[ink] }]}>{on ? <Feather name="check" size={11} color={colors[room]}/> : null}</View></View>
+        {short ? null : <Text variant="caption" color="textSecondary">{note}</Text>}
+        <View><Text tabular numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>{amount.toLocaleString("en-US")}</Text><Text variant="caption" color="textSecondary" style={styles.unit}>RWF / {unit}</Text></View>
       </Pressable>;
     })}</View>;
   const links = <View style={styles.links}>
@@ -81,7 +87,7 @@ export default function PlanAndBilling() {
         <Pressable accessibilityRole="button" accessibilityLabel="View your current plan" onPress={() => setSheet("current")} style={[styles.current, pill]}><Text variant="label">Your plan</Text></Pressable>
       </View>
       <ScrollView testID="paywall-details-scroll" style={styles.scroll} contentContainerStyle={styles.body} scrollEnabled nestedScrollEnabled showsVerticalScrollIndicator>
-        <PlanCardCarousel selected={selected} onSelect={setSelected} width={frameWidth} tileSize={tileSize}/>
+        <PlanCardCarousel selected={selected} onSelect={choosePlan} width={frameWidth} tileSize={tileSize}/>
         <PlanBenefits plan={selected} stacked={largeText}/>
         {pinPrices ? null : <View style={styles.scrolled}>{choices}{links}</View>}
       </ScrollView>
@@ -109,7 +115,7 @@ export default function PlanAndBilling() {
           </View>)}
         </> : <>
           <Text variant="heading" accessibilityRole="header">Your selection</Text><Text variant="title">OneLedger {plan.name}</Text>
-          <View style={styles.summary}><Text>{interval === "monthly" ? "Monthly" : "Yearly"}</Text><Text variant="bodyStrong" tabular>{formatRwf(total)} / {interval === "monthly" ? "month" : "year"}</Text></View>
+          <View style={styles.summary}><Text>{period.label}</Text><Text variant="bodyStrong" tabular>{formatRwf(total)} / {period.unit}</Text></View>
           <Text color="textSecondary">Checkout is coming soon. Your current plan stays unchanged.</Text>
           <Button label="Payments coming soon" fullWidth disabled />
         </>}
@@ -126,13 +132,14 @@ const useStyles = makeStyles(c => StyleSheet.create({
   current: { minHeight: 44, paddingHorizontal: 16, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   scroll: { flex: 1 }, body: { paddingTop: 4, paddingBottom: 12, gap: 6, flexGrow: 1 },
   scrolled: { paddingHorizontal: 20, paddingTop: 8, gap: 8 },
-  prices: { flexDirection: "row", gap: 10 },
-  price: { flex: 1, minHeight: 92, paddingVertical: 12, paddingHorizontal: 9, gap: 4, justifyContent: "space-between", borderRadius: 22, borderWidth: 2, borderColor: c.borderSubtle, backgroundColor: c.surface },
+  prices: { flexDirection: "row", gap: 8 }, pricesStacked: { flexDirection: "column" },
+  price: { flex: 1, minHeight: 92, paddingVertical: 12, paddingHorizontal: 8, gap: 4, justifyContent: "space-between", borderRadius: 22, borderWidth: 2, borderColor: c.borderSubtle, backgroundColor: c.surface },
   priceShort: { minHeight: 0, paddingVertical: 8, borderRadius: 18 },
-  priceHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.borderStrong, alignItems: "center", justifyContent: "center" },
-  amountRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 4 },
-  amount: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.5 },
+  // Large text gets one choice per row, so no amount is squeezed.
+  priceWide: { flex: 0 },
+  priceHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4 },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: c.borderStrong, alignItems: "center", justifyContent: "center" },
+  amount: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.5 },
   unit: { fontSize: 11 },
   footer: { flexShrink: 0, paddingHorizontal: 20, paddingTop: 8, gap: 8 },
   cta: { minHeight: 52, borderRadius: 28, alignItems: "center", justifyContent: "center", paddingHorizontal: 20, backgroundColor: c.heroStart },
