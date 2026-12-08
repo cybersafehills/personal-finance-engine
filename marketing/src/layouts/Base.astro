@@ -1,7 +1,7 @@
 ---
 import "../styles/global.css";
 import StoreBadges from "../components/StoreBadges.astro";
-import { SITE_URL, SIGNUP_URL, LOGIN_URL, PRIVACY_URL, WAITLIST_ENABLED } from "../config";
+import { SITE_URL, SIGNUP_URL, LOGIN_URL, PRIVACY_URL, COMPANY_NAME, WAITLIST_ENABLED } from "../config";
 interface Props { title: string; description: string; noindex?: boolean; }
 const { title, description, noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, SITE_URL).toString();
@@ -57,7 +57,7 @@ const nav = [{label: "Features", href: "/features"}, {label: "How it works", hre
         <nav aria-label="Privacy"><h2>Your information</h2><a href={PRIVACY_URL}>Mobile app privacy policy</a><a href="/your-data">Your data</a><a href="/compatibility">Device & provider support</a><a href="/help">Account help</a></nav>
       </div>
       <div class="container-x footer-bottom">
-        <p class="footer-copyright">© {new Date().getFullYear()} OneLedger.</p>
+        <p class="footer-copyright">© {new Date().getFullYear()} OneLedger. A product of {COMPANY_NAME}.</p>
         <StoreBadges align="left" compact />
       </div>
     </footer>

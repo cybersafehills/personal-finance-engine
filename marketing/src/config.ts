@@ -11,6 +11,9 @@ export const PRIVACY_URL = `${APP_URL}/legal/privacy`;
 export const IOS_STORE_URL = verifiedStoreUrl(import.meta.env.PUBLIC_IOS_APP_STORE_URL, "ios");
 export const ANDROID_STORE_URL = verifiedStoreUrl(import.meta.env.PUBLIC_ANDROID_PLAY_STORE_URL, "android");
 
+// Keep in step with web/shared/company.ts.
+export const COMPANY_NAME = "CyberSafeHills & Partners Ltd";
+
 // Off unless set at build time. Switch on only once POST /api/waitlist and its
 // table are live, so an earlier publish never shows a form that cannot save.
 export const WAITLIST_ENABLED = import.meta.env.PUBLIC_WAITLIST_ENABLED === "true";

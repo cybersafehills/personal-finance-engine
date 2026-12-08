@@ -3,6 +3,7 @@ import { FoldFigure } from "../brand/FoldFigure";
 import { OneLedgerLogo } from "../brand/OneLedgerLogo";
 import type { FoldPose } from "../../lib/brand/fold";
 import { LedgerStrokes } from "./LedgerStrokes";
+import { COMPANY_NAME } from "../../shared/company";
 
 // The "split stage" every signed-out screen shares: the form on the left, and on
 // the right a Steady olive stage where Fold says, by pose and one line, what this
@@ -61,7 +62,7 @@ export function AuthStage({
           )}
         </div>
         <p className="mx-auto mt-8 w-full max-w-[26rem] text-xs text-text-muted lg:mt-0">
-          © OneLedger {new Date().getFullYear()}
+          © OneLedger {new Date().getFullYear()}, by {COMPANY_NAME}
         </p>
       </div>
 
