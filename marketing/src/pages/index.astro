@@ -53,7 +53,10 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
       </div>
       </div>
       <p id="demo-step" class="demo-note" aria-live="polite">Step 1 of 4 · See your wallets together.</p>
-      <button type="button" id="demo-next" class="demo-next">Next: understand your spending</button>
+      <div class="demo-actions">
+        <button type="button" id="demo-next" class="demo-next">Next: understand your spending</button>
+        <button type="button" id="demo-play" class="demo-next" hidden>Pause slideshow</button>
+      </div>
       <p class="demo-note">Real OneLedger screens with made-up people and amounts.<span class="max-md:hidden"> The iPad views are the web app.</span></p>
     </div>
   </section>
@@ -137,7 +140,37 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
       document.getElementById("demo-step")!.textContent = `Step ${active + 1} of 4 · ${captions[active]}`;
       next.textContent = nextLabels[active];
     }
-    controls.forEach(b => b.addEventListener("click", () => showView(views.indexOf(b.dataset.view!))));
-    next.addEventListener("click", () => showView((active + 1) % views.length));
+
+    // Slideshow: advances every 7 seconds while the demo is on screen.
+    const stage = document.querySelector<HTMLElement>(".demo-stage")!;
+    const play = document.getElementById("demo-play")!;
+    let playing = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let onScreen = false;
+    let keyboardInside = false;
+    let timer: number | undefined;
+    function schedule() {
+      window.clearTimeout(timer);
+      play.textContent = playing ? "Pause slideshow" : "Play slideshow";
+      // Screen readers are not interrupted by automatic changes.
+      document.getElementById("demo-step")!.setAttribute("aria-live", playing ? "off" : "polite");
+      if (!playing || !onScreen || keyboardInside || document.hidden) return;
+      timer = window.setTimeout(() => { showView((active + 1) % views.length); schedule(); }, 7000);
+    }
+    function choose(index: number) { showView(index); schedule(); }
+    controls.forEach(b => b.addEventListener("click", () => choose(views.indexOf(b.dataset.view!))));
+    next.addEventListener("click", () => choose((active + 1) % views.length));
+    play.addEventListener("click", () => { playing = !playing; schedule(); });
+    // Hold while someone is moving through the demo with the keyboard.
+    stage.addEventListener("focusin", event => {
+      const target = event.target as HTMLElement;
+      keyboardInside = target !== play && target.matches(":focus-visible");
+      schedule();
+    });
+    stage.addEventListener("focusout", event => {
+      if (!stage.contains(event.relatedTarget as Node | null)) { keyboardInside = false; schedule(); }
+    });
+    document.addEventListener("visibilitychange", schedule);
+    new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; schedule(); }, { threshold: 0.25 }).observe(stage);
+    play.hidden = false;
   </script>
 </Base>

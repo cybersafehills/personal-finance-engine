@@ -74,6 +74,11 @@ HTML without JavaScript. Existing billing choices preserve signup query paramete
 FAQs use native disclosures; mobile navigation announces its open state and Escape
 returns focus. Respect reduced motion and do not hide content behind entry effects.
 
+Owner direction, 2026-12-08: the home demo is a slideshow that advances every 7
+seconds and loops. It runs only while on screen and the tab is visible, holds during
+keyboard use, has a pause/play control, and starts paused under reduced motion.
+Choosing a step restarts the 7 seconds.
+
 ## Boundaries and checks
 
 Pricing and plan-contents source: `src/data/plans.ts`.
