@@ -1,13 +1,34 @@
 import assert from "node:assert/strict";
-import { MONTHLY_RWF, priceRwf, formatRwf, PLANS, CATEGORIES } from "../src/data/plans.ts";
-assert.deepEqual(MONTHLY_RWF, { personal: 2500, vip: 5000, business: 10000 });
-for (const p of PLANS) {
-  assert.equal(priceRwf(p.id, "yearly"), priceRwf(p.id, "monthly") * 12, "no annual discount");
-  assert.ok(Number.isInteger(priceRwf(p.id, "yearly")));
-}
-assert.equal(priceRwf("personal", "yearly"), 30000);
-assert.equal(priceRwf("vip", "yearly"), 60000);
-assert.equal(priceRwf("business", "yearly"), 120000);
-assert.equal(formatRwf(120000), "RWF 120,000");
+import { PRICE_HISTORY_RWF, INTERVAL_ORDER, priceRwf, offeredIntervals, intervalFor, formatRwf, planUrl, PLANS, CATEGORIES } from "../src/data/plans.ts";
+
+const current = Object.fromEntries(
+  PLANS.flatMap((p) => offeredIntervals(p.id).map((i) => [`${p.id}_${i}`, priceRwf(p.id, i)])),
+);
+assert.deepEqual(current, {
+  personal_weekly: 1000, personal_monthly: 4000, personal_yearly: 48000,
+  vip_weekly: 1500, vip_monthly: 6000, vip_yearly: 72000,
+  business_monthly: 15000, business_yearly: 180000,
+});
+assert.equal(Object.keys(PRICE_HISTORY_RWF).length, 8);
+assert.ok(Object.values(PRICE_HISTORY_RWF).flat().every(Number.isInteger));
+
+// Business is not sold weekly.
+assert.equal(priceRwf("business", "weekly"), null);
+assert.deepEqual(offeredIntervals("business"), ["monthly", "yearly"]);
+assert.equal(intervalFor("business", "weekly"), "monthly");
+assert.equal(intervalFor("business", "yearly"), "yearly");
+assert.equal(intervalFor("vip", "weekly"), "weekly");
+assert.deepEqual([...INTERVAL_ORDER], ["weekly", "monthly", "yearly"]);
+
+// Annual is twelve months, so no discount may be advertised.
+for (const p of PLANS) assert.equal(priceRwf(p.id, "yearly"), priceRwf(p.id, "monthly")! * 12);
+
+// Earlier prices stay on record.
+assert.deepEqual(PRICE_HISTORY_RWF.personal_monthly, [2500, 4000]);
+assert.deepEqual(PRICE_HISTORY_RWF.vip_monthly, [5000, 6000]);
+assert.deepEqual(PRICE_HISTORY_RWF.business_monthly, [10000, 15000]);
+
+assert.equal(planUrl("https://app.example", "vip", "weekly"), "https://app.example/signup?plan=vip&interval=weekly");
+assert.equal(formatRwf(180000), "RWF 180,000");
 assert.ok(CATEGORIES.every((c) => c.rows.length));
 console.log("pricing tests passed");

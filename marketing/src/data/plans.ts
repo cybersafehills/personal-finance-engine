@@ -1,10 +1,39 @@
-// Authoritative marketing price + feature configuration. Prices are integer RWF.
-// Approved: annual = exactly 12 x monthly (no discount). Do not edit without sign-off.
+// The commercial catalogue: plans, billing intervals and prices, in integer RWF.
+// The website and the mobile app both read this file. It describes what is sold;
+// it never grants access or changes a Space's entitlements.
+// Do not change a price without sign-off.
 export type PlanId = "personal" | "vip" | "business";
-export type Interval = "monthly" | "yearly";
+export type Interval = "weekly" | "monthly" | "yearly";
+/** Stable across price changes. Business is not sold weekly. */
+export type ProductId = Exclude<`${PlanId}_${Interval}`, "business_weekly">;
 
-export const MONTHLY_RWF: Record<PlanId, number> = { personal: 2500, vip: 5000, business: 10000 };
-export const priceRwf = (p: PlanId, i: Interval): number => (i === "monthly" ? MONTHLY_RWF[p] : MONTHLY_RWF[p] * 12);
+/** Every price each product has had, oldest first. The last one applies; append, never edit. */
+export const PRICE_HISTORY_RWF: Record<ProductId, readonly number[]> = {
+  personal_weekly: [1000],
+  personal_monthly: [2500, 4000],
+  personal_yearly: [30000, 48000],
+  vip_weekly: [1500],
+  vip_monthly: [5000, 6000],
+  vip_yearly: [60000, 72000],
+  business_monthly: [10000, 15000],
+  business_yearly: [120000, 180000],
+};
+
+export const INTERVALS: Record<Interval, { label: string; unit: string; note: string }> = {
+  weekly: { label: "Weekly", unit: "week", note: "Every 7 days" },
+  monthly: { label: "Monthly", unit: "month", note: "Every month" },
+  yearly: { label: "Yearly", unit: "year", note: "Once a year" },
+};
+export const INTERVAL_ORDER: readonly Interval[] = ["weekly", "monthly", "yearly"];
+
+/** The current price, or null when the plan is not sold at that interval. */
+export function priceRwf(plan: PlanId, interval: Interval): number | null {
+  const history = (PRICE_HISTORY_RWF as Partial<Record<string, readonly number[]>>)[`${plan}_${interval}`];
+  return history?.[history.length - 1] ?? null;
+}
+export const offeredIntervals = (plan: PlanId): Interval[] => INTERVAL_ORDER.filter((i) => priceRwf(plan, i) !== null);
+/** Keeps the chosen interval where the plan sells it, and falls back to monthly. */
+export const intervalFor = (plan: PlanId, wanted: Interval): Interval => (priceRwf(plan, wanted) === null ? "monthly" : wanted);
 export const formatRwf = (n: number): string => "RWF " + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
 export const PLANS: { id: PlanId; name: string; tagline: string; cta: string; badge?: string }[] = [
