@@ -11,7 +11,17 @@ import { usePrivacy } from "./PrivacyProvider";
 // One balance card per wallet, swiped sideways. Wallets are separate accounts
 // with their own accounting, so they are never added together here. The default
 // wallet is first; "Make default" on any other card moves it to the front.
-export function BalanceCarousel({ cards }: { cards: HomeWalletCard[] }) {
+export function BalanceCarousel({
+  cards,
+  corner,
+  cornerCurrency,
+}: {
+  cards: HomeWalletCard[];
+  /** The budget ring, shown at the foot of cards in its currency. */
+  corner?: React.ReactNode;
+  /** Cards in other currencies leave it out; undefined = show on all. */
+  cornerCurrency?: string;
+}) {
   const { isBalanceMasked, balanceHiddenByPrivacyMode, toggleBalanceVisible, isSavingBalanceVisibility } =
     usePrivacy();
   const scroller = useRef<HTMLDivElement>(null);
@@ -95,7 +105,7 @@ export function BalanceCarousel({ cards }: { cards: HomeWalletCard[] }) {
                 </p>
               )}
             </div>
-            <div className="mt-3 flex items-center gap-4 text-sm">
+            <div className="mt-3 flex min-h-11 items-center gap-4 text-sm">
               <Link href="/wallets" className="underline underline-offset-2">
                 Details
               </Link>
@@ -108,6 +118,9 @@ export function BalanceCarousel({ cards }: { cards: HomeWalletCard[] }) {
                 >
                   Make default
                 </button>
+              )}
+              {corner && (!cornerCurrency || c.currency === cornerCurrency) && (
+                <div className="-my-1 ml-auto">{corner}</div>
               )}
             </div>
           </article>

@@ -1,12 +1,25 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "../../../../components/PageHeader";
 import { EmptyState } from "../../../../components/EmptyState";
 import { PaymentDraftForm } from "../../../../components/pay/PaymentDraftForm";
-import { getAccounts, getActiveWorkspaceId, getBudgets, getTransactionById } from "../../../../lib/queries";
+import { ReceiverPaymentForm } from "../../../../components/pay/ReceiverPaymentForm";
+import {
+  getAccounts,
+  getActiveWorkspaceId,
+  getBudgets,
+  getTransactionById,
+  getTransactions,
+} from "../../../../lib/queries";
 import { payAgainTarget } from "../../../../lib/home/quick-contacts";
-import { formatLocalMsisdn } from "../../../../lib/pay/phone";
-import { isAssistedPayEnabled, isPaySplitsEnabled } from "../../../../lib/pay/gate";
+import { formatLocalMsisdn, providerNetworkForAccount } from "../../../../lib/pay/phone";
+import { recentPayees, savedPayee, type Payee } from "../../../../lib/pay/payees";
+import { EKASH_CODE_SLUG } from "../../../../lib/pay/ekash";
+import { getServiceCodeBySlug } from "../../../../lib/ussd/queries";
+import {
+  isAssistedPayEnabled,
+  isPaySplitsEnabled,
+  isTrustedRecipientsEnabled,
+} from "../../../../lib/pay/gate";
 import { getRecentRecipients, getTrustedRecipients } from "../../../../lib/pay/intents";
 import { messages } from "../../../../lib/ussd/messages";
 
@@ -22,12 +35,13 @@ const PAYMENT_TYPES = [
 ] as const;
 type PaymentType = (typeof PAYMENT_TYPES)[number];
 
-// Person and merchant payments are easy to start on the wrong one - this
-// lets someone flip to the other form without walking back through Pay.
-const SWITCH_TYPE: Partial<Record<PaymentType, PaymentType>> = {
-  pay_person: "pay_merchant",
-  pay_merchant: "pay_person",
-};
+/** The eKash code as the directory publishes it, or null if it isn't current. */
+async function publishedEkashCode(): Promise<{ template: string; caution: string | null } | null> {
+  const code = await getServiceCodeBySlug(EKASH_CODE_SLUG);
+  if (!code || code.state !== "published") return null;
+  if (code.effective_to && Date.parse(code.effective_to) <= Date.now()) return null;
+  return { template: code.ussd_template, caution: code.caution_text };
+}
 
 export default async function NewPaymentPage({
   params,
@@ -68,7 +82,60 @@ export default async function NewPaymentPage({
   const again = target?.type === paymentType ? target : null;
 
   const t = messages().pay.assisted;
-  const switchTarget = SWITCH_TYPE[paymentType];
+  const param = (key: string) => (typeof sp[key] === "string" ? (sp[key] as string) : undefined);
+  const activeBudgets = budgets
+    .filter((b) => b.status === "active")
+    .map((b) => ({ id: b.id, name: b.name, status: b.status }));
+
+  // People, banks and merchants share one receiver box.
+  if (paymentType === "pay_person" || paymentType === "pay_merchant") {
+    const [past, ekash] = await Promise.all([
+      getTransactions({ limit: 60, direction: "out" }),
+      publishedEkashCode(),
+    ]);
+    const saved = trustedRecipients
+      .map(savedPayee)
+      .filter((p): p is Payee => p !== null);
+    const picked = saved.find((p) => p.savedId === param("recipient"));
+    const msisdn = param("msisdn");
+    const merchant = param("merchant");
+    // The address only says what to start with; the box can be changed.
+    const prefill = picked
+      ? { text: picked.text, choice: picked.choice, name: picked.name }
+      : merchant
+      ? { text: merchant, choice: "merchant" as const }
+      : msisdn
+      ? { text: msisdn, choice: "phone" as const }
+      : again
+      ? {
+        text: again.type === "pay_person" ? formatLocalMsisdn(again.msisdn) : again.merchantCode,
+        choice: again.type === "pay_person" ? "phone" as const : "merchant" as const,
+        name: again.name ?? undefined,
+      }
+      : {};
+
+    return (
+      <ReceiverPaymentForm
+        startAs={paymentType}
+        accounts={accounts
+          .filter((a) => a.is_active && a.currency === "RWF" && providerNetworkForAccount(a.provider))
+          .map((a) => ({ id: a.id, name: a.name, provider: a.provider, currency: a.currency }))}
+        budgets={activeBudgets}
+        savedPayees={saved}
+        recentPayees={recentPayees(past, saved)}
+        defaults={{
+          accountId: param("account"),
+          budgetId: param("budget"),
+          ...prefill,
+          name: param("name") ?? prefill.name,
+        }}
+        fromLink={!!(msisdn || merchant || param("name"))}
+        canSavePayee={isTrustedRecipientsEnabled(workspaceId)}
+        splitsEnabled={isPaySplitsEnabled(workspaceId)}
+        ekash={ekash}
+      />
+    );
+  }
 
   return (
     <div>
@@ -77,23 +144,13 @@ export default async function NewPaymentPage({
         subtitle={t.feeNotice}
         backHref="/"
         backLabel="Home"
-        action={switchTarget && (
-          <Link
-            href={`/pay/new/${switchTarget}`}
-            className="inline-flex w-fit shrink-0 items-center gap-1 rounded-control border border-border-subtle px-3 py-2 text-sm font-medium text-accent hover:bg-background"
-          >
-            {t.switchType[paymentType as keyof typeof t.switchType]}
-          </Link>
-        )}
       />
       <PaymentDraftForm
         type={paymentType}
         accounts={accounts
           .filter((a) => a.is_active)
           .map((a) => ({ id: a.id, name: a.name, provider: a.provider, currency: a.currency }))}
-        budgets={budgets
-          .filter((b) => b.status === "active")
-          .map((b) => ({ id: b.id, name: b.name, status: b.status }))}
+        budgets={activeBudgets}
         trustedRecipients={trustedRecipients.map((r) => ({
           id: r.id,
           display_name: r.display_name,
@@ -103,20 +160,14 @@ export default async function NewPaymentPage({
           trust_status: r.trust_status,
         }))}
         recentRecipients={recentRecipients}
-        splitsEnabled={isPaySplitsEnabled(workspaceId)}
         defaults={{
-          accountId: typeof sp.account === "string" ? sp.account : undefined,
-          budgetId: typeof sp.budget === "string" ? sp.budget : undefined,
-          recipientId: typeof sp.recipient === "string" ? sp.recipient : undefined,
+          accountId: param("account"),
+          budgetId: param("budget"),
+          recipientId: param("recipient"),
           // "Pay again" deep link from a transaction's detail page.
-          recipientName: typeof sp.name === "string" ? sp.name : again?.name ?? undefined,
-          msisdn: typeof sp.msisdn === "string"
-            ? sp.msisdn
-            : again?.type === "pay_person" ? formatLocalMsisdn(again.msisdn) : undefined,
-          merchantCode: typeof sp.merchant === "string"
-            ? sp.merchant
-            : again?.type === "pay_merchant" ? again.merchantCode : undefined,
-          billingReference: typeof sp.ref === "string" ? sp.ref : undefined,
+          recipientName: param("name"),
+          msisdn: param("msisdn"),
+          billingReference: param("ref"),
         }}
       />
     </div>

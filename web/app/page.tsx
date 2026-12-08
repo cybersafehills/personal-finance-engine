@@ -34,7 +34,6 @@ import {
   FirstTransactionReviewCard,
 } from "../components/FirstRunCards";
 import { SummaryMetric } from "../components/SummaryMetric";
-import { BudgetStatusCard } from "../components/BudgetStatusCard";
 import { BudgetEndedCard } from "../components/BudgetEndedCard";
 import { monthPeriodFor } from "../lib/budget-period";
 import { kigaliDateKey } from "../lib/kigali-time";
@@ -46,6 +45,10 @@ import { QuickTransfer } from "../components/home/QuickTransfer";
 import { HomeCashFlow } from "../components/home/HomeCashFlow";
 import { HomeSection } from "../components/home/HomeSection";
 import { WalletStrip } from "../components/home/WalletStrip";
+import { BudgetForecast } from "../components/home/BudgetForecast";
+import { BudgetRing } from "../components/home/BudgetRing";
+import { ReportBanner } from "../components/home/ReportBanner";
+import { getHomeMonthlyReport } from "../lib/home/monthly-report-data";
 import { getHomeQuickContacts } from "../lib/home/quick-contacts-data";
 import { isHomeCashFlowEnabled } from "../lib/home/home-insights";
 
@@ -75,6 +78,7 @@ export default async function HomePage() {
     insights,
     walletCards,
     quickContacts,
+    monthlyReport,
   ] = await Promise.all([
     getHomeBalance(),
     getTodayTotals(),
@@ -87,6 +91,7 @@ export default async function HomePage() {
     intelligenceEnabled ? getIntelligenceInsights() : Promise.resolve(null),
     getHomeWalletCards(),
     getHomeQuickContacts(),
+    getHomeMonthlyReport(),
   ]);
 
   // Holds the charts' place while they stream, so the wallets below don't jump.
@@ -118,14 +123,9 @@ export default async function HomePage() {
     ? { kind: "checklist" as const }
     : { kind: "none" as const };
 
-  // Whether the secondary (right) column has anything to show at all -
-  // when neither exists (a new/quiet account), the main column expands
-  // to the full width instead of leaving a permanently blank third
-  // column, per master prompt §10's "do not leave the majority of the
-  // desktop viewport unused without a design reason" - an empty right
-  // column here has no design reason, it's just nothing to show yet.
-  const hasSecondaryColumn = Boolean(budgetSummary);
-  const mainColumnSpan = hasSecondaryColumn ? "lg:col-span-2" : "lg:col-span-3";
+  const budgetRing = <BudgetRing budget={budgetSummary} />;
+  // The right column always holds the budget card, so the main one is 2/3 wide.
+  const mainColumnSpan = "lg:col-span-2";
 
   // Straight after an explicit sign-in only, and never in front of first-run
   // setup.
@@ -201,7 +201,13 @@ export default async function HomePage() {
           </div>
         )}
         {walletCards
-          ? <BalanceCarousel cards={walletCards} />
+          ? (
+            <BalanceCarousel
+              cards={walletCards}
+              corner={budgetRing}
+              cornerCurrency={budgetSummary?.isCurrent ? budgetSummary.currency : undefined}
+            />
+          )
           : (
             <BalanceCard
               balanceRwf={balance?.amountRwf ?? null}
@@ -209,6 +215,8 @@ export default async function HomePage() {
               label={balance?.label}
               walletCount={balance?.walletCount}
               excludedCount={balance?.excludedCount}
+              // This card's figure is in RWF, so another currency's budget stays off it.
+              corner={!budgetSummary?.isCurrent || budgetSummary.currency === "RWF" ? budgetRing : undefined}
             />
           )}
       </div>
@@ -224,6 +232,12 @@ export default async function HomePage() {
           </div>
         ))}
       </section>
+
+      {monthlyReport && (
+        <div className={`empty:hidden lg:col-start-1 ${mainColumnSpan}`}>
+          <ReportBanner report={monthlyReport} />
+        </div>
+      )}
 
       {quickContacts && (
         <div className={`min-w-0 lg:col-start-1 ${mainColumnSpan}`}>
@@ -261,33 +275,20 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* Both omitted entirely (not an empty-state box) when there's no
-          active budget / nothing needs attention - a quiet dashboard on a
-          quiet day is correct, not broken (master prompt §8.2/§8.3). */}
-      {budgetSummary && (
-        <div className="lg:col-start-3 lg:row-start-1">
-          {budgetSummary.ended
-            ? (
-              <BudgetEndedCard
-                budgetId={budgetSummary.budgetId}
-                budgetName={budgetSummary.budgetName}
-                periodEnd={budgetSummary.periodEnd}
-                monthName={monthPeriodFor(kigaliDateKey(new Date().toISOString())).monthName}
-              />
-            )
-            : (
-              <BudgetStatusCard
-                budgetId={budgetSummary.budgetId}
-                totalTargetMinor={budgetSummary.totalTargetMinor}
-                totalActualMinor={budgetSummary.totalActualMinor}
-                remainingMinor={budgetSummary.remainingMinor}
-                percentUsed={budgetSummary.percentUsed}
-                worstStatus={budgetSummary.worstStatus}
-                daysRemainingInPeriod={budgetSummary.daysRemainingInPeriod}
-              />
-            )}
-        </div>
-      )}
+      {/* A finished month offers the roll-over; otherwise the forecast, which
+          also says when no budget covers today. */}
+      <div className="lg:col-start-3 lg:row-span-4 lg:row-start-1">
+        {budgetSummary?.ended
+          ? (
+            <BudgetEndedCard
+              budgetId={budgetSummary.budgetId}
+              budgetName={budgetSummary.budgetName}
+              periodEnd={budgetSummary.periodEnd}
+              monthName={monthPeriodFor(kigaliDateKey(new Date().toISOString())).monthName}
+            />
+          )
+          : <BudgetForecast budget={budgetSummary} />}
+      </div>
 
       {insights && (
         <div className={`lg:col-start-1 ${mainColumnSpan}`}>
