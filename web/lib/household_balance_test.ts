@@ -1,5 +1,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { fetchBalanceBefore, heldBalanceFor, resolveBalanceScope } from "./household-balance.ts";
+// As text: CI runs these tests without permission to read files.
+import statements from "./statement-generation.ts" with { type: "text" };
 
 type Result = { data: unknown; error: unknown };
 
@@ -103,8 +105,9 @@ Deno.test("other reports read the transaction rows of that workspace", async () 
 // Saved statements are readable by every household member, so they must not
 // contain a household balance until their read rule changes. They read the raw
 // column, which is empty on household rows. Do not "fix" that on its own.
-Deno.test("statements do not read held household balances", async () => {
-  const source = await Deno.readTextFile(new URL("./statement-generation.ts", import.meta.url));
+Deno.test("statements do not read held household balances", () => {
+  const source: string = statements;
+  assert(source.includes("fetchBalanceBefore"), "expected the statement generator's source");
   assert(!source.includes('from("financial_activity_v")'));
   assert(!source.includes('from("transaction_balances")'));
   assert(!source.includes("heldBalanceFor"));
