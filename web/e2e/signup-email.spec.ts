@@ -125,7 +125,7 @@ test("signup confirmation email authenticates and starts profile onboarding", as
   ).toBeVisible();
   await expect(page.getByText(NEW_USER.email)).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Change email address" }),
+    page.getByRole("link", { name: "Use a different email" }),
   ).toBeVisible();
 
   const confirmationUrl = await findConfirmationUrl(NEW_USER.email);
@@ -156,7 +156,7 @@ test("the emailed code verifies the address from the verify page", async ({ page
 
   const code = await findSignupCode(NEW_USER.email);
   await page.getByLabel("Verification code").fill(code);
-  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await page.getByRole("button", { name: "Confirm email" }).click();
 
   await expect(page).toHaveURL(/\/onboarding\/profile$/);
 });

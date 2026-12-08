@@ -10,6 +10,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createRateLimiter } from "../_shared/pairing.ts";
+import { readTextWithLimit } from "../_shared/read-body.ts";
 import {
   type CaptureRoute,
   handleCapture,
@@ -18,6 +19,8 @@ import {
   type PairingEvent,
 } from "./handler.ts";
 
+// A capture carries one provider message; pair and test requests are smaller.
+const MAX_BODY_BYTES = 64 * 1024;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
   "";
@@ -128,9 +131,14 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ ok: false, error: "method_not_allowed" }, 405);
   }
 
+  // Read before authentication, so the size is bounded here.
   let body: unknown;
   try {
-    body = await req.json();
+    const text = await readTextWithLimit(req, MAX_BODY_BYTES);
+    if (text === null) {
+      return jsonResponse({ ok: false, error: "PAYLOAD_TOO_LARGE" }, 413);
+    }
+    body = JSON.parse(text);
   } catch {
     return jsonResponse({ ok: false, error: "INVALID_CAPTURE_PAYLOAD" }, 400);
   }
