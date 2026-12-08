@@ -332,3 +332,26 @@ main details > summary:focus-visible { outline-offset: -3px; }
   .device-scene > .device-phone { position: static; width: min(270px, 82%); margin-inline: auto; }
   .device-pair { gap: 12px; }
 }
+
+/* Save On, sending and payment-link sections: real screens beside plain text. */
+.shot-row { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 28px; margin-top: 56px; }
+.shot-row h3 { margin-top: 24px; }
+.shot-row p { color: var(--color-muted); margin-top: 12px; line-height: 1.6; }
+.shot-stage { border-radius: 28px; background: #f3f4f0; padding: 32px 24px; }
+.shot-stage.mint { background: #e3eee8; }
+.shot-stage.peach { background: #f3e8de; }
+.shot-stage .device-phone { max-width: 270px; margin-inline: auto; }
+.shot-note { max-width: 720px; margin: 32px auto 0; color: var(--color-muted); font-size: .8125rem; line-height: 1.6; text-align: center; }
+.shot-note-left { margin-inline: 0; text-align: left; }
+.feature-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 56px; align-items: center; }
+.feature-row-flip > .shot-stage { order: 2; }
+.feature-lead { margin-top: 24px; color: var(--color-muted); font-size: 1.125rem; line-height: 1.6; }
+.feature-list { margin-top: 28px; }
+.feature-list > div { border-top: 1px solid var(--color-line); padding: 16px 0; }
+.feature-list dt { font-weight: 600; }
+.feature-list dd { margin-top: 4px; color: var(--color-muted); line-height: 1.6; }
+@media (max-width: 767px) {
+  .shot-row, .feature-row { grid-template-columns: minmax(0,1fr); gap: 40px; }
+  .feature-row-flip > .shot-stage { order: 0; }
+  .shot-stage .device-phone { max-width: min(270px, 100%); }
+}
