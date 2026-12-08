@@ -4,4 +4,6 @@ export const AUTH_STAGE_ROUTES: ReadonlySet<string> = new Set([
   "/signup",
   "/verify-email",
   "/auth/mfa",
+  "/auth/reset-password",
+  "/auth/reset-password/confirm",
 ]);
