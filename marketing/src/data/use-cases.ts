@@ -38,7 +38,7 @@ export const USE_CASES = [
       { title: "Keep the record useful", text: "Categorise business income and expenses. Review transactions regularly so the record reflects what happened." },
       { title: "Review and export", text: "Use available reports and supported export formats to review your recorded activity outside the app when needed." },
     ],
-    features: ["Dedicated business workspace", "Business wallets and categorisation", "Financial reports", "Business cash-flow analysis and summaries", "Authorised users"],
-    note: "Business team seats and business cash-flow summaries are planned. OneLedger does not replace accounting, tax or professional advice.",
+    features: ["Dedicated business workspace", "Business wallets and categorisation", "Financial reports", "Role-based access"],
+    note: "OneLedger does not replace accounting, tax or professional advice.",
   },
 ] as const;

@@ -44,7 +44,8 @@ describe("Native plan paywall", () => {
     expect(screen.getByText("Limited rollout")).toBeTruthy();
     expect(screen.queryByText("Planned")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Compare all plan features" }));
-    expect(screen.getAllByText("Planned").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Available").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Planned")).toBeNull();
   });
 
   it("shows an existing legacy tier and trial truthfully, separate from commercial plan selection", async () => {

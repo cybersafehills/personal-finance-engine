@@ -31,7 +31,7 @@ const faqs = [
   <section class="bg-pale py-16 sm:py-24">
     <div class="container-x mx-auto max-w-4xl">
       <h2 class="text-center text-navy">Compare plans</h2>
-      <p class="mx-auto mt-3 max-w-xl text-center text-sm text-muted">Each feature shows whether it is available now, in limited rollout, or planned. We only mark what the product supports today as available.</p>
+      <p class="mx-auto mt-3 max-w-xl text-center text-sm text-muted">Each feature shows whether it is available now or in limited rollout. We only mark what the product supports today as available.</p>
       <div class="mt-8 space-y-3">
         {CATEGORIES.map((c, i) => (
           <details open={i === 0} class="group rounded-2xl border border-line bg-canvas">
@@ -39,7 +39,7 @@ const faqs = [
             <ul class="divide-y divide-line border-t border-line">
               {c.rows.map((r) => (
                 <li class="p-4">
-                  <div class="flex flex-wrap items-baseline justify-between gap-2"><p class="font-semibold">{r.name}</p><span class:list={["rounded-full px-2 py-0.5 text-xs font-bold", r.status === "available" ? "bg-[#e9f7f0] text-positive" : r.status === "rollout" ? "bg-[#fdf3d9] text-[#7a5208]" : "bg-pale text-muted"]}>{STATUS_LABEL[r.status]}</span></div>
+                  <div class="flex flex-wrap items-baseline justify-between gap-2"><p class="font-semibold">{r.name}</p><span class:list={["rounded-full px-2 py-0.5 text-xs font-bold", r.status === "available" ? "bg-[#e9f7f0] text-positive" : "bg-[#fdf3d9] text-[#7a5208]"]}>{STATUS_LABEL[r.status]}</span></div>
                   {r.help && <p class="mt-1 text-sm text-muted">{r.help}</p>}
                   <dl class="mt-3 grid grid-cols-3 gap-2 text-sm">
                     {cols.map((k) => (<div><dt class="text-xs text-muted">{names[k]}</dt><dd class:list={[r[k] === false && "text-muted"]}>{show(r[k])}</dd></div>))}
