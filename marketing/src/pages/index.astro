@@ -2,6 +2,7 @@
 import StoreBadges from "../components/StoreBadges.astro";
 import Base from "../layouts/Base.astro";
 import FoldMascot from "../components/FoldMascot.astro";
+import Device from "../components/Device.astro";
 import FoldGreeting from "../components/FoldGreeting.astro";
 import PricingCards from "../components/PricingCards.astro";
 import { QUESTIONS } from "../data/questions";
@@ -24,43 +25,36 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
     <StoreBadges />
   </section>
 
-  <section id="demo" class="container-x" aria-label="Explore a sample OneLedger overview">
+  <section id="demo" class="container-x" aria-label="Look around OneLedger">
     <div class="demo-stage">
-      <div class="demo-controls" role="group" aria-label="Sample walkthrough">
+      <div class="demo-controls" role="group" aria-label="Screen walkthrough">
         <button type="button" data-view="wallets" aria-pressed="true" aria-controls="demo-wallets">Your wallets</button>
         <button type="button" data-view="spending" aria-pressed="false" aria-controls="demo-spending">Your spending</button>
+        <button type="button" data-view="sending" aria-pressed="false" aria-controls="demo-sending">Send money</button>
         <button type="button" data-view="budgets" aria-pressed="false" aria-controls="demo-budgets">Your plans</button>
       </div>
-      <div class="demo-window">
-        <div class="demo-toolbar"><img src="/brand/oneledger-logo-primary.png" alt="OneLedger" width="1600" height="327" /><span class="text-muted">Personal space</span></div>
-        <div class="demo-layout">
-          <div class="demo-sidebar" aria-hidden="true"><span class="selected">Overview</span><span>Transactions</span><span>Wallets</span><span>Budgets</span><span>Reports</span></div>
-          <div class="demo-content">
-            <div id="demo-wallets" data-panel="wallets">
-              <p class="demo-kicker">Total across your wallets</p><p class="demo-number">RWF 1,248,500</p>
-              <div class="demo-wallets"><div class="demo-wallet"><small>Mobile money</small><strong>RWF 428,500</strong></div><div class="demo-wallet"><small>Bank account</small><strong>RWF 820,000</strong></div></div>
-              <p class="mt-6 mb-1 text-sm font-medium">Recent activity</p>
-              <div class="demo-line"><span>Groceries</span><span>− RWF 24,500</span></div><div class="demo-line"><span>Payment received</span><span class="text-positive">+ RWF 120,000</span></div>
-            </div>
-            <div id="demo-spending" data-panel="spending" hidden>
-              <div class="flex flex-wrap items-center justify-between gap-3"><p class="demo-kicker">Where your money went</p><div class="billing-switch" role="group" aria-label="Sample period"><button type="button" data-period="month" class="ibtn" aria-pressed="true">This month</button><button type="button" data-period="week" class="ibtn" aria-pressed="false">This week</button></div></div>
-              <div class="demo-review-heading"><p id="total" class="demo-number" aria-live="polite">RWF 218,400</p><FoldMascot pose="spending-review" height={124} /></div>
-              <ul id="chart" class="space-y-4" aria-label="Sample spending by category">
-                {[["Food & groceries",82000,100],["Transport",54400,66],["Shopping",42000,51],["Bills",28000,34],["Other",12000,15]].map(([name,value,width]) => <li class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-sm"><span>{name}</span><span>{Number(value).toLocaleString("en-US")} RWF</span><span class="col-span-2 h-1.5 rounded-full bg-pale"><span class="block h-full rounded-full bg-ink" style={`width:${width}%`}></span></span></li>)}
-              </ul>
-            </div>
-            <div id="demo-budgets" data-panel="budgets" hidden>
-              <p class="demo-kicker">A little planning. A clearer month.</p><p class="demo-number">Room for what matters.</p>
-              <div class="demo-wallet"><div class="flex justify-between gap-4 text-sm"><span>Food & groceries</span><span>RWF 82,000 of 120,000</span></div><div class="progress-track"><span class="progress-fill" style="width:68%"></span></div><p class="mt-3 text-sm text-muted">RWF 38,000 left in your budget</p></div>
-              <div class="demo-line mt-3"><span>Savings goal · Emergency fund</span><span>60% saved</span></div>
-              <p class="mt-3 text-sm text-muted">Track your progress, one step at a time.</p>
-            </div>
-          </div>
-        </div>
+      <div class="device-panels">
+      <div id="demo-wallets" data-panel="wallets" class="device-scene">
+        <Device screen="ipad-home" alt="OneLedger on the web, shown on iPad: mobile money balance, today’s money in and out, recent transactions and budget status" />
+        <Device screen="iphone-home" alt="OneLedger on iPhone: wallet balance, recent people to pay and recent transactions" />
       </div>
-      <p id="demo-step" class="demo-note" aria-live="polite">Step 1 of 3 · See your wallets together.</p>
+      <div id="demo-spending" data-panel="spending" class="device-scene is-off">
+        <Device screen="ipad-transactions" alt="OneLedger transactions on iPad, grouped by day with a category on each" />
+        <Device screen="iphone-home-insights" alt="OneLedger on iPhone: spending by category and cash flow over recent months" />
+        <FoldMascot pose="spending-review" height={124} class="scene-mascot" />
+      </div>
+      <div id="demo-sending" data-panel="sending" class="device-pair is-off">
+        <Device screen="iphone-home" alt="OneLedger on iPhone: a quick transfer row of recently paid people" />
+        <Device screen="iphone-pay" alt="OneLedger send money screen with a recent recipient selected and their number filled in" />
+      </div>
+      <div id="demo-budgets" data-panel="budgets" class="device-scene is-off">
+        <Device screen="ipad-budget" alt="OneLedger budget on iPad: December allocations with their limits and projected spending" />
+        <Device screen="iphone-plan" alt="OneLedger on iPhone: December budget on track with the amount spent so far" />
+      </div>
+      </div>
+      <p id="demo-step" class="demo-note" aria-live="polite">Step 1 of 4 · See your wallets together.</p>
       <button type="button" id="demo-next" class="demo-next">Next: understand your spending</button>
-      <p class="demo-note">Interactive illustration with fictional data. Not connected to an account.</p>
+      <p class="demo-note">Real OneLedger screens with made-up people and amounts.<span class="max-md:hidden"> The iPad views are the web app.</span></p>
     </div>
   </section>
 
@@ -69,9 +63,9 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
   <section id="features" class="container-x section-space" aria-labelledby="features-title">
     <div class="section-heading"><h2 id="features-title">Money is part of life.<br />Make it easier to follow.</h2><p>From the everyday purchase to the bigger plan. OneLedger brings the picture together.</p></div>
     <div class="use-case-grid">
-      <article class="use-case-card"><div class="mini-stage"><div class="mini-paper"><small>All your wallets</small><strong>RWF 1,248,500</strong><div class="demo-line"><span>Mobile money</span><span>428,500</span></div><div class="demo-line"><span>Bank account</span><span>820,000</span></div></div></div><h3>See your money in one place.</h3><p>Keep the accounts you use organised. See how your balances add up, without losing the details.</p></article>
-      <article class="use-case-card"><div class="mini-stage mint"><div class="mini-paper"><small>Food & groceries</small><strong>RWF 82,000</strong><div class="progress-track"><span class="progress-fill" style="width:68%"></span></div><p class="mt-3 text-sm">of your RWF 120,000 budget</p></div></div><h3>Know where it went.</h3><p>Follow your transactions by category. Understand everyday spending with a view that makes sense.</p></article>
-      <article class="use-case-card"><div class="mini-stage peach"><div class="mini-paper"><small>Emergency fund</small><strong>60% of the way there.</strong><div class="progress-track"><span class="progress-fill" style="width:60%"></span></div><p class="mt-3 text-sm">A little closer with every step.</p></div></div><h3>Make room for what’s next.</h3><p>Set budgets and savings goals. Give the things you care about a place in your plans.</p></article>
+      <article class="use-case-card"><div class="mini-stage"><Device screen="iphone-home" alt="Wallet balance on the OneLedger home screen" /></div><h3>See your money in one place.</h3><p>Keep the accounts you use organised. See how your balances add up, without losing the details.</p></article>
+      <article class="use-case-card"><div class="mini-stage mint"><Device screen="iphone-home-insights" alt="Spending breakdown by category in OneLedger" /></div><h3>Know where it went.</h3><p>Follow your transactions by category. Understand everyday spending with a view that makes sense.</p></article>
+      <article class="use-case-card"><div class="mini-stage peach"><Device screen="iphone-plan" alt="A monthly budget in OneLedger" /></div><h3>Make room for what’s next.</h3><p>Set budgets and savings goals. Give the things you care about a place in your plans.</p></article>
     </div>
   </section>
 
@@ -86,34 +80,20 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
   <section class="container-x section-space closing" aria-labelledby="closing-title"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2 id="closing-title">Get to know your money.</h2><p>A clearer picture starts with one place.</p><div class="flex flex-wrap justify-center gap-4"><a href={SIGNUP_URL} class="btn btn-primary btn-large">Get started</a><a href="/download" class="btn btn-secondary btn-large">Explore the apps</a></div></section>
 
   <script>
-    const views = ["wallets", "spending", "budgets"];
-    const captions = ["See your wallets together.", "Understand where your money went.", "Make a plan for what matters."];
-    const nextLabels = ["Next: understand your spending", "Next: explore your plans", "Back to your wallets"];
+    const views = ["wallets", "spending", "sending", "budgets"];
+    const captions = ["See your wallets together.", "Understand where your money went.", "Pick someone you have paid before.", "Make a plan for what matters."];
+    const nextLabels = ["Next: understand your spending", "Next: send money", "Next: explore your plans", "Back to your wallets"];
     let active = 0;
     const controls = document.querySelectorAll<HTMLButtonElement>("[data-view]");
     const next = document.getElementById("demo-next")!;
     function showView(index: number) {
       active = index;
-      document.querySelectorAll<HTMLElement>("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== views[active]);
+      document.querySelectorAll<HTMLElement>("[data-panel]").forEach(p => p.classList.toggle("is-off", p.dataset.panel !== views[active]));
       controls.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === views[active])));
-      document.getElementById("demo-step")!.textContent = `Step ${active + 1} of 3 · ${captions[active]}`;
+      document.getElementById("demo-step")!.textContent = `Step ${active + 1} of 4 · ${captions[active]}`;
       next.textContent = nextLabels[active];
     }
     controls.forEach(b => b.addEventListener("click", () => showView(views.indexOf(b.dataset.view!))));
     next.addEventListener("click", () => showView((active + 1) % views.length));
-    const samples: Record<string, [string,number][]> = {month: [["Food & groceries",82000],["Transport",54400],["Shopping",42000],["Bills",28000],["Other",12000]], week: [["Food & groceries",23000],["Transport",14500],["Shopping",9500],["Bills",6000],["Other",3500]]};
-    document.querySelectorAll<HTMLButtonElement>("[data-period]").forEach(b => b.addEventListener("click", () => {
-      const rows = samples[b.dataset.period!], max = Math.max(...rows.map(r => r[1]));
-      const chart = document.getElementById("chart")!;
-      chart.replaceChildren(...rows.map(([name,value]) => {
-        const row = document.createElement("li"); row.className = "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-sm";
-        const label = document.createElement("span"), amount = document.createElement("span"), track = document.createElement("span"), bar = document.createElement("span");
-        label.textContent = name; amount.textContent = `${value.toLocaleString("en-US")} RWF`;
-        track.className = "col-span-2 h-1.5 rounded-full bg-pale"; bar.className = "block h-full rounded-full bg-ink"; bar.style.width = `${value/max*100}%`;
-        track.append(bar); row.append(label,amount,track); return row;
-      }));
-      document.getElementById("total")!.textContent = `RWF ${rows.reduce((sum,r) => sum+r[1],0).toLocaleString("en-US")}`;
-      document.querySelectorAll<HTMLButtonElement>("[data-period]").forEach(p => p.setAttribute("aria-pressed",String(p === b)));
-    }));
   </script>
 </Base>

@@ -33,8 +33,15 @@ OneLedger implementation choices:
 Use the confirmed Steady logo and Fold mascot per `../docs/brand-steady-and-fold.md`. Use the existing self-hosted Geist
 as a legal, available approximation of the reference’s Apfel/Boski Sans fonts.
 Do not copy its brandmark, proprietary media, source code or wordmark. No exact
-font match is claimed. Native HTML/CSS finance examples replace reference videos.
-The demo is explicitly fictional and never requests financial credentials.
+font match is claimed. Real product screens replace reference videos on the home
+and Apps pages. Their data is fictional and nothing requests financial credentials.
+
+Owner direction, 2026-12-08: home walkthrough, home feature cards and the Apps
+showcase use real screens, not drawn dashboards. `src/components/Device.astro` frames
+the images in `public/product/screens/`: `iphone-*` are the native app, `ipad-*` are
+the web app at iPad landscape size (say so; there is no separate iPad app). Capture
+with made-up people and amounts only, never real records. Recapture when the screen
+changes, and publish only screens whose features are switched on for customers.
 
 ## Composition
 
@@ -54,8 +61,8 @@ the hero "Get started" stays the one filled (amber) action.
 ## Interaction
 
 Demo: native buttons expose `aria-pressed` and controlled panels; a Next button
-walks through wallets, spending and budgets. Monthly/week sample data uses live
-announcements. Feature discovery combines availability pills with labeled search,
+walks through wallets, spending, sending money and budgets. Below 768px the iPad is
+hidden and the phone screen carries each step. Feature discovery combines availability pills with labeled search,
 result counts and resettable empty state. All configured features remain in static
 HTML without JavaScript. Existing billing choices preserve signup query parameters.
 FAQs use native disclosures; mobile navigation announces its open state and Escape
@@ -66,7 +73,7 @@ returns focus. Respect reduced motion and do not hide content behind entry effec
 Pricing and availability source: `src/data/plans.ts`. Keep signup/login/privacy URLs
 and all domain redirects/API proxies. Marketing changes preserve domain redirects and API proxies. Account presentation extensions are scoped to the shared entry/setup frame; authentication actions and database policies remain unchanged.
 Run typecheck, pricing tests, build and static QA. Inspect desktop and 375px layouts,
-feature filter/search/reset, demo steps/periods, monthly/yearly billing, FAQ and menu.
+feature filter/search/reset, demo steps, monthly/yearly billing, FAQ and menu.
 
 ## Confirmed brand refresh (2026-11-29)
 
@@ -91,7 +98,7 @@ motion always wins and shows the original still. Offscreen/hidden figures stop.
 
 Welcome is slightly larger on Home and Apps so its wave is readable. Guide appears
 in the Help introduction and reacts to searches/disclosures; a no-match search gets
-a curious lean. The spending demo has a Reading pose, reacting to period controls.
+a curious lean. The spending step of the demo keeps the Reading pose beside the iPad.
 The 404 character responds encouragingly to the recovery link. All original assets
 remain unchanged. Do not add mascots to every card or animate store badge artwork.
 
