@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { supabaseSession } from "./supabase-session-server";
+import { heldBalanceFor } from "./household-balance";
 import {
   aggregateCategoryTotals,
   collectPages,
@@ -87,7 +88,9 @@ export async function getCurrentBalance(): Promise<CurrentBalance | null> {
   const supabase = await supabaseSession();
   const workspaceId = await activeWorkspaceIdOrNone();
   const { data, error } = await supabase
-    .from("transactions")
+    // The view, not the table: it adds household balances back for the people
+    // allowed to see them.
+    .from("financial_activity_v")
     .select("balance_after_rwf, occurred_at, direction, principal_effect_rwf, account_id")
     .eq("currency", "RWF")
     .eq("workspace_id", workspaceId)
@@ -354,6 +357,9 @@ export async function getTransactionById(
     return null;
   }
 
+  if (data && data.balance_after_rwf === null) {
+    return { ...data, balance_after_rwf: await heldBalanceFor(supabase, id) };
+  }
   return data;
 }
 

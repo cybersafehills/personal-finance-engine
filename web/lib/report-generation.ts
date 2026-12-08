@@ -2,6 +2,7 @@ import { completePages } from "../shared/financial";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseServer } from "./supabase-server";
+import { type BalanceScope, resolveBalanceScope } from "./household-balance";
 import { excludeLinkedTransfers, linkedTransferIdSet } from "./transfer-exclusion";
 import { ownAccountTransactionIds } from "./own-accounts";
 import {
@@ -211,23 +212,29 @@ function toReportTransactionFacts(
  * the latest settled transaction's balance_after_rwf strictly before that
  * instant, or null when none exists yet (master prompt §31: never a
  * second running-balance algorithm computed here).
+ *
+ * In a household the figure comes from the view that adds held balances back,
+ * limited to the sources whose balance this person may see. The service role
+ * bypasses access rules, so that limit is the only thing enforcing them.
  */
 async function fetchBalanceBefore(
   supabase: ServiceClient,
   workspaceId: string,
   beforeUtc: Date,
-  visibility: SourceVisibility,
+  scope: BalanceScope,
 ): Promise<number | null> {
-  const { data, error } = await withSourceVisibility(
-    supabase
-      .from("transactions")
-      .select("balance_after_rwf")
-      .eq("workspace_id", workspaceId)
-      .not("balance_after_rwf", "is", null)
-      .neq("dedupe_state", "merged")
-      .lt("occurred_at", beforeUtc.toISOString()),
-    visibility,
-  )
+  if (scope.kind === "none") return null;
+  let query = supabase
+    .from(scope.kind === "sources" ? "financial_activity_v" : "transactions")
+    .select("balance_after_rwf")
+    .eq("workspace_id", workspaceId)
+    .not("balance_after_rwf", "is", null)
+    .neq("dedupe_state", "merged")
+    .lt("occurred_at", beforeUtc.toISOString());
+  if (scope.kind === "sources") {
+    query = query.in("financial_source_id", scope.sourceIds);
+  }
+  const { data, error } = await query
     .order("occurred_at", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(1)
@@ -646,6 +653,11 @@ export async function generateDailyReportForCandidate(
     }
 
     const visibility = await resolveSourceVisibility(supabase, candidate);
+    const balanceScope = await resolveBalanceScope(
+      supabase,
+      candidate.workspace_id,
+      candidate.user_id,
+    );
 
     const [
       rawTransactions,
@@ -664,13 +676,13 @@ export async function generateDailyReportForCandidate(
         supabase,
         candidate.workspace_id,
         periodStartUtc,
-        visibility,
+        balanceScope,
       ),
       fetchBalanceBefore(
         supabase,
         candidate.workspace_id,
         periodEndUtc,
-        visibility,
+        balanceScope,
       ),
       fetchPriorReportPayloads(
         supabase,
