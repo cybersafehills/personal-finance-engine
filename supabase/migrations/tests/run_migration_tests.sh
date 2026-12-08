@@ -11085,6 +11085,15 @@ if as_user "$BV_M" "select public.balance_visible_source_ids_for_user('$BV_HH', 
 else
   pass "Share modes: only the server can ask which balances a person may see"
 fi
+# The exact columns the app and the report select, filter and order on.
+BY_COLS="select count(*) from (select balance_after_rwf, occurred_at, direction, principal_effect_rwf, account_id from public.financial_activity_v where workspace_id = '$BV_HH' and currency = 'RWF' and settlement_state = 'settled' and dedupe_state <> 'merged' and balance_after_rwf is not null and financial_source_id = '$BX_SRC' order by occurred_at desc, created_at desc limit 5) q"
+BY_HELD="select count(balance_after_rwf) from public.transaction_balances where transaction_id = '00000000-0000-0000-0000-000000000000'"
+if as_user "$BV_O" "$BY_COLS;" >/dev/null && as_user "$BV_O" "$BY_HELD;" >/dev/null &&
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; $BY_COLS;" >/dev/null; then
+  pass "Share modes: the balance queries run for signed-in users and the server"
+else
+  fail "Share modes: a balance query the app depends on does not run"
+fi
 
 # --- raw provider messages carry a balance line -----------------------------
 for BV_TABLE in momo_messages raw_financial_events; do

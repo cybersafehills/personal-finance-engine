@@ -2,7 +2,7 @@ import { completePages } from "../shared/financial";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseServer } from "./supabase-server";
-import { type BalanceScope, resolveBalanceScope } from "./household-balance";
+import { fetchBalanceBefore, resolveBalanceScope } from "./household-balance";
 import { excludeLinkedTransfers, linkedTransferIdSet } from "./transfer-exclusion";
 import { ownAccountTransactionIds } from "./own-accounts";
 import {
@@ -205,45 +205,6 @@ function toReportTransactionFacts(
     counterpartyName: row.counterparty_name,
     occurredAt: row.occurred_at,
   }));
-}
-
-/**
- * The canonical provider-reported balance as of `beforeUtc` (exclusive) -
- * the latest settled transaction's balance_after_rwf strictly before that
- * instant, or null when none exists yet (master prompt §31: never a
- * second running-balance algorithm computed here).
- *
- * In a household the figure comes from the view that adds held balances back,
- * limited to the sources whose balance this person may see. The service role
- * bypasses access rules, so that limit is the only thing enforcing them.
- */
-async function fetchBalanceBefore(
-  supabase: ServiceClient,
-  workspaceId: string,
-  beforeUtc: Date,
-  scope: BalanceScope,
-): Promise<number | null> {
-  if (scope.kind === "none") return null;
-  let query = supabase
-    .from(scope.kind === "sources" ? "financial_activity_v" : "transactions")
-    .select("balance_after_rwf")
-    .eq("workspace_id", workspaceId)
-    .not("balance_after_rwf", "is", null)
-    .neq("dedupe_state", "merged")
-    .lt("occurred_at", beforeUtc.toISOString());
-  if (scope.kind === "sources") {
-    query = query.in("financial_source_id", scope.sourceIds);
-  }
-  const { data, error } = await query
-    .order("occurred_at", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`fetchBalanceBefore failed: ${error.message}`);
-  }
-  return data?.balance_after_rwf ?? null;
 }
 
 /**

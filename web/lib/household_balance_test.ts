@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { heldBalanceFor, resolveBalanceScope } from "./household-balance.ts";
+import { fetchBalanceBefore, heldBalanceFor, resolveBalanceScope } from "./household-balance.ts";
 
 type Result = { data: unknown; error: unknown };
 
@@ -60,6 +60,44 @@ Deno.test("a household report shows no balance when it cannot tell what is allow
   for (const db of cases) {
     assertEquals(await resolveBalanceScope(db as never, "w", "u"), { kind: "none" });
   }
+});
+
+function reportQuery() {
+  const calls: unknown[][] = [];
+  const chain: Record<string, unknown> = {
+    maybeSingle: () => Promise.resolve({ data: { balance_after_rwf: 900 }, error: null }),
+  };
+  for (const name of ["from", "select", "eq", "not", "neq", "lt", "in", "order", "limit"]) {
+    chain[name] = (...args: unknown[]) => {
+      calls.push([name, args[0], args[1]]);
+      return chain;
+    };
+  }
+  const used = (name: string) => calls.filter((call) => call[0] === name).map((call) => call.slice(1));
+  return { db: chain as never, calls, used };
+}
+
+Deno.test("a report allowed no balance does not even ask for one", async () => {
+  const q = reportQuery();
+  assertEquals(await fetchBalanceBefore(q.db, "w", new Date(0), { kind: "none" }), null);
+  assertEquals(q.calls, []);
+});
+
+Deno.test("a household report asks only about the allowed sources", async () => {
+  const q = reportQuery();
+  const scope = { kind: "sources" as const, sourceIds: ["s1"] };
+  assertEquals(await fetchBalanceBefore(q.db, "w", new Date(0), scope), 900);
+  assertEquals(q.used("from"), [["financial_activity_v", undefined]]);
+  assertEquals(q.used("in"), [["financial_source_id", ["s1"]]]);
+  assertEquals(q.used("eq"), [["workspace_id", "w"]]);
+});
+
+Deno.test("other reports read the transaction rows of that workspace", async () => {
+  const q = reportQuery();
+  assertEquals(await fetchBalanceBefore(q.db, "w", new Date(0), { kind: "unrestricted" }), 900);
+  assertEquals(q.used("from"), [["transactions", undefined]]);
+  assertEquals(q.used("in"), []);
+  assertEquals(q.used("eq"), [["workspace_id", "w"]]);
 });
 
 // Saved statements are readable by every household member, so they must not

@@ -42,3 +42,7 @@ comment on function public.balance_visible_source_ids_for_user is
 
 revoke all on function public.balance_visible_source_ids_for_user(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.balance_visible_source_ids_for_user(uuid, uuid) to service_role;
+
+-- The report reads household balances through this view. Granted explicitly
+-- rather than left to the project's default privileges.
+grant select on public.financial_activity_v to service_role;

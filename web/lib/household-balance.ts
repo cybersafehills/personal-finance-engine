@@ -56,3 +56,44 @@ export async function resolveBalanceScope(
   const sourceIds = (data ?? []) as string[];
   return sourceIds.length > 0 ? { kind: "sources", sourceIds } : { kind: "none" };
 }
+
+/**
+ * The canonical provider-reported balance as of `beforeUtc` (exclusive) -
+ * the latest transaction's balance_after_rwf strictly before that instant, or
+ * null when none exists yet (master prompt §31: never a second
+ * running-balance algorithm computed here).
+ *
+ * In a household the figure comes from the view that adds held balances back,
+ * limited to the sources whose balance this person may see. The service role
+ * bypasses access rules, so that limit is the only thing enforcing them. It is
+ * narrower than the report's source-visibility filter, which applies to
+ * households only.
+ */
+export async function fetchBalanceBefore(
+  service: SupabaseClient,
+  workspaceId: string,
+  beforeUtc: Date,
+  scope: BalanceScope,
+): Promise<number | null> {
+  if (scope.kind === "none") return null;
+  let query = service
+    .from(scope.kind === "sources" ? "financial_activity_v" : "transactions")
+    .select("balance_after_rwf")
+    .eq("workspace_id", workspaceId)
+    .not("balance_after_rwf", "is", null)
+    .neq("dedupe_state", "merged")
+    .lt("occurred_at", beforeUtc.toISOString());
+  if (scope.kind === "sources") {
+    query = query.in("financial_source_id", scope.sourceIds);
+  }
+  const { data, error } = await query
+    .order("occurred_at", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`fetchBalanceBefore failed: ${error.message}`);
+  }
+  return data?.balance_after_rwf ?? null;
+}
