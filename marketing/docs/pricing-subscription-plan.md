@@ -17,6 +17,10 @@ Scope of this branch: **marketing UI only** (`marketing/`). No shared backend, m
 | Codex | Branch `codex/phase1-foundation` and others are active; shared files (`web/lib/entitlements`, migrations, signup) were left untouched. |
 
 ## 2. Feature availability (drives the "Available / Limited rollout / Planned" badges)
+
+> Superseded 2026-12-08 (owner): the badges were removed and `plans.ts` no longer
+> records a status. Every row is listed; see `../../docs/first-release-planned-features.md`.
+
 Source: `marketing/src/data/plans.ts`. "Available" = verified exists in the app (dashboard, transactions, manual entry, categories, budgets, goals, recurring, reports/statements, wallets, business workspace). "Limited rollout" = built but flag/allowlist gated (cash-flow forecast, SMS capture via device pairing, pay utilities, role access). "Planned" = not verified: daily summaries, multi-wallet intelligence, trend/unusual-transaction insights, custom periods, advanced automation, business cash-flow summaries, customer intelligence, **"up to 3 users" limit**. **Owner must confirm these classifications before launch**; nothing claims AI features.
 
 ## 3. Entitlement matrix (approved, *Proposed* enforcement)

@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/web", "/platform", "/marketing", "/oneledger-mobile"]
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    # Expo pins its native modules per SDK; upgrade those with `expo install`.
+    ignore:
+      - dependency-name: "expo*"
+      - dependency-name: "react-native*"
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
