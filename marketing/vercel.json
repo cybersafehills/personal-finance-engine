@@ -135,6 +135,16 @@
       "permanent": false
     },
     {
+      "source": "/join",
+      "destination": "https://app.oneledger.me/join",
+      "permanent": false
+    },
+    {
+      "source": "/join/:path*",
+      "destination": "https://app.oneledger.me/join/:path*",
+      "permanent": false
+    },
+    {
       "source": "/legal",
       "destination": "https://app.oneledger.me/legal",
       "permanent": false

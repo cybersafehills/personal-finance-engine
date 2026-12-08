@@ -9,10 +9,32 @@ for (const f of pages) {
   const h = readFileSync(f, "utf8");
   if (/href="#launch-note"|example\.com|mailto:hello@/.test(h)) fail(`${f}: placeholder link`);
   if (/testimonial|SOC ?2|ISO ?27001|bank-grade|256-bit|trusted by/i.test(h)) fail(`${f}: unverified claim`);
+  if (/no discount|12 monthly payments|twelve times the monthly/i.test(h)) fail(`${f}: annual-pricing calculation promoted as marketing copy`);
+  if (/a dedicated mobile app is in development|not yet available in the app stores/i.test(h)) fail(`${f}: outdated mobile app copy`);
   if (!/<title>[^<]+<\/title>/.test(h) || !/name="description"/.test(h)) fail(`${f}: missing title/description`);
   if (!/rel="canonical"/.test(h)) fail(`${f}: missing canonical`);
   for (const m of h.matchAll(/<img\b[^>]*>/g)) if (!/\balt=/.test(m[0])) fail(`${f}: img without alt`);
 }
+// Check every public page link and fragment against the built site.
+const routes = new Map(pages.map(file => [file.replace(/^dist/, "").replace(/\/index\.html$/, "/").replace(/\.html$/, "").replace(/\/$/, "") || "/", file]));
+for (const file of pages) {
+  const html = readFileSync(file, "utf8");
+  const route = [...routes].find(([, value]) => value === file)[0];
+  for (const [, raw] of html.matchAll(/href="([^"]+)"/g)) {
+    if (/^(?:https?:|mailto:|tel:)/.test(raw)) continue;
+    const url = new URL(raw, `https://www.oneledger.me${route}`);
+    const path = url.pathname.replace(/\/$/, "") || "/";
+    const target = routes.get(path);
+    if (!target) {
+      if (!statExists(`dist${url.pathname}`)) fail(`${file}: missing local target ${raw}`);
+      continue;
+    }
+    if (url.hash && !readFileSync(target, "utf8").includes(`id="${decodeURIComponent(url.hash.slice(1))}"`)) {
+      fail(`${file}: missing fragment ${raw}`);
+    }
+  }
+}
+function statExists(path) { try { return statSync(path).isFile(); } catch { return false; } }
 console.log(`${pages.length} pages checked, ${bad} failures`);
 // The cutover must keep existing mobile clients, cron jobs and shared links
 // working, while sending every new account CTA to the dedicated app host.

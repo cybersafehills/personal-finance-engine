@@ -49,7 +49,7 @@ export async function buildWebhookHeaders(
 // --- SSRF guard -----------------------------------------------------------
 
 const BLOCKED_HOST_PATTERNS: RegExp[] = [
-  /^localhost$/i,
+  /(^|\.)localhost$/i,
   /\.local$/i,
   /\.internal$/i,
   /^0\./, // 0.0.0.0/8
@@ -58,9 +58,11 @@ const BLOCKED_HOST_PATTERNS: RegExp[] = [
   /^169\.254\./, // link-local + cloud metadata (169.254.169.254)
   /^172\.(1[6-9]|2\d|3[01])\./, // private
   /^192\.168\./, // private
-  /^::1$/,
-  /^fc00:/i, // ULA
-  /^fe80:/i, // link-local
+  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, // carrier-grade NAT
+  /^::1?$/, // unspecified and loopback
+  /^::ffff:/i, // IPv4-mapped, which could name any address above
+  /^f[cd][0-9a-f]{2}:/i, // ULA, fc00::/7
+  /^fe[89ab][0-9a-f]:/i, // link-local, fe80::/10
 ];
 
 /**
@@ -84,7 +86,8 @@ export function isSafeWebhookUrl(
   if (url.username || url.password) {
     return { ok: false, reason: "credentials in the URL are not allowed" };
   }
-  const host = url.hostname.replace(/^\[|\]$/g, "");
+  // Brackets off IPv6, and no trailing root dot ("localhost." is localhost).
+  const host = url.hostname.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
   if (BLOCKED_HOST_PATTERNS.some((re) => re.test(host))) {
     return { ok: false, reason: "that host is not reachable from OneLedger" };
   }
