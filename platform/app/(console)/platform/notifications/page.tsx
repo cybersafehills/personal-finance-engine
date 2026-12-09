@@ -40,6 +40,7 @@ const TONE: Record<string, Tone> = { active: "positive", approved: "positive", p
 const AUDIENCE: Record<string, string> = {
   everyone: "Everyone eligible", not_activated: "No transaction yet", inactive_14d: "Not signed in for 14 days",
   inactive_30d: "Not signed in for 30 days", spending_up: "Spending clearly above recent weeks",
+  test_users: "Test accounts only",
 };
 const REASON: Record<string, string> = {
   engagement_disabled: "Master switch off", user_opted_out: "User opted out", campaign_inactive: "Campaign not active",
