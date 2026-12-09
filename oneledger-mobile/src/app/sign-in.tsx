@@ -1,7 +1,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
@@ -11,6 +11,7 @@ import { Button, Card, Screen, Text, TextField } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
 import { signInProblem, type SignInProblem } from "@/features/auth/sign-in-problem";
 import { useLock } from "@/features/lock/LockProvider";
+import { takePendingSignUp } from "@/features/welcome/pending-sign-up";
 import { config, isConfigured } from "@/lib/config";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
@@ -18,6 +19,8 @@ import { COMPANY_LINE } from "../../../web/shared/company";
 
 export default function SignIn() {
   const styles = useStyles();
+  // "Create account" on the welcome pages lands here first, then opens sign-up.
+  useEffect(() => { if (takePendingSignUp()) router.push(config.growthOnboarding ? "/get-started" : "/sign-up"); }, []);
   const { colors } = useTheme();
   const foldEnabled = useFoldEnabled();
   const { signIn } = useSession();

@@ -96,7 +96,7 @@ export function WelcomePages({
   onCreateAccount,
 }: {
   onSignIn: () => void;
-  /** Left out when there's no website to send people to. */
+  /** Opens the in-app account creation. */
   onCreateAccount?: () => void;
 }) {
   const styles = useStyles();
@@ -157,7 +157,7 @@ export function WelcomePages({
             <Button label="Next" fullWidth onPress={() => go(index + 1)} />
           ) : onCreateAccount ? (
             <>
-              <Button label="Create account on the web" fullWidth onPress={onCreateAccount} />
+              <Button label="Create account" fullWidth onPress={onCreateAccount} />
               <Button label="I already have an account" variant="secondary" fullWidth onPress={onSignIn} />
             </>
           ) : (
