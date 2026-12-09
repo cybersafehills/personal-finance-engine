@@ -11067,7 +11067,7 @@ bx_check "a non-RWF transaction" '100000|1|-1000|0' 00000000-0000-0000-0000-0000
 bx_check "a future-dated transaction" '100000|0|0|1' 00000000-0000-0000-0000-00000000b0c4 RWF settled true -1000 "now() + interval '1 day'" 400000
 
 # The scheduled report runs with the service role, so it asks which balances a
-# given person may see (20270207000000): owner or an active share_account link.
+# given person may see (20270207000700): owner or an active share_account link.
 BY_SRC="$(psql -d pfe_rls -t -A -c "insert into public.financial_sources (owner_user_id, provider, source_type, display_name, currency, created_by) values ('$BV_O', 'mtn_momo', 'mobile_money', 'BY wallet', 'RWF', '$BV_O') returning id;" | head -1)"
 as_user "$BV_O" "select public.allocate_source_to_space('$BY_SRC', '$BV_HH', 'share_transactions', false, now() - interval '30 days');" >/dev/null
 BY_OUTSIDER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('by-outsider@example.com') returning id;" | head -1)"
