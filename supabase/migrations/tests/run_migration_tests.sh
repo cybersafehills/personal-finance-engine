@@ -732,7 +732,12 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Transactions-only shares (20270204000000) add transaction_balances (RLS on). 164 + 1 = 165.
 # Price catalogue (20270206000000) adds subscription_products and
 # subscription_price_versions (RLS on, no authenticated grants). 165 + 2 = 167.
-if [ "$TABLE_COUNT" = "167" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Notification engagement (20270207000000) adds notification_controls,
+# user_notification_settings, notification_campaigns, notification_templates,
+# notification_experiments, notification_experiment_assignments and
+# notification_suppressions (RLS on; only the settings table is SELECT-able
+# by authenticated, own row). 167 + 7 = 174.
+if [ "$TABLE_COUNT" = "174" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -892,10 +897,12 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # source_space_links, and replaces the table-level update on financial_sources
 # with column grants (not counted by role_table_grants). 188 - 3 = 185.
 # Transactions-only shares (20270204000000): SELECT on transaction_balances (by RLS). 185 + 1 = 186.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "186" ]; then
-  pass "authenticated holds exactly the 186 table grants expected, no more"
+# Notification engagement (20270207000000): SELECT on user_notification_settings
+# (own row by RLS). 186 + 1 = 187.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "187" ]; then
+  pass "authenticated holds exactly the 187 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 186 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 187 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -1126,10 +1133,13 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # service-role only. 207 + 4 = 211.
 # Transactions-only shares (20270204000000): can_view_source_balance_in_space (used by RLS). 211 + 1 = 212.
 # Price catalogue (20270206000000): console_pricing_catalogue. 212 + 1 = 213.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "213" ]; then
-  pass "authenticated holds EXECUTE on exactly the 213 functions expected, no more"
+# Notification engagement (20270207000000/0100): get_/set_my_notification_settings
+# (own row) plus 11 console_notification_* RPCs (each console_assert-gated). 213 + 13 = 226.
+# Notification experiments console (20270207000300): 3 more console_notification_* RPCs. 226 + 3 = 229.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "229" ]; then
+  pass "authenticated holds EXECUTE on exactly the 229 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 213 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 229 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10814,6 +10824,7 @@ check_console "waitlist: views, exports and removals are audited" \
 # Financial experience adds four RLS tables, three SELECT grants, six RPCs.
 source "$SCRIPT_DIR/financial_experience.sh"
 source "$SCRIPT_DIR/pricing_catalogue.sh"
+source "$SCRIPT_DIR/notification_engagement.sh"
 
 # ===========================================================================
 # A "Transactions only" household link exposes no balance
