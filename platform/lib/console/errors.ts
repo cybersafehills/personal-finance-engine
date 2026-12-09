@@ -31,6 +31,15 @@ const MESSAGES: Record<string, string> = {
   offer_expired: "This offer has passed its end date.",
   offer_not_approved: "Only approved offers can be chosen for a placement.",
   invalid_setting: "One of the placement settings is not valid.",
+  separation_of_duties: "A different person must approve this. You cannot approve what you wrote.",
+  template_invalid: "The wording is not allowed: check for unknown variables, markup, money amounts or a bad destination.",
+  translation_review_required: "Confirm a fluent reviewer has checked this translation before approving it.",
+  no_approved_template: "Approve at least one template for this campaign before turning it on.",
+  template_not_approved: "Every variant template must be approved before an experiment can start.",
+  experiment_already_running: "This campaign already has a running experiment. Stop it first.",
+  invalid_variants: "Variants must be 1–5 templates of this campaign, each with a positive weight.",
+  only_draft_is_editable: "Only a draft campaign can be edited.",
+  approved_template_is_immutable: "An approved template cannot be changed. Save a new version instead.",
 };
 
 export const FAILURE_REASONS: Record<string, string> = {

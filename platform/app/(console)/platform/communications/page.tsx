@@ -17,7 +17,7 @@ export default async function CommunicationsPage() {
   const total = d.notifications_by_day.reduce((a, b) => a + b.count, 0);
   return (
     <>
-      <PageHeader title="Communications" subtitle="Delivery of the messages OneLedger sends to customers. Counts only: no recipients, subjects or message text are shown. Bulk or promotional messaging is not available here." />
+      <PageHeader title="Communications" subtitle="Delivery of the messages OneLedger sends to customers. Counts only: no recipients, subjects or message text are shown. Campaigns, templates and approvals are under Notifications." />
       {e ? (
         <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <KpiCard label="Emails attempted (24 h)" value={formatCount(e.attempted)} hint={`${formatCount(e.sent)} sent`} />
