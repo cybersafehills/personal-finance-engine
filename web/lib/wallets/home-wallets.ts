@@ -16,6 +16,8 @@ export type HomeWalletCard = {
   asOfIso: string | null;
   /** How far to trust the figure, in words ("Confirmed", "Estimated", ...). */
   statusLabel: string;
+  /** True only for a confirmed figure; pending/estimated/stale never animate. */
+  confirmed?: boolean;
   isDefault: boolean;
 };
 
