@@ -1,9 +1,10 @@
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { useEffect, useId, useState } from "react";
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Text } from "@/components/ds";
+import { useMotionReduced } from "@/motion/preferences";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { useGuides } from "@/features/guides/context";
 import { usePartnerPreview } from "./PartnerPreviewProvider";
@@ -122,9 +123,8 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
   const offers = placementOffers(state, id, today, catalog);
   const count = offers.length;
   const [index, setIndex] = useState(0);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useMotionReduced();
   const [fade] = useState(() => new Animated.Value(1));
-  useEffect(() => { void AccessibilityInfo.isReduceMotionEnabled?.().then(setReduceMotion).catch(() => {}); }, []);
   const rotates = config.mode === "carousel" && count > 1 && !paused && !reduceMotion;
   const current = Math.min(index, Math.max(count - 1, 0));
   useEffect(() => {

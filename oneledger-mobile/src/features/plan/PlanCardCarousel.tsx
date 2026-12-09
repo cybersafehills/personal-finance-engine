@@ -4,7 +4,7 @@ import { Image, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent,
 
 import { Text } from "@/components/ds";
 import { isBrandMotionEnabled, useFoldEnabled } from "@/components/brand/flags";
-import { useReduceMotion } from "@/components/brand/useReduceMotion";
+import { useMotionReduced } from "@/motion/preferences";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { PLANS, type PlanId } from "./catalog";
@@ -27,7 +27,7 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
   const { colors } = useTheme();
   const styles = useStyles();
   const enabled = useFoldEnabled();
-  const reduced = useReduceMotion();
+  const reduced = useMotionReduced();
   const dragging = useRef(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [failed, setFailed] = useState<Record<number, boolean>>({});

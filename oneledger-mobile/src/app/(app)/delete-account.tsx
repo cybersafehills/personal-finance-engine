@@ -1,9 +1,10 @@
 import { router, Stack } from "expo-router";
 import * as Linking from "expo-linking";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { Button, Screen, Text, TextField } from "@/components/ds";
+import { HoldToConfirmButton } from "@/components/motion/HoldToConfirmButton";
 import {
   cancelDeletion,
   fetchDeletion,
@@ -69,16 +70,6 @@ export default function DeleteAccount() {
         if (await saveExport(next.filename, next.json)) setExportNote("Your export is ready where you saved or sent it.");
       } catch { setExportNote("Couldn't save the file. Please try again."); }
     });
-
-  const confirmSchedule = () =>
-    Alert.alert(
-      "Schedule account deletion?",
-      "Your account and its data will be permanently removed in 30 days. You can cancel before then.",
-      [
-        { text: "Keep my account", style: "cancel" },
-        { text: "Schedule deletion", style: "destructive", onPress: () => void change(() => scheduleDeletion(reason)) },
-      ],
-    );
 
   const openWebsite = async () => {
     try { await Linking.openURL(`${config.apiBaseUrl}/settings/privacy/data`); }
@@ -153,7 +144,18 @@ export default function DeleteAccount() {
       {exportBlock}
       <TextField label="Reason (optional)" value={reason} onChangeText={setReason} maxLength={REASON_MAX} placeholder="Tell us why you're leaving" />
       <View style={styles.block}>
-        <Button label="Schedule deletion" variant="destructive" fullWidth loading={busy === "change"} disabled={!!busy} onPress={confirmSchedule} />
+        <HoldToConfirmButton
+          label="Schedule deletion"
+          loading={busy === "change"}
+          disabled={!!busy}
+          confirmation={{
+            title: "Schedule account deletion?",
+            message: "Your account and its data will be permanently removed in 30 days. You can cancel before then.",
+            confirmLabel: "Schedule deletion",
+            cancelLabel: "Keep my account",
+          }}
+          onConfirm={() => change(() => scheduleDeletion(reason))}
+        />
         <Button label="Keep my account" variant="secondary" fullWidth disabled={!!busy} onPress={() => router.back()} />
       </View>
     </>,

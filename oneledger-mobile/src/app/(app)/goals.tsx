@@ -3,6 +3,9 @@ import { Platform, View } from "react-native";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Badge, Button, Card, EmptyState, ProgressBar, Screen, ScreenHeader, Text } from "@/components/ds";
+import { AnimatedAmount } from "@/components/motion/AnimatedAmount";
+import { ParticleBurst } from "@/components/motion/ParticleBurst";
+import { useGoalCelebration } from "@/features/goals/useGoalCelebration";
 import {
   goalTypeLabel,
   isReached,
@@ -82,9 +85,12 @@ function GoalCard({ goal, children }: { goal: Goal; children?: ReactNode }) {
   const percent = percentComplete(goal);
   const reached = goal.status === "completed" || isReached(goal);
   const notes = paceNotes(goal, money);
+  const burst = useGoalCelebration(goal.id, reached && goal.status !== "archived");
+  const ofTarget = <Text variant="label" color="textMuted">{` of ${money(goal.targetMinor)}`}</Text>;
 
   return (
     <Card style={{ gap: space[3] }}>
+      <ParticleBurst burst={burst} />
       <View style={{ gap: 2 }}>
         <Text variant="heading">{goal.name}</Text>
         <Text variant="label" color="textMuted">
@@ -101,10 +107,13 @@ function GoalCard({ goal, children }: { goal: Goal; children?: ReactNode }) {
         </View>
       ) : null}
       {fullPrivacy ? <Text variant="label" color="textMuted">Amounts hidden</Text> : <>
-        <Text variant="title" tabular>
-          {money(goal.currentMinor)}
-          <Text variant="label" color="textMuted">{` of ${money(goal.targetMinor)}`}</Text>
-        </Text>
+        {/* A long pair of figures can wrap, and a wrapped line cannot roll without jumping: it simply changes. */}
+        <AnimatedAmount value={money(goal.currentMinor)} identity={goal.id} enabled={money(goal.currentMinor).length + money(goal.targetMinor).length <= 22} variant="title" trail={ofTarget}>
+          <Text variant="title" tabular>
+            {money(goal.currentMinor)}
+            {ofTarget}
+          </Text>
+        </AnimatedAmount>
         <ProgressBar
           fraction={percent / 100}
           tone={reached ? "positive" : "goal"}
