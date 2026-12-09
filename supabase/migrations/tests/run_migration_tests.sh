@@ -11077,6 +11077,35 @@ bx_check "a pending transaction" '100000|0|0|1' 00000000-0000-0000-0000-00000000
 bx_check "a non-RWF transaction" '100000|1|-1000|0' 00000000-0000-0000-0000-00000000b0c3 USD settled true -1000 "now() - interval '2 hours'" 300000
 bx_check "a future-dated transaction" '100000|0|0|1' 00000000-0000-0000-0000-00000000b0c4 RWF settled true -1000 "now() + interval '1 day'" 400000
 
+# The scheduled report runs with the service role, so it asks which balances a
+# given person may see (20270207000700): owner or an active share_account link.
+BY_SRC="$(psql -d pfe_rls -t -A -c "insert into public.financial_sources (owner_user_id, provider, source_type, display_name, currency, created_by) values ('$BV_O', 'mtn_momo', 'mobile_money', 'BY wallet', 'RWF', '$BV_O') returning id;" | head -1)"
+as_user "$BV_O" "select public.allocate_source_to_space('$BY_SRC', '$BV_HH', 'share_transactions', false, now() - interval '30 days');" >/dev/null
+BY_OUTSIDER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('by-outsider@example.com') returning id;" | head -1)"
+by_sees() { # user -> full-share source | transactions-only source
+  psql -d pfe_rls -t -A -c "set role service_role; select count(*) filter (where s = '$BX_SRC') || '|' || count(*) filter (where s = '$BY_SRC') from public.balance_visible_source_ids_for_user('$BV_HH', '$1') s;" 2>&1 | tail -1
+}
+BY_GOT="$(by_sees "$BV_O") $(by_sees "$BV_M") $(by_sees "$BY_OUTSIDER")"
+if [ "$BY_GOT" = "1|1 1|0 0|0" ]; then
+  pass "Share modes: report balance sources are the owner's, plus full shares for members, and none for outsiders"
+else
+  fail "Share modes: report balance sources wrong (owner member outsider = '$BY_GOT', want '1|1 1|0 0|0')"
+fi
+if as_user "$BV_M" "select public.balance_visible_source_ids_for_user('$BV_HH', '$BV_O');" >/dev/null 2>&1; then
+  fail "Share modes: a signed-in user can ask which balances another person may see"
+else
+  pass "Share modes: only the server can ask which balances a person may see"
+fi
+# The exact columns the app and the report select, filter and order on.
+BY_COLS="select count(*) from (select balance_after_rwf, occurred_at, direction, principal_effect_rwf, account_id from public.financial_activity_v where workspace_id = '$BV_HH' and currency = 'RWF' and settlement_state = 'settled' and dedupe_state <> 'merged' and balance_after_rwf is not null and financial_source_id = '$BX_SRC' order by occurred_at desc, created_at desc limit 5) q"
+BY_HELD="select count(balance_after_rwf) from public.transaction_balances where transaction_id = '00000000-0000-0000-0000-000000000000'"
+if as_user "$BV_O" "$BY_COLS;" >/dev/null && as_user "$BV_O" "$BY_HELD;" >/dev/null &&
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; $BY_COLS;" >/dev/null; then
+  pass "Share modes: the balance queries run for signed-in users and the server"
+else
+  fail "Share modes: a balance query the app depends on does not run"
+fi
+
 # --- raw provider messages carry a balance line -----------------------------
 for BV_TABLE in momo_messages raw_financial_events; do
   if BV_GOT="$(as_user "$BV_M" "select count(*) from public.$BV_TABLE;" 2>$ARTIFACT_DIR/pfe_bv.log)"; then

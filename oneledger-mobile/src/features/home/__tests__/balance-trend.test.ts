@@ -16,6 +16,11 @@ it("compares exact recorded amounts from the same wallet, Space and currency",as
  expect(await loadRecordedBalanceTrend(input)).toMatchObject({accountId:"momo",currentMinor:10000n,previousMinor:8000n,deltaBps:2500,previousAsOf:"2026-10-18T06:47:00Z"});
  for (const c of [["eq","workspace_id","w1"],["eq","account_id","momo"],["eq","currency","RWF"],["eq","settlement_state","settled"],["neq","dedupe_state","merged"],["lte","occurred_at","2026-10-19T06:47:00.000Z"],["gte","occurred_at","2026-10-12T06:47:00.000Z"]]) expect(mockCalls).toContainEqual(c);
 });
+it("reads the view that adds household balances back",async()=>{
+ mockRows=[row("8000")];
+ await loadRecordedBalanceTrend(input);
+ expect(mockCalls[0]).toEqual(["from","financial_activity_v"]);
+});
 it("does not compare estimated/stale/manual balances or an unknown Space",async()=>{
  for (const override of [{status:"estimated"},{status:"stale"},{basis:"manual"},{workspaceId:null},{currentMinor:null},{currentAsOf:"bad"}]) expect(await loadRecordedBalanceTrend({...input,...override})).toBeNull();
  expect(mockCalls).toHaveLength(0);

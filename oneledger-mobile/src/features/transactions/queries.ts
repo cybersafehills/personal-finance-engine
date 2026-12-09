@@ -107,8 +107,10 @@ export async function getCurrentBalance(workspaceId?: string | null): Promise<Cu
     const { pendingEffectRwf, pendingCount } = computeLocalBalance(rows);
     return { ...confirmed, pendingEffectRwf, pendingCount };
   }
+  // The view, not the table: it adds household balances back for the people
+  // allowed to see them.
   let query = client()
-    .from("transactions")
+    .from("financial_activity_v")
     .select("balance_after_rwf, occurred_at, direction, principal_effect_rwf")
     .not("balance_after_rwf", "is", null)
     .neq("dedupe_state", "merged")
@@ -227,7 +229,25 @@ export async function getTransactionById(id: string): Promise<TransactionRow | n
     .eq("id", id)
     .maybeSingle();
   if (error) throw new QueryError(error.message);
-  return (data as TransactionRow | null) ?? null;
+  const row = (data as TransactionRow | null) ?? null;
+  if (row && row.balance_after_rwf === null) {
+    return { ...row, balance_after_rwf: await heldBalanceFor(id) };
+  }
+  return row;
+}
+
+/**
+ * A household transaction keeps its balance off the row. The access rules on
+ * transaction_balances decide who gets it; a failed lookup hides only that.
+ */
+async function heldBalanceFor(id: string): Promise<number | null> {
+  const { data, error } = await client()
+    .from("transaction_balances")
+    .select("balance_after_rwf")
+    .eq("transaction_id", id)
+    .maybeSingle();
+  if (error || !data) return null;
+  return (data as { balance_after_rwf: number }).balance_after_rwf;
 }
 
 export async function getReviewQueue(): Promise<TransactionRow[]> {

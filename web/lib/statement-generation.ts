@@ -479,7 +479,13 @@ async function fetchFacts(
   return { ok: true, rows };
 }
 
-/** The provider-reported balance immediately before `instant` for one source, or null. */
+/**
+ * The provider-reported balance immediately before `instant` for one source, or null.
+ *
+ * Reads the raw column on purpose, so household statements carry no balance: a
+ * saved statement is readable by every household member, including those who
+ * may not see balances. Change its read rule before changing this.
+ */
 async function fetchBalanceBefore(
   client: AnySupabase,
   workspaceId: string,
