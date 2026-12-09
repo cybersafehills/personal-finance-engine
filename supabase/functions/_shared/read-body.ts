@@ -37,3 +37,31 @@ export async function readTextWithLimit(
     else text += decoder.decode(value, { stream: true });
   }
 }
+
+/** A sender that never finishes must not hold the reply open. */
+const DRAIN_DEADLINE_MS = 5000;
+
+/**
+ * Wraps a handler so that a reply sent before the body was read (a failed key
+ * check, say) first takes in and discards the upload, for the same reason.
+ */
+export function withBodyDrained(
+  handler: (req: Request) => Promise<Response>,
+  deadlineMs = DRAIN_DEADLINE_MS,
+): (req: Request) => Promise<Response> {
+  return async (req) => {
+    const response = await handler(req);
+    if (req.body && !req.bodyUsed) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        // A body that cannot be read must not replace the reply already built.
+        readTextWithLimit(req, 0).catch(() => {}),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, deadlineMs);
+        }),
+      ]);
+      clearTimeout(timer);
+    }
+    return response;
+  };
+}

@@ -9,7 +9,7 @@ import {
   timestampWithinTolerance,
   verifySvixSignature,
 } from "./lib.ts";
-import { readTextWithLimit } from "../_shared/read-body.ts";
+import { readTextWithLimit, withBodyDrained } from "../_shared/read-body.ts";
 
 // inbound-email (ADR 0018 Slice B): the Resend Inbound webhook. Mail sent
 // to a source's private address (`u+<token>@<domain>`) is verified,
@@ -56,7 +56,7 @@ function logEvent(event: string, extra: Record<string, unknown> = {}): void {
   console.log(JSON.stringify({ fn: "inbound-email", event, ...extra }));
 }
 
-Deno.serve(async (request: Request) => {
+Deno.serve(withBodyDrained(async (request: Request) => {
   if (request.method !== "POST") {
     return json({ ok: false, error: "method_not_allowed" }, 405);
   }
@@ -175,4 +175,4 @@ Deno.serve(async (request: Request) => {
       sources,
     }),
   );
-});
+}));
