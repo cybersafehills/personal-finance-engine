@@ -25,8 +25,8 @@ import { radii, space } from "@/theme/tokens";
 const HAPTICS: HapticKind[] = ["selection", "light", "medium", "strong", "success", "warning", "error", "confirm", "boundary"];
 const row = { flexDirection: "row", flexWrap: "wrap", gap: space[2] } as const;
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <Card style={{ gap: space[3] }}><Text variant="heading" accessibilityRole="header">{title}</Text>{children}</Card>;
+function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return <Card style={{ gap: space[3] }}><Text variant="heading" accessibilityRole="header">{title}</Text>{hint ? <Text variant="caption" color="textMuted">{`Try: ${hint}`}</Text> : null}{children}</Card>;
 }
 
 export function MotionLab() {
@@ -55,38 +55,38 @@ export function MotionLab() {
         <Text variant="caption" color="textMuted">{Object.entries(duration).map(([k, v]) => `${k} ${v}ms`).join(" · ")}</Text>
       </Section>
 
-      <Section title="Springs">
+      <Section title="Springs" hint="nothing to do; each dot shows how that spring settles.">
         {Object.entries(spring).map(([name, config]) => <SpringPreview key={name} name={name} config={config} />)}
       </Section>
 
-      <Section title="1. Liquid tab indicator">
+      <Section title="1. Liquid tab indicator" hint="tap the tabs in the sample bar; the pill stretches to the new tab.">
         <View style={{ height: 46, width: 320, alignSelf: "center" }}><TabIndicator selected={tab} home={tab} dockWidth={320} tightWidth={320} /></View>
         <View style={row}>{[0, 1, 2, 3].map((i) => <Button key={i} size="sm" variant="secondary" label={`Tab ${i + 1}`} onPress={() => setTab(i)} />)}</View>
       </Section>
 
-      <Section title="2. Hold to confirm">
+      <Section title="2. Hold to confirm" hint="press and hold the button until the fill completes. Let go early to see the other way to confirm.">
         <HoldToConfirmButton label="Remove sample" confirmation={{ title: "Remove sample?", message: "Nothing real is removed.", confirmLabel: "Remove", cancelLabel: "Keep" }} onConfirm={() => setConfirmed((n) => n + 1)} />
         <Text variant="label">{`Confirmed ${confirmed} times`}</Text>
         <HoldToConfirmButton label="Disabled example" disabled confirmation={{ title: "", message: "", confirmLabel: "", cancelLabel: "" }} onConfirm={() => {}} />
         <HoldToConfirmButton label="Loading example" loading confirmation={{ title: "", message: "", confirmLabel: "", cancelLabel: "" }} onConfirm={() => {}} />
       </Section>
 
-      <Section title="3. Scratch to reveal">
+      <Section title="3. Scratch to reveal" hint="drag a finger across the cover. Or tap Reveal without scratching.">
         <ScratchReveal key={round}><Text variant="title">Seven days of tracking</Text></ScratchReveal>
         <Button size="sm" variant="ghost" label="Reset cover" onPress={() => setRound((n) => n + 1)} />
       </Section>
 
-      <Section title="4. Tilt and shine">
+      <Section title="4. Tilt and shine" hint="touch the card and move your finger; it tilts a few degrees with a shine.">
         <TiltShineCard style={tile}><Text variant="heading" color="onSolid">Sample membership</Text><Text variant="label" color="onSolid">Touch and move</Text></TiltShineCard>
       </Section>
 
-      <Section title="5. Elastic card stack">
+      <Section title="5. Elastic card stack" hint="tap the stack to open it, tap a card to choose it.">
         <ElasticCardStack noun="samples" items={["Everyday", "Savings", "A wallet with a very long name that has to wrap onto a second line"].map((name) => ({
           id: name, label: name, content: <View style={tile}><Text variant="heading" color="onSolid">{name}</Text></View>,
         }))} />
       </Section>
 
-      <Section title="6. Number ticker">
+      <Section title="6. Number ticker" hint="tap Add or Subtract; only the digits that change roll.">
         <AnimatedAmount value={amount} variant="display"><Text variant="display" tabular>{amount}</Text></AnimatedAmount>
         <View style={row}>
           <Button size="sm" variant="secondary" label="Add" onPress={() => setMinor((v) => v + BigInt(38700))} />
@@ -96,7 +96,7 @@ export function MotionLab() {
         <Text variant="caption" color="textMuted">{[formatMoney(BigInt(-5), "EUR"), formatMoney(BigInt("900719925474099312"), "USD")].join(" · ")}</Text>
       </Section>
 
-      <Section title="7. Dynamic sheet">
+      <Section title="7. Dynamic sheet" hint="open a sheet, then drag its handle up, down, or away. Tap the dimmed area to close.">
         <View style={row}>
           {(["short", "long", "locked"] as const).map((kind) => <Button key={kind} size="sm" variant="secondary" label={`${kind} sheet`} onPress={() => setSheet(kind)} />)}
         </View>
@@ -107,20 +107,20 @@ export function MotionLab() {
         </DynamicSheet>
       </Section>
 
-      <Section title="8. Haptic dial">
+      <Section title="8. Haptic dial" hint="drag the slider or ring, or use − and +. Each step taps (real phone only). Tap a name below to feel that haptic.">
         <HapticDial label="Sample share" value={dial} step={5} format={(v) => `${v}%`} onChange={setDial} />
         <View style={{ alignItems: "center" }}><HapticDial label="Rotary sample" shape="rotary" value={dial} step={5} format={(v) => `${v}%`} onChange={setDial} /></View>
         <View style={row}>{HAPTICS.map((kind) => <Button key={kind} size="sm" variant="ghost" label={kind} onPress={() => haptic(kind)} />)}</View>
       </Section>
 
-      <Section title="9. Particle burst">
+      <Section title="9. Particle burst" hint="tap Celebrate.">
         <View style={{ height: 160, alignItems: "center", justifyContent: "center" }}>
           <ParticleBurst burst={burst} />
           <Button label="Celebrate" onPress={() => setBurst((n) => n + 1)} />
         </View>
       </Section>
 
-      <Section title="10. Shared element zoom">
+      <Section title="10. Shared element zoom" hint="tap the card; it zooms into a second screen on iOS 18+, and opens normally elsewhere.">
         <ZoomSource href="/motion-lab-zoom" label="Open zoom sample">
           <View style={tile}><Text variant="heading" color="onSolid">Open me</Text></View>
         </ZoomSource>
