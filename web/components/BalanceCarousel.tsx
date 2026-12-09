@@ -6,6 +6,7 @@ import { setDefaultWalletAction } from "../app/wallets/actions";
 import { dateGroupLabel, formatTime } from "../lib/format";
 import type { HomeWalletCard } from "../lib/wallets/home-wallets";
 import { EyeIcon, EyeOffIcon } from "./icons";
+import { AnimatedAmount } from "./motion/AnimatedAmount";
 import { usePrivacy } from "./PrivacyProvider";
 
 // One balance card per wallet, swiped sideways. Wallets are separate accounts
@@ -93,7 +94,19 @@ export function BalanceCarousel({
               )}
             </div>
             <p className="mt-2 text-4xl font-semibold tabular-nums sm:text-5xl">
-              {isBalanceMasked ? "••••••" : c.amountText ?? "—"}
+              {isBalanceMasked
+                ? "••••••"
+                : c.amountText === null
+                ? "—"
+                : (
+                  // Rolls only for a confirmed, visible figure of this wallet;
+                  // estimated / stale amounts swap instantly.
+                  <AnimatedAmount
+                    text={c.amountText}
+                    identity={c.id}
+                    enabled={c.confirmed === true}
+                  />
+                )}
             </p>
             <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
               <p className="text-sm text-accent-foreground/70">

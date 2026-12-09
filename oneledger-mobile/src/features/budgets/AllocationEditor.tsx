@@ -3,6 +3,7 @@ import { View } from "react-native";
 
 import { formatAmount } from "../../../../web/shared/financial";
 import { Button, Text, TextField } from "@/components/ds";
+import { HapticDial } from "@/components/motion/HapticDial";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { space } from "@/theme/tokens";
 import { ALLOCATION_TYPES, allocationPercentages, editAllocationPlan, type AllocationFields, type AllocationSnapshot } from "./allocation-editor";
@@ -88,11 +89,18 @@ export function AllocationEditor({ userId, workspaceId, budgetId, onSaved }: {
     <View style={{ gap: space[2] }}>
       {!fields ? <Button label="Edit allocations" variant="secondary" loading={busy} onPress={load} /> : (
         <>
-          {ALLOCATION_TYPES.map((type) => (
-            <TextField key={type} label={`${LABELS[type]} (%)`} value={fields[type]} keyboardType="decimal-pad"
-              editable={!busy && !mustReload} maxLength={6}
-              onChangeText={(value) => { setFields({ ...fields, [type]: value }); setPreview(null); setMessage(null); }} />
-          ))}
+          {ALLOCATION_TYPES.map((type) => {
+            const change = (value: string) => { setFields({ ...fields, [type]: value }); setPreview(null); setMessage(null); };
+            return (
+              <View key={type} style={{ gap: space[1] }}>
+                <TextField label={`${LABELS[type]} (%)`} value={fields[type]} keyboardType="decimal-pad"
+                  editable={!busy && !mustReload} maxLength={6} onChangeText={change} />
+                {/* Whole percentages by hand; type for decimals. The total is still checked. */}
+                <HapticDial label={`${LABELS[type]} share`} value={Number(fields[type].replace(",", "."))} format={(v) => `${v}%`}
+                  disabled={busy || mustReload} onChange={(v) => change(String(v))} />
+              </View>
+            );
+          })}
           {!percentages ? <Text variant="caption">Use up to two decimal places and make the total 100%.</Text> : null}
           {preview ? (
             <View style={{ gap: space[1] }}>

@@ -99,6 +99,29 @@ const lookup = <T>(map: Readonly<Record<string, T>>, key: string): T | null =>
 export const foldPoseForNotification = (eventKey: string): FoldPose | null =>
   lookup(NOTIFICATION_POSES, eventKey);
 
+/**
+ * Fold on an in-app card. The fixed event allowlist above stays empty on
+ * purpose; the one exception is an optional campaign note whose APPROVED
+ * template was marked Fold-voiced. The database refuses to mark protective
+ * (security / billing-dispute) copy as Fold-voiced, and only the
+ * `engagement.campaign` event is ever considered, so a payment, security or
+ * membership notification can never pick Fold up from its metadata.
+ */
+export function foldPoseForNotificationRow(
+  eventKey: string,
+  metadata: unknown,
+): FoldPose | null {
+  const fixed = foldPoseForNotification(eventKey);
+  if (fixed) return fixed;
+  if (
+    eventKey === "engagement.campaign" && typeof metadata === "object" &&
+    metadata !== null && (metadata as Record<string, unknown>).fold === true
+  ) {
+    return "guide";
+  }
+  return null;
+}
+
 export const foldPoseForEmail = (category: string): EmailFoldPose | null =>
   lookup(EMAIL_POSES, category);
 

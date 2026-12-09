@@ -15,7 +15,7 @@ test("CSV neutralises spreadsheet formulas and escapes quotes", () => {
 });
 
 test("days to launch counts down and stops at zero", () => {
-  assert.equal(daysToLaunch(new Date("2026-12-08T18:00:00+02:00")), 20);
-  assert.equal(daysToLaunch(new Date("2026-12-08T16:00:00+02:00")), 20); // 20 days 2 hours
+  assert.equal(daysToLaunch(new Date("2026-12-08T00:00:00+02:00")), 24);
+  assert.equal(daysToLaunch(new Date("2026-12-08T02:00:00+02:00")), 23); // 23 days 22 hours
   assert.equal(daysToLaunch(new Date("2027-01-01T00:00:00Z")), 0);
 });

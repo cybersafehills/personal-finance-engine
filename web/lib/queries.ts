@@ -2,6 +2,11 @@ import { completePages, currencyFlows, type FinancialRow, type CurrencyFlow } fr
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import {
+  DEFAULT_ENGAGEMENT_SETTINGS,
+  parseEngagementSettings,
+  type EngagementSettings,
+} from "./notification-engagement";
 import { supabaseSession } from "./supabase-session-server";
 import { heldBalanceFor } from "./household-balance";
 import {
@@ -2967,6 +2972,10 @@ export type NotificationRow = {
   resourceId: string | null;
   readAt: string | null;
   createdAt: string;
+  /** Logical destination key for optional campaign notes (see notification-destinations.ts). */
+  destination: string | null;
+  /** Authored, non-financial facts only (series, locale, style, fold). */
+  metadata: Record<string, unknown> | null;
 };
 
 /** The caller's unread in-app notification count, for the header bell. 0 on any error. */
@@ -2986,7 +2995,7 @@ export async function getNotifications(limit = 50): Promise<NotificationRow[]> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, workspace_id, event_key, title, body, resource_type, resource_id, read_at, created_at",
+      "id, workspace_id, event_key, title, body, resource_type, resource_id, read_at, created_at, destination, metadata",
     )
     .eq("channel", "in_app")
     .order("created_at", { ascending: false })
@@ -3008,6 +3017,8 @@ export async function getNotifications(limit = 50): Promise<NotificationRow[]> {
       resource_id: string | null;
       read_at: string | null;
       created_at: string;
+      destination: string | null;
+      metadata: Record<string, unknown> | null;
     }>
   ).map((r) => ({
     id: r.id,
@@ -3019,6 +3030,8 @@ export async function getNotifications(limit = 50): Promise<NotificationRow[]> {
     resourceId: r.resource_id,
     readAt: r.read_at,
     createdAt: r.created_at,
+    destination: r.destination,
+    metadata: r.metadata,
   }));
 }
 
@@ -3079,6 +3092,21 @@ export async function getNotificationSettings(): Promise<
       };
     }),
   };
+}
+
+/**
+ * The caller's own tips / Fold / lock-screen privacy / quiet-hours settings
+ * (get_my_notification_settings, supabase/migrations/20270207000000). Falls
+ * back to the private, opt-in defaults on any error.
+ */
+export async function getEngagementSettings(): Promise<EngagementSettings> {
+  const supabase = await supabaseSession();
+  const { data, error } = await supabase.rpc("get_my_notification_settings");
+  if (error) {
+    console.error("getEngagementSettings failed:", error.message);
+    return DEFAULT_ENGAGEMENT_SETTINGS;
+  }
+  return parseEngagementSettings(data);
 }
 
 // ===========================================================================

@@ -4,7 +4,7 @@ import { Image, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent,
 
 import { Text } from "@/components/ds";
 import { isBrandMotionEnabled, useFoldEnabled } from "@/components/brand/flags";
-import { useReduceMotion } from "@/components/brand/useReduceMotion";
+import { useMotionReduced } from "@/motion/preferences";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { PLANS, type PlanId } from "./catalog";
@@ -12,7 +12,7 @@ import { PLAN_ROOM } from "./rooms";
 
 // The scenes are 4:3. Each fills a square box; `focus` says which part of the
 // extra width to keep (0 = left edge, 0.5 = centre).
-const ART = [
+export const ART = [
   { source: require("../../../assets/paywall/fold-ledger.jpg"), focus: 0.5 },
   { source: require("../../../assets/paywall/fold-garden.jpg"), focus: 0.5 },
   { source: require("../../../assets/paywall/fold-workspace.jpg"), focus: 0.55 },
@@ -27,7 +27,7 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
   const { colors } = useTheme();
   const styles = useStyles();
   const enabled = useFoldEnabled();
-  const reduced = useReduceMotion();
+  const reduced = useMotionReduced();
   const dragging = useRef(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [failed, setFailed] = useState<Record<number, boolean>>({});

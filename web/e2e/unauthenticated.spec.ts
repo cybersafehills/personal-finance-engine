@@ -102,6 +102,31 @@ test("the sign-up page is accessible and makes no encryption claim", async ({ pa
   expect(seriousOrWorse, JSON.stringify(seriousOrWorse, null, 2)).toEqual([]);
 });
 
+for (const [path, heading] of [
+  ["/auth/reset-password", "Forgot your password?"],
+  ["/auth/reset-password/confirm", "Choose a new password."],
+]) {
+  test(`${path} uses the sign-in layout and is accessible`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+    await expect(page.getByRole("banner")).toHaveCount(0);
+    const results = await new AxeBuilder({ page }).analyze();
+    const seriousOrWorse = results.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    );
+    expect(seriousOrWorse, JSON.stringify(seriousOrWorse, null, 2)).toEqual([]);
+  });
+}
+
+test("a dead password reset link says so and offers a new one", async ({ page }) => {
+  await page.goto("/auth/callback?next=/auth/reset-password/confirm");
+
+  await expect(page).toHaveURL(/\/auth\/reset-password\?status=missing$/);
+  await expect(page.getByText(/reset link is incomplete/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send reset link" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to sign in" })).toBeVisible();
+});
+
 test(
   "login page - visual regression (desktop)",
   { tag: "@visual" },

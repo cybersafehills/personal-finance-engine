@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 import { Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
+import { HoldToConfirmButton } from "@/components/motion/HoldToConfirmButton";
 import { captureSupported, getCaptureHealth } from "@/features/capture/capture";
 import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
@@ -48,13 +49,6 @@ export default function SyncDetails() {
   async function discard(opId: string) {
     const db = getOfflineRuntime()?.db;
     if (db) await run(async () => void (await discardRejected(db, opId)));
-  }
-
-  function confirmDiscard(opId: string) {
-    Alert.alert("Discard this saved change?", "This removes the unsent local change. It cannot be recovered from OneLedger.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Discard change", style: "destructive", onPress: () => { void discard(opId); } },
-    ]);
   }
 
   async function resolve(opId: string, choice: "keep_mine" | "use_server") {
@@ -134,7 +128,12 @@ export default function SyncDetails() {
                     : "Saved on this phone, waiting to send"}
             </Text>
             {e.state === "rejected" || e.state === "stalled" ? (
-              <Button label="Discard this entry" variant="ghost" disabled={busy} onPress={() => confirmDiscard(e.opId)} />
+              <HoldToConfirmButton
+                label="Discard this entry"
+                disabled={busy}
+                confirmation={{ title: "Discard this saved change?", message: "This removes the unsent local change. It cannot be recovered from OneLedger.", confirmLabel: "Discard change", cancelLabel: "Cancel" }}
+                onConfirm={() => discard(e.opId)}
+              />
             ) : null}
           </Card>
           ),
