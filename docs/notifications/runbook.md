@@ -28,12 +28,13 @@ provider, secret or paid dependency is introduced.
    `activate_engagement_campaigns.sql`. Watch "Suppressed" and read counts.
 5. Only after push is verified on a real phone: turn on **engagement_push**.
    Users still opt in individually.
-6. **Life After *182#** stays blocked until `capability.mobile_money_pay` is
-   switched on by an Owner, and that must only happen after the supported
-   Mobile Money payment path is verified end to end. Open decision: Assisted
-   Pay currently generates `*182*...#` strings, so "no more dialing" copy may
-   be untrue for flows that still dial. Review the wording with the owner
-   before approving it.
+6. **Life After *182#** copy says only that the long USSD process is gone: the
+   user picks who and how much, OneLedger prepares the code and opens the
+   dialer, and the user approves with their PIN on the phone's own screen. It
+   does not claim payments happen fully inside OneLedger, so the campaign no
+   longer requires `capability.mobile_money_pay`. That control stays off and
+   gates any future "fully in-app payment" claim. Never write "no more dialer"
+   or "no more PIN screen" until that path exists and is verified.
 
 ## Rollback
 
@@ -92,8 +93,9 @@ reaches only the listed accounts. Roll back by turning `engagement` off.
 
 ## Mobile Money capability: how it gets switched on
 
-`capability.mobile_money_pay` gates Life After *182#. It is a verification record,
-not a feature flag: switch it on only after ALL of these are true, in production,
+`capability.mobile_money_pay` is a verification record for any claim that payments
+happen fully inside OneLedger (Life After *182# no longer needs it: its copy only
+says the long USSD process is gone). It is not a feature flag: switch it on only after ALL of these are true, in production,
 by a Platform Owner (audited):
 
 1. The supported Mobile Money payment path (Assisted Pay) works end to end for a

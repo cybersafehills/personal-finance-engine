@@ -83,8 +83,12 @@ if [ "$(ne_send "$NE_USER3" money_moments mm_money_story "$NE_NOON")" = "user_op
 check_console "engagement: invalid push privacy mode is refused" "$(console_call "$NE_USER3" aal1 "select public.set_my_notification_settings(null,null,null,'everything');")" "invalid_push_privacy"
 NE_LEAK="$(console_call "$NE_USER2" aal1 "select count(*) from public.user_notification_settings where user_id='$NE_USER1';")"
 if printf '%s' "$NE_LEAK" | grep -q "permission denied" || [ "$(printf '%s' "$NE_LEAK" | awk '{print $NF}')" = "0" ]; then pass "engagement: another user's settings are invisible"; else fail "engagement: settings leaked (got: $NE_LEAK)"; fi
-# Capability gate: Life After *182# cannot send while the capability is unverified.
-psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.notification_templates set status='approved', approved_at=now() where template_key='l182_less_dialing' and locale='en'; update public.notification_campaigns set status='active', approved_at=now() where campaign_key='life_after_182';" >/dev/null
+# Simplified USSD wording: the draft passes the lint, and the seeded campaign no longer needs the capability.
+if [ "$(ne_q "select count(*) from public.notification_templates where template_key='l182_still_dialing' and locale='en' and title='No more long USSD process' and cardinality(public.notification_template_problems(title, body, destination)) = 0")" = "1" ]; then pass "engagement: the simple USSD wording is in and passes the lint"; else fail "engagement: simple USSD wording missing or fails lint"; fi
+if [ "$(ne_q "select count(*) from public.notification_campaigns where campaign_key='life_after_182' and requires_capability is null")" = "1" ]; then pass "engagement: Life After *182# no longer needs the Mobile Money capability by default"; else fail "engagement: Life After *182# still requires the capability"; fi
+# Capability gate mechanism: a campaign that requires a capability cannot send while it is off.
+# (Life After *182# no longer requires it by default; the gate is re-applied here to prove it works.)
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.notification_templates set status='approved', approved_at=now() where template_key='l182_less_dialing' and locale='en'; update public.notification_campaigns set status='active', approved_at=now(), requires_capability='capability.mobile_money_pay' where campaign_key='life_after_182';" >/dev/null
 if [ "$(ne_send "$NE_USER1" life_after_182 l182_less_dialing "2027-03-20 10:00:00+00")" = "capability_unavailable" ]; then pass "engagement: Life After *182# is blocked until Mobile Money is verified"; else fail "engagement: capability gate missing"; fi
 # Campaign pause revalidation.
 console_call "$CON_ADMIN" aal2 "select public.console_notification_campaign_set_status('money_moments','paused');" >/dev/null
