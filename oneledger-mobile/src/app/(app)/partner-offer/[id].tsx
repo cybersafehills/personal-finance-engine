@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
+import { useMotionReduced } from "@/motion/preferences";
 import { Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
 import { PartnerPreviewNotice } from "@/features/partners/PartnerOfferCard";
 import { usePartnerPreview } from "@/features/partners/PartnerPreviewProvider";
@@ -13,7 +13,7 @@ export default function PartnerOfferDetail() {
   const { state, today, hideBrand, mode, catalog } = usePartnerPreview();
   const offer = eligiblePreviewOffers(state, today, catalog).find(item => item.id === offerId);
   const { colors } = useTheme();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useMotionReduced();
   const [destinationOpen, setDestinationOpen] = useState(false);
   if (mode === "off" || !offer) return <Screen><ScreenHeader title="Partner offer"/><EmptyState title="This offer is unavailable" description="It may have ended, been hidden, or no longer match your context." action={<Button label="Browse offers" variant="secondary" onPress={() => router.replace("/partner-offers")}/>}/></Screen>;
   return <Screen><ScreenHeader title="Partner offer"/><PartnerPreviewNotice/>

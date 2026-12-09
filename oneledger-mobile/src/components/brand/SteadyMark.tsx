@@ -6,7 +6,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 import { isBrandMotionEnabled } from "./flags";
 import { STEADY_ASPECT, STEADY_CRADLE, STEADY_INSERT, STEADY_L, STEADY_SEAM, STEADY_VIEWBOX } from "./steady-mark-paths";
-import { useReduceMotion } from "./useReduceMotion";
+import { useMotionReduced } from "@/motion/preferences";
 
 const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
 
@@ -31,7 +31,7 @@ const part = (from: { x: number; y: number }, delay: number) =>
  */
 export function SteadyMark({ width, animated = false }: { width: number; animated?: boolean }) {
   const { isDark, colors } = useTheme();
-  const reduced = useReduceMotion();
+  const reduced = useMotionReduced();
   const height = width / STEADY_ASPECT;
   const body = isDark ? colors.brandCream : colors.brandOlive;
   // Points per viewBox unit, to move the parts the same distance as on the web.

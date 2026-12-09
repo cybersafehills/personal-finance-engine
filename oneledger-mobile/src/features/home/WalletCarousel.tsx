@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type Scro
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 import { Text } from "@/components/ds";
+import { AnimatedAmount } from "@/components/motion/AnimatedAmount";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { STATUS_LABEL } from "@/features/wallets/display";
 import type { Wallet } from "@/features/wallets/types";
@@ -78,6 +79,8 @@ function WalletBalanceCard({hideAdd=false,corner,wallet,fallback,loading,default
   const {amountsHidden,toggleAmountsHidden}=usePrivacy();
   const {payOn,requestsOn,assistedOn}=useNavigationChrome();
   const [size,setSize]=useState({width:0,height:0});
+  // The rolling digits are a little shorter than the resting line; holding its height stops the card jumping.
+  const [lineHeight,setLineHeight]=useState(0);
   const id=useId().replace(/[^a-zA-Z0-9]/g,"");
   const amount=wallet ? wallet.balance.amountMinor : fallback ? BigInt(fallback.amountRwf) : null;
   const asOf=wallet ? wallet.balance.asOf : fallback?.asOfIso;
@@ -91,7 +94,7 @@ function WalletBalanceCard({hideAdd=false,corner,wallet,fallback,loading,default
     <GuideAnchor id="overview" enabled={guideEnabled}><View testID="balance-card" style={styles.card} onLayout={({nativeEvent:{layout}})=>setSize(old=>old.width===layout.width&&old.height===layout.height?old:{width:layout.width,height:layout.height})}>
       <Svg testID="balance-card-background" width={size.width} height={size.height} viewBox="0 0 360 220" preserveAspectRatio="none" style={StyleSheet.absoluteFill} accessible={false} pointerEvents="none"><Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={colors.homeGradientStart}/><Stop offset="1" stopColor={colors.homeGradientEnd}/></LinearGradient></Defs><Rect width={360} height={220} fill={`url(#${id})`}/><Path d="M150 0H220L360 140V210Z" fill={colors.onSolid} fillOpacity={0.05}/><Path d="M256 0H304L360 56V104Z" fill={colors.onSolid} fillOpacity={0.07}/></Svg>
       <View style={styles.cardTop}><Pressable accessibilityRole="button" accessibilityLabel={wallet ? `View ${wallet.name}` : "View wallets"} onPress={()=>router.push(wallet ? {pathname:"/wallet/[id]",params:{id:wallet.id}} : "/wallets")} style={styles.name}><Text variant="label" color="onSolid" numberOfLines={2} style={{flexShrink:1}}>{label}</Text><Feather name="chevron-right" size={16} color={colors.onSolid}/></Pressable>{wallet?<Pressable accessibilityRole="button" accessibilityLabel={defaultOnLaunch?`${wallet.name} is the default landing wallet`:`Use ${wallet.name} on launch`} disabled={defaultOnLaunch||saving||!onMakeDefault} onPress={onMakeDefault} style={styles.defaultButton}><Feather name="star" size={13} color={defaultOnLaunch ? colors.brandAmber : colors.onSolid}/><Text variant="caption" color="onSolid" style={{fontSize:11,lineHeight:15}}>{saving?"Saving…":defaultOnLaunch?"Default":"Set default"}</Text></Pressable>:null}<Pressable accessibilityRole="button" accessibilityLabel={amountsHidden ? "Show balances" : "Hide balances"} onPress={toggleAmountsHidden} style={styles.eye}><Feather name={amountsHidden ? "eye-off" : "eye"} size={20} color={colors.brandAmber}/></Pressable></View>
-      <View style={styles.balanceLine}><Text variant="display" color="onSolid" tabular adjustsFontSizeToFit numberOfLines={1} style={[styles.amount,styles.balanceValue]}>{/* Keep the existing 40pt amount line; the type control shares it. */}{prefix?<Text variant="heading" color="onSolid" style={styles.currency}>{prefix}</Text>:null}{money.slice(prefix.length)}</Text><HomeSpaceSwitcher compact guideEnabled={guideEnabled}/></View>
+      <View testID="balance-line" style={[styles.balanceLine,lineHeight>0&&{minHeight:lineHeight}]} onLayout={({nativeEvent:{layout}})=>setLineHeight(layout.height)}>{/* Only a confirmed balance rolls when it changes; a figure too long to fit unshrunk does not. */}<AnimatedAmount value={money.slice(prefix.length)} identity={wallet?.id} enabled={wallet?.balance.status==="confirmed"&&!amountsHidden&&money.length<=16} variant="display" color="onSolid" textStyle={styles.rollingAmount} style={[styles.balanceValue,styles.rollingRow]} lead={prefix?<Text variant="heading" color="onSolid" style={styles.currency}>{prefix}</Text>:null}><Text variant="display" color="onSolid" tabular adjustsFontSizeToFit numberOfLines={1} style={[styles.amount,styles.balanceValue]}>{/* Keep the existing 40pt amount line; the type control shares it. */}{prefix?<Text variant="heading" color="onSolid" style={styles.currency}>{prefix}</Text>:null}{money.slice(prefix.length)}</Text></AnimatedAmount><HomeSpaceSwitcher compact guideEnabled={guideEnabled}/></View>
       {/* Status and freshness share one line, so the card stays compact. */}
       <View style={styles.statusLine}>{wallet?.balance.status === "confirmed" ? null : <Text variant="caption" color="onSolid">{wallet ? STATUS_LABEL[wallet.balance.status] : fallback ? "Single provider snapshot" : "No wallet balance available"}</Text>}<Text variant="caption" color="onSolid" style={styles.updatedAt}>{asOf ? `Last updated on ${formatDateTime(asOf)}` : "Balance freshness unavailable"}</Text></View>
       {wallet ? <BalanceTrend wallet={wallet} hidden={amountsHidden}/> : null}
@@ -107,6 +110,8 @@ const useStyles=makeStyles(c=>StyleSheet.create({
   updatedAt:{fontSize:12,lineHeight:16,opacity:0.85},
   currency:{lineHeight:40},
   amount:{fontSize:32,lineHeight:40,letterSpacing:-0.8,paddingHorizontal:4},
+  // While rolling, each digit is its own text: the side padding belongs to the row, not to every digit.
+  rollingAmount:{fontSize:32,lineHeight:40,letterSpacing:-0.8},rollingRow:{paddingHorizontal:4},
   balanceLine:{flexDirection:"row",alignItems:"center",minHeight:40},balanceValue:{flex:1,minWidth:0},
   statusLine:{flexDirection:"row",flexWrap:"wrap",alignItems:"center",columnGap:8,paddingHorizontal:4},
   dots:{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:5,minWidth:44,height:20,paddingHorizontal:4},dot:{width:6,height:6,borderRadius:3,backgroundColor:c.borderStrong},activeDot:{width:18,backgroundColor:c.accent},
