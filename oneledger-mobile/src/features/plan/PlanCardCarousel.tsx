@@ -12,7 +12,7 @@ import { PLAN_ROOM } from "./rooms";
 
 // The scenes are 4:3. Each fills a square box; `focus` says which part of the
 // extra width to keep (0 = left edge, 0.5 = centre).
-const ART = [
+export const ART = [
   { source: require("../../../assets/paywall/fold-ledger.jpg"), focus: 0.5 },
   { source: require("../../../assets/paywall/fold-garden.jpg"), focus: 0.5 },
   { source: require("../../../assets/paywall/fold-workspace.jpg"), focus: 0.55 },
