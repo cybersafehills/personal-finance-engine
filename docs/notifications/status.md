@@ -18,7 +18,7 @@ device or against a real push/email provider.
 | Experiments: deterministic assignment + control group | Built, with console create/start/stop/results | Harness (phase 2); UI tsc/eslint only |
 | Owner Console Notification Center | Built (overview, campaigns, templates, experiments, controls) | tsc/eslint/tests; not browser-tested |
 | Goal milestones (25/50/75/90/100) | Built | Harness |
-| Life After *182# | Wording decided and enforced (no observation claims); still **blocked** by `capability.mobile_money_pay` | Owner switches the capability on after the runbook checklist; not done here |
+| Life After *182# | Wording decided and enforced (no observation claims); copy: "No more long USSD process" (accurate: the app prepares the code, the user approves with a PIN). No longer needs `capability.mobile_money_pay` | Template and campaign still need two-person approval and native Kinyarwanda review |
 | Money Moments, Fold Says | Draft only | Never auto-active; need approval |
 | Kinyarwanda copy | Drafts, **unreviewed** | `kinyarwanda-review.md` is the reviewer packet; needs a native speaker |
 | Activation / inactivity (audiences `not_activated`, `inactive_14d/30d`) | Built as DRAFT campaigns `first_steps`, `we_miss_you` | Harness; calm tone enforced by test; audience is editable on drafts in the console |
