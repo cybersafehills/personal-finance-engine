@@ -38,6 +38,7 @@ import { BudgetEndedCard } from "../components/BudgetEndedCard";
 import { monthPeriodFor } from "../lib/budget-period";
 import { kigaliDateKey } from "../lib/kigali-time";
 import { DashboardTransactionItem } from "../components/DashboardTransactionItem";
+import { SenderPhotosScope } from "../components/transfer-photos/SenderPhotosScope";
 import { HouseholdSpendingCard } from "../components/HouseholdSpendingCard";
 import { SaveOnSavings } from "../components/pay/SaveOnSavings";
 import { EmptyState } from "../components/EmptyState";
@@ -263,15 +264,17 @@ export default async function HomePage() {
             description="New MoMo transactions will appear here automatically."
           />
         ) : (
-          <div className="flex flex-col divide-y divide-border-subtle">
-            {recentTransactions.map((transaction) => (
-              <DashboardTransactionItem
-                key={transaction.id}
-                transaction={transaction}
-                showDate
-              />
-            ))}
-          </div>
+          <SenderPhotosScope transactions={recentTransactions}>
+            <div className="flex flex-col divide-y divide-border-subtle">
+              {recentTransactions.map((transaction) => (
+                <DashboardTransactionItem
+                  key={transaction.id}
+                  transaction={transaction}
+                  showDate
+                />
+              ))}
+            </div>
+          </SenderPhotosScope>
         )}
       </section>
 

@@ -8,7 +8,7 @@ yet released.
 `c333c78` (30 Nov). From slice 5 the baseline is `main` at `8870061`, where the
 mobile code is current.
 
-**Status (8 December):** slices 1 to 4 are merged and deployed. Slice 5 is built.
+**Status (9 December):** slices 1 to 5 are merged and live. Slice 6 is built, not merged.
 The "Web today" column below describes the web before slice 1.
 
 **Why the web looked old before slice 1:** production web was deployed on 30 Nov, so this is not
@@ -183,7 +183,34 @@ two can merge without conflicts.
      Account filter there goes by financial source, which manual entries don't
      carry, so it would have left them out.
    - Not copied: sender photos in the activity list (slice 6).
-6. Profile and sender photos.
+6. **Profile and sender photos** (built, not merged or deployed).
+   - `/settings/profile` gets a "Make it yours" editor: initials, one of eight
+     stickers or a photo, on one of five colours. The photo is cropped to the
+     middle square and re-encoded as a 512 px JPEG in the browser, so the
+     original and its metadata are never sent. The server re-checks that it is a
+     JPEG of at most 512 KB, uploads it to the private `profile-avatars` bucket,
+     saves the profile, then deletes the old object (the phone's order; a failed
+     save removes the new upload). Names stay with the existing form.
+   - The account button shows the avatar once it is customised. A plain account
+     keeps the person icon (the phone shows initials), so existing screens and
+     their screenshots do not change.
+   - "Photos on payments" card with "Stop showing my photo on past payments",
+     shown only when the photo is currently shared on a payment.
+   - Incoming transactions linked to a payment request show the sender's photo,
+     or initials, and "From <name>" when the name differs. This covers Home
+     recent, Transactions, wallet activity and transaction detail. The lookup
+     runs after the page renders, goes through the same access checks as the
+     phone's endpoint, returns inline image data only (no URL, path or id),
+     keeps nothing in browser storage and asks again on every load.
+   - Needs `PROFILE_PHOTO_SHARING_ENABLED` and `PAYMENT_REQUESTS_ENABLED`.
+     With either off nothing is requested and rows are unchanged.
+   - **Not copied: the "Share my profile photo" switch on the payment review.**
+     It belongs to paying someone's payment request, a path the web does not
+     have: only the phone's API creates those payments. Building it means a
+     web "pay a request" flow first. Until then a photo can only be shared from
+     the phone.
+   - Not copied: sender photos in the review queue.
+   - The phone's crop box is not copied (the middle square is used).
 7. Guides and More search.
 8. Screen-by-screen layout comparison of the "on the web already" list.
 
@@ -265,3 +292,21 @@ two can merge without conflicts.
   on this machine); CI on the pull request runs it.
 - Not checked: the dark theme, the balance eye and privacy mode on the wallet
   page and Plan goals, a real phone, production data.
+
+## Checks run on slice 6 (9 December)
+
+- `deno test` in `web/lib`: 1297 passed, including the phone's avatar tests
+  ported (`lib/profile/avatar_test.ts`). Build, typecheck and lint pass (lint:
+  4 warnings, no errors).
+- Checked by eye against a disposable local database: choosing a sticker and a
+  photo, the avatar in the account button after a reload, and the profile page
+  at phone width. A 900 x 600 photo was stored as a 512 x 512 JPEG of about
+  6.6 KB inside the person's own folder.
+- Transactions with the photo flags on and no linked requests: rows unchanged.
+- New `e2e/profile-avatar.spec.ts` has **not been run**; CI is its first run.
+- **Not checked:** a sender photo actually appearing on a row. It needs a
+  verified payment on a payment request, which could not be set up here (a
+  stand-in for the lookup was declined). The server rules are covered by the
+  existing `transfer_photos_test.ts` and migration tests; the new web code
+  that shows the result is not exercised yet. The stop-sharing card with a
+  real share, dark theme, a real phone and production data are also unchecked.

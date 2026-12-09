@@ -6,6 +6,7 @@ import {
   getTransactions,
 } from "../../lib/queries";
 import { TransactionList } from "../../components/TransactionList";
+import { SenderPhotosScope } from "../../components/transfer-photos/SenderPhotosScope";
 import { TransactionSearchBar } from "../../components/TransactionSearchBar";
 import { LifetimeFlowBadge } from "../../components/LifetimeFlowBadge";
 import { PageHeader } from "../../components/PageHeader";
@@ -127,16 +128,18 @@ export default async function TransactionsPage({
         </p>
       )}
 
-      <TransactionList
-        transactions={transactions}
-        emptyTitle={
-          hasSearch
-            ? "No transactions match your search"
-            : categoryFilter
-              ? `No transactions in ${categoryFilter}`
-              : "No transactions yet"
-        }
-      />
+      <SenderPhotosScope transactions={transactions}>
+        <TransactionList
+          transactions={transactions}
+          emptyTitle={
+            hasSearch
+              ? "No transactions match your search"
+              : categoryFilter
+                ? `No transactions in ${categoryFilter}`
+                : "No transactions yet"
+          }
+        />
+      </SenderPhotosScope>
     </div>
   );
 }
