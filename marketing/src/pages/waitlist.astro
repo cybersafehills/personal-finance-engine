@@ -4,15 +4,15 @@ import Countdown from "../components/Countdown.astro";
 import WaitlistForm from "../components/WaitlistForm.astro";
 import { LAUNCH_DATE_LABEL, WAITLIST_ENABLED } from "../config";
 ---
-<Base title="Join the OneLedger waitlist" description={`The OneLedger mobile apps launch on ${LAUNCH_DATE_LABEL}. Join the waitlist to be first in line.`} noindex={!WAITLIST_ENABLED}>
+<Base title="Get early access to OneLedger" description={`Be invited to use OneLedger before the public launch on ${LAUNCH_DATE_LABEL}, when the mobile apps reach the App Store and Google Play.`} noindex={!WAITLIST_ENABLED}>
   {WAITLIST_ENABLED ? (
   <section class="container-x waitlist-page" aria-labelledby="waitlist-title">
-    <h1 id="waitlist-title">Be first in line.</h1>
-    <p class="page-lead">Our iPhone and Android apps launch in the App Store and Google Play on {LAUNCH_DATE_LABEL}. Add your email and answer three quick questions.</p>
+    <h1 id="waitlist-title">Get early access.</h1>
+    <p class="page-lead">Be invited to use OneLedger before it opens to everyone on {LAUNCH_DATE_LABEL}, when our iPhone and Android apps reach the App Store and Google Play. Add your email and answer three quick questions.</p>
     <Countdown />
     <div class="waitlist-panel"><WaitlistForm idPrefix="waitlist-page" /></div>
   </section>
   ) : (
-    <section class="container-x waitlist-page"><h1>The waitlist isn’t open yet.</h1><p class="page-lead"><a class="text-link" href="/">Back to the home page</a></p></section>
+    <section class="container-x waitlist-page"><h1>Early access isn’t open yet.</h1><p class="page-lead"><a class="text-link" href="/">Back to the home page</a></p></section>
   )}
 </Base>

@@ -1,7 +1,7 @@
 // Labels and CSV for the pre-launch waitlist (pure, unit-tested). Values come
 // from marketing/src/data/waitlist.ts; LAUNCH_AT matches marketing/src/config.ts.
 
-export const LAUNCH_AT = "2026-12-28T18:00:00+02:00";
+export const LAUNCH_AT = "2027-01-01T00:00:00+02:00";
 
 export const HEARD_FROM: Record<string, string> = {
   website: "Our website",
