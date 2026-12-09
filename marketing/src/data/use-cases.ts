@@ -18,7 +18,7 @@ export const USE_CASES = [
     summary: "Make room for the goals and accounts you manage together.",
     intro: "A household plan works better when everyone knows what it includes. Use a Shared Space for the financial information you choose to manage with a partner or family.",
     preview: "shared", previewTitle: "A shared goal, without the guesswork.",
-    previewCopy: "Keep the selected accounts and goals that belong to the household in a shared context. An illustrative goal can make the next conversation easier to start.",
+    previewCopy: "Keep the selected accounts and goals that belong to the household in a shared context. Seeing a goal’s progress can make the next conversation easier to start.",
     steps: [
       { title: "Choose what belongs together", text: "Decide which accounts and goals are part of your shared plan. Keep the purpose of the Space clear." },
       { title: "Review the same picture", text: "Use the shared inbox, selected accounts and goals to follow the records you manage together." },
