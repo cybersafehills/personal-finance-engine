@@ -83,6 +83,7 @@ export const getHomeWalletCards: () => Promise<HomeWalletCard[] | null> = cache(
           : formatMoney(w.balance.amountMinor, w.currency),
         asOfIso: w.balance.asOf,
         statusLabel: STATUS_LABEL[w.balance.status],
+        confirmed: w.balance.status === "confirmed",
         isDefault: w.isPrimary,
       })));
     } catch (e) {
