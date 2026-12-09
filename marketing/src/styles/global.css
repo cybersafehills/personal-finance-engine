@@ -258,6 +258,7 @@ main details > summary:focus-visible { outline-offset: -3px; }
 .tour-caption { color: var(--color-muted); font-size: .8125rem; text-align: center; margin-top: 20px; }
 .tour-navigation { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; border-top: 1px solid var(--color-line); padding-top: 24px; }
 .tour-navigation p { font-size: .875rem; color: var(--color-muted); }
+.tour-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .download-options { display: grid; grid-template-columns: minmax(0,1fr) 240px; align-items: center; gap: 48px; padding: 48px; border: 1px solid var(--color-line); border-radius: 28px; margin-bottom: 96px; }
 .download-options h2 { margin-top: 16px; }
 .download-options > div:first-child { max-width: 580px; }
@@ -272,6 +273,7 @@ main details > summary:focus-visible { outline-offset: -3px; }
   .tour-stage { border-radius: 24px; }
   .download-options { padding: 28px 24px; gap: 32px; margin-bottom: 64px; }
   .tour-navigation .btn { width: 100%; }
+  .tour-actions { width: 100%; }
 }
 
 /* Device frames around real product screens. */
