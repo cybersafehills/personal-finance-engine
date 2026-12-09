@@ -245,6 +245,8 @@ export type TransactionListFilters = {
   currency?: string;
   /** financial_sources.id (AccountRow.financial_source_id). */
   sourceId?: string;
+  /** accounts.id - one wallet, which may have no financial source yet. */
+  accountId?: string;
   amountMin?: number;
   amountMax?: number;
 };
@@ -258,6 +260,7 @@ export async function getTransactions(
     direction,
     currency,
     sourceId,
+    accountId,
     amountMin,
     amountMax,
   }: TransactionListFilters = {},
@@ -291,6 +294,7 @@ export async function getTransactions(
   if (direction) query = query.eq("direction", direction);
   if (currency) query = query.eq("currency", currency);
   if (sourceId) query = query.eq("financial_source_id", sourceId);
+  if (accountId) query = query.eq("account_id", accountId);
   if (typeof amountMin === "number") query = query.gte("amount_rwf", amountMin);
   if (typeof amountMax === "number") query = query.lte("amount_rwf", amountMax);
 
