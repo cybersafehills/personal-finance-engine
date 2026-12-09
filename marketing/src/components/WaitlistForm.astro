@@ -1,6 +1,6 @@
 ---
 import { WAITLIST_QUESTIONS } from "../data/waitlist";
-import { SITE_URL, WAITLIST_URL } from "../config";
+import { LAUNCH_DATE_LABEL, SITE_URL, WAITLIST_URL } from "../config";
 interface Props { idPrefix: string; }
 const { idPrefix } = Astro.props;
 const shareUrl = `${SITE_URL}/waitlist?src=friend`;
@@ -23,19 +23,19 @@ const shareUrl = `${SITE_URL}/waitlist?src=friend`;
     ))}
     <div class="waitlist-trap" aria-hidden="true"><label>Fax number <input name="fax_number" type="text" tabindex="-1" autocomplete="off" /></label></div>
     <p class="waitlist-error" data-waitlist-error role="alert" hidden></p>
-    <button type="submit" class="btn btn-primary waitlist-submit">Join the waitlist</button>
-    <p class="waitlist-note">We keep your email and these answers to tell you about the launch and decide what to build first. Our launch email will include a way to be removed.</p>
+    <button type="submit" class="btn btn-primary waitlist-submit">Request early access</button>
+    <p class="waitlist-note">We use your email and these answers to send your invitation and to decide what to build first. Our emails will include a way to be removed.</p>
   </form>
   <div class="waitlist-done" data-waitlist-done tabindex="-1" hidden>
-    <h3>You’re on the list.</h3>
-    <p>We’ll email you when the apps are in the stores.</p>
-    <p>Know someone who would like it?</p>
+    <h3>You’re on the early-access list.</h3>
+    <p>We’ll email you an invitation to use OneLedger before the public launch on {LAUNCH_DATE_LABEL}.</p>
+    <p>Know someone who would like early access?</p>
     <div class="waitlist-share">
-      <a class="btn btn-outline" href={`https://wa.me/?text=${encodeURIComponent(`I joined the waitlist for the OneLedger app. ${SITE_URL}/waitlist?src=whatsapp`)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+      <a class="btn btn-outline" href={`https://wa.me/?text=${encodeURIComponent(`I asked for early access to the OneLedger app. ${SITE_URL}/waitlist?src=whatsapp`)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
       <button type="button" class="btn btn-secondary" data-waitlist-copy={shareUrl}>Copy the link</button>
     </div>
   </div>
-  <noscript><p class="waitlist-note">Turn on JavaScript to join the waitlist.</p></noscript>
+  <noscript><p class="waitlist-note">Turn on JavaScript to request early access.</p></noscript>
 </div>
 <script>
   import "../scripts/waitlist";

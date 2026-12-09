@@ -74,7 +74,7 @@ document.querySelectorAll<HTMLElement>("[data-waitlist]").forEach((root) => {
     error.textContent = message;
     error.hidden = false;
     submit.disabled = false;
-    submit.textContent = "Join the waitlist";
+    submit.textContent = "Request early access";
   });
   root.querySelector<HTMLButtonElement>("[data-waitlist-copy]")?.addEventListener("click", async (event) => {
     const button = event.currentTarget as HTMLButtonElement;
