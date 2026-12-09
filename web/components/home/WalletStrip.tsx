@@ -12,7 +12,7 @@ export function WalletStrip({ cards }: { cards: HomeWalletCard[] }) {
       {cards.map((c) => (
         <li key={c.id}>
           <Link
-            href="/wallets"
+            href={`/wallets/${c.id}`}
             className="flex h-full flex-col gap-1 rounded-control border border-border-subtle p-3 hover:bg-background"
           >
             <span className="truncate text-sm font-medium text-text-primary">{c.name}</span>

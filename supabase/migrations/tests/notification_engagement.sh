@@ -235,6 +235,16 @@ SQL
 if [ "$(ne_q "select public.notification_user_in_audience('$NE_USER1','spending_up','2027-04-01 12:00:00+00');")" = "t" ]; then pass "spending: a clear rise over a settled baseline qualifies"; else fail "spending: rise not detected"; fi
 if [ "$(ne_q "select public.notification_user_in_audience('$NE_USER1','spending_up','2027-04-15 12:00:00+00');")" = "f" ]; then pass "spending: a quiet recent week does not qualify"; else fail "spending: false positive on a quiet week"; fi
 if [ "$(ne_q "select public.notification_user_in_audience('$NE_USER3','spending_up','2027-04-01 12:00:00+00');")" = "f" ]; then pass "spending: thin data never qualifies"; else fail "spending: thin-data alert"; fi
+
+# --- test_users audience (20270208000000) -----------------------------------
+if [ "$(ne_q "select public.notification_user_in_audience('$NE_USER1','test_users');")" = "f" ]; then pass "test audience: nobody is in it until listed"; else fail "test audience: open by default"; fi
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "insert into public.notification_test_recipients(user_id, note) values ('$NE_USER1','harness');" >/dev/null
+if [ "$(ne_q "select public.notification_user_in_audience('$NE_USER1','test_users');")" = "t" ] \
+   && [ "$(ne_q "select public.notification_user_in_audience('$NE_USER2','test_users');")" = "f" ]; then
+  pass "test audience: only listed accounts resolve"
+else fail "test audience: wrong membership"; fi
+check_console "test audience: clients cannot read or edit the list" "$(console_call "$NE_USER1" aal1 "select count(*) from public.notification_test_recipients;")" "permission denied"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "delete from public.notification_test_recipients;" >/dev/null
 if [ "$(ne_q "select count(*) from public.notification_templates where campaign_key='spending_changes' and (fold_voiced or body ~ '[0-9]');")" = "0" ]; then pass "spending: copy has no amounts, figures or Fold voice"; else fail "spending: copy rule broken"; fi
 # Subscription + trial notices (fact-driven; dark until the control is on).
 if [ "$(ne_q "select public.notify_subscription_event('$NE_WS1','payment_failed','inv-1','{\"plan_label\":\"VIP\"}'::jsonb);")" = "0" ]; then pass "subscription: nothing is created while the control is off"; else fail "subscription: created while off"; fi

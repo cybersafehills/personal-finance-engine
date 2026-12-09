@@ -125,7 +125,7 @@ export async function setExperimentStatus(form: FormData) {
 }
 
 const SERIES = ["money_moments", "fold_says", "small_wins", "did_you_know", "your_money_your_story", "after_hours", "financial_awareness", "activation", "reengagement"];
-const AUDIENCES = ["everyone", "not_activated", "inactive_14d", "inactive_30d", "spending_up"];
+const AUDIENCES = ["everyone", "not_activated", "inactive_14d", "inactive_30d", "spending_up", "test_users"];
 
 export async function saveCampaign(form: FormData) {
   const session = await requireSession();

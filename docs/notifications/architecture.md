@@ -139,7 +139,7 @@ amounts, balances or message history.
 
 ## Phase 3 additions
 
-- `notification_campaigns.audience`: `everyone | not_activated | inactive_14d | inactive_30d | spending_up`,
+- `notification_campaigns.audience`: `everyone | not_activated | inactive_14d | inactive_30d | spending_up | test_users`,
   evaluated by `notification_user_in_audience()` from the person's own data only. Editable
   on drafts via `console_notification_campaign_save(..., p_audience)`.
 - `subscription_notifications` control; `run_trial_notifications()` (fact-driven from

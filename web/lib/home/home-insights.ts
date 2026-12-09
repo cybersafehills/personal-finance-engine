@@ -155,6 +155,33 @@ export async function getHomeCashFlow(
   }
 }
 
+/**
+ * One wallet's money in and out this month (settled, own transfers excluded).
+ * null = the Insights flag is off for this Space.
+ */
+export async function getWalletMonth(
+  accountId: string,
+  currency: string,
+  now = new Date(),
+): Promise<null | { state: "error" } | { state: "ok"; inText: string; outText: string }> {
+  const workspaceId = await enabledWorkspace();
+  if (!workspaceId) return null;
+  try {
+    const scope = { from: monthStartIso(now), to: now.toISOString(), accountIds: [accountId] };
+    const data = await loadFacts(workspaceId, scope.from, scope.to);
+    const block = computeOverview(data.facts, scope, data.linked).currencies
+      .find((c) => c.currency === currency);
+    return {
+      state: "ok",
+      inText: formatMoney(block?.moneyInMinor ?? 0n, currency),
+      outText: formatMoney(block?.moneyOutMinor ?? 0n, currency),
+    };
+  } catch (e) {
+    console.error("getWalletMonth failed:", e instanceof Error ? e.message : "unknown");
+    return { state: "error" };
+  }
+}
+
 export async function getCashFlow(window: TrendWindow): Promise<CashFlowResult> {
   const workspaceId = await enabledWorkspace();
   if (!workspaceId) return { state: "off" };
