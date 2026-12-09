@@ -736,8 +736,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # user_notification_settings, notification_campaigns, notification_templates,
 # notification_experiments, notification_experiment_assignments and
 # notification_suppressions (RLS on; only the settings table is SELECT-able
-# by authenticated, own row). 167 + 7 = 174.
-if [ "$TABLE_COUNT" = "174" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# by authenticated, own row). 167 + 7 = 174. The test-audience migration
+# (20270208000000) adds notification_test_recipients (RLS on, no grants): 175.
+if [ "$TABLE_COUNT" = "175" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"

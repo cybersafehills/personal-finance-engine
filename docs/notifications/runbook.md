@@ -60,6 +60,26 @@ provider, secret or paid dependency is introduced.
 | Failed deep link | Destination is a key; an unbuilt key (e.g. `subscription`) intentionally has no link. |
 | Preference not honoured | Optional rows consult `user_notification_settings` at create *and* at push dispatch; per-Space toggles still govern budget/goal/etc. events. |
 
+## Proving a campaign in production on test accounts only
+
+Use the `test_users` audience. It resolves only to accounts listed in
+`notification_test_recipients`, which clients cannot read or write. Nothing
+else about the gate changes: the master `engagement` switch, four-eyes
+template approval, quiet hours, caps and opt-out all still apply.
+
+```sql
+-- add yourself (service role / operator SQL only)
+insert into public.notification_test_recipients (user_id, note)
+select id, 'owner test' from auth.users where email = '<your email>';
+-- remove when done
+delete from public.notification_test_recipients;
+```
+
+Then set the campaign's audience to "Test accounts only" in the console, get a
+second Owner to approve its templates and the campaign, turn on `engagement`,
+and the next 30-minute tick (or `select public.run_active_engagement_campaigns(3, 200)`)
+reaches only the listed accounts. Roll back by turning `engagement` off.
+
 ## Testing
 
 - SQL: `supabase/migrations/tests/notification_engagement.sh`, run by
