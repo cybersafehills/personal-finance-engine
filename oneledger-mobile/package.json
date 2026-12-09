@@ -48,7 +48,7 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
     "react-test-renderer": "19.3.0",
-    "typescript": "~6.0.3"
+    "typescript": "~7.0.2"
   },
   "scripts": {
     "start": "expo start",
