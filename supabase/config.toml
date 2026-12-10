@@ -321,10 +321,29 @@ sender_name = "OneLedger"
 subject = "Confirm your OneLedger email"
 content_path = "./supabase/templates/confirmation.html"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# The other Auth emails use the same layout. All six files are generated: edit
+# web/lib/email/auth-templates.ts, then run `deno run -A scripts/build-email-templates.ts`
+# (CI runs it with --check). Like the confirmation template above, none of these are
+# synced to the hosted project: paste each file into Authentication > Emails by hand.
+[auth.email.template.invite]
+subject = "You've been invited to OneLedger"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.magic_link]
+subject = "Your OneLedger sign-in code"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.recovery]
+subject = "Reset your OneLedger password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new OneLedger email"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.reauthentication]
+subject = "Your OneLedger confirmation code"
+content_path = "./supabase/templates/reauthentication.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]

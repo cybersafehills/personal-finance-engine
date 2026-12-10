@@ -40,11 +40,13 @@ const OFF = { ok: false, error: "Payment requests aren't available for your acco
 
 export async function createPaymentRequestAction(input: {
   amountText: string;
+  openAmount?: boolean;
   currency: string;
   destinationType: string;
   destinationValue: string;
   recipientDisplay: string;
   reference: string;
+  description?: string;
   expiresInHours: number;
   idempotencyKey: string;
 }): Promise<CreateResult> {
@@ -52,8 +54,8 @@ export async function createPaymentRequestAction(input: {
   const { supabase, workspaceId, enabled } = await ctx();
   if (!enabled || !workspaceId) return OFF;
 
-  const amountMinor = parseAmountMinor(input.amountText, input.currency);
-  if (amountMinor === null) return { ok: false, error: "Enter an amount greater than zero." };
+  const amountMinor = input.openAmount === true ? null : parseAmountMinor(input.amountText, input.currency);
+  if (amountMinor === null && input.openAmount !== true) return { ok: false, error: "Enter an amount greater than zero." };
 
   const res = await createPaymentRequestCore({
     supabase,
@@ -64,6 +66,7 @@ export async function createPaymentRequestAction(input: {
     destinationValue: input.destinationValue,
     recipientDisplay: input.recipientDisplay,
     reference: input.reference,
+    description: input.description,
     expiresInHours: input.expiresInHours,
     idempotencyKey: input.idempotencyKey,
   });

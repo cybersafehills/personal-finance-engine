@@ -6,13 +6,13 @@ import { failureOf, type SaveOnResult } from "./parse";
 // published fee table: the provider shows the final fee.
 
 export const SAVINGS_PERIODS = [
-  { key: "24h", label: "Last 24 hours" },
-  { key: "7d", label: "Last 7 days" },
-  { key: "14d", label: "Last 2 weeks" },
-  { key: "30d", label: "Last month" },
-  { key: "90d", label: "Last 3 months" },
-  { key: "365d", label: "Last 12 months" },
-  { key: "all", label: "All time" },
+  { key: "24h", label: "Last 24 hours", short: "24h" },
+  { key: "7d", label: "Last 7 days", short: "7 days" },
+  { key: "14d", label: "Last 2 weeks", short: "2 weeks" },
+  { key: "30d", label: "Last month", short: "1 month" },
+  { key: "90d", label: "Last 3 months", short: "3 months" },
+  { key: "365d", label: "Last 12 months", short: "1 year" },
+  { key: "all", label: "All time", short: "All time" },
 ] as const;
 
 export type SavingsPeriodKey = (typeof SAVINGS_PERIODS)[number]["key"];

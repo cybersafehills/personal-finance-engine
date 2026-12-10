@@ -92,12 +92,13 @@ function parseOrigin(origin: string): string | null {
 // ------------------------------- validation --------------------------------
 
 export type CreateInput = {
-  amountMinor: bigint;
+  amountMinor: bigint | null;
   currency: string;
   destinationType: "momo_phone" | "merchant_code";
   destinationValue: string;
   recipientDisplay: string;
   reference?: string | null;
+  description?: string | null;
   expiresAt: Date;
 };
 
@@ -107,6 +108,7 @@ export type ValidationError =
   | "invalid_destination"
   | "invalid_recipient"
   | "invalid_reference"
+  | "invalid_description"
   | "invalid_expiry";
 
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
@@ -128,7 +130,7 @@ export function validateCreateInput(
   now: Date,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
-  if (i.amountMinor <= 0n || i.amountMinor > MAX_AMOUNT_MINOR) {
+  if (i.amountMinor !== null && (i.amountMinor <= 0n || i.amountMinor > MAX_AMOUNT_MINOR)) {
     errors.push("invalid_amount");
   }
   if (
@@ -145,6 +147,8 @@ export function validateCreateInput(
   }
   const ref = (i.reference ?? "").trim();
   if (ref.length > 64 || CONTROL.test(ref)) errors.push("invalid_reference");
+  const description = (i.description ?? "").trim();
+  if (description.length > 280 || CONTROL.test(description)) errors.push("invalid_description");
   const t = i.expiresAt.getTime();
   if (
     Number.isNaN(t) || t <= now.getTime() + MIN_EXPIRY_MS ||

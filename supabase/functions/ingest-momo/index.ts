@@ -6,6 +6,7 @@ import { storeUtilityToken } from "./sensitive-store.ts";
 import { normalizeMessage, sha256 } from "./parser-utils.ts";
 import { jsonResponse } from "./responses.ts";
 import { computeAccountingEffect } from "../_shared/accounting.ts";
+import { readTextWithLimit, withBodyDrained } from "../_shared/read-body.ts";
 import {
   buildRawFinancialEvent,
   deriveDedupeState,
@@ -51,6 +52,10 @@ const MTN_MOMO_ADAPTER_ENABLED = mtnMomoAdapterEnabled(
 // and carried separately (see utility-token.ts); labels of ordinary payments
 // are unchanged.
 const PARSER_VERSION = "momo-parser-v1.2";
+
+// Messages are capped at 5000 characters further down; this leaves ample room
+// for their encoding and the envelope around them.
+const MAX_BODY_BYTES = 64 * 1024;
 
 // Encrypted capture of utility tokens (prepaid electricity). OFF unless
 // UTILITY_TOKEN_CAPTURE_ENABLED === "true" AND SENSITIVE_DATA_KEYRING holds a
@@ -143,7 +148,7 @@ async function recordAdapterRouteObservation(
   }
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withBodyDrained(async (req: Request) => {
   try {
     // ========================================================
     // METHOD CONTROL
@@ -342,7 +347,11 @@ Deno.serve(async (req: Request) => {
     let body: unknown;
 
     try {
-      body = await req.json();
+      const text = await readTextWithLimit(req, MAX_BODY_BYTES);
+      if (text === null) {
+        return jsonResponse({ ok: false, error: "payload_too_large" }, 413);
+      }
+      body = JSON.parse(text);
     } catch {
       return jsonResponse(
         {
@@ -1319,4 +1328,4 @@ Deno.serve(async (req: Request) => {
       500,
     );
   }
-});
+}));

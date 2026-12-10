@@ -3,7 +3,9 @@
 // is the access boundary. It fails closed: anything it cannot establish throws,
 // and there is no value that means "unfiltered" by accident.
 //
-// Import-free (structural client type) so `deno test web/lib` covers it.
+// No package imports (structural client type) so `deno test web/lib` covers it.
+
+import type { BalanceScope } from "./household-balance.ts";
 
 // The few PostgREST calls used here, typed structurally so any Supabase client fits.
 // deno-lint-ignore no-explicit-any
@@ -69,30 +71,17 @@ async function householdScope(
     "visible sources lookup",
   ).map((id) => idOrThrow(id, "visible sources lookup"));
 
-  // A `share_transactions` link shares transactions but not the balance, so a
-  // balance needs ownership or a `share_account` link.
-  const owned = rowsOrThrow(
-    await client.from("financial_sources").select("id").eq(
-      "owner_user_id",
-      userId,
-    ),
-    "owned sources lookup",
-  ).map((row) => idOrThrow((row as { id?: unknown }).id, "owned sources lookup"));
+  // A `share_transactions` link shares transactions but not the balance, so
+  // balances have their own, narrower list (20270207000700).
+  const balanceVisible = rowsOrThrow(
+    await client.rpc("balance_visible_source_ids_for_user", {
+      p_workspace_id: workspaceId,
+      p_user_id: userId,
+    }),
+    "balance sources lookup",
+  ).map((id) => idOrThrow(id, "balance sources lookup"));
 
-  const sharedAccounts = rowsOrThrow(
-    await client.from("source_space_links").select("financial_source_id")
-      .eq("workspace_id", workspaceId)
-      .eq("status", "active")
-      .eq("visibility_mode", "share_account"),
-    "shared accounts lookup",
-  ).map((row) =>
-    idOrThrow(
-      (row as { financial_source_id?: unknown }).financial_source_id,
-      "shared accounts lookup",
-    )
-  );
-
-  const balanceAllowed = new Set([...owned, ...sharedAccounts]);
+  const balanceAllowed = new Set(balanceVisible);
   const transactionSourceIds = [...new Set(visible)].sort();
   return {
     kind: "restricted",
@@ -146,19 +135,21 @@ export async function resolveReportAccess(
 }
 
 /**
- * The source ids a query must be limited to, or null for no limit. An EMPTY
- * list means "nothing": callers must return no rows without querying. Rows
- * with no source are excluded from a restricted scope, as row-level security
- * does (can_view_source_in_space is false for them in a household).
+ * The source ids a transaction query must be limited to, or null for no limit.
+ * An EMPTY list means "nothing": callers must return no rows without querying.
+ * Rows with no source are excluded from a restricted scope, as row-level
+ * security does (can_view_source_in_space is false for them in a household).
  */
-export function sourceLimit(
-  scope: ReportScope,
-  purpose: "transactions" | "balance",
-): string[] | null {
-  if (scope.kind === "unrestricted") return null;
-  return purpose === "balance"
-    ? scope.balanceSourceIds
-    : scope.transactionSourceIds;
+export function transactionSourceLimit(scope: ReportScope): string[] | null {
+  return scope.kind === "unrestricted" ? null : scope.transactionSourceIds;
+}
+
+/** The same decision, in the form fetchBalanceBefore takes. */
+export function balanceScopeFor(scope: ReportScope): BalanceScope {
+  if (scope.kind === "unrestricted") return { kind: "unrestricted" };
+  return scope.balanceSourceIds.length > 0
+    ? { kind: "sources", sourceIds: scope.balanceSourceIds }
+    : { kind: "none" };
 }
 
 /** What to store on a generated report so later reuse can be re-checked. */

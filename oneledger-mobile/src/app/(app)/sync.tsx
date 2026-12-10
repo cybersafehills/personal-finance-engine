@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
+import { HoldToConfirmButton } from "@/components/motion/HoldToConfirmButton";
 import { captureSupported, getCaptureHealth } from "@/features/capture/capture";
 import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
@@ -18,12 +19,13 @@ import { space } from "@/theme/tokens";
 export default function SyncDetails() {
   const { status, summary, lastSyncedAt, syncNow, retryHeldOps, available } = useOffline();
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   // `summary` is a dependency so the list reloads whenever the counts change.
   const load = useCallback(async (): Promise<OutboxEntry[]> => {
     const db = getOfflineRuntime()?.db;
     return db && summary ? listOutboxEntries(db) : [];
   }, [summary]);
-  const { data, refresh } = useQuery(load);
+  const { data, error, loading, refresh } = useQuery(load);
   const entries = data ?? [];
   // Money messages caught on this phone have their own native queue (content never
   // leaves native code); only counts are shown here.
@@ -31,10 +33,14 @@ export default function SyncDetails() {
   const { data: capture } = useQuery(loadCapture);
 
   async function run(action: () => Promise<void>) {
+    if (busy) return;
     setBusy(true);
+    setProblem(null);
     try {
       await action();
       refresh();
+    } catch {
+      setProblem("Couldn't finish this sync action. Your saved changes are still on this device. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -63,12 +69,13 @@ export default function SyncDetails() {
           {lastSyncedAt ? `Last synced ${formatDateTime(lastSyncedAt)}` : "Not synced on this device yet"}
         </Text>
         <Text variant="caption" color="textMuted">
-          {`${summary.pending + summary.retrying + summary.inFlight} waiting · ${summary.needsAttention} need attention`}
+          {`${summary.pending + summary.retrying + summary.inFlight} waiting · ${summary.needsAttention} need attention · ${summary.conflicts} need a decision`}
         </Text>
       </Card>
+      {problem ? <Text color="attention" accessibilityRole="alert">{problem}</Text> : null}
 
       {available ? (
-        <View style={{ flexDirection: "row", gap: space[2] }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           <Button label="Sync now" loading={busy} onPress={() => run(syncNow)} />
           {summary.needsAttention > 0 ? (
             <Button label="Retry held changes" variant="secondary" loading={busy} onPress={() => run(retryHeldOps)} />
@@ -89,8 +96,8 @@ export default function SyncDetails() {
         </Card>
       ) : null}
 
-      {entries.length === 0 ? (
-        <EmptyState title="Nothing waiting" description="Changes you make appear here until they've reached OneLedger." />
+      {error ? <Card><Text accessibilityRole="alert">Couldn&apos;t load saved changes. This does not mean the queue is empty.</Text><Button label="Reload saved changes" onPress={refresh} /></Card> : loading ? <Text>Loading saved changes…</Text> : entries.length === 0 ? (
+        <EmptyState title={available ? "Nothing waiting" : "Online-only mode"} description={available ? "Changes you make appear here until they've reached OneLedger." : "Keep a connection to save changes. This screen cannot show an offline queue until encrypted storage is available."} />
       ) : (
         entries.map((e) =>
           e.conflict ? (
@@ -101,7 +108,7 @@ export default function SyncDetails() {
               </Text>
               <Text variant="label">{`Yours: ${e.conflict.mine.category}`}</Text>
               <Text variant="label">{`On OneLedger: ${e.conflict.server.category ?? "Uncategorized"}`}</Text>
-              <View style={{ flexDirection: "row", gap: space[2] }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
                 <Button label="Keep mine" loading={busy} onPress={() => resolve(e.opId, "keep_mine")} />
                 <Button label="Use OneLedger's" variant="secondary" loading={busy} onPress={() => resolve(e.opId, "use_server")} />
               </View>
@@ -121,7 +128,12 @@ export default function SyncDetails() {
                     : "Saved on this phone, waiting to send"}
             </Text>
             {e.state === "rejected" || e.state === "stalled" ? (
-              <Button label="Discard this entry" variant="ghost" onPress={() => discard(e.opId)} />
+              <HoldToConfirmButton
+                label="Discard this entry"
+                disabled={busy}
+                confirmation={{ title: "Discard this saved change?", message: "This removes the unsent local change. It cannot be recovered from OneLedger.", confirmLabel: "Discard change", cancelLabel: "Cancel" }}
+                onConfirm={() => discard(e.opId)}
+              />
             ) : null}
           </Card>
           ),

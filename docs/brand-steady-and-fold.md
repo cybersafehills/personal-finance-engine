@@ -43,11 +43,23 @@ node scripts/generate-brand-assets.mjs <logo-kit-dir> <mascot-kit-dir>
 | `*/fold/{welcome,spending-review,guide}.webp` | `poses/…-transparent.webp` | none |
 | `*/fold/{seated,thinking}.webp` | `poses/…-transparent.png` | **derivative**: the supplied WebPs are lossless (about 240KB each), so these are re-encoded at quality 90, same pixel size (44KB and 52KB). Composited on light and dark, mean difference is under 1 of 255; the largest is 14 (Seated, one pixel in 406,400) and 12 (Thinking). |
 | `web/public/brand/oneledger/fold/v1/email-spending-review.png` | spending-review PNG | scaled to 146×240 |
+| `web/public/brand/oneledger/fold/v1/email-confirm-email.png` | confirm-email PNG (envelope) | scaled to 144×240; the sign-up confirmation email |
+| `web/public/brand/oneledger/fold/v1/email-invitation.png` | invitation PNG (waving by a door) | scaled to 247×240; the invitation emails |
+| `web/public/brand/oneledger/fold/v1/email-statement-ready.png` | statement-ready PNG (folder) | scaled to 148×240; the scheduled-statement email |
 
 **Split-mark check.** Rendered in the same Chromium at 236, 944 and 1888px wide,
 the split mark differs from the master only in anti-aliasing: at most 18 of 255
 on any channel. The splash's finished frame is pixel-identical to its still
 render, and `e2e/brand-splash.spec.ts` enforces that.
+
+**Sign-in screens ("split stage").** The web's sign-in, create-account, email
+code and two-step screens, and the console's two, put the form beside a Steady
+olive stage with a Fold still (`web/components/auth/AuthStage.tsx`,
+`platform/components/auth/AuthStage.tsx`). Their main button is olive, not the
+amber action colour. The console's copies are byte copies, not produced by the
+generator script: `platform/public/brand/fold/{seated,thinking}.webp` and
+`platform/public/brand/steady-mark-reverse.svg`. The stage's line pattern is a
+generated `stage-strokes.svg` in each app's `public/brand`.
 
 ## Using the identity
 
@@ -256,3 +268,10 @@ explicit themes in addition to its existing olive/reverse defaults. Existing Fol
 feature switches, revised mascot assets, customer splash and financial workflows
 are preserved. The native web preview now guards the unavailable
 `Appearance.setColorScheme` override, covered by a regression test.
+
+Marketing Fold motion is now explicitly page-aware: Welcome waves; Guide presents
+its card; Spending Review reads; Seated rocks; Thinking leans curiously. The runtime
+uses unchanged still artwork as 2D layers, with occasional visible-only repeats,
+replay, global pause and reduced-motion support. This is scoped to `marketing/`;
+notification, financial-warning, email and native-app pose policies above remain
+unchanged. See `marketing/docs/fold-gestures-2026-12-01.md`.

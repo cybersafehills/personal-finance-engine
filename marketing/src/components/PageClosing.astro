@@ -1,0 +1,9 @@
+---
+import { SIGNUP_URL } from "../config";
+interface Props { title?: string; description?: string; }
+const { title = "A clearer picture starts here.", description = "Your wallets, spending and plans. In one place." } = Astro.props;
+---
+<section class="container-x section-space closing">
+  <h2>{title}</h2><p>{description}</p>
+  <div class="flex flex-wrap items-center justify-center gap-4"><a href={SIGNUP_URL} class="btn btn-primary btn-large">Get started</a><a href="/download" class="text-link">Explore the iOS & Android apps</a></div>
+</section>

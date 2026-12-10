@@ -726,7 +726,23 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # pay_split_preferences (+2 = 157).
 # Payment-request photo sharing (20270130000000) adds payment_request_payers
 # (RLS on, payer reads own rows only; written by SECURITY DEFINER functions). 157 + 1 = 158.
-if [ "$TABLE_COUNT" = "158" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Financial experience (20270202/03) adds 4 tables. 158 + 4 = 162.
+# Launch waitlist (20270205000000) adds waitlist_signups and waitlist_rate_buckets
+# (RLS on, no authenticated grants). 162 + 2 = 164.
+# Transactions-only shares (20270204000000) add transaction_balances (RLS on). 164 + 1 = 165.
+# Price catalogue (20270206000000) adds subscription_products and
+# subscription_price_versions (RLS on, no authenticated grants). 165 + 2 = 167.
+# Notification engagement (20270207000000) adds notification_controls,
+# user_notification_settings, notification_campaigns, notification_templates,
+# notification_experiments, notification_experiment_assignments and
+# notification_suppressions (RLS on; only the settings table is SELECT-able
+# by authenticated, own row). 167 + 7 = 174. The test-audience migration
+# (20270208000000) adds notification_test_recipients (RLS on, no grants): 175.
+# Onboarding personalization (20270209000000) adds onboarding_personalization
+# (RLS on, own-row SELECT only; written by a SECURITY DEFINER function). 175 + 1 = 176.
+# Plan limit enforcement (20270209000100) adds plan_enforcement_controls and plan_limit_rules
+# (RLS on, no authenticated grants). 176 + 2 = 178.
+if [ "$TABLE_COUNT" = "178" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -881,10 +897,18 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # pay_split_preferences (own row only, by RLS). 179 + 4 = 183.
 # Save On savings (20270129000000): SELECT on save_on_plan_outcomes_v (security_invoker). 183 + 1 = 184.
 # Payment-request photo sharing (20270130000000): SELECT on payment_request_payers (own rows, by RLS). 184 + 1 = 185.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "185" ]; then
-  pass "authenticated holds exactly the 185 table grants expected, no more"
+# Financial experience (20270202/03) adds 3 table grants. 185 + 3 = 188.
+# Source-share direct writes (20270203000400) revokes insert and update on
+# source_space_links, and replaces the table-level update on financial_sources
+# with column grants (not counted by role_table_grants). 188 - 3 = 185.
+# Transactions-only shares (20270204000000): SELECT on transaction_balances (by RLS). 185 + 1 = 186.
+# Notification engagement (20270207000000): SELECT on user_notification_settings
+# (own row by RLS). 186 + 1 = 187.
+# Onboarding personalization (20270209000000): SELECT on onboarding_personalization. 187 + 1 = 188.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "188" ]; then
+  pass "authenticated holds exactly the 187 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 185 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 188 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -911,10 +935,10 @@ ANON_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p joi
 # OneLedger 3.0 S5 (20261226000000) adds resolve_payment_request: the public
 # resolver for a shared payment-request link. It takes only a SHA-256 digest and
 # returns the minimum a payer needs. A second, deliberate anon function.
-if [ "$ANON_FN_EXEC_COUNT" = "2" ]; then
-  pass "anon holds EXECUTE on exactly two functions (invite_preview, resolve_payment_request) after the full chain"
+if [ "$ANON_FN_EXEC_COUNT" = "3" ]; then
+  pass "anon holds EXECUTE on exactly three functions (invite_preview and both payment-request resolvers) after the full chain"
 else
-  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 2 (invite_preview, resolve_payment_request)"
+  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 3 (invite_preview, resolve_payment_request, resolve_payment_request_with_details)"
 fi
 
 # authenticated gains EXECUTE on is_workspace_member() in Phase B (the RLS
@@ -1110,10 +1134,19 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Payment-request photo sharing (20270130000000): create_payment_request_intent,
 # payment_request_photo_option, set_payment_request_photo_choice, revoke_my_shared_photos
 # = +4 (199). The resolver, the eligibility helper and the trigger function are not callable.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "199" ]; then
-  pass "authenticated holds EXECUTE on exactly the 199 functions expected, no more"
+# Financial experience (20270202/03) adds 8 callable functions. 199 + 8 = 207.
+# Launch waitlist (20270205000000) adds 4 console_waitlist_* RPCs; join_waitlist is
+# service-role only. 207 + 4 = 211.
+# Transactions-only shares (20270204000000): can_view_source_balance_in_space (used by RLS). 211 + 1 = 212.
+# Price catalogue (20270206000000): console_pricing_catalogue. 212 + 1 = 213.
+# Notification engagement (20270207000000/0100): get_/set_my_notification_settings
+# (own row) plus 11 console_notification_* RPCs (each console_assert-gated). 213 + 13 = 226.
+# Notification experiments console (20270207000300): 3 more console_notification_* RPCs. 226 + 3 = 229.
+# Onboarding personalization (20270209000000): save_onboarding_personalization. 229 + 1 = 230.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "230" ]; then
+  pass "authenticated holds EXECUTE on exactly the 230 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 199 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 230 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -3537,7 +3570,8 @@ fi
 
 # --- explicit allocation makes it visible -----------------------------
 
-as_user "$USER_A" "insert into public.source_space_links (financial_source_id, workspace_id, visibility_mode, created_by) values ('$Q_SRC_A', '$Q_HH', 'share_transactions', '$USER_A');" >/dev/null
+# (Through the RPC: since 20270203000400 an owner cannot write links directly.)
+as_user "$USER_A" "select public.allocate_source_to_space('$Q_SRC_A', '$Q_HH', 'share_transactions', false, now());" >/dev/null
 Q_B_SEES_TXN_AFTER="$(as_user "$USER_B" "select count(*) from public.transactions where id = '00000000-0000-0000-0000-0000000000ab';")"
 Q_B_SEES_ACCT_AFTER="$(as_user "$USER_B" "select count(*) from public.accounts where id = '00000000-0000-0000-0000-0000000000aa';")"
 if [ "$Q_B_SEES_TXN_AFTER" = "1" ] && [ "$Q_B_SEES_ACCT_AFTER" = "1" ]; then
@@ -3547,15 +3581,17 @@ else
 fi
 
 # A non-owner cannot forge a share link for someone else's source.
-if as_user "$USER_B" "insert into public.source_space_links (financial_source_id, workspace_id, visibility_mode) values ('$Q_SRC_A', '$WORKSPACE_B', 'share_account');" >/dev/null 2>$ARTIFACT_DIR/pfe_q_forge_link.log; then
-  fail "Phase Q: User B created a share link for User A's source - source_space_links insert not owner-scoped"
+if as_user "$USER_B" "select public.allocate_source_to_space('$Q_SRC_A', '$Q_HH', 'share_account', false, now());" >/dev/null 2>$ARTIFACT_DIR/pfe_q_forge_link.log; then
+  fail "Phase Q: User B created a share link for User A's source - sharing is not owner-scoped"
+elif grep -q 'Only the owner of a financial source can share it' $ARTIFACT_DIR/pfe_q_forge_link.log; then
+  pass "Phase Q: sharing a source is rejected unless the caller owns it"
 else
-  pass "Phase Q: source_space_links insert is rejected unless the caller owns the source"
+  fail "Phase Q: non-owner share refused for an unexpected reason: $(cat $ARTIFACT_DIR/pfe_q_forge_link.log)"
 fi
 rm -f $ARTIFACT_DIR/pfe_q_forge_link.log
 
 # Pausing the link immediately hides the household-allocated history again.
-as_user "$USER_A" "update public.source_space_links set status = 'paused' where financial_source_id = '$Q_SRC_A' and workspace_id = '$Q_HH';" >/dev/null
+as_user "$USER_A" "select public.set_source_space_link_status('$Q_SRC_A', '$Q_HH', 'paused');" >/dev/null
 Q_B_SEES_TXN_PAUSED="$(as_user "$USER_B" "select count(*) from public.transactions where id = '00000000-0000-0000-0000-0000000000ab';")"
 if [ "$Q_B_SEES_TXN_PAUSED" = "0" ]; then
   pass "Phase Q: pausing the share link immediately revokes the co-member's visibility of household-allocated history"
@@ -3779,7 +3815,7 @@ rm -f $ARTIFACT_DIR/pfe_r_revoked.log
 
 # Re-activate the Q_SRC_A -> Q_HH share so USER_B can see the household txn
 # again, then remove USER_B and confirm the access is gone.
-as_user "$USER_A" "update public.source_space_links set status = 'active' where financial_source_id = '$Q_SRC_A' and workspace_id = '$Q_HH';" >/dev/null
+as_user "$USER_A" "select public.set_source_space_link_status('$Q_SRC_A', '$Q_HH', 'active');" >/dev/null
 R_B_SEES_BEFORE_REMOVE="$(as_user "$USER_B" "select count(*) from public.transactions where id = '00000000-0000-0000-0000-0000000000ab';")"
 
 R_MEMB_B="$(psql -d pfe_rls -t -A -c "select id from public.workspace_memberships where workspace_id = '$Q_HH' and user_id = '$USER_B' and status = 'active';" | head -1)"
@@ -6064,6 +6100,61 @@ else
   fail "Release 3: onboarding milestone RPC privileges are incorrect ('$MS_ACL')"
 fi
 
+# Onboarding personalization (20270209000000): own-row, validated, first touch kept.
+OP_A="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('personalization-a@example.com') returning id;" | head -1)"
+OP_B="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('personalization-b@example.com') returning id;" | head -1)"
+as_user "$OP_A" "select public.save_onboarding_personalization(1, '{\"intent\":\"household\",\"goals\":[\"save_more\"]}'::jsonb, '{\"source\":\"ig\"}'::jsonb);" >/dev/null
+as_user "$OP_A" "select public.save_onboarding_personalization(1, '{\"intent\":\"household\"}'::jsonb, '{\"source\":\"tw\",\"medium\":\"social\"}'::jsonb);" >/dev/null
+OP_ROW="$(as_user "$OP_A" "select answers::text || '|' || (acquisition->>'source') || '|' || (acquisition->>'medium') from public.onboarding_personalization;" | tail -1)"
+if [ "$OP_ROW" = '{"intent": "household"}|ig|social' ]; then
+  pass "Personalization: a repeat save replaces answers and keeps the first-touch source"
+else
+  fail "Personalization: unexpected row '$OP_ROW'"
+fi
+OP_SEEN_BY_B="$(as_user "$OP_B" "select count(*) from public.onboarding_personalization;" | tail -1)"
+if [ "$OP_SEEN_BY_B" = "0" ]; then pass "Personalization: another user cannot read the row"; else fail "Personalization: another user saw $OP_SEEN_BY_B row(s)"; fi
+OP_BAD=0
+for bad in "'{\"password\":\"x\"}'::jsonb, '{}'::jsonb" "'{\"goals\":[\"Bad Value\"]}'::jsonb, '{}'::jsonb" "'{}'::jsonb, '{\"source\":\"a b\"}'::jsonb" "'{}'::jsonb, '{\"price\":\"1\"}'::jsonb"; do
+  if as_user "$OP_B" "select public.save_onboarding_personalization(1, $bad);" >/dev/null 2>&1; then OP_BAD=$((OP_BAD + 1)); fi
+done
+if [ "$OP_BAD" = "0" ]; then pass "Personalization: unknown keys and malformed values are rejected"; else fail "Personalization: $OP_BAD invalid input(s) were accepted"; fi
+if as_user "$OP_B" "insert into public.onboarding_personalization (user_id, flow_version) values ('$OP_B', 1);" >/dev/null 2>&1; then
+  fail "Personalization: a direct insert was allowed"
+else
+  pass "Personalization: direct writes are refused (only the validating function writes)"
+fi
+OP_ACL="$(psql -d pfe_rls -t -A -c "select has_function_privilege('authenticated', 'public.save_onboarding_personalization(integer,jsonb,jsonb)', 'execute') || '|' || has_function_privilege('anon', 'public.save_onboarding_personalization(integer,jsonb,jsonb)', 'execute');")"
+if [ "$OP_ACL" = "true|false" ] || [ "$OP_ACL" = "t|f" ]; then pass "Personalization: the function is authenticated-only"; else fail "Personalization: privileges are '$OP_ACL'"; fi
+
+# Plan limit enforcement (20270209000100): dark by default, creation-only, never deletes.
+PL_USER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('planlimit@example.com') returning id;" | head -1)"
+PL_WS="$(psql -d pfe_rls -t -A -c "select id from public.workspaces where created_by = '$PL_USER' and kind = 'personal' limit 1;")"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan = 'personal_plus' where workspace_id = '$PL_WS'; delete from public.accounts where workspace_id = '$PL_WS';" >/dev/null
+pl_add_wallet() { as_user "$PL_USER" "insert into public.accounts (workspace_id, name, provider, currency) values ('$PL_WS', 'W$1', 'other', 'RWF');" >/dev/null 2>&1; }
+PL_OFF=0
+for i in 1 2 3 4 5 6; do pl_add_wallet "$i" && PL_OFF=$((PL_OFF + 1)); done
+if [ "$PL_OFF" = "6" ]; then pass "Plan limits: nothing is refused while enforcement is off (the default)"; else fail "Plan limits: only $PL_OFF of 6 wallets were created with enforcement off"; fi
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.plan_enforcement_controls set enforce = true;" >/dev/null
+if pl_add_wallet 7; then fail "Plan limits: a workspace over its wallet allowance could add another"; else pass "Plan limits: an over-limit workspace cannot add a wallet"; fi
+PL_KEPT="$(psql -d pfe_rls -t -A -c "select count(*) from public.accounts where workspace_id = '$PL_WS';")"
+if [ "$PL_KEPT" = "6" ]; then pass "Plan limits: existing wallets are kept, none deleted or hidden"; else fail "Plan limits: wallet count changed to $PL_KEPT"; fi
+as_user "$PL_USER" "update public.accounts set name = 'Renamed' where workspace_id = '$PL_WS' and name = 'W1';" >/dev/null 2>&1 && pass "Plan limits: editing an existing wallet is allowed" || fail "Plan limits: editing an existing wallet was refused"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.accounts set is_active = false, archived_at = now() where workspace_id = '$PL_WS' and name in ('W2','W3');" >/dev/null
+if pl_add_wallet 8; then pass "Plan limits: archiving frees room (archived wallets do not count)"; else fail "Plan limits: archived wallets still counted"; fi
+if as_user "$PL_USER" "insert into public.financial_goals (workspace_id, goal_type, name, currency, target_amount_minor) values ('$PL_WS', 'general_savings', 'G1', 'RWF', 1000), ('$PL_WS', 'general_savings', 'G2', 'RWF', 1000), ('$PL_WS', 'general_savings', 'G3', 'RWF', 1000);" >/dev/null 2>&1 \
+   && ! as_user "$PL_USER" "insert into public.financial_goals (workspace_id, goal_type, name, currency, target_amount_minor) values ('$PL_WS', 'general_savings', 'G4', 'RWF', 1000);" >/dev/null 2>&1; then
+  pass "Plan limits: three active goals are allowed and the fourth is refused"
+else
+  fail "Plan limits: the goal allowance was not applied as expected"
+fi
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan = 'free' where workspace_id = '$PL_WS';" >/dev/null
+if pl_add_wallet 9; then pass "Plan limits: Free has no rule, so it is never refused (decision pending)"; else fail "Plan limits: Free was refused without a rule"; fi
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan = 'personal_plus' where workspace_id = '$PL_WS';" >/dev/null
+PL_SYS="$(psql -d pfe_rls -v ON_ERROR_STOP=1 -t -A -c "insert into public.accounts (workspace_id, name, provider, currency) values ('$PL_WS', 'System', 'other', 'RWF') returning 'ok';" | head -1)"
+if [ "$PL_SYS" = "ok" ]; then pass "Plan limits: system writes (no signed-in user) are not refused"; else fail "Plan limits: a system write was refused"; fi
+# Leave shared state as found: enforcement off and the workspace back on its default plan.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.plan_enforcement_controls set enforce = false; update public.workspace_plans set plan = 'free' where workspace_id = '$PL_WS';" >/dev/null
+
 # ===========================================================================
 # Device pairing v2 (20261104000000): one-time pairing handshake.
 # ===========================================================================
@@ -8223,7 +8314,7 @@ fi
 # the household (members may see it) and one PRIVATE (they may not).
 S3_HH_ACCT="00000000-0000-0000-0000-0000000053a1"
 S3_SRC_SHARED="$(as_user "$USER_A" "insert into public.financial_sources (owner_user_id, provider, source_type, display_name, currency) values ('$USER_A', 'mtn_momo', 'mobile_money', 'S3 shared wallet', 'RWF') returning id;" | head -1)"
-as_user "$USER_A" "insert into public.source_space_links (financial_source_id, workspace_id, visibility_mode, created_by) values ('$S3_SRC_SHARED', '$R_MATRIX_HH', 'share_account', '$USER_A');" >/dev/null
+as_user "$USER_A" "select public.allocate_source_to_space('$S3_SRC_SHARED', '$R_MATRIX_HH', 'share_account', false, now());" >/dev/null
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "insert into public.accounts (id, workspace_id, name, provider, currency, financial_source_id) values ('$S3_HH_ACCT', '$R_MATRIX_HH', 'S3 household', 'mtn_momo', 'RWF', '$S3_SRC_SHARED');" >/dev/null
 if as_user "$R_VIEWER_USER" "select public.record_manual_balance_observation('$S3_HH_ACCT', 1, now());" >/dev/null 2>&1; then
   fail "S3: a viewer recorded a balance observation"
@@ -8299,9 +8390,9 @@ fi
 
 # Pausing the share takes the shared wallet's observations away again; resuming
 # restores them. (Visibility is evaluated at read time, not copied.)
-as_user "$USER_A" "update public.source_space_links set status = 'paused' where financial_source_id = '$S3_SRC_SHARED' and workspace_id = '$R_MATRIX_HH';" >/dev/null
+as_user "$USER_A" "select public.set_source_space_link_status('$S3_SRC_SHARED', '$R_MATRIX_HH', 'paused');" >/dev/null
 S3_M_PAUSED="$(as_user "$R_MEMBER_USER" "select count(*) from public.balance_observations where account_id = '$S3_HH_ACCT';")"
-as_user "$USER_A" "update public.source_space_links set status = 'active' where financial_source_id = '$S3_SRC_SHARED' and workspace_id = '$R_MATRIX_HH';" >/dev/null
+as_user "$USER_A" "select public.set_source_space_link_status('$S3_SRC_SHARED', '$R_MATRIX_HH', 'active');" >/dev/null
 S3_M_RESUMED="$(as_user "$R_MEMBER_USER" "select count(*) from public.balance_observations where account_id = '$S3_HH_ACCT';")"
 if [ "$S3_M_PAUSED" = "0" ] && [ "$S3_M_RESUMED" = "1" ]; then
   pass "S3 visibility: pausing the share hides the shared wallet's observations and resuming restores them"
@@ -8681,7 +8772,7 @@ fi
 # ---------------------------------------------------------------------------
 S4V_SRC_SHARED="$(as_user "$USER_A" "insert into public.financial_sources (owner_user_id, provider, source_type, display_name, currency) values ('$USER_A', 'mtn_momo', 'mobile_money', 'S4V shared wallet', 'RWF') returning id;" | head -1)"
 S4V_SRC_PRIVATE="$(as_user "$USER_A" "insert into public.financial_sources (owner_user_id, provider, source_type, display_name, currency) values ('$USER_A', 'mtn_momo', 'mobile_money', 'S4V private wallet', 'RWF') returning id;" | head -1)"
-as_user "$USER_A" "insert into public.source_space_links (financial_source_id, workspace_id, visibility_mode, created_by) values ('$S4V_SRC_SHARED', '$R_MATRIX_HH', 'share_transactions', '$USER_A');" >/dev/null
+as_user "$USER_A" "select public.allocate_source_to_space('$S4V_SRC_SHARED', '$R_MATRIX_HH', 'share_transactions', false, now());" >/dev/null
 S4V_ACCT_SHARED="00000000-0000-0000-0000-0000000054b1"
 S4V_ACCT_PRIVATE="00000000-0000-0000-0000-0000000054b2"
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
@@ -10762,6 +10853,603 @@ else
 fi
 rm -f $ARTIFACT_DIR/pfe_vl_rb.log
 
+# --- launch waitlist (20270205000000) ---
+wl_join() { # wl_join <email> <client>
+  psql -d pfe_rls -t -A -c "set role service_role; select public.join_waitlist('$1', 'instagram', 'fees', 'android', null, '$2');" 2>&1 | grep -v '^SET$' | tr '\n' ' '
+}
+check_console "waitlist: service role can add a sign-up" "$(wl_join ' First@Example.com ' wl-a)" "joined"
+check_console "waitlist: a repeat address gets the same answer" "$(wl_join 'first@example.com' wl-a)" "joined"
+check_console "waitlist: stored once, lower-cased" "$(psql -d pfe_rls -t -A -c "select count(*) || '|' || min(email) from public.waitlist_signups;")" "^1|first@example.com$"
+check_console "waitlist: a bad address is refused" "$(wl_join 'not-an-email' wl-a)" "violates check constraint"
+for i in $(seq 1 31); do WL_LAST="$(wl_join 'first@example.com' wl-noisy)"; done
+check_console "waitlist: one client is limited per hour" "$WL_LAST" "rate_limited"
+check_console "waitlist: another client is still accepted" "$(wl_join 'second@example.com' wl-b)" "joined"
+check_console "waitlist: customers cannot call join_waitlist" \
+  "$(console_call "$USER_A" aal2 "select public.join_waitlist('x@example.com','x','fees','iphone',null,'h');")" "permission denied"
+check_console "waitlist: customers cannot read the table" \
+  "$(console_call "$USER_A" aal2 "select count(*) from public.waitlist_signups;")" "permission denied"
+for fn in "console_waitlist_overview(30)" "console_waitlist_list()" "console_waitlist_export()"; do
+  check_console "waitlist: non-staff cannot call $fn" "$(console_call "$USER_A" aal2 "select public.$fn;")" "not_authorized"
+  check_console "waitlist: support agent cannot call $fn" "$(console_call "$CON_SUPPORT" aal2 "select public.$fn;")" "not_authorized"
+  check_console "waitlist: staff at aal1 cannot call $fn" "$(console_call "$CON_OWNER" aal1 "select public.$fn;")" "mfa_required"
+done
+check_console "waitlist: owner sees totals" "$(console_call "$CON_OWNER" aal2 "select public.console_waitlist_overview(30);")" '"total": 2'
+check_console "waitlist: owner can list sign-ups" "$(console_call "$CON_OWNER" aal2 "select public.console_waitlist_list();")" "second@example.com"
+check_console "waitlist: search narrows the list" "$(console_call "$CON_OWNER" aal2 "select 'rows=' || jsonb_array_length(public.console_waitlist_list(null, 'first'));")" "rows=1 "
+check_console "waitlist: owner can export" "$(console_call "$CON_OWNER" aal2 "select public.console_waitlist_export();")" "first@example.com"
+WL_ID="$(psql -d pfe_rls -t -A -c "select id from public.waitlist_signups where email = 'second@example.com';")"
+console_call "$CON_OWNER" aal2 "select public.console_waitlist_remove('$WL_ID');" >/dev/null
+check_console "waitlist: removal deletes the row" "$(psql -d pfe_rls -t -A -c "select count(*) from public.waitlist_signups;")" "^1$"
+check_console "waitlist: views, exports and removals are audited" \
+  "$(psql -d pfe_rls -t -A -c "select string_agg(distinct action, ',' order by action) from public.console_audit_events where action like 'waitlist.%';")" "waitlist.exported,waitlist.removed,waitlist.viewed"
+
+# Financial experience adds four RLS tables, three SELECT grants, six RPCs.
+source "$SCRIPT_DIR/financial_experience.sh"
+source "$SCRIPT_DIR/pricing_catalogue.sh"
+source "$SCRIPT_DIR/notification_engagement.sh"
+
+# ===========================================================================
+# A "Transactions only" household link exposes no balance
+# (share_transactions vs share_account). Isolated household and users.
+# ===========================================================================
+echo "=== Share modes: a transactions-only link exposes no balance ==="
+BV_O="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('bv-owner@example.com') returning id;" | head -1)"
+BV_M="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('bv-member@example.com') returning id;" | head -1)"
+BV_HH="$(as_user "$BV_O" "select public.create_household_workspace('Balance Visibility Household');")"
+BV_SRC="$(psql -d pfe_rls -t -A -c "insert into public.financial_sources (owner_user_id, provider, source_type, display_name, currency, created_by) values ('$BV_O', 'mtn_momo', 'mobile_money', 'BV wallet', 'RWF', '$BV_O') returning id;" | head -1)"
+BV_ACCT='00000000-0000-0000-0000-00000000b0a1'
+BV_TX='00000000-0000-0000-0000-00000000b0b1'
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
+  set role service_role;
+  insert into public.workspace_memberships (workspace_id, user_id, role, status, joined_at) values ('$BV_HH', '$BV_M', 'member', 'active', now());
+  insert into public.accounts (id, workspace_id, name, provider, currency, financial_source_id) values ('$BV_ACCT', '$BV_HH', 'BV wallet', 'mtn_momo', 'RWF', '$BV_SRC');
+  insert into public.transactions (id, source, financial_source_id, account_id, workspace_id, transaction_type, direction, status, amount_rwf, fee_rwf, occurred_at, parser_version, balance_after_rwf, settlement_state, affects_balance, principal_effect_rwf, fee_effect_rwf, effect_reason)
+    values ('$BV_TX', 'manual', '$BV_SRC', '$BV_ACCT', '$BV_HH', 'merchant_payment', 'out', 'success', 1000, 0, now() - interval '1 day', 'test', 777000, 'settled', true, -1000, 0, 'test');
+  insert into public.balance_reconciliations (account_id, transaction_id, expected_balance_rwf, reported_balance_rwf, difference_rwf, status, reason, calculated_at)
+    values ('$BV_ACCT', '$BV_TX', 776000, 777000, 1000, 'mismatch', 'test', now());
+" >/dev/null
+as_user "$BV_O" "select public.record_manual_balance_observation('$BV_ACCT', 555000, now() - interval '2 days');" >/dev/null
+as_user "$BV_O" "select public.allocate_source_to_space('$BV_SRC', '$BV_HH', 'share_transactions', false, now() - interval '30 days');" >/dev/null
+
+# transactions|account visible
+bv_rows() {
+  as_user "$1" "select (select count(*) from public.transactions where id = '$BV_TX') || '|' || (select count(*) from public.accounts where id = '$BV_ACCT');"
+}
+# Every authenticated read path that can carry this wallet's balance:
+# offline feed | native snapshot | activity view | typed-in balances |
+# balance view | reconciliation checkpoints
+# (The raw transactions column is asserted separately: it is the one path whose
+# owner result depends on how the fix stores or grants it.)
+bv_balances() {
+  as_user "$1" "select
+       coalesce((select balance_after_rwf::text from public.sync_transactions_changes() where id = '$BV_TX'), '-')
+    || '|' || coalesce((select r->>'balance_after_rwf' from jsonb_array_elements(public.sync_financial_snapshot_page(null, 500)->'rows') r where r->>'id' = '$BV_TX'), '-')
+    || '|' || coalesce((select balance_after_rwf::text from public.financial_activity_v where id = '$BV_TX'), '-')
+    || '|' || coalesce((select string_agg(amount_minor::text, ',') from public.balance_observations where account_id = '$BV_ACCT'), '-')
+    || '|' || coalesce((select baseline_amount_minor::text from public.account_balance_baselines_v where account_id = '$BV_ACCT'), '-')
+    || '|' || coalesce((select expected_balance_rwf || ',' || reported_balance_rwf from public.balance_reconciliations where transaction_id = '$BV_TX'), '-');"
+}
+BV_ALL='777000|777000|777000|555000|777000|776000,777000'
+BV_NONE='-|-|-|-|-|-'
+
+BV_ROWS="$(bv_rows "$BV_M")"
+if [ "$BV_ROWS" = "1|1" ]; then
+  pass "Share modes: a transactions-only co-member still sees the transaction and the wallet"
+else
+  fail "Share modes: transactions-only co-member lost the ledger ('$BV_ROWS', want '1|1')"
+fi
+BV_GOT="$(bv_balances "$BV_M")"
+if [ "$BV_GOT" = "$BV_NONE" ]; then
+  pass "Share modes: a transactions-only co-member reads no balance from the feeds, views, typed-in balances or checkpoints"
+else
+  fail "Share modes: transactions-only co-member read a balance ('$BV_GOT', want '$BV_NONE')"
+fi
+BV_GOT="$(bv_balances "$BV_O")"
+if [ "$BV_GOT" = "$BV_ALL" ]; then
+  pass "Share modes: the source owner still reads every balance (positive control)"
+else
+  fail "Share modes: owner balance read wrong ('$BV_GOT', want '$BV_ALL')"
+fi
+# The raw column: refused or empty are both fine, the figure is not.
+if BV_DIRECT="$(as_user "$BV_M" "select coalesce(balance_after_rwf::text, '-') from public.transactions where id = '$BV_TX';" 2>$ARTIFACT_DIR/pfe_bv.log)"; then
+  :
+elif grep -q 'permission denied' $ARTIFACT_DIR/pfe_bv.log; then
+  BV_DIRECT=refused
+else
+  BV_DIRECT=error
+fi
+if [ "$BV_DIRECT" = "-" ] || [ "$BV_DIRECT" = "refused" ]; then
+  pass "Share modes: a transactions-only co-member cannot read the balance off the transaction row"
+else
+  fail "Share modes: transactions.balance_after_rwf readable by a transactions-only co-member ('$BV_DIRECT')"
+fi
+if as_user "$BV_M" "select public.record_manual_balance_observation('$BV_ACCT', 1, now());" >/dev/null 2>$ARTIFACT_DIR/pfe_bv.log; then
+  fail "Share modes: a transactions-only co-member recorded a balance for the wallet"
+  # Drop the row the bug allowed so it cannot skew the controls below.
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "delete from public.balance_observations where account_id = '$BV_ACCT' and created_by = '$BV_M';" >/dev/null
+elif grep -q 'account_not_found' $ARTIFACT_DIR/pfe_bv.log; then
+  pass "Share modes: a transactions-only co-member cannot record a balance for the wallet"
+else
+  fail "Share modes: balance write failed for another reason"; sed 's/^/  BV| /' $ARTIFACT_DIR/pfe_bv.log >&2
+fi
+rm -f $ARTIFACT_DIR/pfe_bv.log
+# Definer RPCs that return the whole transaction row: the row comes back, the
+# balance must not.
+for BV_CALL in "confirm_transaction_category('$BV_TX')" "dismiss_suggested_category('$BV_TX')" "apply_manual_category_correction('$BV_TX', 'Groceries', null)"; do
+  # dismiss_suggested_category needs a pending suggestion to act on.
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.transactions set suggested_category = 'Groceries', category_decision_status = 'suggested' where id = '$BV_TX';" >/dev/null
+  BV_RPC="$(as_user "$BV_M" "select id || '|' || coalesce(balance_after_rwf::text, '-') from public.$BV_CALL;" 2>&1)" || true
+  if [ "$BV_RPC" = "$BV_TX|-" ]; then
+    pass "Share modes: ${BV_CALL%%(*} returns the transaction without its balance"
+  else
+    fail "Share modes: ${BV_CALL%%(*} returned '$BV_RPC' (want '$BV_TX|-')"
+  fi
+done
+
+# --- the viewer must not be able to make themselves entitled -------------
+BV_M_WS="$(psql -d pfe_rls -t -A -c "select w.id from public.workspaces w join public.workspace_memberships m on m.workspace_id = w.id where m.user_id = '$BV_M' and w.kind = 'personal';" | head -1)"
+BV_M_SRC="$(psql -d pfe_rls -t -A -c "insert into public.financial_sources (owner_user_id, provider, source_type, display_name, currency, created_by) values ('$BV_M', 'mtn_momo', 'mobile_money', 'BV member wallet', 'RWF', '$BV_M') returning id;" | head -1)"
+
+# Re-pointing the wallet at a source they own would pass an ownership check.
+as_user "$BV_M" "update public.accounts set financial_source_id = '$BV_M_SRC' where id = '$BV_ACCT';" >/dev/null 2>&1 || true
+BV_GOT="$(psql -d pfe_rls -t -A -c "select financial_source_id from public.accounts where id = '$BV_ACCT';")"
+if [ "$BV_GOT" = "$BV_SRC" ]; then
+  pass "Share modes: a co-member cannot re-point the wallet at their own source"
+else
+  fail "Share modes: a co-member re-pointed the wallet at their own source"
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.accounts set financial_source_id = '$BV_SRC' where id = '$BV_ACCT';" >/dev/null
+fi
+
+# Re-pointing the transaction itself must not unlock its balance.
+as_user "$BV_M" "update public.transactions set financial_source_id = '$BV_M_SRC' where id = '$BV_TX';" >/dev/null 2>&1 || true
+BV_GOT="$(bv_balances "$BV_M")"
+if [ "$BV_GOT" = "$BV_NONE" ]; then
+  pass "Share modes: re-pointing the transaction at their own source unlocks no balance"
+else
+  fail "Share modes: after re-pointing the transaction the co-member read ('$BV_GOT')"
+fi
+
+# ...and then moving it into their own Space must not hand it over either.
+if as_user "$BV_M" "select public.reallocate_transaction('$BV_TX', '$BV_M_WS');" >/dev/null 2>&1; then
+  fail "Share modes: a transactions-only co-member moved the re-pointed transaction into their own Space"
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.transactions set workspace_id = '$BV_HH' where id = '$BV_TX';" >/dev/null
+else
+  pass "Share modes: a re-pointed transaction cannot be moved out by a transactions-only co-member"
+fi
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.transactions set financial_source_id = '$BV_SRC' where id = '$BV_TX';" >/dev/null
+
+if as_user "$BV_M" "select public.reallocate_transaction('$BV_TX', '$BV_M_WS');" >/dev/null 2>$ARTIFACT_DIR/pfe_bv.log; then
+  fail "Share modes: a transactions-only co-member moved the transaction into their own Space"
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.transactions set workspace_id = '$BV_HH' where id = '$BV_TX';" >/dev/null
+elif grep -q 'balance_not_visible' $ARTIFACT_DIR/pfe_bv.log; then
+  pass "Share modes: a transactions-only co-member cannot move the transaction out with its balance"
+else
+  fail "Share modes: move refused for another reason"; sed 's/^/  BV| /' $ARTIFACT_DIR/pfe_bv.log >&2
+fi
+rm -f $ARTIFACT_DIR/pfe_bv.log
+
+# A client may not write the figure itself.
+if as_user "$BV_M" "update public.transactions set balance_after_rwf = 1 where id = '$BV_TX';" >/dev/null 2>&1; then
+  fail "Share modes: a client wrote transactions.balance_after_rwf"
+else
+  pass "Share modes: a client cannot write transactions.balance_after_rwf"
+fi
+BV_GOT="$(bv_balances "$BV_O")"
+if [ "$BV_GOT" = "$BV_ALL" ]; then
+  pass "Share modes: the owner's balance is unchanged after the co-member's attempts"
+else
+  fail "Share modes: owner balance changed by the co-member's attempts ('$BV_GOT', want '$BV_ALL')"
+fi
+
+# --- the owner's own moves keep the figure --------------------------------
+BV_O_WS="$(psql -d pfe_rls -t -A -c "select w.id from public.workspaces w join public.workspace_memberships m on m.workspace_id = w.id where m.user_id = '$BV_O' and w.kind = 'personal';" | head -1)"
+bv_column() { psql -d pfe_rls -t -A -c "select coalesce(balance_after_rwf::text, '-') from public.transactions where id = '$BV_TX';"; }
+as_user "$BV_O" "select public.reallocate_transaction('$BV_TX', '$BV_O_WS');" >/dev/null
+BV_OUT="$(bv_column)|$(bv_balances "$BV_O" | cut -d'|' -f1)|$(bv_balances "$BV_M" | cut -d'|' -f1)"
+as_user "$BV_O" "select public.reallocate_transaction('$BV_TX', '$BV_HH');" >/dev/null
+BV_BACK="$(bv_column)|$(bv_balances "$BV_O" | cut -d'|' -f1)|$(bv_balances "$BV_M" | cut -d'|' -f1)"
+if [ "$BV_OUT" = "777000|777000|-" ] && [ "$BV_BACK" = "-|777000|-" ]; then
+  pass "Share modes: the balance follows the owner's moves out of and back into the household"
+else
+  fail "Share modes: balance lost or exposed across the owner's moves (out='$BV_OUT' back='$BV_BACK')"
+fi
+
+# --- the migration's backfill ---------------------------------------------
+# Rebuild the pre-migration shape (figure on a household row), then run the
+# statement taken from the migration file itself.
+psql -d pfe_rls -v ON_ERROR_STOP=1 >/dev/null <<SQL
+alter table public.transactions disable trigger hold_household_transaction_balance;
+alter table public.transactions disable trigger store_household_transaction_balance;
+delete from public.transaction_balances where transaction_id = '$BV_TX';
+update public.transactions set balance_after_rwf = 777000 where id = '$BV_TX';
+alter table public.transactions enable trigger hold_household_transaction_balance;
+alter table public.transactions enable trigger store_household_transaction_balance;
+SQL
+BV_PRE="$(bv_column)"
+sed -n '/^-- backfill:start/,/^-- backfill:end/p' "$MIGRATIONS_DIR/20270204000000_transactions_only_share_hides_balance.sql" \
+  | psql -d pfe_rls -v ON_ERROR_STOP=1 >/dev/null
+BV_POST="$(bv_column)|$(bv_balances "$BV_O")|$(bv_balances "$BV_M")"
+if [ "$BV_PRE" = "777000" ] && [ "$BV_POST" = "-|$BV_ALL|$BV_NONE" ]; then
+  pass "Share modes: the backfill moves existing household figures off the row"
+else
+  fail "Share modes: backfill wrong (pre='$BV_PRE' post='$BV_POST')"
+fi
+
+as_user "$BV_O" "select public.allocate_source_to_space('$BV_SRC', '$BV_HH', 'share_account', false, now() - interval '30 days');" >/dev/null
+BV_GOT="$(bv_balances "$BV_M")"
+if [ "$(bv_rows "$BV_M")" = "1|1" ] && [ "$BV_GOT" = "$BV_ALL" ]; then
+  pass "Share modes: a balance-and-transactions co-member reads the balance (positive control)"
+else
+  fail "Share modes: share_account co-member balance read wrong ('$BV_GOT', want '$BV_ALL')"
+fi
+
+# --- the audit trail --------------------------------------------------------
+# A household admin who does not own the source may read the audit log.
+BV_ADM="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('bv-admin@example.com') returning id;" | head -1)"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; insert into public.workspace_memberships (workspace_id, user_id, role, status, joined_at) values ('$BV_HH', '$BV_ADM', 'admin', 'active', now());" >/dev/null
+BV_GOT="$(as_user "$BV_ADM" "select count(*) || '|' || coalesce(string_agg(new_value->>'amount_minor', ','), '-') from public.space_audit_events where workspace_id = '$BV_HH' and event_type = 'balance.manual_observation';")"
+if [ "$BV_GOT" = "1|-" ]; then
+  pass "Share modes: the household audit log records a typed-in balance without its amount"
+else
+  fail "Share modes: household audit log gave a non-owner admin '$BV_GOT' (want '1|-')"
+fi
+
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.space_audit_events set new_value = new_value || '{\"amount_minor\": 555000}'::jsonb where workspace_id = '$BV_HH' and event_type = 'balance.manual_observation';" >/dev/null
+sed -n '/^-- audit-backfill:start/,/^-- audit-backfill:end/p' "$MIGRATIONS_DIR/20270204000000_transactions_only_share_hides_balance.sql" \
+  | psql -d pfe_rls -v ON_ERROR_STOP=1 >/dev/null
+BV_GOT="$(psql -d pfe_rls -t -A -c "select count(*) filter (where new_value ? 'amount_minor') from public.space_audit_events where workspace_id = '$BV_HH' and event_type = 'balance.manual_observation';")"
+if [ "$BV_GOT" = "0" ]; then
+  pass "Share modes: the backfill removes amounts from existing household audit entries"
+else
+  fail "Share modes: audit backfill left $BV_GOT amount(s)"
+fi
+
+# The household balance view must keep the financial-experience rules
+# (20270202100000): only a settled, RWF, not-future transaction is a balance.
+# 20270204000000 re-creates the same view and applies after it.
+BX_SRC="$(psql -d pfe_rls -t -A -c "insert into public.financial_sources (owner_user_id, provider, source_type, display_name, currency, created_by) values ('$BV_O', 'mtn_momo', 'mobile_money', 'BX wallet', 'RWF', '$BV_O') returning id;" | head -1)"
+BX_ACCT='00000000-0000-0000-0000-00000000b0a2'
+bx_add() { # id currency settlement_state affects_balance effect when balance
+  local status=success
+  [ "$3" = "pending" ] && status=pending
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
+    set role service_role;
+    insert into public.transactions (id, source, financial_source_id, account_id, workspace_id, transaction_type, direction, status, currency, amount_rwf, fee_rwf, settlement_state, affects_balance, principal_effect_rwf, fee_effect_rwf, effect_reason, occurred_at, parser_version, balance_after_rwf)
+      values ('$1', 'manual', '$BX_SRC', '$BX_ACCT', '$BV_HH', 'merchant_payment', 'out', '$status', '$2', 1000, 0, '$3', $4, $5, 0, 'test', $6, 'test', $7);
+  " >/dev/null
+}
+bx_view() {
+  as_user "$BV_O" "select coalesce(baseline_amount_minor::text, '-') || '|' || txns_since_count || '|' || net_effect_since_minor || '|' || unresolved_since_count from public.account_balance_baselines_v where account_id = '$BX_ACCT';"
+}
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; insert into public.accounts (id, workspace_id, name, provider, currency, financial_source_id) values ('$BX_ACCT', '$BV_HH', 'BX wallet', 'mtn_momo', 'RWF', '$BX_SRC');" >/dev/null
+as_user "$BV_O" "select public.allocate_source_to_space('$BX_SRC', '$BV_HH', 'share_account', false, now() - interval '30 days');" >/dev/null
+bx_add 00000000-0000-0000-0000-00000000b0c1 RWF settled true -1000 "now() - interval '3 hours'" 100000
+bx_check() { # label want, then bx_add arguments
+  local label="$1" want="$2" got; shift 2
+  bx_add "$@"
+  got="$(bx_view)"
+  if [ "$got" = "$want" ]; then
+    pass "Share modes: $label is not a household balance"
+  else
+    fail "Share modes: $label changed the household balance ('$got', want '$want')"
+  fi
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "delete from public.transactions where id = '$1';" >/dev/null
+}
+bx_check "a pending transaction" '100000|0|0|1' 00000000-0000-0000-0000-00000000b0c2 RWF pending false 0 "now() - interval '2 hours'" 200000
+bx_check "a non-RWF transaction" '100000|1|-1000|0' 00000000-0000-0000-0000-00000000b0c3 USD settled true -1000 "now() - interval '2 hours'" 300000
+bx_check "a future-dated transaction" '100000|0|0|1' 00000000-0000-0000-0000-00000000b0c4 RWF settled true -1000 "now() + interval '1 day'" 400000
+
+# The scheduled report runs with the service role, so it asks which balances a
+# given person may see (20270207000700): owner or an active share_account link.
+BY_SRC="$(psql -d pfe_rls -t -A -c "insert into public.financial_sources (owner_user_id, provider, source_type, display_name, currency, created_by) values ('$BV_O', 'mtn_momo', 'mobile_money', 'BY wallet', 'RWF', '$BV_O') returning id;" | head -1)"
+as_user "$BV_O" "select public.allocate_source_to_space('$BY_SRC', '$BV_HH', 'share_transactions', false, now() - interval '30 days');" >/dev/null
+BY_OUTSIDER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('by-outsider@example.com') returning id;" | head -1)"
+by_sees() { # user -> full-share source | transactions-only source
+  psql -d pfe_rls -t -A -c "set role service_role; select count(*) filter (where s = '$BX_SRC') || '|' || count(*) filter (where s = '$BY_SRC') from public.balance_visible_source_ids_for_user('$BV_HH', '$1') s;" 2>&1 | tail -1
+}
+BY_GOT="$(by_sees "$BV_O") $(by_sees "$BV_M") $(by_sees "$BY_OUTSIDER")"
+if [ "$BY_GOT" = "1|1 1|0 0|0" ]; then
+  pass "Share modes: report balance sources are the owner's, plus full shares for members, and none for outsiders"
+else
+  fail "Share modes: report balance sources wrong (owner member outsider = '$BY_GOT', want '1|1 1|0 0|0')"
+fi
+if as_user "$BV_M" "select public.balance_visible_source_ids_for_user('$BV_HH', '$BV_O');" >/dev/null 2>&1; then
+  fail "Share modes: a signed-in user can ask which balances another person may see"
+else
+  pass "Share modes: only the server can ask which balances a person may see"
+fi
+# The exact columns the app and the report select, filter and order on.
+BY_COLS="select count(*) from (select balance_after_rwf, occurred_at, direction, principal_effect_rwf, account_id from public.financial_activity_v where workspace_id = '$BV_HH' and currency = 'RWF' and settlement_state = 'settled' and dedupe_state <> 'merged' and balance_after_rwf is not null and financial_source_id = '$BX_SRC' order by occurred_at desc, created_at desc limit 5) q"
+BY_HELD="select count(balance_after_rwf) from public.transaction_balances where transaction_id = '00000000-0000-0000-0000-000000000000'"
+if as_user "$BV_O" "$BY_COLS;" >/dev/null && as_user "$BV_O" "$BY_HELD;" >/dev/null &&
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; $BY_COLS;" >/dev/null; then
+  pass "Share modes: the balance queries run for signed-in users and the server"
+else
+  fail "Share modes: a balance query the app depends on does not run"
+fi
+
+# --- raw provider messages carry a balance line -----------------------------
+for BV_TABLE in momo_messages raw_financial_events; do
+  if BV_GOT="$(as_user "$BV_M" "select count(*) from public.$BV_TABLE;" 2>$ARTIFACT_DIR/pfe_bv.log)"; then
+    :
+  elif grep -q 'permission denied' $ARTIFACT_DIR/pfe_bv.log; then
+    BV_GOT=0
+  else
+    BV_GOT=error
+  fi
+  if [ "$BV_GOT" = "0" ]; then
+    pass "Share modes: a co-member reads nothing from $BV_TABLE"
+  else
+    fail "Share modes: a co-member read from $BV_TABLE ('$BV_GOT')"
+  fi
+done
+rm -f $ARTIFACT_DIR/pfe_bv.log
+
+# --- the figure is never written to the row ---------------------------------
+# transactions is in the supabase_realtime publication: whatever a write puts
+# on the row is broadcast to every subscriber who can see the row. Record the
+# column exactly as each insert and update event wrote it.
+psql -d pfe_rls -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
+create table public.bv_written (n serial, transaction_id uuid, op text, balance bigint);
+create function public.bv_record_written() returns trigger language plpgsql security definer as $f$
+begin
+  insert into public.bv_written (transaction_id, op, balance) values (new.id, tg_op, new.balance_after_rwf);
+  return null;
+end $f$;
+create trigger bv_record_written after insert or update on public.transactions
+  for each row execute function public.bv_record_written();
+SQL
+BV_TX2='00000000-0000-0000-0000-00000000b0b2'
+BV_TX3='00000000-0000-0000-0000-00000000b0b3'
+# one statement, two rows: each must keep its own figure
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
+  set role service_role;
+  insert into public.transactions (id, source, financial_source_id, account_id, workspace_id, transaction_type, direction, status, amount_rwf, fee_rwf, occurred_at, parser_version, balance_after_rwf)
+    values ('$BV_TX2', 'manual', '$BV_SRC', '$BV_ACCT', '$BV_HH', 'merchant_payment', 'out', 'success', 10, 0, now() - interval '5 days', 'test', 888000),
+           ('$BV_TX3', 'manual', '$BV_SRC', '$BV_ACCT', '$BV_HH', 'merchant_payment', 'out', 'success', 20, 0, now() - interval '4 days', 'test', 999000);" >/dev/null
+BV_GOT="$(psql -d pfe_rls -t -A -c "select count(*) filter (where op = 'INSERT') || '|' || coalesce(string_agg(balance::text, ',' order by n), '-') from public.bv_written where transaction_id in ('$BV_TX2', '$BV_TX3');")"
+if [ "$BV_GOT" = "2|-" ]; then
+  pass "Share modes: no insert or update event of a household transaction carries the balance"
+else
+  fail "Share modes: a household write event carried the balance ('$BV_GOT', want '2|-')"
+fi
+BV_GOT="$(as_user "$BV_O" "select string_agg(balance_after_rwf::text, ',' order by occurred_at) from public.financial_activity_v where id in ('$BV_TX2', '$BV_TX3');")"
+if [ "$BV_GOT" = "888000,999000" ]; then
+  pass "Share modes: each row of a multi-row insert keeps its own balance for the owner"
+else
+  fail "Share modes: multi-row insert balances wrong ('$BV_GOT')"
+fi
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "truncate public.bv_written;" >/dev/null
+as_user "$BV_O" "select public.reallocate_transaction('$BV_TX', '$BV_O_WS');" >/dev/null
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "truncate public.bv_written;" >/dev/null
+as_user "$BV_O" "select public.reallocate_transaction('$BV_TX', '$BV_HH');" >/dev/null
+BV_GOT="$(psql -d pfe_rls -t -A -c "select (count(*) > 0)::text || '|' || coalesce(string_agg(balance::text, ',' order by n), '-') from public.bv_written where transaction_id = '$BV_TX';")"
+if [ "$BV_GOT" = "true|-" ]; then
+  pass "Share modes: moving a transaction into the household never writes the balance there"
+else
+  fail "Share modes: the move into the household wrote the balance ('$BV_GOT', want 'true|-')"
+fi
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "drop trigger bv_record_written on public.transactions; drop function public.bv_record_written(); drop table public.bv_written;" >/dev/null
+# Source-share narrowing (20270202000000): "Make private" and "Transactions
+# only" must also cover PAUSED links, and no status change may bring a link
+# back beyond the source's own visibility_mode. Self-contained fixtures in
+# pfe_rls: its own owner, co-member, households, sources and transactions.
+# ===========================================================================
+echo "=== Source-share narrowing ==="
+
+SN_OWNER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('sn-owner@example.com') returning id;" | head -1)"
+SN_MEMBER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('sn-member@example.com') returning id;" | head -1)"
+SN_HH="$(as_user "$SN_OWNER" "select public.create_household_workspace('SN Household');")"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "insert into public.workspace_memberships (workspace_id, user_id, role, status) values ('$SN_HH', '$SN_MEMBER', 'member', 'active');" >/dev/null
+
+# sn_fixture <label> <link-mode>: a source shared into SN_HH with one
+# household transaction. Sets SN_SRC and SN_TX.
+sn_fixture() {
+  SN_SRC="$(as_user "$SN_OWNER" "insert into public.financial_sources (owner_user_id, provider, source_type, display_name, currency) values ('$SN_OWNER', 'bank', 'bank_account', 'SN $1', 'RWF') returning id;" | grep -Eo '[0-9a-f-]{36}' | head -1)"
+  local acct
+  acct="$(psql -d pfe_rls -t -A -c "insert into public.accounts (workspace_id, name, provider, currency, financial_source_id) values ('$SN_HH', 'SN $1', 'bank', 'RWF', '$SN_SRC') returning id;" | head -1)"
+  SN_TX="$(psql -d pfe_rls -t -A -c "insert into public.transactions (source, financial_source_id, account_id, workspace_id, transaction_type, direction, status, amount_rwf, fee_rwf, occurred_at, parser_version) values ('manual', '$SN_SRC', '$acct', '$SN_HH', 'merchant_payment', 'out', 'success', 1000, 0, now(), 'test') returning id;" | head -1)"
+  as_user "$SN_OWNER" "select public.allocate_source_to_space('$SN_SRC', '$SN_HH', '$2', false, now());" >/dev/null
+}
+sn_link() {
+  psql -d pfe_rls -t -A -c "select status || ',' || visibility_mode from public.source_space_links where financial_source_id = '$1' and workspace_id = '$SN_HH';"
+}
+sn_member_sees() {
+  as_user "$SN_MEMBER" "select count(*) from public.transactions where id = '$1';"
+}
+sn_set_link() {
+  as_user "$SN_OWNER" "select public.set_source_space_link_status('$1', '$SN_HH', '$2');" >/dev/null 2>$ARTIFACT_DIR/pfe_sn.log
+}
+
+# 1. Pause, Make private, Resume.
+sn_fixture "paused-private" share_account
+SN1_SRC="$SN_SRC"; SN1_TX="$SN_TX"
+SN1_BEFORE="$(sn_member_sees "$SN1_TX")"
+sn_set_link "$SN1_SRC" paused
+as_user "$SN_OWNER" "select public.set_source_visibility('$SN1_SRC', 'personal_only');" >/dev/null
+SN1_NARROWED="$(sn_link "$SN1_SRC")"
+if [ "$SN1_BEFORE" = "1" ] && [ "$SN1_NARROWED" = "revoked,share_account" ]; then
+  pass "Source-share narrowing: Make private revokes a paused link"
+else
+  fail "Source-share narrowing: Make private left a paused link (before=$SN1_BEFORE link=$SN1_NARROWED)"
+fi
+
+# The link is revoked by now; resume must still be refused.
+set +e
+sn_set_link "$SN1_SRC" active
+SN1_RC=$?
+set -e
+SN1_SEES="$(sn_member_sees "$SN1_TX")"
+if [ "$SN1_RC" != "0" ] && grep -q 'This account is private' $ARTIFACT_DIR/pfe_sn.log && [ "$SN1_SEES" = "0" ]; then
+  pass "Source-share narrowing: a private account's link cannot be set back to active"
+else
+  fail "Source-share narrowing: private account re-exposed (rc=$SN1_RC member_sees=$SN1_SEES link=$(sn_link "$SN1_SRC"))"
+fi
+
+# Pausing a revoked link of a private account is a way back to 'paused';
+# resume from there must be refused too.
+sn_set_link "$SN1_SRC" paused || true
+set +e
+sn_set_link "$SN1_SRC" active
+SN1B_RC=$?
+set -e
+if [ "$SN1B_RC" != "0" ] && [ "$(sn_member_sees "$SN1_TX")" = "0" ]; then
+  pass "Source-share narrowing: revoked -> paused -> active is refused for a private account"
+else
+  fail "Source-share narrowing: revoked -> paused -> active re-exposed a private account (rc=$SN1B_RC)"
+fi
+
+# Sharing again is the explicit way back and still works.
+as_user "$SN_OWNER" "select public.allocate_source_to_space('$SN1_SRC', '$SN_HH', 'share_transactions', false, now());" >/dev/null
+sn_set_link "$SN1_SRC" paused
+sn_set_link "$SN1_SRC" active
+if [ "$(sn_link "$SN1_SRC")" = "active,share_transactions" ] && [ "$(sn_member_sees "$SN1_TX")" = "1" ]; then
+  pass "Source-share narrowing: sharing again after Make private works, including pause and resume"
+else
+  fail "Source-share narrowing: re-share broken (link=$(sn_link "$SN1_SRC"))"
+fi
+
+# 2. Pause a share_account link, narrow to Transactions only, resume.
+sn_fixture "paused-narrow" share_account
+SN2_SRC="$SN_SRC"
+sn_set_link "$SN2_SRC" paused
+as_user "$SN_OWNER" "select public.set_source_visibility('$SN2_SRC', 'share_transactions');" >/dev/null
+SN2_NARROWED="$(sn_link "$SN2_SRC")"
+sn_set_link "$SN2_SRC" active
+SN2_RESUMED="$(sn_link "$SN2_SRC")"
+if [ "$SN2_NARROWED" = "paused,share_transactions" ] && [ "$SN2_RESUMED" = "active,share_transactions" ]; then
+  pass "Source-share narrowing: narrowing to share_transactions covers a paused link and resume stays narrowed"
+else
+  fail "Source-share narrowing: paused link kept full access (narrowed=$SN2_NARROWED resumed=$SN2_RESUMED)"
+fi
+
+# 3. A link revoked while share_account, then reactivated after narrowing.
+sn_fixture "revoked-narrow" share_account
+SN3_SRC="$SN_SRC"
+sn_set_link "$SN3_SRC" revoked
+as_user "$SN_OWNER" "select public.set_source_visibility('$SN3_SRC', 'share_transactions');" >/dev/null
+sn_set_link "$SN3_SRC" active
+if [ "$(sn_link "$SN3_SRC")" = "active,share_transactions" ]; then
+  pass "Source-share narrowing: reactivating an old revoked link cannot exceed the source's setting"
+else
+  fail "Source-share narrowing: old revoked link came back wider (link=$(sn_link "$SN3_SRC"))"
+fi
+
+# 4. Repair of rows already in a bad state. apply_chain runs every migration
+# on an empty database, so seed the rows as superuser and re-run the file.
+sn_fixture "stale-active-private" share_account
+SN4_SRC="$SN_SRC"; SN4_TX="$SN_TX"
+sn_fixture "stale-paused-private" share_transactions
+SN5_SRC="$SN_SRC"
+sn_fixture "stale-paused-wide" share_account
+SN6_SRC="$SN_SRC"
+sn_fixture "healthy" share_account
+SN7_SRC="$SN_SRC"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "
+  update public.financial_sources set visibility_mode = 'personal_only' where id in ('$SN4_SRC', '$SN5_SRC');
+  update public.source_space_links set status = 'paused' where financial_source_id in ('$SN5_SRC', '$SN6_SRC');
+  update public.financial_sources set visibility_mode = 'share_transactions' where id = '$SN6_SRC';" >/dev/null
+SN_REPAIR_FILE="$MIGRATIONS_DIR/20270202000000_source_share_narrowing_covers_paused_links.sql"
+SN_REPAIR_RUNS=0
+if [ -f "$SN_REPAIR_FILE" ]; then
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -f "$SN_REPAIR_FILE" >/dev/null && SN_REPAIR_RUNS=1
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -f "$SN_REPAIR_FILE" >/dev/null && SN_REPAIR_RUNS=2
+fi
+SN_REPAIRED="$(sn_link "$SN4_SRC")|$(sn_link "$SN5_SRC")|$(sn_link "$SN6_SRC")|$(sn_link "$SN7_SRC")|$(sn_member_sees "$SN4_TX")"
+if [ "$SN_REPAIR_RUNS" = "2" ] && [ "$SN_REPAIRED" = "revoked,share_account|revoked,share_transactions|paused,share_transactions|active,share_account|0" ]; then
+  pass "Source-share narrowing: the migration repairs existing bad rows and leaves healthy links alone"
+else
+  fail "Source-share narrowing: repair wrong (runs=$SN_REPAIR_RUNS state='$SN_REPAIRED')"
+fi
+SN_REPAIR_AUDIT="$(psql -d pfe_rls -t -A -c "select string_agg(n::text, ',' order by src) from (select case resource_id when '$SN4_SRC' then 4 when '$SN5_SRC' then 5 when '$SN6_SRC' then 6 else 7 end as src, count(*) as n from public.space_audit_events where workspace_id = '$SN_HH' and actor_user_id is null and metadata->>'repair' = '20270202000000' group by resource_id) q;")"
+if [ "$SN_REPAIR_AUDIT" = "1,1,1" ]; then
+  pass "Source-share narrowing: each repaired link gets exactly one audit row, even when re-run"
+else
+  fail "Source-share narrowing: repair audit rows wrong ('$SN_REPAIR_AUDIT', want '1,1,1')"
+fi
+rm -f $ARTIFACT_DIR/pfe_sn.log
+
+# ===========================================================================
+# Source-share direct writes (20270203000400): the RPCs keep a link from being
+# wider than the source's setting, so an owner must not be able to go around
+# them with a plain table write. Self-contained fixtures in pfe_rls.
+# ===========================================================================
+echo "=== Source-share direct writes ==="
+
+DW_OWNER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('dw-owner@example.com') returning id;" | head -1)"
+DW_MEMBER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('dw-member@example.com') returning id;" | head -1)"
+DW_HH="$(as_user "$DW_OWNER" "select public.create_household_workspace('DW Household');")"
+DW_HH2="$(as_user "$DW_OWNER" "select public.create_household_workspace('DW Household 2');")"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "insert into public.workspace_memberships (workspace_id, user_id, role, status) values ('$DW_HH', '$DW_MEMBER', 'member', 'active');" >/dev/null
+
+DW_SRC="$(as_user "$DW_OWNER" "insert into public.financial_sources (owner_user_id, provider, source_type, display_name, currency) values ('$DW_OWNER', 'bank', 'bank_account', 'DW wallet', 'RWF') returning id;" | grep -Eo '[0-9a-f-]{36}' | head -1)"
+DW_ACCT="$(psql -d pfe_rls -t -A -c "insert into public.accounts (workspace_id, name, provider, currency, financial_source_id) values ('$DW_HH', 'DW wallet', 'bank', 'RWF', '$DW_SRC') returning id;" | head -1)"
+DW_TX="$(psql -d pfe_rls -t -A -c "insert into public.transactions (source, financial_source_id, account_id, workspace_id, transaction_type, direction, status, amount_rwf, fee_rwf, occurred_at, parser_version) values ('manual', '$DW_SRC', '$DW_ACCT', '$DW_HH', 'merchant_payment', 'out', 'success', 1000, 0, now(), 'test') returning id;" | head -1)"
+
+dw_state() {
+  psql -d pfe_rls -t -A -c "select s.visibility_mode || '|' || coalesce((select string_agg(l.status || ',' || l.visibility_mode, ';' order by l.workspace_id = '$DW_HH' desc) from public.source_space_links l where l.financial_source_id = s.id), 'none') from public.financial_sources s where s.id = '$DW_SRC';"
+}
+# dw_refused <label> <sql>: the owner's direct write must fail for want of a
+# table privilege and leave the source and its links as they were.
+dw_refused() {
+  local before after rc
+  before="$(dw_state)"
+  rc=0
+  as_user "$DW_OWNER" "$2" >/dev/null 2>$ARTIFACT_DIR/pfe_dw.log || rc=$?
+  after="$(dw_state)"
+  if [ "$rc" != "0" ] && grep -q 'permission denied' $ARTIFACT_DIR/pfe_dw.log && [ "$before" = "$after" ]; then
+    pass "Source-share direct writes: $1 is refused"
+  else
+    fail "Source-share direct writes: $1 was not refused (rc=$rc before=$before after=$after)"
+  fi
+}
+
+as_user "$DW_OWNER" "select public.allocate_source_to_space('$DW_SRC', '$DW_HH', 'share_account', false, now());" >/dev/null
+DW_SEES_SHARED="$(as_user "$DW_MEMBER" "select count(*) from public.transactions where id = '$DW_TX';")"
+as_user "$DW_OWNER" "select public.set_source_space_link_status('$DW_SRC', '$DW_HH', 'paused');" >/dev/null
+as_user "$DW_OWNER" "select public.set_source_visibility('$DW_SRC', 'personal_only');" >/dev/null
+
+dw_refused "re-activating a private source's link" "update public.source_space_links set status = 'active' where financial_source_id = '$DW_SRC' and workspace_id = '$DW_HH';"
+DW_SEES_AFTER="$(as_user "$DW_MEMBER" "select count(*) from public.transactions where id = '$DW_TX';")"
+if [ "$DW_SEES_SHARED" = "1" ] && [ "$DW_SEES_AFTER" = "0" ]; then
+  pass "Source-share direct writes: the co-member cannot see a private account's history"
+else
+  fail "Source-share direct writes: co-member visibility wrong (shared=$DW_SEES_SHARED want 1, private=$DW_SEES_AFTER want 0)"
+fi
+dw_refused "inserting a link for a private source" "insert into public.source_space_links (financial_source_id, workspace_id, visibility_mode, created_by) values ('$DW_SRC', '$DW_HH2', 'share_account', '$DW_OWNER');"
+
+as_user "$DW_OWNER" "select public.allocate_source_to_space('$DW_SRC', '$DW_HH', 'share_transactions', false, now());" >/dev/null
+dw_refused "widening a link past the source's setting" "update public.source_space_links set visibility_mode = 'share_account' where financial_source_id = '$DW_SRC';"
+dw_refused "upserting a wider link" "insert into public.source_space_links (financial_source_id, workspace_id, visibility_mode) values ('$DW_SRC', '$DW_HH', 'share_account') on conflict (financial_source_id, workspace_id) do update set visibility_mode = excluded.visibility_mode;"
+dw_refused "narrowing visibility_mode without the link cascade" "update public.financial_sources set visibility_mode = 'personal_only' where id = '$DW_SRC';"
+
+# Positive controls: other columns stay owner-editable, and the RPC path works.
+DW_RENAMED="$(as_user "$DW_OWNER" "update public.financial_sources set display_name = 'DW renamed', status = 'paused' where id = '$DW_SRC' returning display_name || ',' || status;" 2>$ARTIFACT_DIR/pfe_dw.log || true)"
+if [ "$DW_RENAMED" = "DW renamed,paused" ]; then
+  pass "Source-share direct writes: the owner can still update the source's other columns"
+else
+  fail "Source-share direct writes: ordinary source update broke (got '$DW_RENAMED': $(cat $ARTIFACT_DIR/pfe_dw.log))"
+fi
+as_user "$DW_OWNER" "select public.set_source_visibility('$DW_SRC', 'personal_only');" >/dev/null
+if [ "$(dw_state)" = "personal_only|revoked,share_transactions" ]; then
+  pass "Source-share direct writes: the sharing RPCs still write both tables"
+else
+  fail "Source-share direct writes: RPC path broke (state=$(dw_state))"
+fi
+
+DW_PRIVS="$(psql -d pfe_rls -t -A -c "select concat_ws(',', has_table_privilege('authenticated','public.source_space_links','SELECT'), has_any_column_privilege('authenticated','public.source_space_links','INSERT'), has_any_column_privilege('authenticated','public.source_space_links','UPDATE'), has_column_privilege('authenticated','public.financial_sources','visibility_mode','UPDATE'), has_table_privilege('authenticated','public.financial_sources','UPDATE'), has_table_privilege('service_role','public.source_space_links','UPDATE'));")"
+if [ "$DW_PRIVS" = "t,f,f,f,f,t" ]; then
+  pass "Source-share direct writes: authenticated reads links and has no direct way to write sharing state"
+else
+  fail "Source-share direct writes: privileges wrong ('$DW_PRIVS', want 't,f,f,f,f,t')"
+fi
+DW_LOCKED_COLS="$(psql -d pfe_rls -t -A -c "select string_agg(attname, ',' order by attnum) from pg_attribute where attrelid = 'public.financial_sources'::regclass and attnum > 0 and not attisdropped and not has_column_privilege('authenticated', attrelid, attnum, 'UPDATE');")"
+if [ "$DW_LOCKED_COLS" = "visibility_mode" ]; then
+  pass "Source-share direct writes: visibility_mode is the only financial_sources column authenticated cannot update"
+else
+  fail "Source-share direct writes: columns without an authenticated update grant are '$DW_LOCKED_COLS', want 'visibility_mode'"
+fi
+rm -f $ARTIFACT_DIR/pfe_dw.log
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

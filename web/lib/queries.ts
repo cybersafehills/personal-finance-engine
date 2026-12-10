@@ -2,7 +2,13 @@ import { completePages, currencyFlows, type FinancialRow, type CurrencyFlow } fr
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import {
+  DEFAULT_ENGAGEMENT_SETTINGS,
+  parseEngagementSettings,
+  type EngagementSettings,
+} from "./notification-engagement";
 import { supabaseSession } from "./supabase-session-server";
+import { heldBalanceFor } from "./household-balance";
 import {
   aggregateCategoryTotals,
   collectPages,
@@ -16,6 +22,7 @@ import {
 } from "./mobile-session-context";
 import { kigaliDateKey, kigaliDayBoundsUtc } from "./kigali-time";
 import { budgetPeriodState } from "./budget-period";
+import { pickHomeBudget, totalProjected } from "./home/home-budget";
 import { excludeLinkedTransfers, linkedTransferIdSet } from "./transfer-exclusion";
 import { ownAccountTransactionIds } from "./own-accounts";
 import {
@@ -86,11 +93,15 @@ export async function getCurrentBalance(): Promise<CurrentBalance | null> {
   const supabase = await supabaseSession();
   const workspaceId = await activeWorkspaceIdOrNone();
   const { data, error } = await supabase
-    .from("transactions")
+    // The view, not the table: it adds household balances back for the people
+    // allowed to see them.
+    .from("financial_activity_v")
     .select("balance_after_rwf, occurred_at, direction, principal_effect_rwf, account_id")
     .eq("currency", "RWF")
     .eq("workspace_id", workspaceId)
     .not("balance_after_rwf", "is", null)
+    .eq("settlement_state", "settled")
+    .lte("occurred_at", new Date().toISOString())
     // Phase U: a transaction merged into its canonical duplicate is kept
     // for evidence but is never a live transaction - here it must not be
     // mistaken for the latest balance snapshot.
@@ -237,6 +248,8 @@ export type TransactionListFilters = {
   currency?: string;
   /** financial_sources.id (AccountRow.financial_source_id). */
   sourceId?: string;
+  /** accounts.id - one wallet, which may have no financial source yet. */
+  accountId?: string;
   amountMin?: number;
   amountMax?: number;
 };
@@ -250,6 +263,7 @@ export async function getTransactions(
     direction,
     currency,
     sourceId,
+    accountId,
     amountMin,
     amountMax,
   }: TransactionListFilters = {},
@@ -283,6 +297,7 @@ export async function getTransactions(
   if (direction) query = query.eq("direction", direction);
   if (currency) query = query.eq("currency", currency);
   if (sourceId) query = query.eq("financial_source_id", sourceId);
+  if (accountId) query = query.eq("account_id", accountId);
   if (typeof amountMin === "number") query = query.gte("amount_rwf", amountMin);
   if (typeof amountMax === "number") query = query.lte("amount_rwf", amountMax);
 
@@ -351,6 +366,9 @@ export async function getTransactionById(
     return null;
   }
 
+  if (data && data.balance_after_rwf === null) {
+    return { ...data, balance_after_rwf: await heldBalanceFor(supabase, id) };
+  }
   return data;
 }
 
@@ -1765,7 +1783,17 @@ export type DashboardBudgetSummary = {
    *  allocation. */
   worstStatus: AllocationStatus;
   daysRemainingInPeriod: number | null;
+  periodStart: string;
   periodEnd: string;
+  currency: string;
+  /** True only while today falls inside the period. */
+  isCurrent: boolean;
+  /** Spending expected by the period's end; null without enough data. */
+  projectedMinor: number | null;
+  /** Spending not yet counted in any allocation (no category, or unmapped). */
+  uncategorizedCount: number;
+  /** Active budgets in this currency that cover today. */
+  currentPlanCount: number;
   /** True once today is past periodEnd: the figures describe a finished month,
    *  so Home and the Inbox must not call it "on track" or "needs attention". */
   ended: boolean;
@@ -1793,7 +1821,8 @@ export async function getDashboardBudgetSummary(): Promise<
   DashboardBudgetSummary | null
 > {
   const budgets = await getBudgets();
-  const active = budgets.find((b) => b.status === "active");
+  const todayKey = kigaliDateKey(new Date().toISOString());
+  const active = pickHomeBudget(budgets, todayKey);
   if (!active) return null;
 
   const withAllocations = await getBudgetById(active.id);
@@ -1818,12 +1847,12 @@ export async function getDashboardBudgetSummary(): Promise<
       : worst),
     "insufficient_data",
   );
-  const todayKey = kigaliDateKey(new Date().toISOString());
-  const ended = budgetPeriodState(
-      withAllocations.period_start,
-      withAllocations.period_end,
-      todayKey,
-    ) === "ended";
+  const periodState = budgetPeriodState(
+    withAllocations.period_start,
+    withAllocations.period_end,
+    todayKey,
+  );
+  const ended = periodState === "ended";
   // Nothing to act on in a month that is over: the "start this month's budget"
   // prompt replaces these (see financial-inbox.ts and BudgetEndedCard).
   const actionableAlertCount = ended ? 0 : actuals.alerts.filter(
@@ -1845,7 +1874,16 @@ export async function getDashboardBudgetSummary(): Promise<
       : null,
     worstStatus,
     daysRemainingInPeriod,
+    periodStart: withAllocations.period_start,
     periodEnd: withAllocations.period_end,
+    currency: withAllocations.currency,
+    isCurrent: periodState === "current",
+    projectedMinor: totalProjected(actuals.allocations),
+    uncategorizedCount: actuals.uncategorizedCount + actuals.unmappedCount,
+    currentPlanCount: budgets.filter((b) =>
+      b.status === "active" && b.currency === withAllocations.currency &&
+      budgetPeriodState(b.period_start, b.period_end, todayKey) === "current"
+    ).length,
     ended,
     actionableAlertCount,
   };
@@ -2938,6 +2976,10 @@ export type NotificationRow = {
   resourceId: string | null;
   readAt: string | null;
   createdAt: string;
+  /** Logical destination key for optional campaign notes (see notification-destinations.ts). */
+  destination: string | null;
+  /** Authored, non-financial facts only (series, locale, style, fold). */
+  metadata: Record<string, unknown> | null;
 };
 
 /** The caller's unread in-app notification count, for the header bell. 0 on any error. */
@@ -2957,7 +2999,7 @@ export async function getNotifications(limit = 50): Promise<NotificationRow[]> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, workspace_id, event_key, title, body, resource_type, resource_id, read_at, created_at",
+      "id, workspace_id, event_key, title, body, resource_type, resource_id, read_at, created_at, destination, metadata",
     )
     .eq("channel", "in_app")
     .order("created_at", { ascending: false })
@@ -2979,6 +3021,8 @@ export async function getNotifications(limit = 50): Promise<NotificationRow[]> {
       resource_id: string | null;
       read_at: string | null;
       created_at: string;
+      destination: string | null;
+      metadata: Record<string, unknown> | null;
     }>
   ).map((r) => ({
     id: r.id,
@@ -2990,6 +3034,8 @@ export async function getNotifications(limit = 50): Promise<NotificationRow[]> {
     resourceId: r.resource_id,
     readAt: r.read_at,
     createdAt: r.created_at,
+    destination: r.destination,
+    metadata: r.metadata,
   }));
 }
 
@@ -3050,6 +3096,21 @@ export async function getNotificationSettings(): Promise<
       };
     }),
   };
+}
+
+/**
+ * The caller's own tips / Fold / lock-screen privacy / quiet-hours settings
+ * (get_my_notification_settings, supabase/migrations/20270207000000). Falls
+ * back to the private, opt-in defaults on any error.
+ */
+export async function getEngagementSettings(): Promise<EngagementSettings> {
+  const supabase = await supabaseSession();
+  const { data, error } = await supabase.rpc("get_my_notification_settings");
+  if (error) {
+    console.error("getEngagementSettings failed:", error.message);
+    return DEFAULT_ENGAGEMENT_SETTINGS;
+  }
+  return parseEngagementSettings(data);
 }
 
 // ===========================================================================

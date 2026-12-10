@@ -56,6 +56,9 @@ jobs:
       - name: deno lint
         run: deno lint supabase/functions
 
+      - name: email templates are generated from the shared layout
+        run: deno run -A scripts/build-email-templates.ts --check
+
       - name: deno check (ingest-momo entry point)
         run: deno check supabase/functions/ingest-momo/index.ts
 
@@ -84,7 +87,7 @@ jobs:
       - name: deno check (_shared entry points)
         run: |
           set -euo pipefail
-          for f in accounting kigali-time log money reconciliation statement-parse types; do
+          for f in accounting kigali-time log money read-body reconciliation statement-parse types; do
             deno check "supabase/functions/_shared/$f.ts"
           done
 
@@ -212,6 +215,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      # pricing_catalogue.sh imports marketing/src/data/plans.ts.
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
 
       # pg_dump cannot dump from a server newer than its own major version,
       # so the client tools here must be version 17 to match the service

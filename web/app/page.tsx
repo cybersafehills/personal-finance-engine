@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { SignInGreeting } from "../components/brand/SignInGreeting";
 import { SIGNIN_GREETING_COOKIE } from "../lib/brand/signin-greeting";
@@ -33,20 +34,30 @@ import {
   FirstTransactionReviewCard,
 } from "../components/FirstRunCards";
 import { SummaryMetric } from "../components/SummaryMetric";
-import { BudgetStatusCard } from "../components/BudgetStatusCard";
 import { BudgetEndedCard } from "../components/BudgetEndedCard";
 import { monthPeriodFor } from "../lib/budget-period";
 import { kigaliDateKey } from "../lib/kigali-time";
 import { DashboardTransactionItem } from "../components/DashboardTransactionItem";
+import { SenderPhotosScope } from "../components/transfer-photos/SenderPhotosScope";
 import { HouseholdSpendingCard } from "../components/HouseholdSpendingCard";
 import { SaveOnSavings } from "../components/pay/SaveOnSavings";
 import { EmptyState } from "../components/EmptyState";
+import { QuickTransfer } from "../components/home/QuickTransfer";
+import { HomeCashFlow } from "../components/home/HomeCashFlow";
+import { HomeSection } from "../components/home/HomeSection";
+import { WalletStrip } from "../components/home/WalletStrip";
+import { BudgetForecast } from "../components/home/BudgetForecast";
+import { BudgetRing } from "../components/home/BudgetRing";
+import { ReportBanner } from "../components/home/ReportBanner";
+import { getHomeMonthlyReport } from "../lib/home/monthly-report-data";
+import { getHomeQuickContacts } from "../lib/home/quick-contacts-data";
+import { isHomeCashFlowEnabled } from "../lib/home/home-insights";
 
 // Always read live from the database - this is a live balance/transaction
 // view, not cacheable content.
 export const dynamic = "force-dynamic";
 
-const RECENT_TRANSACTIONS_LIMIT = 6;
+const RECENT_TRANSACTIONS_LIMIT = 3;
 
 export default async function HomePage() {
   const profileOnboarding = await getProfileOnboarding();
@@ -67,6 +78,8 @@ export default async function HomePage() {
     categoryTotals,
     insights,
     walletCards,
+    quickContacts,
+    monthlyReport,
   ] = await Promise.all([
     getHomeBalance(),
     getTodayTotals(),
@@ -78,7 +91,12 @@ export default async function HomePage() {
     journeyEnabled ? getCategoryTotals() : Promise.resolve([]),
     intelligenceEnabled ? getIntelligenceInsights() : Promise.resolve(null),
     getHomeWalletCards(),
+    getHomeQuickContacts(),
+    getHomeMonthlyReport(),
   ]);
+
+  // Holds the charts' place while they stream, so the wallets below don't jump.
+  const hasCashFlow = await isHomeCashFlowEnabled();
 
   // Wallets live in a Space. If this one has none but another does, say so
   // (and offer the switch) rather than quietly showing the old single card.
@@ -106,14 +124,9 @@ export default async function HomePage() {
     ? { kind: "checklist" as const }
     : { kind: "none" as const };
 
-  // Whether the secondary (right) column has anything to show at all -
-  // when neither exists (a new/quiet account), the main column expands
-  // to the full width instead of leaving a permanently blank third
-  // column, per master prompt §10's "do not leave the majority of the
-  // desktop viewport unused without a design reason" - an empty right
-  // column here has no design reason, it's just nothing to show yet.
-  const hasSecondaryColumn = Boolean(budgetSummary);
-  const mainColumnSpan = hasSecondaryColumn ? "lg:col-span-2" : "lg:col-span-3";
+  const budgetRing = <BudgetRing budget={budgetSummary} />;
+  // The right column always holds the budget card, so the main one is 2/3 wide.
+  const mainColumnSpan = "lg:col-span-2";
 
   // Straight after an explicit sign-in only, and never in front of first-run
   // setup.
@@ -136,9 +149,9 @@ export default async function HomePage() {
         </div>
       )}
 
-      {/* Single column on mobile/tablet, in the exact IA order from
-          master prompt §8 (balance, today's totals, budget status,
-          attention items, recent transactions). At lg: and up this
+      {/* Single column on mobile/tablet, in the mobile app's Home order
+          (balance, today's totals, quick transfer, recent transactions,
+          budget, insights, spending, cash flow, wallets). At lg: and up this
           becomes a 2:1 two-column grid (§10) - the wider left column
           spans both grid columns via col-span-2, while budget/attention
           get explicit col-start-3 placement into the narrower right
@@ -189,7 +202,13 @@ export default async function HomePage() {
           </div>
         )}
         {walletCards
-          ? <BalanceCarousel cards={walletCards} />
+          ? (
+            <BalanceCarousel
+              cards={walletCards}
+              corner={budgetRing}
+              cornerCurrency={budgetSummary?.isCurrent ? budgetSummary.currency : undefined}
+            />
+          )
           : (
             <BalanceCard
               balanceRwf={balance?.amountRwf ?? null}
@@ -197,6 +216,8 @@ export default async function HomePage() {
               label={balance?.label}
               walletCount={balance?.walletCount}
               excludedCount={balance?.excludedCount}
+              // This card's figure is in RWF, so another currency's budget stays off it.
+              corner={!budgetSummary?.isCurrent || budgetSummary.currency === "RWF" ? budgetRing : undefined}
             />
           )}
       </div>
@@ -213,33 +234,64 @@ export default async function HomePage() {
         ))}
       </section>
 
-      {/* Both omitted entirely (not an empty-state box) when there's no
-          active budget / nothing needs attention - a quiet dashboard on a
-          quiet day is correct, not broken (master prompt §8.2/§8.3). */}
-      {budgetSummary && (
-        <div className="lg:col-start-3 lg:row-start-1">
-          {budgetSummary.ended
-            ? (
-              <BudgetEndedCard
-                budgetId={budgetSummary.budgetId}
-                budgetName={budgetSummary.budgetName}
-                periodEnd={budgetSummary.periodEnd}
-                monthName={monthPeriodFor(kigaliDateKey(new Date().toISOString())).monthName}
-              />
-            )
-            : (
-              <BudgetStatusCard
-                budgetId={budgetSummary.budgetId}
-                totalTargetMinor={budgetSummary.totalTargetMinor}
-                totalActualMinor={budgetSummary.totalActualMinor}
-                remainingMinor={budgetSummary.remainingMinor}
-                percentUsed={budgetSummary.percentUsed}
-                worstStatus={budgetSummary.worstStatus}
-                daysRemainingInPeriod={budgetSummary.daysRemainingInPeriod}
-              />
-            )}
+      {monthlyReport && (
+        <div className={`empty:hidden lg:col-start-1 ${mainColumnSpan}`}>
+          <ReportBanner report={monthlyReport} />
         </div>
       )}
+
+      {quickContacts && (
+        <div className={`min-w-0 lg:col-start-1 ${mainColumnSpan}`}>
+          <QuickTransfer contacts={quickContacts} />
+        </div>
+      )}
+
+      <section className={`rounded-card border border-border-subtle bg-surface p-1.5 lg:col-start-1 ${mainColumnSpan}`}>
+        <div className="flex items-center justify-between px-3 pb-1 pt-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+            Recent transactions
+          </h2>
+          <Link
+            href="/transactions"
+            className="rounded px-1 text-sm font-medium text-accent hover:underline"
+          >
+            View all
+          </Link>
+        </div>
+        {recentTransactions.length === 0 ? (
+          <EmptyState
+            title="No transactions yet"
+            description="New MoMo transactions will appear here automatically."
+          />
+        ) : (
+          <SenderPhotosScope transactions={recentTransactions}>
+            <div className="flex flex-col divide-y divide-border-subtle">
+              {recentTransactions.map((transaction) => (
+                <DashboardTransactionItem
+                  key={transaction.id}
+                  transaction={transaction}
+                  showDate
+                />
+              ))}
+            </div>
+          </SenderPhotosScope>
+        )}
+      </section>
+
+      {/* A finished month offers the roll-over; otherwise the forecast, which
+          also says when no budget covers today. */}
+      <div className="lg:col-start-3 lg:row-span-4 lg:row-start-1">
+        {budgetSummary?.ended
+          ? (
+            <BudgetEndedCard
+              budgetId={budgetSummary.budgetId}
+              budgetName={budgetSummary.budgetName}
+              periodEnd={budgetSummary.periodEnd}
+              monthName={monthPeriodFor(kigaliDateKey(new Date().toISOString())).monthName}
+            />
+          )
+          : <BudgetForecast budget={budgetSummary} />}
+      </div>
 
       {insights && (
         <div className={`lg:col-start-1 ${mainColumnSpan}`}>
@@ -252,35 +304,22 @@ export default async function HomePage() {
         <SaveOnSavings compact />
       </div>
 
-      <section className={`rounded-card border border-border-subtle bg-surface p-1.5 lg:col-start-1 ${mainColumnSpan}`}>
-        <div className="flex items-center justify-between px-3 pb-1 pt-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-            Recent transactions
-          </h2>
-          <Link
-            href="/transactions"
-            className="rounded px-1 text-sm font-medium text-accent hover:underline"
-          >
-            See all
-          </Link>
+      <Suspense
+        fallback={hasCashFlow
+          ? <div aria-hidden="true" className={`h-96 rounded-card border border-border-subtle bg-surface lg:col-start-1 ${mainColumnSpan}`} />
+          : null}
+      >
+        <HomeCashFlow className={`lg:col-start-1 ${mainColumnSpan}`} />
+      </Suspense>
+
+      {/* Each wallet's own balance, at the foot of Home. */}
+      {walletCards && (
+        <div className={`lg:col-start-1 ${mainColumnSpan}`}>
+          <HomeSection title="Your wallets" action={{ href: "/wallets", label: "Manage" }}>
+            <WalletStrip cards={walletCards} />
+          </HomeSection>
         </div>
-        {recentTransactions.length === 0 ? (
-          <EmptyState
-            title="No transactions yet"
-            description="New MoMo transactions will appear here automatically."
-          />
-        ) : (
-          <div className="flex flex-col divide-y divide-border-subtle">
-            {recentTransactions.map((transaction) => (
-              <DashboardTransactionItem
-                key={transaction.id}
-                transaction={transaction}
-                showDate
-              />
-            ))}
-          </div>
-        )}
-      </section>
+      )}
       </div>
     </div>
   );

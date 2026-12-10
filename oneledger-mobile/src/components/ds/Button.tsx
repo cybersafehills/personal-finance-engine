@@ -4,14 +4,15 @@ import {
   type PressableProps,
 } from "react-native";
 
-import { CONTROL_HEIGHT, hitSlopFor, radii, space } from "@/theme/tokens";
+import { BUTTON_HEIGHT, hitSlopFor, radii, space } from "@/theme/tokens";
 
 import { Text } from "./Text";
 import { PressableScale } from "./PressableScale";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
-/** `positive` (green) is for the one action that moves money forward, such as paying someone. */
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "positive";
+/** Primary, accent, positive and urgent actions share the orange brand fill.
+ * Destructive, secondary and ghost retain their distinct action hierarchy. */
+export type ButtonVariant = "accent" | "primary" | "secondary" | "ghost" | "positive" | "destructive" | "urgent";
 
 export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
   label: string;
@@ -22,7 +23,7 @@ export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
   size?: "md" | "sm";
 };
 
-/** Primary action control. Looks 40pt (32pt `sm`); the touch area is always 44pt or more. */
+/** Primary action control: a pill, 52pt (36pt `sm`); the touch area is always 44pt or more. */
 export function Button({
   label,
   variant = "primary",
@@ -35,25 +36,25 @@ export function Button({
   const styles = useStyles();
   const { colors } = useTheme();
   const inactive = disabled || loading;
-  const foreground = variant === "primary" || variant === "positive" ? "onSolid" : "accent";
+  const primaryAction = variant === "primary" || variant === "accent" || variant === "positive" || variant === "urgent";
+  const foreground = primaryAction ? "onAmber" : variant === "destructive" ? "danger" : "accent";
 
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityState={{ disabled: !!inactive, busy: loading }}
       disabled={inactive}
-      hitSlop={hitSlopFor(CONTROL_HEIGHT[size])}
+      hitSlop={hitSlopFor(BUTTON_HEIGHT[size])}
       {...rest}
       style={(pressed) => [
         styles.base,
         size === "sm" && styles.small,
         fullWidth && styles.fullWidth,
-        variant === "primary" && {
-          backgroundColor: pressed ? colors.accentSolidPressed : colors.accentSolid,
-        },
-        variant === "positive" && {
-          backgroundColor: pressed ? colors.moneyPositiveSolidPressed : colors.moneyPositiveSolid,
-        },
+        primaryAction && { backgroundColor: pressed ? colors.brandAmberPressed : colors.brandAmber },
+        variant === "destructive" && [
+          styles.destructive,
+          pressed && { backgroundColor: colors.needsMapBg },
+        ],
         variant === "secondary" && [
           styles.secondary,
           pressed && { backgroundColor: colors.background },
@@ -75,17 +76,17 @@ export function Button({
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   base: {
-    minHeight: CONTROL_HEIGHT.md,
+    minHeight: BUTTON_HEIGHT.md,
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "flex-start",
-    borderRadius: radii.control,
+    borderRadius: radii.pill,
     borderCurve: "continuous",
-    paddingHorizontal: space[4],
+    paddingHorizontal: space[5],
     paddingVertical: space[2],
   },
   small: {
-    minHeight: CONTROL_HEIGHT.sm,
+    minHeight: BUTTON_HEIGHT.sm,
     paddingHorizontal: space[3],
     paddingVertical: space[1],
   },
@@ -93,6 +94,11 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   secondary: {
     backgroundColor: colors.surface,
     borderColor: colors.borderStrong,
+    borderWidth: 1,
+  },
+  destructive: {
+    backgroundColor: colors.surface,
+    borderColor: colors.danger,
     borderWidth: 1,
   },
   inactive: { opacity: 0.5 },

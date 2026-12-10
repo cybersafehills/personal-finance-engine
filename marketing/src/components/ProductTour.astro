@@ -1,0 +1,53 @@
+---
+import Device from "./Device.astro";
+interface Props { compact?: boolean; }
+const { compact = false } = Astro.props;
+const steps = [
+  { id: "record", label: "Record a purchase", title: "Keep the detail behind the total.", copy: "A 5,000 RWF grocery run at Isoko Fresh Market. The record keeps the amount, date and category, so you can find it again.", result: "One purchase, clearly recorded.", link: "/how-it-works", cta: "See how to get started", screen: "ipad-record", alt: "OneLedger transaction details: 5,000 RWF spent at Isoko Fresh Market, categorised as Groceries" },
+  { id: "review", label: "Review spending", title: "See what a month adds up to.", copy: "Your purchase joins the rest of the month. In this sample, 183,900 RWF has been spent, and groceries are 20.4% of it.", result: "Groceries: 20.4% of this month’s spending.", link: "/features", cta: "Explore spending tools", screen: "ipad-spending", alt: "OneLedger spending breakdown for the month, six-month cash flow and wallet balances" },
+  { id: "plan", label: "Plan what’s next", title: "Give your next decision some context.", copy: "Groceries count toward Essentials in this December budget: 114,400 RWF used of 467,500 RWF so far.", result: "Essentials: 24% used · 353,100 RWF remaining.", link: "/pricing", cta: "Find a plan that fits", screen: "ipad-budget", alt: "OneLedger December budget with Essentials, Investing, Emergency savings and Wants allocations" },
+];
+---
+<div class:list={["product-tour", compact && "product-tour-compact"]} data-product-tour>
+  <div class="tour-controls" role="group" aria-label="Product tour steps" hidden>{steps.map((s,i) => <button type="button" class="filter-button" data-tour-step={s.id} aria-pressed={i === 0} aria-controls={`tour-${s.id}`}>{i+1}. {s.label}</button>)}</div>
+  {steps.map((s,i) => <section id={`tour-${s.id}`} class="tour-panel" data-tour-panel={s.id} data-tour-result={s.result} aria-labelledby={`tour-title-${s.id}`}>
+    <div class="tour-narrative"><p class="eyebrow">0{i+1} / Everyday money</p><h2 id={`tour-title-${s.id}`}>{s.title}</h2><p>{s.copy}</p><a href={s.link} class="text-link">{s.cta}</a></div>
+    <div class="tour-stage"><a href={`/product/screens/${s.screen}.webp`} class="tour-shot" aria-label={`View the full screen: ${s.label}`}><Device screen={s.screen} alt={s.alt} /></a><p class="tour-caption">Real OneLedger web screens with made-up data. Select a screen to enlarge it.</p></div>
+  </section>)}
+  <div class="tour-navigation" hidden><p aria-live="polite" data-tour-status>Step 1 of 3 · {steps[0].result}</p><div class="tour-actions"><button type="button" class="btn btn-secondary" data-tour-next>Next: review spending</button><button type="button" class="btn btn-secondary" data-tour-play hidden>Pause slideshow</button></div></div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-product-tour]").forEach(root => {
+    const panels = [...root.querySelectorAll<HTMLElement>("[data-tour-panel]")];
+    const keys = ["record", "review", "plan"], labels = ["Next: review spending", "Next: plan what’s next", "Replay the walkthrough"];
+    let active = 0;
+    const show = (index: number) => {
+      active = index;
+      panels.forEach(p => p.hidden = p.dataset.tourPanel !== keys[index]);
+      root.querySelectorAll<HTMLElement>("[data-tour-step]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tourStep === keys[index])));
+      root.querySelector<HTMLElement>("[data-tour-status]")!.textContent = `Step ${index+1} of 3 · ${panels[index].dataset.tourResult}`;
+      root.querySelector<HTMLElement>("[data-tour-next]")!.textContent = labels[index];
+    };
+    // Slideshow: moves to the next step every 7 seconds while the tour is on screen.
+    const play = root.querySelector<HTMLButtonElement>("[data-tour-play]")!, status = root.querySelector<HTMLElement>("[data-tour-status]")!;
+    let playing = !window.matchMedia("(prefers-reduced-motion: reduce)").matches, onScreen = false, keyboardInside = false, timer: number | undefined;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      play.textContent = playing ? "Pause slideshow" : "Play slideshow";
+      // Screen readers are not interrupted by automatic changes.
+      status.setAttribute("aria-live", playing ? "off" : "polite");
+      if (!playing || !onScreen || keyboardInside || document.hidden) return;
+      timer = window.setTimeout(() => { show((active + 1) % 3); schedule(); }, 7000);
+    };
+    const choose = (index: number) => { show(index); schedule(); };
+    root.querySelectorAll<HTMLButtonElement>("[data-tour-step]").forEach(b => b.addEventListener("click", () => choose(keys.indexOf(b.dataset.tourStep!))));
+    root.querySelector("[data-tour-next]")!.addEventListener("click", () => choose((active+1)%3));
+    play.addEventListener("click", () => { playing = !playing; schedule(); });
+    // Hold while someone is moving through the tour with the keyboard.
+    root.addEventListener("focusin", event => { const t = event.target as HTMLElement; keyboardInside = t !== play && t.matches(":focus-visible"); schedule(); });
+    root.addEventListener("focusout", event => { if (!root.contains(event.relatedTarget as Node | null)) { keyboardInside = false; schedule(); } });
+    document.addEventListener("visibilitychange", schedule);
+    new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; schedule(); }, { threshold: 0.25 }).observe(root);
+    root.querySelectorAll<HTMLElement>(".tour-controls,.tour-navigation,[data-tour-play]").forEach(el=>el.hidden=false); show(0);
+  });
+</script>

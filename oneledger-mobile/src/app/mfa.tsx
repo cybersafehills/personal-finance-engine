@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Button, Card, Screen, Text, TextField } from "@/components/ds";
+import { SteadyLockup } from "@/components/brand/SteadyLockup";
+import { Button, Screen, Text, TextField } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useLock } from "@/features/lock/LockProvider";
 import { space } from "@/theme/tokens";
@@ -36,9 +37,10 @@ export default function Mfa() {
   }
 
   return (
-    <Screen centered edges={["top", "left", "right", "bottom"]}>
-      <View style={{ gap: space[1] }}>
-        <Text variant="title" accessibilityRole="header">
+    <Screen edges={["top", "left", "right", "bottom"]} contentStyle={{ paddingHorizontal: space[6] }}>
+      <View style={{ gap: space[2], marginTop: space[6], marginBottom: space[2] }}>
+        <SteadyLockup height={36} />
+        <Text variant="title" accessibilityRole="header" style={{ marginTop: space[6], fontSize: 30, lineHeight: 36 }}>
           Confirm it&apos;s you
         </Text>
         <Text color="textSecondary">
@@ -46,22 +48,20 @@ export default function Mfa() {
         </Text>
       </View>
 
-      <Card style={{ gap: space[4] }}>
-        <TextField
-          label="Code"
-          value={code}
-          onChangeText={setCode}
-          keyboardType="number-pad"
-          autoComplete="one-time-code"
-          textContentType="oneTimeCode"
-          maxLength={6}
-          autoFocus
-          onSubmitEditing={submit}
-          error={error ?? undefined}
-        />
-        <Button label="Verify" fullWidth loading={busy} onPress={submit} />
-      </Card>
-
+      <TextField
+        label="Code"
+        value={code}
+        onChangeText={setCode}
+        keyboardType="number-pad"
+        autoComplete="one-time-code"
+        textContentType="oneTimeCode"
+        maxLength={6}
+        autoFocus
+        onSubmitEditing={submit}
+        error={error ?? undefined}
+        help="You can paste the code, or use your phone's autofill."
+      />
+      <Button label="Verify" fullWidth loading={busy} onPress={submit} />
       <Button label="Sign out" variant="ghost" fullWidth onPress={signOut} />
     </Screen>
   );

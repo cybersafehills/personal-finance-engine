@@ -71,7 +71,7 @@ test("a fully-filled merchant draft generates the *182*8*1*<code>*<amount># dial
 
   await page.goto("/pay/new/pay_merchant");
   await page.getByLabel("Pay from").selectOption({ label: `${ACCOUNT_NAME} · RWF` });
-  await page.getByPlaceholder("Merchant / MoMo Pay code").fill("456950");
+  await page.getByLabel("Receiver", { exact: true }).fill("456950");
   await page.getByLabel(/^Amount/).fill("5000");
   await page.getByRole("button", { name: "Prepare payment" }).click();
 

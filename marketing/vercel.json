@@ -65,6 +65,16 @@
       "permanent": false
     },
     {
+      "source": "/cash-flow",
+      "destination": "https://app.oneledger.me/cash-flow",
+      "permanent": false
+    },
+    {
+      "source": "/cash-flow/:path*",
+      "destination": "https://app.oneledger.me/cash-flow/:path*",
+      "permanent": false
+    },
+    {
       "source": "/categories",
       "destination": "https://app.oneledger.me/categories",
       "permanent": false
@@ -132,6 +142,16 @@
     {
       "source": "/invite/:path*",
       "destination": "https://app.oneledger.me/invite/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/join",
+      "destination": "https://app.oneledger.me/join",
+      "permanent": false
+    },
+    {
+      "source": "/join/:path*",
+      "destination": "https://app.oneledger.me/join/:path*",
       "permanent": false
     },
     {

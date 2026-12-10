@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { publishedShortcut } from "@/lib/published-shortcuts";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -18,6 +19,8 @@ import {
   type OnboardingIntent,
 } from "../../lib/onboarding-milestones";
 import { devicePairingV2Enabled } from "../../lib/pairing";
+import { SKIPPED_TRACKING_COOKIE } from "../../lib/onboarding/skip";
+import { skipTrackingStep } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -65,9 +68,16 @@ export default async function OnboardingWizardPage(
     return <AllSet />;
   }
 
-  const activeIndex = requestedIndex !== -1
+  // Automatic Tracking is optional: someone who skipped it is not sent back to it.
+  const skippedTracking = (await cookies()).get(SKIPPED_TRACKING_COOKIE)?.value === "1";
+  const connectIndex = ONBOARDING_GROUPS.indexOf("connect");
+  let activeIndex = requestedIndex !== -1
     ? requestedIndex
     : Math.min(grouped.currentIndex, grouped.groups.length - 1);
+  if (requestedIndex === -1 && skippedTracking && activeIndex === connectIndex) {
+    activeIndex = Math.min(connectIndex + 1, grouped.groups.length - 1);
+  }
+  const isTracking = group_isTracking(grouped.groups[activeIndex]?.key);
   const group = grouped.groups[activeIndex];
   const labels = grouped.groups.map((g) => g.label);
 
@@ -80,6 +90,11 @@ export default async function OnboardingWizardPage(
 
   return (
     <StepWizard steps={labels} current={activeIndex}>
+      {isTracking && (
+        <span className="mb-2 inline-block rounded-full bg-urgent-bg px-3 py-1 text-xs font-semibold text-urgent">
+          Optional · takes about 2 minutes
+        </span>
+      )}
       <PageHeader title={group.title} subtitle={group.subtitle} />
 
       {group.milestones.length > 1 && (
@@ -126,6 +141,16 @@ export default async function OnboardingWizardPage(
             </Link>
           )
           : <span />}
+        {isTracking && !group.done && (
+          <form action={skipTrackingStep}>
+            <button
+              type="submit"
+              className="min-h-11 rounded-control px-3 text-sm font-medium text-text-secondary underline underline-offset-4 hover:text-text-primary"
+            >
+              Skip Automatic Tracking for now
+            </button>
+          </form>
+        )}
         {showContinue && (
           <Link
             href="/onboarding"
@@ -137,6 +162,10 @@ export default async function OnboardingWizardPage(
       </div>
     </StepWizard>
   );
+}
+
+function group_isTracking(key: OnboardingGroupKey | undefined): boolean {
+  return key === "connect";
 }
 
 async function StepBody({
@@ -185,7 +214,8 @@ async function StepBody({
             <p>
               Nothing yet. As soon as a supported transaction message reaches
               your connected phone, it lands here automatically - no action
-              needed from you.
+              needed from you. Haven&apos;t set up Automatic Tracking? You can
+              add transactions yourself, or set it up any time from Home.
             </p>
           )}
         <div className="flex flex-wrap gap-3">
@@ -226,7 +256,7 @@ async function StepBody({
 
 function AllSet() {
   return (
-    <StepWizard steps={["Intent", "Connect", "First activity", "Insight"]}
+    <StepWizard steps={["Intent", "Tracking", "First activity", "Insight"]}
       current={4}>
       <PageHeader
         title="You're all set"

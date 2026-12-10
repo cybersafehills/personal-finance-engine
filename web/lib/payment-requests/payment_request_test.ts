@@ -184,3 +184,9 @@ Deno.test("payer-facing wording never claims verification or payment for open/ex
     true,
   );
 });
+
+Deno.test("description validation is independent of the short reference", () => {
+  assertEquals(validateCreateInput(ok({ description: "Shared dinner", reference: "REF-42" }), NOW), []);
+  assertEquals(validateCreateInput(ok({ description: "x".repeat(281) }), NOW), ["invalid_description"]);
+  assertEquals(validateCreateInput(ok({ description: "Hidden\u0007control" }), NOW), ["invalid_description"]);
+});

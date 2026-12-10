@@ -27,6 +27,7 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "Users", icon: "users", href: "/customers/users", permission: "view_customer_metadata", description: "Customer accounts (metadata only)" },
       { label: "Registrations", icon: "userplus", href: "/customers/registrations", permission: "view_customer_metadata", description: "Sign-up and verification state" },
+      { label: "Waitlist", icon: "hourglass", href: "/customers/waitlist", permission: "view_waitlist", description: "Pre-launch sign-ups and where they came from" },
       { label: "Organizations", icon: "building", href: "/customers/organizations", permission: "view_customer_metadata", description: "Business workspaces" },
       { label: "Customer Support", icon: "lifebuoy", href: "/customers/support", permission: "manage_support_tickets", description: "Staff-logged tickets and escalations" },
     ],
@@ -34,6 +35,7 @@ export const NAV: NavGroup[] = [
   {
     label: "Revenue",
     items: [
+      { label: "Pricing", icon: "receipt", href: "/revenue/pricing", permission: "view_pricing", description: "Subscription list prices and their history" },
       { label: "Subscriptions", icon: "repeat" },
       { label: "Billing & Payments", icon: "card" },
       { label: "Revenue Analytics", icon: "trend" },
@@ -55,7 +57,9 @@ export const NAV: NavGroup[] = [
       { label: "System Health", icon: "heart", href: "/platform/health", permission: "view_system_health", description: "Pipeline and job health" },
       { label: "Integrations", icon: "plug", href: "/platform/integrations", permission: "view_integrations", description: "Connection and sync status" },
       { label: "Communications", icon: "mail", href: "/platform/communications", permission: "view_system_health", description: "Notification and email delivery" },
+      { label: "Notifications", icon: "mail", href: "/platform/notifications", permission: "view_notification_analytics", description: "Campaigns, templates, approvals and safety switches" },
       { label: "Partners & Placements", icon: "gift", href: "/platform/partners", permission: "view_partners", description: "Sponsored offers, review and where they appear" },
+      { label: "Referrals", icon: "gift", href: "/platform/referrals", permission: "view_referrals", description: "Attribution campaigns and review; rewards are disabled" },
       { label: "Feature Management", icon: "flag" },
       { label: "Configuration", icon: "sliders" },
     ],

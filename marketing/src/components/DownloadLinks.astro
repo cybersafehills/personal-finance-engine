@@ -1,0 +1,16 @@
+---
+import { renderSVG } from "uqr";
+import { IOS_STORE_URL, ANDROID_STORE_URL, SITE_URL } from "../config";
+const stores = [{ label: "iPhone & iPad", id: "ios", url: IOS_STORE_URL }, { label: "Android", id: "android", url: ANDROID_STORE_URL }];
+const published = stores.filter(s => s.url);
+---
+<section class="container-x download-options" aria-labelledby="download-options-title">
+  <div><p class="eyebrow">Your next step</p><h2 id="download-options-title">Pick up on your phone.</h2><p class="mt-5 text-muted">Scan the code to open this app page on your phone, or use a published store link below.</p><a href="/compatibility" class="text-link mt-4">Check device & provider support</a></div>
+  <div class="download-qr"><div role="img" aria-label="QR code for the OneLedger app download page" set:html={renderSVG(`${SITE_URL}/download`, { border: 4 })} /><p>Scan to open the app page</p><a href={`${SITE_URL}/download`} class="text-link">oneledger.me/download</a></div>
+  {published.length > 0 && <div class="device-download"><p id="device-message" class="text-muted">Choose your phone’s app store.</p><div class="flex flex-wrap gap-3 mt-4">{published.map(s => <a class="btn btn-primary" data-device-download={s.id} data-store={s.id} href={s.url}>{s.label}</a>)}</div></div>}
+</section>
+<script>
+  const platform = /android/i.test(navigator.userAgent) ? "android" : /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? "ios" : null;
+  const link = platform && document.querySelector<HTMLAnchorElement>(`[data-device-download="${platform}"]`);
+  if (link) { link.textContent = "Download for this device"; document.getElementById("device-message")!.textContent = "The app store for your device is ready below."; }
+</script>

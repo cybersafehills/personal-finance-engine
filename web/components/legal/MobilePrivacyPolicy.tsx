@@ -1,4 +1,5 @@
 import { OneLedgerLogo } from "../brand/OneLedgerLogo";
+import { COMPANY_LINE } from "../../shared/company";
 
 // The privacy policy for the OneLedger mobile app (Android + iPhone, ADR
 // 0019). Rendered at /legal/privacy (canonical) and /legal/android-privacy
@@ -197,6 +198,7 @@ export function MobilePrivacyPolicy() {
       </Section>
 
       <Section title="Contact">
+        <p className={body}>{COMPANY_LINE}</p>
         <p className={body}>
           Questions:{" "}
           <a className="text-text-primary underline" href="mailto:privacy@oneledger.me">

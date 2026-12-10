@@ -3,6 +3,9 @@ import { Platform, View } from "react-native";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Badge, Button, Card, EmptyState, ProgressBar, Screen, ScreenHeader, Text } from "@/components/ds";
+import { AnimatedAmount } from "@/components/motion/AnimatedAmount";
+import { ParticleBurst } from "@/components/motion/ParticleBurst";
+import { useGoalCelebration } from "@/features/goals/useGoalCelebration";
 import {
   goalTypeLabel,
   isReached,
@@ -11,6 +14,7 @@ import {
   sortGoals,
 } from "@/features/goals/display";
 import { useSession } from "@/features/auth/SessionProvider";
+import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { ArchiveGoalControl, NewGoalControl } from "@/features/goals/GoalManagement";
 import { canManageGoals } from "@/features/goals/management";
 import { GoalContributions } from "@/features/goals/GoalContributions";
@@ -75,13 +79,18 @@ export default function Goals() {
 }
 
 function GoalCard({ goal, children }: { goal: Goal; children?: ReactNode }) {
+  // The same rule as this goal's contributions: full privacy hides amounts here.
+  const { fullPrivacy } = usePrivacy();
   const money = (minor: number) => Number.isSafeInteger(minor) ? formatAmount(minor, goal.currency, false) : "Amount unavailable";
   const percent = percentComplete(goal);
   const reached = goal.status === "completed" || isReached(goal);
   const notes = paceNotes(goal, money);
+  const burst = useGoalCelebration(goal.id, reached && goal.status !== "archived");
+  const ofTarget = <Text variant="label" color="textMuted">{` of ${money(goal.targetMinor)}`}</Text>;
 
   return (
     <Card style={{ gap: space[3] }}>
+      <ParticleBurst burst={burst} />
       <View style={{ gap: 2 }}>
         <Text variant="heading">{goal.name}</Text>
         <Text variant="label" color="textMuted">
@@ -97,23 +106,28 @@ function GoalCard({ goal, children }: { goal: Goal; children?: ReactNode }) {
           )}
         </View>
       ) : null}
-      <Text variant="title" tabular>
-        {money(goal.currentMinor)}
-        <Text variant="label" color="textMuted">{` of ${money(goal.targetMinor)}`}</Text>
-      </Text>
-      <ProgressBar
-        fraction={percent / 100}
-        tone={reached ? "positive" : "accent"}
-        label={`${goal.name} progress`}
-      />
-      <Text variant="label" color="textSecondary" tabular>
-        {Math.round(percent)}% there
-      </Text>
-      {notes.map((note) => (
-        <Text key={note} variant="caption" color="textMuted">
-          {note}
+      {fullPrivacy ? <Text variant="label" color="textMuted">Amounts hidden</Text> : <>
+        {/* A long pair of figures can wrap, and a wrapped line cannot roll without jumping: it simply changes. */}
+        <AnimatedAmount value={money(goal.currentMinor)} identity={goal.id} enabled={money(goal.currentMinor).length + money(goal.targetMinor).length <= 22} variant="title" trail={ofTarget}>
+          <Text variant="title" tabular>
+            {money(goal.currentMinor)}
+            {ofTarget}
+          </Text>
+        </AnimatedAmount>
+        <ProgressBar
+          fraction={percent / 100}
+          tone={reached ? "positive" : "goal"}
+          label={`${goal.name} progress`}
+        />
+        <Text variant="label" color="textSecondary" tabular>
+          {Math.round(percent)}% there
         </Text>
-      ))}
+        {notes.map((note) => (
+          <Text key={note} variant="caption" color="textMuted">
+            {note}
+          </Text>
+        ))}
+      </>}
       {children}
     </Card>
   );

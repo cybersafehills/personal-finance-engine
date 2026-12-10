@@ -143,3 +143,13 @@ Deno.test("parseMobileCreateBody: strict shape, amounts as digit strings", async
     ]
   ) assertEquals(parseMobileCreateBody(bad), null, JSON.stringify(bad));
 });
+
+Deno.test("open-amount mobile requests require an explicit flag and null amount", async () => {
+  const { parseMobileCreateBody } = await import("./owner.ts");
+  const body = { amount_minor: null, open_amount: true, currency: "RWF", destination_type: "momo_phone", destination_value: "250788123456", recipient_display: "Test", expires_in_hours: 168, idempotency_key: "open-amount-test" };
+  assertEquals(parseMobileCreateBody(body)?.amountMinor, null);
+  assertEquals(parseMobileCreateBody({ ...body, open_amount: false }), null);
+  assertEquals(parseMobileCreateBody({ ...body, open_amount: undefined }), null);
+  assertEquals(parseMobileCreateBody({ ...body, amount_minor: "5000" }), null);
+  assertEquals(buildShareMessage({ amountMinor: null, currency: "RWF", recipientDisplay: "Test", url: "https://example.com" }), "Payment request for an amount you choose in RWF from Test: https://example.com");
+});

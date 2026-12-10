@@ -69,6 +69,21 @@ export async function grantClipboard(context: BrowserContext, browserName: strin
  * PayTrigger); both are in the DOM but only one is ever visible, so this
  * resolves to the right one on desktop and on mobile-safari alike.
  */
+/**
+ * A payment that went through just now pops a sheet over the page. This reads
+ * what it says (so a test can check the honesty of the mark) and closes it,
+ * since a modal sheet makes the page behind inert.
+ */
+export async function closeSuccessSheet(page: Page): Promise<{ verified: boolean; title: string }> {
+  const sheet = page.getByTestId("success-sheet");
+  await sheet.waitFor({ state: "visible" });
+  const verified = (await sheet.getAttribute("data-verified")) === "true";
+  const title = (await page.getByRole("dialog").getByRole("status").getByText(/^(Money sent|Marked as sent)$/).textContent()) ?? "";
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByTestId("success-sheet")).toHaveCount(0);
+  return { verified, title };
+}
+
 export function payButton(page: Page) {
   return page.getByRole("button", { name: "Pay", exact: true }).filter({ visible: true });
 }

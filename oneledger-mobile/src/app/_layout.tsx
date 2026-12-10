@@ -8,43 +8,70 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 
 import { SessionProvider, useSession } from "@/features/auth/SessionProvider";
+import { SessionStartupScreen } from "@/features/auth/SessionStartupScreen";
 import { ActiveSpaceProvider } from "@/features/spaces/ActiveSpaceProvider";
 import { LockProvider, useLock } from "@/features/lock/LockProvider";
 import { LockScreen } from "@/features/lock/LockScreen";
 import { OfflineProvider } from "@/offline/OfflineProvider";
+import { useWelcomeSeen } from "@/features/welcome/welcome-seen";
+import { WelcomeContext } from "@/features/welcome/WelcomeContext";
 import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
+import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate";
 
 // Which screens exist depends on the session:
+//   signed out, first time -> welcome
 //   signed out            -> sign-in
 //   signed in, owes MFA   -> mfa
+//   signed in, new account, questions open -> setup
 //   signed in             -> (app)
 // The lock screen is an overlay rather than a route so the navigation
 // state underneath survives a lock/unlock.
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { colors } = useTheme();
-  const { loading, session, mfaRequired } = useSession();
+  const { loading, startupError, retrySession, session, mfaRequired } = useSession();
   const lock = useLock();
+  const welcome = useWelcomeSeen();
+  const setup = useSetupGate();
+  const startupFailure = startupError ?? lock.startupError ?? null;
 
-  if (!fontsReady || loading || lock.loading) return null;
+  function retryStartup() {
+    if (startupError) retrySession();
+    if (lock.startupError) lock.retryStartup();
+  }
+
+  if (!fontsReady) return null;
+  if (loading || lock.loading || startupFailure) {
+    return <SessionStartupScreen error={startupFailure} onRetry={retryStartup} />;
+  }
+  if (!session && welcome.seen === null) return null;
 
   const signedIn = !!session;
 
   return (
-    <>
+    <WelcomeContext.Provider value={welcome.markSeen}>
       <Stack
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Protected guard={signedIn && !mfaRequired}>
+        <Stack.Protected guard={signedIn && !mfaRequired && !setup.needed && !setup.loading}>
           <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn && !mfaRequired && (setup.needed || setup.loading)}>
+          <Stack.Screen name="setup" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && mfaRequired}>
           <Stack.Screen name="mfa" />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn}>
+        <Stack.Protected guard={!signedIn && welcome.seen === false}>
+          <Stack.Screen name="welcome" />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn && welcome.seen !== false}>
           <Stack.Screen name="sign-in" />
+          <Stack.Screen name="get-started" />
+          <Stack.Screen name="sign-up" />
+          <Stack.Screen name="verify-email" />
         </Stack.Protected>
       </Stack>
       {signedIn && lock.locked ? (
@@ -52,8 +79,18 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       ) : signedIn && lock.obscured ? (
         <LockScreen mode="cover" />
       ) : null}
-    </>
+    </WelcomeContext.Provider>
   );
+}
+
+function SetupGateFromSession({ children }: { children: React.ReactNode }) {
+  const { session } = useSession();
+  return <SetupGateProvider key={session?.user.id ?? "signed-out"} userId={session?.user.id ?? null}>{children}</SetupGateProvider>;
+}
+
+function OfflineFromSession({ children }: { children: React.ReactNode }) {
+  const { session } = useSession();
+  return <OfflineProvider key={session?.user.id ?? "signed-out"}>{children}</OfflineProvider>;
 }
 
 export default function RootLayout() {
@@ -75,11 +112,13 @@ export default function RootLayout() {
         <SessionProvider>
           <LockProvider>
             <PrivacyProvider>
-              <OfflineProvider>
+              <OfflineFromSession>
                 <ActiveSpaceProvider>
-                  <RootNavigator fontsReady={fontsLoaded || !!fontError} />
+                  <SetupGateFromSession>
+                    <RootNavigator fontsReady={fontsLoaded || !!fontError} />
+                  </SetupGateFromSession>
                 </ActiveSpaceProvider>
-              </OfflineProvider>
+              </OfflineFromSession>
             </PrivacyProvider>
           </LockProvider>
         </SessionProvider>

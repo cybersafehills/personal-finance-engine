@@ -8,14 +8,29 @@ export const config = {
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "",
   /** Origin of the OneLedger web app that serves /api/mobile/*. */
   apiBaseUrl: (process.env.EXPO_PUBLIC_API_BASE_URL ?? "").replace(/\/+$/, ""),
-  /** Apple-published combined release: one install for pairing and recording. */
-  combinedShortcutUrl: process.env.EXPO_PUBLIC_COMBINED_SHORTCUT_URL ?? "https://www.icloud.com/shortcuts/d8ea3c4ec279424c9d08fe3512d350c9",
-  /** Optional legacy two-shortcut configuration. Public iCloud links only. */
-  connectShortcutUrl: process.env.EXPO_PUBLIC_MOMO_SHORTCUT_URL ?? "https://www.icloud.com/shortcuts/60d740e6248d400ab6bac9e1597eadf1",
-  /** iCloud link for "OneLedger Capture", when it was shared separately. */
-  captureShortcutUrl: process.env.EXPO_PUBLIC_MOMO_CAPTURE_SHORTCUT_URL ?? "https://www.icloud.com/shortcuts/d8ea3c4ec279424c9d08fe3512d350c9",
+  /** Apple-published release of "OneLedger Capture": one install for pairing and recording. */
+  combinedShortcutUrl: process.env.EXPO_PUBLIC_COMBINED_SHORTCUT_URL ?? "https://www.icloud.com/shortcuts/334ab9adfc084982a294bc37a1d161aa",
+  /**
+   * The published shortcut (3.2.2) arrives with its Messages automation inside,
+   * so the last setup step is a single switch (on iOS 27 and later; older
+   * iPhones get the hand-made steps). Set to "false" to show the hand-made
+   * steps to everyone, for example when pointing at an older shortcut link.
+   */
+  shortcutHasAutomation: process.env.EXPO_PUBLIC_SHORTCUT_HAS_AUTOMATION !== "false",
   /** Build-time kill switch for on-device storage and sync: set to "true" to ship a build that is online-only, as before. */
   offlineDisabled: process.env.EXPO_PUBLIC_OFFLINE_DISABLED === "true",
+  /**
+   * The 7-day free trial screens and the Home trial card. Off unless a build
+   * sets "true". Leave it off until in-app billing is connected in
+   * features/plan/billing.ts.
+   */
+  trialPaywall: process.env.EXPO_PUBLIC_TRIAL_PAYWALL === "true",
+  /**
+   * The guided first-run questions before sign-up (/get-started). Off unless a build sets
+   * "true"; with it off, Create account opens sign-up directly. A build-time convenience,
+   * never an authorisation control.
+   */
+  growthOnboarding: process.env.EXPO_PUBLIC_GROWTH_ONBOARDING === "true",
 } as const;
 
 export const isConfigured =

@@ -8,6 +8,7 @@ import {
   resolveExperienceMode,
 } from "../../lib/experience-mode/gate";
 import { visibleSettingsGroups } from "../../lib/settings-navigation";
+import { COMPANY_LINE } from "../../shared/company";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,9 @@ export default async function SettingsPage() {
         subtitle="Your profile, accounts, Spaces, and how OneLedger works for you."
       />
 
+      {process.env.REFERRALS_ENABLED === "true" ? (
+        <Link href="/settings/referrals" className="mb-5 block min-h-11 text-accent underline">Invite friends</Link>
+      ) : null}
       <div className="flex flex-col gap-6">
         {groups.map((group) => (
           <section key={group.key} className="flex flex-col gap-2">
@@ -66,6 +70,7 @@ export default async function SettingsPage() {
           </section>
         ))}
       </div>
+      <p className="mt-8 text-center text-xs text-text-muted">{COMPANY_LINE}</p>
     </div>
   );
 }

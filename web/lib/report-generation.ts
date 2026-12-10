@@ -2,6 +2,7 @@ import { completePages } from "../shared/financial";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseServer } from "./supabase-server";
+import { fetchBalanceBefore } from "./household-balance";
 import { excludeLinkedTransfers, linkedTransferIdSet } from "./transfer-exclusion";
 import { ownAccountTransactionIds } from "./own-accounts";
 import {
@@ -36,10 +37,11 @@ import type {
 import { budgetAlertMessage, reportAlertMessage } from "./report-alert-messages";
 import { generateReportCommentary } from "./ai/report-commentary";
 import {
+  balanceScopeFor,
   type ReportScope,
   resolveReportAccess,
-  sourceLimit,
   sourceScopeRecord,
+  transactionSourceLimit,
   usablePriorPayloads,
 } from "./report-access";
 
@@ -148,7 +150,7 @@ async function fetchSettledTransactions(
   endUtc: Date,
   scope: ReportScope,
 ): Promise<SettledTransactionRow[]> {
-  const sourceIds = sourceLimit(scope, "transactions");
+  const sourceIds = transactionSourceLimit(scope);
   if (sourceIds?.length === 0) return [];
   // RWF-only report contract; never fold another currency into RWF.
   const data = await completePages<SettledTransactionRow>(async (offset, size) => {
@@ -187,41 +189,6 @@ function toReportTransactionFacts(
     counterpartyName: row.counterparty_name,
     occurredAt: row.occurred_at,
   }));
-}
-
-/**
- * The canonical provider-reported balance as of `beforeUtc` (exclusive) -
- * the latest settled transaction's balance_after_rwf strictly before that
- * instant, or null when none exists yet (master prompt §31: never a
- * second running-balance algorithm computed here).
- */
-async function fetchBalanceBefore(
-  supabase: ServiceClient,
-  workspaceId: string,
-  beforeUtc: Date,
-  scope: ReportScope,
-): Promise<number | null> {
-  const sourceIds = sourceLimit(scope, "balance");
-  // No balance this recipient may see: unknown, never zero.
-  if (sourceIds?.length === 0) return null;
-  let query = supabase
-    .from("transactions")
-    .select("balance_after_rwf")
-    .eq("workspace_id", workspaceId)
-    .not("balance_after_rwf", "is", null)
-    .neq("dedupe_state", "merged")
-    .lt("occurred_at", beforeUtc.toISOString());
-  if (sourceIds) query = query.in("financial_source_id", sourceIds);
-  const { data, error } = await query
-    .order("occurred_at", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`fetchBalanceBefore failed: ${error.message}`);
-  }
-  return data?.balance_after_rwf ?? null;
 }
 
 type PriorReportPayload = {
@@ -605,6 +572,7 @@ export async function generateDailyReportForCandidate(
     );
     if (access.status !== "allowed") return { status: "no_access" };
     const { scope } = access;
+    const balanceScope = balanceScopeFor(scope);
 
     const [
       rawTransactions,
@@ -623,13 +591,13 @@ export async function generateDailyReportForCandidate(
         supabase,
         candidate.workspace_id,
         periodStartUtc,
-        scope,
+        balanceScope,
       ),
       fetchBalanceBefore(
         supabase,
         candidate.workspace_id,
         periodEndUtc,
-        scope,
+        balanceScope,
       ),
       fetchPriorReportPayloads(
         supabase,

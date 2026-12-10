@@ -16,7 +16,7 @@ Validation covers scope changes, stale responses, filter reset, privacy, mixed c
 
 Recent transactions now appear immediately after monthly cash flow. Cash flow includes separate received/spent-today figures from a Kigali-day Insights request; its API failure is shown as unavailable, not zero. Income uses a green tint and spending an amber tint. Chart and category breakdown headers expand independently and start pinned and expanded. Card typography, gutters and wallet rows use a smaller scale while retaining the shared accessibility font scaling and 44-point controls. The balance gradient uses measured native dimensions so it fills the card.
 
-Budget forecast selects an active budget in the displayed currency and reports canonical allocation totals, remaining amount, period-end projection and data-quality warnings. It never mixes budgets or currencies or invents a projection where the server provides none.
+The budget banner under the balance card (formerly the "Budget forecast" card) selects an active budget in the displayed currency and reports canonical allocation totals, remaining amount, period-end projection and data-quality warnings. It never mixes budgets or currencies or invents a projection where the server provides none.
 
 Each wallet opens `/wallet/[id]`. That page validates the wallet against the current Space's wallet list, shows balance provenance and freshness, supports recording a checked balance, loads account-filtered monthly Insights and the latest ten wallet transactions, and links to the complete wallet-filtered Transactions list. The Add transaction form selects the wallet by account ID. The full list suppresses whole-Space lifetime totals while viewing a single wallet. Both online and SQLite reads apply the account filter alongside the Space filter.
 
@@ -50,3 +50,24 @@ Native Reanimated transitions compact the tab bar to icons while scrolling down 
 The Home toolbar is fixed outside the scrolling content, inside the top safe area. Space, search, notifications and profile stay available as cards scroll beneath. Switching between Home, Transactions, Plan and More preserves the standard tab positions and centred Pay action.
 
 Confirmed wallet badges and empty comparison messages are omitted from the Home balance card. A balance comparison appears only when a real, eligible pair of snapshots exists; privacy mode hides the comparison entirely. Estimated/stale/unavailable amounts retain their provenance.
+
+## Layout update (2026-11-28)
+
+Home order: balance card, today's received/spent, budget, then the rest. The monthly
+cash flow card moved to its own screen (`/cash-flow`), opened with "See cash flow
+details" under the trend graph. This supersedes the ordering notes above.
+
+## Layout update 2 (2026-11-28)
+
+- Order: balance card, today's received/spent, monthly report banner, Quick transfer,
+  recent transactions, then the rest.
+- The budget is a ring on the balance card that opens Plan; the Home budget card is
+  gone. Remaining, projection and the uncategorised warning are in the ring's
+  accessibility label and on Plan.
+- Quick transfer (Pay and assisted pay on) lists payees with a full number from the
+  user's own data: past payments (`payAgainTarget`) and saved contacts. Its first tile
+  records a transaction, which the balance card's plus button used to do.
+- The report banner is the newest ready statement spanning about one month, generated
+  in the last 45 days. "Seen" is stored per phone, user and Space. It appears only if
+  such a statement exists; monthly generation is a statement schedule, set up on the web.
+

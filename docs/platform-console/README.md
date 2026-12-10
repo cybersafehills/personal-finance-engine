@@ -48,6 +48,14 @@ Write rules: one SECURITY DEFINER function per command, `console_assert` first, 
 
 **Finding F6 (not fixed here):** customers have table-level UPDATE on `profiles` with an own-row policy, and only `is_platform_admin` is guarded. `profiles.status` (`active`/`suspended`) is therefore customer-writable, so a customer-suspend action in the console would not be enforceable. Customer suspend/restore is deliberately not built until `status` is protected the same way.
 
+## 1c. Price catalogue (2026-12-08)
+
+Migration `20270206000000` (2 tables, 1 function) and **Pricing** (`/revenue/pricing`, permission `view_pricing`): read-only current and historical list prices for the eight subscription products.
+
+- `subscription_products` and `subscription_price_versions` are append-only, including for `service_role`. Only `service_role` or a migration can insert, and every insert writes a console audit row.
+- Add a price by appending a version, never by editing one. The current price is the latest published version whose `effective_from` has passed. Change `marketing/src/data/plans.ts` with it: the migration harness fails when they differ.
+- These are list prices. No payment is collected, and nothing maps them to `workspace_plans` or enforces a limit (F2, F3 below still stand).
+
 ## 2. Repository audit (Part III)
 
 | # | Question | Finding |
@@ -129,6 +137,7 @@ Source of truth: `console_role_permissions` (seeded in the migration). ✔ = hel
 | manage_subscriptions | ✔ | ✔ | ✔ | | | |
 | manage_support_tickets | ✔ | ✔ | | | ✔ | |
 | configure_integrations | ✔ | ✔ | | | | |
+| view_pricing | ✔ | ✔ | ✔ | | | ✔ |
 | approve_refunds | | | ✔ | | | |
 | export_sensitive_reports | | | | | | |
 
@@ -234,3 +243,19 @@ Open before production:
 4. Approvals + staff management (grant/suspend) behind dual approval.
 5. Support tickets and security incidents (new tables).
 6. Design-system gaps (drawer, confirm dialog, skeletons) and an axe + mobile pass.
+
+## Waitlist (`/customers/waitlist`)
+
+Pre-launch sign-ups from the marketing site (migration `20270205000000_launch_waitlist.sql`).
+
+- **Privacy exception:** this is the one console surface that shows email
+  addresses. The people typed them in to be contacted about the launch, and no
+  row is linked to a customer account.
+- Permissions `view_waitlist` (page) and `manage_waitlist` (CSV export, removal):
+  Platform Owner and Platform Administrator only.
+- List views, exports and removals are written to the audit log by the database.
+- Launch instant: `LAUNCH_AT` in `marketing/src/config.ts` and
+  `platform/lib/waitlist.ts`. Change both together.
+- Go-live order: database migration, then the web app (`POST /api/waitlist`),
+  then the console, then the marketing site last, built with
+  `PUBLIC_WAITLIST_ENABLED=true` (off by default).

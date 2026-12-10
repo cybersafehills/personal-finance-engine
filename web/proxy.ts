@@ -54,6 +54,8 @@ const PUBLIC_PATHS = [
   // needed to pay; 404 when PAYMENT_REQUESTS_ENABLED is unset; per-IP
   // rate-limited. Non-custodial: it never takes or verifies a payment.
   "/r",
+  // Public invitation landing; never reveals a referrer identity or writes attribution.
+  "/join",
 ];
 
 // Of those, only these should redirect an already-signed-in user away -
@@ -99,6 +101,11 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
+  // Validate before rendering/streaming, so malformed invitation URLs get a
+  // real 404 rather than a streamed notFound() response with HTTP 200.
+  if (pathname.startsWith("/join/") && (process.env.REFERRALS_ENABLED !== "true" || !/^\/join\/[0-9a-f]{32}$/.test(pathname))) {
+    return new NextResponse("Invitation unavailable", { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" } });
+  }
 
   if (!user && !matchesAny(pathname, PUBLIC_PATHS)) {
     const loginUrl = new URL("/login", request.url);
@@ -153,8 +160,11 @@ export const config = {
   // cookie. Each handler is dark unless MOBILE_API_ENABLED === "true" and
   // does its own auth (credentials for sign-in, a Supabase bearer JWT
   // elsewhere).
+  // /api/waitlist is excluded: the public pre-launch sign-up posted by the
+  // marketing site. It never has a session; the route does its own origin,
+  // shape and rate checks.
   // Credential-free, Apple-signed installation files must be downloadable by
   // Shortcuts without a browser login. No account data lives under this prefix.
   matcher:
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/cron|api/v1/|api/mobile/|api/health/email|api/admin/operational-health|brand/|shortcuts/v2/|v1/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/cron|api/v1/|api/mobile/|api/health/email|api/admin/operational-health|api/waitlist|brand/|shortcuts/v2/|v1/).*)",
 };

@@ -28,13 +28,17 @@ export type TextFieldProps = Omit<TextInputProps, "style"> & {
   trailing?: ReactNode;
   /** A 40pt box with no visible label (the label is still its accessible name): search bars. */
   compact?: boolean;
+  /** Larger fields for recipient and amount entry. */
+  prominent?: boolean;
+  /** Borderless, rounded search surface inside grouped menus. */
+  appearance?: "default" | "menu";
 };
 
 /**
  * Labelled text input: label + optional help + error, wired for assistive
  * tech once. 44pt tall; text is 15pt, one step above body so what you type stays readable.
  */
-export function TextField({ label, help, error, leading, trailing, compact = false, inputRef, ...input }: TextFieldProps) {
+export function TextField({ label, help, error, leading, trailing, compact = false, prominent = false, appearance = "default", inputRef, ...input }: TextFieldProps) {
   const styles = useStyles();
   const { colors, isDark } = useTheme();
   const id = useId();
@@ -54,6 +58,8 @@ export function TextField({ label, help, error, leading, trailing, compact = fal
         style={[
           styles.box,
           compact && styles.boxCompact,
+          appearance === "menu" && { borderRadius: 18, minHeight: 48, borderColor: colors.surface },
+          prominent && { minHeight: 60 },
           focused && styles.focused,
           !!error && styles.invalid,
         ]}
@@ -79,7 +85,7 @@ export function TextField({ label, help, error, leading, trailing, compact = fal
             setFocused(false);
             input.onBlur?.(event);
           }}
-          style={styles.input}
+          style={[styles.input, prominent && { fontSize: 20 }]}
         />
         {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
       </View>

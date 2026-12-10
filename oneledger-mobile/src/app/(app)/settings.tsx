@@ -2,13 +2,16 @@ import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useState } from "react";
+import Constants from "expo-constants";
 import { useMoreFlags } from "@/features/more/flags-cache";
 import { Text } from "@/components/ds";
 import { useLock } from "@/features/lock/LockProvider";
-import { MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
+import { DeleteAccountRow, MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
 import { visibleSettingsGroups, type SettingsRow } from "@/features/settings/groups";
 import { config } from "@/lib/config";
 import { useTheme } from "@/theme/ThemeProvider";
+import { PlanPreviewCard } from "@/features/settings/PlanPreviewCard";
+import { COMPANY_LINE } from "../../../../web/shared/company";
 
 export default function Settings() {
   const { preference } = useTheme();
@@ -25,18 +28,25 @@ export default function Settings() {
   }
   return (
     <MenuScreen title="Settings">
-      <ProfileSummary onPress={() => router.push("/profile")} />
+      <ProfileSummary subtitle="email" onPress={() => router.push("/profile")} />
+      <PlanPreviewCard />
       {message ? <Text color="attention" accessibilityRole="alert">{message}</Text> : null}
       {visibleSettingsGroups(flags ?? null).map((group) => (
         <MenuGroup key={group.title} title={group.title}>
           {group.rows.map((row) => (
-            <GuideAnchor key={row.label} id={row.route ? `setting-${row.route.slice(1)}` : row.webPath === "/settings/accounts" ? "setting-accounts" : `setting-${row.label.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><MenuRow role="link" icon={row.icon} label={row.label}
+            <GuideAnchor key={row.label} id={row.route ? `setting-${row.route.slice(1)}` : `setting-${row.label.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><MenuRow role="link" icon={row.icon} label={row.label} hint={row.showDescription ? row.description : undefined}
+              valueBelow
               value={row.route === "/appearance" ? (preference === "system" ? "Automatic" : preference === "dark" ? "Dark" : "Light") : row.route === "/security" ? (loading ? "Checking…" : !available ? "Unavailable" : enabled ? "On" : "Off") : undefined}
               external={!!row.webPath} onPress={() => void open(row)} /></GuideAnchor>
           ))}
         </MenuGroup>
       ))}
+      <MenuGroup title="Support"><MenuRow role="link" icon="help-circle" label="Guides & help" onPress={() => router.push("/guides")} /></MenuGroup>
       <SignOutRow />
+      {/* Last on the page and apart from everything else, so it is never tapped by habit. */}
+      <DeleteAccountRow onConfirm={() => router.push("/delete-account")} />
+      <Text variant="caption" color="menuMuted" style={{ textAlign: "center", paddingVertical: 4 }}>{["OneLedger", Constants.expoConfig?.version].filter(Boolean).join(" ")}</Text>
+      <Text variant="caption" color="menuMuted" style={{ textAlign: "center", paddingBottom: 4 }}>{COMPANY_LINE}</Text>
     </MenuScreen>
   );
 }

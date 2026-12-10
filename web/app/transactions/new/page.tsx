@@ -4,7 +4,10 @@ import { ManualTransactionForm } from "../../../components/ManualTransactionForm
 
 export const dynamic = "force-dynamic";
 
-export default async function NewTransactionPage() {
+export default async function NewTransactionPage({
+  searchParams,
+}: PageProps<"/transactions/new">) {
+  const { wallet } = await searchParams;
   const [accounts, categorySuggestions] = await Promise.all([
     getAccounts(),
     getCategorySuggestions(),
@@ -16,6 +19,7 @@ export default async function NewTransactionPage() {
       <PageHeader title="Add transaction" subtitle="Manually record a transaction" />
       <ManualTransactionForm
         accounts={activeAccounts}
+        defaultAccountId={activeAccounts.find((a) => a.id === wallet)?.id}
         categorySuggestions={categorySuggestions}
       />
     </div>

@@ -1,7 +1,9 @@
+import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import { Card, Text } from "@/components/ds";
 import { MenuGroup, MenuRow, MenuScreen } from "@/features/settings/MenuUI";
+import { setMotionPreference, useMotionPreferences } from "@/motion/preferences";
 import { THEME_PREFERENCES } from "@/theme/preference";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
@@ -11,6 +13,7 @@ import { radii, space } from "@/theme/tokens";
 export default function Appearance() {
   const { preference, setPreference, scheme, colors } = useTheme();
   const styles = useStyles();
+  const motion = useMotionPreferences();
   return (
     <MenuScreen title="Appearance" subtitle="Choose how OneLedger looks on this phone.">
       <MenuGroup title="Theme" footer="Automatic follows your phone's own Light / Dark setting, including when it switches at night.">
@@ -39,6 +42,17 @@ export default function Appearance() {
           <View style={[styles.swatch, { backgroundColor: colors.ekashSolid }]} />
         </View>
       </Card>
+
+      <MenuGroup title="Motion and feedback" footer="Your phone's own reduce motion and haptics settings always apply. Reduce motion covers the app's own animations; a few navigation and payment-launcher transitions follow only your phone's setting.">
+        <MenuRow label="Reduce motion" icon="wind" toggle={motion.reduceMotion} onToggle={(v) => setMotionPreference("reduceMotion", v)} />
+        <MenuRow label="Haptic feedback" icon="smartphone" toggle={motion.haptics} onToggle={(v) => setMotionPreference("haptics", v)} />
+        <MenuRow label="Celebrations" icon="award" toggle={motion.celebrations} onToggle={(v) => setMotionPreference("celebrations", v)} />
+      </MenuGroup>
+      {__DEV__ ? (
+        <MenuGroup title="Development">
+          <MenuRow label="Motion Lab" icon="activity" onPress={() => router.push("/motion-lab")} />
+        </MenuGroup>
+      ) : null}
     </MenuScreen>
   );
 }

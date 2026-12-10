@@ -3,6 +3,8 @@ import { View } from "react-native";
 import { Button, Card, Text } from "@/components/ds";
 import { space } from "@/theme/tokens";
 
+import { FeeSummary } from "./FeeSummary";
+
 import { rwf } from "./format";
 import { SAVE_ON } from "./messages";
 import type { SaveOnOffer } from "./types";
@@ -39,14 +41,12 @@ export function SaveOnOfferCard({
       <Text variant="label" color="textSecondary">
         {capacity
           ? SAVE_ON.capacityBody(rwf(offer.capacityMinor ?? "0"), rwf(offer.totalMinor), n)
-          : SAVE_ON.savingBody(
-              rwf(offer.totalMinor),
-              rwf(offer.singleFeeMinor ?? "0"),
-              rwf(offer.plannedFeeMinor ?? "0"),
-              rwf(offer.savingsMinor ?? "0"),
-              n,
-            )}
+          : SAVE_ON.savingBody(rwf(offer.totalMinor), n)}
       </Text>
+
+      {!capacity && offer.singleFeeMinor && offer.plannedFeeMinor && offer.savingsMinor ? (
+        <FeeSummary oneFeeMinor={offer.singleFeeMinor} partsFeeMinor={offer.plannedFeeMinor} keepMinor={offer.savingsMinor} parts={n} />
+      ) : null}
 
       <View style={{ gap: space[1] }}>
         {offer.parts.map((p) => (
@@ -57,6 +57,15 @@ export function SaveOnOfferCard({
         ))}
       </View>
 
+      {!capacity ? (
+        <Text variant="bodyStrong">{SAVE_ON.effort(n)}</Text>
+      ) : null}
+      <Button label={busy ? SAVE_ON.working : SAVE_ON.accept(n)} fullWidth loading={busy} onPress={onAccept} />
+      {!capacity ? (
+        <Text variant="caption" color="textMuted">
+          {SAVE_ON.keepOne}
+        </Text>
+      ) : null}
       {capacity && offer.plannedFeeMinor !== null && first !== null ? (
         <Text variant="caption" color="textSecondary">
           {(exact ? SAVE_ON.capacityFeeExact : SAVE_ON.capacityFee)(rwf(offer.plannedFeeMinor), rwf(first))}
@@ -73,16 +82,7 @@ export function SaveOnOfferCard({
           {offer.source.asOf ? ` · verified ${offer.source.asOf.slice(0, 10)}` : ""}
         </Text>
       ) : null}
-      <Text variant="caption" color="textSecondary">
-        {SAVE_ON.howItWorks}
-      </Text>
 
-      <Button label={busy ? SAVE_ON.working : SAVE_ON.accept(n)} fullWidth loading={busy} onPress={onAccept} />
-      {!capacity ? (
-        <Text variant="caption" color="textMuted">
-          {SAVE_ON.keepOne}
-        </Text>
-      ) : null}
       {onLearnMore ? <Button label={SAVE_ON.learnMore} variant="ghost" fullWidth onPress={onLearnMore} /> : null}
     </Card>
   );

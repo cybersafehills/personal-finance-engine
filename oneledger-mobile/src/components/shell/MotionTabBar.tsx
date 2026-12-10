@@ -2,13 +2,16 @@ import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { BrandNavIcon } from "@/components/ds/BrandIcon";
 import { router, Tabs, usePathname } from "expo-router";
 import type { ComponentProps } from "react";
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { useAnimatedStyle, useReducedMotion } from "react-native-reanimated";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { haptic } from "@/motion/haptics";
+import { useMotionReduced } from "@/motion/preferences";
+import { duration } from "@/motion/tokens";
+import { TabIndicator } from "./TabIndicator";
 import { Text } from "@/components/ds/Text";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { useTheme } from "@/theme/ThemeProvider";
-import { withAlpha } from "@/theme/alpha";
 import { DOCK_BODY, dockBottomGap } from "./dockClearance";
 import { useNavigationChrome } from "./NavigationChromeContext";
 
@@ -30,6 +33,11 @@ export function MotionTabBar(props: Partial<TabProps> = {}) {
   // Computed here: a plain function cannot be called from inside an animated style.
   const gap = dockBottomGap(insets.bottom);
   const { compactProgress, keyboardHeight, payOn } = useNavigationChrome();
+  const path = usePathname();
+  // The navigator (or the path) is the only truth about where the user is.
+  const selected = routes.findIndex((item) => props.state
+    ? props.state.routes[props.state.index]?.name === item.name
+    : path === (item.name === "index" ? "/" : `/${item.name}`));
   const horizontal = Math.max(12, insets.left, insets.right);
   const dockWidth = width - horizontal * 2;
   const tightWidth = tightDockWidth(dockWidth, payOn);
@@ -45,12 +53,14 @@ export function MotionTabBar(props: Partial<TabProps> = {}) {
   });
   return (
     <Animated.View pointerEvents={keyboardHeight > 0 ? "none" : "box-none"} accessibilityLabel="Main navigation" style={frameStyle}>
+      <View pointerEvents="none" style={[styles.backdrop, { backgroundColor: colors.surface }]} />
       <Animated.View style={[styles.dock, {
-        // Almost solid: content passing behind must not read through as clutter.
-        backgroundColor: withAlpha(colors.surface, 0.98),
+        // Solid: content passing behind must not read through as clutter.
+        backgroundColor: colors.surface,
         borderColor: colors.borderSubtle,
         boxShadow: "0 4px 16px rgba(0, 0, 0, 0.10)",
       }, dockStyle]}>
+        <TabIndicator selected={selected} home={routes[selected]?.home ?? 0} dockWidth={dockWidth} tightWidth={tightWidth} />
         {routes.map((item, position) => (
           <MotionTab key={item.name} item={item} position={position} dockWidth={dockWidth} tightWidth={tightWidth} navigation={props.state ? props as TabProps : undefined} />
         ))}
@@ -62,10 +72,9 @@ export function MotionTabBar(props: Partial<TabProps> = {}) {
 function MotionTab({ item, position, dockWidth, tightWidth, navigation }: {
   item: typeof routes[number]; position: number; dockWidth: number; tightWidth: number; navigation?: TabProps;
 }) {
-  const { colors } = useTheme();
   const { compactProgress, awayProgress, payOn, compact } = useNavigationChrome();
   const path = usePathname();
-  const reduced = useReducedMotion();
+  const reduced = useMotionReduced();
   const route = navigation?.state.routes.find(r => r.name === item.name);
   const focused = navigation ? navigation.state.routes[navigation.state.index]?.name === item.name : path === (item.name === "index" ? "/" : `/${item.name}`);
   const width = dockWidth / (payOn ? 5 : 4);
@@ -94,6 +103,7 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation }: {
           accessibilityState={{ selected: focused }}
           aria-selected={focused}
           onPress={() => {
+            if (!focused) haptic("selection");
             if (navigation && route) {
               const event = navigation.emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
               if (!focused && !event.defaultPrevented) navigation.navigateToTab(route.key);
@@ -106,14 +116,13 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation }: {
         >
           <Animated.View style={{
             borderRadius: 12, width: 40, height: 26, alignItems: "center", justifyContent: "center",
-            backgroundColor: focused ? colors.navSelectedBg : colors.surface,
-            transform: [{ translateY: focused && !reduced ? -1 : 0 }],
-            transitionProperty: ["backgroundColor", "transform"], transitionDuration: reduced ? 0 : 160,
+                        transform: [{ translateY: focused && !reduced ? -1 : 0 }],
+            transitionProperty: "transform", transitionDuration: reduced ? duration.instant : duration.fast,
           }}>
             <BrandNavIcon name={item.icon} selected={focused} />
           </Animated.View>
           <Animated.View style={labelStyle} accessibilityElementsHidden={compact}>
-            <Text variant="caption" style={{ fontSize: 10, lineHeight: 14 }} color={focused ? "navSelectedInk" : "textPrimary"}>{item.name === "transactions" && width < 70 ? "Activity" : item.label}</Text>
+            <Text variant="caption" style={{ fontSize: 11, lineHeight: 14 }} color={focused ? "navSelectedInk" : "textPrimary"}>{item.name === "transactions" && width < 70 ? "Activity" : item.label}</Text>
           </Animated.View>
         </PressableScale>
       </GuideAnchor>
@@ -121,6 +130,7 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation }: {
   );
 }
 const styles = StyleSheet.create({
+  backdrop: { position: "absolute", left: 0, right: 0, top: 36, bottom: 0 },
   dock: { position: "absolute", top: 8, borderRadius: 22, borderCurve: "continuous", borderWidth: StyleSheet.hairlineWidth },
 });
 

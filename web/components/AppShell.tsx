@@ -1,5 +1,6 @@
 "use client";
 
+import { AUTH_STAGE_ROUTES } from "../lib/auth-stage-routes";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -14,6 +15,7 @@ import { InsightGlimpse } from "./InsightGlimpse";
 import { InboxButton } from "./InboxButton";
 import { MoreSheet } from "./MoreSheet";
 import { ProfileMenu } from "./ProfileMenu";
+import type { MyAvatar } from "../lib/profile/avatar-data";
 import { PrivacyProvider } from "./PrivacyProvider";
 import { PayProvider } from "./pay/PayProvider";
 import { PayTrigger } from "./pay/PayTrigger";
@@ -29,6 +31,7 @@ import {
   type PrimaryNavKey,
 } from "../lib/navigation";
 import type { WorkspaceSummary } from "../lib/queries";
+import { COMPANY_LINE } from "../shared/company";
 
 const NAV_ICONS: Record<
   PrimaryNavKey,
@@ -93,6 +96,7 @@ export function AppShell({
   counterpartiesEnabled,
   scanToPayEnabled,
   integrationsEnabled,
+  profileAvatar = null,
   experienceMode,
   businessSurfacesEnabled,
   walletsEnabled,
@@ -117,6 +121,7 @@ export function AppShell({
   counterpartiesEnabled: boolean;
   scanToPayEnabled: boolean;
   integrationsEnabled: boolean;
+  profileAvatar?: Pick<MyAvatar, "name" | "avatar" | "photoUrl"> | null;
   /** The active Space's experience mode - decides surface visibility only. */
   experienceMode: ExperienceMode;
   /** Whether the dark-by-default Business-only surfaces are switched on. */
@@ -151,7 +156,10 @@ export function AppShell({
   // Show the app chrome only for a signed-in user who is NOT in first-run
   // setup. Unauthenticated pages (login/signup/verify) never had it; the
   // onboarding subtree opts out too so setup stays a single focused task.
-  const showChrome = Boolean(userEmail) && !isFirstRunRoute(pathname);
+  // The signed-out "split stage" screens fill the window; the two-step screen
+  // is signed in but is part of signing in, so it has no navigation either.
+  const stage = AUTH_STAGE_ROUTES.has(pathname);
+  const showChrome = Boolean(userEmail) && !isFirstRunRoute(pathname) && !stage;
 
   // The fixed financial-journey nav, filtered by the active experience
   // mode (personal/household/business all keep the four core destinations;
@@ -248,6 +256,7 @@ export function AppShell({
                 workspaces={workspaces}
                 activeWorkspaceId={activeWorkspaceId}
                 integrationsEnabled={integrationsEnabled}
+                profileAvatar={profileAvatar}
               />
             </div>
           </div>
@@ -259,9 +268,21 @@ export function AppShell({
           giving Home's desktop two-column grid (app/page.tsx) room to
           breathe without stretching every other page's simple stacked
           lists to an uncomfortable width. */}
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-5 sm:px-6 sm:pb-10 sm:pt-6 lg:max-w-5xl lg:px-8">
+      <main
+        className={stage
+          ? "w-full flex-1"
+          : "mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-5 sm:px-6 sm:pb-10 sm:pt-6 lg:max-w-5xl lg:px-8"}
+      >
         {children}
       </main>
+
+      {/* Signed-out and first-run pages. Signed-in users find this in Settings,
+          and the full-window sign-in screens carry it inside AuthStage. */}
+      {!showChrome && !stage && (
+        <footer className="px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center text-xs text-text-muted">
+          {COMPANY_LINE}
+        </footer>
+      )}
 
       {/* Phone/tablet: a FIXED five-slot bottom bar - Home, Transactions, the
           elevated Pay action dead-centre, Plan, and More (master prompt

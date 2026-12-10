@@ -1,0 +1,65 @@
+[
+  {
+    "design": "d",
+    "width": 375,
+    "review": true,
+    "providerDemo": true,
+    "overflow": false
+  },
+  {
+    "design": "e",
+    "width": 375,
+    "review": true,
+    "providerDemo": true,
+    "overflow": false
+  },
+  {
+    "design": "f",
+    "width": 375,
+    "review": true,
+    "providerDemo": true,
+    "overflow": false
+  },
+  {
+    "design": "d",
+    "width": 390,
+    "review": true,
+    "providerDemo": true,
+    "overflow": false
+  },
+  {
+    "design": "e",
+    "width": 390,
+    "review": true,
+    "providerDemo": true,
+    "overflow": false
+  },
+  {
+    "design": "f",
+    "width": 390,
+    "review": true,
+    "providerDemo": true,
+    "overflow": false
+  },
+  {
+    "design": "d",
+    "width": 430,
+    "review": true,
+    "providerDemo": true,
+    "overflow": false
+  },
+  {
+    "design": "e",
+    "width": 430,
+    "review": true,
+    "providerDemo": true,
+    "overflow": false
+  },
+  {
+    "design": "f",
+    "width": 430,
+    "review": true,
+    "providerDemo": true,
+    "overflow": false
+  }
+]

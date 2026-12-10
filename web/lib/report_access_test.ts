@@ -3,13 +3,14 @@ import {
   assertRejects,
 } from "jsr:@std/assert@1";
 import {
+  balanceScopeFor,
   payloadWithinScope,
   type ReportAccess,
   ReportAccessError,
   type ReportScope,
   resolveReportAccess,
-  sourceLimit,
   sourceScopeRecord,
+  transactionSourceLimit,
   usablePriorPayloads,
 } from "./report-access.ts";
 
@@ -17,10 +18,10 @@ type Row = Record<string, unknown>;
 type World = {
   workspaces: Row[];
   workspace_memberships: Row[];
-  financial_sources: Row[];
-  source_space_links: Row[];
   /** What visible_source_ids_for_user returns. */
   visible: unknown;
+  /** What balance_visible_source_ids_for_user returns. */
+  balanceVisible: unknown;
   /** Table or function names whose lookup returns an error. */
   failing?: string[];
 };
@@ -57,10 +58,11 @@ function client(world: World) {
       return builder;
     },
     rpc(fn: string) {
+      const data = fn === "balance_visible_source_ids_for_user"
+        ? world.balanceVisible
+        : world.visible;
       return Promise.resolve(
-        fails(fn)
-          ? { data: null, error: failure }
-          : { data: world.visible, error: null },
+        fails(fn) ? { data: null, error: failure } : { data, error: null },
       );
     },
   };
@@ -72,33 +74,8 @@ function household(overrides: Partial<World> = {}): World {
     workspace_memberships: [
       { id: "m1", workspace_id: "home", user_id: "ana", status: "active" },
     ],
-    financial_sources: [
-      { id: "ana-wallet", owner_user_id: "ana" },
-      { id: "ben-full", owner_user_id: "ben" },
-      { id: "ben-txns", owner_user_id: "ben" },
-      { id: "ben-private", owner_user_id: "ben" },
-    ],
-    source_space_links: [
-      {
-        financial_source_id: "ben-full",
-        workspace_id: "home",
-        status: "active",
-        visibility_mode: "share_account",
-      },
-      {
-        financial_source_id: "ben-txns",
-        workspace_id: "home",
-        status: "active",
-        visibility_mode: "share_transactions",
-      },
-      {
-        financial_source_id: "ben-private",
-        workspace_id: "home",
-        status: "revoked",
-        visibility_mode: "share_account",
-      },
-    ],
     visible: ["ana-wallet", "ben-full", "ben-txns"],
+    balanceVisible: ["ana-wallet", "ben-full"],
     ...overrides,
   };
 }
@@ -117,8 +94,7 @@ for (
     "workspaces",
     "workspace_memberships",
     "visible_source_ids_for_user",
-    "financial_sources",
-    "source_space_links",
+    "balance_visible_source_ids_for_user",
   ]
 ) {
   Deno.test(`a failed ${lookup} lookup refuses the report`, async () => {
@@ -148,6 +124,10 @@ Deno.test("a missing or malformed source list refuses the report", async () => {
   for (const visible of [null, undefined, [null], [{ id: "x" }]]) {
     await assertRejects(
       () => resolve(household({ visible })),
+      ReportAccessError,
+    );
+    await assertRejects(
+      () => resolve(household({ balanceVisible: visible })),
       ReportAccessError,
     );
   }
@@ -183,46 +163,29 @@ Deno.test("personal and organization members see the whole ledger", async () => 
       household({ workspaces: [{ id: "home", kind }] }),
     );
     assertEquals(scope, { kind: "unrestricted" });
-    assertEquals(sourceLimit(scope, "transactions"), null);
-    assertEquals(sourceLimit(scope, "balance"), null);
+    assertEquals(transactionSourceLimit(scope), null);
+    assertEquals(balanceScopeFor(scope), { kind: "unrestricted" });
     assertEquals(sourceScopeRecord(scope), undefined);
   }
 });
 
 Deno.test("a transactions-only share never contributes a balance", async () => {
   const scope = await scopeOf(household());
-  assertEquals(sourceLimit(scope, "transactions"), [
+  assertEquals(transactionSourceLimit(scope), [
     "ana-wallet",
     "ben-full",
     "ben-txns",
   ]);
-  assertEquals(sourceLimit(scope, "balance"), ["ana-wallet", "ben-full"]);
-});
-
-Deno.test("share_account in another Space does not open a balance here", async () => {
-  const world = household();
-  world.source_space_links.push({
-    financial_source_id: "ben-txns",
-    workspace_id: "other",
-    status: "active",
-    visibility_mode: "share_account",
+  assertEquals(balanceScopeFor(scope), {
+    kind: "sources",
+    sourceIds: ["ana-wallet", "ben-full"],
   });
-  assertEquals(sourceLimit(await scopeOf(world), "balance"), [
-    "ana-wallet",
-    "ben-full",
-  ]);
 });
 
 Deno.test("no visible sources means nothing, not everything", async () => {
-  const scope = await scopeOf(
-    household({
-      visible: [],
-      financial_sources: [],
-      source_space_links: [],
-    }),
-  );
-  assertEquals(sourceLimit(scope, "transactions"), []);
-  assertEquals(sourceLimit(scope, "balance"), []);
+  const scope = await scopeOf(household({ visible: [], balanceVisible: [] }));
+  assertEquals(transactionSourceLimit(scope), []);
+  assertEquals(balanceScopeFor(scope), { kind: "none" });
 });
 
 const restricted = (

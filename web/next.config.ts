@@ -22,11 +22,38 @@ const SUPABASE_ORIGIN = (
 
 const API_HOST = "api.oneledger.me";
 
+// Baseline response headers for every route. Framing stays same-origin (not
+// DENY) because the bill preview embeds its own PDF with <object>, and there is
+// deliberately no script/object CSP here: that needs per-request nonces and its
+// own test pass. Camera stays available to this origin for Scan to Pay.
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000" },
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+];
+
 const nextConfig: NextConfig = {
+  // Loaded by Node at run time, not bundled: the patched unzipper it pulls in
+  // (package.json overrides) mentions an optional AWS package we don't install,
+  // which the bundler would try, and fail, to resolve.
+  serverExternalPackages: ["exceljs"],
   // Payment-request links carry a secret token in the path: never cache the
   // page, never index it, and never send it as a Referer to another site.
   async headers() {
     return [
+      // First, so the stricter per-route values below win for the same key.
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      {
+        source: "/join/:code",
+        headers: [
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
       {
         source: "/r/:token",
         headers: [

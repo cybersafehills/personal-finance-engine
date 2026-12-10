@@ -1,0 +1,42 @@
+---
+import { WAITLIST_QUESTIONS } from "../data/waitlist";
+import { LAUNCH_DATE_LABEL, SITE_URL, WAITLIST_URL } from "../config";
+interface Props { idPrefix: string; }
+const { idPrefix } = Astro.props;
+const shareUrl = `${SITE_URL}/waitlist?src=friend`;
+---
+<div class="waitlist-body" data-waitlist>
+  {/* Hidden until the script is ready: without it a native submit would put the
+      email address in the page URL. */}
+  <form class="waitlist-form" data-waitlist-form data-endpoint={WAITLIST_URL} hidden>
+    <label class="waitlist-email" for={`${idPrefix}-email`}>Your email</label>
+    <input id={`${idPrefix}-email`} name="email" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="you@email.com" />
+    {WAITLIST_QUESTIONS.map(q => (
+      <fieldset>
+        <legend>{q.legend}</legend>
+        <div class="choice-row">
+          {q.options.map(([value, label]) => (
+            <label class="choice"><input type="radio" name={q.name} value={value} required /><span>{label}</span></label>
+          ))}
+        </div>
+      </fieldset>
+    ))}
+    <div class="waitlist-trap" aria-hidden="true"><label>Fax number <input name="fax_number" type="text" tabindex="-1" autocomplete="off" /></label></div>
+    <p class="waitlist-error" data-waitlist-error role="alert" hidden></p>
+    <button type="submit" class="btn btn-primary waitlist-submit">Request early access</button>
+    <p class="waitlist-note">We use your email and these answers to send your invitation and to decide what to build first. Our emails will include a way to be removed.</p>
+  </form>
+  <div class="waitlist-done" data-waitlist-done tabindex="-1" hidden>
+    <h3>You’re on the early-access list.</h3>
+    <p>We’ll email you an invitation to use OneLedger before the public launch on {LAUNCH_DATE_LABEL}.</p>
+    <p>Know someone who would like early access?</p>
+    <div class="waitlist-share">
+      <a class="btn btn-outline" href={`https://wa.me/?text=${encodeURIComponent(`I asked for early access to the OneLedger app. ${SITE_URL}/waitlist?src=whatsapp`)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+      <button type="button" class="btn btn-secondary" data-waitlist-copy={shareUrl}>Copy the link</button>
+    </div>
+  </div>
+  <noscript><p class="waitlist-note">Turn on JavaScript to request early access.</p></noscript>
+</div>
+<script>
+  import "../scripts/waitlist";
+</script>

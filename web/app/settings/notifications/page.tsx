@@ -1,15 +1,17 @@
-import { getNotificationSettings, getUiPreferences } from "../../../lib/queries";
+import { getEngagementSettings, getNotificationSettings, getUiPreferences } from "../../../lib/queries";
 import { PageHeader } from "../../../components/PageHeader";
 import { EmptyState } from "../../../components/EmptyState";
 import { NotificationPreferencesForm } from "../../../components/NotificationPreferencesForm";
 import { InboxBadgeToggle } from "../../../components/InboxBadgeToggle";
+import { EngagementSettingsForm } from "../../../components/EngagementSettingsForm";
 
 export const dynamic = "force-dynamic";
 
 export default async function NotificationsPage() {
-  const [settings, uiPreferences] = await Promise.all([
+  const [settings, uiPreferences, engagement] = await Promise.all([
     getNotificationSettings(),
     getUiPreferences(),
+    getEngagementSettings(),
   ]);
 
   const badgeToggle = (
@@ -26,6 +28,7 @@ export default async function NotificationsPage() {
       <div>
         <PageHeader title="Notifications" backHref="/settings" />
         {badgeToggle}
+        <EngagementSettingsForm initial={engagement} />
         <EmptyState
           title="Nothing else to configure here yet"
           description="Per-event notification preferences apply to shared Spaces. Switch to a household or organization to set them."
@@ -42,6 +45,7 @@ export default async function NotificationsPage() {
         backHref="/settings"
       />
       {badgeToggle}
+      <EngagementSettingsForm initial={engagement} />
       <p className="mb-3 text-sm text-text-muted">
         Security-notable changes (a member added or removed, ownership
         transferred, an account&rsquo;s sharing changed) are always sent

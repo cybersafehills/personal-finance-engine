@@ -8,6 +8,7 @@
 export type HomeWalletCard = {
   id: string;
   name: string;
+  currency: string;
   /** e.g. "MTN Mobile Money · RWF". */
   subtitle: string;
   /** Already formatted for the wallet's own currency; null = no balance yet. */
@@ -15,6 +16,8 @@ export type HomeWalletCard = {
   asOfIso: string | null;
   /** How far to trust the figure, in words ("Confirmed", "Estimated", ...). */
   statusLabel: string;
+  /** True only for a confirmed figure; pending/estimated/stale never animate. */
+  confirmed?: boolean;
   isDefault: boolean;
 };
 

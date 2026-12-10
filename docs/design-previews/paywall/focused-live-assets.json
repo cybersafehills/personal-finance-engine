@@ -1,0 +1,31 @@
+{
+  "host": "Doltons-MacBook-Air.local:8081",
+  "bundleHasFocusedCards": true,
+  "bundleHasExplicitArtworkDimensions": true,
+  "assets": [
+    {
+      "asset": "fold-ledger",
+      "status": 200,
+      "contentType": "image/png",
+      "bytes": 1999493,
+      "sha256": "78d181aa4e6a579e5fd6c2494025ca2b8273819a05e3943194e4bf6d784daa5b",
+      "matchesBundledSource": true
+    },
+    {
+      "asset": "fold-garden",
+      "status": 200,
+      "contentType": "image/png",
+      "bytes": 2221051,
+      "sha256": "607ffd1efc6d5d22f66a189f1b5f26f057e9a62b135cf4fb50ecb3a148972dc9",
+      "matchesBundledSource": true
+    },
+    {
+      "asset": "fold-workspace",
+      "status": 200,
+      "contentType": "image/png",
+      "bytes": 2057050,
+      "sha256": "5877639d093fe1d91ae9aa6dfa4d1987a0e740d57c047bc734859818ffc7c71c",
+      "matchesBundledSource": true
+    }
+  ]
+}

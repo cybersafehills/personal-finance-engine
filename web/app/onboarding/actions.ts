@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { supabaseSession } from "../../lib/supabase-session-server";
 import { isValidReportTimezone } from "../../lib/timezones";
 import {
@@ -9,6 +11,7 @@ import {
   isOnboardingLocale,
 } from "../../lib/profile-onboarding";
 import { trackOnboardingEvent } from "../../lib/onboarding/analytics";
+import { SKIPPED_TRACKING_COOKIE } from "../../lib/onboarding/skip";
 
 export type ProfileOnboardingActionResult =
   | { ok: true }
@@ -166,3 +169,19 @@ export async function markOnboardingMilestone(
   return { ok: true };
 }
 
+
+/**
+ * "Skip for now" on the Automatic Tracking step. Tracking is optional, so skipping
+ * must not trap the person on this screen: the wizard moves on to the next step and
+ * remembers the choice for a year. Home still offers the setup until it is done.
+ */
+export async function skipTrackingStep(): Promise<void> {
+  const jar = await cookies();
+  jar.set(SKIPPED_TRACKING_COOKIE, "1", {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+    httpOnly: true,
+  });
+  redirect("/onboarding?step=activity");
+}

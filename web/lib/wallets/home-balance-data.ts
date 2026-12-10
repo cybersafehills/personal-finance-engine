@@ -76,12 +76,14 @@ export const getHomeWalletCards: () => Promise<HomeWalletCard[] | null> = cache(
       return orderForHome(wallets.map((w): HomeWalletCard => ({
         id: w.id,
         name: w.name,
+        currency: w.currency,
         subtitle: `${PROVIDER_LABEL[w.provider] ?? "Other"} · ${w.currency}`,
         amountText: w.balance.amountMinor === null
           ? null
           : formatMoney(w.balance.amountMinor, w.currency),
         asOfIso: w.balance.asOf,
         statusLabel: STATUS_LABEL[w.balance.status],
+        confirmed: w.balance.status === "confirmed",
         isDefault: w.isPrimary,
       })));
     } catch (e) {
