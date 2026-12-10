@@ -67,7 +67,7 @@ All under `oneledger-mobile/src/features/growth/` unless noted. Off unless a bui
 | Owner Console growth, catalogue and experiment screens | Product scope; admin RBAC design; real data to show |
 | Experiments | A real assignment need and approval. Not built (a flag-only stub would be unverifiable) |
 | Post-verification stages in the new flow (personalised paywall, paywall `context`, first-wallet and activation guidance) | Depend on the decisions below; the existing paywall and guides are untouched |
-| Plan-limit enforcement | Decision on legacy-tier mapping |
+| Turning plan-limit enforcement on | A count of workspaces already over their allowance, and in-app wording for the refusal |
 
 ## Awaiting product-owner decision (§25)
 
@@ -88,6 +88,14 @@ These are recommendations adopted by delegation. Items 1-4 and 6 are policy only
 4. **Ownership.** A subscription belongs to one Space and is bought by its owner; members cannot change billing; other Spaces are unaffected.
 5. **Terms.** Not decided. Tax, refund, grace, proration and renewal wording must come from legal/finance and the store/provider rules.
 6. **Limits.** To be enforced at creation only, server-side. Written as `canCreate` and tested, but **not wired**: enforcing in the database changes live behaviour for existing Free and Personal-Plus accounts and needs its own migration, a backfill review and a flag.
+
+## Decisions approved (owner, 2026-12-10)
+
+- **Free allowances:** 2 active wallets, 2 active budgets, 1 active goal (`20270210000000_free_plan_limit_rules.sql`). Enforcement is still off. Before turning it on, count the existing Free workspaces above these numbers: they keep everything but cannot add more.
+- **Business 3 users:** the owner is one of the 3. Recorded in `policy.ts` only; member invitations are not limited server-side yet.
+- **Trials:** Personal and VIP only, once per customer (unchanged).
+- **Terms:** placeholders, to be supplied by legal/finance before anything is published: tax `TBD`, refunds `TBD`, grace period `TBD`, proration `TBD`, renewal `TBD`.
+- **Store and IremboPay:** still blocked until the accounts and merchant approval exist.
 
 ## Verification (this branch)
 
