@@ -4,12 +4,12 @@ import { cookies } from "next/headers";
 // the `geist` npm package - no Google Fonts fetch, so `next build` works
 // fully offline (audit F13). Same typeface + same `--font-geist-sans`
 // variable as the old `next/font/google` import, so nothing visual moves.
-import { isOneLedger3FlagEnabled } from "../lib/oneledger3-flags";
 import { GeistSans } from "geist/font/sans";
 import { AppShell } from "../components/AppShell";
 import { isDefaultAvatar } from "../lib/profile/avatar";
 import { getMyAvatar } from "../lib/profile/avatar-data";
 import { BrandSplashScreen, SPLASH_CRITICAL_CSS } from "../components/brand/BrandSplashScreen";
+import { moreGates } from "../lib/more-gates";
 import { supabaseSession } from "../lib/supabase-session-server";
 import {
   getActiveWorkspaceId,
@@ -17,19 +17,6 @@ import {
   getUiPreferences,
   getUserWorkspaces,
 } from "../lib/queries";
-import { isPaymentRequestsEnabledForWorkspace } from "../lib/payment-requests/owner";
-import { isCounterpartiesEnabledFor } from "../lib/counterparties/directory";
-import {
-  isAssistedPayEnabled,
-  isPayServicesEnabled,
-  isPaySplitsEnabled,
-  isScanToPayEnabled,
-} from "../lib/pay/gate";
-import { isIntegrationsEnabled } from "../lib/integrations/gate";
-import {
-  isBusinessSurfacesEnabled,
-  resolveExperienceMode,
-} from "../lib/experience-mode/gate";
 import {
   getIntelligenceInsights,
   isIntelligenceEnabled,
@@ -133,60 +120,22 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         0,
       ];
 
-  // Server-authoritative: the global Pay action only renders where the
-  // feature is on for this user's workspace (env flag + optional
-  // allowlist, see lib/pay/gate.ts). Every Pay/USSD action re-checks
-  // this independently - the flag is not merely a hidden button.
-  const payEnabled = Boolean(user) && isPayServicesEnabled(activeWorkspaceId);
-  const assistedPayEnabled = payEnabled && isAssistedPayEnabled(activeWorkspaceId);
-  const scanToPayEnabled = payEnabled && isScanToPayEnabled(activeWorkspaceId);
-  // Non-custodial payment requests (OneLedger 3.0): opt-in flag + optional
-  // allowlist, independent of the outbound Pay & Services flags. The page and
-  // its actions re-check this on the server.
-  const paymentRequestsEnabled = Boolean(user) &&
-    isPaymentRequestsEnabledForWorkspace(
-      {
-        PAYMENT_REQUESTS_ENABLED: process.env.PAYMENT_REQUESTS_ENABLED,
-        PAYMENT_REQUESTS_WORKSPACE_ALLOWLIST:
-          process.env.PAYMENT_REQUESTS_WORKSPACE_ALLOWLIST,
-      },
-      activeWorkspaceId,
-    );
-  // People & merchants (OneLedger 3.0): same opt-in flag + allowlist as the
-  // mobile API; the pages and actions re-check it on the server.
-  const counterpartiesEnabled = Boolean(user) &&
-    isCounterpartiesEnabledFor(process.env, activeWorkspaceId);
+  // Server-authoritative: what the shell offers for this Space (Pay, the More
+  // panel's entries). Pages and actions re-check their own flags.
+  const gates = moreGates(Boolean(user), activeWorkspaceId, workspaces);
+  const {
+    payEnabled,
+    assistedPayEnabled,
+    scanToPayEnabled,
+    experienceMode,
+    businessSurfacesEnabled,
+  } = gates;
   // The person's own avatar for the account button; null for the default one,
   // so a plain account renders exactly as before.
   const me = user ? await getMyAvatar() : null;
   const profileAvatar = me && !isDefaultAvatar(me.avatar)
     ? { name: me.name, avatar: me.avatar, photoUrl: me.photoUrl }
     : null;
-  const integrationsEnabled =
-    Boolean(user) && isIntegrationsEnabled(activeWorkspaceId);
-
-  // Experience mode (assessment section 6.2): derived from the active
-  // Space's kind, decides which surfaces are visible - never an
-  // authorization check. Business-only surfaces stay dark until their
-  // rollout flag is on.
-  const experienceMode = resolveExperienceMode(activeWorkspaceId, workspaces);
-  // More-menu entries for pages that are dark unless their flag covers this
-  // Space (the pages re-check on the server; this only decides what is listed).
-  const walletsEnabled = Boolean(user) &&
-    isOneLedger3FlagEnabled(process.env, "BALANCE_PROVENANCE", activeWorkspaceId);
-  const insightsEnabled = Boolean(user) &&
-    isOneLedger3FlagEnabled(process.env, "INSIGHTS_CENTER", activeWorkspaceId);
-  const forecastEnabled = Boolean(user) && isIntelligenceEnabled(activeWorkspaceId);
-  // Fee calculator (OneLedger 3.0): its own opt-in flag + allowlist, and it lives
-  // under Pay & Services, so that gate must cover the workspace too. The page and
-  // the mobile endpoint re-check both on the server.
-  const feeCalculatorEnabled = payEnabled &&
-    isOneLedger3FlagEnabled(process.env, "FEE_CALCULATOR", activeWorkspaceId);
-  // Save On (a payment in parts): opt-in PAY_SPLITS_ENABLED; the page re-checks it.
-  const paySplitsEnabled = Boolean(user) && isPaySplitsEnabled(activeWorkspaceId);
-  const businessSurfacesEnabled = Boolean(user) &&
-    isBusinessSurfacesEnabled(activeWorkspaceId);
-
   // Insight glimpse (ADR 0014): when the forecast picture moved, show a
   // one-line banner on any page for ~30s and log it to Notifications.
   // note_insight_change() de-dupes + rate-limits; it returns true only on
@@ -224,18 +173,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           privacyMode={uiPreferences.privacyMode}
           payEnabled={payEnabled}
           assistedPayEnabled={assistedPayEnabled}
-          paymentRequestsEnabled={paymentRequestsEnabled}
-          counterpartiesEnabled={counterpartiesEnabled}
           scanToPayEnabled={scanToPayEnabled}
-          integrationsEnabled={integrationsEnabled}
+          moreGates={gates}
           profileAvatar={profileAvatar}
           experienceMode={experienceMode}
           businessSurfacesEnabled={businessSurfacesEnabled}
-          walletsEnabled={walletsEnabled}
-          insightsEnabled={insightsEnabled}
-          forecastEnabled={forecastEnabled}
-          feeCalculatorEnabled={feeCalculatorEnabled}
-          paySplitsEnabled={paySplitsEnabled}
           inboxBadgeCount={uiPreferences.showInboxBadge ? inboxBadgeCount : 0}
           insightGlimpse={insightGlimpse}
         >
