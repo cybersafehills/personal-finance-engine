@@ -3,6 +3,7 @@ import { MoneyAmount } from "./MoneyAmount";
 import { Badge } from "./Badge";
 import { formatDateTime, formatTime } from "../lib/format";
 import { displayName } from "../lib/display-name";
+import { SenderAvatar, SenderFrom } from "./transfer-photos/SenderPhotos";
 import type { TransactionRow } from "../lib/queries";
 
 export function TransactionItem({
@@ -37,6 +38,10 @@ export function TransactionItem({
       href={`/transactions/${transaction.id}`}
       className="flex min-h-14 items-center justify-between gap-3 rounded-control px-3 py-2.5 transition-colors hover:bg-background focus-visible:bg-background"
     >
+      <SenderAvatar
+        transactionId={transaction.id}
+        fallbackName={displayName(transaction)}
+      />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-text-primary">
           {displayName(transaction)}
@@ -52,6 +57,7 @@ export function TransactionItem({
           ) : (
             <Badge variant="attention">Uncategorized</Badge>
           )}
+          <SenderFrom transactionId={transaction.id} rowName={displayName(transaction)} />
           {isFailed && <Badge variant="attention">Failed</Badge>}
           {needsReview && <Badge variant="attention">Review</Badge>}
         </p>

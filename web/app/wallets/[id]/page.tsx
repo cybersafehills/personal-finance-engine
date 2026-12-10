@@ -5,6 +5,7 @@ import { EmptyState } from "../../../components/EmptyState";
 import { HomeSection } from "../../../components/home/HomeSection";
 import { InsightAmount } from "../../../components/insights/InsightAmount";
 import { PageHeader } from "../../../components/PageHeader";
+import { SenderPhotosScope } from "../../../components/transfer-photos/SenderPhotosScope";
 import { WalletCard } from "../../../components/wallets/WalletCard";
 import { formatZonedDateTime } from "../../../lib/format";
 import { getWalletMonth } from "../../../lib/home/home-insights";
@@ -106,13 +107,15 @@ export default async function WalletPage({ params }: PageProps<"/wallets/[id]">)
         {activity.length === 0 ? (
           <p className="text-sm text-text-muted">No transactions recorded for this wallet yet.</p>
         ) : (
-          <ul className="-mx-3 flex flex-col">
-            {activity.map((t) => (
-              <li key={t.id}>
-                <DashboardTransactionItem transaction={t} showDate />
-              </li>
-            ))}
-          </ul>
+          <SenderPhotosScope transactions={activity}>
+            <ul className="-mx-3 flex flex-col">
+              {activity.map((t) => (
+                <li key={t.id}>
+                  <DashboardTransactionItem transaction={t} showDate />
+                </li>
+              ))}
+            </ul>
+          </SenderPhotosScope>
         )}
       </HomeSection>
 

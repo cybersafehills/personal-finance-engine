@@ -15,6 +15,7 @@ import { InsightGlimpse } from "./InsightGlimpse";
 import { InboxButton } from "./InboxButton";
 import { MoreSheet } from "./MoreSheet";
 import { ProfileMenu } from "./ProfileMenu";
+import type { MyAvatar } from "../lib/profile/avatar-data";
 import { PrivacyProvider } from "./PrivacyProvider";
 import { PayProvider } from "./pay/PayProvider";
 import { PayTrigger } from "./pay/PayTrigger";
@@ -95,6 +96,7 @@ export function AppShell({
   counterpartiesEnabled,
   scanToPayEnabled,
   integrationsEnabled,
+  profileAvatar = null,
   experienceMode,
   businessSurfacesEnabled,
   walletsEnabled,
@@ -119,6 +121,7 @@ export function AppShell({
   counterpartiesEnabled: boolean;
   scanToPayEnabled: boolean;
   integrationsEnabled: boolean;
+  profileAvatar?: Pick<MyAvatar, "name" | "avatar" | "photoUrl"> | null;
   /** The active Space's experience mode - decides surface visibility only. */
   experienceMode: ExperienceMode;
   /** Whether the dark-by-default Business-only surfaces are switched on. */
@@ -253,6 +256,7 @@ export function AppShell({
                 workspaces={workspaces}
                 activeWorkspaceId={activeWorkspaceId}
                 integrationsEnabled={integrationsEnabled}
+                profileAvatar={profileAvatar}
               />
             </div>
           </div>

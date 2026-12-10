@@ -7,6 +7,8 @@ import { cookies } from "next/headers";
 import { isOneLedger3FlagEnabled } from "../lib/oneledger3-flags";
 import { GeistSans } from "geist/font/sans";
 import { AppShell } from "../components/AppShell";
+import { isDefaultAvatar } from "../lib/profile/avatar";
+import { getMyAvatar } from "../lib/profile/avatar-data";
 import { BrandSplashScreen, SPLASH_CRITICAL_CSS } from "../components/brand/BrandSplashScreen";
 import { supabaseSession } from "../lib/supabase-session-server";
 import {
@@ -154,6 +156,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // mobile API; the pages and actions re-check it on the server.
   const counterpartiesEnabled = Boolean(user) &&
     isCounterpartiesEnabledFor(process.env, activeWorkspaceId);
+  // The person's own avatar for the account button; null for the default one,
+  // so a plain account renders exactly as before.
+  const me = user ? await getMyAvatar() : null;
+  const profileAvatar = me && !isDefaultAvatar(me.avatar)
+    ? { name: me.name, avatar: me.avatar, photoUrl: me.photoUrl }
+    : null;
   const integrationsEnabled =
     Boolean(user) && isIntegrationsEnabled(activeWorkspaceId);
 
@@ -220,6 +228,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           counterpartiesEnabled={counterpartiesEnabled}
           scanToPayEnabled={scanToPayEnabled}
           integrationsEnabled={integrationsEnabled}
+          profileAvatar={profileAvatar}
           experienceMode={experienceMode}
           businessSurfacesEnabled={businessSurfacesEnabled}
           walletsEnabled={walletsEnabled}

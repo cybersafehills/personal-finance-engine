@@ -19,6 +19,8 @@ import { isAssistedPayEnabled } from "../../../lib/pay/gate";
 import { messages } from "../../../lib/ussd/messages";
 import Link from "next/link";
 import { MoneyAmount } from "../../../components/MoneyAmount";
+import { SenderAvatar, SenderFrom } from "../../../components/transfer-photos/SenderPhotos";
+import { SenderPhotosScope } from "../../../components/transfer-photos/SenderPhotosScope";
 import { Badge } from "../../../components/Badge";
 import { CategoryCorrectionForm } from "../../../components/CategoryCorrectionForm";
 import { TransactionSplitForm } from "../../../components/TransactionSplitForm";
@@ -144,10 +146,21 @@ export default async function TransactionDetailPage({
       : null;
 
   return (
+    <SenderPhotosScope transactions={[transaction]}>
     <div className="flex flex-col gap-4">
       <section className="rounded-card border border-border-subtle bg-surface px-6 py-7 text-center">
+        <div className="mb-2 flex justify-center">
+          <SenderAvatar
+            transactionId={transaction.id}
+            fallbackName={displayName(transaction)}
+            size={56}
+          />
+        </div>
         <p className="text-sm font-medium text-text-muted">
           {displayName(transaction)}
+        </p>
+        <p className="text-xs text-text-muted empty:hidden">
+          <SenderFrom transactionId={transaction.id} rowName={displayName(transaction)} />
         </p>
         <div className="mt-2">
           <MoneyAmount amountRwf={isFailed ? 0 : signedAmount} currency={transaction.currency} size="xl" />
@@ -411,6 +424,7 @@ export default async function TransactionDetailPage({
         </section>
       )}
     </div>
+    </SenderPhotosScope>
   );
 }
 
