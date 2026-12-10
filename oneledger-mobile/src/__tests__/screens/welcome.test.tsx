@@ -1,6 +1,7 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react-native";
 
 import Welcome from "@/app/welcome";
+import { takePendingSignUp } from "@/features/welcome/pending-sign-up";
 import { WelcomeContext } from "@/features/welcome/WelcomeContext";
 import { useWelcomeSeen } from "@/features/welcome/welcome-seen";
 
@@ -46,21 +47,23 @@ describe("Welcome pages", () => {
     expect(done).toHaveBeenCalledTimes(1);
   });
 
-  it("sends a new person to the web to create an account", async () => {
+  it("creates the account in the app, not on the web", async () => {
     const done = await open();
     await fireEvent.press(button("Next"));
     await fireEvent.press(button("Next"));
-    await fireEvent.press(button("Create account on the web"));
+    await fireEvent.press(button("Create account"));
     expect(done).toHaveBeenCalled();
-    expect(mockOpenUrl).toHaveBeenCalledWith("https://app.example.test/signup");
+    expect(mockOpenUrl).not.toHaveBeenCalled();
+    expect(takePendingSignUp()).toBe(true);
+    expect(takePendingSignUp()).toBe(false);
   });
 
-  it("offers only sign-in when there is no website configured", async () => {
+  it("offers account creation even without a website configured", async () => {
     mockConfig.apiBaseUrl = "";
     await open();
     await fireEvent.press(button("Next"));
     await fireEvent.press(button("Next"));
-    expect(screen.queryByText("Create account on the web")).toBeNull();
+    expect(button("Create account")).toBeTruthy();
     expect(button("I already have an account")).toBeTruthy();
   });
 });

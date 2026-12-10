@@ -78,6 +78,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         </Stack.Protected>
         <Stack.Protected guard={!signedIn && welcome.seen !== false}>
           <Stack.Screen name="sign-in" />
+          <Stack.Screen name="get-started" />
           <Stack.Screen name="sign-up" />
           <Stack.Screen name="verify-email" />
         </Stack.Protected>

@@ -25,6 +25,12 @@ export const config = {
    * features/plan/billing.ts.
    */
   trialPaywall: process.env.EXPO_PUBLIC_TRIAL_PAYWALL === "true",
+  /**
+   * The guided first-run questions before sign-up (/get-started). Off unless a build sets
+   * "true"; with it off, Create account opens sign-up directly. A build-time convenience,
+   * never an authorisation control.
+   */
+  growthOnboarding: process.env.EXPO_PUBLIC_GROWTH_ONBOARDING === "true",
 } as const;
 
 export const isConfigured =

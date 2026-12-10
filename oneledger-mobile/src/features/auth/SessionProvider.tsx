@@ -1,3 +1,4 @@
+import { clearDraft } from "@/features/growth/draft";
 import type { Session } from "@supabase/supabase-js";
 import {
   createContext,
@@ -234,6 +235,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await supabase?.auth.signOut({ scope: "local" });
     clearSenderPhotos();
     endGreeting();
+    // A shared phone must not carry one person's first-run answers to the next.
+    void clearDraft();
     setSession(null);
     setMfaRequired(false);
   }, []);
