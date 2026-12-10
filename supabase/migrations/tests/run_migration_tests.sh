@@ -738,7 +738,11 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # notification_suppressions (RLS on; only the settings table is SELECT-able
 # by authenticated, own row). 167 + 7 = 174. The test-audience migration
 # (20270208000000) adds notification_test_recipients (RLS on, no grants): 175.
-if [ "$TABLE_COUNT" = "175" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Onboarding personalization (20270209000000) adds onboarding_personalization
+# (RLS on, own-row SELECT only; written by a SECURITY DEFINER function). 175 + 1 = 176.
+# Plan limit enforcement (20270209000100) adds plan_enforcement_controls and plan_limit_rules
+# (RLS on, no authenticated grants). 176 + 2 = 178.
+if [ "$TABLE_COUNT" = "178" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -900,10 +904,11 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # Transactions-only shares (20270204000000): SELECT on transaction_balances (by RLS). 185 + 1 = 186.
 # Notification engagement (20270207000000): SELECT on user_notification_settings
 # (own row by RLS). 186 + 1 = 187.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "187" ]; then
+# Onboarding personalization (20270209000000): SELECT on onboarding_personalization. 187 + 1 = 188.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "188" ]; then
   pass "authenticated holds exactly the 187 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 187 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 188 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -1137,10 +1142,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Notification engagement (20270207000000/0100): get_/set_my_notification_settings
 # (own row) plus 11 console_notification_* RPCs (each console_assert-gated). 213 + 13 = 226.
 # Notification experiments console (20270207000300): 3 more console_notification_* RPCs. 226 + 3 = 229.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "229" ]; then
-  pass "authenticated holds EXECUTE on exactly the 229 functions expected, no more"
+# Onboarding personalization (20270209000000): save_onboarding_personalization. 229 + 1 = 230.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "230" ]; then
+  pass "authenticated holds EXECUTE on exactly the 230 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 229 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 230 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -6093,6 +6099,61 @@ if [ "$MS_ACL" = "true|false|false" ] || [ "$MS_ACL" = "t|f|f" ]; then
 else
   fail "Release 3: onboarding milestone RPC privileges are incorrect ('$MS_ACL')"
 fi
+
+# Onboarding personalization (20270209000000): own-row, validated, first touch kept.
+OP_A="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('personalization-a@example.com') returning id;" | head -1)"
+OP_B="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('personalization-b@example.com') returning id;" | head -1)"
+as_user "$OP_A" "select public.save_onboarding_personalization(1, '{\"intent\":\"household\",\"goals\":[\"save_more\"]}'::jsonb, '{\"source\":\"ig\"}'::jsonb);" >/dev/null
+as_user "$OP_A" "select public.save_onboarding_personalization(1, '{\"intent\":\"household\"}'::jsonb, '{\"source\":\"tw\",\"medium\":\"social\"}'::jsonb);" >/dev/null
+OP_ROW="$(as_user "$OP_A" "select answers::text || '|' || (acquisition->>'source') || '|' || (acquisition->>'medium') from public.onboarding_personalization;" | tail -1)"
+if [ "$OP_ROW" = '{"intent": "household"}|ig|social' ]; then
+  pass "Personalization: a repeat save replaces answers and keeps the first-touch source"
+else
+  fail "Personalization: unexpected row '$OP_ROW'"
+fi
+OP_SEEN_BY_B="$(as_user "$OP_B" "select count(*) from public.onboarding_personalization;" | tail -1)"
+if [ "$OP_SEEN_BY_B" = "0" ]; then pass "Personalization: another user cannot read the row"; else fail "Personalization: another user saw $OP_SEEN_BY_B row(s)"; fi
+OP_BAD=0
+for bad in "'{\"password\":\"x\"}'::jsonb, '{}'::jsonb" "'{\"goals\":[\"Bad Value\"]}'::jsonb, '{}'::jsonb" "'{}'::jsonb, '{\"source\":\"a b\"}'::jsonb" "'{}'::jsonb, '{\"price\":\"1\"}'::jsonb"; do
+  if as_user "$OP_B" "select public.save_onboarding_personalization(1, $bad);" >/dev/null 2>&1; then OP_BAD=$((OP_BAD + 1)); fi
+done
+if [ "$OP_BAD" = "0" ]; then pass "Personalization: unknown keys and malformed values are rejected"; else fail "Personalization: $OP_BAD invalid input(s) were accepted"; fi
+if as_user "$OP_B" "insert into public.onboarding_personalization (user_id, flow_version) values ('$OP_B', 1);" >/dev/null 2>&1; then
+  fail "Personalization: a direct insert was allowed"
+else
+  pass "Personalization: direct writes are refused (only the validating function writes)"
+fi
+OP_ACL="$(psql -d pfe_rls -t -A -c "select has_function_privilege('authenticated', 'public.save_onboarding_personalization(integer,jsonb,jsonb)', 'execute') || '|' || has_function_privilege('anon', 'public.save_onboarding_personalization(integer,jsonb,jsonb)', 'execute');")"
+if [ "$OP_ACL" = "true|false" ] || [ "$OP_ACL" = "t|f" ]; then pass "Personalization: the function is authenticated-only"; else fail "Personalization: privileges are '$OP_ACL'"; fi
+
+# Plan limit enforcement (20270209000100): dark by default, creation-only, never deletes.
+PL_USER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('planlimit@example.com') returning id;" | head -1)"
+PL_WS="$(psql -d pfe_rls -t -A -c "select id from public.workspaces where created_by = '$PL_USER' and kind = 'personal' limit 1;")"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan = 'personal_plus' where workspace_id = '$PL_WS'; delete from public.accounts where workspace_id = '$PL_WS';" >/dev/null
+pl_add_wallet() { as_user "$PL_USER" "insert into public.accounts (workspace_id, name, provider, currency) values ('$PL_WS', 'W$1', 'other', 'RWF');" >/dev/null 2>&1; }
+PL_OFF=0
+for i in 1 2 3 4 5 6; do pl_add_wallet "$i" && PL_OFF=$((PL_OFF + 1)); done
+if [ "$PL_OFF" = "6" ]; then pass "Plan limits: nothing is refused while enforcement is off (the default)"; else fail "Plan limits: only $PL_OFF of 6 wallets were created with enforcement off"; fi
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.plan_enforcement_controls set enforce = true;" >/dev/null
+if pl_add_wallet 7; then fail "Plan limits: a workspace over its wallet allowance could add another"; else pass "Plan limits: an over-limit workspace cannot add a wallet"; fi
+PL_KEPT="$(psql -d pfe_rls -t -A -c "select count(*) from public.accounts where workspace_id = '$PL_WS';")"
+if [ "$PL_KEPT" = "6" ]; then pass "Plan limits: existing wallets are kept, none deleted or hidden"; else fail "Plan limits: wallet count changed to $PL_KEPT"; fi
+as_user "$PL_USER" "update public.accounts set name = 'Renamed' where workspace_id = '$PL_WS' and name = 'W1';" >/dev/null 2>&1 && pass "Plan limits: editing an existing wallet is allowed" || fail "Plan limits: editing an existing wallet was refused"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.accounts set is_active = false, archived_at = now() where workspace_id = '$PL_WS' and name in ('W2','W3');" >/dev/null
+if pl_add_wallet 8; then pass "Plan limits: archiving frees room (archived wallets do not count)"; else fail "Plan limits: archived wallets still counted"; fi
+if as_user "$PL_USER" "insert into public.financial_goals (workspace_id, goal_type, name, currency, target_amount_minor) values ('$PL_WS', 'general_savings', 'G1', 'RWF', 1000), ('$PL_WS', 'general_savings', 'G2', 'RWF', 1000), ('$PL_WS', 'general_savings', 'G3', 'RWF', 1000);" >/dev/null 2>&1 \
+   && ! as_user "$PL_USER" "insert into public.financial_goals (workspace_id, goal_type, name, currency, target_amount_minor) values ('$PL_WS', 'general_savings', 'G4', 'RWF', 1000);" >/dev/null 2>&1; then
+  pass "Plan limits: three active goals are allowed and the fourth is refused"
+else
+  fail "Plan limits: the goal allowance was not applied as expected"
+fi
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan = 'free' where workspace_id = '$PL_WS';" >/dev/null
+if pl_add_wallet 9; then pass "Plan limits: Free has no rule, so it is never refused (decision pending)"; else fail "Plan limits: Free was refused without a rule"; fi
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan = 'personal_plus' where workspace_id = '$PL_WS';" >/dev/null
+PL_SYS="$(psql -d pfe_rls -v ON_ERROR_STOP=1 -t -A -c "insert into public.accounts (workspace_id, name, provider, currency) values ('$PL_WS', 'System', 'other', 'RWF') returning 'ok';" | head -1)"
+if [ "$PL_SYS" = "ok" ]; then pass "Plan limits: system writes (no signed-in user) are not refused"; else fail "Plan limits: a system write was refused"; fi
+# Leave shared state as found: enforcement off and the workspace back on its default plan.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.plan_enforcement_controls set enforce = false; update public.workspace_plans set plan = 'free' where workspace_id = '$PL_WS';" >/dev/null
 
 # ===========================================================================
 # Device pairing v2 (20261104000000): one-time pairing handshake.
