@@ -29,6 +29,11 @@ check_console "engagement: clients cannot read controls directly" "$(console_cal
 check_console "engagement: non-staff cannot read the console overview" "$(console_call "$NE_USER1" aal2 "select public.console_notification_overview();")" "not_authorized"
 check_console "engagement: staff at aal1 need MFA for the overview" "$(console_call "$CON_OWNER" aal1 "select public.console_notification_overview();")" "mfa_required"
 check_console "engagement: overview returns real counts and metric definitions" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_overview();")" "NOT confirmed device delivery"
+# Every console list the Notifications page loads must actually run: the page
+# shows nothing at all if any one of them errors (20270209000200).
+check_console "engagement: console campaigns list loads with template counts" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_campaigns();")" '"templates": [{]"'
+check_console "engagement: console templates list loads" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_templates(null);")" '"template_key"'
+check_console "engagement: console experiments list loads" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_experiments();")" '\['
 
 # --- approval workflow ----------------------------------------------------------
 check_console "engagement: support cannot author templates" "$(console_call "$CON_SUPPORT" aal2 "select public.console_notification_template_save('t_support_try','en','money_moments','Hi','There','overview','informative');")" "not_authorized"
