@@ -10,7 +10,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createRateLimiter } from "../_shared/pairing.ts";
-import { readTextWithLimit } from "../_shared/read-body.ts";
+import { readTextWithLimit, withBodyDrained } from "../_shared/read-body.ts";
 import {
   type CaptureRoute,
   handleCapture,
@@ -123,7 +123,7 @@ async function recordEvent(event: PairingEvent): Promise<void> {
   }
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withBodyDrained(async (req: Request) => {
   if (!PAIRING_V2_ENABLED) {
     return jsonResponse({ ok: false, error: "not_found" }, 404);
   }
@@ -349,4 +349,4 @@ Deno.serve(async (req: Request) => {
   }
 
   return jsonResponse({ ok: false, error: "unsupported_op" }, 400);
-});
+}));

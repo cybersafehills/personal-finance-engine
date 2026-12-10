@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
-import { readTextWithLimit } from "../read-body.ts";
+import { readTextWithLimit, withBodyDrained } from "../read-body.ts";
 
 function streamed(chunks: Uint8Array[]): Request {
   return new Request("http://local.test", {
@@ -103,4 +103,44 @@ Deno.test("readTextWithLimit: stops draining a body far over the limit", async (
   assertEquals(await readTextWithLimit(req, 64 * 1024), null);
   assertEquals(state.cancelled, true);
   assertEquals(state.pulled < 10, true);
+});
+
+Deno.test("withBodyDrained: takes in an unread body before replying", async () => {
+  const { req, state } = tracked(10_000, 5);
+  const handler = withBodyDrained(() =>
+    Promise.resolve(new Response("no", { status: 401 }))
+  );
+  assertEquals((await handler(req)).status, 401);
+  assertEquals(state, { pulled: 5, cancelled: false });
+});
+
+Deno.test("withBodyDrained: leaves a body the handler already read", async () => {
+  const handler = withBodyDrained(async (req) =>
+    new Response(await req.text())
+  );
+  const req = new Request("http://local.test", { method: "POST", body: "hi" });
+  assertEquals(await (await handler(req)).text(), "hi");
+});
+
+Deno.test("withBodyDrained: keeps the reply when the body errors", async () => {
+  const body = new ReadableStream({
+    pull() {
+      throw new Error("connection reset");
+    },
+  });
+  const handler = withBodyDrained(() =>
+    Promise.resolve(new Response("no", { status: 401 }))
+  );
+  const req = new Request("http://local.test", { method: "POST", body });
+  assertEquals((await handler(req)).status, 401);
+});
+
+Deno.test("withBodyDrained: replies when the sender never finishes", async () => {
+  const body = new ReadableStream({ pull: () => new Promise<void>(() => {}) });
+  const handler = withBodyDrained(
+    () => Promise.resolve(new Response("no", { status: 401 })),
+    20,
+  );
+  const req = new Request("http://local.test", { method: "POST", body });
+  assertEquals((await handler(req)).status, 401);
 });

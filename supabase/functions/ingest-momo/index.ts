@@ -6,7 +6,7 @@ import { storeUtilityToken } from "./sensitive-store.ts";
 import { normalizeMessage, sha256 } from "./parser-utils.ts";
 import { jsonResponse } from "./responses.ts";
 import { computeAccountingEffect } from "../_shared/accounting.ts";
-import { readTextWithLimit } from "../_shared/read-body.ts";
+import { readTextWithLimit, withBodyDrained } from "../_shared/read-body.ts";
 import {
   buildRawFinancialEvent,
   deriveDedupeState,
@@ -148,7 +148,7 @@ async function recordAdapterRouteObservation(
   }
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withBodyDrained(async (req: Request) => {
   try {
     // ========================================================
     // METHOD CONTROL
@@ -1328,4 +1328,4 @@ Deno.serve(async (req: Request) => {
       500,
     );
   }
-});
+}));
