@@ -3,6 +3,7 @@ import {
   isBusinessSurfacesEnabled,
   resolveExperienceMode,
 } from "./experience-mode/gate";
+import { isBillsEnabled } from "./bills/gate";
 import { isCounterpartiesEnabledFor } from "./counterparties/directory";
 import { isFinancialStatementsEnabled } from "./financial-statements";
 import { isIntegrationsEnabled } from "./integrations/gate";
@@ -12,8 +13,10 @@ import { isPaymentRequestsEnabledForWorkspace } from "./payment-requests/owner";
 import {
   isAssistedPayEnabled,
   isPayServicesEnabled,
+  isPaymentTemplatesEnabled,
   isPaySplitsEnabled,
   isScanToPayEnabled,
+  isUssdDirectoryEnabled,
 } from "./pay/gate";
 
 // One answer to "what is switched on for this person in this Space", shared by
@@ -55,5 +58,8 @@ export function moreGates(
     feeCalculatorEnabled: payEnabled && flag("FEE_CALCULATOR"),
     paySplitsEnabled: signedIn && isPaySplitsEnabled(workspaceId),
     statementsEnabled: signedIn && isFinancialStatementsEnabled(),
+    billsEnabled: signedIn && isBillsEnabled(workspaceId),
+    ussdDirectoryEnabled: signedIn && isUssdDirectoryEnabled(workspaceId),
+    paymentTemplatesEnabled: signedIn && isPaymentTemplatesEnabled(workspaceId),
   };
 }

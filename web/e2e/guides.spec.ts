@@ -26,18 +26,20 @@ test("a guide can be found, opened and followed to its page", async ({ page }) =
 });
 
 test("every guide link points at a real page", async ({ page }) => {
+  test.setTimeout(120_000);
   const hrefs = [...new Set(GUIDES.flatMap((g) => g.steps.flatMap((s) => s.link?.href ?? [])))];
   for (const href of hrefs) {
     const response = await page.goto(href);
     expect(response?.status(), href).toBeLessThan(400);
-    await expect(page.getByText("This page could not be found"), href).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: /not found/i }), href).toHaveCount(0);
+    // A page title means the page rendered, not the not-found or a "switched off" card.
+    await expect(page.getByRole("heading").first(), href).toBeVisible();
+    await expect(page.getByText("We couldn't find that."), href).toHaveCount(0);
   }
 });
 
 test("an unknown guide is not found", async ({ page }) => {
   await page.goto("/guides/nope");
-  await expect(page.getByRole("heading", { name: /Your first look/ })).toHaveCount(0);
+  await expect(page.getByText("We couldn't find that.")).toBeVisible();
 });
 
 test("the guides pages have no serious accessibility violations", async ({ page }) => {

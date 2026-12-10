@@ -221,6 +221,8 @@ two can merge without conflicts.
    - A guide is listed only when its page is: the shell and the guides now read
      one shared answer (`lib/more-gates.ts`). The phone shows unavailable
      guides greyed out; the web hides them.
+   - Small fix on the way: More listed Bills, the USSD directory and Payment
+     templates even when the page's own switch was off. It now reads those too.
    - More has a "Search tools" box over the visible entries, matching names and
      a few hidden words.
    - Not copied with the tour: Start/Resume/Replay progress, the welcome offer,
@@ -330,10 +332,11 @@ two can merge without conflicts.
 
 - `deno test` in `web/lib`: 1302 passed. Build and typecheck pass (lint: 4
   warnings, no errors).
-- 39 browser tests passed locally (guides, shell navigation, accessibility,
-  people, avatar) against a disposable database, in the installed Chrome
-  because Playwright's own browser is not on this machine.
-- Phone width: More search, the guide list and one guide. With payment requests
-  off, its guide does not render.
+- 44 browser tests passed locally (guides, shell navigation, accessibility,
+  people, bills) with only the flags CI has, against a disposable database, in
+  the installed Chrome because Playwright's own browser is not on this machine.
+- Phone width by eye: the More sheet clearly; the guide list and one guide only
+  behind the fading splash screen. With payment requests off, its guide does
+  not render.
 - **Not checked:** desktop-width layout by eye, dark theme, every guide's
   wording against a populated account, a real phone, production.

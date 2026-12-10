@@ -97,7 +97,10 @@ export type MoreRequirement =
   | "forecast"
   | "feeCalculator"
   | "paySplits"
-  | "statements";
+  | "statements"
+  | "bills"
+  | "ussdDirectory"
+  | "paymentTemplates";
 
 /** What is switched on for this person in this Space (lib/more-gates.ts). */
 export type MoreGates = {
@@ -151,7 +154,7 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
       { href: "/categories", hint: "where your money has gone spending rules", label: "Categories", icon: "categories", surface: "categories" },
       { href: "/reports", hint: "daily financial summaries statements", label: "Reports", icon: "reports", surface: "reports" },
       { href: "/settings/sources", hint: "accounts banks mobile money import", label: "Connected sources", icon: "sources", surface: "sources" },
-      { href: "/bills", hint: "invoices receipts expenses", label: "Bills", icon: "bills", surface: "bills" },
+      { href: "/bills", hint: "invoices receipts expenses", label: "Bills", icon: "bills", surface: "bills", requires: "bills" },
       // People & merchants (OneLedger 3.0): gated by COUNTERPARTIES_ENABLED
       // (+ allowlist) only, so it is absent - not merely disabled - when off.
       { href: "/people", hint: "who you pay and who pays you contacts", label: "People and merchants", icon: "people", surface: null, requires: "counterparties" },
@@ -206,7 +209,7 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
   {
     title: "Pay & Services",
     items: [
-      { href: "/pay/ussd", hint: "mobile money banking service codes", label: "USSD directory", icon: "ussd", surface: "pay", requires: "pay" },
+      { href: "/pay/ussd", hint: "mobile money banking service codes", label: "USSD directory", icon: "ussd", surface: "pay", requires: "ussdDirectory" },
       {
         href: "/pay/recipients", hint: "saved payees people you pay",
         label: "Trusted recipients",
@@ -219,7 +222,7 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
         label: "Payment templates",
         icon: "templates",
         surface: "pay",
-        requires: "assistedPay",
+        requires: "paymentTemplates",
       },
       // Non-custodial "ask someone to pay you" links (OneLedger 3.0). Gated by
       // PAYMENT_REQUESTS_ENABLED (+ allowlist) only - independent of the

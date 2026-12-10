@@ -17,6 +17,9 @@ const OFF: MoreGates = {
   feeCalculatorEnabled: false,
   paySplitsEnabled: false,
   statementsEnabled: false,
+  billsEnabled: false,
+  ussdDirectoryEnabled: false,
+  paymentTemplatesEnabled: false,
 };
 
 Deno.test("guides: unique ids, known groups, plain steps", () => {

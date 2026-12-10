@@ -194,6 +194,7 @@ export const GUIDES: readonly Guide[] = [
     title: "Keep an invoice or receipt",
     description: "Upload a document and find it again",
     surface: "bills",
+    requires: "bills",
     steps: [
       { title: "Bills & Expenses", body: "Upload an invoice or receipt. The original file is kept as evidence and each step is recorded.", ...to("/bills", "Open Bills") },
       { title: "Open a document", body: "Choose a document to read its details. What you can do depends on your access." },
@@ -253,7 +254,7 @@ export const GUIDES: readonly Guide[] = [
     title: "Reuse payment details",
     description: "Find saved payment templates",
     surface: "pay",
-    requires: "assistedPay",
+    requires: "paymentTemplates",
     steps: [
       { title: "Templates", body: "Payments you saved as templates are kept here.", ...to("/pay/templates", "Open Payment templates") },
       { title: "Check before confirming", body: "Review every detail again when you reuse one." },
@@ -265,7 +266,7 @@ export const GUIDES: readonly Guide[] = [
     title: "Find a service code",
     description: "Browse the USSD directory",
     surface: "pay",
-    requires: "pay",
+    requires: "ussdDirectory",
     steps: [
       { title: "Mobile Money, banking and services", body: "Search the directory for a service and read its instructions.", ...to("/pay/ussd", "Open the USSD directory") },
     ],
