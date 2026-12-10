@@ -12,12 +12,13 @@ import {
   buildCreateBody,
   newIdempotencyKey,
   parseAmount,
+  requestAmountText,
   shareMessage,
   validateInput,
   type CreateInput,
   type FieldErrors,
 } from "@/features/requests/input";
-import { formatMoney, type SupportedCurrency } from "@/lib/money";
+import { type SupportedCurrency } from "@/lib/money";
 import { space } from "@/theme/tokens";
 
 // Create a payment request and share its link. The link is created on the
@@ -55,11 +56,11 @@ export default function RequestNew() {
       setFormError(res.message);
       return;
     }
-    const minor = parseAmount(input.amountText, input.currency) ?? BigInt(0);
+    const minor = input.openAmount ? null : parseAmount(input.amountText, input.currency) ?? BigInt(0);
     setDone({
       id: res.id,
       url: res.url,
-      message: res.url ? shareMessage({ amountText: formatMoney(minor, input.currency), name: input.name.trim(), url: res.url }) : "",
+      message: res.url ? shareMessage({ amountText: requestAmountText(minor, input.currency), name: input.name.trim(), url: res.url }) : "",
     });
   }
 
@@ -103,7 +104,11 @@ export default function RequestNew() {
       <ScreenHeader title="New payment request" />
 
       <FormSection title="How much?">
-      <TextField label="Amount" value={input.amountText} onChangeText={(t) => set("amountText", t)} keyboardType="decimal-pad" autoComplete="off" error={errors.amount} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+        <Chip label="Fixed amount" selected={!input.openAmount} onPress={() => set("openAmount", false)} />
+        <Chip label="Payer chooses" selected={input.openAmount === true} onPress={() => set("openAmount", true)} />
+      </View>
+      {!input.openAmount ? <TextField label="Amount" value={input.amountText} onChangeText={(t) => set("amountText", t)} keyboardType="decimal-pad" autoComplete="off" error={errors.amount} /> : <Text variant="label" color="textSecondary">The payer chooses the amount in their provider’s app or menu. This request closes after one matching payment.</Text>}
       <View style={{ flexDirection: "row", gap: space[2] }}>
         {CURRENCIES.map((c: SupportedCurrency) => (
           <Chip key={c} label={c} selected={input.currency === c} onPress={() => set("currency", c)} />
@@ -128,6 +133,7 @@ export default function RequestNew() {
 
       <FormSection title="What the payer sees">
       <TextField label="Name the payer will see" value={input.name} onChangeText={(t) => set("name", t)} maxLength={80} error={errors.name} />
+      <TextField label="Description (optional, visible to the payer)" value={input.description ?? ""} onChangeText={t => set("description", t)} maxLength={280} error={errors.description} />
       <TextField label="Reference (optional)" value={input.reference} onChangeText={(t) => set("reference", t)} maxLength={64} error={errors.reference} />
 
       <Text variant="label" color="textSecondary">

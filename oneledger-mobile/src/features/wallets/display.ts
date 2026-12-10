@@ -4,7 +4,7 @@ import { formatAmount } from "../../../../web/shared/financial";
 import type { BalanceReason, BalanceStatus, Wallet } from "./types";
 
 export const STATUS_LABEL: Record<BalanceStatus, string> = {
-  confirmed: "Confirmed",
+  confirmed: "Reported by message",
   estimated: "Estimated",
   stale: "Out of date",
   unavailable: "Not available",

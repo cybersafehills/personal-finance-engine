@@ -27,6 +27,9 @@ export type ServiceCodeListItem = {
   state: string;
   verified: boolean;
   provider: string;
+  providerSlug?: string;
+  description?: string | null;
+  effectiveTo?: string | null;
 };
 
 export type ServiceCodeParameter = {

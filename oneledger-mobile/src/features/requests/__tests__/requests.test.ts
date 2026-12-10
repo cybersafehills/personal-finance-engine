@@ -125,3 +125,18 @@ describe("row parsing", () => {
     expect(parseCandidate({ id: "", occurred_at: "x" })).toBeNull();
   });
 });
+
+it("creates an open-amount request only from the explicit payer-choice mode", () => {
+  const i: CreateInput = { amountText: "", openAmount: true, currency: "RWF", destinationType: "momo_phone", destination: "0788123456", name: "Test", reference: "", expiresInHours: 168 };
+  expect(validateInput(i)).toEqual({});
+  expect(buildCreateBody(i, "test-open-amount")).toMatchObject({ amount_minor: null, open_amount: true });
+  expect(buildCreateBody({ ...i, openAmount: false }, "test-fixed-amount")).toBeNull();
+});
+
+it("validates and submits a separate payer-visible description", () => {
+  const i: CreateInput = { amountText: "100", currency: "RWF", destinationType: "momo_phone", destination: "0788123456", name: "Test", reference: "REF-42", description: "Shared dinner", expiresInHours: 168 };
+  expect(validateInput(i)).toEqual({});
+  expect(buildCreateBody(i, "description-test")).toMatchObject({ reference: "REF-42", description: "Shared dinner" });
+  expect(validateInput({ ...i, description: "x".repeat(281) }).description).toBeDefined();
+  expect(validateInput({ ...i, description: "Hidden\u0007control" }).description).toBeDefined();
+});
