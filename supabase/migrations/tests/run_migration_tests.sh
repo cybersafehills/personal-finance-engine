@@ -6148,7 +6148,9 @@ else
   fail "Plan limits: the goal allowance was not applied as expected"
 fi
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan = 'free' where workspace_id = '$PL_WS';" >/dev/null
-if pl_add_wallet 9; then pass "Plan limits: Free has no rule, so it is never refused (decision pending)"; else fail "Plan limits: Free was refused without a rule"; fi
+if pl_add_wallet 9; then fail "Plan limits: a Free workspace over its allowance could add a wallet"; else pass "Plan limits: Free is refused past its allowance"; fi
+PL_FREE="$(psql -d pfe_rls -t -A -c "select string_agg(kind || ':' || max_count, ',' order by kind collate \"C\") from public.plan_limit_rules where plan = 'free';")"
+if [ "$PL_FREE" = "budgets:2,goals:1,wallets:2" ]; then pass "Plan limits: Free allowances are 2 wallets, 2 budgets, 1 goal"; else fail "Plan limits: Free rules are '$PL_FREE'"; fi
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan = 'personal_plus' where workspace_id = '$PL_WS';" >/dev/null
 PL_SYS="$(psql -d pfe_rls -v ON_ERROR_STOP=1 -t -A -c "insert into public.accounts (workspace_id, name, provider, currency) values ('$PL_WS', 'System', 'other', 'RWF') returning 'ok';" | head -1)"
 if [ "$PL_SYS" = "ok" ]; then pass "Plan limits: system writes (no signed-in user) are not refused"; else fail "Plan limits: a system write was refused"; fi
