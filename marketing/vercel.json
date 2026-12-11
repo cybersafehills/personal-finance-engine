@@ -330,5 +330,10 @@
       "source": "/api/:path*",
       "destination": "https://app.oneledger.me/api/:path*"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "codex/growth-v2-completion": false
+    }
+  }
 }

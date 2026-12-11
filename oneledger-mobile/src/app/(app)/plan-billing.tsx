@@ -1,15 +1,20 @@
+import { loadGrowthProfile, loadGrowthPresentation, saveGrowthProfile, markPaywallSeen, type GrowthPresentation } from "@/features/growth/profile";
+import { paywallContext, type GrowthProfile } from "../../../../web/shared/growth-profile";
+import { resolveSelection } from "@/features/growth/recommendation";
+import { TRIAL_PLANS } from "@/features/plan/policy";
+import { trackGrowth } from "@/features/growth/analytics";
 import Feather from "@expo/vector-icons/Feather";
-import { router, Stack } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as Linking from "expo-linking";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { DynamicSheet } from "@/components/motion/DynamicSheet";
-import { restorePurchases, startTrial } from "@/features/plan/billing";
+import { billingAvailable, restorePurchases, startTrial } from "@/features/plan/billing";
 import { PlanBenefits } from "@/features/plan/PlanBenefits";
 import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
 import { CATEGORIES, formatRwf, intervalFor, INTERVALS, offeredIntervals, PLANS, priceRwf, type Interval, type PlanId } from "@/features/plan/catalog";
@@ -24,10 +29,17 @@ import { formatFullDateTime } from "@/lib/kigali-time";
 import { withAlpha } from "@/theme/alpha";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
-import { planLabel } from "../../../../web/shared/plans";
+import { commercialPlanLabel as planLabel } from "../../../../web/shared/growth-profile";
 
 /** Native commercial plan discovery; checkout and entitlement changes remain disconnected. */
 export default function PlanAndBilling() {
+  const params = useLocalSearchParams();
+  const context = paywallContext(params.context);
+  const activationRoute = params.activation === "android_tracking" ? "/connect" : params.activation === "ios_tracking" ? "/shortcuts" : "/";
+  const [presentation, setPresentation] = useState<GrowthPresentation | null>(null);
+  const [growth, setGrowth] = useState<GrowthProfile | null>(null);
+  const [policyNotice, setPolicyNotice] = useState<string | null>(null);
+  const selectionChanged = useRef(false);
   const { colors, isDark } = useTheme();
   const styles = useStyles();
   const { width, height, fontScale } = useWindowDimensions();
@@ -53,7 +65,7 @@ export default function PlanAndBilling() {
   // The trial screens sit behind a build switch; without it this screen is unchanged.
   const trialsOn = config.trialPaywall;
   // A plan that is unknown, loading or failed to refresh is never offered a free trial.
-  const offerTrial = trialsOn && !error && trialEligible(data);
+  const offerTrial = trialsOn && billingAvailable() && TRIAL_PLANS.includes(selected) && !error && trialEligible(data);
   const [step, setStep] = useState<{ name: "choose" } | { name: "timeline"; now: number } | { name: "started"; endsAt: string }>({ name: "choose" });
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
@@ -81,11 +93,46 @@ export default function PlanAndBilling() {
     try { setLinkError((await restorePurchases()).message); }
     catch { setLinkError("Couldn't restore purchases. Please try again."); }
   }
+  useEffect(() => {
+    if (!config.growthOnboarding) return;
+    let cancelled = false;
+    void Promise.all([loadGrowthProfile(), loadGrowthPresentation()]).then(([profile, assigned]) => {
+      if (cancelled || !profile) return;
+      setGrowth(profile); setPresentation(assigned);
+      if (assigned) trackGrowth("experiment_exposed", { experiment: "paywall_intro", variant: assigned.variant, configuration: `cfg_${assigned.id.replaceAll("-", "")}`, context }, `exposure-${assigned.id}`);
+      if (!selectionChanged.current && (context === "onboarding" || context === "marketing")) {
+        const resolved = resolveSelection({ explicit: profile.selection, marketing: null, answers: profile.answers });
+        setSelected(resolved.plan); setInterval(resolved.interval);
+      }
+    }).catch(() => {});
+    trackGrowth("paywall_viewed", { context }, `paywall-${context}-${Date.now()}`);
+    return () => { cancelled = true; };
+  }, [context, activeId]);
+  const closePlans = useCallback(async () => {
+    if (selectionChanged.current && growth && (growth.selection?.plan !== selected || growth.selection?.interval !== interval)) {
+      await saveGrowthProfile({ ...growth, selection: { plan: selected, interval }, source: "explicit" }).catch(() => {});
+    }
+    if (context === "onboarding") {
+      try { await markPaywallSeen(); }
+      catch { setLinkError("Couldn't save your progress. Try again, or close and return later."); return; }
+      trackGrowth("onboarding_completed", { context }, "onboarding-completed");
+      router.replace(activationRoute);
+    } else router.back();
+    trackGrowth("paywall_dismissed", { context, ...(presentation ? {experiment: "paywall_intro" as const, variant: presentation.variant, configuration: `cfg_${presentation.id.replaceAll("-", "")}`} : {}) }, `dismiss-${Date.now()}`);
+  }, [growth, selected, interval, context, activationRoute, presentation]);
+  useEffect(() => {
+    if (context !== "onboarding" || onTimeline) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => { void closePlans(); return true; });
+    return () => back.remove();
+  }, [context, onTimeline, closePlans]);
   const plan = PLANS.find(p => p.id === selected)!;
   const total = priceRwf(selected, interval)!;
   const period = INTERVALS[interval];
   function choosePlan(id: PlanId) {
+    selectionChanged.current = true;
     setSelected(id);
+    setPolicyNotice(id === "business" && interval === "weekly" ? "Business is offered monthly or yearly. Billing changed to monthly." : null);
+    trackGrowth("paywall_plan_selected", { plan: id, context }, `paywall-plan-${Date.now()}`);
     // Moving to a plan that isn't sold weekly moves the choice to monthly.
     setInterval(current => intervalFor(id, current));
   }
@@ -102,7 +149,7 @@ export default function PlanAndBilling() {
       const on = interval === option;
       const { label, unit, note } = INTERVALS[option];
       const amount = priceRwf(selected, option)!;
-      return <Pressable key={option} accessibilityRole="radio" accessibilityLabel={`${label}, ${formatRwf(amount)} per ${unit}${offerTrial ? `, ${TRIAL_DAYS} days free` : ""}`} accessibilityState={{ checked: on }} onPress={() => setInterval(option)} style={[styles.price, short && styles.priceShort, largeText && styles.priceWide, on && { borderColor: colors[ink] }]}>
+      return <Pressable key={option} accessibilityRole="radio" accessibilityLabel={`${label}, ${formatRwf(amount)} per ${unit}${offerTrial ? `, ${TRIAL_DAYS} days free` : ""}`} accessibilityState={{ checked: on }} onPress={() => { selectionChanged.current = true; setInterval(option); trackGrowth("paywall_interval_selected", { interval: option, context }, `interval-${Date.now()}`); }} style={[styles.price, short && styles.priceShort, largeText && styles.priceWide, on && { borderColor: colors[ink] }]}>
         <View style={styles.priceHead}><Text variant="label">{label}</Text><View style={[styles.radio, on && { backgroundColor: colors[ink], borderColor: colors[ink] }]}>{on ? <Feather name="check" size={11} color={colors[room]}/> : null}</View></View>
         {short ? null : <Text variant="caption" color="textSecondary">{note}</Text>}
         <View><Text tabular numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>{amount.toLocaleString("en-US")}</Text><Text variant="caption" color="textSecondary" style={styles.unit}>RWF / {unit}</Text></View>
@@ -116,9 +163,7 @@ export default function PlanAndBilling() {
     <Pressable accessibilityRole="link" accessibilityLabel="Privacy notice" onPress={() => void legal("privacy")} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>Privacy</Text></Pressable>
   </View>;
   const cta = offerTrial ? `Try ${plan.name} for free` : `Continue with ${plan.name}`;
-  const terms = !trialsOn ? "Checkout coming soon · No payment today"
-    : offerTrial ? `No payment today · Then ${formatRwf(total)}/${period.unit} · Renews until you cancel`
-    : `${formatRwf(total)}/${period.unit} · Renews until you cancel`;
+  const terms = "Checkout coming soon · No payment today";
   return <SafeAreaView testID="paywall-room" style={[styles.safe, { backgroundColor: colors[room] }]} edges={["top", "left", "right", "bottom"]}>
     <StatusBar style={isDark ? "light" : "dark"} />
     <Stack.Screen options={{ headerShown: false, title: "Plans" }} />
@@ -126,7 +171,7 @@ export default function PlanAndBilling() {
       <View style={styles.header}>
         {onTimeline
           ? <Pressable accessibilityRole="button" accessibilityLabel="Back to plan choice" onPress={() => setStep({ name: "choose" })} style={[styles.close, pill]}><Feather name="arrow-left" size={22} color={colors.textPrimary}/></Pressable>
-          : <Pressable accessibilityRole="button" accessibilityLabel="Close plans" onPress={() => router.back()} style={[styles.close, pill]}><Feather name="x" size={22} color={colors.textPrimary}/></Pressable>}
+          : <Pressable accessibilityRole="button" accessibilityLabel="Close plans" onPress={() => void closePlans()} style={[styles.close, pill]}><Feather name="x" size={22} color={colors.textPrimary}/></Pressable>}
         {step.name === "choose" ? <Pressable accessibilityRole="button" accessibilityLabel="View your current plan" onPress={() => setSheet("current")} style={[styles.current, pill]}><Text variant="label">Your plan</Text></Pressable> : null}
       </View>
       {step.name === "timeline" ? <TrialTimeline selection={{ plan: selected, interval }} now={step.now} tileSize={tileSize} busy={starting} error={startError} onStart={() => void begin()}/>
@@ -138,6 +183,8 @@ export default function PlanAndBilling() {
           <Text variant="bodyStrong" style={styles.center}>{TRIAL_PITCH[selected].headline}</Text>
           {offerTrial || !short ? <Text variant="caption" color="textSecondary" style={styles.center}>{offerTrial ? `Try it free for ${TRIAL_DAYS} days.` : ""}{short ? "" : `${offerTrial ? " " : ""}${TRIAL_PITCH[selected].pitch}`}</Text> : null}
         </View> : null}
+        {growth && (context === "onboarding" || context === "marketing") ? <View style={styles.pitch}><Text variant="bodyStrong">{presentation?.variant === "value" ? "Your next step toward clearer finances" : "A plan for your next steps"}</Text><Text color="textSecondary">{resolveSelection({ explicit: growth.selection, marketing: null, answers: growth.answers }).reason}</Text></View> : null}
+        {policyNotice ? <Text accessibilityLiveRegion="polite" style={styles.center}>{policyNotice}</Text> : null}
         <PlanBenefits plan={selected} stacked={largeText}/>
         {pinPrices ? null : <View style={styles.scrolled}>{choices}{links}</View>}
       </ScrollView>
@@ -145,6 +192,7 @@ export default function PlanAndBilling() {
         {pinPrices ? choices : null}
         <PressableScale accessibilityRole="button" accessibilityLabel={cta} onPress={() => { if (offerTrial) { setStartError(null); setLinkError(null); setStep({ name: "timeline", now: Date.now() }); } else setSheet("selection"); }} style={() => styles.cta}><Text variant="bodyStrong" color="onSolid">{cta}</Text></PressableScale>
         <Text variant="caption" style={styles.center}>{terms}</Text>
+        {context === "onboarding" ? <Button label="Continue to my finances" variant="ghost" onPress={() => void closePlans()} /> : null}
         {pinPrices ? links : null}
         {linkError ? <Text variant="caption" color="danger" accessibilityRole="alert" style={styles.center}>{linkError}</Text> : null}
       </View>

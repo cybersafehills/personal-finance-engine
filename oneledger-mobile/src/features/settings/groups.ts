@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import type Feather from "@expo/vector-icons/Feather";
 import type { MoreFlag, MoreFlags } from "@/features/more/groups";
 
@@ -13,9 +14,10 @@ export type SettingsRow = {
   description: string;
   showDescription?: boolean;
   /** A screen in this app. */
-  route?: "/integrations" | "/plan-billing" | "/import-statement" | "/account-sharing" | "/accounts" | "/privacy" | "/sign-in-security" | "/profile" | "/report-settings" | "/security" | "/notifications" | "/space-members" | "/pay-button" | "/appearance";
+  route?: "/growth-preferences" | "/integrations" | "/plan-billing" | "/import-statement" | "/account-sharing" | "/accounts" | "/privacy" | "/sign-in-security" | "/profile" | "/report-settings" | "/security" | "/notifications" | "/space-members" | "/pay-button" | "/appearance";
   /** A page on the web, opened in the browser (the user may need to sign in). */
   webPath?: string;
+  growthOnly?: boolean;
   /** Shown only when the server says this feature is on (an unknown answer hides it). */
   onlyWhenOn?: MoreFlag;
 };
@@ -24,6 +26,7 @@ export type SettingsGroup = { title: string; description: string; rows: Settings
 
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   { title: "Preferences", description: "Personalize OneLedger.", rows: [
+    { label: "Goals & preferences", icon: "target", description: "Review your onboarding choices and measurement consent.", route: "/growth-preferences", growthOnly: true },
     { label: "Profile & region", icon: "globe", description: "Your personal details and regional defaults.", route: "/profile" },
     { label: "Appearance", icon: "sun", description: "Light, dark, or automatic.", route: "/appearance" },
     { label: "Notifications", icon: "bell", description: "Phone alerts and your in-app inbox.", route: "/notifications" },
@@ -54,6 +57,6 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
 export function visibleSettingsGroups(flags: MoreFlags | null): SettingsGroup[] {
   return SETTINGS_GROUPS.map((group) => ({
     ...group,
-    rows: group.rows.filter((row) => !row.onlyWhenOn || flags?.[row.onlyWhenOn] === true),
+    rows: group.rows.filter((row) => (!row.growthOnly || config.growthOnboarding) && (!row.onlyWhenOn || flags?.[row.onlyWhenOn] === true)),
   })).filter((group) => group.rows.length > 0);
 }

@@ -1,5 +1,7 @@
 "use server";
 
+import { handoffQuery } from "../../shared/growth-profile";
+import { saveSignupHandoff } from "../../lib/growth-handoff";
 import { cookies, headers } from "next/headers";
 import { supabaseSession } from "../../lib/supabase-session-server";
 import { siteUrl } from "../../lib/site-url";
@@ -25,6 +27,7 @@ export async function signUp(
   email: string,
   password: string,
   next: string,
+  handoff = "",
 ): Promise<SignUpResult> {
   const validation = validateRegistration(email, password);
   if (validation.error) {
@@ -47,6 +50,7 @@ export async function signUp(
     password,
     options: {
       emailRedirectTo: emailRedirectTo.toString(),
+      data: { growth_handoff: handoffQuery(Object.fromEntries(new URLSearchParams(handoff.slice(0, 2048)))) },
     },
   });
 
@@ -83,5 +87,6 @@ export async function signUp(
   // workspace's existence. If Supabase Auth already has a confirmed
   // session (email confirmations disabled in this environment),
   // data.session is set and the user is already signed in.
+  if (data.session) await saveSignupHandoff(supabase).catch(() => {});
   return { ok: true, needsConfirmation: !data.session };
 }

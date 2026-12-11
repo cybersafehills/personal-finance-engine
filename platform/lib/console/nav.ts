@@ -19,6 +19,7 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "Executive Dashboard", icon: "layout", href: "/dashboard", permission: "view_aggregate_metrics", description: "Platform-wide health, growth and queue" },
       { label: "Activity Center", icon: "activity", href: "/overview/activity", permission: "view_aggregate_metrics", description: "Every registration and administrative action" },
+      { label: "Growth journey", icon: "chart", href: "/overview/growth", permission: "view_aggregate_metrics", description: "Consent-based onboarding measurements" },
       { label: "Reports & Intelligence", icon: "chart", href: "/overview/reports", permission: "view_aggregate_metrics", description: "Growth, activation funnel and plan mix" },
     ],
   },
@@ -35,6 +36,7 @@ export const NAV: NavGroup[] = [
   {
     label: "Revenue",
     items: [
+      { label: "Subscription operations", icon: "receipt", href: "/revenue/subscriptions", permission: "view_pricing", description: "Verified provider states and readiness" },
       { label: "Pricing", icon: "receipt", href: "/revenue/pricing", permission: "view_pricing", description: "Subscription list prices and their history" },
       { label: "Subscriptions", icon: "repeat" },
       { label: "Billing & Payments", icon: "card" },

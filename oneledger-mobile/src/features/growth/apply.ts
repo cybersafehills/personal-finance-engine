@@ -1,7 +1,10 @@
 import { supabase } from "@/api/supabase";
 import { config } from "@/lib/config";
 
-import { clearDraft, loadDraft, reconcileWithAccount } from "./draft";
+import { clearDraft, loadDraft, reconcileWithAccount, saveDraft } from "./draft";
+import { saveGrowthProfile } from "./profile";
+import { transferPreaccountTelemetry } from "./preaccount-events";
+import { connectGrowthTelemetry } from "./telemetry";
 import type { SetupState } from "../onboarding/service";
 
 /**
@@ -10,20 +13,23 @@ import type { SetupState } from "../onboarding/service";
  * applied: they are deleted. A new account saves them with one server-validated call and
  * deletes them on success; on failure they stay, to try again at the next launch.
  */
-export async function applyDraftAfterSignIn(state: SetupState | null): Promise<void> {
+export async function applyDraftAfterSignIn(state: SetupState | null, userId?: string): Promise<void> {
   if (!config?.growthOnboarding) return;
   try {
     const draft = await loadDraft();
+    if (draft?.userId && draft.userId !== userId) return await clearDraft();
     const decision = reconcileWithAccount(draft, state ? { setupCompleted: state.step === "completed" } : null);
     if (decision === "discard") return await clearDraft();
     if (decision !== "apply" || !draft || !supabase) return;
     if (Object.keys(draft.answers).length === 0 && Object.keys(draft.attribution).length === 0) return await clearDraft();
-    const { error } = await supabase.rpc("save_onboarding_personalization", {
-      p_flow_version: draft.v,
-      p_answers: draft.answers,
-      p_acquisition: draft.attribution,
-    });
-    if (!error) await clearDraft();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user || user.id !== userId) return;
+    await saveDraft({ ...draft, userId });
+    await saveGrowthProfile({ answers: draft.answers, acquisition: draft.attribution, selection: draft.selection,
+      source: draft.selectionSource ?? "recommended", analyticsConsent: draft.analyticsConsent === true, paywallSeen: false }, userId);
+    await transferPreaccountTelemetry(user.id, draft.analyticsConsent === true);
+    await connectGrowthTelemetry(user.id, draft.analyticsConsent === true);
+    await clearDraft();
   } catch {
     // Best effort: first-run answers never keep anyone out of the app.
   }

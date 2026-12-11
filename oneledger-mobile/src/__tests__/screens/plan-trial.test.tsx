@@ -7,10 +7,11 @@ jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "s1", active: { name: "Personal", kind: "personal" } }) }));
 const mockLoad = jest.fn();
 jest.mock("@/features/plan/queries", () => ({ loadPlan: (id: string) => mockLoad(id) }));
-const mockSwitch = { trialPaywall: true };
+const mockSwitch = { trialPaywall: true, billingReady: true };
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://www.example.test", get trialPaywall() { return mockSwitch.trialPaywall; } } }));
 const mockStart = jest.fn();
 jest.mock("@/features/plan/billing", () => ({
+  billingAvailable: () => mockSwitch.billingReady,
   startTrial: (selection: unknown) => mockStart(selection),
   restorePurchases: () => jest.requireActual("@/features/plan/billing").restorePurchases(),
 }));
@@ -22,7 +23,7 @@ afterAll(() => Dimensions.set({ window: original, screen: original }));
 
 const FREE = { plan: "free", trialEndsAt: null, onTrial: false };
 beforeEach(() => {
-  resetRouterMock(); jest.clearAllMocks(); setWindow(IPHONE); mockSwitch.trialPaywall = true;
+  resetRouterMock(); jest.clearAllMocks(); setWindow(IPHONE); mockSwitch.trialPaywall = true; mockSwitch.billingReady = true;
   mockLoad.mockResolvedValue(FREE);
   mockStart.mockImplementation(selection => jest.requireActual("@/features/plan/billing").startTrial(selection));
 });
@@ -44,7 +45,7 @@ describe("Free trial screens", () => {
   it("offers the trial with the price, then shows the timeline and goes back", async () => {
     await render(<PlanAndBilling />);
     await fireEvent.press(await screen.findByRole("radio", { name: "Yearly, RWF 72,000 per year, 7 days free" }));
-    expect(screen.getByText("No payment today · Then RWF 72,000/year · Renews until you cancel")).toBeTruthy();
+    expect(screen.getByText("Checkout coming soon · No payment today")).toBeTruthy();
     await openTimeline();
     expect(screen.getByRole("header", { name: "How your free trial works" })).toBeTruthy();
     expect(screen.getByText(/First payment of RWF 72,000, then every year/)).toBeTruthy();
@@ -86,7 +87,7 @@ describe("Free trial screens", () => {
     await render(<PlanAndBilling />);
     await waitFor(() => expect(mockLoad).toHaveBeenCalled());
     expect(screen.getByRole("button", { name: "Continue with VIP" })).toBeTruthy();
-    expect(screen.getByText("RWF 6,000/month · Renews until you cancel")).toBeTruthy();
+    expect(screen.getByText("Checkout coming soon · No payment today")).toBeTruthy();
     expect(screen.queryByText(/days free/)).toBeNull();
   });
 
@@ -109,4 +110,20 @@ describe("Free trial screens", () => {
     expect(screen.getByRole("button", { name: "Start my 7-day free trial" })).toBeTruthy();
     expect(screen.getByTestId("trial-timeline")).not.toContainElement(screen.getByRole("button", { name: "Start my 7-day free trial" }));
   });
+});
+
+
+it("a UI flag cannot offer any trial or renewal promise without a configured provider", async () => {
+  mockSwitch.billingReady = false;
+  await render(<PlanAndBilling />);
+  await waitFor(() => expect(mockLoad).toHaveBeenCalled());
+  expect(screen.queryByRole("button", { name: /Try .* for free/ })).toBeNull();
+  expect(screen.queryByText(/Renews until/)).toBeNull();
+  expect(mockStart).not.toHaveBeenCalled();
+});
+it("never offers Business a trial even with a simulated ready provider", async () => {
+  await render(<PlanAndBilling />);
+  await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
+  expect(screen.queryByRole("button", { name: "Try Business for free" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Continue with Business" })).toBeTruthy();
 });
