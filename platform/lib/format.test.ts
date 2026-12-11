@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { describeDelta, percentChange, timeAgo } from "./format.ts";
+import { describeDelta, formatDuration, percentChange, timeAgo } from "./format.ts";
 
 test("percentChange is undefined (null) against a zero baseline", () => {
   assert.equal(percentChange(5, 0), null);
@@ -28,4 +28,12 @@ test("humanizeAction tidies machine names", () => {
   assert.equal(humanizeAction("staff_directory.viewed"), "Staff directory viewed");
   assert.equal(humanizeAction("permission.denied"), "Permission denied");
   assert.equal(humanizeAction(""), "—");
+});
+
+test("formatDuration turns raw seconds into readable units", () => {
+  assert.equal(formatDuration(30), "30 s");
+  assert.equal(formatDuration(135288 * 60), "93 d 22 h");
+  assert.equal(formatDuration(2350 * 3600), "97 d 22 h");
+  assert.equal(formatDuration(5400), "1 h 30 min");
+  assert.equal(formatDuration(-1), "—");
 });

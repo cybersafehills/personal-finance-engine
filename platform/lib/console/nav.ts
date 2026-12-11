@@ -38,10 +38,9 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "Subscription operations", icon: "receipt", href: "/revenue/subscriptions", permission: "view_pricing", description: "Verified provider states and readiness" },
       { label: "Pricing", icon: "receipt", href: "/revenue/pricing", permission: "view_pricing", description: "Subscription list prices and their history" },
-      { label: "Subscriptions", icon: "repeat" },
-      { label: "Billing & Payments", icon: "card" },
-      { label: "Revenue Analytics", icon: "trend" },
-      { label: "Refunds & Reconciliation", icon: "receipt" },
+      { label: "Billing & Payments", icon: "card", href: "/revenue/billing", permission: "view_pricing", description: "Go-live readiness and provider controls" },
+      { label: "Revenue Analytics", icon: "trend", href: "/revenue/analytics", permission: "view_pricing", description: "Verified subscriptions and recurring value" },
+      { label: "Refunds & Reconciliation", icon: "receipt", href: "/revenue/refunds", permission: "view_pricing", description: "How provider notifications were applied" },
     ],
   },
   {
@@ -62,8 +61,8 @@ export const NAV: NavGroup[] = [
       { label: "Notifications", icon: "mail", href: "/platform/notifications", permission: "view_notification_analytics", description: "Campaigns, templates, approvals and safety switches" },
       { label: "Partners & Placements", icon: "gift", href: "/platform/partners", permission: "view_partners", description: "Sponsored offers, review and where they appear" },
       { label: "Referrals", icon: "gift", href: "/platform/referrals", permission: "view_referrals", description: "Attribution campaigns and review; rewards are disabled" },
-      { label: "Feature Management", icon: "flag" },
-      { label: "Configuration", icon: "sliders" },
+      { label: "Feature Management", icon: "flag", href: "/platform/features", permission: "view_configuration", description: "Every platform switch and who can change it" },
+      { label: "Configuration", icon: "sliders", href: "/platform/configuration", permission: "view_configuration", description: "Plan limits and enforcement (read-only)" },
     ],
   },
   {

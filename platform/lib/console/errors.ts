@@ -40,6 +40,15 @@ const MESSAGES: Record<string, string> = {
   invalid_variants: "Variants must be 1–5 templates of this campaign, each with a positive weight.",
   only_draft_is_editable: "Only a draft campaign can be edited.",
   approved_template_is_immutable: "An approved template cannot be changed. Save a new version instead.",
+  channel_disabled: "WhatsApp replies are switched off, so nothing can be sent.",
+  window_closed: "The 24-hour reply window has closed. Only an approved template message can be sent until the customer writes again.",
+  reply_template_unavailable: "That template is not approved yet, so it cannot be sent.",
+  ticket_closed: "This ticket is resolved or closed. Reopen it before replying.",
+  conversation_closed: "This conversation has ended. A new message from the customer starts a new one.",
+  contact_blocked: "This number is blocked.",
+  no_inbound_history: "This number has not written to us, so we cannot message it.",
+  invalid_body: "Write a message of 1 to 1000 characters.",
+  invalid_token: "That send could not be recognised. Reload the page and try again.",
 };
 
 export const FAILURE_REASONS: Record<string, string> = {

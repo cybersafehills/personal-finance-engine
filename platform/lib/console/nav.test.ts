@@ -16,9 +16,9 @@ test("built modules the role cannot use are omitted, never shown as links", () =
   assert.equal(items.find((i) => i.label === "Security Center"), undefined);
 });
 
-test("unbuilt modules are non-interactive 'soon' entries without an href", () => {
+test("any unbuilt module is a non-interactive 'soon' entry without an href", () => {
+  // Every module is built today, so this holds vacuously; it guards future 'Soon' entries.
   const soon = flat(owner).filter((i) => i.state === "soon");
-  assert.ok(soon.length > 0);
   assert.ok(soon.every((i) => i.href === undefined));
 });
 
