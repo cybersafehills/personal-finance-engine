@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Card, ErrorState, PageHeader, StatusPill, DataTable, EmptyState } from "../../../../../components/ui/primitives";
+import { ghostButtonCls, Card, ErrorState, KpiCard, PageHeader, StatusPill, DataTable, EmptyState } from "../../../../../components/ui/primitives";
 import { Icon } from "../../../../../components/ui/Icon";
 import { auditView, consoleRpc, requireSession } from "../../../../../lib/console/access";
+import { can } from "../../../../../lib/console/permissions";
+import { customerSignals, type TicketRow } from "../../../../../lib/console/support";
 import { formatDate, formatDateTime, PLAN_LABELS, timeAgo } from "../../../../../lib/format";
 
 export const metadata = { title: "Customer" };
@@ -21,6 +23,14 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   if (!res.ok) return (<><PageHeader title="Customer" /><ErrorState message="This customer could not be loaded." /></>);
   await auditView(session, "customer.viewed", id.slice(0, 8));
   const c = res.data;
+  const signals = customerSignals(c);
+  const canSupport = can(session.access, "manage_support_tickets");
+  const tickets = canSupport ? await consoleRpc<{ rows: TicketRow[] }>(session, "console_support_list", { p_status: null, p_limit: 100 }) : null;
+  const mine = tickets?.ok ? tickets.data.rows.filter((t) => t.customer_ref === id.slice(0, 8)) : [];
+  const totalAccounts = c.workspaces.reduce((a, w) => a + w.accounts, 0);
+  const totalConnections = c.workspaces.reduce((a, w) => a + w.connections, 0);
+  const lastActivity = [c.last_sign_in_at, ...c.workspaces.map((w) => w.last_activity)].filter(Boolean).sort().pop() ?? null;
+  const STATUS_TONE: Record<string, "info" | "danger" | "positive" | "neutral"> = { open: "info", in_progress: "info", waiting: "neutral", escalated: "danger", resolved: "positive", closed: "neutral" };
   const fact = (k: string, v: React.ReactNode) => (
     <div className="flex items-center justify-between gap-4 border-b border-border py-2.5 text-sm last:border-0"><dt className="text-text-3">{k}</dt><dd className="text-right">{v}</dd></div>
   );
@@ -29,6 +39,17 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       <Link href="/customers/users" className="mb-3 inline-flex items-center gap-1 text-sm text-text-3 hover:text-text"><Icon name="prev" size={14} /> All users</Link>
       <PageHeader title={c.display_name ?? "Unnamed customer"} subtitle={`Customer ${c.customer_ref} · metadata only; no email, contact or financial data is shown.`}
         actions={<StatusPill tone={c.status === "active" ? "positive" : "attention"}>{c.status}</StatusPill>} />
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiCard label="Workspaces" value={c.workspaces.length} hint={c.workspaces.map((w) => PLAN_LABELS[w.plan ?? ""] ?? "No plan").join(", ") || "None"} />
+        <KpiCard label="Money accounts" value={totalAccounts} hint="Across active workspaces" />
+        <KpiCard label="Connections" value={totalConnections} hint="Automatic tracking sources" />
+        <KpiCard label="Last activity" value={<span className="text-xl">{lastActivity ? timeAgo(lastActivity) : "None"}</span>} hint="Sign-in or recorded transaction" />
+      </div>
+      {signals.length > 0 ? (
+        <Card title="Worth knowing" subtitle="Facts from the record, not a judgement about the customer" className="mb-4">
+          <ul className="flex flex-wrap gap-2">{signals.map((g) => <li key={g.key}><StatusPill tone={g.tone}>{g.label}</StatusPill></li>)}</ul>
+        </Card>
+      ) : null}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <Card title="Account"><dl>
           {fact("Registered", formatDate(c.created_at))}
@@ -56,6 +77,23 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           )}
         </Card>
       </div>
+      {canSupport ? (
+        <Card title="Support history" subtitle="Tickets logged for this customer (most recent 100 tickets searched)" className="mt-4" padded={false}
+          action={<Link href={`/customers/support?customer=${id}`} className={ghostButtonCls}>Log a ticket</Link>}>
+          {!tickets?.ok ? <div className="p-4"><ErrorState message="Tickets could not be loaded." /></div> : mine.length === 0 ? <EmptyState message="No tickets for this customer." /> : (
+            <div className="p-1"><DataTable caption="Tickets for this customer" columns={["Ticket", "Subject", "Status", "Updated"]}>
+              {mine.map((t) => (
+                <tr key={t.id}>
+                  <td className="px-3 py-2.5 font-mono text-xs text-text-2">{t.ref}</td>
+                  <td className="px-3 py-2.5"><Link href={`/customers/support/${t.id}`} className="font-medium text-accent hover:underline">{t.subject}</Link></td>
+                  <td className="px-3 py-2.5"><StatusPill tone={STATUS_TONE[t.status] ?? "neutral"}>{t.status.replace("_", " ")}</StatusPill></td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-text-2">{timeAgo(t.updated_at)}</td>
+                </tr>
+              ))}
+            </DataTable></div>
+          )}
+        </Card>
+      ) : null}
     </>
   );
 }

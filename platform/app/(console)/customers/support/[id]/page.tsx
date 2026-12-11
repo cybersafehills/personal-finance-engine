@@ -4,7 +4,8 @@ import { Icon } from "../../../../../components/ui/Icon";
 import { Flash } from "../../../../../components/ui/Flash";
 import { Card, ErrorState, PageHeader, StatusPill, buttonCls, ghostButtonCls, inputCls } from "../../../../../components/ui/primitives";
 import { consoleRpc, requireSession } from "../../../../../lib/console/access";
-import { formatDateTime, humanizeAction } from "../../../../../lib/format";
+import { quietDays } from "../../../../../lib/console/support";
+import { formatDateTime, humanizeAction, timeAgo } from "../../../../../lib/format";
 import { addNote, assignTicket, setStatus } from "../actions";
 
 export const metadata = { title: "Ticket" };
@@ -35,6 +36,9 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   if (!t.ok) return (<><PageHeader title="Ticket" /><ErrorState message="This ticket could not be loaded." /></>);
   const k = t.data;
   const assignees = a.ok ? a.data : [];
+  const me = assignees.find((p) => p.email === session.email) ?? null;
+  const quiet = quietDays(k);
+  const PRIORITY: Record<string, "neutral" | "info" | "attention" | "danger"> = { low: "neutral", normal: "info", high: "attention", urgent: "danger" };
   return (
     <>
       <Link href="/customers/support" className="mb-3 inline-flex items-center gap-1 text-sm text-text-3 hover:text-text"><Icon name="prev" size={14} /> All tickets</Link>
@@ -70,6 +74,13 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
           </Card>
         </div>
         <div className="space-y-4">
+          <Card title="Details">
+            <dl className="text-sm">
+              <div className="flex justify-between gap-3 border-b border-border py-2"><dt className="text-text-3">Priority</dt><dd><StatusPill tone={PRIORITY[k.priority] ?? "neutral"}>{k.priority}</StatusPill></dd></div>
+              <div className="flex justify-between gap-3 border-b border-border py-2"><dt className="text-text-3">Opened</dt><dd title={formatDateTime(k.created_at)}>{timeAgo(k.created_at)}</dd></div>
+              <div className="flex justify-between gap-3 py-2"><dt className="text-text-3">Last activity</dt><dd title={formatDateTime(k.updated_at)}>{timeAgo(k.updated_at)}{quiet ? <span className="ml-2"><StatusPill tone={quiet >= 3 ? "attention" : "neutral"}>quiet {quiet} d</StatusPill></span> : null}</dd></div>
+            </dl>
+          </Card>
           <Card title="Change status">
             <form action={setStatus} className="space-y-2">
               <input type="hidden" name="id" value={k.id} />
@@ -87,6 +98,13 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
               </select>
               <button className={`${ghostButtonCls} w-full`}>Save assignment</button>
             </form>
+            {me && k.assigned_to !== me.user_id ? (
+              <form action={assignTicket} className="mt-2">
+                <input type="hidden" name="id" value={k.id} />
+                <input type="hidden" name="assignee" value={me.user_id} />
+                <button className={`${buttonCls} w-full`}>Assign to me</button>
+              </form>
+            ) : null}
           </Card>
           {k.customer_id ? <Link href={`/customers/users/${k.customer_id}`} className={`${ghostButtonCls} w-full`}>Open customer</Link> : null}
         </div>
