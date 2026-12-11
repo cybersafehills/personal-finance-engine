@@ -33,3 +33,12 @@ it("persists a deliberate plan change without granting access and rejects arbitr
   await waitFor(()=>expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({selection:{plan:"business",interval:"monthly"},source:"explicit"})));
   expect(router.replace).toHaveBeenCalledWith("/");
 });
+
+it("leaves the saved choice unchanged when billing is opened and closed from Settings",async()=>{
+  setParams({context:"settings"});
+  await render(<PlanAndBilling/>);
+  await waitFor(()=>expect(screen.getByRole("button",{name:"Close plans"})).toBeTruthy());
+  await fireEvent.press(screen.getByRole("button",{name:"Close plans"}));
+  await waitFor(()=>expect(router.back).toHaveBeenCalled());
+  expect(mockSave).not.toHaveBeenCalled();
+});

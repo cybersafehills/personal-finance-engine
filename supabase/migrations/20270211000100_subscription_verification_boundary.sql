@@ -72,7 +72,7 @@ grant execute on function public.create_subscription_intent(uuid,text,text) to a
 create function public.apply_verified_subscription_event(p_intent uuid,p_provider text,p_event_id text,
   p_subscription_ref text,p_product text,p_status text,p_period_end timestamptz,p_occurred_at timestamptz) returns text
 language plpgsql security definer set search_path=public,pg_temp as $$
-declare intent public.subscription_purchase_intents; sub public.verified_subscriptions; tier text; outcome text; sid uuid; commercial text;
+declare intent public.subscription_purchase_intents; sub public.verified_subscriptions; tier text; outcome text; sid uuid; commercial text; trial_user uuid;
 begin
   if not exists(select 1 from public.subscription_provider_controls where provider=p_provider and enabled) then raise exception 'billing_unavailable' using errcode='55000'; end if;
   if p_status is null or p_status not in ('trialing','active','pending','past_due','cancelled','expired','refunded','revoked')
@@ -102,7 +102,15 @@ begin
     values(intent.user_id,intent.workspace_id,p_product,p_provider,p_subscription_ref,p_status,p_period_end,p_occurred_at)
     on conflict(provider,provider_subscription_id) do update set product_id=excluded.product_id,status=excluded.status,
       period_end=excluded.period_end,provider_occurred_at=excluded.provider_occurred_at,updated_at=now() returning id into sid;
-  if p_status='trialing' then insert into public.subscription_trial_history(user_id,subscription_id) values(intent.user_id,sid) on conflict do nothing; end if;
+  if p_status='trialing' then
+    -- A unique customer claim serializes trial starts across different Spaces.
+    -- A retry for this subscription is allowed; a competing subscription rolls back.
+    insert into public.subscription_trial_history(user_id,subscription_id) values(intent.user_id,sid)
+      on conflict(user_id) do update set subscription_id=excluded.subscription_id
+        where public.subscription_trial_history.subscription_id=excluded.subscription_id
+      returning user_id into trial_user;
+    if trial_user is null then raise exception 'trial_already_used' using errcode='23514'; end if;
+  end if;
   insert into public.subscription_provider_events(provider,event_id,subscription_id,outcome) values(p_provider,p_event_id,sid,'applied');
   if (select reconcile_entitlements from public.subscription_provider_controls where provider=p_provider) then
     tier := case commercial when 'personal' then 'personal_plus' when 'vip' then 'household' else 'business' end;

@@ -41,6 +41,36 @@ GV_INTENT2="$(as_user "$GV_A" "select public.create_subscription_intent('$GV_WS2
 if psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; select public.apply_verified_subscription_event('$GV_INTENT2','apple','trial-abuse','store-ref-2','personal_weekly','trialing',now()+interval '7 days',now());" >/dev/null 2>&1; then fail 'Billing: second Space reused a customer trial'; else pass 'Billing: trial reuse across Spaces refused'; fi
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; select public.apply_verified_subscription_event('$GV_INTENT','apple','revoked-1','store-ref-1','personal_weekly','revoked',now(),'$GV_AT'::timestamptz+interval '1 second');" >/dev/null
 if [ "$(psql -d pfe_rls -t -A -c "select plan from public.workspace_plans where workspace_id='$GV_WS';")" = free ]; then pass 'Billing: verified revocation removes paid access'; else fail 'Billing: revoked entitlement remains'; fi
+# Hold the first customer's trial claim uncommitted while a different Space competes.
+GV_C="$(psql -d pfe_rls -t -A -c "insert into auth.users(email) values('growth-concurrent@example.test') returning id;" | head -1)"
+GV_C_WS="$(psql -d pfe_rls -t -A -c "select id from public.workspaces where created_by='$GV_C' and kind='personal' limit 1;")"
+GV_C_WS2="$(psql -d pfe_rls -t -A -c "insert into public.workspaces(name,kind,created_by) values('Concurrent trial','personal','$GV_C') returning id;" | head -1)"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "insert into public.workspace_memberships(workspace_id,user_id,role,status) values('$GV_C_WS2','$GV_C','owner','active');" >/dev/null
+GV_C_INTENT="$(as_user "$GV_C" "select public.create_subscription_intent('$GV_C_WS','personal_weekly','apple');" | tail -1)"
+GV_C_INTENT2="$(as_user "$GV_C" "select public.create_subscription_intent('$GV_C_WS2','personal_weekly','apple');" | tail -1)"
+# Hold transaction A open until transaction B reaches the trial-history lock.
+cat >"$ARTIFACT_DIR/growth-trial-a.sql" <<SQL
+begin;
+set role service_role;
+select public.apply_verified_subscription_event('$GV_C_INTENT','apple','concurrent-trial-a','trial-ref-a','personal_weekly','trialing',now()+interval '7 days',now());
+\! touch "$ARTIFACT_DIR/growth-trial-claimed"
+\! i=0; while [ ! -f "$ARTIFACT_DIR/growth-trial-release" ] && [ "\$i" -lt 400 ]; do sleep 0.05; i=\$((i+1)); done
+commit;
+SQL
+psql -d pfe_rls -v ON_ERROR_STOP=1 -f "$ARTIFACT_DIR/growth-trial-a.sql" >"$ARTIFACT_DIR/growth-trial-a.log" 2>&1 &
+GV_TRIAL_A=$!
+for _ in {1..100}; do [ -f "$ARTIFACT_DIR/growth-trial-claimed" ] && break; sleep 0.05; done
+PGAPPNAME=growth_trial_competitor psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; select public.apply_verified_subscription_event('$GV_C_INTENT2','apple','concurrent-trial-b','trial-ref-b','personal_weekly','trialing',now()+interval '7 days',now());" >"$ARTIFACT_DIR/growth-trial-b.log" 2>&1 &
+GV_TRIAL_B=$!
+for _ in {1..100}; do
+  [ "$(psql -d pfe_rls -t -A -c "select count(*) from pg_stat_activity where application_name='growth_trial_competitor' and wait_event_type='Lock';")" = 1 ] && break
+  sleep 0.05
+done
+touch "$ARTIFACT_DIR/growth-trial-release"
+GV_TRIAL_OK=0
+if wait "$GV_TRIAL_A"; then GV_TRIAL_OK=$((GV_TRIAL_OK+1)); fi
+if wait "$GV_TRIAL_B"; then GV_TRIAL_OK=$((GV_TRIAL_OK+1)); fi
+if [ "$GV_TRIAL_OK" = 1 ] && [ "$(psql -d pfe_rls -t -A -c "select count(*) from public.verified_subscriptions where user_id='$GV_C' and status='trialing';")" = 1 ]; then pass 'Billing: concurrent Spaces cannot claim two customer trials'; else fail "Billing: concurrent customer trial protection failed ($GV_TRIAL_OK successful requests)"; fi
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.subscription_provider_controls set enabled=false,reconcile_entitlements=false;" >/dev/null
 
 # Capacity reservations and acceptance share the plan-row serialization boundary.

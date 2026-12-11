@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 
 // `api.oneledger.me` is added to this Vercel project (Domains → Production).
 // It serves the same Next app as the main domains, so scope the API proxy to
@@ -36,6 +37,9 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // Native and web consume the same catalog in marketing/src/data/plans.ts.
+  turbopack: { root: path.resolve(__dirname, "..") },
+  outputFileTracingRoot: path.resolve(__dirname, ".."),
   // Loaded by Node at run time, not bundled: the patched unzipper it pulls in
   // (package.json overrides) mentions an optional AWS package we don't install,
   // which the bundler would try, and fail, to resolve.

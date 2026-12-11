@@ -7,7 +7,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as Linking from "expo-linking";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 
@@ -39,6 +39,7 @@ export default function PlanAndBilling() {
   const [presentation, setPresentation] = useState<GrowthPresentation | null>(null);
   const [growth, setGrowth] = useState<GrowthProfile | null>(null);
   const [policyNotice, setPolicyNotice] = useState<string | null>(null);
+  const selectionChanged = useRef(false);
   const { colors, isDark } = useTheme();
   const styles = useStyles();
   const { width, height, fontScale } = useWindowDimensions();
@@ -99,7 +100,7 @@ export default function PlanAndBilling() {
       if (cancelled || !profile) return;
       setGrowth(profile); setPresentation(assigned);
       if (assigned) trackGrowth("experiment_exposed", { experiment: "paywall_intro", variant: assigned.variant, configuration: `cfg_${assigned.id.replaceAll("-", "")}`, context }, `exposure-${assigned.id}`);
-      if (context === "onboarding" || context === "marketing") {
+      if (!selectionChanged.current && (context === "onboarding" || context === "marketing")) {
         const resolved = resolveSelection({ explicit: profile.selection, marketing: null, answers: profile.answers });
         setSelected(resolved.plan); setInterval(resolved.interval);
       }
@@ -108,7 +109,7 @@ export default function PlanAndBilling() {
     return () => { cancelled = true; };
   }, [context, activeId]);
   const closePlans = useCallback(async () => {
-    if (growth && (growth.selection?.plan !== selected || growth.selection?.interval !== interval)) {
+    if (selectionChanged.current && growth && (growth.selection?.plan !== selected || growth.selection?.interval !== interval)) {
       await saveGrowthProfile({ ...growth, selection: { plan: selected, interval }, source: "explicit" }).catch(() => {});
     }
     if (context === "onboarding") {
@@ -128,6 +129,7 @@ export default function PlanAndBilling() {
   const total = priceRwf(selected, interval)!;
   const period = INTERVALS[interval];
   function choosePlan(id: PlanId) {
+    selectionChanged.current = true;
     setSelected(id);
     setPolicyNotice(id === "business" && interval === "weekly" ? "Business is offered monthly or yearly. Billing changed to monthly." : null);
     trackGrowth("paywall_plan_selected", { plan: id, context }, `paywall-plan-${Date.now()}`);
@@ -147,7 +149,7 @@ export default function PlanAndBilling() {
       const on = interval === option;
       const { label, unit, note } = INTERVALS[option];
       const amount = priceRwf(selected, option)!;
-      return <Pressable key={option} accessibilityRole="radio" accessibilityLabel={`${label}, ${formatRwf(amount)} per ${unit}${offerTrial ? `, ${TRIAL_DAYS} days free` : ""}`} accessibilityState={{ checked: on }} onPress={() => { setInterval(option); trackGrowth("paywall_interval_selected", { interval: option, context }, `interval-${Date.now()}`); }} style={[styles.price, short && styles.priceShort, largeText && styles.priceWide, on && { borderColor: colors[ink] }]}>
+      return <Pressable key={option} accessibilityRole="radio" accessibilityLabel={`${label}, ${formatRwf(amount)} per ${unit}${offerTrial ? `, ${TRIAL_DAYS} days free` : ""}`} accessibilityState={{ checked: on }} onPress={() => { selectionChanged.current = true; setInterval(option); trackGrowth("paywall_interval_selected", { interval: option, context }, `interval-${Date.now()}`); }} style={[styles.price, short && styles.priceShort, largeText && styles.priceWide, on && { borderColor: colors[ink] }]}>
         <View style={styles.priceHead}><Text variant="label">{label}</Text><View style={[styles.radio, on && { backgroundColor: colors[ink], borderColor: colors[ink] }]}>{on ? <Feather name="check" size={11} color={colors[room]}/> : null}</View></View>
         {short ? null : <Text variant="caption" color="textSecondary">{note}</Text>}
         <View><Text tabular numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>{amount.toLocaleString("en-US")}</Text><Text variant="caption" color="textSecondary" style={styles.unit}>RWF / {unit}</Text></View>
