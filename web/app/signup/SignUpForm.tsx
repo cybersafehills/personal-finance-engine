@@ -22,7 +22,7 @@ function passwordStrength(password: string): { label: string; level: 0 | 1 | 2 |
   return { label: "Strong", level: 3 };
 }
 
-export function SignUpForm({ next }: { next: string }) {
+export function SignUpForm({ next, handoff = "" }: { next: string; handoff?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,7 +39,7 @@ export function SignUpForm({ next }: { next: string }) {
         event.preventDefault();
         setError(null);
         startTransition(async () => {
-          const result = await signUp(email, password, next);
+          const result = await signUp(email, password, next, handoff);
           if (!result.ok) {
             setError(result.error);
             return;

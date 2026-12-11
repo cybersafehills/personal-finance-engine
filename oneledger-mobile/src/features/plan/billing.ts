@@ -13,3 +13,6 @@ export async function startTrial(selection: PlanSelection): Promise<TrialResult>
 export async function restorePurchases(): Promise<{ message: string }> {
   return { message: "Restoring purchases isn't available yet." };
 }
+
+/** No provider has been configured or verified; a UI flag can never enable payment. */
+export function billingAvailable(): boolean { return false; }

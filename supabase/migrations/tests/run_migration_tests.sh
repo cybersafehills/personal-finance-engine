@@ -742,7 +742,7 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # (RLS on, own-row SELECT only; written by a SECURITY DEFINER function). 175 + 1 = 176.
 # Plan limit enforcement (20270209000100) adds plan_enforcement_controls and plan_limit_rules
 # (RLS on, no authenticated grants). 176 + 2 = 178.
-if [ "$TABLE_COUNT" = "178" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+if [ "$TABLE_COUNT" = "185" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1143,10 +1143,10 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # (own row) plus 11 console_notification_* RPCs (each console_assert-gated). 213 + 13 = 226.
 # Notification experiments console (20270207000300): 3 more console_notification_* RPCs. 226 + 3 = 229.
 # Onboarding personalization (20270209000000): save_onboarding_personalization. 229 + 1 = 230.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "230" ]; then
-  pass "authenticated holds EXECUTE on exactly the 230 functions expected, no more"
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "243" ]; then
+  pass "authenticated holds EXECUTE on exactly the 243 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 230 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 243 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -6148,7 +6148,9 @@ else
   fail "Plan limits: the goal allowance was not applied as expected"
 fi
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan = 'free' where workspace_id = '$PL_WS';" >/dev/null
-if pl_add_wallet 9; then pass "Plan limits: Free has no rule, so it is never refused (decision pending)"; else fail "Plan limits: Free was refused without a rule"; fi
+if pl_add_wallet 9; then fail "Plan limits: a Free workspace over its allowance could add a wallet"; else pass "Plan limits: Free is refused past its allowance"; fi
+PL_FREE="$(psql -d pfe_rls -t -A -c "select string_agg(kind || ':' || max_count, ',' order by kind collate \"C\") from public.plan_limit_rules where plan = 'free';")"
+if [ "$PL_FREE" = "budgets:2,goals:1,wallets:2" ]; then pass "Plan limits: Free allowances are 2 wallets, 2 budgets, 1 goal"; else fail "Plan limits: Free rules are '$PL_FREE'"; fi
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan = 'personal_plus' where workspace_id = '$PL_WS';" >/dev/null
 PL_SYS="$(psql -d pfe_rls -v ON_ERROR_STOP=1 -t -A -c "insert into public.accounts (workspace_id, name, provider, currency) values ('$PL_WS', 'System', 'other', 'RWF') returning 'ok';" | head -1)"
 if [ "$PL_SYS" = "ok" ]; then pass "Plan limits: system writes (no signed-in user) are not refused"; else fail "Plan limits: a system write was refused"; fi
@@ -11450,6 +11452,8 @@ else
   fail "Source-share direct writes: columns without an authenticated update grant are '$DW_LOCKED_COLS', want 'visibility_mode'"
 fi
 rm -f $ARTIFACT_DIR/pfe_dw.log
+
+source "$SCRIPT_DIR/growth_v2.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

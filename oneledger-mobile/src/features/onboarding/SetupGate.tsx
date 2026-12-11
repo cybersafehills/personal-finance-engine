@@ -38,9 +38,12 @@ export function SetupGateProvider({ userId, children }: { userId: string | null;
         return;
       }
       if (active) setLoading(true);
-      const next = await loadSetupState(userId).catch(() => null);
+      let next = await loadSetupState(userId).catch(() => null);
+      if (active) {
+        await applyDraftAfterSignIn(next, userId);
+        if (next && next.step !== "completed") next = await loadSetupState(userId).catch(() => next);
+      }
       if (active) { setState(next); setLoading(false); }
-      if (active && userId) void applyDraftAfterSignIn(next);
     });
     return () => { active = false; };
   }, [userId]);

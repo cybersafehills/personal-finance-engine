@@ -21,6 +21,7 @@ export type AccountDataExport = {
   /** 3 adds private referral history, service favourites and directory suggestions. */
   schemaVersion: 3;
   profile: Record<string, unknown> | null;
+  onboardingPersonalization: unknown;
   workspaces: unknown[];
   financialSources: unknown[];
   accounts: unknown[];
@@ -64,6 +65,7 @@ export async function assembleAccountDataExport(): Promise<
 
   const [
     profile,
+    onboardingPersonalization,
     memberships,
     sources,
     accounts,
@@ -83,6 +85,7 @@ export async function assembleAccountDataExport(): Promise<
     serviceRequests,
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase.from("onboarding_personalization").select("*").eq("user_id", user.id).maybeSingle(),
     supabase
       .from("workspace_memberships")
       .select("workspace_id, role, status, joined_at, workspaces(name, kind)")
@@ -127,6 +130,7 @@ export async function assembleAccountDataExport(): Promise<
   const txnRows = transactions.data ?? [];
 
   return {
+    onboardingPersonalization: onboardingPersonalization.data,
     exportedAt: new Date().toISOString(),
     schemaVersion: 3,
     profile: (profile.data as Record<string, unknown> | null) ?? null,

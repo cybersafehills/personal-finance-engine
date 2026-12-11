@@ -1,5 +1,12 @@
 # Notification & engagement ecosystem — status and acceptance matrix
 
+> Deployment correction, 11 December 2026: the hosted schema and engagement/trial cron
+> jobs were inspected during the Growth V2 audit and are already installed. Engagement,
+> engagement push, subscription billing capability and subscription-notification controls
+> remain disabled. The implementation/checkpoint matrix below predates that inspection;
+> “not applied” describes its original checkpoint, not current hosted installation state.
+> No controls or hosted jobs were changed by the Growth V2 continuation.
+
 Everything here ships **dark**. Nothing is deployed, no migration is applied to
 production, and no campaign is active. "Verified" means exercised by the
 migration harness (`supabase/migrations/tests/notification_engagement.sh`),

@@ -8,7 +8,7 @@ export async function makeDefaultWallet(accountId: string) {
 export async function addWallet(input: { name: string; provider: string; currency: string }) {
   if (!supabase) return { ok: false, message: "The app isn't connected yet." };
   const { data, error } = await supabase.rpc("create_supported_wallet", { p_workspace_id: selectedWorkspaceId(), p_name: input.name.trim(), p_provider: input.provider, p_currency: input.currency });
-  return error ? { ok: false, message: "Couldn't add this wallet. Only the owner of a Personal or organization Space can add it here. Check your connection and two-step verification." } : { ok: true, id: data as string };
+  return error ? { ok: false, message: error.message.includes("plan_limit_reached") ? "This Space has reached its wallet allowance. Archive a wallet or review your plan. Your records stay available." : "Couldn't add this wallet. Only the owner of a Personal or organization Space can add it here. Check your connection and two-step verification." } : { ok: true, id: data as string };
 }
 
 type WalletEdit =

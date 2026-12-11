@@ -1,3 +1,5 @@
+import { GrowthSession } from "@/features/growth/GrowthSession";
+import { config } from "@/lib/config";
 import { NavigationTheme } from "@/theme/NavigationTheme";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 import { Geist_400Regular } from "@expo-google-fonts/geist/400Regular";
@@ -58,6 +60,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
   return (
     <WelcomeContext.Provider value={welcome.markSeen}>
+      {config.growthOnboarding && !setup.loading ? <GrowthSession userId={session?.user.id ?? null} /> : null}
       <Stack
         screenOptions={{
           headerShown: false,

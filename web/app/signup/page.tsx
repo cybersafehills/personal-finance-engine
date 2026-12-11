@@ -1,3 +1,4 @@
+import { handoffQuery } from "../../shared/growth-profile";
 import Link from "next/link";
 import { AUTH_LINK, AuthStage } from "../../components/auth/AuthStage";
 import { internalRedirectPath } from "../../lib/internal-redirect";
@@ -16,7 +17,9 @@ const POINTS = [
 export default async function SignUpPage({
   searchParams,
 }: PageProps<"/signup">) {
-  const { next } = await searchParams;
+  const params = await searchParams;
+  const { next } = params;
+  const handoff = handoffQuery(params);
   const nextPath = internalRedirectPath(typeof next === "string" ? next : null);
 
   return (
@@ -27,7 +30,7 @@ export default async function SignUpPage({
       line="Start with one wallet. Add the rest at your own pace."
       points={POINTS}
     >
-      <SignUpForm next={nextPath} />
+      <SignUpForm next={nextPath} handoff={handoff} />
       <p className="text-center text-sm text-text-muted">
         Already have an account?{" "}
         <Link href="/login" className={AUTH_LINK}>

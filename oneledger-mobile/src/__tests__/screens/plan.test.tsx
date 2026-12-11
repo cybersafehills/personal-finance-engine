@@ -37,7 +37,7 @@ describe("Native plan paywall", () => {
     expect(screen.getByText(/Your current plan stays unchanged/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Back to plans" }));
     await fireEvent.press(screen.getByRole("button", { name: "View your current plan" }));
-    expect(screen.getByText("Free")).toBeTruthy();
+    expect(screen.getByText("Existing access")).toBeTruthy();
     expect(mockOpen).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: /Restore/ })).toBeNull();
   });
@@ -60,7 +60,7 @@ describe("Native plan paywall", () => {
     mockLoad.mockResolvedValue({ plan: "personal_plus", trialEndsAt: "2026-12-10T08:00:00Z", onTrial: true });
     await render(<PlanAndBilling />);
     await fireEvent.press(screen.getByRole("button", { name: "View your current plan" }));
-    expect(await screen.findByText("Personal Plus · Trial")).toBeTruthy();
+    expect(await screen.findByText("Personal · Trial")).toBeTruthy();
     expect(screen.getByText(/Trial ends 10 December 2026/)).toBeTruthy();
   });
 
@@ -69,7 +69,7 @@ describe("Native plan paywall", () => {
     await render(<PlanAndBilling />);
     await fireEvent.press(screen.getByRole("button", { name: "View your current plan" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Free")).toBeTruthy();
+    expect(await screen.findByText("Existing access")).toBeTruthy();
   });
 
   it("can be dismissed and uses real published billing/privacy destinations", async () => {

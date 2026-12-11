@@ -1,8 +1,10 @@
 import { deviceStore } from "@/lib/device-store";
 
 import { mergeFirstTouch, type Attribution } from "./attribution";
-import { FLOW_VERSION, reconcileAnswers, resumeStep, sanitizeAnswers, type Answers, type StepId } from "./flow";
+import { FLOW_VERSION, questionOrder, reconcileAnswers, resumeStep, sanitizeAnswers, type Answers, type StepId, type OptionalQuestion } from "./flow";
 import type { Choice } from "./recommendation";
+import type { SelectionSource } from "../../../../web/shared/growth-profile";
+import { clearPreaccountTelemetry } from "./preaccount-events";
 
 // The answers given before an account exists. It lives only in the device's secret store,
 // holds ids and a plan choice, and never a password, code, session or payment detail.
@@ -14,6 +16,11 @@ export type Draft = {
   step?: string;
   answers: Answers;
   selection: Choice;
+  selectionSource?: SelectionSource;
+  analyticsConsent?: boolean;
+  userId?: string;
+  questionOrder?: OptionalQuestion[];
+  configurationId?: string;
   attribution: Attribution;
   updatedAt: number;
 };
@@ -51,19 +58,27 @@ export function parseDraft(raw: string | null, now: number): Draft | null {
     step: sameVersion && typeof d.step === "string" ? d.step : undefined,
     answers: reconcileAnswers(sanitizeAnswers(d.answers)),
     selection,
+    selectionSource: d.selectionSource === "marketing" || d.selectionSource === "recommended" ? d.selectionSource : "explicit",
+    analyticsConsent: d.analyticsConsent === true,
+    userId: typeof d.userId === "string" ? d.userId : undefined,
+    questionOrder: questionOrder(d.questionOrder),
+    configurationId: typeof d.configurationId === "string" && /^[0-9a-f-]{36}$/i.test(d.configurationId) ? d.configurationId : undefined,
     attribution,
     updatedAt: d.updatedAt,
   };
 }
 
 /** Records an answer or step and returns the new draft; the first marketing touch is preserved. */
-export function updateDraft(draft: Draft, patch: { step?: StepId; answers?: Answers; selection?: Choice; attribution?: Attribution }, now: number): Draft {
+export function updateDraft(draft: Draft, patch: { step?: StepId; answers?: Answers; selection?: Choice; selectionSource?: SelectionSource; analyticsConsent?: boolean; userId?: string; attribution?: Attribution }, now: number): Draft {
   return {
     ...draft,
     v: FLOW_VERSION,
     step: patch.step ?? draft.step,
     answers: patch.answers ? reconcileAnswers({ ...draft.answers, ...patch.answers }) : draft.answers,
     selection: patch.selection === undefined ? draft.selection : patch.selection,
+    selectionSource: patch.selectionSource ?? draft.selectionSource,
+    analyticsConsent: patch.analyticsConsent ?? draft.analyticsConsent,
+    userId: patch.userId ?? draft.userId,
     attribution: patch.attribution ? mergeFirstTouch(draft.attribution, patch.attribution) : draft.attribution,
     updatedAt: now,
   };
@@ -85,9 +100,14 @@ export function reconcileWithAccount(draft: Draft | null, account: { setupComple
 export async function loadDraft(now: number = Date.now()): Promise<Draft | null> {
   try { return parseDraft(await deviceStore.get(KEY), now); } catch { return null; }
 }
-export async function saveDraft(draft: Draft): Promise<void> {
-  try { await deviceStore.set(KEY, JSON.stringify(draft)); } catch { /* progress is best-effort; the flow still works */ }
+let writes: Promise<void> = Promise.resolve();
+export function saveDraft(draft: Draft): Promise<void> {
+  const next = writes.catch(() => {}).then(() => deviceStore.set(KEY, JSON.stringify(draft)));
+  writes = next;
+  return next;
 }
 export async function clearDraft(): Promise<void> {
+  await writes.catch(() => {});
+  await clearPreaccountTelemetry();
   try { await deviceStore.remove(KEY); } catch { /* nothing to clear */ }
 }

@@ -96,7 +96,7 @@ export async function createFirstAccount(input: { name: string; provider: string
   try {
     const { workspaceId } = await activeWorkspace();
     const { error } = await supabase.from("accounts").insert({ workspace_id: workspaceId, name, provider: input.provider, currency });
-    return error ? { ok: false, message: "Could not create the account. Try again." } : { ok: true };
+    return error ? { ok: false, message: error.message.includes("plan_limit_reached") ? "This Space has reached its wallet allowance. Archive a wallet or review your plan; your existing records stay available." : "Could not create the account. Try again." } : { ok: true };
   } catch {
     return { ok: false, message: "Could not create the account. Try again." };
   }
