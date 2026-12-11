@@ -190,3 +190,17 @@ test("login page renders correctly with prefers-reduced-motion and forced-colors
   await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
   expect(await hasNoHorizontalOverflow(page)).toBe(true);
 });
+
+
+test("onboarding configuration is public while adjacent API paths stay protected", async ({ request }) => {
+  const configuration = await request.get("/api/growth/configuration", { maxRedirects: 0 });
+  expect(configuration.status()).toBe(200);
+  expect(await configuration.json()).toEqual({ configuration: null });
+  for (const path of ["/api/growth/configuration/private", "/api/growth/profile"]) {
+    const protectedResponse = await request.get(path, { maxRedirects: 0 });
+    expect(protectedResponse.status()).toBe(307);
+    expect(protectedResponse.headers().location).toContain("/login?next=");
+  }
+  const post = await request.post("/api/growth/configuration", { maxRedirects: 0 });
+  expect(post.status()).toBe(307);
+});

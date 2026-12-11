@@ -107,7 +107,10 @@ export async function proxy(request: NextRequest) {
     return new NextResponse("Invitation unavailable", { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" } });
   }
 
-  if (!user && !matchesAny(pathname, PUBLIC_PATHS)) {
+  // Approved question ordering is a public, read-only pre-account snapshot.
+  // Match only this GET endpoint; keep adjacent paths and other methods protected.
+  const publicGrowthConfiguration = request.method === "GET" && pathname === "/api/growth/configuration";
+  if (!user && !publicGrowthConfiguration && !matchesAny(pathname, PUBLIC_PATHS)) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
