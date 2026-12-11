@@ -1,6 +1,8 @@
 # WhatsApp customer support: design
 
-Status: **design only. Nothing here is built, migrated or deployed.** Date: 2026-12-11.
+Status (2026-12-11): **logic and structure built, dark and unconfigured.** Migration `20270213000000` adds the tables, the service-role adapter functions, the console RPCs and three channel switches (all off); the console has the conversation panel, channel column, needs-reply filter and switches. **Deliberately not built, to be tailored in a later release:** the provider webhook and sender Edge Functions, provider/number setup, secrets, template approval, the in-app "Contact support on WhatsApp" entry (the `support_link_code_issue()` function exists but nothing calls it), retention purge, working-hours and response-time metrics, and the sensitive-text warning in the composer. Until a webhook calls `support_whatsapp_ingest`, the feature is inert, and while `whatsapp_inbound` is off that function writes nothing.
+
+Differences from the sketch below: switches live in `support_channel_controls`; the in-window rate limit is 60 messages per hour and over-limit messages are dropped rather than stored; blocked numbers are not stored; one error code is `reply_template_unavailable`.
 Builds on: Customer Support in the console (`console_support_*`, migration `20270123000000`), `inbound-email` webhook conventions, the audit trail (`console_audit_events`), and the console switches/permissions model.
 
 ## 1. Goal and non-goals

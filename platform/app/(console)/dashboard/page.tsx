@@ -8,7 +8,7 @@ import {
 import { consoleRpc, requireSession } from "../../../lib/console/access";
 import { activityHref } from "../../../lib/console/filters";
 import { can, isRole, ROLE_LABELS } from "../../../lib/console/permissions";
-import { describeDelta, formatCount, formatDateTime, humanizeAction, PLAN_LABELS } from "../../../lib/format";
+import { describeDelta, formatCount, formatDateTime, humanizeAction, PLAN_LABELS, timeAgo } from "../../../lib/format";
 import { assessOperationalHealth, type OperationalHealthSnapshot, type OperationalHealthStatus } from "../../../lib/operational-health";
 
 export const metadata = { title: "Executive Dashboard" };
@@ -39,13 +39,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const wantsIncidents = can(session.access, "review_security_incidents");
   const wantsSupport = can(session.access, "manage_support_tickets");
   const wantsApprovals = can(session.access, "view_staff");
-  const [summary, feed, health, incidents, tickets, approvals] = await Promise.all([
+  const [summary, feed, health, incidents, tickets, approvals, waSummary] = await Promise.all([
     consoleRpc<Summary>(session, "console_dashboard_summary", { p_days: days }),
     consoleRpc<FeedRow[]>(session, "console_activity_feed", { p_limit: 8 }),
     wantsHealth ? consoleRpc<OperationalHealthSnapshot>(session, "console_health_snapshot", { p_window_minutes: 60 }) : Promise.resolve(null),
     wantsIncidents ? consoleRpc<Counted>(session, "console_incident_list", { p_status: "active", p_limit: 1 }) : Promise.resolve(null),
     wantsSupport ? consoleRpc<Counted>(session, "console_support_list", { p_status: "active", p_limit: 1 }) : Promise.resolve(null),
     wantsApprovals ? consoleRpc<Counted>(session, "console_approval_list", { p_status: "pending", p_limit: 1 }) : Promise.resolve(null),
+    wantsSupport ? consoleRpc<{ awaiting_staff: number; oldest_awaiting_since: string | null }>(session, "console_support_whatsapp_summary") : Promise.resolve(null),
   ]);
 
   const assessment = health && health.ok ? assessOperationalHealth(health.data) : null;
@@ -68,6 +69,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const activeTickets = tickets?.ok ? sum(tickets.data, ["open", "in_progress", "waiting", "escalated"]) : 0;
   if (escalated > 0) items.push({ key: "escalated", label: `${escalated} escalated support ticket${escalated > 1 ? "s" : ""}`, detail: "Escalated tickets need an owner", tone: "danger", pill: "Escalated", href: "/customers/support", cta: "Open" });
   else if (activeTickets > 0) items.push({ key: "tickets", label: `${activeTickets} active support ticket${activeTickets > 1 ? "s" : ""}`, detail: "Open, in progress or waiting", tone: "attention", pill: "Open", href: "/customers/support", cta: "Open" });
+  const waWaiting = waSummary?.ok ? Number(waSummary.data.awaiting_staff) : 0;
+  if (waWaiting > 0) items.push({ key: "whatsapp", label: `${waWaiting} WhatsApp conversation${waWaiting > 1 ? "s" : ""} awaiting a reply`, detail: waSummary?.ok && waSummary.data.oldest_awaiting_since ? `Oldest waiting ${timeAgo(waSummary.data.oldest_awaiting_since)}` : "Customer wrote last", tone: "attention", pill: "Reply", href: "/customers/support?chan=needs_reply", cta: "Open" });
   const pendingApprovals = approvals?.ok ? sum(approvals.data, ["pending"]) : 0;
   if (pendingApprovals > 0) items.push({ key: "approvals", label: `${pendingApprovals} access request${pendingApprovals > 1 ? "s" : ""} awaiting a decision`, detail: "A different owner must decide", tone: "attention", pill: "Waiting", href: "/administration/approvals", cta: "Decide" });
   const anySource = assessment !== null || wantsIncidents || wantsSupport || wantsApprovals;

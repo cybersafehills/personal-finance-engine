@@ -14,6 +14,7 @@ export type Controls = {
   growth_presentations: Record<string, number>;
   plan_limit_rules: { plan: string; kind: string; max_count: number }[];
   plan_assignments: { plan: string; workspaces: number }[];
+  support_channels?: { key: string; enabled: boolean }[];
 };
 
 export type Feature = {
@@ -57,6 +58,15 @@ export function buildFeatures(c: Controls): Feature[] {
   if (c.plan_enforcement !== null) {
     out.push({ key: "plan_enforcement", area: "Plans", label: "Plan limit enforcement", on: c.plan_enforcement,
       detail: "Blocks creating one more wallet, budget or goal past a plan's allowance. Never deletes or hides anything.", managedBy: "release", manageHref: "/platform/configuration" });
+  }
+  const SUPPORT: Record<string, [string, string]> = {
+    whatsapp_inbound: ["WhatsApp support: receive messages", "Creates tickets from customer messages. Off means nothing is stored."],
+    whatsapp_outbound: ["WhatsApp support: send replies", "Lets staff replies and templates leave the outbox."],
+    whatsapp_autoreply: ["WhatsApp support: acknowledgement", "One automatic acknowledgement per conversation."],
+  };
+  for (const s of c.support_channels ?? []) {
+    const [label, detail] = SUPPORT[s.key] ?? [humanizeAction(s.key), ""];
+    out.push({ key: `support:${s.key}`, area: "Support", label, on: s.enabled, detail, managedBy: "console", manageHref: "/customers/support" });
   }
   out.push({ key: "referrals", area: "Growth", label: "Referral attribution", on: c.referral_campaigns.enabled > 0,
     detail: `${c.referral_campaigns.enabled} of ${c.referral_campaigns.total} campaigns running. Rewards are disabled.`, managedBy: "console", manageHref: "/platform/referrals" });

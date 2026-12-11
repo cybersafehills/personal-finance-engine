@@ -41,3 +41,11 @@ test("limit matrix: a missing rule is null (undecided), never unlimited or zero"
   assert.equal(m[1].wallets, 5);
   assert.equal(m[1].budgets, null);
 });
+
+test("support channel switches appear as console-managed rows", () => {
+  const f = buildFeatures({ ...base, support_channels: [{ key: "whatsapp_inbound", enabled: false }] });
+  const row = f.find((x) => x.key === "support:whatsapp_inbound");
+  assert.equal(row?.area, "Support");
+  assert.equal(row?.on, false);
+  assert.equal(row?.managedBy, "console");
+});

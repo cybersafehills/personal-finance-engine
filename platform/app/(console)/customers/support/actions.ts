@@ -53,3 +53,36 @@ export async function assignTicket(form: FormData) {
   const { error } = await session.supabase.rpc("console_support_assign", { p_id: id, p_assignee: UUID.test(to) ? to : null });
   back(`/customers/support/${id}`, error ? "err" : "ok", error ? friendlyError(error.message) : "Assignment updated.");
 }
+
+export async function sendReply(form: FormData) {
+  const session = await requireSession();
+  const ticket = str(form, "ticket", 36);
+  const conversation = str(form, "conversation", 36);
+  if (!UUID.test(ticket) || !UUID.test(conversation)) back("/customers/support", "err", "Unknown conversation.");
+  const template = str(form, "template", 60);
+  const { error } = await session.supabase.rpc("console_support_reply", {
+    p_conversation_id: conversation,
+    p_body: template ? null : str(form, "body", 1000),
+    p_client_token: str(form, "token", 80),
+    p_template: template || null,
+  });
+  back(`/customers/support/${ticket}`, error ? "err" : "ok", error ? friendlyError(error.message) : "Reply queued for sending.");
+}
+
+export async function blockContact(form: FormData) {
+  const session = await requireSession();
+  const ticket = str(form, "ticket", 36);
+  const contact = str(form, "contact", 36);
+  if (!UUID.test(ticket) || !UUID.test(contact)) back("/customers/support", "err", "Unknown contact.");
+  const { error } = await session.supabase.rpc("console_support_contact_block", { p_contact_id: contact, p_blocked: form.get("blocked") === "true" });
+  back(`/customers/support/${ticket}`, error ? "err" : "ok", error ? friendlyError(error.message) : "Number updated and audited.");
+}
+
+const CHANNEL_KEYS = ["whatsapp_inbound", "whatsapp_outbound", "whatsapp_autoreply"];
+export async function setChannel(form: FormData) {
+  const session = await requireSession();
+  const key = str(form, "key", 40);
+  if (!CHANNEL_KEYS.includes(key)) back("/customers/support", "err", "Unknown switch.");
+  const { error } = await session.supabase.rpc("console_support_channel_set", { p_key: key, p_enabled: form.get("enabled") === "true" });
+  back("/customers/support", error ? "err" : "ok", error ? friendlyError(error.message) : "Switch updated and audited.");
+}

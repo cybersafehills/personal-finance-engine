@@ -742,7 +742,7 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # (RLS on, own-row SELECT only; written by a SECURITY DEFINER function). 175 + 1 = 176.
 # Plan limit enforcement (20270209000100) adds plan_enforcement_controls and plan_limit_rules
 # (RLS on, no authenticated grants). 176 + 2 = 178.
-if [ "$TABLE_COUNT" = "185" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+if [ "$TABLE_COUNT" = "192" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1143,10 +1143,10 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # (own row) plus 11 console_notification_* RPCs (each console_assert-gated). 213 + 13 = 226.
 # Notification experiments console (20270207000300): 3 more console_notification_* RPCs. 226 + 3 = 229.
 # Onboarding personalization (20270209000000): save_onboarding_personalization. 229 + 1 = 230.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "244" ]; then
-  pass "authenticated holds EXECUTE on exactly the 244 functions expected, no more"
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "250" ]; then
+  pass "authenticated holds EXECUTE on exactly the 250 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 244 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 250 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10894,6 +10894,96 @@ check_console "controls: owner sees the engagement master switch, off by default
 check_console "controls: plan enforcement ships off" "$(console_call "$CON_OWNER" aal2 "select public.console_platform_controls()->>'plan_enforcement';")" "false"
 check_console "controls: reads are audited" \
   "$(psql -d pfe_rls -t -A -c "select count(*) > 0 from public.console_audit_events where action = 'platform_controls.viewed';")" "t"
+
+# ---------------------------------------------------------------------------
+# WhatsApp support foundation: ships dark; logic only (no provider).
+# ---------------------------------------------------------------------------
+wa_svc() { psql -d pfe_rls -t -A -c "set role service_role; $1" 2>&1 | grep -v '^SET$' | tr '\n' ' '; }
+wa_ingest() { wa_svc "select public.support_whatsapp_ingest('$1', 'Test Name', '$2', 'text', \$b\$$3\$b\$);"; }
+check_console "whatsapp: every switch ships off" "$(psql -d pfe_rls -t -A -c "select count(*) filter (where enabled) || '/' || count(*) from public.support_channel_controls;")" "^0/3$"
+check_console "whatsapp: ingest while off writes nothing" "$(wa_ingest 250788123456 wamid-1 'hello')" "disabled"
+check_console "whatsapp: ...no contact, ticket or message exists" \
+  "$(psql -d pfe_rls -t -A -c "select (select count(*) from public.support_contacts) + (select count(*) from public.support_messages) + (select count(*) from public.console_support_tickets where source = 'whatsapp');")" "^0$"
+check_console "whatsapp: customers cannot call the ingest function" \
+  "$(console_call "$USER_A" aal2 "select public.support_whatsapp_ingest('250788123456','x','w','text','hi');")" "permission denied"
+check_console "whatsapp: customers cannot read message tables" "$(console_call "$USER_A" aal2 "select count(*) from public.support_messages;")" "permission denied"
+check_console "whatsapp: link codes are unavailable while the channel is off" "$(console_call "$USER_A" aal2 "select public.support_link_code_issue();")" "channel_unavailable"
+psql -d pfe_rls -c "update public.support_channel_controls set enabled = true where key = 'whatsapp_inbound';" >/dev/null
+check_console "whatsapp: first message creates a ticket" "$(wa_ingest 250788123456 wamid-1 'Hello, I cannot see my wallet')" '"new_ticket": true'
+check_console "whatsapp: a redelivered message is a no-op" "$(wa_ingest 250788123456 wamid-1 'Hello, I cannot see my wallet')" "duplicate"
+check_console "whatsapp: a second message joins the same ticket" "$(wa_ingest 250788123456 wamid-2 'It disappeared today')" '"new_ticket": false'
+check_console "whatsapp: one WhatsApp ticket, two messages" \
+  "$(psql -d pfe_rls -t -A -c "select (select count(*) from public.console_support_tickets where source = 'whatsapp') || '/' || (select count(*) from public.support_messages where direction = 'in');")" "^1/2$"
+check_console "whatsapp: the ticket is unsorted and unassigned" \
+  "$(psql -d pfe_rls -t -A -c "select category || '/' || coalesce(assigned_to::text,'none') from public.console_support_tickets where source = 'whatsapp';")" "^unsorted/none$"
+check_console "whatsapp: secret-looking text is flagged, not dropped" "$(wa_ingest 250788123456 wamid-3 'my pin is 4821')" "stored"
+check_console "whatsapp: ...flagged sensitive" "$(psql -d pfe_rls -t -A -c "select sensitive from public.support_messages where provider_message_id = 'wamid-3';")" "^t$"
+WA_TICKET="$(psql -d pfe_rls -t -A -c "select id from public.console_support_tickets where source = 'whatsapp';")"
+WA_CONV="$(psql -d pfe_rls -t -A -c "select id from public.support_conversations;")"
+WA_CONTACT="$(psql -d pfe_rls -t -A -c "select id from public.support_contacts;")"
+check_console "whatsapp: non-staff cannot read a conversation" "$(console_call "$USER_A" aal2 "select public.console_support_conversation_get('$WA_TICKET');")" "not_authorized"
+check_console "whatsapp: staff at aal1 cannot read a conversation" "$(console_call "$CON_SUPPORT" aal1 "select public.console_support_conversation_get('$WA_TICKET');")" "mfa_required"
+check_console "whatsapp: the number is never returned in full" \
+  "$(console_call "$CON_SUPPORT" aal2 "select position('250788123456' in public.console_support_conversation_get('$WA_TICKET')::text);")" " 0 $"
+check_console "whatsapp: sensitive text is hidden until revealed" \
+  "$(console_call "$CON_SUPPORT" aal2 "select m->>'body' is null from jsonb_array_elements(public.console_support_conversation_get('$WA_TICKET')->'messages') m where (m->>'sensitive')::boolean;")" "t"
+check_console "whatsapp: reveal returns the text and is audited" \
+  "$(console_call "$CON_SUPPORT" aal2 "select count(*) from jsonb_array_elements(public.console_support_conversation_get('$WA_TICKET', true)->'messages') m where m->>'body' = 'my pin is 4821';")" "1"
+check_console "whatsapp: opening a conversation marks it read" "$(psql -d pfe_rls -t -A -c "select unread_inbound from public.support_conversations;")" "^0$"
+check_console "whatsapp: ticket list marks the channel and awaiting-staff" \
+  "$(console_call "$CON_SUPPORT" aal2 "select r->>'source' || '/' || (r->>'awaiting_staff') from jsonb_array_elements(public.console_support_list('active')->'rows') r;")" "whatsapp/true"
+check_console "whatsapp: reply refused while outbound is off" \
+  "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_reply('$WA_CONV', 'We are looking into it', 'token-0001');")" "channel_disabled"
+psql -d pfe_rls -c "update public.support_channel_controls set enabled = true where key = 'whatsapp_outbound';" >/dev/null
+check_console "whatsapp: non-staff cannot reply" "$(console_call "$USER_A" aal2 "select public.console_support_reply('$WA_CONV', 'hi', 'token-0002');")" "not_authorized"
+check_console "whatsapp: a reply inside the window is queued" \
+  "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_reply('$WA_CONV', 'We are looking into it', 'token-0001');")" "[0-9a-f]\{8\}-"
+check_console "whatsapp: a double click sends once" \
+  "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_reply('$WA_CONV', 'We are looking into it', 'token-0001');" >/dev/null; psql -d pfe_rls -t -A -c "select count(*) from public.support_messages where direction = 'out';")" "^1$"
+check_console "whatsapp: replying takes the ticket and starts work" \
+  "$(psql -d pfe_rls -t -A -c "select status || '/' || (assigned_to is not null) from public.console_support_tickets where source = 'whatsapp';")" "^in_progress/true$"
+check_console "whatsapp: the ticket no longer awaits staff" \
+  "$(console_call "$CON_SUPPORT" aal2 "select r->>'awaiting_staff' from jsonb_array_elements(public.console_support_list('active')->'rows') r;")" "false"
+check_console "whatsapp: the outbox hands out the queued message with the number" \
+  "$(wa_svc "select public.support_outbox_claim(10);")" "250788123456"
+WA_OUT="$(psql -d pfe_rls -t -A -c "select id from public.support_messages where direction = 'out';")"
+wa_svc "select public.support_outbox_complete('$WA_OUT', 'wamid-out-1');" >/dev/null
+check_console "whatsapp: delivery status moves forward" "$(wa_svc "select public.support_whatsapp_status('wamid-out-1', 'delivered');")" "applied"
+check_console "whatsapp: an out-of-order older status is ignored" "$(wa_svc "select public.support_whatsapp_status('wamid-out-1', 'sent');")" "ignored"
+check_console "whatsapp: a message body cannot be edited" "$(psql -d pfe_rls -t -A -c "update public.support_messages set body = 'x' where id = '$WA_OUT';" 2>&1)" "support_messages_immutable"
+check_console "whatsapp: a message cannot be deleted" "$(psql -d pfe_rls -t -A -c "delete from public.support_messages where id = '$WA_OUT';" 2>&1)" "support_messages_immutable"
+psql -d pfe_rls -c "update public.support_conversations set window_expires_at = now() - interval '1 hour';" >/dev/null
+check_console "whatsapp: free text is refused once the window has closed" \
+  "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_reply('$WA_CONV', 'Any news?', 'token-0003');")" "window_closed"
+check_console "whatsapp: an unapproved template is refused" \
+  "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_reply('$WA_CONV', null, 'token-0004', 'ticket_reply_notice');")" "reply_template_unavailable"
+psql -d pfe_rls -c "update public.support_templates set approval_state = 'approved' where name = 'ticket_reply_notice';" >/dev/null
+check_console "whatsapp: an approved template works after the window closes" \
+  "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_reply('$WA_CONV', null, 'token-0004', 'ticket_reply_notice');")" "[0-9a-f]\{8\}-"
+check_console "whatsapp: a new inbound message reopens the window" "$(wa_ingest 250788123456 wamid-4 'Any news?')" "stored"
+check_console "whatsapp: ...window is open again" \
+  "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_conversation_get('$WA_TICKET')->>'window_open';")" "true"
+# identity by proof
+WA_CODE="$(console_call "$USER_A" aal2 "select public.support_link_code_issue();" | grep -o 'OL-[A-Z0-9]\{6\}' | head -1)"
+check_console "whatsapp: a customer can get a one-time link code" "$WA_CODE" "^OL-[A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]$"
+check_console "whatsapp: sending the code links the number" "$(wa_ingest 250788000111 wamid-5 "$WA_CODE")" '"linked": true'
+check_console "whatsapp: the code is stored only as a hash" "$(psql -d pfe_rls -t -A -c "select count(*) from public.support_whatsapp_links where code_hash = '$WA_CODE';")" "^0$"
+check_console "whatsapp: the code text is not kept in the message" "$(psql -d pfe_rls -t -A -c "select count(*) from public.support_messages where body like '%$WA_CODE%';")" "^0$"
+check_console "whatsapp: a linked ticket is tied to the customer" \
+  "$(psql -d pfe_rls -t -A -c "select count(*) from public.console_support_tickets where source = 'whatsapp' and customer_id = '$USER_A';")" "^1$"
+check_console "whatsapp: a used code cannot link again" "$(wa_ingest 250788000222 wamid-6 "$WA_CODE")" '"linked": false'
+check_console "whatsapp: support agents cannot block numbers" "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_contact_block('$WA_CONTACT', true);")" "not_authorized"
+console_call "$CON_OWNER" aal2 "select public.console_support_contact_block('$WA_CONTACT', true);" >/dev/null
+check_console "whatsapp: a blocked number raises nothing" "$(wa_ingest 250788123456 wamid-7 'hello again')" "blocked"
+check_console "whatsapp: replies to a blocked number are refused" \
+  "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_reply('$WA_CONV', 'hi', 'token-0005');")" "contact_blocked"
+check_console "whatsapp: only owners and admins change channel switches" "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_channel_set('whatsapp_autoreply', true);")" "not_authorized"
+check_console "whatsapp: the owner can change a switch" "$(console_call "$CON_OWNER" aal2 "select public.console_support_channel_set('whatsapp_autoreply', true);")" "enabled"
+check_console "whatsapp: the registry shows the three switches" \
+  "$(console_call "$CON_OWNER" aal2 "select jsonb_array_length(public.console_platform_controls()->'support_channels');")" "3"
+check_console "whatsapp: views, replies and switches are audited, text is not" \
+  "$(psql -d pfe_rls -t -A -c "select string_agg(distinct action, ',' order by action) from public.console_audit_events where action like 'support.%' and action not in ('support.ticket_escalated','support.status_changed');")" "support.channel.set.*support.whatsapp.reply.*support.whatsapp.sensitive_revealed.*support.whatsapp.viewed"
+check_console "whatsapp: audit rows never hold message text" "$(psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events where metadata::text like '%wallet%' or metadata::text like '%4821%';")" "^0$"
 
 # Financial experience adds four RLS tables, three SELECT grants, six RPCs.
 source "$SCRIPT_DIR/financial_experience.sh"

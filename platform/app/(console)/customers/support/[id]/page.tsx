@@ -6,6 +6,8 @@ import { Card, ErrorState, PageHeader, StatusPill, buttonCls, ghostButtonCls, in
 import { consoleRpc, requireSession } from "../../../../../lib/console/access";
 import { quietDays } from "../../../../../lib/console/support";
 import { formatDateTime, humanizeAction, timeAgo } from "../../../../../lib/format";
+import { Conversation, type Convo } from "../../../../../components/Conversation";
+import { can } from "../../../../../lib/console/permissions";
 import { addNote, assignTicket, setStatus } from "../actions";
 
 export const metadata = { title: "Ticket" };
@@ -24,7 +26,7 @@ const NEXT: Record<string, string[]> = {
 };
 const TONE: Record<string, "info" | "neutral" | "danger" | "positive"> = { open: "info", in_progress: "info", waiting: "neutral", escalated: "danger", resolved: "positive", closed: "neutral" };
 
-export default async function TicketPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
+export default async function TicketPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string; reveal?: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const sp = await searchParams;
@@ -35,6 +37,11 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   ]);
   if (!t.ok) return (<><PageHeader title="Ticket" /><ErrorState message="This ticket could not be loaded." /></>);
   const k = t.data;
+  const isWa = (k as { source?: string }).source === "whatsapp";
+  const convoRes = isWa && can(session.access, "view_support_messages")
+    ? await consoleRpc<Convo | null>(session, "console_support_conversation_get", { p_ticket_id: k.id, p_reveal: sp.reveal === "1" })
+    : null;
+  const convo = convoRes?.ok ? convoRes.data : null;
   const assignees = a.ok ? a.data : [];
   const me = assignees.find((p) => p.email === session.email) ?? null;
   const quiet = quietDays(k);
@@ -42,11 +49,13 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   return (
     <>
       <Link href="/customers/support" className="mb-3 inline-flex items-center gap-1 text-sm text-text-3 hover:text-text"><Icon name="prev" size={14} /> All tickets</Link>
-      <PageHeader title={k.subject} subtitle={`${k.ref} · ${humanizeAction(k.category)} · logged by staff${k.customer_ref ? ` · customer ${k.customer_ref}` : ""}`}
+      <PageHeader title={k.subject} subtitle={`${k.ref} · ${humanizeAction(k.category)} · ${isWa ? "started on WhatsApp" : "logged by staff"}${k.customer_ref ? ` · customer ${k.customer_ref}` : ""}`}
         actions={<StatusPill tone={TONE[k.status]}>{k.status.replace("_", " ")}</StatusPill>} />
       <Flash ok={sp.ok} err={sp.err} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="space-y-4">
+          {convo ? <Conversation ticketId={k.id} convo={convo} canReply={can(session.access, "reply_support_conversations")} canBlock={can(session.access, "manage_support_channels")}
+            token={crypto.randomUUID()} ticketOpen={!["resolved", "closed"].includes(k.status)} /> : null}
           <Card title="Timeline" subtitle="Newest at the bottom. Entries cannot be edited or removed.">
             <ol className="space-y-4">
               {k.events.map((e) => (
@@ -55,7 +64,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
                   <div className="min-w-0 flex-1">
                     <p className="text-sm">
                       <span className="font-medium">
-                        {e.kind === "created" ? "Ticket logged" : e.kind === "note" ? "Note" : e.kind === "assignment" ? `Assigned to ${e.assignee_email ?? "nobody"}` : `Status: ${e.from_status?.replace("_", " ")} → ${e.to_status?.replace("_", " ")}`}
+                        {e.kind === "created" ? "Ticket logged" : e.kind === "note" ? "Note" : e.kind === "customer_message" ? "Customer messaged on WhatsApp" : e.kind === "staff_reply" ? "Staff replied on WhatsApp" : e.kind === "assignment" ? `Assigned to ${e.assignee_email ?? "nobody"}` : `Status: ${e.from_status?.replace("_", " ")} → ${e.to_status?.replace("_", " ")}`}
                       </span>
                       <span className="ml-2 text-xs text-text-3">{e.actor_email ?? e.actor_role} · {formatDateTime(e.created_at)}</span>
                     </p>

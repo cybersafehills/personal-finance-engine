@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { customerSignals, filterTickets, parseTicketFilter, quietDays, type TicketRow } from "./support.ts";
+import { customerSignals, filterTickets, hoursUntil, parseTicketFilter, quietDays, type TicketRow } from "./support.ts";
 
 const t = (o: Partial<TicketRow> = {}): TicketRow => ({ id: "1", ref: "T-00001", subject: "Cannot sign in", category: "account_access", priority: "normal", status: "open", updated_at: "2026-12-01T00:00:00Z", customer_ref: "35ed5db8", assignee_email: null, ...o });
 const now = new Date("2026-12-11T12:00:00Z");
@@ -30,4 +30,17 @@ test("signals are plain facts, one per condition", () => {
   assert.deepEqual(keys({ ...cust, workspaces: [{ accounts: 0, connections: 0, last_activity: null }] }), ["no_accounts"]);
   assert.deepEqual(keys({ ...cust, workspaces: [{ accounts: 1, connections: 0, last_activity: null }] }), ["no_conn"]);
   assert.deepEqual(keys({ ...cust, last_sign_in_at: "2026-10-01T00:00:00Z", workspaces: [{ accounts: 1, connections: 1, last_activity: "2026-10-02T00:00:00Z" }] }), ["quiet"]);
+});
+
+test("channel filters: whatsapp and needs-reply", () => {
+  const rows = [t({ source: "whatsapp", awaiting_staff: true }), t({ id: "2", source: "whatsapp", awaiting_staff: false }), t({ id: "3", source: "staff_logged" })];
+  assert.equal(filterTickets(rows, parseTicketFilter({ chan: "whatsapp" }), null).length, 2);
+  assert.equal(filterTickets(rows, parseTicketFilter({ chan: "needs_reply" }), null).length, 1);
+  assert.equal(parseTicketFilter({ chan: "x" }).chan, "");
+});
+
+test("hoursUntil never goes negative and tolerates missing times", () => {
+  assert.equal(hoursUntil("2026-12-12T00:00:00Z", now), 12);
+  assert.equal(hoursUntil("2026-12-10T00:00:00Z", now), 0);
+  assert.equal(hoursUntil(null, now), 0);
 });
