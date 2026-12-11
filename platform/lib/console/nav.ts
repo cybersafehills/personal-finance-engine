@@ -38,9 +38,9 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "Subscription operations", icon: "receipt", href: "/revenue/subscriptions", permission: "view_pricing", description: "Verified provider states and readiness" },
       { label: "Pricing", icon: "receipt", href: "/revenue/pricing", permission: "view_pricing", description: "Subscription list prices and their history" },
-      { label: "Billing & Payments", icon: "card" },
-      { label: "Revenue Analytics", icon: "trend" },
-      { label: "Refunds & Reconciliation", icon: "receipt" },
+      { label: "Billing & Payments", icon: "card", href: "/revenue/billing", permission: "view_pricing", description: "Go-live readiness and provider controls" },
+      { label: "Revenue Analytics", icon: "trend", href: "/revenue/analytics", permission: "view_pricing", description: "Verified subscriptions and recurring value" },
+      { label: "Refunds & Reconciliation", icon: "receipt", href: "/revenue/refunds", permission: "view_pricing", description: "How provider notifications were applied" },
     ],
   },
   {
