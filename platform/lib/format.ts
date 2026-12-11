@@ -72,3 +72,22 @@ export function formatDate(iso: string): string {
   if (Number.isNaN(d.getTime())) return "—";
   return new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Kigali", day: "2-digit", month: "short", year: "numeric" }).format(d);
 }
+
+/** 135288 s -> "1 d 22 h"; keeps the two largest units so "2350 h" reads as "97 d 22 h". */
+export function formatDuration(totalSeconds: number): string {
+  if (!Number.isFinite(totalSeconds) || totalSeconds < 0) return "—";
+  const s = Math.round(totalSeconds);
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} h${m % 60 ? ` ${m % 60} min` : ""}`;
+  const d = Math.floor(h / 24);
+  return `${d} d${h % 24 ? ` ${h % 24} h` : ""}`;
+}
+
+export const KIND_LABELS: Record<string, string> = {
+  personal: "Personal",
+  household: "Household",
+  organization: "Organization",
+};

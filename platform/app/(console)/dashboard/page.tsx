@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ColumnChart, ShareBars } from "../../../components/ui/charts";
 import { Icon } from "../../../components/ui/Icon";
+import { LiveRefresh } from "../../../components/LiveRefresh";
 import {
   Card, DataTable, EmptyState, ErrorState, KpiCard, PageHeader, Segmented, StatusPill, Unavailable, type Tone,
 } from "../../../components/ui/primitives";
@@ -18,6 +19,8 @@ type Summary = {
   registrations_by_day: { day: string; count: number }[];
   plan_distribution: { plan: string; count: number }[];
 };
+type AttentionItem = { key: string; label: string; detail: string; tone: Tone; pill: string; href: string; cta: string };
+type Counted = { counts: Record<string, number> };
 type FeedRow = { occurred_at: string; event_type: "registration" | "admin_action"; event: string; category: string; subject: string; status: string; operator_role: string | null };
 
 const RANGES = [{ key: "7", label: "7 days" }, { key: "30", label: "30 days" }, { key: "90", label: "90 days" }];
@@ -32,27 +35,50 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const days = RANGES.some((r) => r.key === daysParam) ? Number(daysParam) : 30;
 
   const wantsHealth = can(session.access, "view_system_health");
-  const [summary, feed, health] = await Promise.all([
+  const wantsIncidents = can(session.access, "review_security_incidents");
+  const wantsSupport = can(session.access, "manage_support_tickets");
+  const wantsApprovals = can(session.access, "view_staff");
+  const [summary, feed, health, incidents, tickets, approvals] = await Promise.all([
     consoleRpc<Summary>(session, "console_dashboard_summary", { p_days: days }),
     consoleRpc<FeedRow[]>(session, "console_activity_feed", { p_limit: 8 }),
     wantsHealth ? consoleRpc<OperationalHealthSnapshot>(session, "console_health_snapshot", { p_window_minutes: 60 }) : Promise.resolve(null),
+    wantsIncidents ? consoleRpc<Counted>(session, "console_incident_list", { p_status: "active", p_limit: 1 }) : Promise.resolve(null),
+    wantsSupport ? consoleRpc<Counted>(session, "console_support_list", { p_status: "active", p_limit: 1 }) : Promise.resolve(null),
+    wantsApprovals ? consoleRpc<Counted>(session, "console_approval_list", { p_status: "pending", p_limit: 1 }) : Promise.resolve(null),
   ]);
 
   const assessment = health && health.ok ? assessOperationalHealth(health.data) : null;
   const s = summary.ok ? summary.data : null;
   const regDelta = s ? describeDelta(s.registrations.current, s.registrations.previous) : undefined;
   const actDelta = s ? describeDelta(s.active_workspaces.current, s.active_workspaces.previous) : undefined;
-  const planTotal = s ? s.plan_distribution.reduce((a, b) => a + b.count, 0) : 0;
+  const sum = (c: Counted | undefined, keys: string[]) => (c ? keys.reduce((n, k) => n + Number(c.counts[k] ?? 0), 0) : 0);
   const attention = assessment
     ? (Object.entries(assessment.domains) as [string, OperationalHealthStatus][]).filter(([, v]) => v === "attention" || v === "critical")
     : [];
+  const items: AttentionItem[] = [];
+  if (assessment) {
+    for (const [domain, status] of attention) {
+      items.push({ key: `health-${domain}`, label: DOMAIN_LABEL[domain] ?? domain, detail: "Pipeline health", tone: HEALTH_TONE[status], pill: HEALTH_LABEL[status], href: "/platform/health", cta: "Review" });
+    }
+  }
+  const openIncidents = incidents?.ok ? sum(incidents.data, ["open", "investigating", "contained"]) : 0;
+  if (openIncidents > 0) items.push({ key: "incidents", label: `${openIncidents} open incident${openIncidents > 1 ? "s" : ""}`, detail: "Declared and not yet resolved", tone: "danger", pill: "Incident", href: "/security/incidents", cta: "Open" });
+  const escalated = tickets?.ok ? sum(tickets.data, ["escalated"]) : 0;
+  const activeTickets = tickets?.ok ? sum(tickets.data, ["open", "in_progress", "waiting", "escalated"]) : 0;
+  if (escalated > 0) items.push({ key: "escalated", label: `${escalated} escalated support ticket${escalated > 1 ? "s" : ""}`, detail: "Escalated tickets need an owner", tone: "danger", pill: "Escalated", href: "/customers/support", cta: "Open" });
+  else if (activeTickets > 0) items.push({ key: "tickets", label: `${activeTickets} active support ticket${activeTickets > 1 ? "s" : ""}`, detail: "Open, in progress or waiting", tone: "attention", pill: "Open", href: "/customers/support", cta: "Open" });
+  const pendingApprovals = approvals?.ok ? sum(approvals.data, ["pending"]) : 0;
+  if (pendingApprovals > 0) items.push({ key: "approvals", label: `${pendingApprovals} access request${pendingApprovals > 1 ? "s" : ""} awaiting a decision`, detail: "A different owner must decide", tone: "attention", pill: "Waiting", href: "/administration/approvals", cta: "Decide" });
+  const anySource = assessment !== null || wantsIncidents || wantsSupport || wantsApprovals;
+  const attentionCount = items.length;
+  const planTotal = s ? s.plan_distribution.reduce((a, b) => a + b.count, 0) : 0;
 
   return (
     <>
       <PageHeader
         title="Executive Dashboard"
         subtitle="Platform-wide aggregates. No customer financial data is shown here."
-        actions={<Segmented label="Date range" active={String(days)} items={RANGES.map((r) => ({ key: r.key, label: r.label, href: `/dashboard?days=${r.key}` }))} />}
+        actions={<div className="flex flex-wrap items-center justify-end gap-3"><LiveRefresh /><Segmented label="Date range" active={String(days)} items={RANGES.map((r) => ({ key: r.key, label: r.label, href: `/dashboard?days=${r.key}` }))} /></div>}
       />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -130,23 +156,25 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </Card>
 
         <Card title="Needs attention" subtitle="Items that need an operator"
-          action={attention.length ? <StatusPill tone="danger">{attention.length}</StatusPill> : undefined}>
-          {assessment ? (attention.length > 0 ? (
+          action={attentionCount ? <StatusPill tone="danger">{attentionCount}</StatusPill> : undefined}>
+          {anySource ? (items.length > 0 ? (
             <ul className="space-y-2">
-              {attention.map(([domain, status]) => (
-                <li key={domain} className="flex items-center justify-between gap-2 rounded-control border border-border px-3 py-2 text-sm">
-                  <span>{DOMAIN_LABEL[domain] ?? domain}</span>
-                  <span className="flex items-center gap-2">
-                    <StatusPill tone={HEALTH_TONE[status]}>{HEALTH_LABEL[status]}</StatusPill>
-                    <Link href="/platform/health" className="text-xs font-medium text-accent hover:underline">Review</Link>
-                  </span>
+              {items.map((it) => (
+                <li key={it.key}>
+                  <Link href={it.href} className="flex items-center justify-between gap-2 rounded-control border border-border px-3 py-2 text-sm transition-colors hover:border-accent hover:bg-surface-muted">
+                    <span className="min-w-0"><span className="block truncate">{it.label}</span><span className="block truncate text-xs text-text-3">{it.detail}</span></span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <StatusPill tone={it.tone}>{it.pill}</StatusPill>
+                      <span className="text-xs font-medium text-accent">{it.cta}</span>
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>
-          ) : <EmptyState message="Nothing needs attention." hint="All monitored pipelines are normal." />) : (
-            <Unavailable title="No actionable sources in scope" reason={wantsHealth ? "The health snapshot could not be loaded." : "Your role does not include system health."} />
+          ) : <EmptyState message="Nothing needs attention." hint="Pipelines are normal and there are no open incidents, escalations or pending approvals." />) : (
+            <Unavailable title="No actionable sources in scope" reason="Your role does not include health, incidents, support or approvals." />
           )}
-          <p className="mt-3 text-xs text-text-3">Approvals, payment failures and support escalations will appear here when those modules ship.</p>
+          <p className="mt-3 text-xs text-text-3">Payment failures and refund requests will appear here when billing is connected.</p>
         </Card>
       </div>
     </>

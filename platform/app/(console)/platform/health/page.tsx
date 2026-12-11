@@ -9,7 +9,7 @@ import {
 } from "../../../../components/ui/primitives";
 import { consoleRpc, requireSession } from "../../../../lib/console/access";
 import { can } from "../../../../lib/console/permissions";
-import { formatCount, formatDateTime } from "../../../../lib/format";
+import { formatCount, formatDateTime, formatDuration } from "../../../../lib/format";
 import {
   assessOperationalHealth,
   type OperationalHealthSnapshot,
@@ -57,7 +57,7 @@ export default async function HealthPage() {
   const a = assessOperationalHealth(snap);
   const detail: Record<string, string> = {
     ingestion: `${formatCount(snap.ingestion.received)} received · ${formatCount(snap.ingestion.failed)} failed · ${formatCount(snap.ingestion.stale_processing_backlog + snap.ingestion.raw_event_pending_backlog)} backlog`,
-    duplicates: `${formatCount(snap.duplicates.review_backlog)} awaiting review · oldest ${Math.round(snap.duplicates.oldest_review_age_seconds / 3600)} h`,
+    duplicates: `${formatCount(snap.duplicates.review_backlog)} awaiting review · oldest ${formatDuration(snap.duplicates.oldest_review_age_seconds)}`,
     jobs: `${formatCount(snap.jobs.report_runs_failed)} failed runs · ${formatCount(snap.jobs.report_runs_overdue)} overdue · ${formatCount(snap.jobs.report_deliveries_failed)} failed deliveries`,
     email: `${formatCount(snap.email.attempted)} attempted · ${formatCount(snap.email.failed)} failed · ${formatCount(snap.email.pending_outbox)} pending`,
     reconciliation: `${formatCount(snap.reconciliation.created)} created · ${formatCount(snap.reconciliation.conflicts)} conflicts · ${formatCount(snap.reconciliation.review_backlog)} awaiting review`,
