@@ -212,6 +212,46 @@ export async function sendInviteEmail(params: {
   return { ok: result.ok };
 }
 
+/**
+ * Sent in place of the confirmation email while the pre-launch hold is on
+ * (lib/prelaunch.ts). Tells the person their account is saved and how long
+ * until the apps open. Best-effort like every send here.
+ */
+export async function sendPrelaunchWelcomeEmail(
+  to: string,
+  countdown: { phrase: string; dateLabel: string },
+): Promise<{ ok: boolean }> {
+  const subject = `You're in - OneLedger opens ${countdown.dateLabel}`;
+  const { html, text } = compose({
+    subject,
+    preheader: `${countdown.phrase} until OneLedger launches.`,
+    heading: `${countdown.phrase} until launch`,
+    blocks: [
+      {
+        type: "p",
+        html:
+          `Thanks for creating your OneLedger account. We're still putting the finishing touches on the apps, so you can't sign in just yet. OneLedger opens on <strong>${esc(countdown.dateLabel)}</strong>.`,
+      },
+      {
+        type: "p",
+        html:
+          "Your account is saved. We'll email you the moment it's ready, and there's nothing else you need to do until then.",
+      },
+      {
+        type: "note",
+        html:
+          "Didn't sign up? You can safely ignore this email. Nothing is used until you confirm your address.",
+      },
+    ],
+    reason:
+      "You're getting this because someone created a OneLedger account with this address.",
+  });
+  const result = await send(to, subject, html, text, {
+    category: "prelaunch_welcome",
+  });
+  return { ok: result.ok };
+}
+
 export async function sendNewSignInEmail(to: string): Promise<void> {
   const base = (process.env.SITE_URL ?? "").replace(/\/$/, "");
   const { html, text } = compose({

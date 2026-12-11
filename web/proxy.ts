@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import { mustStayOnCountdown, PRELAUNCH_PATH } from "./lib/prelaunch";
 
 // The domain-wide HTTP Basic Auth gate that used to sit here (Layer 1)
 // is retired as of the auth-hardening work in commits 9acd6fd, 0286505,
@@ -22,6 +23,8 @@ import { type NextRequest, NextResponse } from "next/server";
 const PUBLIC_PATHS = [
   "/login",
   "/signup",
+  // Pre-launch countdown shown to newly created accounts (lib/prelaunch.ts).
+  "/prelaunch",
   "/verify-email",
   "/auth/callback",
   // Where a signup-confirmation email link actually lands (see
@@ -105,6 +108,18 @@ export async function proxy(request: NextRequest) {
   // real 404 rather than a streamed notFound() response with HTTP 200.
   if (pathname.startsWith("/join/") && (process.env.REFERRALS_ENABLED !== "true" || !/^\/join\/[0-9a-f]{32}$/.test(pathname))) {
     return new NextResponse("Invitation unavailable", { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" } });
+  }
+
+  // Pre-launch hold backstop: a signed-in held account only ever sees the
+  // countdown page (and its sign-out). API routes get a 403, not a redirect.
+  if (
+    user && mustStayOnCountdown(user.app_metadata) &&
+    !matchesAny(pathname, [PRELAUNCH_PATH, "/legal"])
+  ) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "prelaunch_hold" }, { status: 403 });
+    }
+    return NextResponse.redirect(new URL(PRELAUNCH_PATH, request.url));
   }
 
   // Approved question ordering is a public, read-only pre-account snapshot.

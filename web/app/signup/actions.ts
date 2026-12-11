@@ -14,6 +14,16 @@ import {
   VERIFICATION_RESEND_AT_COOKIE,
   VERIFICATION_RESEND_COOLDOWN_SECONDS,
 } from "../../lib/pending-verification";
+import { sendPrelaunchWelcomeEmail } from "../../lib/emails";
+import {
+  countdownPhrase,
+  countdownTo,
+  isPrelaunchHoldActive,
+  launchAt,
+  launchDateLabel,
+  PRELAUNCH_HOLD_KEY,
+} from "../../lib/prelaunch";
+import { supabaseServer } from "../../lib/supabase-server";
 import {
   registrationErrorMessage,
   validateRegistration,
@@ -21,6 +31,8 @@ import {
 
 export type SignUpResult =
   | { ok: true; needsConfirmation: boolean }
+  /** Pre-launch hold: account saved, sign-in not open yet. */
+  | { ok: true; prelaunch: true }
   | { ok: false; error: string };
 
 export async function signUp(
@@ -32,6 +44,10 @@ export async function signUp(
   const validation = validateRegistration(email, password);
   if (validation.error) {
     return { ok: false, error: validation.error };
+  }
+
+  if (isPrelaunchHoldActive()) {
+    return holdSignUp(validation.email, password);
   }
 
   const nextPath = internalRedirectPath(next);
@@ -89,4 +105,40 @@ export async function signUp(
   // data.session is set and the user is already signed in.
   if (data.session) await saveSignupHandoff(supabase).catch(() => {});
   return { ok: true, needsConfirmation: !data.session };
+}
+
+/**
+ * Pre-launch hold (lib/prelaunch.ts). Creates the same account signUp would
+ * (handle_new_user still provisions the profile and workspace, so it shows in
+ * the platform console), but:
+ *  - the address stays UNCONFIRMED, so the account cannot sign in and nobody
+ *    can claim someone else's address by typing it in;
+ *  - app_metadata carries the hold flag (writable only with the service role);
+ *  - Supabase's confirmation email is NOT sent (admin createUser never sends
+ *    one); our own countdown email goes out instead.
+ */
+async function holdSignUp(email: string, password: string): Promise<SignUpResult> {
+  const admin = supabaseServer();
+  const { error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: false,
+    app_metadata: { [PRELAUNCH_HOLD_KEY]: true },
+  });
+
+  if (error) {
+    // Mirror signUp(): an already-registered address gets the same neutral
+    // result as a new one, so the form never reveals who has an account.
+    const duplicate = /already|registered|exists/i.test(error.message);
+    if (!duplicate) {
+      return { ok: false, error: registrationErrorMessage(error.message) };
+    }
+  } else {
+    const launch = launchAt();
+    await sendPrelaunchWelcomeEmail(email, {
+      phrase: countdownPhrase(countdownTo(launch)),
+      dateLabel: launchDateLabel(launch),
+    });
+  }
+  return { ok: true, prelaunch: true };
 }
