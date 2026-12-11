@@ -22,6 +22,13 @@ The earlier restriction against enabling live billing and provider integration r
    replace a choice the person already made. A component regression covers closing
    Settings without changing the saved selection.
 
+4. **Browser CI retained the old plan-label expectation.** The billing assertion now
+   verifies the approved existing-access label and explicitly confirms checkout is
+   unavailable. The same run passed 277 tests and exposed a signup recipient-isolation
+   flake. The pre-existing uncommitted signup fixture fix was reused unchanged from
+   the original checkout: unique addresses per test/retry and the application's
+   erasure RPC for disposable-account cleanup. Its original file remains untouched.
+
 ## Local verification
 
 - Web production build passes with CI placeholder Supabase environment values.
