@@ -3,6 +3,7 @@
 import { handoffQuery } from "../../shared/growth-profile";
 import { saveSignupHandoff } from "../../lib/growth-handoff";
 import { cookies, headers } from "next/headers";
+import { allowRequest, requestIp, TOO_MANY } from "../../lib/rate-limit-db";
 import { supabaseSession } from "../../lib/supabase-session-server";
 import { siteUrl } from "../../lib/site-url";
 import { internalRedirectPath } from "../../lib/internal-redirect";
@@ -32,6 +33,15 @@ export async function signUp(
   const validation = validateRegistration(email, password);
   if (validation.error) {
     return { ok: false, error: validation.error };
+  }
+
+  // Per IP (generous: offices and mobile carriers share one) and per email
+  // (stops mail-bombing one inbox).
+  if (
+    !(await allowRequest("signup-ip", await requestIp(), 20, 600)) ||
+    !(await allowRequest("signup-email", validation.email, 5, 3600))
+  ) {
+    return { ok: false, error: TOO_MANY };
   }
 
   const nextPath = internalRedirectPath(next);

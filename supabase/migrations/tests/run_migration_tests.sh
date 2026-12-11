@@ -742,7 +742,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # (RLS on, own-row SELECT only; written by a SECURITY DEFINER function). 175 + 1 = 176.
 # Plan limit enforcement (20270209000100) adds plan_enforcement_controls and plan_limit_rules
 # (RLS on, no authenticated grants). 176 + 2 = 178.
-if [ "$TABLE_COUNT" = "185" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Shared rate limiter (20270212000000) adds rate_limit_buckets (RLS on, service role only). 185 + 1 = 186.
+if [ "$TABLE_COUNT" = "186" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
