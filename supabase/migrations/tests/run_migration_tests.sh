@@ -1143,10 +1143,10 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # (own row) plus 11 console_notification_* RPCs (each console_assert-gated). 213 + 13 = 226.
 # Notification experiments console (20270207000300): 3 more console_notification_* RPCs. 226 + 3 = 229.
 # Onboarding personalization (20270209000000): save_onboarding_personalization. 229 + 1 = 230.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "243" ]; then
-  pass "authenticated holds EXECUTE on exactly the 243 functions expected, no more"
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "244" ]; then
+  pass "authenticated holds EXECUTE on exactly the 244 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 243 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 244 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10884,6 +10884,16 @@ console_call "$CON_OWNER" aal2 "select public.console_waitlist_remove('$WL_ID');
 check_console "waitlist: removal deletes the row" "$(psql -d pfe_rls -t -A -c "select count(*) from public.waitlist_signups;")" "^1$"
 check_console "waitlist: views, exports and removals are audited" \
   "$(psql -d pfe_rls -t -A -c "select string_agg(distinct action, ',' order by action) from public.console_audit_events where action like 'waitlist.%';")" "waitlist.exported,waitlist.removed,waitlist.viewed"
+
+# Platform controls registry (Feature Management / Configuration): read-only, audited.
+check_console "controls: non-staff cannot read" "$(console_call "$USER_A" aal2 "select public.console_platform_controls();")" "not_authorized"
+check_console "controls: support agent cannot read" "$(console_call "$CON_SUPPORT" aal2 "select public.console_platform_controls();")" "not_authorized"
+check_console "controls: staff at aal1 cannot read" "$(console_call "$CON_OWNER" aal1 "select public.console_platform_controls();")" "mfa_required"
+check_console "controls: owner sees the engagement master switch, off by default" \
+  "$(console_call "$CON_OWNER" aal2 "select (select (e->>'enabled') from jsonb_array_elements(public.console_platform_controls()->'notification_controls') e where e->>'key'='engagement');")" "false"
+check_console "controls: plan enforcement ships off" "$(console_call "$CON_OWNER" aal2 "select public.console_platform_controls()->>'plan_enforcement';")" "false"
+check_console "controls: reads are audited" \
+  "$(psql -d pfe_rls -t -A -c "select count(*) > 0 from public.console_audit_events where action = 'platform_controls.viewed';")" "t"
 
 # Financial experience adds four RLS tables, three SELECT grants, six RPCs.
 source "$SCRIPT_DIR/financial_experience.sh"
