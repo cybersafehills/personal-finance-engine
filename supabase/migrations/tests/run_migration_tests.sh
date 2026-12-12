@@ -10986,7 +10986,7 @@ check_console "whatsapp: views, replies and switches are audited, text is not" \
   "$(psql -d pfe_rls -t -A -c "select string_agg(distinct action, ',' order by action) from public.console_audit_events where action like 'support.%' and action not in ('support.ticket_escalated','support.status_changed');")" "support.channel.set.*support.whatsapp.reply.*support.whatsapp.sensitive_revealed.*support.whatsapp.viewed"
 check_console "whatsapp: audit rows never hold message text" "$(psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events where metadata::text like '%wallet%' or metadata::text like '%4821%';")" "^0$"
 
-# --- shared rate limiter (20270212000000) ---
+# --- shared rate limiter (20270215000000) ---
 rl_call() { # rl_call <bucket> <limit> <window_seconds> -> t | f | error text
   psql -d pfe_rls -t -A -c "set role service_role; select public.consume_rate_limit('$1', $2, $3);" 2>&1 | grep -v '^SET$' | tr -d '\n'
 }
