@@ -28,7 +28,7 @@ Merging main into the PR head is conflict-free; on that merge, type-check and th
 
 | # | Severity | Finding | Action |
 |---|---|---|---|
-| F1 | Medium | Dispatch gate, expiry, repeat suppression and link parsing had no unit tests. | Fixed: 41 tests in `dispatch-gate.test.ts` (pushed to the PR) |
+| F1 | Medium | Dispatch gate, expiry, repeat suppression and link parsing had no unit tests. | Fixed: 36 tests in `dispatch-gate.test.ts` (pushed to the PR) |
 | F2 | Medium (process) | The PR changes `app.config.ts` to add EAS `appExtensions` metadata. That is shared build configuration. | Coordinate with Codex before the candidate build. Do not merge without Codex sign-off |
 | F3 | Low | `app.config.ts` builds the extension id as `${config.ios?.bundleIdentifier}.actions`. If the bundle id were ever unset this becomes `undefined.actions`. It is set in `app.json` today. | Note only; add a guard when Codex next edits this file |
 | F4 | Low | If the Space list fails to load, a held action never dispatches and just expires after 120 seconds with no message. Fails closed. | Accept; revisit after device testing |
