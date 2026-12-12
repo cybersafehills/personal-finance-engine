@@ -29,40 +29,13 @@ export async function heldBalanceFor(
   return data.balance_after_rwf;
 }
 
+/**
+ * Which balances a scheduled report may read; report-access.ts decides it.
+ */
 export type BalanceScope =
   | { kind: "unrestricted" }
   | { kind: "sources"; sourceIds: string[] }
   | { kind: "none" };
-
-/**
- * Which balances a server-generated document for `userId` may include. In a
- * household that is the sources they own or hold a full share of. Anything it
- * cannot establish means no balance.
- */
-export async function resolveBalanceScope(
-  service: Db,
-  workspaceId: string,
-  userId: string,
-): Promise<BalanceScope> {
-  const { data: workspace, error } = await service
-    .from("workspaces")
-    .select("kind")
-    .eq("id", workspaceId)
-    .maybeSingle();
-  if (error || !workspace) return { kind: "none" };
-  if (workspace.kind !== "household") return { kind: "unrestricted" };
-
-  const { data, error: sourcesError } = await service.rpc(
-    "balance_visible_source_ids_for_user",
-    { p_workspace_id: workspaceId, p_user_id: userId },
-  );
-  if (sourcesError) {
-    console.error("resolveBalanceScope: balance source lookup failed:", sourcesError.message);
-    return { kind: "none" };
-  }
-  const sourceIds = (data ?? []) as string[];
-  return sourceIds.length > 0 ? { kind: "sources", sourceIds } : { kind: "none" };
-}
 
 /**
  * The canonical provider-reported balance as of `beforeUtc` (exclusive) -
