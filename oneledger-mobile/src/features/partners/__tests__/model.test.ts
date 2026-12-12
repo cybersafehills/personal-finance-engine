@@ -86,3 +86,31 @@ it("the Transactions placement shows every eligible offer and honours the owner'
   const off = { ...state, placements: { ...initialPlacements(), transactions: { ...initialPlacements().transactions, enabled: false } } };
   expect(placementOffers(off, "transactions", today)).toEqual([]);
 });
+
+describe("brand look and banners", () => {
+  const base = "https://proj.supabase.co";
+  const path = "11111111-1111-1111-1111-111111111111/wide-22222222-2222-2222-2222-222222222222.png";
+  beforeAll(() => { process.env.EXPO_PUBLIC_SUPABASE_URL = base; });
+  it("carries brand colours, links and banner URLs through the feed", () => {
+    const [offer] = parsePartnerFeed({ enabled: true, offers: [{ ...offerRow, brandColour: "#123456", brandColourAlt: "#654321", brandText: "dark", logo: "11111111-1111-1111-1111-111111111111/logo-22222222-2222-2222-2222-222222222222.png", website: "https://acme.example", appUrl: "https://play.google.com/store/apps/details?id=acme", assets: { wide: path, hero: path } }] }).offers;
+    expect(offer.brandColour).toBe("#123456");
+    expect(offer.brandText).toBe("dark");
+    expect(offer.website).toBe("https://acme.example");
+    expect(offer.assets?.wide).toBe(`${base}/storage/v1/object/public/partner-creatives/${path}`);
+    expect(offer.logo).toContain("/logo-");
+  });
+  it("drops unsafe brand values instead of rendering them", () => {
+    const [offer] = parsePartnerFeed({ enabled: true, offers: [{ ...offerRow, brandColour: "red; background:url(x)", website: "http://insecure.example", appUrl: "javascript:alert(1)", assets: { wide: "https://evil.example/x.png", square: "../../etc/passwd", tall: path } }] }).offers;
+    expect(offer.brandColour).toBeUndefined();
+    expect(offer.website).toBeUndefined();
+    expect(offer.appUrl).toBeUndefined();
+    expect(offer.assets?.wide).toBeUndefined();
+    expect(offer.assets?.square).toBeUndefined();
+    expect(offer.assets?.tall).toContain(path);
+  });
+  it("older offers with no brand data still parse and use the category palette", () => {
+    const [offer] = parsePartnerFeed({ enabled: true, offers: [offerRow] }).offers;
+    expect(offer.brandColour).toBeUndefined();
+    expect(offer.assets).toBeUndefined();
+  });
+});

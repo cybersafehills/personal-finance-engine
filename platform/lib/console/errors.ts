@@ -39,6 +39,7 @@ const MESSAGES: Record<string, string> = {
   experiment_already_running: "This campaign already has a running experiment. Stop it first.",
   invalid_variants: "Variants must be 1–5 templates of this campaign, each with a positive weight.",
   only_draft_is_editable: "Only a draft campaign can be edited.",
+  offer_locked: "This offer is live. Pause it, change the banner, then resume it so it is reviewed again.",
   approved_template_is_immutable: "An approved template cannot be changed. Save a new version instead.",
   channel_disabled: "WhatsApp replies are switched off, so nothing can be sent.",
   window_closed: "The 24-hour reply window has closed. Only an approved template message can be sent until the customer writes again.",

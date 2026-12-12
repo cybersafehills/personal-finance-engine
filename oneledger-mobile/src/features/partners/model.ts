@@ -5,13 +5,19 @@ export type PartnerOffer = {
   title: string; benefit: string; eligibility: string; terms: string;
   destination: string; endsOn: string; country: string; language: string;
   homeFeatured: boolean; financialDisclosure?: string;
+  /** The advertiser's own look. Absent for older offers and fictional preview offers, which then use the category palette. */
+  brandColour?: string; brandColourAlt?: string; brandText?: "light" | "dark"; logo?: string; website?: string; appUrl?: string;
+  /** Brand-designed banners by size (full https URLs). Any size the brand did not supply is drawn by the app from the brand colours. */
+  assets?: Partial<Record<OfferAssetSlot, string>>;
 };
+export const OFFER_ASSET_SLOTS = ["wide", "square", "bar", "tall", "hero"] as const;
+export type OfferAssetSlot = typeof OFFER_ASSET_SLOTS[number];
 
 /** Fictional creative for the development-only placement review. Never a delivery feed. */
 export const PREVIEW_OFFERS: readonly PartnerOffer[] = [
-  { id: "example-connect", homeFeatured: true, brandId: "example-telecom", brand: "Example Telecom", category: "Connectivity", title: "A little more connection, for less", benefit: "Explore an example 10% data-bundle benefit.", eligibility: "Adults in Rwanda using an eligible prepaid bundle.", terms: "Fictional offer, not redeemable. Selected bundles only; provider eligibility and conditions would apply.", destination: "https://example.com/connect", endsOn: "2026-12-31", country: "Rwanda", language: "English" },
-  { id: "example-learn", homeFeatured: false, brandId: "example-learning", brand: "Example Learning", category: "Learning", title: "Build a skill that grows with you", benefit: "Discover an example introductory bookkeeping course.", eligibility: "Adults in Rwanda interested in self-paced learning.", terms: "Fictional offer, not redeemable. Course content, availability and provider terms would be shown before enrollment.", destination: "https://example.com/learn", endsOn: "2026-12-31", country: "Rwanda", language: "English" },
-  { id: "example-bank", homeFeatured: true, brandId: "example-bank", brand: "Example Bank", category: "Banking", title: "Understand your account options", benefit: "Explore the provider’s account features, eligibility and fees.", eligibility: "Adults in Rwanda; provider identity and eligibility checks would apply.", terms: "Fictional financial promotion. No real account is offered. Review fees and eligibility before choosing a provider.", destination: "https://example.com/accounts", endsOn: "2026-12-31", country: "Rwanda", language: "English", financialDisclosure: "This paid placement is not a OneLedger recommendation or a guarantee. No return is promised. Financial-provider identity, authorization and claims require separate review before any real campaign can run." },
+  { id: "example-connect", homeFeatured: true, brandId: "example-telecom", brand: "Example Telecom", category: "Connectivity", title: "A little more connection, for less", benefit: "Explore an example 10% data-bundle benefit.", eligibility: "Adults in Rwanda using an eligible prepaid bundle.", terms: "Fictional offer, not redeemable. Selected bundles only; provider eligibility and conditions would apply.", destination: "https://example.com/connect", endsOn: "2026-12-31", country: "Rwanda", language: "English", brandColour: "#0B5FFF", brandColourAlt: "#063A9E", website: "https://example.com", appUrl: "https://example.com/app" },
+  { id: "example-learn", homeFeatured: false, brandId: "example-learning", brand: "Example Learning", category: "Learning", title: "Build a skill that grows with you", benefit: "Discover an example introductory bookkeeping course.", eligibility: "Adults in Rwanda interested in self-paced learning.", terms: "Fictional offer, not redeemable. Course content, availability and provider terms would be shown before enrollment.", destination: "https://example.com/learn", endsOn: "2026-12-31", country: "Rwanda", language: "English", brandColour: "#0F766E", brandColourAlt: "#064E48", website: "https://example.com" },
+  { id: "example-bank", homeFeatured: true, brandId: "example-bank", brand: "Example Bank", category: "Banking", title: "Understand your account options", benefit: "Explore the provider’s account features, eligibility and fees.", eligibility: "Adults in Rwanda; provider identity and eligibility checks would apply.", terms: "Fictional financial promotion. No real account is offered. Review fees and eligibility before choosing a provider.", destination: "https://example.com/accounts", endsOn: "2026-12-31", country: "Rwanda", language: "English", financialDisclosure: "This paid placement is not a OneLedger recommendation or a guarantee. No return is promised. Financial-provider identity, authorization and claims require separate review before any real campaign can run.", brandColour: "#FFD400", brandText: "dark", website: "https://example.com" },
 ];
 export type PreviewScenario = "returning" | "first-visit" | "daily-cap" | "weekly-cap";
 export const PLACEMENT_IDS = ["home", "pay-person", "pay-merchant", "plan", "transactions"] as const;
@@ -106,6 +112,19 @@ export type PartnerFeed = { enabled: boolean; placements: Record<PlacementId, Pl
 export const EMPTY_FEED: PartnerFeed = { enabled: false, placements: initialPlacements(), offers: [] };
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown, max: number) => (typeof v === "string" && v.trim().length > 0 && v.length <= max ? v : null);
+const hexColour = (v: unknown) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : undefined);
+const httpsLink = (v: unknown) => { const t = text(v, 500); return t && t.startsWith("https://") ? t : undefined; };
+/** Brand images are public objects of the partner-creatives bucket; anything else is dropped. */
+export function creativeUrl(path: unknown, base: string | undefined = process.env.EXPO_PUBLIC_SUPABASE_URL): string | undefined {
+  if (!base || typeof path !== "string" || !/^[0-9a-f-]{36}\/[a-z]+-[0-9a-f-]{36}\.(png|jpg|webp)$/.test(path)) return undefined;
+  return `${base.replace(/\/+$/, "")}/storage/v1/object/public/partner-creatives/${path}`;
+}
+function parseAssets(raw: unknown): Partial<Record<OfferAssetSlot, string>> | undefined {
+  if (!isRecord(raw)) return undefined;
+  const out: Partial<Record<OfferAssetSlot, string>> = {};
+  for (const slot of OFFER_ASSET_SLOTS) { const url = creativeUrl(raw[slot]); if (url) out[slot] = url; }
+  return Object.keys(out).length ? out : undefined;
+}
 /** Defensive parse of partner_feed(): anything malformed is dropped, never rendered. Offers need an https destination. */
 export function parsePartnerFeed(raw: unknown): PartnerFeed {
   if (!isRecord(raw) || raw.enabled !== true) return EMPTY_FEED;
@@ -129,7 +148,7 @@ export function parsePartnerFeed(raw: unknown): PartnerFeed {
     if (!id || !brandId || !brand || !title || !benefit || !eligibility || !terms || !destination || !endsOn || !category || !destination.startsWith("https://")) continue;
     const disclosure = text(row.financialDisclosure, 600) ?? undefined;
     if (category === "Banking" && !disclosure) continue;
-    offers.push({ id, brandId, brand, category, title, benefit, eligibility, terms, destination, endsOn, country: text(row.country, 60) ?? "Rwanda", language: text(row.language, 20) ?? "English", homeFeatured: row.homeFeatured === true, financialDisclosure: disclosure });
+    offers.push({ id, brandId, brand, category, title, benefit, eligibility, terms, destination, endsOn, country: text(row.country, 60) ?? "Rwanda", language: text(row.language, 20) ?? "English", homeFeatured: row.homeFeatured === true, financialDisclosure: disclosure , brandColour: hexColour(row.brandColour), brandColourAlt: hexColour(row.brandColourAlt), brandText: row.brandText === "dark" ? "dark" : "light", logo: creativeUrl(row.logo), website: httpsLink(row.website), appUrl: httpsLink(row.appUrl), assets: parseAssets(row.assets) });
   }
   return { enabled: true, placements, offers };
 }
