@@ -67,3 +67,18 @@ development client before validating those native package changes.
 `npm run start:onboarding:go` serves the onboarding-enabled, billing-disabled
 preview on port 8094. Physical iPhones must share the Mac's Wi-Fi network and
 sign into Expo Go with the same Expo account as the local CLI.
+
+Updated Expo Go 58.0.9 testing completed the personal-finance path with optional
+questions skipped, real signup/email-code verification, visible first-name
+validation, RWF/Kigali preferences, tracking skip, no-payment plan review, and Home.
+No wallet or transaction was created in this second QA account.
+
+A cold restart exposed Home queries waiting for a focus callback despite the
+route already being focused. The shared query hook now follows `useIsFocused`
+for its initial read and later focus lifecycle. New regression tests cover
+initially focused startup, delayed focus, ignored results after blur, and refocus.
+Expo Go was relaunched and Home data resolved without navigating away and back.
+
+Final release validation under Node 22: typecheck and lint passed; all 237 mobile
+suites / 2,141 tests passed; Expo Doctor passed all 20 checks. The two new focus
+regressions failed before the query change and passed afterward.

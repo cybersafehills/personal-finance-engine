@@ -53,3 +53,6 @@ export const Stack = {
     return <>{options?.title ? <Text accessibilityRole="header">{options.title}</Text> : null}{options?.headerRight?.()}</>;
   },
 };
+
+/** Screen fixtures render an active route unless a test supplies its own focus state. */
+export function useIsFocused() { return true; }
