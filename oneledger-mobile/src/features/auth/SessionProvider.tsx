@@ -1,3 +1,4 @@
+import { clearNativeActions } from "@/features/native-actions/routes";
 import { clearDraft } from "@/features/growth/draft";
 import type { Session } from "@supabase/supabase-js";
 import {
@@ -107,6 +108,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!active || !restored) return;
         setSession(next);
         if (event === "SIGNED_OUT") {
+          clearNativeActions();
           clearSenderPhotos();
           setMfaRequired(false);
           endGreeting();

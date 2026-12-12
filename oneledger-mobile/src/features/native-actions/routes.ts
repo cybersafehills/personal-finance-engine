@@ -1,6 +1,10 @@
 // External actions navigate only. No amount, destination, token or workspace
 // supplied by a shortcut can initiate or confirm a financial operation.
 export const NATIVE_ACTIONS = {
+  insights: "/insights",
+  budgets: "/budgets",
+  goals: "/goals",
+  bills: "/bills",
   wallets: "/wallets",
   pay: "/pay-sheet",
   "send-money": "/pay-new",
@@ -20,6 +24,7 @@ const SIMPLE = new Set(["/", "/sign-in", "/mfa", "/wallets", "/pay-sheet", "/pay
 
 export function nativeActionPath(raw: string): string {
   try {
+    if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(raw)) return "/";
     if (raw.length > 2048 || /[\\\u0000-\u0020\u007f]/.test(raw)) return "/";
     const internal = raw.startsWith("/") && !raw.startsWith("//");
     const url = new URL(raw, "oneledger://app");
@@ -49,22 +54,56 @@ export function nativeActionPath(raw: string): string {
 
 // Hold only a validated navigation target in memory while signed out or doing
 // MFA. Never persist an external payload or execute a shortcut in the background.
-let pendingAction: string | null = null;
+export function canDispatchAction(gate: {
+  foreground: boolean;
+  ready: boolean;
+  expiresAt: number | undefined;
+  mfaRequired: boolean;
+  setupPending: boolean;
+  locked: boolean;
+  obscured: boolean;
+  hasScope: boolean;
+}): boolean {
+  return gate.foreground && gate.ready && gate.hasScope &&
+    typeof gate.expiresAt === "number" && Number.isFinite(gate.expiresAt) &&
+    gate.expiresAt > Date.now() / 1000 && !gate.mfaRequired &&
+    !gate.setupPending && !gate.locked && !gate.obscured;
+}
+
+const TTL = 120_000;
+let pendingAction: { target: string; at: number } | null = null;
+let last: { target: string; at: number } | null = null;
 const actionListeners = new Set<() => void>();
 export const pendingNativeAction = () => pendingAction;
+function publish() {
+  actionListeners.forEach(listener => listener());
+}
 export function subscribeNativeActions(listener: () => void): () => void {
   actionListeners.add(listener);
   return () => { actionListeners.delete(listener); };
 }
+export function clearNativeActions() {
+  pendingAction = last = null;
+  publish();
+}
 export function receiveNativeAction(raw: string): string {
   const target = nativeActionPath(raw);
-  pendingAction = target !== "/" && target !== "/sign-in" && target !== "/mfa" ? target : null;
-  actionListeners.forEach(listener => listener());
+  const at = Date.now();
+  if (target === "/" || target === "/sign-in" || target === "/mfa") {
+    clearNativeActions();
+  } else if (!last || last.target !== target || at < last.at || at - last.at >= 1200) {
+    // Never retain a pairing code in the debounce record.
+    pendingAction = { target, at };
+    last = target.startsWith("/pair?") ? null : pendingAction;
+    publish();
+  }
   return target;
 }
 export function takePendingNativeAction(): string | null {
-  const target = pendingAction;
+  const item = pendingAction;
+  if (!item) return null;
   pendingAction = null;
-  actionListeners.forEach(listener => listener());
-  return target;
+  publish();
+  const age = Date.now() - item.at;
+  return age >= 0 && age < TTL ? item.target : null;
 }
