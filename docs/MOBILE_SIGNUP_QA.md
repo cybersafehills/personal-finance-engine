@@ -52,6 +52,18 @@ The skip-tracking branch and failure/retry cases are covered by the focused test
 Email-link authentication was not consumed in a browser; native code verification
 was exercised, and its sign-in escape has a regression test.
 
-Billing remains unavailable in the native adapter, and the dedicated development
-command keeps trial screens off. No payment, trial, entitlement grant, deployment,
-App Store submission, commit, or push was performed for this QA task.
+Billing is disabled in the native adapter. The development commands keep trial
+screens off. No payment or trial was started. No entitlement was granted.
+No App Store submission was made.
+
+## Expo Go compatibility
+
+The initial native journey above used the installed SDK 58 development client
+before the dependency alignment. CI subsequently identified six outdated SDK 58
+packages. Expo's installer aligned Expo, Router, Camera, Dev Client, File System,
+and SQLite with the supported SDK 58 versions in the lockfile. Rebuild a
+development client before validating those native package changes.
+
+`npm run start:onboarding:go` serves the onboarding-enabled, billing-disabled
+preview on port 8094. Physical iPhones must share the Mac's Wi-Fi network and
+sign into Expo Go with the same Expo account as the local CLI.
