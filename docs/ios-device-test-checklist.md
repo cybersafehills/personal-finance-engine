@@ -8,7 +8,8 @@ Build, signing and device registration belong to Codex (see `docs/IOS_XCODE_CODE
 - **Offline-first is already on main** (`oneledger-mobile/src/offline`, migrations `20270102000000` and `20270103000000`, both byte-identical to `origin/feat/offline-first-foundation`). Main's copy is the newer one: it adds database-recovery handling (an unreadable database is preserved, never deleted), a recovery test and hardened balance and sync code. The branch `feat/offline-first-foundation` is superseded; do not merge it.
 - `docs/offline-first.md` still says "not yet merged or device-tested". The merged part is stale; the device-tested part is still true.
 - **iOS system actions** (`docs/ios-system-integration.md`) are behind `ONELEDGER_IOS_ACTIONS=1`. Simulator evidence exists for the app icon actions and the small widget only.
-- Nothing here has run on a physical iPhone.
+- **Reported by Codex (not independently re-run by me):** on the physical iPhone 13, SQLCipher encryption, database migration, transaction rollback, wrong-key recovery and Keychain persistence all passed. Rows O12 and the Keychain check below therefore have native evidence for the storage layer; the user-visible behaviour (rows O1 to O14) is still to be run.
+- Since the first version of this checklist, the Sync screen has a "Storage on this phone" card (PR #417). Use it first (row O0).
 
 ## 1. Preconditions (Codex-owned)
 
@@ -25,6 +26,7 @@ Each row: do the step, expect the result, tick when observed.
 
 | # | Step | Expected |
 |---|---|---|
+| O0 | Open Sync, read "Storage on this phone" | "Encrypted offline storage: on". Database version equals the expected version. If "off", the code in brackets says why: `no_encryption` (build lacks SQLCipher), `key_lost` (key unreadable, data preserved) or `open_failed`. Stop and report if off |
 | O1 | Sign in online, open Transactions | First download completes; list appears |
 | O2 | Airplane mode, force-quit, reopen | Stored session opens the app; list still present; app lock still gates the UI |
 | O3 | Add an expense offline | "Saved on this phone"; header chip "Offline · 1 saved"; row has a pending badge |
@@ -43,6 +45,8 @@ Each row: do the step, expect the result, tick when observed.
 **Keychain check (iOS specific).** After O3, restore the device from a backup or move to a new phone if you can. The key is `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`, so the database must be unreadable there: the app should report the data as preserved but unreadable, never delete it, and re-download synced data. Confirm no plaintext `.db` file is created.
 
 ## 3. iOS system actions on device (flag on)
+
+Needs a build that includes PR #412 (system actions) and PR #417 (diagnostics). Merge state of #412: see `docs/ios-system-actions-review.md`. Do not run this section on a main-only build: the actions do not exist there.
 
 Run each P0 action (send-money, scan, services, record-expense) from: app icon quick action, widget, Control Center and Lock Screen control (iOS 18+), Shortcuts and Siri.
 
