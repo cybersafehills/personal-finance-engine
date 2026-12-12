@@ -7,6 +7,7 @@ import { captureSupported, getCaptureHealth } from "@/features/capture/capture";
 import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
 import { formatRwf } from "@/lib/money";
+import { collectStorageDiagnostics } from "@/offline/diagnostics";
 import { discardRejected, listOutboxEntries, resolveConflict, type OutboxEntry } from "@/offline/outbox";
 import { useOffline } from "@/offline/offline-context";
 import { getOfflineRuntime } from "@/offline/runtime";
@@ -17,7 +18,7 @@ import { space } from "@/theme/tokens";
 // safe actions (retry; discard a refused entry). Messages are plain language and
 // never include request contents.
 export default function SyncDetails() {
-  const { status, summary, lastSyncedAt, syncNow, retryHeldOps, available } = useOffline();
+  const { status, summary, lastSyncedAt, syncNow, retryHeldOps, available, unavailableReason } = useOffline();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // `summary` is a dependency so the list reloads whenever the counts change.
@@ -31,6 +32,12 @@ export default function SyncDetails() {
   // leaves native code); only counts are shown here.
   const loadCapture = useCallback(() => (captureSupported ? getCaptureHealth() : Promise.resolve(null)), []);
   const { data: capture } = useQuery(loadCapture);
+  // Counts and codes only; nothing here contains amounts, names or request contents.
+  const loadStorage = useCallback(async () => {
+    const db = getOfflineRuntime()?.db;
+    return db && summary ? collectStorageDiagnostics(db) : null;
+  }, [summary]);
+  const { data: storage } = useQuery(loadStorage);
 
   async function run(action: () => Promise<void>) {
     if (busy) return;
@@ -71,6 +78,17 @@ export default function SyncDetails() {
         <Text variant="caption" color="textMuted">
           {`${summary.pending + summary.retrying + summary.inFlight} waiting · ${summary.needsAttention} need attention · ${summary.conflicts} need a decision`}
         </Text>
+      </Card>
+      <Card style={{ gap: space[1] }}>
+        <Text variant="bodyStrong">Storage on this phone</Text>
+        <Text variant="caption" color="textMuted">
+          {available ? "Encrypted offline storage: on" : `Encrypted offline storage: off (${unavailableReason ?? "not opened"})`}
+        </Text>
+        {storage ? (
+          <Text variant="caption" color="textMuted">
+            {`Database version ${storage.schemaVersion} of ${storage.expectedSchemaVersion} · first download ${storage.firstDownloadComplete ? "complete" : "not finished"}`}
+          </Text>
+        ) : null}
       </Card>
       {problem ? <Text color="attention" accessibilityRole="alert">{problem}</Text> : null}
 
