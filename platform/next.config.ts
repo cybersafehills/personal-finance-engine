@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 // referrer leakage. These apply to every route (including error pages).
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Brand banners are up to 2 MB and arrive through a server action.
+  experimental: { serverActions: { bodySizeLimit: "3mb" } },
   async headers() {
     return [
       {

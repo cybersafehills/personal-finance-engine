@@ -6,6 +6,7 @@ import Detail from "@/app/(app)/partner-offer/[id]";
 import Preferences from "@/app/(app)/partner-preferences";
 import { PartnerPreviewProvider, usePartnerPreview } from "../PartnerPreviewProvider";
 import { PartnerHomePlacement, PartnerPlacement } from "../PartnerOfferCard";
+import { Linking } from "react-native";
 import { router, resetRouterMock, setParams } from "@/test/router-mock";
 import { initialPlacements } from "../model";
 const mockUser = { id: "account-one" };
@@ -13,7 +14,7 @@ jest.mock("../feed", () => ({ fetchPartnerFeed: jest.fn(async () => ({ enabled: 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: mockUser } }) }));
 function Toggle() { const context = usePartnerPreview(); return <Button label="Enable preview" onPress={context.start}/>; }
-beforeEach(() => { jest.useFakeTimers().setSystemTime(new Date("2026-11-23T12:00:00Z")); mockUser.id = "account-one"; resetRouterMock(); });
+beforeEach(() => { jest.spyOn(Linking, "openURL").mockResolvedValue(); jest.useFakeTimers().setSystemTime(new Date("2026-11-23T12:00:00Z")); mockUser.id = "account-one"; resetRouterMock(); });
 afterEach(() => jest.useRealTimers());
 it("opens actual Home only after explicit opt-in", async () => {
   await render(<PartnerPreviewProvider><Preview/></PartnerPreviewProvider>);
@@ -52,10 +53,29 @@ it("shows terms and a destination preview without any external navigation", asyn
   await fireEvent.press(screen.getByRole("button", {name:"Enable preview"}));
   expect(screen.getByText("Financial promotion disclosure")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", {name:"Preview provider destination"}));
-  expect(screen.getByText("Provider destination")).toBeTruthy();
-  await fireEvent.press(screen.getByRole("button", {name:"Close preview"}));
+  expect(screen.getByText(/example destination. No external visit/)).toBeTruthy();
+  expect(Linking.openURL).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole("button", {name:"Hide this brand"}));
   expect(router.replace).toHaveBeenCalledWith("/partner-offers");
+});
+it("tapping a banner opens the offer sheet over the page, with a way to the full page", async () => {
+  await render(<PartnerPreviewProvider><Toggle/><PartnerPlacement id="home"/></PartnerPreviewProvider>);
+  await fireEvent.press(screen.getByRole("button", {name:"Enable preview"}));
+  expect(screen.queryByTestId("partner-offer-sheet")).toBeNull();
+  await fireEvent.press(screen.getByTestId("partner-wide"));
+  expect(screen.getByTestId("partner-offer-sheet")).toBeTruthy();
+  expect(router.push).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole("button", {name:"Read the full offer"}));
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/partner-offer/[id]", params: { id: "example-connect" } });
+  expect(screen.queryByTestId("partner-offer-sheet")).toBeNull();
+});
+it("closes the offer sheet without leaving the page", async () => {
+  await render(<PartnerPreviewProvider><Toggle/><PartnerPlacement id="home"/></PartnerPreviewProvider>);
+  await fireEvent.press(screen.getByRole("button", {name:"Enable preview"}));
+  await fireEvent.press(screen.getByTestId("partner-wide"));
+  await fireEvent.press(screen.getByRole("button", {name:"Close"}));
+  expect(screen.queryByTestId("partner-offer-sheet")).toBeNull();
+  expect(router.push).not.toHaveBeenCalled();
 });
 it("changes language to a no-fill state in preferences", async () => {
   await render(<PartnerPreviewProvider><Toggle/><Preferences/></PartnerPreviewProvider>);

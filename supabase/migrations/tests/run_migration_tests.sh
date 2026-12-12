@@ -742,7 +742,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # (RLS on, own-row SELECT only; written by a SECURITY DEFINER function). 175 + 1 = 176.
 # Plan limit enforcement (20270209000100) adds plan_enforcement_controls and plan_limit_rules
 # (RLS on, no authenticated grants). 176 + 2 = 178.
-if [ "$TABLE_COUNT" = "192" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Partner brand creatives (20270215000000) adds partner_offer_assets (RLS on, service_role only). 192 + 1 = 193.
+if [ "$TABLE_COUNT" = "193" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1143,10 +1144,12 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # (own row) plus 11 console_notification_* RPCs (each console_assert-gated). 213 + 13 = 226.
 # Notification experiments console (20270207000300): 3 more console_notification_* RPCs. 226 + 3 = 229.
 # Onboarding personalization (20270209000000): save_onboarding_personalization. 229 + 1 = 230.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "250" ]; then
-  pass "authenticated holds EXECUTE on exactly the 250 functions expected, no more"
+# Partner brand creatives (20270215000000): console_can_manage_partners (storage policy
+# helper) + console_partner_brand_set / _asset_set / _asset_clear. 250 + 4 = 254.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "254" ]; then
+  pass "authenticated holds EXECUTE on exactly the 254 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 250 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 254 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10246,6 +10249,30 @@ PLACEMENT_COUNT="$(psql -d pfe_rls -t -A -c "select count(*) from public.partner
 if [ "$PLACEMENT_COUNT" = "5" ]; then pass "Console: five placements are seeded"; else fail "Console: expected 5 placements, got $PLACEMENT_COUNT"; fi
 check_console "an unknown placement id is still rejected" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_placement_set('nowhere', true, 'bar', 'carousel', 5, true);")" "not_found"
 check_console "the feed lists the Transactions placement" "$(console_call "$USER_A" aal1 "select public.partner_feed();")" '"id": "transactions"'
+
+# Brand look-and-feel and brand-supplied banners (20270215000000)
+PO1_ADV="$(psql -d pfe_rls -t -A -c "select advertiser_id from public.partner_offers where id = '$PO1';")"
+check_console "support cannot edit a brand profile" "$(console_call "$CON_SUPPORT" aal2 "select public.console_partner_brand_set('$PO1_ADV', 'https://acme.example', null, '#123456', null, 'light');")" "not_authorized"
+check_console "a brand colour must be a 6-digit hex" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_brand_set('$PO1_ADV', 'https://acme.example', null, 'red', null, 'light');")" "invalid_setting"
+check_console "a brand website must be https" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_brand_set('$PO1_ADV', 'http://acme.example', null, '#123456', null, 'light');")" "invalid_setting"
+check_console "a logo path must belong to the advertiser" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_brand_set('$PO1_ADV', 'https://acme.example', null, '#123456', null, 'light', '$PO1/logo-00000000-0000-0000-0000-000000000000.png');")" "invalid_setting"
+check_console_ok "owner sets the brand profile" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_brand_set('$PO1_ADV', 'https://acme.example', 'https://play.google.com/store/apps/details?id=acme', '#123456', '#654321', 'light', '$PO1_ADV/logo-00000000-0000-0000-0000-000000000000.png');")"
+check_console "a banner must match its slot's proportions" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_asset_set('$PO1', 'wide', '$PO1/wide-00000000-0000-0000-0000-000000000001.png', 800, 800, 5000);")" "invalid_setting"
+check_console "a banner path must belong to the offer and slot" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_asset_set('$PO1', 'wide', '$PO1/square-00000000-0000-0000-0000-000000000001.png', 1284, 600, 5000);")" "invalid_setting"
+check_console "support cannot upload a banner" "$(console_call "$CON_SUPPORT" aal2 "select public.console_partner_asset_set('$PO1', 'wide', '$PO1/wide-00000000-0000-0000-0000-000000000001.png', 1284, 600, 5000);")" "not_authorized"
+check_console_ok "owner sets a wide banner on a paused offer" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_asset_set('$PO1', 'wide', '$PO1/wide-00000000-0000-0000-0000-000000000001.png', 1284, 600, 5000);")"
+check_console_ok "a banner can be replaced" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_asset_set('$PO1', 'wide', '$PO1/wide-00000000-0000-0000-0000-000000000002.png', 2568, 1200, 9000);")"
+check_console "the offer detail carries the brand and banner" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_offer_get('$PO1');")" '"brand_colour": "#123456"'
+check_console "a live offer's banner is locked" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_asset_set('$PO2', 'square', '$PO2/square-00000000-0000-0000-0000-000000000003.png', 800, 800, 5000);")" "offer_locked"
+check_console "a live offer's banner cannot be cleared" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_asset_clear('$PO2', 'square');")" "offer_locked"
+check_console "authenticated cannot read creatives directly" "$(console_call "$CON_OWNER" aal2 "select count(*) from public.partner_offer_assets;")" "permission denied"
+console_call "$CON_OWNER" aal2 "select public.console_partner_offer_decide('$PO1', 'resume');" >/dev/null
+BRAND_FEED="$(console_call "$USER_A" aal1 "select public.partner_feed();")"
+check_console "the feed carries the brand colour" "$BRAND_FEED" '"brandColour": "#123456"'
+check_console "the feed carries the live banner path" "$BRAND_FEED" "wide-00000000-0000-0000-0000-000000000002.png"
+check_console "the feed carries the brand website" "$BRAND_FEED" '"website": "https://acme.example"'
+check_console_ok "an offer's banner can be cleared once paused" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_offer_decide('$PO1', 'pause'); select public.console_partner_asset_clear('$PO1', 'wide');")"
+if psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events where action in ('partners.brand_updated','partners.creative_set','partners.creative_cleared');" | grep -qv '^0$'; then pass "Console: brand and creative changes are audited"; else fail "Console: brand/creative changes were not audited"; fi
 # ===========================================================================
 # Provider tariffs (20270107000000_provider_tariffs). Clients see verified
 # tariffs only; verification needs tiers; verified tariffs are frozen; tiers

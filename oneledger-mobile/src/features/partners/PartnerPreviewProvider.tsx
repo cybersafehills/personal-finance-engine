@@ -4,6 +4,7 @@ import { kigaliDateKey } from "@/lib/kigali-time";
 import { EMPTY_FEED, PREVIEW_OFFERS, initialPartnerPreview, sevenDaysAfter, type PartnerFeed, type PartnerOffer, type PartnerPreviewState } from "./model";
 import { fetchPartnerFeed } from "./feed";
 import { DEFAULT_PREVIEW, PartnerPreviewContext } from "./context";
+import { PartnerOfferSheet } from "./PartnerOfferSheet";
 
 export { usePartnerPreview } from "./context";
 
@@ -46,6 +47,11 @@ export function PartnerPreviewProvider({ children }: { children: ReactNode }) {
   const dismissHome = useCallback(() => change(previous => ({ ...previous, dismissedUntil: sevenDaysAfter(today) })), [change, today]);
   const hideBrand = useCallback((id: string) => change(previous => ({ ...previous, hiddenBrands: [...new Set([...previous.hiddenBrands, id])] })), [change]);
   const unhideBrand = useCallback((id: string) => change(previous => ({ ...previous, hiddenBrands: previous.hiddenBrands.filter(brand => brand !== id) })), [change]);
-  const value = useMemo(() => ({ state, today, mode, catalog, start, stop, reset, update, dismissHome, hideBrand, unhideBrand }), [state, today, mode, catalog, start, stop, reset, update, dismissHome, hideBrand, unhideBrand]);
-  return <PartnerPreviewContext.Provider value={value}>{children}</PartnerPreviewContext.Provider>;
+  const [activeOffer, setActiveOffer] = useState<PartnerOffer | null>(null);
+  const openOffer = useCallback((offer: PartnerOffer) => setActiveOffer(offer), []);
+  const closeOffer = useCallback(() => setActiveOffer(null), []);
+  // A different account, or delivery turning off, must never leave a sponsored sheet on screen.
+  const sheetOffer = mode === "off" ? null : activeOffer;
+  const value = useMemo(() => ({ state, today, mode, catalog, start, stop, reset, update, dismissHome, hideBrand, unhideBrand, activeOffer: sheetOffer, openOffer, closeOffer }), [state, today, mode, catalog, start, stop, reset, update, dismissHome, hideBrand, unhideBrand, sheetOffer, openOffer, closeOffer]);
+  return <PartnerPreviewContext.Provider value={value}>{children}<PartnerOfferSheet/></PartnerPreviewContext.Provider>;
 }
