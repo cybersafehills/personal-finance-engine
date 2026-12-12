@@ -91,7 +91,7 @@ export default function SignUp() {
 
       <View style={styles.grow} />
 
-      <Button label="Already have an account? Sign in" variant="ghost" fullWidth onPress={() => router.back()} />
+      <Button label="Already have an account? Sign in" variant="ghost" fullWidth onPress={() => router.dismissTo("/sign-in")} />
       <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>{COMPANY_LINE}</Text>
     </Screen>
   );

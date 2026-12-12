@@ -1,5 +1,5 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useIsFocused } from "expo-router";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { subscribeRuntime } from "@/offline/runtime";
@@ -58,13 +58,19 @@ export function useQuery<T>(rawLoad: () => Promise<T>, optionsOrKey: { refreshIn
     return job.promise;
   }, [load, activeId]);
   const interval = options.refreshIntervalMs;
-  useFocusEffect(useCallback(() => {
-    void run(false);
+  const invalidateRequests = useCallback(() => { requestId.current++; }, []);
+  const focused = useIsFocused();
+  // Read the current focus state on cold start as well as on later transitions.
+  // A screen restored already focused must not wait for a navigation event.
+  useEffect(() => {
+    if (!focused) return;
+    let active = true;
+    void Promise.resolve().then(() => { if (active) return run(false); });
     const unsubscribe = subscribeRuntime(() => void run(false, true));
     const app = AppState.addEventListener("change", (state) => { if (state === "active") void run(false); });
     const timer = interval ? setInterval(() => void run(false), interval) : undefined;
-    return () => { requestId.current++; unsubscribe(); app.remove(); if (timer) clearInterval(timer); };
-  }, [run, interval]));
+    return () => { active = false; invalidateRequests(); unsubscribe(); app.remove(); if (timer) clearInterval(timer); };
+  }, [focused, run, interval, invalidateRequests]);
   const data = snapshot?.space === activeId ? snapshot.value : null;
   const error = failure?.space === activeId ? failure.message : null;
   const refresh = useCallback(() => { void run(true); }, [run]);

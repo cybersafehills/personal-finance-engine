@@ -10,6 +10,7 @@ export const router = {
   push: jest.fn(),
   replace: jest.fn(),
   back: jest.fn(),
+  dismissTo: jest.fn(),
   /** Go to a route (a tab, say) rather than stacking another copy of it. */
   navigate: jest.fn(),
   /** Update the CURRENT route's params; `undefined` removes one. (Distinct from the setParams() helper below, which sets what useLocalSearchParams returns.) */
@@ -25,6 +26,7 @@ export function resetRouterMock() {
   router.push.mockReset();
   router.replace.mockReset();
   router.back.mockReset();
+  router.dismissTo.mockReset();
   router.navigate.mockReset();
   router.setParams.mockReset();
 }
@@ -51,3 +53,6 @@ export const Stack = {
     return <>{options?.title ? <Text accessibilityRole="header">{options.title}</Text> : null}{options?.headerRight?.()}</>;
   },
 };
+
+/** Screen fixtures render an active route unless a test supplies its own focus state. */
+export function useIsFocused() { return true; }
