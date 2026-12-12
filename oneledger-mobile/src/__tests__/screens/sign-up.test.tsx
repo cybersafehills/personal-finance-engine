@@ -52,3 +52,11 @@ describe("Create account screen", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 });
+
+
+it("returns to sign-in even when growth questions precede registration", async () => {
+  router.dismissTo.mockReset();
+  await render(<SignUp />);
+  await fireEvent.press(screen.getByRole("button", { name: "Already have an account? Sign in" }));
+  expect(router.dismissTo).toHaveBeenCalledWith("/sign-in");
+});

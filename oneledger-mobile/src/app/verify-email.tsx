@@ -36,15 +36,16 @@ export default function VerifyEmail() {
 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
-    if (saved) return;
+    // Restoring this route must not restart the resend cooldown. The saved
+    // timestamp is authoritative even when navigation already supplied the email.
     void loadPendingSignupDetails().then((found) => {
-      if (mounted.current && found) {
+      if (mounted.current && found && (!params.email || found.email === params.email)) {
         setSaved(found.email);
         setNextSendAt(found.at + RESEND_COOLDOWN_SECONDS * 1000);
         setWait(Math.max(0, Math.ceil((found.at + RESEND_COOLDOWN_SECONDS * 1000 - Date.now()) / 1000)));
       }
     }).catch(() => undefined);
-  }, [saved]);
+  }, [params.email]);
   useEffect(() => {
     if (!nextSendAt) return;
     const update = () => setWait(Math.min(RESEND_COOLDOWN_SECONDS, Math.max(0, Math.ceil((nextSendAt - Date.now()) / 1000))));
@@ -98,7 +99,7 @@ export default function VerifyEmail() {
       <View style={styles.header}>
         <Text variant="title" accessibilityRole="header" style={styles.heading}>Check your email</Text>
         <Text color="textSecondary">
-          {saved ? `We sent a ${SIGNUP_CODE_LENGTH}-digit code to ${saved}.` : "Enter the code from the email we sent you."}
+          {saved ? `We sent an ${SIGNUP_CODE_LENGTH}-digit code to ${saved}.` : "Enter the code from the email we sent you."}
         </Text>
       </View>
 
@@ -128,7 +129,7 @@ export default function VerifyEmail() {
       <View style={styles.grow} />
 
       <Text variant="caption" color="textMuted" style={styles.center}>Opened the link in the email instead?</Text>
-      <Button label="I used the link: sign in" variant="ghost" fullWidth onPress={() => router.dismissAll()} />
+      <Button label="I used the link: sign in" variant="ghost" fullWidth onPress={() => router.dismissTo("/sign-in")} />
     </Screen>
   );
 }

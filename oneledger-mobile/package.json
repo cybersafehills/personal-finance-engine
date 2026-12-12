@@ -60,7 +60,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "test:web-build": "expo export --platform web",
-    "test": "jest"
+    "test": "jest",
+    "start:onboarding:ios": "EXPO_PUBLIC_GROWTH_ONBOARDING=true EXPO_PUBLIC_TRIAL_PAYWALL=false EXPO_PUBLIC_API_BASE_URL=https://api.oneledger.me expo start --dev-client --localhost --port 8093 --scheme exp+oneledger",
+    "start:onboarding:go": "EXPO_PUBLIC_GROWTH_ONBOARDING=true EXPO_PUBLIC_TRIAL_PAYWALL=false EXPO_PUBLIC_API_BASE_URL=https://api.oneledger.me expo start --go --lan --port 8094"
   },
   "private": true,
   "jest": {

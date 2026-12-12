@@ -6,7 +6,7 @@ import { router } from "@/test/router-mock";
 const mockSignIn = jest.fn();
 const mockRelease = jest.fn();
 const mockOpenUrl = jest.fn();
-const mockConfig = { apiBaseUrl: "https://app.example.test", configured: true };
+const mockConfig = { apiBaseUrl: "https://app.example.test", configured: true, growthOnboarding: false };
 
 jest.mock("@/features/auth/SessionProvider", () => ({
   useSession: () => ({ signIn: (e: string, p: string) => mockSignIn(e, p) }),
@@ -18,6 +18,7 @@ jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("expo-linking", () => ({ openURL: (url: string) => mockOpenUrl(url) }));
 jest.mock("@/lib/config", () => ({
   config: {
+    get growthOnboarding() { return mockConfig.growthOnboarding; },
     get apiBaseUrl() {
       return mockConfig.apiBaseUrl;
     },
@@ -31,6 +32,7 @@ beforeEach(() => {
   [mockSignIn, mockRelease, mockOpenUrl].forEach((m) => m.mockReset());
   mockConfig.apiBaseUrl = "https://app.example.test";
   mockConfig.configured = true;
+  mockConfig.growthOnboarding = false;
 });
 
 async function fill(email: string, password: string) {
@@ -153,4 +155,13 @@ it("releases the sign-in form after a thrown session-adoption failure", async ()
   expect(await screen.findByText("Check your connection and try again.")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
   await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));
+});
+
+
+it("starts the enabled growth questions from sign-in account creation", async () => {
+  mockConfig.growthOnboarding = true;
+  router.push.mockReset();
+  await render(<SignIn />);
+  await fireEvent.press(screen.getByRole("button", { name: "New here? Create an account" }));
+  expect(router.push).toHaveBeenCalledWith("/get-started");
 });

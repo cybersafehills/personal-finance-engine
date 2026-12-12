@@ -202,11 +202,11 @@ function SetupForm() {
             </>
           ) : null}
 
-          {problem ? <Text variant="label" color="attention" accessibilityRole="alert" accessibilityLiveRegion="polite">{problem}</Text> : null}
           </View>
         </ScrollView>
 
         <View style={styles.footer}>
+          {problem ? <Text variant="label" color="attention" accessibilityRole="alert" accessibilityLiveRegion="polite">{problem}</Text> : null}
           {step === "profile" ? <Button label="Continue" fullWidth loading={busy} onPress={() => run(() => saveProfile({ firstName, lastName, countryCode: country, locale }), () => go("preferences"))} /> : null}
           {step === "preferences" ? <Button label="Continue" fullWidth loading={busy} onPress={() => run(async () => { const result = await savePreferences({ currency, timezone, locale }); return result.ok && saved?.intent && !hasTracking ? complete(null) : result; }, () => { if (saved?.intent) { if (hasTracking) go("tracking"); } else go("intent"); })} /> : null}
           {step === "intent" ? <Button label={hasTracking ? "Continue" : "Finish"} fullWidth loading={busy} onPress={() => run(async () => { const result = await saveIntent(intent); return result.ok && !hasTracking ? complete(null) : result; }, () => { if (hasTracking) go("tracking"); })} /> : null}

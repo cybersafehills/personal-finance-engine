@@ -137,7 +137,7 @@ export default function SignIn() {
         label="New here? Create an account"
         variant="ghost"
         fullWidth
-        onPress={() => router.push("/sign-up")}
+        onPress={() => router.push(config.growthOnboarding ? "/get-started" : "/sign-up")}
       />
       <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>{COMPANY_LINE}</Text>
     </Screen>
