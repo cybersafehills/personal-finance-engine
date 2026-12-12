@@ -1,6 +1,6 @@
-import { GuideAnchor } from "@/features/guides/GuideAnchor";
+import Feather from "@expo/vector-icons/Feather";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { AppState, Linking, Platform, View } from "react-native";
 
 import {
@@ -22,11 +22,15 @@ import {
   sendCaptureTest,
   type CaptureHealth,
 } from "@/features/capture/capture";
+import { healthDisplay } from "@/features/capture/health-display";
+import { AccessConfirmPreview, AccessSwitchPreview } from "@/features/capture/previews";
+import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { AccountPicker } from "@/features/pairing/AccountPicker";
 import {
   CONNECT_STEPS,
   connectStepNumber,
   currentConnectStep,
+  type ConnectStep,
 } from "@/features/pairing/connect-steps";
 import {
   connectThisPhone,
@@ -34,12 +38,10 @@ import {
   type PairableAccount,
 } from "@/features/pairing/pairing";
 import { config } from "@/lib/config";
-import { deviceStore } from "@/lib/device-store";
+import { useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
-const KEEP_RUNNING_SEEN_KEY = "connect.keepRunningSeen";
-
-// Guided setup for automatic recording. The step shown is derived from the
+// Automatic Tracking setup on Android. The step shown is derived from the
 // capture engine's real state (see connect-steps.ts), so the flow resumes
 // correctly after a trip to system settings or an app restart.
 export default function Connect() {
@@ -48,15 +50,9 @@ export default function Connect() {
 
   const [health, setHealth] = useState<CaptureHealth | null>(null);
   const [disclosureAccepted, setDisclosureAccepted] = useState(false);
-  const [keepRunningSeen, setKeepRunningSeen] = useState(false);
 
   const refresh = useCallback(async () => {
-    const [next, seen] = await Promise.all([
-      getCaptureHealth(),
-      deviceStore.get(KEEP_RUNNING_SEEN_KEY),
-    ]);
-    setHealth(next);
-    setKeepRunningSeen(seen === "1");
+    setHealth(await getCaptureHealth());
   }, []);
 
   useFocusEffect(
@@ -82,7 +78,7 @@ export default function Connect() {
           description={
             Platform.OS === "ios"
               ? "iPhones don't let apps read notifications, so OneLedger records MoMo messages with an Apple Shortcut instead."
-              : "Automatic recording works on Android phones and, with a Shortcut, on iPhone."
+              : "Automatic Tracking works on Android phones and, with a Shortcut, on iPhone."
           }
           action={
             Platform.OS === "ios" ? (
@@ -101,52 +97,25 @@ export default function Connect() {
     );
   }
 
-  const step = currentConnectStep(health, { disclosureAccepted, keepRunningSeen });
-  const stepTitle =
-    CONNECT_STEPS.find((s) => s.key === step)?.title ?? "All set";
+  const step = currentConnectStep(health, { disclosureAccepted });
 
-  return (
-    <Screen edges={["top", "left", "right", "bottom"]}>
-      <Header />
-      {captureIsDemo ? (
-        <Badge variant="attention">Preview demo: nothing is really connected</Badge>
-      ) : null}
-
-      {step !== "done" ? (
-        <StepWizard
-          current={connectStepNumber(step)}
-          total={CONNECT_STEPS.length}
-          title={stepTitle}
-        />
-      ) : null}
-
-      {step === "disclosure" ? (
-        <Disclosure onAccept={() => setDisclosureAccepted(true)} />
-      ) : null}
-      {step === "connect" ? (
-        <ConnectStepCard
-          initialCode={code}
-          reconnecting={health.state === "reauthentication_required"}
-          onConnected={refresh}
-        />
-      ) : null}
-      {step === "allow_access" ? <AllowAccess onCheck={refresh} /> : null}
-      {step === "keep_running" ? (
-        <KeepRunning
-          onDone={async () => {
-            await deviceStore.set(KEEP_RUNNING_SEEN_KEY, "1");
-            refresh();
-          }}
-        />
-      ) : null}
-      {step === "done" ? <Done health={health} /> : null}
-    </Screen>
-  );
+  if (step === "disclosure") return <Disclosure onAccept={() => setDisclosureAccepted(true)} />;
+  if (step === "connect") {
+    return (
+      <ConnectPhone
+        initialCode={code}
+        reconnecting={health.state === "reauthentication_required"}
+        onConnected={refresh}
+      />
+    );
+  }
+  if (step === "allow_access") return <AllowAccess onCheck={refresh} />;
+  return <Done health={health} />;
 }
 
 function Header() {
   return (
-    <GuideAnchor id="recording-page"><View
+    <View
       style={{
         flexDirection: "row",
         alignItems: "center",
@@ -154,10 +123,47 @@ function Header() {
       }}
     >
       <Text variant="label" color="textMuted">
-        Record MoMo automatically
+        Automatic Tracking
       </Text>
       <Button label="Close" variant="ghost" onPress={() => router.back()} />
-    </View></GuideAnchor>
+    </View>
+  );
+}
+
+function DemoBadge() {
+  return captureIsDemo ? (
+    <Badge variant="attention">Preview demo: nothing is really connected</Badge>
+  ) : null;
+}
+
+/** One numbered step: plain title, little text, actions pinned underneath. */
+function StepFrame({
+  step,
+  footer,
+  children,
+}: {
+  step: ConnectStep;
+  footer: ReactNode;
+  children: ReactNode;
+}) {
+  const number = connectStepNumber(step);
+  return (
+    <Screen edges={["top", "left", "right", "bottom"]} footer={footer}>
+      <Header />
+      <DemoBadge />
+      <GuideAnchor id="recording-page">
+        <StepWizard current={number} total={CONNECT_STEPS.length} title={CONNECT_STEPS[number - 1].title} />
+      </GuideAnchor>
+      {children}
+    </Screen>
+  );
+}
+
+function Problem({ children }: { children: ReactNode }) {
+  return (
+    <Text variant="label" color="attention" accessibilityRole="alert">
+      {children}
+    </Text>
   );
 }
 
@@ -167,12 +173,17 @@ function Header() {
  */
 function Disclosure({ onAccept }: { onAccept: () => void }) {
   return (
-    <>
+    <StepFrame
+      step="disclosure"
+      footer={
+        <>
+          <Button label="I agree, continue" fullWidth onPress={onAccept} />
+          <Button label="Not now" variant="ghost" fullWidth onPress={() => router.back()} />
+        </>
+      }
+    >
+      <Text color="textSecondary">So your MTN MoMo transactions add themselves.</Text>
       <Card style={{ gap: space[3] }}>
-        <Text>
-          OneLedger can record your MTN MoMo transactions for you, so you
-          don&apos;t have to type them in.
-        </Text>
         <Point
           title="What it reads"
           body="The notifications that appear on this phone, to find MoMo transaction messages."
@@ -186,18 +197,10 @@ function Disclosure({ onAccept }: { onAccept: () => void }) {
           body="Everything else. Other notifications are ignored straight away: not saved, not sent. OneLedger does not read your SMS inbox."
         />
         <Text variant="label" color="textMuted">
-          You can turn this off at any time in your phone&apos;s settings or
-          here in the app.
+          You can turn this off at any time in your phone&apos;s settings or here in the app.
         </Text>
       </Card>
-      <Button label="I agree, continue" fullWidth onPress={onAccept} />
-      <Button
-        label="Not now"
-        variant="ghost"
-        fullWidth
-        onPress={() => router.back()}
-      />
-    </>
+    </StepFrame>
   );
 }
 
@@ -212,7 +215,7 @@ function Point({ title, body }: { title: string; body: string }) {
   );
 }
 
-function ConnectStepCard({
+function ConnectPhone({
   initialCode,
   reconnecting,
   onConnected,
@@ -271,106 +274,99 @@ function ConnectStepCard({
     else onConnected();
   }
 
+  const noAccount = accounts !== null && accounts.length === 0;
+  const canAddOnWeb = noAccount && !loadError && !!config.apiBaseUrl;
+
+  let primary: ReactNode;
+  if (showCode) {
+    primary = (
+      <Button label="Connect with this code" fullWidth loading={busy} onPress={connectWithCode} />
+    );
+  } else if (canAddOnWeb) {
+    primary = (
+      <Button
+        label="Open OneLedger on the web"
+        fullWidth
+        onPress={() => Linking.openURL(`${config.apiBaseUrl}/settings/accounts`)}
+      />
+    );
+  } else {
+    primary = (
+      <Button
+        label="Connect this phone"
+        fullWidth
+        loading={busy}
+        disabled={!selectedId}
+        onPress={connect}
+      />
+    );
+  }
+
   return (
-    <>
+    <StepFrame
+      step="connect"
+      footer={
+        <>
+          {primary}
+          <Button
+            label={showCode ? "Use my account instead" : "I have a code from the web"}
+            variant="ghost"
+            fullWidth
+            disabled={busy}
+            onPress={() => {
+              setError(null);
+              setShowCode((shown) => !shown);
+            }}
+          />
+        </>
+      }
+    >
       {reconnecting ? (
-        <Card>
-          <Text variant="label" color="attention">
-            This phone was disconnected from OneLedger. Connect it again to
-            carry on recording.
-          </Text>
-        </Card>
+        <Problem>This phone was disconnected from OneLedger. Connect it again.</Problem>
       ) : null}
 
-      {accounts === null ? null : accounts.length === 0 ? (
+      {showCode ? (
+        <TextField
+          label="Code from OneLedger on the web"
+          value={codeInput}
+          onChangeText={setCodeInput}
+          onSubmitEditing={connectWithCode}
+          autoCapitalize="none"
+          autoCorrect={false}
+          help="Starts with olp_. You can also paste the whole link."
+        />
+      ) : accounts === null ? null : noAccount ? (
         <EmptyState
           variant="setup"
           title={loadError ?? "No MTN MoMo account yet"}
           description={
-            loadError
-              ? undefined
-              : "Add your MTN MoMo account in OneLedger on the web first, then come back here."
-          }
-          action={
-            !loadError && config.apiBaseUrl ? (
-              <Button
-                label="Open OneLedger on the web"
-                variant="secondary"
-                onPress={() =>
-                  Linking.openURL(`${config.apiBaseUrl}/settings/accounts`)
-                }
-              />
-            ) : undefined
+            loadError ? undefined : "Add it in OneLedger on the web, then come back here."
           }
         />
-      ) : (
+      ) : accounts.length > 1 ? (
         <Card style={{ gap: space[3] }}>
           <Text variant="label" color="textSecondary">
-            Which account do this phone&apos;s MoMo messages belong to?
+            Which account are these messages for?
           </Text>
-          <AccountPicker
-            accounts={accounts}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-          />
-          <Button
-            label="Connect this phone"
-            fullWidth
-            loading={busy && !showCode}
-            disabled={!selectedId}
-            onPress={connect}
-          />
-        </Card>
-      )}
-
-      {showCode ? (
-        <Card style={{ gap: space[3] }}>
-          <TextField
-            label="Code from OneLedger on the web"
-            value={codeInput}
-            onChangeText={setCodeInput}
-            autoCapitalize="none"
-            autoCorrect={false}
-            help="Starts with olp_. You can also paste the whole link."
-          />
-          <Button
-            label="Connect with this code"
-            variant="secondary"
-            fullWidth
-            loading={busy}
-            onPress={connectWithCode}
-          />
+          <AccountPicker accounts={accounts} selectedId={selectedId} onSelect={setSelectedId} />
         </Card>
       ) : (
-        <Button
-          label="I have a code from the web"
-          variant="ghost"
-          fullWidth
-          onPress={() => setShowCode(true)}
-        />
+        <Text color="textSecondary">
+          New messages will be added to <Text variant="bodyStrong">{accounts[0].name}</Text>.
+        </Text>
       )}
 
-      {error ? (
-        <Text variant="label" color="attention" accessibilityRole="alert">
-          {error}
-        </Text>
-      ) : null}
-    </>
+      {error ? <Problem>{error}</Problem> : null}
+    </StepFrame>
   );
 }
 
 function AllowAccess({ onCheck }: { onCheck: () => void }) {
   const [showHelp, setShowHelp] = useState(false);
   return (
-    <>
-      <Card style={{ gap: space[3] }}>
-        <Text>
-          Your phone is connected. Now let OneLedger see notifications, so it
-          can spot MoMo messages.
-        </Text>
-        <Numbered n={1} text="Tap the button below. Your phone's settings will open." />
-        <Numbered n={2} text="Find OneLedger in the list and switch it on." />
-        <Numbered n={3} text="Tap Allow, then come back to this app." />
+    <StepFrame
+      step="allow_access"
+      footer={
         <Button
           label="Open notification settings"
           fullWidth
@@ -381,7 +377,17 @@ function AllowAccess({ onCheck }: { onCheck: () => void }) {
             if (captureIsDemo) onCheck();
           }}
         />
-      </Card>
+      }
+    >
+      <Text color="textSecondary">
+        Switch on <Text variant="bodyStrong">OneLedger</Text>, tap <Text variant="bodyStrong">Allow</Text>, then come
+        back here.
+      </Text>
+      <AccessSwitchPreview />
+      <AccessConfirmPreview />
+      <Text variant="label" color="textMuted">
+        OneLedger reads this phone&apos;s notifications to find MoMo messages. Only those are sent.
+      </Text>
 
       <Button
         label={showHelp ? "Hide help" : "The switch is greyed out"}
@@ -392,8 +398,7 @@ function AllowAccess({ onCheck }: { onCheck: () => void }) {
       {showHelp ? (
         <Card style={{ gap: space[3] }}>
           <Text variant="label" color="textSecondary">
-            Newer Android versions block this switch for apps that were not
-            installed from the Play Store, until you allow it once:
+            Newer Android versions block this switch for apps not installed from the Play Store.
           </Text>
           <Numbered n={1} text="Open the app's settings page with the button below." />
           <Numbered n={2} text="Tap the three dots in the top-right corner." />
@@ -407,42 +412,20 @@ function AllowAccess({ onCheck }: { onCheck: () => void }) {
           />
         </Card>
       ) : null}
-    </>
+    </StepFrame>
   );
 }
 
-function KeepRunning({ onDone }: { onDone: () => void }) {
-  return (
-    <>
-      <Card style={{ gap: space[3] }}>
-        <Text>
-          Some phones stop apps in the background to save battery. That would
-          make OneLedger miss messages while you&apos;re not using it.
-        </Text>
-        <Numbered n={1} text="Open the app's settings page with the button below." />
-        <Numbered n={2} text="Tap Battery (or App battery usage)." />
-        <Numbered n={3} text="Choose Unrestricted (or No restrictions)." />
-        <Text variant="label" color="textMuted">
-          On Tecno, Infinix, itel, Xiaomi and similar phones, also turn on
-          Auto-start (or Auto-launch) for OneLedger if you see it.
-        </Text>
-        {Platform.OS !== "web" ? (
-          <Button
-            label="Open app settings"
-            variant="secondary"
-            fullWidth
-            onPress={() => Linking.openSettings()}
-          />
-        ) : null}
-      </Card>
-      <Button label="Done" fullWidth onPress={onDone} />
-    </>
-  );
-}
-
+/**
+ * Paired with access granted. Only a healthy engine says "all set"; trouble
+ * delivering shows what the engine reports instead.
+ */
 function Done({ health }: { health: CaptureHealth }) {
+  const { colors } = useTheme();
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showBattery, setShowBattery] = useState(false);
+  const healthy = health.state === "active";
 
   async function test() {
     setBusy(true);
@@ -456,30 +439,72 @@ function Done({ health }: { health: CaptureHealth }) {
   }
 
   return (
-    <>
+    <Screen
+      edges={["top", "left", "right", "bottom"]}
+      footer={
+        <>
+          <Button label="Done" fullWidth onPress={() => router.back()} />
+          <Button label="Send a test" variant="ghost" fullWidth loading={busy} onPress={test} />
+        </>
+      }
+    >
+      <Header />
+      <DemoBadge />
+      <GuideAnchor id="recording-page">
+        <View style={{ gap: space[3], paddingTop: space[6] }}>
+          <Feather
+            name={healthy ? "check-circle" : "alert-circle"}
+            size={64}
+            color={healthy ? colors.moneyPositive : colors.attention}
+          />
+          <Text variant="title" accessibilityRole="header">
+            {healthy ? "You’re all set" : healthDisplay(health.state).label}
+          </Text>
+          <Text color="textSecondary">
+            {healthy
+              ? "New MoMo transactions will now be added to OneLedger automatically."
+              : health.detail}
+          </Text>
+        </View>
+      </GuideAnchor>
+      {notice ? (
+        <Text variant="label" color="textSecondary" accessibilityRole="alert">
+          {notice}
+        </Text>
+      ) : null}
+
       <Card style={{ gap: space[3] }}>
-        <Badge variant="positive">All set</Badge>
-        <Text variant="heading">Automatic recording is on</Text>
-        <Text color="textSecondary">{health.detail}</Text>
-        <Text variant="label" color="textMuted">
-          Your next MoMo message will appear in OneLedger within a few
-          minutes.
+        <Text variant="bodyStrong">Keep it running</Text>
+        <Text variant="label" color="textSecondary">
+          Some phones stop apps to save battery, and messages get missed.
         </Text>
         <Button
-          label="Send a test"
+          label={showBattery ? "Hide steps" : "Show me how"}
           variant="secondary"
           fullWidth
-          loading={busy}
-          onPress={test}
+          onPress={() => setShowBattery((shown) => !shown)}
         />
-        {notice ? (
-          <Text variant="label" color="textSecondary" accessibilityRole="alert">
-            {notice}
-          </Text>
+        {showBattery ? (
+          <>
+            <Numbered n={1} text="Open the app's settings page." />
+            <Numbered n={2} text="Tap Battery (or App battery usage)." />
+            <Numbered n={3} text="Choose Unrestricted (or No restrictions)." />
+            <Text variant="label" color="textMuted">
+              On Tecno, Infinix, itel, Xiaomi and similar phones, also turn on Auto-start (or
+              Auto-launch) for OneLedger if you see it.
+            </Text>
+            {Platform.OS !== "web" ? (
+              <Button
+                label="Open app settings"
+                variant="secondary"
+                fullWidth
+                onPress={() => Linking.openSettings()}
+              />
+            ) : null}
+          </>
         ) : null}
       </Card>
-      <Button label="Finish" fullWidth onPress={() => router.back()} />
-    </>
+    </Screen>
   );
 }
 
