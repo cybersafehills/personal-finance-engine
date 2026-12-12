@@ -8,7 +8,7 @@ yet released.
 `c333c78` (30 Nov). From slice 5 the baseline is `main` at `8870061`, where the
 mobile code is current.
 
-**Status (9 December):** slices 1 to 5 are merged and live. Slice 6 is built, not merged.
+**Status (10 December):** slices 1 to 6 are merged and live. Slice 7 is built, not merged.
 The "Web today" column below describes the web before slice 1.
 
 **Why the web looked old before slice 1:** production web was deployed on 30 Nov, so this is not
@@ -183,7 +183,7 @@ two can merge without conflicts.
      Account filter there goes by financial source, which manual entries don't
      carry, so it would have left them out.
    - Not copied: sender photos in the activity list (slice 6).
-6. **Profile and sender photos** (built, not merged or deployed).
+6. **Profile and sender photos** (merged and live).
    - `/settings/profile` gets a "Make it yours" editor: initials, one of eight
      stickers or a photo, on one of five colours. The photo is cropped to the
      middle square and re-encoded as a 512 px JPEG in the browser, so the
@@ -211,7 +211,24 @@ two can merge without conflicts.
      the phone.
    - Not copied: sender photos in the review queue.
    - The phone's crop box is not copied (the middle square is used).
-7. Guides and More search.
+7. **Guides and More search** (built, not merged or deployed).
+   - **Not copied: the phone's on-screen tour.** The phone moves a highlight
+     and a coach card across its screens. The web has written guides instead:
+     numbered steps with a link to each page. Building the tour means marking
+     targets on most web pages.
+   - `/guides` ("Guides & help", from More): the phone's five groups, search,
+     and 25 guides rewritten for what the web pages show.
+   - A guide is listed only when its page is: the shell and the guides now read
+     one shared answer (`lib/more-gates.ts`). The phone shows unavailable
+     guides greyed out; the web hides them.
+   - Small fix on the way: More listed Bills, the USSD directory and Payment
+     templates even when the page's own switch was off. It now reads those too.
+   - More has a "Search tools" box over the visible entries, matching names and
+     a few hidden words.
+   - Not copied with the tour: Start/Resume/Replay progress, the welcome offer,
+     the Home "A good place to start" card and the one-off suggestion cards.
+   - No appearance guide (the web has no theme choice). The phone's app-lock
+     guide became "Protect your sign-in".
 8. Screen-by-screen layout comparison of the "on the web already" list.
 
 ## Checks run on slice 1 (1 December)
@@ -310,3 +327,16 @@ two can merge without conflicts.
   existing `transfer_photos_test.ts` and migration tests; the new web code
   that shows the result is not exercised yet. The stop-sharing card with a
   real share, dark theme, a real phone and production data are also unchecked.
+
+## Checks run on slice 7 (10 December)
+
+- `deno test` in `web/lib`: 1302 passed. Build and typecheck pass (lint: 4
+  warnings, no errors).
+- 44 browser tests passed locally (guides, shell navigation, accessibility,
+  people, bills) with only the flags CI has, against a disposable database, in
+  the installed Chrome because Playwright's own browser is not on this machine.
+- Phone width by eye: the More sheet clearly; the guide list and one guide only
+  behind the fading splash screen. With payment requests off, its guide does
+  not render.
+- **Not checked:** desktop-width layout by eye, dark theme, every guide's
+  wording against a populated account, a real phone, production.

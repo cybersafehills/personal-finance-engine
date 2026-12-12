@@ -28,6 +28,7 @@ import {
   MORE_MENU_PREFIXES,
   PHONE_BAR_KEYS,
   PRIMARY_NAV,
+  type MoreGates,
   type PrimaryNavKey,
 } from "../lib/navigation";
 import type { WorkspaceSummary } from "../lib/queries";
@@ -92,18 +93,11 @@ export function AppShell({
   privacyMode,
   payEnabled,
   assistedPayEnabled,
-  paymentRequestsEnabled,
-  counterpartiesEnabled,
   scanToPayEnabled,
-  integrationsEnabled,
+  moreGates,
   profileAvatar = null,
   experienceMode,
   businessSurfacesEnabled,
-  walletsEnabled,
-  insightsEnabled,
-  forecastEnabled,
-  feeCalculatorEnabled,
-  paySplitsEnabled = false,
   inboxBadgeCount,
   insightGlimpse,
 }: {
@@ -115,25 +109,14 @@ export function AppShell({
   privacyMode: boolean;
   payEnabled: boolean;
   assistedPayEnabled: boolean;
-  /** PAYMENT_REQUESTS_ENABLED (+ allowlist) for the active workspace. */
-  paymentRequestsEnabled: boolean;
-  /** COUNTERPARTIES_ENABLED (+ allowlist) for the active workspace. */
-  counterpartiesEnabled: boolean;
   scanToPayEnabled: boolean;
-  integrationsEnabled: boolean;
+  /** What the More panel may list. */
+  moreGates: MoreGates;
   profileAvatar?: Pick<MyAvatar, "name" | "avatar" | "photoUrl"> | null;
   /** The active Space's experience mode - decides surface visibility only. */
   experienceMode: ExperienceMode;
   /** Whether the dark-by-default Business-only surfaces are switched on. */
   businessSurfacesEnabled: boolean;
-  /** BALANCE_PROVENANCE for the active Space: shows Wallets in More. */
-  walletsEnabled: boolean;
-  /** INSIGHTS_CENTER for the active Space: shows Insights in More. */
-  insightsEnabled: boolean;
-  /** INTELLIGENCE for the active Space: shows the cash-flow forecast in More. */
-  forecastEnabled: boolean;
-  feeCalculatorEnabled: boolean;
-  paySplitsEnabled?: boolean;
   /** Count on the header inbox icon (unread notifications + open attention
    *  rows). Already 0 when the caller has the badge preference off. */
   inboxBadgeCount: number;
@@ -255,7 +238,7 @@ export function AppShell({
                 userEmail={userEmail}
                 workspaces={workspaces}
                 activeWorkspaceId={activeWorkspaceId}
-                integrationsEnabled={integrationsEnabled}
+                integrationsEnabled={moreGates.integrationsEnabled}
                 profileAvatar={profileAvatar}
               />
             </div>
@@ -330,18 +313,7 @@ export function AppShell({
           <MoreSheet
             open={moreOpen}
             onClose={() => setMoreOpen(false)}
-            payEnabled={payEnabled}
-            assistedPayEnabled={assistedPayEnabled}
-            paymentRequestsEnabled={paymentRequestsEnabled}
-            counterpartiesEnabled={counterpartiesEnabled}
-            integrationsEnabled={integrationsEnabled}
-            experienceMode={experienceMode}
-            businessSurfacesEnabled={businessSurfacesEnabled}
-            walletsEnabled={walletsEnabled}
-            insightsEnabled={insightsEnabled}
-            forecastEnabled={forecastEnabled}
-            feeCalculatorEnabled={feeCalculatorEnabled}
-            paySplitsEnabled={paySplitsEnabled}
+            gates={moreGates}
           />
         </>
       )}

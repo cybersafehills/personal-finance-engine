@@ -598,3 +598,22 @@ export function BookmarkIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+export function HelpIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.2a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.1.9-1.1 1.7v.3" />
+      <path d="M12 17h.01" />
+    </svg>
+  );
+}

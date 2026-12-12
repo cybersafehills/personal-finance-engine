@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  type ExperienceMode,
-  isSurfaceVisible,
-} from "../lib/experience-mode";
-import { MORE_GROUPS, type MoreIconKey, type MoreItem } from "../lib/navigation";
+  filterMoreGroups,
+  type MoreGates,
+  type MoreIconKey,
+} from "../lib/navigation";
 import {
   BellIcon,
   BookmarkIcon,
@@ -14,6 +14,7 @@ import {
   DocumentIcon,
   GearIcon,
   GridIcon,
+  HelpIcon,
   LinkIcon,
   ListIcon,
   PhoneIcon,
@@ -53,6 +54,7 @@ const MORE_ICONS: Record<
   forecast: ListIcon,
   fees: ListIcon,
   saveOn: TargetIcon,
+  guides: HelpIcon,
 };
 
 // The "More" panel - the structured home for everything that is not on the
@@ -77,83 +79,24 @@ function focusable(container: HTMLElement): HTMLElement[] {
 export function MoreSheet({
   open,
   onClose,
-  payEnabled,
-  assistedPayEnabled,
-  paymentRequestsEnabled,
-  counterpartiesEnabled,
-  integrationsEnabled,
-  experienceMode,
-  businessSurfacesEnabled,
-  walletsEnabled,
-  insightsEnabled,
-  forecastEnabled,
-  feeCalculatorEnabled,
-  paySplitsEnabled = false,
+  gates,
 }: {
   open: boolean;
   onClose: () => void;
-  payEnabled: boolean;
-  assistedPayEnabled: boolean;
-  paymentRequestsEnabled: boolean;
-  counterpartiesEnabled: boolean;
-  integrationsEnabled: boolean;
-  experienceMode: ExperienceMode;
-  businessSurfacesEnabled: boolean;
-  walletsEnabled: boolean;
-  insightsEnabled: boolean;
-  forecastEnabled: boolean;
-  feeCalculatorEnabled: boolean;
-  paySplitsEnabled?: boolean;
+  gates: MoreGates;
 }) {
   if (!open) return null;
-  return (
-    <MorePanel
-      onClose={onClose}
-      payEnabled={payEnabled}
-      assistedPayEnabled={assistedPayEnabled}
-      paymentRequestsEnabled={paymentRequestsEnabled}
-      counterpartiesEnabled={counterpartiesEnabled}
-      integrationsEnabled={integrationsEnabled}
-      experienceMode={experienceMode}
-      businessSurfacesEnabled={businessSurfacesEnabled}
-      walletsEnabled={walletsEnabled}
-      insightsEnabled={insightsEnabled}
-      forecastEnabled={forecastEnabled}
-      feeCalculatorEnabled={feeCalculatorEnabled}
-      paySplitsEnabled={paySplitsEnabled}
-    />
-  );
+  return <MorePanel onClose={onClose} gates={gates} />;
 }
 
 function MorePanel({
   onClose,
-  payEnabled,
-  assistedPayEnabled,
-  paymentRequestsEnabled,
-  counterpartiesEnabled,
-  integrationsEnabled,
-  experienceMode,
-  businessSurfacesEnabled,
-  walletsEnabled,
-  insightsEnabled,
-  forecastEnabled,
-  feeCalculatorEnabled,
-  paySplitsEnabled = false,
+  gates,
 }: {
   onClose: () => void;
-  payEnabled: boolean;
-  assistedPayEnabled: boolean;
-  paymentRequestsEnabled: boolean;
-  counterpartiesEnabled: boolean;
-  integrationsEnabled: boolean;
-  experienceMode: ExperienceMode;
-  businessSurfacesEnabled: boolean;
-  walletsEnabled: boolean;
-  insightsEnabled: boolean;
-  forecastEnabled: boolean;
-  feeCalculatorEnabled: boolean;
-  paySplitsEnabled?: boolean;
+  gates: MoreGates;
 }) {
+  const [query, setQuery] = useState("");
   const router = useRouter();
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
@@ -212,34 +155,7 @@ function MorePanel({
     onClose();
   }
 
-  function itemVisible(item: MoreItem): boolean {
-    if (
-      item.surface !== null &&
-      !isSurfaceVisible(experienceMode, item.surface, {
-        businessEnabled: businessSurfacesEnabled,
-      })
-    ) {
-      return false;
-    }
-    if (item.requires === "integrations" && !integrationsEnabled) return false;
-    if (item.requires === "pay" && !payEnabled) return false;
-    if (item.requires === "assistedPay" && !assistedPayEnabled) return false;
-    if (item.requires === "paymentRequests" && !paymentRequestsEnabled) return false;
-    if (item.requires === "counterparties" && !counterpartiesEnabled) return false;
-    if (item.requires === "wallets" && !walletsEnabled) return false;
-    if (item.requires === "insights" && !insightsEnabled) return false;
-    if (item.requires === "forecast" && !forecastEnabled) return false;
-    if (item.requires === "feeCalculator" && !feeCalculatorEnabled) return false;
-    if (item.requires === "paySplits" && !paySplitsEnabled) return false;
-    return true;
-  }
-
-  const groups = MORE_GROUPS
-    .map((group) => ({
-      title: group.title,
-      items: group.items.filter(itemVisible),
-    }))
-    .filter((group) => group.items.length > 0);
+  const groups = filterMoreGroups(query, gates);
 
   return (
     <div
@@ -276,7 +192,22 @@ function MorePanel({
           </button>
         </div>
 
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search tools"
+          placeholder="Search tools"
+          autoComplete="off"
+          className="mb-4 min-h-11 w-full rounded-control border border-border-subtle bg-background px-3 text-base text-text-primary placeholder:text-text-muted"
+        />
+
         <div className="flex flex-col gap-4">
+          {groups.length === 0 && (
+            <p role="status" className="py-6 text-center text-sm text-text-muted">
+              No tools found. Try “settings” or “report”.
+            </p>
+          )}
           {groups.map((group) => (
             <section key={group.title}>
               <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-text-muted">
