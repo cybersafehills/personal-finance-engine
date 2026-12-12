@@ -10886,6 +10886,39 @@ check_console "waitlist: removal deletes the row" "$(psql -d pfe_rls -t -A -c "s
 check_console "waitlist: views, exports and removals are audited" \
   "$(psql -d pfe_rls -t -A -c "select string_agg(distinct action, ',' order by action) from public.console_audit_events where action like 'waitlist.%';")" "waitlist.exported,waitlist.removed,waitlist.viewed"
 
+# --- shared rate limiter (20270212000000) ---
+rl_call() { # rl_call <bucket> <limit> <window_seconds> -> t | f | error text
+  psql -d pfe_rls -t -A -c "set role service_role; select public.consume_rate_limit('$1', $2, $3);" 2>&1 | grep -v '^SET$' | tr -d '\n'
+}
+rl_rejects() { # rl_rejects <label> <got>  (psql adds a CONTEXT line, so match, don't compare)
+  if printf '%s' "$2" | grep -q "invalid rate limit arguments"; then pass "Rate limiter: $1"; else fail "Rate limiter: $1 (got: '$2')"; fi
+}
+rl_check() { # rl_check <label> <got> <want exactly>
+  if [ "$2" = "$3" ]; then pass "Rate limiter: $1"; else fail "Rate limiter: $1 (got: '$2', want: '$3')"; fi
+}
+RL_SEQ="$(rl_call rl-seq 3 600)$(rl_call rl-seq 3 600)$(rl_call rl-seq 3 600)$(rl_call rl-seq 3 600)$(rl_call rl-seq 3 600)"
+rl_check "allows exactly the limit, then refuses (3 allowed, 2 refused)" "$RL_SEQ" "tttff"
+rl_check "a different bucket is counted separately" "$(rl_call rl-other 3 600)" "t"
+rl_check "a limit of 1 refuses the second call" "$(rl_call rl-one 1 600)$(rl_call rl-one 1 600)" "tf"
+rl_rejects "a non-positive limit is rejected" "$(rl_call rl-bad 0 600)"
+rl_rejects "a non-positive window is rejected" "$(rl_call rl-bad 5 0)"
+rl_rejects "an oversized bucket key is rejected" "$(rl_call "$(printf 'x%.0s' $(seq 201))" 5 600)"
+if printf '%s' "$(console_call "$USER_A" aal2 "select public.consume_rate_limit('rl-cust', 5, 600);")" | grep -q "permission denied"; then
+  pass "Rate limiter: a signed-in customer cannot call it"
+else
+  fail "Rate limiter: a signed-in customer can call consume_rate_limit"
+fi
+if [ "$(psql -d pfe_rls -t -A -c "set role anon; select has_function_privilege('anon', 'public.consume_rate_limit(text,integer,integer)', 'execute');" | grep -v '^SET$')" = "f" ]; then
+  pass "Rate limiter: anon cannot execute it"
+else
+  fail "Rate limiter: anon can execute consume_rate_limit"
+fi
+# 40 callers at the same instant against a limit of 15 must admit exactly 15
+# (the atomic upsert, not a read-then-write). This is the launch-day burst.
+RL_BURST="$(seq 40 | xargs -P 40 -I{} psql -d pfe_rls -t -A -c "set role service_role; select public.consume_rate_limit('rl-burst', 15, 600);" 2>&1 | grep -E '^(t|f)$' | sort | uniq -c | tr -s ' ' | tr '\n' ',')"
+rl_check "40 simultaneous callers against a limit of 15 admit exactly 15" "$RL_BURST" " 25 f, 15 t,"
+rl_check "the counter row reflects every call" "$(psql -d pfe_rls -t -A -c "select request_count from public.rate_limit_buckets where bucket = 'rl-burst';")" "40"
+
 # Financial experience adds four RLS tables, three SELECT grants, six RPCs.
 source "$SCRIPT_DIR/financial_experience.sh"
 source "$SCRIPT_DIR/pricing_catalogue.sh"
