@@ -44,7 +44,9 @@ export function SignUpForm({ next, handoff = "" }: { next: string; handoff?: str
             setError(result.error);
             return;
           }
-          if (result.needsConfirmation) {
+          if ("prelaunch" in result) {
+            router.push("/prelaunch");
+          } else if (result.needsConfirmation) {
             router.push("/verify-email");
           } else {
             router.push(next || "/");

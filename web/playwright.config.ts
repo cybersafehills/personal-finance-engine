@@ -19,6 +19,11 @@ import { AUTH_STORAGE_STATE_PATH } from "./e2e/test-users";
 // confused with this suite's own server.
 const PORT = 3417;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
+// Second server for prelaunch.spec.ts: same build, PRELAUNCH_HOLD_ENABLED=true.
+// Resend is pointed at a stand-in the spec itself listens on (port 3419), so the
+// countdown email's real content is captured without sending anything.
+const PRELAUNCH_PORT = 3418;
+const PRELAUNCH_URL = `http://127.0.0.1:${PRELAUNCH_PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -54,7 +59,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
 
-  webServer: {
+  webServer: [{
     command: "npm run build && npm run start -- -p 3417",
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
@@ -112,7 +117,20 @@ export default defineConfig({
       INTEGRATIONS_IMPORT_STUDIO_ENABLED: "true",
       INTEGRATIONS_EXPORT_CENTER_ENABLED: "true",
     },
-  },
+  }, {
+    // Reuses the build the first server makes (Playwright starts them in order).
+    command: `npm run start -- -p ${PRELAUNCH_PORT}`,
+    url: PRELAUNCH_URL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    env: {
+      PORT: String(PRELAUNCH_PORT),
+      PRELAUNCH_HOLD_ENABLED: "true",
+      RESEND_API_KEY: "re_e2e_stand_in",
+      RESEND_FROM_EMAIL: "e2e@oneledger.test",
+      RESEND_BASE_URL: "http://127.0.0.1:3419",
+    },
+  }],
 
   projects: [
     {
@@ -124,6 +142,13 @@ export default defineConfig({
     // (login/signup) never needs the local-Supabase test user, so this
     // project can run standalone even when nothing but a dev server is
     // available.
+    // Pre-launch hold: its own server (hold on) and no auth dependency.
+    {
+      name: "prelaunch",
+      testMatch: /prelaunch\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: PRELAUNCH_URL, viewport: { width: 1280, height: 900 } },
+    },
+
     {
       name: "unauthenticated",
       testMatch: /(unauthenticated|brand-splash)\.spec\.ts/,
@@ -137,7 +162,7 @@ export default defineConfig({
     // not apply the saved session on its own.
     {
       name: "chromium-desktop",
-      testIgnore: /(unauthenticated|brand-splash)\.spec\.ts/,
+      testIgnore: /(unauthenticated|brand-splash|prelaunch)\.spec\.ts/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 900 },
@@ -173,7 +198,7 @@ export default defineConfig({
     {
       name: "chrome-android",
       testIgnore:
-        /(unauthenticated|brand-splash|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: { ...devices["Pixel 7"], storageState: AUTH_STORAGE_STATE_PATH },
       dependencies: ["setup"],
     },
@@ -183,7 +208,7 @@ export default defineConfig({
     {
       name: "webkit-desktop",
       testIgnore:
-        /(unauthenticated|brand-splash|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: {
         ...devices["Desktop Safari"],
         viewport: { width: 1280, height: 900 },
@@ -198,7 +223,7 @@ export default defineConfig({
     {
       name: "mobile-safari",
       testIgnore:
-        /(unauthenticated|brand-splash|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: { ...devices["iPhone 14"], storageState: AUTH_STORAGE_STATE_PATH },
       dependencies: ["setup"],
     },
