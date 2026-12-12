@@ -1,5 +1,7 @@
 "use server";
 
+import { allowRequest, requestIp } from "../../lib/rate-limit-db";
+
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -109,6 +111,15 @@ export async function resendVerificationEmail(): Promise<
       error: "Please wait before requesting another email.",
       resendAvailableAt,
     };
+  }
+
+  // The cooldown cookie above is bypassable (a bot just drops it), so the
+  // real cap is server-side.
+  if (
+    !(await allowRequest("resend-email", email, 5, 3600)) ||
+    !(await allowRequest("resend-ip", await requestIp(), 20, 3600))
+  ) {
+    return { ok: false, error: "Too many emails requested. Try again later." };
   }
 
   // Fixed path - PENDING_VERIFICATION_NEXT_COOKIE (untouched here, still
