@@ -61,6 +61,22 @@ exercises a household export. Reproduced: the export data set used by exports
 and accountant packages. Read in the code and not reproduced: the workbook and
 ledger syncs, the developer API refusal and the creator-only download.
 
+## Independent QA
+
+A separate QA session reports, on 2026-12-14, that it reproduced the
+password-only reads and the household export leak on `main` (`52ae5cf5`), and
+that the leak is fixed on `3a66c6d9` for the export job path. It did not test the
+accountant package, the syncs, the developer API refusal or creator-only
+download. Its retest of the database-level two-step branch is pending.
+
+## Open: recovery code redirect on WebKit
+
+The same session reports that the recovery code browser test is flaky on WebKit
+in main CI and failed twice locally on `main`: the person lands on
+`/login?next=...` without `two_step=off`, so the notice that two-step is off is
+missing. The recovery release changes only the `next` value there, so it is
+expected to behave the same. Not reproduced or fixed here.
+
 ## Flaky tests
 
 The profile-photo test fails when two seeded payments drift more than five
