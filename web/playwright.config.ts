@@ -130,6 +130,21 @@ export default defineConfig({
       RESEND_FROM_EMAIL: "e2e@oneledger.test",
       RESEND_BASE_URL: "http://127.0.0.1:3419",
     },
+  }, {
+    // Same build again for mfa-gate.spec.ts, which reads the recovery emails
+    // from a stand-in it listens on (port 3421).
+    command: "npm run start -- -p 3420",
+    url: "http://127.0.0.1:3420",
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    env: {
+      PORT: "3420",
+      MOBILE_API_ENABLED: "true",
+      REPORT_CRON_SECRET: "e2e-bills-cron-secret",
+      RESEND_API_KEY: "re_e2e_stand_in",
+      RESEND_FROM_EMAIL: "e2e@oneledger.test",
+      RESEND_BASE_URL: "http://127.0.0.1:3421",
+    },
   }],
 
   projects: [

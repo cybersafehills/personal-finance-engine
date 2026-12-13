@@ -14,6 +14,16 @@ export async function removeAuthenticators(
   email: string | undefined,
 ): Promise<boolean> {
   const admin = supabaseServer();
+  // First, so a recovery that stops half way still leaves the account closed
+  // until two-step set-up is done again.
+  const gate = await admin.rpc("require_mfa_reenrollment", { p_user: userId });
+  const flag = gate.error ? null : await admin.auth.admin.updateUserById(userId, {
+    app_metadata: { mfa_reenroll: true },
+  });
+  if (gate.error || flag?.error) {
+    console.error("removeAuthenticators gate failed:", (gate.error ?? flag?.error)?.message);
+    return false;
+  }
   const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
   if (error) {
     console.error("removeAuthenticators list failed:", error.message);

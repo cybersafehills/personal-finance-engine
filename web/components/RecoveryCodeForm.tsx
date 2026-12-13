@@ -28,7 +28,7 @@ export function RecoveryCodeForm({ supportEmail }: { supportEmail: string | null
       setError(result.error);
       return;
     }
-    window.location.assign("/login?next=/settings/security&two_step=off");
+    window.location.assign("/login?next=/auth/mfa/setup&two_step=off");
   }
 
   return (
