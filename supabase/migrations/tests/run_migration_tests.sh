@@ -295,7 +295,18 @@ create table if not exists auth.users (
 create table if not exists auth.mfa_factors (
   id uuid primary key default extensions.gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
-  status text not null check (status in ('unverified', 'verified'))
+  status text not null check (status in ('unverified', 'verified')),
+  created_at timestamptz not null default now()
+);
+-- What the recovery rules read from GoTrue: live sessions and when a password
+-- reset or email change was last asked for.
+alter table auth.users
+  add column if not exists recovery_sent_at timestamptz,
+  add column if not exists email_change_sent_at timestamptz;
+create table if not exists auth.sessions (
+  id uuid primary key default extensions.gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
 );
 create or replace function auth.uid()
 returns uuid
@@ -749,7 +760,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Billing ledger and audit (20270301000000) adds billing_transactions and billing_audit_log
 # (RLS on, service_role only). 196 + 2 = 198. Billing recovery (20270301000100) adds
 # billing_parked_events: 199. Sandbox isolation (20270301000200) adds billing_sandbox_spaces: 200.
-if [ "$TABLE_COUNT" = "200" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Recovery hardening (20270228000000) adds mfa_security_notices and mfa_recovery_gates
+# (RLS on, no grants): 200 + 2 = 202.
+if [ "$TABLE_COUNT" = "202" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -942,10 +955,13 @@ ANON_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p joi
 # OneLedger 3.0 S5 (20261226000000) adds resolve_payment_request: the public
 # resolver for a shared payment-request link. It takes only a SHA-256 digest and
 # returns the minimum a payer needs. A second, deliberate anon function.
-if [ "$ANON_FN_EXEC_COUNT" = "3" ]; then
-  pass "anon holds EXECUTE on exactly three functions (invite_preview and both payment-request resolvers) after the full chain"
+# Recovery hardening (20270228000000): require_second_factor_for_api, the data
+# API's pre-request hook. PostgREST runs it as the request's role, so anon needs
+# it; it returns nothing and only raises.
+if [ "$ANON_FN_EXEC_COUNT" = "4" ]; then
+  pass "anon holds EXECUTE on exactly four functions (invite_preview, both payment-request resolvers and the API pre-request hook) after the full chain"
 else
-  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 3 (invite_preview, resolve_payment_request, resolve_payment_request_with_details)"
+  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 4 (invite_preview, resolve_payment_request, resolve_payment_request_with_details, require_second_factor_for_api)"
 fi
 
 # authenticated gains EXECUTE on is_workspace_member() in Phase B (the RLS
@@ -1160,10 +1176,14 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Billing console reads (20270301000100): console_billing_overview, _review_queue, _activity. 259 + 3 = 262. Sandbox view (20270301000400): console_billing_sandbox_spaces. 262 + 1 = 263.
 # Household statement isolation (20270220000000) adds can_read_statement_record and
 # can_read_statement_pack_items (RLS helpers). 263 + 2 = 265.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "265" ]; then
-  pass "authenticated holds EXECUTE on exactly the 265 functions expected, no more"
+# Recovery hardening (20270228000000): console_mfa_reset_approve,
+# complete_mfa_reenrollment, recovery_gate_ok and the API hook (the grant keeps
+# its one slot under a new signature). 265 + 4 = 269.
+# Second factor for reads (20270229000000): second_factor_satisfied. 269 + 1 = 270.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "270" ]; then
+  pass "authenticated holds EXECUTE on exactly the 270 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 265 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 270 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -5574,6 +5594,9 @@ else
 fi
 as_user_aal "$USER_A" "aal2" "select public.revoke_connector_installation('$CMC_INSTALL');" >/dev/null
 as_user_aal "$USER_A" "aal2" "select public.revoke_connector_installation('$CMC_INSTALL');" >/dev/null
+# The credential assurance checks are done; drop the factor so tests of other
+# features keep using an ordinary (aal1) session.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "delete from auth.mfa_factors where user_id = '$USER_A';"
 CMD_REVOKED="$(psql -d pfe_rls -t -A -c "select ci.status || '|' || (ci.revoked_at is not null) || '|' || ic.status || '|' || (ic.revoked_at is not null) || '|' || count(dc.id) || '|' || count(dc.id) filter (where dc.status = 'revoked') from public.connector_installations ci join public.ingestion_connections ic on ic.connector_installation_id = ci.id join public.device_credentials dc on dc.connector_installation_id = ci.id where ci.id = '$CMC_INSTALL' group by ci.status, ci.revoked_at, ic.status, ic.revoked_at;")"
 if [ "$CMD_REVOKED" = "revoked|true|revoked|true|3|3" ] || [ "$CMD_REVOKED" = "revoked|t|revoked|t|3|3" ]; then
   pass "Connector Stage D: installation revoke is idempotent and disables every credential plus legacy auth"
@@ -9794,6 +9817,7 @@ fi
 # defines a `tt` schema, neither of which any other test should ever see.
 # ===========================================================================
 echo "=== Phase 1 assurance and snapshot contracts ==="
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "insert into auth.mfa_factors (user_id, status) values ('$USER_A', 'verified');"
 if as_user_aal "$USER_A" "aal1" "select public.require_sensitive_assurance();" >/dev/null 2>&1; then
   fail "Phase 1: enrolled AAL1 passed the sensitive execution boundary"
 else pass "Phase 1: enrolled AAL1 is refused at the SQL boundary"; fi
@@ -9834,6 +9858,9 @@ if as_user_aal "$USER_A" "aal1" "select public.manage_wallet('$WORKSPACE_A','$P1
   fail "Wallet lifecycle: enrolled AAL1 restored wallet"
 else pass "Wallet lifecycle: enrolled AAL1 cannot restore wallet"; fi
 as_user_aal "$USER_A" "aal2" "select public.manage_wallet('$WORKSPACE_A','$P1_WALLET','restore');" >/dev/null
+# The assurance checks are done. USER_A's factor goes, so the later tests of
+# other features keep reading with an ordinary (aal1) session.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "delete from auth.mfa_factors where user_id = '$USER_A';"
 WALLET_RESTORED="$(psql -d pfe_rls -t -A -c "select count(*) from public.accounts where id='$P1_WALLET' and name='Renamed wallet' and is_active and not is_primary and archived_at is null;")"
 if [ "$WALLET_RESTORED" = "1" ]; then pass "Wallet lifecycle: restore reactivates the same wallet without making it default"; else fail "Wallet lifecycle: incorrect restored state"; fi
 WALLET_ANON="$(psql -d pfe_rls -t -A -c "select has_function_privilege('anon','public.manage_wallet(uuid,uuid,text,text)','execute');")"
@@ -11601,6 +11628,8 @@ source "$SCRIPT_DIR/mfa_support_reset.sh"
 source "$SCRIPT_DIR/statement_household_access.sh"
 source "$SCRIPT_DIR/statement_import_accuracy.sh"
 source "$SCRIPT_DIR/two_step_membership.sh"
+source "$SCRIPT_DIR/mfa_recovery_hardening.sh"
+source "$SCRIPT_DIR/second_factor_reads.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
