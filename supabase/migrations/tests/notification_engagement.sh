@@ -45,6 +45,22 @@ check_console "engagement: owner approves another person's template" "$(console_
 NE_TPL_OWN="$(console_call "$CON_OWNER" aal2 "select public.console_notification_template_save('mm_owner_authored','en','money_moments','Owner draft','Open your overview.','overview','informative');" | uuid_of)"
 console_call "$CON_OWNER" aal2 "select public.console_notification_template_submit('$NE_TPL_OWN');" >/dev/null
 check_console "engagement: nobody approves their own template" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_template_decide('$NE_TPL_OWN','approve');")" "separation_of_duties"
+
+# --- second person on content nobody authored (20270216000000) ---------------
+NE_SEED_TPL="$(ne_q "select id from public.notification_templates where campaign_key='money_moments' and status='draft' and created_by is null and locale='en' order by template_key desc limit 1;")"
+console_call "$CON_OWNER" aal2 "select public.console_notification_template_submit('$NE_SEED_TPL');" >/dev/null
+check_console "separation: the submitter cannot approve a seeded template" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_template_decide('$NE_SEED_TPL','approve');")" "separation_of_duties"
+check_console "separation: another owner approves the seeded template" "$(console_call "$CON_OWNER2" aal2 "select public.console_notification_template_decide('$NE_SEED_TPL','approve');")" "approved"
+ne_q "insert into public.notification_campaigns (campaign_key, series, name) values ('ne_sep_submit','financial_awareness','Separation submit'), ('ne_sep_edit','financial_awareness','Separation edit');" >/dev/null
+console_call "$CON_OWNER" aal2 "select public.console_notification_campaign_submit('ne_sep_submit');" >/dev/null
+check_console "separation: the submitter cannot approve an unauthored campaign" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_campaign_decide('ne_sep_submit','approve');")" "separation_of_duties"
+check_console "separation: the list marks it as not theirs to decide" "$(console_call "$CON_OWNER" aal2 "select c->>'created_by_me' from jsonb_array_elements(public.console_notification_campaigns()) c where c->>'campaign_key'='ne_sep_submit';")" "true"
+check_console "separation: another owner approves the unauthored campaign" "$(console_call "$CON_OWNER2" aal2 "select public.console_notification_campaign_decide('ne_sep_submit','approve');")" "approved"
+console_call "$CON_OWNER" aal2 "select public.console_notification_campaign_save('ne_sep_edit','financial_awareness','Separation edit',null,0,array['en'],null,1,72,'everyone');" >/dev/null
+console_call "$CON_ADMIN" aal2 "select public.console_notification_campaign_submit('ne_sep_edit');" >/dev/null
+check_console "separation: an editor cannot approve what someone else submitted" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_campaign_decide('ne_sep_edit','approve');")" "separation_of_duties"
+check_console "separation: the database refuses a contributor as approver" "$(ne_q "update public.notification_campaigns set approved_by='$CON_OWNER' where campaign_key='ne_sep_edit';")" "approver_not_contributor"
+console_call "$CON_OWNER2" aal2 "select public.console_notification_campaign_decide('ne_sep_edit','reject');" >/dev/null
 check_console "engagement: approved template content is frozen" "$(ne_q "update public.notification_templates set body='changed' where id='$NE_TPL';")" "approved_template_is_immutable"
 check_console "engagement: approved template cannot be deleted" "$(ne_q "delete from public.notification_templates where id='$NE_TPL';")" "approved_template_is_immutable"
 NE_BAD="$(console_call "$CON_ADMIN" aal2 "select public.console_notification_template_save('mm_bad_var','en','money_moments','Hi {foo}','Body','overview','informative');" | uuid_of)" || true
