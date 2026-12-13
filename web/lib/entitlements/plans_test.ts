@@ -73,3 +73,11 @@ Deno.test("planLabel + isPlan", () => {
   assert(!isPlan("enterprise"));
   assert(!isPlan(null));
 });
+
+Deno.test("advanced cash-flow forecasting starts at Household (VIP), not Personal Plus", () => {
+  assert(!planHasEntitlement("free", "cash_flow_forecast"));
+  assert(!planHasEntitlement("personal_plus", "cash_flow_forecast"));
+  assert(planHasEntitlement("household", "cash_flow_forecast"));
+  assert(planHasEntitlement("business", "cash_flow_forecast"));
+  assertEquals(lowestPlanFor("cash_flow_forecast"), "household");
+});

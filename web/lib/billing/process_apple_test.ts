@@ -18,9 +18,11 @@ function fake(opts: Opts = {}) {
   const audit: { action: string; detail: Record<string, unknown> }[] = [];
   const parked: (ParkedEvent & { id: number; status: string })[] = [];
   let calls = 0;
+  const envs: string[] = [];
   const store: BillingStore = {
-    applyVerified: async ({ intentId, args }) => {
+    applyVerified: async ({ intentId, args, environment }) => {
       calls++;
+      envs.push(environment);
       const why = opts.refuse?.(args, calls);
       if (why) throw { message: why };
       if (!intents[intentId]) throw { message: "unknown_purchase_intent" };
@@ -37,7 +39,7 @@ function fake(opts: Opts = {}) {
     resolveParked: async (id) => { parked.find((p) => p.id === id)!.status = "resolved"; },
     noteParkedAttempt: async () => {},
   };
-  return { store, applied, ledger, audit, parked, intents };
+  return { store, applied, ledger, audit, parked, intents, envs };
 }
 
 const tx = (o = {}) => ({ transactionId: "t1", originalTransactionId: "o1", productId: "me.oneledger.personal.monthly",
@@ -192,4 +194,41 @@ Deno.test("adversarial: replays, reordered events and plan switching never produ
   assertEquals(f.applied.map((a) => a.status), ["trialing", "active"]);
   assertEquals(f.applied.filter((a) => a.status === "trialing").length, 1, "only one trial was ever recorded");
   assertEquals(f.ledger.filter((l) => l.kind === "purchase").length, 1);
+});
+
+// --- Sandbox / production isolation ------------------------------------------------------
+
+Deno.test("isolation: the signed environment is carried to the database boundary and the ledger", async () => {
+  const f = fake();
+  await run(f, notif("SUBSCRIBED", "e1", tx({ environment: "Sandbox" }), { environment: "Sandbox" }));
+  await run(f, notif("SUBSCRIBED", "e2", tx({ transactionId: "t2", originalTransactionId: "o2" })));
+  assertEquals(f.envs, ["sandbox", "production"]);
+  assertEquals(f.ledger.map((l) => l.environment), ["sandbox", "production"]);
+});
+
+Deno.test("isolation: a sandbox event for a Space that is not a test Space is audited, refused and not parked", async () => {
+  const f = fake({ refuse: () => "sandbox_space_not_allowed" });
+  const r = await run(f, notif("SUBSCRIBED", "s1", tx({ environment: "Sandbox" }), { environment: "Sandbox" }));
+  assertEquals(r, { status: "skipped", detail: "sandbox_space_not_allowed" });
+  assertEquals(f.parked.length, 0);
+  assertEquals(f.ledger.length, 0);
+  assertEquals(f.audit[0].action, "skipped:sandbox_space_not_allowed");
+  assert(!f.audit[0].detail.needs_review);
+});
+
+Deno.test("isolation: an environment mismatch (sandbox refund vs production subscription) is parked for review, never retried", async () => {
+  const f = fake({ refuse: () => "environment_mismatch" });
+  const r = await run(f, notif("REFUND", "s2", tx({ environment: "Sandbox" }), { environment: "Sandbox" }));
+  assertEquals(r, { status: "skipped", detail: "environment_mismatch" });
+  assertEquals(f.parked.length, 1);
+  assertEquals(f.ledger.length, 0);
+});
+
+Deno.test("isolation: a parked sandbox payload is re-verified on reprocess, so turning sandbox off stops it being applied", async () => {
+  const f = fake({ refuse: () => "environment_mismatch" });
+  await run(f, notif("REFUND", "s3", tx({ environment: "Sandbox" }), { environment: "Sandbox" }));
+  const prodOnly: AppleVerifier = { notification: async () => ({ ok: false, reason: "sandbox_not_allowed" }), transaction: one, renewal: one };
+  const out = await reprocessParked({ verify: prodOnly, store: f.store, expectedBundleId: BUNDLE });
+  assertEquals(out, { resolved: 0, stillOpen: 1 });
+  assertEquals(f.applied.length, 0);
 });

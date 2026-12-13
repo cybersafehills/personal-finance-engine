@@ -42,6 +42,16 @@ Subscription group: **OneLedger Membership**, levels Business 1, VIP 2, Personal
 
 All return 404 or a skipped result while their switches are off.
 
+## Environment routing and error states (Phase 3)
+
+- The server reads the environment from the **signed** payload (verified by Apple's library); the client never sends it and cannot influence it.
+- A sandbox purchase (Xcode, TestFlight, App Review) is applied **only** if the purchasing Space is on `billing_sandbox_spaces`. For any other Space the server answers `200 { status: "skipped" }` and nothing changes. For App Review, ask the owner to add the demo Space before submission (service-role insert); QA does the same on staging.
+- Environments never mix: a sandbox transaction cannot modify, refund or revoke a production subscription, and a sandbox trial does not use up the production trial.
+- `skipped` after submit has these causes. Treat all as "payment recorded, access pending support", never as a failure to retry: `no_account_token`, `unknown_purchase_intent`, `subscription_ownership_conflict`, `duplicate_subscription_for_space`, `environment_mismatch`, `sandbox_space_not_allowed`.
+- After a 200, refresh entitlement with `get_space_subscription`; do not unlock from StoreKit state. Poll at most a few times; the notification may arrive after the client call.
+- Sandbox verification required before enabling: one sandbox purchase, one renewal (accelerated), one cancel, one refund test, one restore, one interrupted purchase, each confirmed in `console_billing_activity` with `environment = sandbox` and **no** change to any non-allowlisted Space.
+- Console contract: `docs/billing/console-contract.md`. Isolation rules: `docs/billing/sandbox-isolation.md`.
+
 ## Configuration (all unset = off)
 
 | Name | Where | Purpose |
@@ -52,7 +62,7 @@ All return 404 or a skipped result while their switches are off.
 | `APPLE_ROOT_CA_PEM` | Vercel (public cert) | Apple Root CA - G3 (add G2 if Apple's chain requires it) |
 | `APPLE_BUNDLE_ID` | Vercel | default `me.oneledger.app` |
 | `APPLE_APP_APPLE_ID` | Vercel | Numeric App Store app id; **required for production verification** |
-| `BILLING_APPLE_ALLOW_SANDBOX=true` | Vercel | Accept sandbox payloads (needed for App Review and TestFlight; sandbox grants real tier changes on the Space that bought it, so review before leaving on) |
+| `BILLING_APPLE_ALLOW_SANDBOX=true` | Vercel | Accept sandbox payloads at all (needed for App Review and TestFlight). **Not sufficient on its own:** the database applies a sandbox event only to a Space on `billing_sandbox_spaces` (see below). Staging: true. Production: false except during App Review |
 | `BILLING_APPLE_ONLINE_CHECKS` | Vercel | default on (OCSP revocation); set `false` only for debugging |
 | `BILLING_REPROCESS_ENABLED`, `BILLING_RECONCILE_ENABLED` | Vercel | Cron route switches |
 | `APPLE_IAP_KEY_P8`, `APPLE_IAP_KEY_ID`, `APPLE_IAP_ISSUER_ID` | Vercel secret | App Store Server API key for reconciliation |
@@ -61,5 +71,5 @@ All return 404 or a skipped result while their switches are off.
 
 1. Create the eight products and the group in App Store Connect; configure the seven-day free trial on the Personal and VIP products; confirm RWF price points; complete the Paid Apps Agreement.
 2. Run `web/scripts/verify-apple-payload.mts` on a real sandbox notification and transaction. **No genuine Apple payload has been exercised by this repository's tests**; they use fakes. Compare the decoded field names with `web/shared/billing/apple.ts`.
-3. Apply migrations `20270216000000` and `20270217000000` (owner authorisation).
+3. Apply migrations `20270216000000`, `20270217000000`, `20270218000000` and `20270219000000` in order (owner authorisation).
 4. Only then set the switches, one provider, sandbox first.

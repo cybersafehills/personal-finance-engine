@@ -746,7 +746,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Billing ledger and audit (20270216000000) adds billing_transactions and billing_audit_log
 # (RLS on, service_role only). 193 + 2 = 195.
 # Billing recovery (20270217000000) adds billing_parked_events (RLS on, service_role only). 195 + 1 = 196.
-if [ "$TABLE_COUNT" = "196" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Sandbox isolation (20270218000000) adds billing_sandbox_spaces (RLS on, service_role only). 196 + 1 = 197.
+if [ "$TABLE_COUNT" = "197" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"

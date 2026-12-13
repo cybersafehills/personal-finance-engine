@@ -178,3 +178,62 @@ No product-ID registry existed. I created `marketing/src/data/apple-products.ts`
 ### Completion checklist for yearly across the billing build
 
 Ledger and entitlement writer (interval stored per transaction); ASSN V2 handling of yearly renewal, grace and refund; paywall disclosure of the yearly renewal price and date; onboarding selection (already carries yearly); subscription management view; analytics (already carries yearly); console read model (already lists yearly via `console_pricing_catalogue`); IremboPay one-year period handling; tests for each yearly path. All of these except the three marked "already" are blocked on the same decisions as the rest of billing.
+
+## 10. Phase 3: entitlement integrity, billing isolation and release validation
+
+Branch `docs/commercial-release-readiness`, PR #419. Everything is dark: no live billing, no published prices, no applied production migrations, no Apple products created, no deploy.
+
+### Completed in Phase 3
+
+| Area | Result | Detail |
+| --- | --- | --- |
+| Sandbox / production isolation (was release-blocking) | Fixed in the database | `docs/billing/sandbox-isolation.md`, migration `20270218000000` |
+| Parked-payload retention | Implemented | migration `20270219000000`; resolved payloads scrubbed after 30 days (minimum 7); open payloads never auto-scrubbed; ledger and audit immutable and payload-free |
+| Forecasting entitlement | Corrected, backward compatible | `docs/billing/entitlement-audit.md`; gate is a no-op while `ENTITLEMENTS_ENABLED` is off |
+| Eight catalogue features | Audited, not enforced | no unambiguous boundary exists; see audit table |
+| Free-tier policy | Matrix written, no numbers invented | `docs/billing/free-tier-policy.md` |
+| Concurrency | Proven in the harness | two simultaneous purchases for one Space produce one current subscription |
+| Native handover | Updated | `docs/billing/handover.md`: environment routing, error states, sandbox verification |
+| Console contract | Written | `docs/billing/console-contract.md` |
+
+### Entitlement matrix (stored tier to what it unlocks)
+
+| Entitlement | free | personal_plus (Personal) | household (VIP) | business |
+| --- | --- | --- | --- | --- |
+| automated_ingestion, multiple_sources, categorization_rules, scheduled_reports, extended_history | no | yes | yes | yes |
+| **cash_flow_forecast** (advanced forecast) | no | **no (changed)** | **yes (changed)** | yes |
+| shared_space, space_members, shared_goals, shared_inbox, source_sharing | no | no | yes | yes |
+| multi_account_workspace, finance_roles, approvals, bills, reconciliation, professional_reports, audit_retention | no | no | no | yes |
+
+Own ledger, export, deletion and security are never behind a plan.
+
+### Review of PR #419
+
+- Migration order: `20270211000100` (main), then `20270216`, `20270217`, `20270218`, `20270219`; no duplicate versions; newest on main is `20270215`; a trial merge with current main is clean.
+- Replaced functions (each is a deliberate `create or replace`, bodies diffed against the previous version): `create_subscription_intent` (twice), `expire_verified_subscriptions`, `console_billing_*`. The 8-argument `apply_verified_subscription_event` is kept as a production-only wrapper.
+- Privileged functions: every new function is `security definer` with `search_path` pinned; billing writers are `service_role` only; console reads require `view_billing` and MFA and return masked ids and no payloads; new tables have RLS on and no browser grants.
+- Dependency: one runtime dependency added (`@apple/app-store-server-library@3.1.0`); lockfile also drops some `dev` flags; `npm audit --omit=dev --audit-level=high` clean.
+- Feature flags: all default off (`BILLING_APPLE_ENABLED`, `BILLING_RECONCILE_ENABLED`, `BILLING_REPROCESS_ENABLED`, `subscription_provider_controls.*`, `ENTITLEMENTS_ENABLED`, `plan_enforcement_controls.enforce`).
+- Remote CI at the Phase 2 head `a812e7c9`: all 9 checks passed (Deno, migration chain, web build, android, check, e2e/accessibility, three npm audits). Phase 3 commits are validated below and then re-run remotely after push.
+
+### Residual security concerns
+
+1. No genuine Apple payload has been verified end to end. Synthetic tests prove our logic, not compatibility.
+2. The sandbox allowlist is service-role managed; an operator error adding a real customer's Space would let sandbox events change its plan. Mitigation: the allowlist insert is explicit and audited by the database log; add a console view before launch.
+3. Open parked payloads are retained indefinitely by design. Owner to set a maximum age and a manual review process.
+4. Payloads are protected by Supabase storage encryption and service-role-only access; there is no additional application-layer encryption. Decide whether that suffices.
+5. The home insight glimpse (derived from the forecast) is not gated.
+6. Supabase region and Rwanda data-protection review are still open (section 4).
+
+### Go / no-go recommendations
+
+| Decision | Recommendation | Why |
+| --- | --- | --- |
+| Merge PR #419 | **Go after owner review** | dark, additive, harness and Deno green; merging changes nothing for customers |
+| Apply migrations `20270216`..`20270219` to production | **Go after merge, owner-authorised**, with all provider controls still off | additive; verified on a disposable Postgres 17 |
+| Enable `ENTITLEMENTS_ENABLED` | **No-go** | eight catalogue promises have no gate; Free limits not seeded |
+| Enable plan-limit enforcement | **No-go** | Free has no rules in the database |
+| Activate annual prices | **No-go until owner approval** | checklist in `annual-pricing-activation.md` |
+| Enable Apple billing in production | **No-go** | needs native client, App Store Connect products, real sandbox payload verified, Paid Apps agreement |
+| Enable Apple billing in staging/TestFlight | **Go once Codex staging and products exist** | with sandbox allowed and the test Space allowlisted |
+| Public release in early January 2027 | **At risk** | the critical path is Apple product setup plus native StoreKit plus device acceptance, none of which is in this repository's control |

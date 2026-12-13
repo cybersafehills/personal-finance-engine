@@ -18,3 +18,7 @@
 -- Overlapping runs are safe: each Space is locked (workspace_plans FOR UPDATE), the
 -- expiry only touches rows still current and past their end, and a failure on one
 -- Space is audited and does not stop the batch.
+--
+-- Payload retention (migration 20270219000000), optional, weekly:
+-- select cron.schedule('billing-scrub-payloads', '20 3 * * 0', $$select public.billing_scrub_parked_payloads();$$);
+-- Scrubs only RESOLVED parked payloads older than 30 days; open ones are never touched.

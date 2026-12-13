@@ -1,22 +1,51 @@
-# Entitlements versus the commercial catalogue
+# Entitlements versus the commercial catalogue (Phase 3)
 
-Verified by `web/lib/billing/entitlement_catalogue_test.ts`, which locks the findings below so a change is deliberate.
+Authority: `marketing/src/data/plans.ts` (the approved commercial catalogue). Locked by
+`web/lib/billing/entitlement_catalogue_test.ts`, so any change is deliberate.
 
-## Mapped features (a gate exists)
+## Forecasting discrepancy: resolved (dark, backward compatible)
 
-| Catalogue row | Entitlement | Agrees? |
+Before: `cash_flow_forecast` was granted to `personal_plus` (Personal). The catalogue says VIP and Business only.
+
+| Capability | What exists | Plan |
 | --- | --- | --- |
-| Cash-flow forecasting | `cash_flow_forecast` | **No.** Catalogue: VIP and Business only. Entitlements: `personal_plus` (Personal) includes it. |
-| Shared Space with a partner or family | `shared_space` | Yes (VIP and Business). |
-| Role-based access | `finance_roles` | Yes (Business only). |
-| Dedicated business workspace | `multi_account_workspace` | Yes (Business only). |
+| Basic balances, daily summaries, budgets, reports | Ordinary ledger views | All plans, unchanged |
+| Advanced predictive cash-flow forecast (per-wallet, 7/14/30 days, run-rate, recurring payments) | `/inbox/forecast`, `GET /api/mobile/insights/forecast`, wallet forecasts | **VIP (`household`) and Business** |
+| Business-specific forecasting | Not built (see "Business cash-flow analysis" below) | Business, when built |
+| A separate "basic balance projection" for Personal | Not built; none exists to preserve | not invented |
 
-**Owner decision:** either remove `cash_flow_forecast` from `personal_plus` (a downgrade for anyone already relying on it) or change the catalogue row. Neither is done here.
+Change: `cash_flow_forecast` moved from `personal_plus` to `household` (and so Business) in `web/shared/plans.ts`;
+plan copy updated; the forecast page and mobile route now call `workspaceHasEntitlement(..., "cash_flow_forecast")`.
 
-## Catalogue promises with no entitlement behind them
+Backward compatibility and affected accounts:
+- `workspaceHasEntitlement` returns **true** whenever `ENTITLEMENTS_ENABLED` is not `true`. It is unset, so **nothing changes for any customer today**.
+- The forecast surfaces are *also* behind `isIntelligenceEnabled` (`INTELLIGENCE_ALLOWLIST`), which holds one internal workspace (`585655e8…`). No external customer can currently see a forecast, so no customer is affected by the move.
+- Before turning entitlements on: list Spaces whose `workspace_plans.plan = 'personal_plus'` and that are on the intelligence allowlist (today: none beyond the internal one, and it can be set to `household`). The one open decision: the home "insight glimpse" (a one-line run-out notice derived from the same forecast) is **not** gated. Owner to decide whether it is "basic" (leave) or "advanced" (gate).
+- Enabling entitlements is a separate owner decision and is not done here.
 
-Multi-wallet intelligence, trend analysis and unusual-transaction insights, custom analysis periods, advanced financial automation, business wallets and categorisation, business cash-flow analysis and summaries, customer and merchant intelligence, and authorised users. Until a gate exists, a Free or Personal user is not prevented from using them if the feature exists, and a paying user is not given anything extra. These must be gated, or removed from the catalogue, before paid enforcement is turned on.
+## The eight catalogue features
 
-## Limits (wallets, budgets, goals, members)
+"Enforced" columns: server / database / web / mobile. Nothing below is enforced in any layer unless stated.
 
-Personal 5/5/3/1, VIP and Business unlimited (Business members 3), Free 2/2/1/1, in `oneledger-mobile/src/features/plan/policy.ts` and the plan limit rules. Enforcement is behind `plan_enforcement_controls.enforce` (off), and Free has no seeded rules in the database (documented in migration `20270209000100`); do not enable enforcement until that is resolved.
+| Feature (catalogue plan) | Exists? | Maturity | Today's authorization | Enforcement | Existing users affected by a restriction |
+| --- | --- | --- | --- | --- | --- |
+| Multi-wallet intelligence (VIP, Business) | Partly: forecasts and insights are computed per wallet; no cross-wallet aggregate view found | Per-wallet only | None (intelligence allowlist only) | none | None identified |
+| Trend analysis and unusual-transaction insights (VIP, Business) | Yes: spending trend on `/insights`, amount anomalies in `lib/intelligence/anomaly` | Working; intelligence-flagged for anomalies | `/insights` open to all; anomalies via allowlist | none | `/insights` trend is used by every plan: gating it needs an owner decision on what "basic" spending analysis is (catalogue: Personal "Basic", VIP "Advanced patterns") |
+| Custom analysis periods (VIP, Business) | Partly: export period selection exists; no custom period on insights | Partial | None | none | None identified |
+| Advanced financial automation (VIP, Business) | Partly: categorisation rules (`categorization_rules`, `scheduled_reports` are *Personal* entitlements); no separate "advanced" automation | Ambiguous | Personal entitlements | entitlement exists for the basic parts | Ambiguous: the catalogue does not define "advanced" |
+| Business wallets and categorisation (Business) | Partly: organisation Spaces and categories exist | Working | Org Space membership | `multi_account_workspace` (Business) | None |
+| Business cash-flow analysis and summaries (Business) | Not built as a distinct feature | none | n/a | none | n/a |
+| Customer and merchant intelligence (Business; Personal "Basic", VIP "Advanced") | Counterparty directory exists; no tiered "advanced" split | Basic | Counterparties flag | none | Ambiguous |
+| Authorised users (Business, up to 3) | Space members and roles exist | Working | Roles | `space_members` (VIP and Business); the limit of 3 is client policy only; DB rule deliberately absent because whether the owner counts is undecided | Business Spaces with more than 3 members would be affected only if a limit is added |
+
+I did **not** add enforcement for these: the catalogue allocates them clearly by plan, but the *feature boundaries*
+(what is "basic" versus "advanced") are not defined, and several of the features do not exist as distinct
+capabilities. Inventing the boundary would be inventing plan allocation. Gating a feature that does not exist
+changes nothing, and gating one that every plan uses today (trend chart, merchant directory) would restrict current users.
+
+Owner decisions needed per feature are listed in `docs/commercial-release-readiness.md` section 10.
+
+## Limits
+
+Personal 5 wallets / 5 budgets / 3 goals / 1 member, VIP unlimited, Business unlimited with 3 members: `oneledger-mobile/src/features/plan/policy.ts`
+and `plan_limit_rules` (Personal only is seeded in the database). See `free-tier-policy.md`.

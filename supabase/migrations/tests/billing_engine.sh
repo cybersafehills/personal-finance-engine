@@ -98,6 +98,70 @@ if [ "$BILL_EXPIRY_AUDIT" = "1" ]; then pass "Billing: expiry is audited"; else 
 BILL_EXPIRED2="$(psql -d pfe_rls -t -A -c "set role service_role; select public.expire_verified_subscriptions();" | tail -1)"
 if [ "$BILL_EXPIRED2" = "0" ]; then pass "Billing: running the sweep again is a no-op"; else fail "Billing: second sweep expired $BILL_EXPIRED2"; fi
 
+# Sandbox / production isolation (20270218000000).
+bill_env() { # <env> <intent> <ref> <product> <status> <period_end offset> <event id> <occurred offset>: refusal message, or the result
+  psql -d pfe_rls -t -A -c "set role service_role; do \$\$ declare r text; begin r := public.apply_verified_subscription_event('$2','apple','$7','$3','$4','$5',now() + interval '$6',now() + interval '$8','$1'); raise notice 'RESULT=%', r; exception when others then raise notice 'RESULT=%', sqlerrm; end \$\$;" 2>&1 | grep -o 'RESULT=.*' | head -1
+}
+bill_envrow() { psql -d pfe_rls -t -A -c "select environment from public.verified_subscriptions where provider_subscription_id = '$1';"; }
+BILL_SB_INTENT="$(as_user "$USER_B" "select public.create_subscription_intent('$BILL_WS_B','personal_weekly','apple');" | tail -1)"
+bill_expect "sandbox: an unrecognised environment is refused" "$(bill_env staging "$BILL_SB_INTENT" sb-x personal_weekly active '7 days' sbx-0 '-100 minutes')" "invalid_event"
+bill_expect "sandbox: a sandbox event for a Space that is not on the allowlist is refused" "$(bill_env sandbox "$BILL_SB_INTENT" sb-1 personal_weekly active '7 days' sbx-1 '-100 minutes')" "sandbox_space_not_allowed"
+bill_expect "sandbox: the refused event changed nothing" "$(bill_plan "$BILL_WS_B")" "free"
+bill_expect "sandbox: nothing was stored for the refused event" "$(psql -d pfe_rls -t -A -c "select count(*) from public.verified_subscriptions where provider_subscription_id='sb-1';")" "^0"
+psql -d pfe_rls -c "set role service_role; insert into public.billing_sandbox_spaces(workspace_id,note) values('$BILL_WS_B','qa test space');" >/dev/null
+bill_expect "sandbox: signed-in users cannot manage the sandbox allowlist" "$(bill_sql authenticated "insert into public.billing_sandbox_spaces(workspace_id,note) values('$BILL_WS','x');")" "permission denied"
+bill_expect "sandbox: an allowlisted test Space accepts a sandbox event" "$(bill_env sandbox "$BILL_SB_INTENT" sb-1 personal_weekly trialing '7 days' sbx-2 '-90 minutes')" "applied"
+bill_expect "sandbox: the subscription is stored as sandbox" "$(bill_envrow sb-1)" "^sandbox"
+bill_expect "sandbox: a sandbox trial does not consume the production trial" "$(psql -d pfe_rls -t -A -c "select count(*) from public.subscription_trial_history where user_id='$USER_B';")" "^0"
+bill_expect "sandbox: the same subscription cannot be moved to production" "$(bill_env production "$BILL_SB_INTENT" sb-1 personal_weekly active '7 days' sbx-3 '-80 minutes')" "environment_mismatch"
+bill_expect "sandbox: a production trial for the same customer is still available" "$(bill_env production "$BILL_SB_INTENT" prod-sb personal_weekly trialing '7 days' sbx-4 '-70 minutes')" "applied"
+
+# A real production subscription cannot be modified, refunded or revoked from sandbox.
+BILL_PROD_INTENT="$(as_user "$USER_A" "select public.create_subscription_intent('$BILL_WS','business_monthly','apple');" | tail -1)"
+bill_expect "sandbox: a production purchase applies" "$(bill_env production "$BILL_PROD_INTENT" orig-prod business_monthly active '1 month' pr-1 '-60 minutes')" "applied"
+psql -d pfe_rls -c "set role service_role; insert into public.billing_sandbox_spaces(workspace_id,note) values('$BILL_WS','qa test space');" >/dev/null
+bill_expect "sandbox: a sandbox refund cannot revoke a production subscription" "$(bill_env sandbox "$BILL_PROD_INTENT" orig-prod business_monthly refunded '1 month' sbx-5 '-50 minutes')" "environment_mismatch"
+bill_expect "sandbox: a sandbox event cannot touch a Space holding a live production subscription" "$(bill_env sandbox "$BILL_PROD_INTENT" sb-2 business_monthly active '1 month' sbx-6 '-40 minutes')" "environment_mismatch"
+bill_expect "sandbox: the production plan is unchanged" "$(bill_plan "$BILL_WS")" "business"
+bill_expect "sandbox: the production subscription is still active" "$(psql -d pfe_rls -t -A -c "select status from public.verified_subscriptions where provider_subscription_id='orig-prod';")" "^active"
+bill_expect "sandbox: the legacy 8-argument function is production only" "$(bill_envrow orig-prod)" "^production"
+# An expiring sandbox row never downgrades a Space that holds a live production subscription.
+psql -d pfe_rls -c "insert into public.verified_subscriptions(user_id,workspace_id,product_id,provider,provider_subscription_id,status,period_end,provider_occurred_at,environment)
+  values('$USER_A','$BILL_WS','business_monthly','apple','sb-old','active',now()-interval '1 hour',now()-interval '1 day','sandbox');" >/dev/null
+psql -d pfe_rls -t -A -c "set role service_role; select public.expire_verified_subscriptions();" >/dev/null
+bill_expect "sandbox: expiring a sandbox row leaves the production plan alone" "$(bill_plan "$BILL_WS")" "business"
+bill_expect "sandbox: the sandbox row itself expired" "$(psql -d pfe_rls -t -A -c "select status from public.verified_subscriptions where provider_subscription_id='sb-old';")" "^expired"
+# A sandbox subscription never blocks a real purchase.
+bill_expect "sandbox: a sandbox subscription does not block a real plan change" "$(as_user "$USER_B" "select public.create_subscription_intent('$BILL_WS_B','personal_monthly','apple');" | tail -1)" "^[0-9a-f-]\{36\}"
+# Payload retention (20270219000000): raw payloads are scrubbed after resolution, never while open; the ledger is untouched.
+bill_expect "retention: signed-in users cannot scrub payloads" "$(bill_sql authenticated "select public.billing_scrub_parked_payloads();")" "permission denied"
+bill_expect "retention: a window under a week is refused" "$(bill_sql service_role "select public.billing_scrub_parked_payloads(interval '1 day');")" "retention_too_short"
+bill_psql "set role service_role; select public.billing_park_event('apple','park-open','orig-open','unknown_purchase_intent','notification','open-payload');" >/dev/null
+psql -d pfe_rls -c "update public.billing_parked_events set resolved_at = now() - interval '40 days' where event_id = 'park-1'; update public.billing_parked_events set created_at = now() - interval '400 days' where event_id = 'park-open';" >/dev/null
+bill_expect "retention: the sweep scrubs one resolved payload" "$(bill_sql service_role "select public.billing_scrub_parked_payloads();")" "1"
+BILL_SCRUB="$(psql -d pfe_rls -t -A -c "select (select signed_payload is null from public.billing_parked_events where event_id='park-1') || ':' || (select signed_payload is not null from public.billing_parked_events where event_id='park-open');")"
+if [ "$BILL_SCRUB" = "true:true" ]; then pass "Billing: resolved payloads are scrubbed and an old OPEN payload is kept"; else fail "Billing: scrub state $BILL_SCRUB"; fi
+bill_expect "retention: an open event cannot lose its payload" "$(bill_psql "update public.billing_parked_events set signed_payload = null where event_id = 'park-open';")" "open_events_keep_payload"
+bill_expect "retention: the sweep is audited" "$(psql -d pfe_rls -t -A -c "select count(*) from public.billing_audit_log where action='retention:payloads_scrubbed';")" "^1"
+bill_expect "retention: a second sweep scrubs nothing" "$(bill_sql service_role "select public.billing_scrub_parked_payloads();")" "0"
+bill_expect "retention: the ledger is untouched by the sweep" "$(psql -d pfe_rls -t -A -c "select count(*) from public.billing_transactions where transaction_id='tx-1';")" "^1"
+bill_expect "retention: the console queue shows age but never the payload" "$(console_call "$CON_OWNER" aal2 "select public.console_billing_review_queue(10)::text;")" "age_days"
+
+BILL_TMP="$(mktemp -d)"
+# Concurrent purchases for one Space (two devices, two Apple IDs): exactly one subscription becomes current.
+bill_expect "concurrency: a refund frees the Space" "$(bill_apply "$BILL_PROD_INTENT" orig-prod business_monthly refunded '1 month' pr-2 '-20 minutes')" "applied"
+BILL_PAR_INTENT="$(as_user "$USER_A" "select public.create_subscription_intent('$BILL_WS','business_monthly','apple');" | tail -1)"
+bill_apply "$BILL_PAR_INTENT" par-1 business_monthly active '1 month' par-e1 '-10 minutes' > "$BILL_TMP"/billpar1 &
+bill_apply "$BILL_PAR_INTENT" par-2 business_monthly active '1 month' par-e2 '-9 minutes' > "$BILL_TMP"/billpar2 &
+wait
+BILL_PAR="$(cat "$BILL_TMP"/billpar1 "$BILL_TMP"/billpar2 | grep -c '^applied')"
+BILL_LIVE="$(psql -d pfe_rls -t -A -c "select count(*) from public.verified_subscriptions where workspace_id='$BILL_WS' and environment='production' and status in ('trialing','active','past_due','cancelled');")"
+if [ "$BILL_PAR" = "1" ] && [ "$BILL_LIVE" = "1" ]; then pass "Billing: two simultaneous purchases for one Space produce exactly one current subscription"; else fail "Billing: concurrent purchases applied=$BILL_PAR live=$BILL_LIVE"; fi
+rm -rf "$BILL_TMP"
+
+# Console reports production only.
+bill_expect "sandbox: console overview counts sandbox separately" "$(console_call "$CON_OWNER" aal2 "select public.console_billing_overview()::text;")" "sandbox_subscriptions"
+
 psql -d pfe_rls -c "update public.subscription_provider_controls set enabled = false, reconcile_entitlements = false where provider in ('apple','irembo');" >/dev/null
 
 # Console reads: RBAC, MFA and no payloads.

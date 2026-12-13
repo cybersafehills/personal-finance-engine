@@ -9,10 +9,10 @@ import type { BillingStore } from "./process-apple.ts";
 export function supabaseBillingStore(): BillingStore {
   const db = supabaseServer();
   return {
-    async applyVerified({ intentId, args }) {
+    async applyVerified({ intentId, args, environment }) {
       const { data, error } = await db.rpc("apply_verified_subscription_event", {
         p_intent: intentId, p_provider: "apple", p_event_id: args.eventId, p_subscription_ref: args.subscriptionRef,
-        p_product: args.productId, p_status: args.status, p_period_end: args.periodEnd, p_occurred_at: args.occurredAt,
+        p_product: args.productId, p_status: args.status, p_period_end: args.periodEnd, p_occurred_at: args.occurredAt, p_environment: environment,
       });
       if (error) throw { message: error.message, code: error.code };
       return data as "applied" | "duplicate" | "stale";

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 
 import { parseForecastScope, serializeWalletForecast } from "../../../../../lib/intelligence/forecast-api";
 import { loadCashFlowForecast } from "../../../../../lib/intelligence/forecast-data";
+import { workspaceHasEntitlement } from "../../../../../lib/entitlements/gate";
 import { isIntelligenceEnabled } from "../../../../../lib/intelligence/insights";
 import { MobileApiError, mobileGet, mobileOptions } from "../../../../../lib/mobile-request";
 import { requireFlag, resolveMobileWorkspace } from "../../../../../lib/mobile-workspace";
@@ -19,6 +20,8 @@ export function GET(request: NextRequest) {
       throw new MobileApiError(404, "not_found");
     }
     requireFlag("INSIGHTS_CENTER", workspaceId);
+    // Advanced forecasting is VIP/Business. A no-op until ENTITLEMENTS_ENABLED is on for the Space.
+    if (!(await workspaceHasEntitlement(workspaceId, "cash_flow_forecast"))) throw new MobileApiError(403, "plan_required");
 
     try {
       const now = new Date();

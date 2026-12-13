@@ -23,16 +23,22 @@ export async function POST(request: NextRequest) {
 
   const db = supabaseServer();
   const { data, error } = await db.from("verified_subscriptions")
-    .select("provider,provider_subscription_id,status,product_id,period_end")
+    .select("provider,provider_subscription_id,status,product_id,period_end,environment")
     .eq("provider", "apple").in("status", ["trialing", "active", "past_due", "cancelled"])
     .order("updated_at", { ascending: true }).limit(BATCH);
   if (error) return NextResponse.json({ error: "read_failed" }, { status: 500 });
 
-  const env = process.env.BILLING_APPLE_ALLOW_SANDBOX === "true" ? Environment.SANDBOX : Environment.PRODUCTION;
-  const client = new AppStoreServerAPIClient(key, keyId, issuer, appleBundleId(), env);
+  // Each row is checked against the Apple environment it was verified in, never the other one;
+  // sandbox rows are skipped entirely unless sandbox is explicitly allowed on this deployment.
+  const allowSandbox = process.env.BILLING_APPLE_ALLOW_SANDBOX === "true";
+  const clients: Partial<Record<"production" | "sandbox", AppStoreServerAPIClient>> = {};
+  const clientFor = (e: "production" | "sandbox") =>
+    (clients[e] ??= new AppStoreServerAPIClient(key, keyId, issuer, appleBundleId(), e === "sandbox" ? Environment.SANDBOX : Environment.PRODUCTION));
   const store = supabaseBillingStore();
   let discrepancies = 0, errors = 0;
   for (const row of data ?? []) {
+    if (row.environment === "sandbox" && !allowSandbox) continue;
+    const client = clientFor(row.environment === "sandbox" ? "sandbox" : "production");
     const local = [{
       provider: "apple" as const, subscriptionRef: row.provider_subscription_id, status: row.status,
       productKey: row.product_id, periodEnd: row.period_end ? new Date(row.period_end).toISOString() : null,

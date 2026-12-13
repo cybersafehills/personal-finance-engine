@@ -23,7 +23,7 @@ export type StoreError = { message: string; code?: string };
 
 export interface BillingStore {
   /** Calls apply_verified_subscription_event. Throws StoreError on a database refusal. */
-  applyVerified(a: { intentId: string; args: VerifiedEventArgs }): Promise<"applied" | "duplicate" | "stale">;
+  applyVerified(a: { intentId: string; args: VerifiedEventArgs; environment: "production" | "sandbox" }): Promise<"applied" | "duplicate" | "stale">;
   intentOwner(intentId: string): Promise<{ userId: string; workspaceId: string } | null>;
   trialHistory(userId: string, workspaceId: string | null): Promise<TrialRecord[]>;
   recordLedger(row: LedgerRow): Promise<void>;
@@ -46,6 +46,7 @@ type SignedData = { environment?: string; bundleId?: string; signedTransactionIn
 const PERMANENT = new Set([
   "unknown_purchase_intent", "subscription_ownership_conflict", "owner_required",
   "purchase_intent_expired_or_mismatched", "unknown_product", "invalid_event", "missing_period",
+  "sandbox_space_not_allowed", "environment_mismatch",
 ]);
 
 /** A verification that failed for a transient reason (e.g. revocation service unreachable) must be retried, not rejected. */
@@ -135,7 +136,7 @@ async function applyNormalized(
   let args = translation.args;
   let outcome: "applied" | "duplicate" | "stale";
   try {
-    outcome = await store.applyVerified({ intentId: norm.appAccountToken, args });
+    outcome = await store.applyVerified({ intentId: norm.appAccountToken, args, environment: event.environment });
   } catch (e) {
     const msg = (e as StoreError).message ?? "";
     if (args.status === "trialing" && (msg === "trial_already_used" || msg === "business_trial_not_allowed")) {
@@ -143,11 +144,15 @@ async function applyNormalized(
       // leaving a customer who holds a valid Apple subscription with no entitlement.
       args = { ...args, status: "active" };
       flagged = flagged ?? "user_already_trialed";
-      outcome = await store.applyVerified({ intentId: norm.appAccountToken, args });
+      outcome = await store.applyVerified({ intentId: norm.appAccountToken, args, environment: event.environment });
     } else if (/one_current_subscription_per_space|duplicate key/.test(msg + (e as StoreError).code)) {
       return skip("duplicate_subscription_for_space", { needs_review: true });
+    } else if (msg === "sandbox_space_not_allowed") {
+      // A sandbox event for a real customer's Space: refused and audited. Parking would keep a
+      // test payload that must never be applied, so it is deliberately not parked or flagged.
+      return skip(msg, { environment: event.environment });
     } else if (PERMANENT.has(msg)) {
-      return skip(msg, { needs_review: true });
+      return skip(msg, { needs_review: true, environment: event.environment });
     } else {
       throw e; // transient or provider disabled: let Apple retry
     }

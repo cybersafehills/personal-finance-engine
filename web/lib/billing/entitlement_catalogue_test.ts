@@ -20,7 +20,7 @@ Deno.test("tier mapping matches the database mapping", () => {
   assertEquals(COMMERCIAL_TIER.household, "vip");
 });
 
-Deno.test("mapped catalogue rows agree with the entitlements, except the one known discrepancy", () => {
+Deno.test("mapped catalogue rows agree with the entitlements", () => {
   const disagreements: string[] = [];
   for (const [name, ent] of Object.entries(MAPPED)) {
     const row = rows.find((r) => r.name === name)!;
@@ -28,9 +28,8 @@ Deno.test("mapped catalogue rows agree with the entitlements, except the one kno
       if (offered(row[plan]) !== planHasEntitlement(TIER_BY_COMMERCIAL_PLAN[plan], ent)) disagreements.push(`${name}@${plan}`);
     }
   }
-  // Catalogue: forecasting is VIP and Business only. Entitlements: personal_plus includes cash_flow_forecast.
-  // Owner decision needed: fix the catalogue or the entitlement before enforcement is enabled.
-  assertEquals(disagreements, ["Cash-flow forecasting@personal"]);
+  // The forecasting discrepancy (personal_plus used to include cash_flow_forecast) was fixed in Phase 3.
+  assertEquals(disagreements, []);
 });
 
 Deno.test("catalogue rows that no entitlement gates are listed, so they are not mistaken for enforced features", () => {
