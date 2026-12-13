@@ -24,8 +24,17 @@ grant execute on function public.second_factor_satisfied() to authenticated;
 create or replace function public.require_second_factor_for_api()
 returns void language plpgsql stable security definer set search_path = '' as $$
 begin
-  -- Sign-out from the code screen must still stop this phone's notifications.
-  if current_setting('request.path', true) = '/rpc/unregister_push_device' then
+  -- Exact paths a session may call before the code. Each gives away nothing:
+  -- sign-out must still stop this phone's notifications; the staff console asks
+  -- who it is talking to before it asks for the code (the function reports
+  -- only "staff, code needed" until then); and the rest are open to anyone.
+  if current_setting('request.path', true) in (
+    '/rpc/unregister_push_device',
+    '/rpc/console_my_access',
+    '/rpc/invite_preview',
+    '/rpc/resolve_payment_request',
+    '/rpc/resolve_payment_request_with_details'
+  ) then
     return;
   end if;
   if not public.second_factor_satisfied() then

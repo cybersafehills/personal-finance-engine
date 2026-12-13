@@ -21,6 +21,12 @@ if [ "$(sf_accounts aal1)" = 0 ]; then pass 'Second factor: live-update tables s
 if [ "$(sf_gate aal2 /accounts)" = ok ] && [ "$(sf_accounts aal2)" = 1 ]; then pass 'Second factor: the code restores access'; else fail 'Second factor: aal2 was blocked'; fi
 if [ "$(sf_gate aal1 /rpc/unregister_push_device)" = ok ]; then pass 'Second factor: sign-out can still stop notifications'; else fail 'Second factor: push removal refused'; fi
 
+for sf_path in console_my_access invite_preview resolve_payment_request resolve_payment_request_with_details; do
+  if [ "$(sf_gate aal1 /rpc/$sf_path || true)" = ok ]; then pass "Second factor: $sf_path stays reachable before the code"; else fail "Second factor: $sf_path refused before the code"; fi
+done
+SF_NEAR="$(sf_gate aal1 /rpc/console_my_access_export || true)"
+if [[ "$SF_NEAR" == *mfa_required* ]]; then pass 'Second factor: the exceptions match whole paths only'; else fail 'Second factor: a look-alike path passed'; fi
+
 SF_SERVICE="$(psql -d pfe_rls -t -A -c "set role service_role; select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.require_second_factor_for_api(); select 'ok';" 2>&1 | tail -1)"
 SF_ANON="$(psql -d pfe_rls -t -A -c "set role anon; select set_config('request.jwt.claims','{\"role\":\"anon\"}',false); select public.require_second_factor_for_api(); select 'ok';" 2>&1 | tail -1)"
 if [ "$SF_SERVICE" = ok ] && [ "$SF_ANON" = ok ]; then pass 'Second factor: server and visitor requests are unaffected'; else fail "Second factor: service=$SF_SERVICE anon=$SF_ANON"; fi
