@@ -38,6 +38,14 @@ async function enrol() {
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
   assertNotProductionSupabaseUrl(url);
   const user = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+  // An earlier test may have finished set-up; a second authenticator cannot be
+  // added from a password-only session.
+  const existing = await adminClient().auth.admin.mfa.listFactors({ userId });
+  if (existing.error) throw existing.error;
+  for (const f of existing.data.factors) {
+    const removed = await adminClient().auth.admin.mfa.deleteFactor({ userId, id: f.id });
+    if (removed.error) throw removed.error;
+  }
   const signedIn = await user.auth.signInWithPassword({ email: EMAIL, password: PASSWORD });
   if (signedIn.error) throw signedIn.error;
   const enrolled = await user.auth.mfa.enroll({ factorType: "totp" });
@@ -129,12 +137,12 @@ async function signInAndReenrol(page: import("@playwright/test").Page) {
   await page.getByLabel("Email").fill(EMAIL);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/auth\/mfa\/setup$/);
+  await expect(page).toHaveURL(/^https?:\/\/[^/]+\/auth\/mfa\/setup(\?|$)/);
 
   // Nothing else opens: not a page, not the data API with the same password.
   for (const path of ["/", "/transactions", "/settings/security"]) {
     await page.goto(path);
-    await expect(page).toHaveURL(/\/auth\/mfa\/setup$/);
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/auth\/mfa\/setup(\?|$)/);
   }
   const passwordOnly = await apiClient();
   expect((await passwordOnly.from("accounts").select("id")).status).toBe(401);
@@ -234,7 +242,8 @@ test("a withdrawn or expired approval is not offered", async ({ page }) => {
 
 test("an approval cannot remove an authenticator set up after it", async ({ page }) => {
   const admin = adminClient();
-  await admin.from("mfa_reset_requests").delete().eq("user_id", userId);
+  const cleared = await admin.from("mfa_reset_requests").update({ status: "cancelled" }).eq("user_id", userId);
+  if (cleared.error) throw cleared.error;
   const factors = await admin.auth.admin.mfa.listFactors({ userId });
   for (const f of factors.data?.factors ?? []) await admin.auth.admin.mfa.deleteFactor({ userId, id: f.id });
   await seedGrant();

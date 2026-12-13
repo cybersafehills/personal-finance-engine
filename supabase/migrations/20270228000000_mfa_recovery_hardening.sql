@@ -238,7 +238,9 @@ begin
   v_role := public.console_assert('approve_escalated_mfa_reset');
   perform public.console_assert_recent_mfa();
   select * into v_req from public.mfa_reset_requests where id = p_id for update;
-  if v_req.id is null or v_req.status <> 'pending_approval' or v_req.expires_at <= now() then
+  if v_req.id is null or v_req.status <> 'pending_approval' or v_req.expires_at <= now()
+     or exists (select 1 from auth.mfa_factors f
+                 where f.user_id = v_req.user_id and f.status = 'verified' and f.created_at > v_req.created_at) then
     raise exception 'not_open' using errcode = '22023';
   end if;
   if v_req.requested_by = auth.uid() then
@@ -297,7 +299,10 @@ begin
       from (
         select q.id, left(q.user_id::text, 8) as customer_ref,
                'T-' || lpad(t.ticket_no::text, 5, '0') as ticket_ref, q.reason,
-               case when q.status in ('approved', 'pending_approval') and q.expires_at <= now()
+               -- An approval is void once a newer authenticator exists.
+               case when q.status in ('approved', 'pending_approval') and (q.expires_at <= now() or exists (
+                      select 1 from auth.mfa_factors f
+                       where f.user_id = q.user_id and f.status = 'verified' and f.created_at > q.created_at))
                     then 'expired' else q.status end as status,
                q.verification_methods, q.escalation_reasons,
                q.requested_by,
@@ -307,6 +312,8 @@ begin
         from public.mfa_reset_requests q
         join public.console_support_tickets t on t.id = q.ticket_id
         where case when p_customer_id is null then q.status = 'pending_approval' and q.expires_at > now()
+                     and not exists (select 1 from auth.mfa_factors f
+                                      where f.user_id = q.user_id and f.status = 'verified' and f.created_at > q.created_at)
                    else q.user_id = p_customer_id end
         order by q.created_at desc
         limit 50

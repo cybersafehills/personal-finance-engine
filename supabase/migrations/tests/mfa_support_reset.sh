@@ -60,6 +60,7 @@ psql -d pfe_rls -q -c "delete from auth.mfa_factors where user_id = '$SR_C';" \
   -c "insert into auth.mfa_factors (user_id, status) values ('$SR_C', 'verified');"
 if [ "$(sr_server "select public.mfa_reset_available('$SR_C');")" = f ]; then pass 'Reset: not offered against a newer authenticator'; else fail 'Reset: offered against a newer authenticator'; fi
 if [ -z "$(sr_claim "$SR_C")" ]; then pass 'Reset: it cannot remove a newer authenticator'; else fail 'Reset: removed a newer authenticator'; fi
+if console_call "$CON_SUPPORT" aal2 "select public.console_mfa_reset_list('$SR_C');" | grep -q '"status": *"approved"'; then fail 'Reset: staff still see an outdated approval as open'; else pass 'Reset: staff see an outdated approval as expired'; fi
 # Keep this fixture under the three-approvals-a-week limit.
 psql -d pfe_rls -q -c "update public.mfa_reset_requests set created_at = now() - interval '8 days' where id = '$SR_ID';"
 SR_ID4="$(sr_request "$CON_SUPPORT" aal2 "$SR_C")"

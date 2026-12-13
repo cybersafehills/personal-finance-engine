@@ -10,7 +10,7 @@ PostgreSQL on the development Mac; nothing here was tested in production.
    is live now: sessions survive a recovery, and an unused Support approval can
    later remove a newly set up authenticator.
 2. **Then release this hardening**, database, web and console in one sitting,
-   after `SUPPORT_EMAIL` is set and a second approver exists.
+   after a second approver exists.
 3. **Do not merge #428 as it stands** (see "Hazard: #428").
 4. Treat OneLedger as **not ready to widen access** until the signed-in
    production smoke test and a phone test have been run.
@@ -41,7 +41,9 @@ theirs is missing apart from one line in a browser test.
 
 **Deployed** (from the deploy log and #424's record, not re-read by this session):
 web `52ae5cf5` (`dpl_5anSwcoyV7ZEzPFqDhcFiodZZLDi`), console `52ae5cf5`
-(`dpl_7drXRxRoxJXcs4qWPUWsvYmvSLTL`), database through `20270226`. This session's
+(`dpl_7drXRxRoxJXcs4qWPUWsvYmvSLTL`), database through `20270226`. The web app
+was later redeployed at the same commit to add `SUPPORT_EMAIL`
+(`dpl_8GnzArRSnsp9QAYqQxzNzL8pQm3v`, as recorded in #424). This session's
 Supabase login is refused (403), so live table contents, staff count and function
 bodies are **unverified**. The distributed mobile build is **unverified**.
 
@@ -104,7 +106,7 @@ Live today:
 - A password-only session of a two-step account can still read data through the
   data API (#428).
 - #421, #422, #423, #425, #426 are unmerged.
-- `SUPPORT_EMAIL` is not set in web production.
+- The support mailbox `support@cybersafehills.com` has not been tested for delivery.
 
 Remaining after this release:
 
@@ -137,14 +139,21 @@ data API answers `401 mfa_reenrollment_required`, and the mobile API
 
 Each step needs the owner's go-ahead.
 
-1. Set `SUPPORT_EMAIL` in the web project's production settings.
+1. Send a test message to `support@cybersafehills.com` from outside the company.
+   (`SUPPORT_EMAIL` is already set and the web app was redeployed with it.)
 2. Merge #434, then #433. Wait for Deploy Supabase. Deploy web.
 3. Grant a second staff account `security_admin` or `platform_owner`.
 4. Retarget this pull request to `main` and confirm no newer migration has
    appeared with a lower or equal version.
 5. Merge. Wait for Deploy Supabase (applies `20270228`).
-   From here until step 7 a Support reset cannot be granted or completed
-   (both fail closed). Recovery codes work, without the re-enrolment rule.
+   **Merging changes the database before either app is redeployed.** The
+   migration replaces the grant and claim functions, so from here until step 7
+   the deployed web app and console cannot grant or complete a Support reset:
+   both show an error and remove nothing. Recovery codes keep working, without
+   the re-enrolment rule. The old signatures are deliberately not kept, because
+   they would skip the identity record and the emailed code. The migration also
+   cancels approvals that are still waiting, so staff must grant them again.
+   Do steps 5 to 7 in one sitting, and tell Support first.
 6. Deploy web. 7. Deploy the console.
 8. Run `activate_security_notices.sql`.
 9. Smoke test with two dedicated test accounts: sign-in, code, recovery code,

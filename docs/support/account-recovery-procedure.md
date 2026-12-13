@@ -99,10 +99,14 @@ bypass these steps.
 6. If personal data may have been exposed, start the legal notification clock and
    involve counsel.
 
+## Support contact
+
+`support@cybersafehills.com`. The owner confirmed it on 2026-12-13 and the web
+app's `SUPPORT_EMAIL` setting uses it. Delivery to that mailbox has not been
+tested: send it a message from outside the company before relying on it.
+
 ## Owner decisions still needed
 
-- The support email address. None is configured (`SUPPORT_EMAIL` is unset in the
-  web app's production settings), so the code screen shows no contact link.
 - The incident lead, deputy and response times.
 - Who the second approver is. Escalated resets cannot complete unless a second
   active staff account holds that permission.
