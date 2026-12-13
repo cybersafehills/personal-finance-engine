@@ -45,6 +45,7 @@ psql -d pfe_rls -q -c "delete from auth.mfa_factors where user_id = '$SR_C';" \
   -c "insert into auth.mfa_factors (user_id, status) values ('$SR_C', 'verified');"
 if [ "$(sr_server "select public.mfa_reset_available('$SR_C');")" = f ]; then pass 'Reset: not offered against a newer authenticator'; else fail 'Reset: offered against a newer authenticator'; fi
 if [ -z "$(sr_server "select public.claim_mfa_reset('$SR_C');")" ]; then pass 'Reset: it cannot remove a newer authenticator'; else fail 'Reset: removed a newer authenticator'; fi
+if console_call "$CON_SUPPORT" aal2 "select public.console_mfa_reset_list('$SR_C');" | grep -q '"status": *"approved"'; then fail 'Reset: staff still see an outdated approval as open'; else pass 'Reset: staff see an outdated approval as expired'; fi
 SR_ID4="$(sr_request "$CON_SUPPORT" aal2 "$SR_C" | sr_last_id)"
 if [[ "$SR_ID4" =~ ^[0-9a-f-]{36}$ && "$SR_ID4" != "$SR_ID3" ]]; then pass 'Reset: an outdated grant does not block a new one'; else fail "Reset: blocked by outdated grant ($SR_ID4)"; fi
 if [ "$(sr_server "select public.claim_mfa_reset('$SR_C');")" = "$SR_ID4" ]; then pass 'Reset: the new grant works'; else fail 'Reset: new grant refused'; fi

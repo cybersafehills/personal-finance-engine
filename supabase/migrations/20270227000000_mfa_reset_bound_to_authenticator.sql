@@ -65,3 +65,31 @@ begin
 exception when unique_violation then
   raise exception 'already_approved' using errcode = '22023';
 end $$;
+
+-- An outdated approval reads as expired, so the console offers a new one.
+create or replace function public.console_mfa_reset_list(p_customer_id uuid)
+returns jsonb language plpgsql security definer set search_path = public stable as $$
+begin
+  perform public.console_assert('reset_customer_mfa');
+  return jsonb_build_object(
+    'viewer_id', auth.uid(),
+    'rows', coalesce((
+      select jsonb_agg(row_to_json(r) order by r.created_at desc)
+      from (
+        select q.id, 'T-' || lpad(t.ticket_no::text, 5, '0') as ticket_ref, q.reason,
+               case when q.status = 'approved' and (q.expires_at <= now() or exists (
+                      select 1 from auth.mfa_factors f
+                       where f.user_id = q.user_id and f.status = 'verified' and f.created_at > q.created_at))
+                    then 'expired' else q.status end as status,
+               q.requested_by,
+               (select u.email from auth.users u where u.id = q.requested_by) as requested_by_email,
+               q.created_at, q.expires_at, q.used_at
+        from public.mfa_reset_requests q
+        join public.console_support_tickets t on t.id = q.ticket_id
+        where q.user_id = p_customer_id
+        order by q.created_at desc
+        limit 50
+      ) r
+    ), '[]'::jsonb)
+  );
+end $$;
