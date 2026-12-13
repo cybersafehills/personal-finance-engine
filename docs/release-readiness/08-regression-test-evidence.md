@@ -12,12 +12,12 @@ Local runs, 2026-12-13, PostgreSQL 17 from Homebrew.
 | #422 | harness before / after | 4 failed / 1721 passed, 0 failed |
 | #422 | `deno test web/lib`, `supabase/functions` | 1312 / 327 passed |
 | #422 | web typecheck, eslint, mobile `tsc`, `jest import` | clean; 9 tests passed |
-| #423 | harness before / after | guard checks failed / 1722 passed, 0 failed |
+| #423 | harness before / after | guard checks failed / 1723 passed, 0 failed |
+| #423 | web typecheck, eslint | clean |
 
-CI at the time of writing: unit, lint, build and audit checks passed on all
-three; migration tests passed on #421 and #422 and were still running on #423;
-end-to-end (and Android on #422) were still running. Check the pull requests
-for the final result.
+CI: new commits (migration renumbering, and the resend fix on #423) restarted
+the checks on all three fix pull requests. Treat CI, including end-to-end and
+Android, as **pending** until the pull requests show otherwise.
 
 Older parser expectations in #422 were changed on purpose to match the new
 rules. No test or security control was disabled.

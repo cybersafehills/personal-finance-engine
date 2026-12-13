@@ -20,7 +20,11 @@ Status date: 2026-12-13.
 | 14 | Migrations reach production on merge | Medium | No | Review each migration before merge; consider an approval step | Codex |
 | 15 | Previously imported rows may be wrong | Medium | Owner decision | Count imports by parser version, then review | Owner |
 | 16 | `marketing` advisories, not audited in CI | Low | No | Upgrade astro and sharp; add to audit | Engineering |
-| 17 | Web manual entry not idempotent; lockout skipped on lookup error; per-instance mobile limiter | Low | No | Follow-up | Engineering |
+| 17 | Web manual entry not idempotent; sign-in limit hardening | Low | No | Follow-up | Engineering |
+| 18 | **Not audited:** balances, transfers, concurrency, budgets, recurring items, multi-wallet reconciliation, sync conflicts | Unknown | Yes, until assessed | Audit with adversarial tests | Engineering |
+| 19 | **Not audited:** injection, XSS, SSRF, file upload, log and error redaction, webhook authentication | Unknown | Yes, until assessed | Security review | Engineering |
+| 20 | **Not audited:** every RPC and table under two-user tests; session expiry, revocation, recovery and enumeration on the live project | Unknown | Yes, until assessed | Adversarial pass | Engineering |
+| 21 | Connected-service OAuth tokens are stored unencrypted in a service-only table (noted in the callback code) | Medium | Yes, before those connectors are offered | Encrypt at rest | Engineering |
 
 ## Needs a device or production
 

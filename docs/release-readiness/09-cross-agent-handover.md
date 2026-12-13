@@ -5,8 +5,11 @@
 - #421, #422 and #423 each add a `source` line to
   `supabase/migrations/tests/run_migration_tests.sh`; later merges get a small
   conflict. Keep every line.
-- Migration versions: `20270217000000` (#421), `20270218000000` (#422),
-  `20270219000000` (#423). Merge in that order.
+- Migration versions: `20270220000000` (#421), `20270221000000` (#422),
+  `20270222000000` (#423). Merge in that order. They were moved because #419
+  uses `20270216000000` and `20270217000000`. #409 still uses `20270215000000`,
+  which `main` already has. The deploy workflow uses `db push --include-all`,
+  so merging in a different order from the numbering still applies everything.
 - #421 also changes the `authenticated` function-grant count in the harness.
 - Each merge applies its migration to production. The web app needs a manual
   deploy.
@@ -26,7 +29,9 @@
 
 - No billing, entitlement or payment integration code was changed.
 - Membership and invitation writes now require a completed second factor for
-  accounts that have one (#423). Seat-limit logic is unaffected.
+  accounts that have one (#423). Invite limit and seat logic were not changed;
+  the existing harness limit checks pass.
+- #419 and these fixes all edit `run_migration_tests.sh`.
 - `docs/commercial-release-readiness.md` (#419) is separate and was not edited.
 
 ## Other open work

@@ -4,9 +4,9 @@
 | --- | --- | --- |
 | Server-side session check on protected routes | Partially verified | `web/proxy.ts` uses `getUser()` |
 | Open redirect protection after sign-in | Partially verified | `internalRedirectPath` |
-| Per-account sign-in lockout (web and mobile API) | Partially verified | Skipped if the count lookup fails; does not cover direct calls to the auth service |
-| Per-IP limits | Partially verified | Provider limits in config; the mobile API limiter is in memory, per instance. Shared limiter is in #409 |
-| Second factor for sensitive actions | Partially verified | Web actions and mobile API check it; many RPCs enforce it; PR #423 adds membership and invitations |
+| Per-account sign-in lockout (web and mobile API) | Partially verified | Application-level; provider limits are the backstop. Hardening noted in the register |
+| Per-IP limits | Partially verified | Provider limits in config; a shared application limiter is proposed in #409 |
+| Second factor for sensitive actions | Partially verified | Web actions and mobile API check it; many RPCs enforce it; PR #423 adds membership and invitations, including invite resend in the web app |
 | Second factor for reading data | **Not enforced everywhere** | Documented behaviour (ADR 0019). Owner decision, see register |
 | Sign out other sessions | Partially verified | Available in web and mobile settings |
 | Revocation on password change, refresh token rotation, session expiry | Unverified | Provider behaviour; not tested against the live project |

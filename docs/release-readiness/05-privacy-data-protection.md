@@ -23,8 +23,8 @@ Sources: [official text](https://rwandalii.org/akn/rw/act/law/2021/58/eng@2021-1
 
 | Gap | Owner |
 | --- | --- |
-| No evidence of registration or offshore-storage authorisation; hosting is outside Rwanda (web region `lhr1`; database region unconfirmed) | Owner, counsel |
-| The published policy covers the mobile app only; no web privacy notice or consent record was found at web sign-up | Owner, counsel, then engineering |
+| Registration and offshore-storage authorisation cannot be verified from the repository; hosting is outside Rwanda (web region `lhr1`; database region unconfirmed) | Owner, counsel |
+| The published policy covers the mobile app only; the web sign-up form has no link to a privacy notice or terms, and records no acceptance of them | Owner, counsel, then engineering |
 | Policy names hosting and push providers only. Code also sends email through Resend, and can send report facts and bill documents to AI providers when configured | Engineering + counsel: confirm production configuration, then correct the text |
 | Account deletion and erasure are behind two flags; production values unchecked. Both app stores require in-app deletion | Infrastructure, owner |
 | No written retention schedule or breach procedure | Owner (draft procedure in the operational report) |

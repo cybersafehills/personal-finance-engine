@@ -2,7 +2,8 @@
 
 Assessed 2026-12-13 against `main` at `58bcb3b8`. Target release: early January 2027.
 
-**Position: not ready to release yet.** Three fixes are in open pull requests,
+**Position: not ready to release, and this assessment is not complete.** Several
+areas have not been audited (rows 18 to 20 of the register). Three fixes are in open pull requests,
 and several items need the owner, counsel or the infrastructure owner. Nothing
 here was deployed, and no production setting or database was changed.
 

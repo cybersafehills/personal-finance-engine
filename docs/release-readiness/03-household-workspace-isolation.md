@@ -30,4 +30,5 @@ sharing is wanted, it should be explicit.
 | Admin console and directory evidence | Partially verified (permission and second-factor checks read) |
 | Account export of household balances | Known omission, noted in #381 |
 
-Not covered: a full adversarial pass over every table and RPC.
+Not covered: a full adversarial pass over every table and RPC, and direct
+requests against a live Supabase project.
