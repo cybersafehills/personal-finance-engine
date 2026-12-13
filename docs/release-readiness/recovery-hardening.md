@@ -21,11 +21,11 @@ Checks and mergeability as read from GitHub on 2026-12-13.
 
 | PR | Subject | State | Checks | Migrations | Apps |
 | --- | --- | --- | --- | --- | --- |
-| #419 | Billing engine (commercial stream, not touched) | Open, conflicts | Pass | 20270216–219 (**216 duplicates one on main**) | web, console, mobile |
+| #419 | Billing engine (commercial stream, not touched) | Open, mergeable | Running | 20270301000000–000400 | web, console, mobile |
 | #421 | Household statement isolation | Open, conflicts | Pass | 20270220 | web |
 | #422 | Statement import accuracy | Open, conflicts | Pass | 20270221 | web, mobile |
 | #423 | Second factor for membership changes | Open, conflicts | Pass | 20270222 | web |
-| #424 | Release-readiness reports | Open | Running | none | docs |
+| #424 | Release-readiness reports | Open, mergeable | Browser run pending | none | docs |
 | #425 | Budget CSV formula injection | Open, mergeable | Pass | none | web |
 | #426 | Totals capped at 1,000 rows | Open, mergeable | Pass | none | web |
 | #427 | Code prompt before data (web, mobile) | Closed; content is on main through #430 | - | - | - |
@@ -33,8 +33,8 @@ Checks and mergeability as read from GitHub on 2026-12-13.
 | #429 | Recovery codes | Closed; content is on main through #430 | - | - | - |
 | #430 | Support reset, two-person | Merged `55e460a9` | Pass | 20270224, 225 applied | web, console, mobile |
 | #432 | One-person reset | Merged `52ae5cf5` | Pass | 20270226 applied | console |
-| #433 | End sessions; void outdated approvals | Open | Running | 20270227 | web |
-| #434 | Photo test clock dependence | Open | Running | none | tests |
+| #433 | End sessions; void outdated approvals | Open, mergeable | Pass | 20270227 | web |
+| #434 | Photo test clock dependence | Open, mergeable | Pass | none | tests |
 
 #427 and #429 were checked by comparing their files with main: nothing of
 theirs is missing apart from one line in a browser test.
@@ -82,7 +82,7 @@ All local, on 2026-12-13, on this branch with #433 at `92dd97c4` merged in.
 | Web unit tests (`deno test web/lib`) | 1305 passed, 0 failed |
 | Console unit tests | 48 passed |
 | Web and console type check and lint | No errors |
-| Browser: two-step, recovery and re-enrolment specs on a fresh database | 8 of 8 passed |
+| Browser: two-step, recovery and re-enrolment specs on a fresh database | 9 of 9 passed |
 | Browser: complete run (prelaunch, signed-out, desktop) | 283 passed, 4 failed, 5 passed on retry |
 
 The recovery lifecycle covered by those tests: recovery codes (use, reuse,
