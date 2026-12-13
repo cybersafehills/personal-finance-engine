@@ -1,6 +1,7 @@
 import { AUTH_BUTTON, AUTH_INPUT, AUTH_LABEL, AuthStage } from "../../components/auth/AuthStage";
 import { PasswordField } from "../../components/auth/PasswordField";
 import { signIn } from "./actions";
+import { SubmitButton } from "../../components/ui/SubmitButton";
 
 export const metadata = { title: "Sign in" };
 
@@ -28,7 +29,7 @@ export default async function LoginPage({
             Sign-in failed. Check your details and try again.
           </p>
         ) : null}
-        <button type="submit" className={AUTH_BUTTON}>Continue</button>
+        <SubmitButton type="submit" className={AUTH_BUTTON}>Continue</SubmitButton>
       </form>
       <p className="text-center text-sm text-text-3">A second step is required every session.</p>
     </AuthStage>

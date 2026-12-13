@@ -6,6 +6,7 @@ import { can } from "../../../../lib/console/permissions";
 import { describeDelta, formatCount, formatDateTime } from "../../../../lib/format";
 import { daysToLaunch, HEARD_FROM, LAUNCH_AT, MAIN_GOAL, PHONE } from "../../../../lib/waitlist";
 import { removeSignup } from "./actions";
+import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Waitlist" };
 
@@ -82,7 +83,7 @@ export default async function WaitlistPage({ searchParams }: { searchParams: Pro
         title="Waitlist"
         subtitle="People who asked to hear about the launch. Their email addresses are shown here for that purpose only; views, exports and removals are audited."
         actions={manage && o.total > 0 ? (
-          <form action="/customers/waitlist/export" method="post"><button className={buttonCls} type="submit">Export CSV</button></form>
+          <form action="/customers/waitlist/export" method="post"><SubmitButton className={buttonCls} type="submit">Export CSV</SubmitButton></form>
         ) : null}
       />
       <Flash ok={sp.ok} err={sp.err} />
@@ -122,7 +123,7 @@ export default async function WaitlistPage({ searchParams }: { searchParams: Pro
             <option value="">All channels</option>
             {Object.entries(HEARD_FROM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          <button className={ghostButtonCls} type="submit">Filter</button>
+          <SubmitButton native className={ghostButtonCls} type="submit">Filter</SubmitButton>
         </form>
         {!list.ok ? <ErrorState message="Sign-ups could not be loaded." /> : rows.length === 0 ? (
           <EmptyState message={from || q ? "No sign-ups match." : "No sign-ups yet."} />
@@ -143,7 +144,7 @@ export default async function WaitlistPage({ searchParams }: { searchParams: Pro
                         <summary className="cursor-pointer text-xs text-text-3">Remove</summary>
                         <form action={removeSignup} className="mt-1">
                           <input type="hidden" name="id" value={r.id} />
-                          <button className={ghostButtonCls} type="submit">Delete for good</button>
+                          <SubmitButton className={ghostButtonCls} type="submit">Delete for good</SubmitButton>
                         </form>
                       </details>
                     </td>

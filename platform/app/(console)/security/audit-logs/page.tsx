@@ -16,6 +16,7 @@ import { can, isRole, ROLE_LABELS } from "../../../../lib/console/permissions";
 import { filterAudit, FILTER_WINDOW, isFiltered, parseAuditFilter, withParams } from "../../../../lib/console/filters";
 import { formatDateTime } from "../../../../lib/format";
 import { ROLES } from "../../../../lib/console/permissions";
+import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Audit Logs" };
 
@@ -89,7 +90,7 @@ export default async function AuditLogsPage({
           </select>
         </label>
         {filter.corr ? <input type="hidden" name="corr" value={filter.corr} /> : null}
-        <button className={buttonCls}>Filter</button>
+        <SubmitButton native className={buttonCls}>Filter</SubmitButton>
         {filtered ? <Link href="/security/audit-logs" className={ghostButtonCls}>Clear</Link> : null}
       </form>
       {filtered ? (

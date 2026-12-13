@@ -7,6 +7,7 @@ import { withParams } from "../../../../lib/console/filters";
 import { formatDateTime, humanizeAction, timeAgo } from "../../../../lib/format";
 import { createTicket, setChannel } from "./actions";
 import { can } from "../../../../lib/console/permissions";
+import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Customer Support" };
 
@@ -64,7 +65,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
                   <StatusPill tone={wa.controls[key] ? "positive" : "neutral"}>{wa.controls[key] ? "On" : "Off"}</StatusPill>
                   {canChannels ? (
                     <form action={setChannel}><input type="hidden" name="key" value={key} /><input type="hidden" name="enabled" value={String(!wa.controls[key])} />
-                      <button className={ghostButtonCls}>{wa.controls[key] ? "Turn off" : "Turn on"}</button></form>
+                      <SubmitButton className={ghostButtonCls}>{wa.controls[key] ? "Turn off" : "Turn on"}</SubmitButton></form>
                   ) : <span className="text-xs text-text-3">Owner or admin</span>}
                 </span>
               </li>
@@ -89,7 +90,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
             <textarea name="body" maxLength={2000} rows={2} className={`${inputCls} h-auto w-full py-2`} placeholder="What was reported? Do not paste passwords, PINs or full card or account numbers." /></label>
           <label className="text-sm md:col-span-4"><span className="mb-1 block text-text-2">Customer ID (optional full UUID, from the Users page)</span>
             <input name="customer_id" pattern="[0-9a-fA-F-]{36}" className={`${inputCls} w-full font-mono text-xs`} placeholder="Leave blank if not tied to a customer" defaultValue={prefill} /></label>
-          <div className="flex items-end md:col-span-2"><button className={`${buttonCls} w-full`}>Log ticket</button></div>
+          <div className="flex items-end md:col-span-2"><SubmitButton className={`${buttonCls} w-full`}>Log ticket</SubmitButton></div>
         </form>
         </div>
       </details>
@@ -106,7 +107,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
           <select name="chan" defaultValue={filter.chan} className={inputCls}><option value="">All</option><option value="whatsapp">WhatsApp</option><option value="needs_reply">Needs reply</option></select></label>
         <label className="flex flex-col gap-1 text-xs text-text-2">Assigned
           <select name="who" defaultValue={filter.who} className={inputCls}><option value="">Anyone</option><option value="me">Me</option><option value="unassigned">Unassigned</option></select></label>
-        <button className={buttonCls}>Filter</button>
+        <SubmitButton native className={buttonCls}>Filter</SubmitButton>
         {filtered ? <Link href={href(tab)} className={ghostButtonCls}>Clear</Link> : null}
       </form>
       {filtered ? <p className="mb-3 text-xs text-text-2" role="status">Showing {rows.length} of the {loaded.length} most recently updated tickets in this tab. Filters narrow that window, not every ticket.</p> : null}

@@ -9,6 +9,7 @@ import { consoleRpc, requireSession } from "../../../../../lib/console/access";
 import { formatDate, formatDateTime, humanizeAction } from "../../../../../lib/format";
 import { CREATIVE_SLOTS, CREATIVE_SLOT_ORDER, LOGO_SPEC, creativeUrl, type CreativeSlot } from "../../../../../lib/console/creatives";
 import { clearCreative, decideOffer, saveBrand, uploadCreative } from "../actions";
+import { SubmitButton } from "../../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Partner offer" };
 
@@ -64,11 +65,11 @@ function SlotCard({ o, slot, locked }: { o: Offer; slot: CreativeSlot; locked: b
         <form action={uploadCreative} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="offer_id" value={o.id} /><input type="hidden" name="slot" value={slot} /><input type="hidden" name="old_path" value={asset?.path ?? ""} />
           <input type="file" name="file" accept="image/png,image/jpeg,image/webp" required aria-label={`${spec.label} image`} className="max-w-full text-xs" />
-          <button className={buttonCls}>{asset ? "Replace" : "Upload"}</button>
+          <SubmitButton className={buttonCls}>{asset ? "Replace" : "Upload"}</SubmitButton>
         </form>
       )}
       {asset && !locked ? (
-        <form action={clearCreative} className="mt-2"><input type="hidden" name="offer_id" value={o.id} /><input type="hidden" name="slot" value={slot} /><input type="hidden" name="old_path" value={asset.path} /><button className={ghostButtonCls}>Remove</button></form>
+        <form action={clearCreative} className="mt-2"><input type="hidden" name="offer_id" value={o.id} /><input type="hidden" name="slot" value={slot} /><input type="hidden" name="old_path" value={asset.path} /><SubmitButton className={ghostButtonCls}>Remove</SubmitButton></form>
       ) : null}
     </div>
   );
@@ -118,7 +119,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
                   <label className="text-xs text-text-3">{LOGO_SPEC.label}: {LOGO_SPEC.note}<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="mt-1 block text-xs" /></label>
                   {o.logo_path ? <label className="flex items-center gap-1 text-xs text-text-3"><input type="checkbox" name="clear_logo" /> Remove logo</label> : null}
                 </div>
-                <div className="sm:col-span-2"><button className={buttonCls}>Save brand</button> <span className="ml-2 text-xs text-text-3">Applies to every offer from {o.advertiser}. Changes are audited.</span></div>
+                <div className="sm:col-span-2"><SubmitButton className={buttonCls}>Save brand</SubmitButton> <span className="ml-2 text-xs text-text-3">Applies to every offer from {o.advertiser}. Changes are audited.</span></div>
               </form>
             ) : <p className="text-sm text-text-2">You can view the brand look and feel but not change it.</p>}
           </Card>
@@ -150,7 +151,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
                 <input type="hidden" name="id" value={o.id} />
                 <textarea name="note" maxLength={500} rows={3} placeholder="Review note (10+ characters to approve, request changes or reject)" className={`${inputCls} h-auto w-full py-2`} aria-label="Review note" />
                 <div className="flex flex-wrap gap-2">
-                  {actions.map((a, i) => <button key={a.decision} name="decision" value={a.decision} className={i === 0 ? buttonCls : ghostButtonCls}>{a.label}</button>)}
+                  {actions.map((a, i) => <SubmitButton key={a.decision} name="decision" value={a.decision} className={i === 0 ? buttonCls : ghostButtonCls}>{a.label}</SubmitButton>)}
                 </div>
               </form>
             </Card>

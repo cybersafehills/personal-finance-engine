@@ -3,6 +3,7 @@ import { can } from "../../../../lib/console/permissions";
 import { Flash } from "../../../../components/ui/Flash";
 import { PageHeader, Card, ErrorState, inputCls, buttonCls } from "../../../../components/ui/primitives";
 import { saveCampaign, reviewReferral } from "./actions";
+import { SubmitButton } from "../../../../components/ui/SubmitButton";
 export const dynamic = "force-dynamic";
 type Campaign = { id: string; name: string; enabled: boolean; max_referrals: number };
 type Attribution = { id: string; campaign_id: string; status: string; reward_status: string; created_at: string };
@@ -23,7 +24,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
           <p className="text-sm">{a.id.slice(0, 8)} · {a.status} · reward disabled</p>
           {manage && ["attributed", "qualified"].includes(a.status) ? <form action={reviewReferral} className="mt-2 flex flex-wrap gap-2">
             <input type="hidden" name="id" value={a.id} />
-            {a.status === "attributed" ? <><button className={buttonCls} name="status" value="qualified">Qualify</button><button className={buttonCls} name="status" value="rejected">Reject</button></> : <button className={buttonCls} name="status" value="revoked">Revoke</button>}
+            {a.status === "attributed" ? <><SubmitButton className={buttonCls} name="status" value="qualified">Qualify</SubmitButton><SubmitButton className={buttonCls} name="status" value="rejected">Reject</SubmitButton></> : <SubmitButton className={buttonCls} name="status" value="revoked">Revoke</SubmitButton>}
           </form> : null}
         </li>)}</ul>}
       </Card>
@@ -36,6 +37,6 @@ function CampaignForm({ campaign }: { campaign?: Campaign }) {
     <label className="text-sm">Name<input className={inputCls} name="name" required maxLength={80} defaultValue={campaign?.name ?? ""} /></label>
     <label className="text-sm">Attribution limit<input className={inputCls} name="max_referrals" type="number" min={1} max={1000000} required defaultValue={campaign?.max_referrals ?? 1000} /></label>
     {campaign ? <label className="flex min-h-11 items-center gap-2 text-sm"><input name="enabled" type="checkbox" defaultChecked={campaign.enabled} />Accept new referrals</label> : null}
-    <button className={buttonCls} type="submit">{campaign ? "Save campaign" : "Create paused campaign"}</button>
+    <SubmitButton className={buttonCls} type="submit">{campaign ? "Save campaign" : "Create paused campaign"}</SubmitButton>
   </form>;
 }
