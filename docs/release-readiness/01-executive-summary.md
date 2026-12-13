@@ -3,7 +3,7 @@
 Assessed 2026-12-13 against `main` at `58bcb3b8`. Target release: early January 2027.
 
 **Position: not ready to release, and this assessment is not complete.** Some
-areas were only screened or not tested at all (rows 18 to 20 of the register). Five fixes are in open pull requests,
+areas were only screened or not tested at all (rows 18 to 20 of the register). Seven fixes are in open pull requests,
 and several items need the owner, counsel or the infrastructure owner. Nothing
 here was deployed, and no production setting or database was changed.
 
@@ -16,11 +16,13 @@ here was deployed, and no production setting or database was changed.
 | [#423](https://github.com/cybersafehills/personal-finance-engine/pull/423) | Invitation and membership changes did not require the second factor in the database | Medium |
 | [#425](https://github.com/cybersafehills/personal-finance-engine/pull/425) | Budget CSV export could run typed names as spreadsheet formulas | Medium |
 | [#426](https://github.com/cybersafehills/personal-finance-engine/pull/426) | Budget totals and the data export were silently partial above 1000 rows | High |
+| [#427](https://github.com/cybersafehills/personal-finance-engine/pull/427) | With two-step on, a password alone could still view everything (web and mobile) | High |
+| [#428](https://github.com/cybersafehills/personal-finance-engine/pull/428) | The same, through the database API; draft, merge only after #427 is deployed | High |
 
 ## Still open
 
-See the [blocker register](07-release-blockers.md). The largest are: the
-second-factor policy for reading data, data protection registration and
+See the [blocker register](07-release-blockers.md). The largest are: deploying the
+two-step requirement in order, data protection registration and
 offshore-storage authorisation, a missing web privacy notice, unverified
 backups and restore, and unmerged fixes (#290, #331, #409).
 

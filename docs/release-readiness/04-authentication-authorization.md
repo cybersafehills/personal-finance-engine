@@ -7,7 +7,7 @@
 | Per-account sign-in lockout (web and mobile API) | Partially verified | Application-level; provider limits are the backstop. Hardening noted in the register |
 | Per-IP limits | Partially verified | Provider limits in config; a shared application limiter is proposed in #409 |
 | Second factor for sensitive actions | Partially verified | Web actions and mobile API check it; many RPCs enforce it; PR #423 adds membership and invitations, including invite resend in the web app |
-| Second factor for reading data | **Not enforced everywhere** | Documented behaviour (ADR 0019). Owner decision, see register |
+| Second factor for reading data | Fix proposed, not deployed | Owner decided it is required (2026-12-13). #427: web and mobile ask for the code first. #428: the database API and live updates refuse a password-only session. Profile photo files are not covered. ADR 0019 needs updating when both are live |
 | Sign out other sessions | Partially verified | Available in web and mobile settings |
 | Revocation on password change, refresh token rotation, session expiry | Unverified | Provider behaviour; not tested against the live project |
 | Hosted auth settings match `supabase/config.toml` | Unverified | `db push` does not sync them |

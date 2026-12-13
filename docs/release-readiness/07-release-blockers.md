@@ -10,7 +10,7 @@ Status date: 2026-12-13.
 | 4 | Data protection registration and offshore storage authorisation | Legal | Yes, until counsel confirms | Legal review | Owner |
 | 5 | No web privacy notice; policy omits some providers | Legal | Yes | Draft and approve, then ship | Owner, then engineering |
 | 6 | Backups and restore unverified | High | Yes | Rehearse restore | Codex |
-| 7 | Second factor not required for all reads and writes | High | Owner decision | Choose: require it everywhere (web and database, coordinated with native) or accept and document | Owner, Codex |
+| 7 | With two-step on, a password alone can view data | High | Yes | Merge and deploy #427 (web, mobile build), **then** merge #428; try on a phone | Owner, Codex |
 | 8 | Multi-member Space lookup fix unmerged (#290) | High (functional) | Yes, if households launch | Re-verify and merge | Household owner |
 | 9 | Report access fail-closed unmerged (#331) | Medium | Recommended | Re-verify and merge | Owner |
 | 10 | Shared rate limits and uptime (#409) | Medium | Recommended | Still relevant. Rebase; renumber its `20270215000000` migration (collides with `main`) | Its author |
