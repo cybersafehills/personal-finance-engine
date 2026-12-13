@@ -36,10 +36,11 @@ Local runs, 2026-12-13, PostgreSQL 17 from Homebrew.
 | Password-only session, account changes (script) | Add or remove factor, change email or password: all refused |
 | Photo test with an injected 15-minute gap | Before: 1752 passed, 1 failed (the reported failure). After #434: passed |
 
-**#433 CI.** The first run failed in its own new test: clearing earlier approvals
-with a delete removed nothing and the error was ignored. The test now withdraws
-them instead. That change was not rerun locally (the Mac was too loaded); read the
-result on the pull request.
+**#433 CI.** The first run failed in its own new test, which cleared earlier
+approvals with a delete and ignored the error. Reproduced locally by removing
+`service_role`'s delete permission (same duplicate-row error); with the test
+withdrawing them instead, 6 of 6 passed. #433 also gained a console-list fix:
+harness 1758 passed, 0 failed. Read the current CI result on the pull request.
 
 **Photo test root cause.** A sender is matched only when both payments are within
 five minutes of each other; the test stamped each with `now()`. The Mac's power

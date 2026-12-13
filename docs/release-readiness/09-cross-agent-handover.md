@@ -91,3 +91,12 @@ types every password and code. A Support reset removes that account's factors.
 6. Signed out, protected pages redirect to sign-in.
 
 Expiry (72 hours) is covered by tests; do not alter production rows to force it.
+
+## Coordination
+
+- A separate session ("Account recovery hardening") is adding recovery
+  safeguards stacked on #433, with migrations from `20270228000000`. This
+  assignment uses no migration after `20270227000000`. Check its work against
+  the gaps in report 04 so controls are not built twice.
+- #419 uses `20270216000000`, which `main` now also has (from #431). One of
+  #419's files must be renumbered before it merges.
