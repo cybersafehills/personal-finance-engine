@@ -1,5 +1,5 @@
 # Sourced by run_migration_tests.sh. Membership and invitation writes need the
-# second factor for accounts that have one (20270219000000).
+# second factor for accounts that have one (20270222000000).
 ts_sql() { psql -d pfe_rls -t -A -v ON_ERROR_STOP=1 -c "$1" | head -1; }
 
 TS_OWNER="$(ts_sql "insert into auth.users (email) values ('two-step-owner@example.com') returning id;")"
@@ -25,3 +25,4 @@ check_console_ok "two-step: a completed second factor can remove a member" "$(co
 # including re-joining a space they were removed from.
 ts_sql "insert into auth.mfa_factors (user_id, status) values ('$TS_MEMBER', 'verified');" >/dev/null
 check_console_ok "two-step: accepting an invitation is not blocked" "$(console_call "$TS_MEMBER" aal1 "select public.accept_workspace_invite('ts-hash-b');")"
+check_console_ok "two-step: an invite to the space one is already in can be accepted" "$(ts_invite aal2 c >/dev/null; console_call "$TS_MEMBER" aal1 "select public.accept_workspace_invite('ts-hash-c');")"

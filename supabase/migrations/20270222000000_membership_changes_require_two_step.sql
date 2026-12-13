@@ -25,9 +25,13 @@ begin
     if tg_op = 'UPDATE' and old.status = 'pending' and new.status = 'accepted' then
       return new;
     end if;
-  elsif tg_op = 'UPDATE' and old.user_id = auth.uid() and old.status <> 'active' then
-    -- Re-joining through an invitation reactivates one's own old row.
-    return new;
+  elsif tg_op = 'UPDATE' then
+    -- Accepting an invitation rewrites one's own row, whether re-joining or
+    -- already a member. Only that path moves joined_at; role changes and
+    -- removals do not, and clients cannot write this table directly.
+    if old.user_id = auth.uid() and new.joined_at is distinct from old.joined_at then
+      return new;
+    end if;
   end if;
 
   perform public.require_sensitive_assurance();

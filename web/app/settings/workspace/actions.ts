@@ -180,6 +180,7 @@ export async function createInvite(
 export async function resendInvite(
   inviteId: string,
 ): Promise<CreateInviteResult> {
+  await requireMfaForSensitiveAction("/settings/workspace");
   const token = await generateInviteToken();
   const supabase = await supabaseSession();
 
