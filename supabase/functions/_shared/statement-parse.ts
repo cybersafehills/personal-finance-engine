@@ -142,7 +142,15 @@ export type NormalizedStatementRow = {
 // Direction words are matched as whole words. A specific word ("received",
 // "debit") outranks the vague "payment"; contradictory or reversal wording is
 // left unreadable rather than guessed.
-const OUT_WORDS = ["out", "outgoing", "debit", "dr", "withdrawal", "sent", "paid"];
+const OUT_WORDS = [
+  "out",
+  "outgoing",
+  "debit",
+  "dr",
+  "withdrawal",
+  "sent",
+  "paid",
+];
 const IN_WORDS = ["in", "incoming", "credit", "cr", "deposit", "received"];
 const UNCLEAR_WORDS = ["reversal", "reversed", "refund", "refunded"];
 
@@ -185,7 +193,8 @@ export function parseAmount(
   if (/^\d{1,3}(?:([, '])\d{3})(?:\1\d{3})*(?:\.\d{1,2})?$/.test(s)) {
     digits = s.replace(/[, ']/g, ""); // 1,234,567.00
   } else if (
-    /^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(s) || /^\d{1,3}(?:\.\d{3}){2,}$/.test(s)
+    /^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(s) ||
+    /^\d{1,3}(?:\.\d{3}){2,}$/.test(s)
   ) {
     digits = s.replace(/\./g, "").replace(",", "."); // 1.234,00
   } else if (/^\d+(?:[.,]\d{1,2})?$/.test(s)) {
@@ -200,8 +209,18 @@ export function parseAmount(
 }
 
 const MONTHS = [
-  "jan", "feb", "mar", "apr", "may", "jun",
-  "jul", "aug", "sep", "oct", "nov", "dec",
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "may",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec",
 ];
 // Rwanda is UTC+2 all year.
 const KIGALI_OFFSET_MS = 2 * 60 * 60 * 1000;
@@ -231,10 +250,14 @@ function readDate(
   let m: RegExpMatchArray | null;
   if ((m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) {
     [y, mo, d] = [+m[1], +m[2], +m[3]];
-  } else if ((m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?!\d)/))) {
+  } else if (
+    (m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?!\d)/))
+  ) {
     [d, mo] = order === "mdy" ? [+m[2], +m[1]] : [+m[1], +m[2]];
     y = +m[3];
-  } else if ((m = s.match(/^(\d{1,2})[- ]([A-Za-z]{3,9})\.?[- ,]+(\d{4}|\d{2})(?!\d)/))) {
+  } else if (
+    (m = s.match(/^(\d{1,2})[- ]([A-Za-z]{3,9})\.?[- ,]+(\d{4}|\d{2})(?!\d)/))
+  ) {
     [d, mo, y] = [+m[1], monthNumber(m[2]), +m[3]];
   } else if ((m = s.match(/^([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})/))) {
     [mo, d, y] = [monthNumber(m[1]), +m[2], +m[3]];
@@ -244,7 +267,9 @@ function readDate(
   if (y < 100) y += 2000;
   const rest = s.slice(m[0].length);
 
-  const time = rest.match(new RegExp("^,?" + TIME + "\\s*(Z|[+-]\\d{2}:?\\d{2})?$", "i"));
+  const time = rest.match(
+    new RegExp("^,?" + TIME + "\\s*(Z|[+-]\\d{2}:?\\d{2})?$", "i"),
+  );
   if (!time) return null;
   const [, h = "0", mi = "0", se = "0", zone] = time;
   const wall = utcFrom(y, mo, d, +h, +mi, +se);
@@ -260,7 +285,10 @@ function readDate(
   if (+h === 0 && +mi === 0 && +se === 0) {
     return { iso: new Date(wall).toISOString(), localTime: false };
   }
-  return { iso: new Date(wall - KIGALI_OFFSET_MS).toISOString(), localTime: true };
+  return {
+    iso: new Date(wall - KIGALI_OFFSET_MS).toISOString(),
+    localTime: true,
+  };
 }
 
 function monthNumber(name: string): number {
@@ -286,7 +314,10 @@ function utcFrom(
 
 /** The calendar day in Rwanda of an occurred_at, for previews. */
 export function statementDay(iso: string): string {
-  return new Date(Date.parse(iso) + KIGALI_OFFSET_MS).toISOString().slice(0, 10);
+  return new Date(Date.parse(iso) + KIGALI_OFFSET_MS).toISOString().slice(
+    0,
+    10,
+  );
 }
 
 function directionFromWord(raw: string): "in" | "out" | null {
@@ -414,7 +445,9 @@ export function guessMapping(headers: string[]): Partial<ColumnMapping> {
   );
   const directionColumn = find("type", "direction", "dr/cr", "debit/credit");
   const side = (pattern: RegExp, other: RegExp) =>
-    lower.findIndex((l) => pattern.test(l) && !other.test(l) && !/date|balance/.test(l));
+    lower.findIndex((l) =>
+      pattern.test(l) && !other.test(l) && !/date|balance/.test(l)
+    );
   const debit = /\bdebit\b|withdraw|money out|paid out/;
   const credit = /\bcredit\b|deposit|money in|paid in/;
   const debitColumn = side(debit, credit);

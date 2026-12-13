@@ -21,10 +21,26 @@ Deno.test("parseCsv: quoted fields, embedded commas, CRLF, BOM", () => {
 });
 
 Deno.test("parseAmount: strips symbols, thousands, parens = negative", () => {
-  assertEquals(parseAmount("1,250,000"), { minor: 1_250_000, negative: false, signed: false });
-  assertEquals(parseAmount("(4 500)"), { minor: 4500, negative: true, signed: true });
-  assertEquals(parseAmount("-10.00"), { minor: 10, negative: true, signed: true });
-  assertEquals(parseAmount("RWF 2000"), { minor: 2000, negative: false, signed: false });
+  assertEquals(parseAmount("1,250,000"), {
+    minor: 1_250_000,
+    negative: false,
+    signed: false,
+  });
+  assertEquals(parseAmount("(4 500)"), {
+    minor: 4500,
+    negative: true,
+    signed: true,
+  });
+  assertEquals(parseAmount("-10.00"), {
+    minor: 10,
+    negative: true,
+    signed: true,
+  });
+  assertEquals(parseAmount("RWF 2000"), {
+    minor: 2000,
+    negative: false,
+    signed: false,
+  });
   assertEquals(parseAmount("n/a"), null);
 });
 
