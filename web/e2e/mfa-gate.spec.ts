@@ -54,13 +54,18 @@ test.afterAll(async () => {
   if (userId) await adminClient().auth.admin.deleteUser(userId);
 });
 
-test("a password alone shows only the code prompt, and the code unlocks", async ({ page }) => {
+test.describe.configure({ mode: "serial" });
+
+async function signIn(page: import("@playwright/test").Page) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(EMAIL);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/auth\/mfa/);
+}
 
+test("a password alone shows only the code prompt, and the code unlocks", async ({ page }) => {
+  await signIn(page);
   for (const path of ["/", "/transactions", "/settings/security"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/auth\/mfa/);
@@ -70,4 +75,31 @@ test("a password alone shows only the code prompt, and the code unlocks", async 
   await page.getByLabel("Six-digit authenticator code").fill(totp(secret));
   await page.getByRole("button", { name: "Verify and continue" }).click();
   await expect(page.getByLabel("Account menu")).toBeVisible();
+});
+
+let recoveryCode = "";
+
+test("recovery codes can be created once signed in", async ({ page }) => {
+  await signIn(page);
+  await page.getByLabel("Six-digit authenticator code").fill(totp(secret));
+  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await expect(page.getByLabel("Account menu")).toBeVisible();
+
+  await page.goto("/settings/security");
+  await page.getByRole("button", { name: "Create recovery codes" }).click();
+  const code = page.getByText(/^[0-9a-f]{4}(-[0-9a-f]{4}){3}$/).first();
+  await expect(code).toBeVisible();
+  recoveryCode = (await code.textContent())!;
+});
+
+test("a recovery code removes the authenticator and lets the password in", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "Lost your authenticator?" }).click();
+  await page.getByLabel("Recovery code").fill(recoveryCode);
+  await page.getByRole("button", { name: "Use recovery code" }).click();
+
+  await expect(page).toHaveURL(/\/settings\/security/);
+  await expect(page.getByLabel("Account menu")).toBeVisible();
+  const { data } = await adminClient().auth.admin.mfa.listFactors({ userId });
+  expect(data?.factors ?? []).toHaveLength(0);
 });

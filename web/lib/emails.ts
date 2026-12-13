@@ -286,6 +286,39 @@ export async function sendNewSignInEmail(to: string): Promise<void> {
   });
 }
 
+export async function sendTwoStepRemovedEmail(to: string): Promise<void> {
+  const base = (process.env.SITE_URL ?? "").replace(/\/$/, "");
+  const subject = "Two-step verification was removed from your account";
+  const { html, text } = compose({
+    subject,
+    preheader: "Your authenticator apps were removed.",
+    heading: "Two-step verification is off",
+    blocks: [
+      {
+        type: "p",
+        html:
+          "A recovery step was used on your OneLedger account, so its authenticator apps were removed. Set up two-step verification again to protect your account.",
+      },
+      {
+        type: "note",
+        warn: true,
+        html: "If this wasn't you, reset your password right away and contact OneLedger Support.",
+      },
+      ...(base
+        ? [
+          {
+            type: "button",
+            label: "Reset my password",
+            href: `${base}/auth/reset-password`,
+          } as Block,
+        ]
+        : []),
+    ],
+    reason: "This is a security notice for your OneLedger account.",
+  });
+  await send(to, subject, html, text, { category: "security" });
+}
+
 export async function sendLockoutAlertEmail(to: string): Promise<void> {
   const base = (process.env.SITE_URL ?? "").replace(/\/$/, "");
   const { html, text } = compose({

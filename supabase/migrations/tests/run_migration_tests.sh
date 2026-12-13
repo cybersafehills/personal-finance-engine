@@ -743,7 +743,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Plan limit enforcement (20270209000100) adds plan_enforcement_controls and plan_limit_rules
 # (RLS on, no authenticated grants). 176 + 2 = 178.
 # Partner brand creatives (20270215000000) adds partner_offer_assets (RLS on, service_role only). 192 + 1 = 193.
-if [ "$TABLE_COUNT" = "193" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Recovery codes (20270224000000) adds mfa_recovery_codes and mfa_recovery_attempts
+# (RLS on, no grants). 193 + 2 = 195.
+if [ "$TABLE_COUNT" = "195" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1146,10 +1148,12 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Onboarding personalization (20270209000000): save_onboarding_personalization. 229 + 1 = 230.
 # Partner brand creatives (20270215000000): console_can_manage_partners (storage policy
 # helper) + console_partner_brand_set / _asset_set / _asset_clear. 250 + 4 = 254.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "254" ]; then
-  pass "authenticated holds EXECUTE on exactly the 254 functions expected, no more"
+# Recovery codes (20270224000000): generate_ and count_mfa_recovery_codes; redeem
+# and clear are service-role only. 254 + 2 = 256.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "256" ]; then
+  pass "authenticated holds EXECUTE on exactly the 256 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 254 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 256 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11581,6 +11585,7 @@ fi
 rm -f $ARTIFACT_DIR/pfe_dw.log
 
 source "$SCRIPT_DIR/growth_v2.sh"
+source "$SCRIPT_DIR/mfa_recovery.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

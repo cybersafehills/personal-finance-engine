@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AUTH_LINK, AuthStage } from "../../../components/auth/AuthStage";
 import { MfaChallenge } from "../../../components/MfaChallenge";
+import { RecoveryCodeForm } from "../../../components/RecoveryCodeForm";
 import { signOut } from "../../login/actions";
 import { internalRedirectPath } from "../../../lib/internal-redirect";
 import { supabaseSession } from "../../../lib/supabase-session-server";
@@ -34,6 +35,7 @@ export default async function MfaPage(
       line="You turned on two-step verification. This is it working."
     >
       <MfaChallenge factors={totp} next={safeNext} />
+      <RecoveryCodeForm supportEmail={process.env.SUPPORT_EMAIL || null} />
       <div className="flex flex-wrap items-center justify-center gap-x-6">
         <form action={signOut}>
           <button type="submit" className={`min-h-11 text-sm ${AUTH_LINK}`}>Sign out</button>
