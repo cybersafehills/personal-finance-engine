@@ -79,7 +79,7 @@ const DATE_RE =
 // NOT allowed, so two amounts separated by column spacing stay separate.
 // `looksLikeAmount` is still the real filter.
 const AMOUNT_CANDIDATE_RE =
-  /[-+(]?\d{1,3}(?:[ ,.]?\d{3})*(?:[.,]\d{2})?\)?[-+]?/g;
+  /[-+(]?\d{1,3}(?:[ ,.]?\d{3})*(?:[.,]\d{2})?\)?[-+]?(?:\s?(?:DR|CR)\b)?/gi;
 
 /**
  * True only for something that reads as a money amount: it has a "."/","
@@ -89,6 +89,7 @@ const AMOUNT_CANDIDATE_RE =
 export function looksLikeAmount(token: string): boolean {
   const t = token
     .trim()
+    .replace(/\s?(?:DR|CR)$/i, "")
     .replace(/^[(]|[)]$/g, "")
     .replace(/^[-+]|[-+]$/g, "")
     .trim();
@@ -119,7 +120,12 @@ export function linesToRows(lines: string[]): PdfRowsResult {
     let am: RegExpExecArray | null;
     while ((am = AMOUNT_CANDIDATE_RE.exec(line)) !== null) {
       const text = am[0].trim();
-      if (!looksLikeAmount(text)) continue;
+      // Under 1,000 an amount has no separator. Accept one only when it
+      // stands alone as a column, so it is not passed over for the balance.
+      const ownColumn = /^\d{1,3}$/.test(text) &&
+        /\s{2}$/.test(line.slice(0, am.index)) &&
+        /^(\s{2}|$)/.test(line.slice(am.index + am[0].length));
+      if (!ownColumn && !looksLikeAmount(text)) continue;
       // Ignore a token that sits inside the matched date.
       if (
         am.index >= dateMatch.index &&

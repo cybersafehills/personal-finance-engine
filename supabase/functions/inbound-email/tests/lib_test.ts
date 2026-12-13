@@ -276,6 +276,14 @@ Deno.test("extractRows: scans a plain-text body for date+amount lines", () => {
   assertEquals(out.sources, ["email body"]);
 });
 
+Deno.test("extractRows: an alert that states no direction is not saved as income", () => {
+  const out = extractRows(
+    emailWith({ text: "2026-01-04 Paid to SHOP 5,000.00" }),
+  );
+  assertEquals(out.rows, []);
+  assertEquals(out.skipped, 1);
+});
+
 Deno.test("extractRows: ignores non-CSV attachments (PDF handled on the web only)", () => {
   const out = extractRows(emailWith({
     attachments: [{

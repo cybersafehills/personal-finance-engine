@@ -505,3 +505,60 @@ export async function sendScheduledStatementEmail(params: {
     },
   );
 }
+
+/** The code that completes a Support-approved reset. False if it was not sent. */
+export async function sendTwoStepResetCodeEmail(to: string, code: string): Promise<boolean> {
+  const subject = "Your OneLedger two-step reset code";
+  const { html, text } = compose({
+    subject,
+    preheader: "Enter this code to finish the reset. It lasts 10 minutes.",
+    heading: "Finish your two-step reset",
+    blocks: [
+      { type: "p", html: `Your code is <strong>${code.replace(/\D/g, "")}</strong>. It lasts 10 minutes.` },
+      {
+        type: "note",
+        warn: true,
+        html:
+          "Never give this code to anyone, including someone who says they are from OneLedger. If you didn't ask for it, reset your password right away and contact OneLedger Support.",
+      },
+    ],
+    reason: "This is a security notice for your OneLedger account.",
+  });
+  return (await send(to, subject, html, text, { category: "security" })).ok;
+}
+
+const RESET_NOTICES = {
+  reset_requested: [
+    "A two-step reset was requested for your account",
+    "OneLedger Support has asked for your account's two-step verification to be reset. A second staff member must check it before it can be used.",
+  ],
+  reset_approved: [
+    "A two-step reset was approved for your account",
+    "OneLedger Support approved a reset of your account's two-step verification. To finish it, sign in within 24 hours; we will email you a code.",
+  ],
+  reset_withdrawn: [
+    "A two-step reset for your account was withdrawn",
+    "The reset of your account's two-step verification was withdrawn and can no longer be used.",
+  ],
+} as const;
+
+export type ResetNoticeKind = keyof typeof RESET_NOTICES;
+
+export async function sendTwoStepResetNoticeEmail(to: string, kind: ResetNoticeKind): Promise<boolean> {
+  const [subject, body] = RESET_NOTICES[kind];
+  const { html, text } = compose({
+    subject,
+    preheader: subject,
+    heading: subject,
+    blocks: [
+      { type: "p", html: body },
+      {
+        type: "note",
+        warn: true,
+        html: "If you didn't ask Support for this, don't continue. Reset your password and contact OneLedger Support.",
+      },
+    ],
+    reason: "This is a security notice for your OneLedger account.",
+  });
+  return (await send(to, subject, html, text, { category: "security" })).ok;
+}

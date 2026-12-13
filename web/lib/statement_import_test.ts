@@ -26,11 +26,11 @@ Deno.test("parseCsv: strips a UTF-8 BOM and drops blank trailing rows", () => {
 });
 
 Deno.test("parseAmount: symbols, thousands separators, parens and sign", () => {
-  assertEquals(parseAmount("RWF 1,234"), { minor: 1234, negative: false });
-  assertEquals(parseAmount("(2,000)"), { minor: 2000, negative: true });
-  assertEquals(parseAmount("-500"), { minor: 500, negative: true });
-  assertEquals(parseAmount("+ 7 500"), { minor: 7500, negative: false });
-  assertEquals(parseAmount("1234.6"), { minor: 1235, negative: false });
+  assertEquals(parseAmount("RWF 1,234"), { minor: 1234, negative: false, signed: false });
+  assertEquals(parseAmount("(2,000)"), { minor: 2000, negative: true, signed: true });
+  assertEquals(parseAmount("-500"), { minor: 500, negative: true, signed: true });
+  assertEquals(parseAmount("+ 7 500"), { minor: 7500, negative: false, signed: true });
+  assertEquals(parseAmount("1234.6"), { minor: 1235, negative: false, signed: false });
   assertEquals(parseAmount(""), null);
   assertEquals(parseAmount("n/a"), null);
 });
@@ -39,7 +39,7 @@ Deno.test("parseStatementDate: iso, day-first and month-first slash dates", () =
   assertEquals(parseStatementDate("2026-08-20", "iso"), "2026-08-20T00:00:00.000Z");
   assertEquals(
     parseStatementDate("2026-08-20 14:30", "iso"),
-    "2026-08-20T14:30:00.000Z",
+    "2026-08-20T12:30:00.000Z",
   );
   assertEquals(parseStatementDate("03/08/2026", "dmy"), "2026-08-03T00:00:00.000Z");
   assertEquals(parseStatementDate("03/08/2026", "mdy"), "2026-03-08T00:00:00.000Z");

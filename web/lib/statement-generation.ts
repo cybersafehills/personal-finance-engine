@@ -37,6 +37,10 @@ import {
   toCoverageFact,
   toMathFact,
 } from "./statement-snapshot";
+import {
+  resolveStatementJobAccess,
+  type StatementJobAccess,
+} from "./statement-job-access";
 import type {
   DeleteOutcome,
   GenerateOutcome,
@@ -1201,6 +1205,47 @@ type StatementJobRow = {
   notified_at: string | null;
 };
 
+async function loadJobAccess(
+  service: ServiceClient,
+  job: StatementJobRow,
+): Promise<StatementJobAccess & { household: boolean }> {
+  const [workspaceRes, membershipRes] = await Promise.all([
+    service.from("workspaces").select("kind").eq("id", job.workspace_id)
+      .maybeSingle(),
+    job.created_by
+      ? service.from("workspace_memberships").select("user_id")
+        .eq("workspace_id", job.workspace_id).eq("user_id", job.created_by)
+        .eq("status", "active").limit(1)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  // A failed lookup throws: the job is marked failed and nothing is read.
+  if (workspaceRes.error || membershipRes.error) {
+    throw new Error("access lookup failed");
+  }
+  const workspaceKind = (workspaceRes.data?.kind ?? null) as string | null;
+  const household = workspaceKind === "household";
+
+  let visibleSourceIds: string[] | null = null;
+  if (household && job.created_by) {
+    const { data, error } = await service.rpc("visible_source_ids_for_user", {
+      p_workspace_id: job.workspace_id,
+      p_user_id: job.created_by,
+    });
+    if (error) throw new Error("source visibility lookup failed");
+    visibleSourceIds = (data ?? []) as string[];
+  }
+
+  return {
+    ...resolveStatementJobAccess({
+      workspaceKind,
+      isActiveMember: (membershipRes.data?.length ?? 0) > 0,
+      visibleSourceIds,
+      requestedSourceIds: job.account_ids ?? [],
+    }),
+    household,
+  };
+}
+
 async function finalizeStatementJob(
   service: ServiceClient,
   job: StatementJobRow,
@@ -1212,8 +1257,16 @@ async function finalizeStatementJob(
       job.timezone,
     );
     const filters = normalizeFilters(job.filters ?? undefined);
-    const accountIds = job.account_ids ?? [];
-    const restrictToSources = accountIds.length > 0;
+    const access = await loadJobAccess(service, job);
+    if (!access.ok) {
+      await service.from("statements").update({
+        status: "failed",
+        failure_reason:
+          "These accounts are no longer available to the person who asked for this statement.",
+      }).eq("id", job.id).eq("status", "generating");
+      return false;
+    }
+    const { sourceIds: accountIds, restrictToSources } = access;
 
     // Idempotency: drop any children from a previous partial run.
     await service.from("statement_transactions").delete().eq(
@@ -1227,6 +1280,8 @@ async function finalizeStatementJob(
       direction: filters.direction,
       category: filters.category,
       merchant: filters.merchant,
+      participantUserId: filters.participantUserId,
+      tag: filters.tag,
     });
     if (!factsRes.ok) throw new Error(`fact fetch: ${factsRes.kind}`);
     const rows = factsRes.rows;
@@ -1244,16 +1299,22 @@ async function finalizeStatementJob(
       ? await service
         .from("financial_sources")
         .select(
-          "id, display_name, provider, source_type, currency, masked_identifier",
+          "id, display_name, provider, source_type, currency, masked_identifier, owner_user_id",
         )
         .in("id", accountIds)
-      : { data: [] as SourceRow[] };
-    const scopedDescriptors = ((srcRows ?? []) as SourceRow[]).map(
-      toDescriptor,
+      : { data: [] };
+    // A schedule row can name any id, so outside a household (whose ids were
+    // checked above) only describe the creator's accounts and ones the rows
+    // actually came from.
+    const rowSourceIds = new Set(rows.map((r) => r.financial_source_id));
+    const sources = ((srcRows ?? []) as (SourceRow & {
+      owner_user_id: string | null;
+    })[]).filter((s) =>
+      access.household || s.owner_user_id === job.created_by ||
+      rowSourceIds.has(s.id)
     );
-    const currencies = Array.from(
-      new Set(((srcRows ?? []) as SourceRow[]).map((s) => s.currency)),
-    );
+    const scopedDescriptors = sources.map(toDescriptor);
+    const currencies = Array.from(new Set(sources.map((s) => s.currency)));
     const currencyHint = currencies.length === 1 ? currencies[0] : "RWF";
 
     const scope: ScopeResult = {
@@ -1286,6 +1347,8 @@ async function finalizeStatementJob(
 
     const { error: upErr } = await service.from("statements").update({
       ...buildStatementFinancials(assembly.math, currencyHint),
+      // Record what was actually read: the read rule tests these accounts.
+      account_ids: accountIds,
       source_metadata: assembly.source,
       coverage_metadata: assembly.coverage,
       status: "ready",

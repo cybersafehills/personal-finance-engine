@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
-import { openBeforeSecondFactor, owesSecondFactor } from "./auth/step-up.ts";
+import { openBeforeSecondFactor, owesReenrollment, owesSecondFactor } from "./auth/step-up.ts";
 
 const token = (aal: string) => `h.${btoa(JSON.stringify({ aal }))}.s`;
 const verified = [{ status: "verified" }];
@@ -23,4 +23,12 @@ Deno.test("data pages wait for the code; sign-in and public pages do not", () =>
   for (const path of ["/auth/mfa", "/auth/reset-password/confirm", "/legal/android-privacy", "/login", "/r/abc", "/api/verify/abc"]) {
     assertEquals(openBeforeSecondFactor(path), true, path);
   }
+});
+
+Deno.test("a recovered account owes set-up until its session is two-step", () => {
+  assertEquals(owesReenrollment(token("aal1"), { mfa_reenroll: true }), true);
+  assertEquals(owesReenrollment(null, { mfa_reenroll: true }), true);
+  assertEquals(owesReenrollment(token("aal2"), { mfa_reenroll: true }), false);
+  assertEquals(owesReenrollment(token("aal1"), { mfa_reenroll: false }), false);
+  assertEquals(owesReenrollment(token("aal1"), undefined), false);
 });

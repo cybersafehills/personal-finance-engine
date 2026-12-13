@@ -52,11 +52,14 @@ const PERSONAL_PLUS: Entitlement[] = [
   "categorization_rules",
   "scheduled_reports",
   "extended_history",
-  "cash_flow_forecast",
 ];
 
+// Advanced predictive cash-flow forecasting is a VIP (household) and Business feature in the
+// commercial catalogue; it was previously listed under personal_plus by mistake (Phase 3).
+// Basic balances, summaries, budgets and reports stay available on every plan.
 const HOUSEHOLD: Entitlement[] = [
   ...PERSONAL_PLUS,
+  "cash_flow_forecast",
   "shared_space",
   "space_members",
   "shared_goals",
@@ -134,7 +137,7 @@ export const PLAN_COPY: Record<
       "Automatic transaction capture",
       "Multiple connected sources",
       "Categorisation rules and scheduled reports",
-      "Extended history and cash-flow forecasting",
+      "Extended history",
     ],
   },
   household: {
@@ -143,6 +146,7 @@ export const PLAN_COPY: Record<
       "A shared Household Space",
       "Members, roles, and per-account sharing",
       "Shared goals and a shared Inbox",
+      "Cash-flow forecasting",
     ],
   },
   business: {

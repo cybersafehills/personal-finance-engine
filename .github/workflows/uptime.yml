@@ -1,0 +1,36 @@
+name: Uptime
+
+# Pings production every 5 minutes. A failed run emails the repo's
+# notification recipients (GitHub: Settings > Notifications > Actions), which
+# is the alert. Needs the repository variable APP_URL (e.g. https://oneledger.me).
+# GitHub may delay scheduled runs by a few minutes under load; for
+# sub-minute alerting add an external monitor on /api/health/live too.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Probe health, signup and login
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          set -u
+          if [ -z "$APP_URL" ]; then echo "::error::repository variable APP_URL is not set"; exit 1; fi
+          fail=0
+          for path in /api/health/live /signup /login; do
+            code=$(curl -s -o /tmp/body -w '%{http_code}' --max-time 20 --retry 2 --retry-delay 5 "$APP_URL$path" || echo 000)
+            echo "$path -> $code"
+            if [ "$code" != "200" ]; then
+              echo "::error::$path returned $code"; head -c 400 /tmp/body; echo; fail=1
+            fi
+          done
+          exit $fail
