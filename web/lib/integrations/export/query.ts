@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { type SourceScope, withSourceScope } from "../source-scope.ts";
 
 // Data fetch for an export run. Always called with the service-role
 // client (it runs both in the createExportJob action and the
@@ -41,7 +42,12 @@ const PAGE = 1000;
 const HARD_CAP = 100_000;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-function baseQuery(admin: SupabaseClient, workspaceId: string, f: ExportFilters) {
+function baseQuery(
+  admin: SupabaseClient,
+  workspaceId: string,
+  f: ExportFilters,
+  scope: SourceScope,
+) {
   let q = admin
     .from("transactions")
     .select(
@@ -51,6 +57,7 @@ function baseQuery(admin: SupabaseClient, workspaceId: string, f: ExportFilters)
     .neq("dedupe_state", "merged")
     .gte("occurred_at", f.from)
     .lte("occurred_at", f.to);
+  q = withSourceScope(q, scope);
   if (f.accountIds && f.accountIds.length > 0) {
     q = q.in("account_id", f.accountIds);
   }
@@ -84,11 +91,17 @@ export async function buildExportDataset(
   workspaceId: string,
   filters: ExportFilters,
   periodLabel: string,
+  /** Required, so that every caller decides whose view this is. */
+  scope: SourceScope,
 ): Promise<ExportDataset> {
-  const { data: accountRows } = await admin
-    .from("accounts")
-    .select("id, name, currency")
-    .eq("workspace_id", workspaceId);
+  const { data: accountRows, error: accountError } = await withSourceScope(
+    admin
+      .from("accounts")
+      .select("id, name, currency")
+      .eq("workspace_id", workspaceId),
+    scope,
+  );
+  if (accountError) throw new Error("Accounts could not be read.");
   const accounts = (accountRows ?? []).map((a: any) => ({
     id: a.id as string,
     name: a.name as string,
@@ -98,12 +111,14 @@ export async function buildExportDataset(
 
   const transactions: ExportTransactionRow[] = [];
   for (let offset = 0; offset < HARD_CAP; offset += PAGE) {
-    const { data, error } = await baseQuery(admin, workspaceId, filters)
+    const { data, error } = await baseQuery(admin, workspaceId, filters, scope)
       .order("occurred_at", { ascending: true })
+      .order("id", { ascending: true })
       .range(offset, offset + PAGE - 1);
     if (error) {
+      // A partial file must never be handed over as a complete one.
       console.error("buildExportDataset page failed:", error.message);
-      break;
+      throw new Error("Transactions could not be read.");
     }
     const rows = (data ?? []) as any[];
     for (const t of rows) {
