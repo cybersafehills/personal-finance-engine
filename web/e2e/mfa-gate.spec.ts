@@ -1,0 +1,73 @@
+import { createHmac } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test } from "./fixtures";
+import { assertNotProductionSupabaseUrl } from "./production-guard";
+import { adminClient } from "./seed";
+
+// With two-step verification on, a password alone must not show anything:
+// every page leads to the code prompt until the code is entered.
+// Uses its own user, so the shared one never gains a factor.
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+const EMAIL = `mfa-gate-${Math.random().toString(36).slice(2, 8)}@oneledger.test`;
+const PASSWORD = "Mfa-gate-e2e-passphrase-1!";
+
+function totp(secret: string, at = Date.now()): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = [...secret.replace(/=+$/, "")].map((c) => alphabet.indexOf(c).toString(2).padStart(5, "0")).join("");
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
+  const mac = createHmac("sha1", key).update(counter).digest();
+  const offset = mac[mac.length - 1] & 0xf;
+  return String((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
+let userId = "";
+let secret = "";
+
+test.beforeAll(async () => {
+  const admin = adminClient();
+  const { data, error } = await admin.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true });
+  if (error) throw error;
+  userId = data.user.id;
+  const done = await admin.from("profiles")
+    .update({ onboarding_step: "completed", onboarding_completed_at: new Date().toISOString() })
+    .eq("id", userId);
+  if (done.error) throw done.error;
+
+  const url = process.env.E2E_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+  assertNotProductionSupabaseUrl(url);
+  const user = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+  const signedIn = await user.auth.signInWithPassword({ email: EMAIL, password: PASSWORD });
+  if (signedIn.error) throw signedIn.error;
+  const enrolled = await user.auth.mfa.enroll({ factorType: "totp" });
+  if (enrolled.error) throw enrolled.error;
+  secret = enrolled.data.totp.secret;
+  const verified = await user.auth.mfa.challengeAndVerify({ factorId: enrolled.data.id, code: totp(secret) });
+  if (verified.error) throw verified.error;
+});
+
+test.afterAll(async () => {
+  if (userId) await adminClient().auth.admin.deleteUser(userId);
+});
+
+test("a password alone shows only the code prompt, and the code unlocks", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(EMAIL);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/auth\/mfa/);
+
+  for (const path of ["/", "/transactions", "/settings/security"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/auth\/mfa/);
+  }
+  await expect(page.getByLabel("Account menu")).toHaveCount(0);
+
+  await page.getByLabel("Six-digit authenticator code").fill(totp(secret));
+  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await expect(page.getByLabel("Account menu")).toBeVisible();
+});

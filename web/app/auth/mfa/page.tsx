@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AUTH_LINK, AuthStage } from "../../../components/auth/AuthStage";
 import { MfaChallenge } from "../../../components/MfaChallenge";
@@ -36,11 +35,6 @@ export default async function MfaPage(
     >
       <MfaChallenge factors={totp} next={safeNext} />
       <div className="flex flex-wrap items-center justify-center gap-x-6">
-        {safeNext !== "/" && (
-          <Link href={safeNext} className={`inline-flex min-h-11 items-center text-sm ${AUTH_LINK}`}>
-            Go back without confirming
-          </Link>
-        )}
         <form action={signOut}>
           <button type="submit" className={`min-h-11 text-sm ${AUTH_LINK}`}>Sign out</button>
         </form>
