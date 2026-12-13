@@ -33,7 +33,7 @@ Status date: 2026-12-13.
 | 27 | Recovery leaves other sessions signed in, and an unused reset can remove a newer authenticator. **Live in production** (inferred from deployed code; reproduced locally) | High | Yes | Merge #433 (applies its migration), deploy web | Owner |
 | 28 | **Unverified:** web Server Actions that use the service role after only checking the signed-in user may run before the code is entered | Unknown | Yes, until assessed | Review each and require the code | Engineering |
 | 29 | One staff member can reset two-step with no notice to the customer, no delay and self-raised tickets (report 04) | Medium | Owner decision | Approve controls to build | Owner |
-| 30 | No published support address; `SUPPORT_EMAIL` unset in production, so the recovery screen shows none | Low | Recommended | Owner confirms the official address, then set it and redeploy web | Owner |
+| 30 | Support address: `SUPPORT_EMAIL` set to `support@cybersafehills.com` and web redeployed (2026-12-13). Delivery to that mailbox not tested | Low | No | Send it a test message from outside the company | Owner |
 | 31 | Production database catalog not inspected: the CLI login and connector are refused (403) | Medium | Yes, until checked | Restore access, or run the query in report 06 | Owner |
 
 ## Needs a device or production

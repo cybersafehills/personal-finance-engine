@@ -47,6 +47,13 @@ the recovery point, and keep the result with these reports.
 | Console `52ae5cf5` | `dpl_7drXRxRoxJXcs4qWPUWsvYmvSLTL`, on `platform.oneledger.me` |
 | Signed-out checks | Protected web and console pages redirect to sign-in; mobile API answers 401; security headers present |
 
+Later the same day the owner confirmed the support address. `SUPPORT_EMAIL` was
+set on the web project (production only) and `52ae5cf5` redeployed as
+`dpl_8GnzArRSnsp9QAYqQxzNzL8pQm3v`, which replaces the web deployment above. It
+serves `app.` and `api.oneledger.me`; the signed-out checks were repeated. The
+recovery screen that shows the address needs a signed-in account, so it was not
+viewed. The domain has mail records (Zoho); the mailbox itself was not tested.
+
 **Not verified:** the `schema_migrations` row itself, the permission rows,
 dropped columns, the status check, function bodies and grants to signed-in
 roles. The Supabase CLI login and connector no longer have access to this
