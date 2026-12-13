@@ -1,4 +1,5 @@
 import "server-only";
+import { allRows } from "../all-rows";
 import { supabaseSession } from "../supabase-session-server";
 import { kigaliDateKey, kigaliDayBoundsUtc } from "../kigali-time";
 import { lastNCompleteMonthKeys } from "../budget-math";
@@ -52,27 +53,34 @@ export async function getVariableIncomeMonths(
     `${lastMonthKey}-${String(lastDayOfMonth(lastMonthKey)).padStart(2, "0")}`,
   );
 
-  const { data, error } = await supabase
-    .from("transactions")
-    .select(
-      "id, occurred_at, counterparty_name, principal_effect_rwf, fee_effect_rwf",
-    )
-    .eq("currency", currency)
-    .eq("direction", "in")
-    .eq("settlement_state", "settled")
-    // Phase U: exclude rows merged into a canonical duplicate.
-    .neq("dedupe_state", "merged")
-    .gte("occurred_at", startUtc.toISOString())
-    .lte("occurred_at", endUtc.toISOString())
-    .order("occurred_at", { ascending: true });
-
-  if (error) {
-    console.error("getVariableIncomeMonths failed:", error.message);
+  const fetchRows = () =>
+    allRows((from, to) =>
+      supabase
+        .from("transactions")
+        .select(
+          "id, occurred_at, counterparty_name, principal_effect_rwf, fee_effect_rwf",
+        )
+        .eq("currency", currency)
+        .eq("direction", "in")
+        .eq("settlement_state", "settled")
+        // Phase U: exclude rows merged into a canonical duplicate.
+        .neq("dedupe_state", "merged")
+        .gte("occurred_at", startUtc.toISOString())
+        .lte("occurred_at", endUtc.toISOString())
+        .order("occurred_at", { ascending: true })
+        .order("id")
+        .range(from, to)
+    );
+  let data: Awaited<ReturnType<typeof fetchRows>>;
+  try {
+    data = await fetchRows();
+  } catch (error) {
+    console.error("getVariableIncomeMonths failed:", (error as Error).message);
     return [];
   }
 
   const byMonth = new Map<string, VariableIncomeTransaction[]>();
-  for (const row of data ?? []) {
+  for (const row of data) {
     const monthKey = kigaliDateKey(row.occurred_at).slice(0, 7);
     if (!monthKeys.includes(monthKey)) continue; // defensive: excludes any boundary row outside the intended months
     const amountMinor = Math.abs(
