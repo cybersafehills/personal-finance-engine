@@ -1172,10 +1172,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Recovery hardening (20270228000000): console_mfa_reset_approve,
 # complete_mfa_reenrollment, recovery_gate_ok and the API hook (the grant keeps
 # its one slot under a new signature). 259 + 4 = 263.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "263" ]; then
-  pass "authenticated holds EXECUTE on exactly the 263 functions expected, no more"
+# Second factor for reads (20270229000000): second_factor_satisfied. 263 + 1 = 264.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "264" ]; then
+  pass "authenticated holds EXECUTE on exactly the 264 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 263 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 264 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -5586,6 +5587,9 @@ else
 fi
 as_user_aal "$USER_A" "aal2" "select public.revoke_connector_installation('$CMC_INSTALL');" >/dev/null
 as_user_aal "$USER_A" "aal2" "select public.revoke_connector_installation('$CMC_INSTALL');" >/dev/null
+# The credential assurance checks are done; drop the factor so tests of other
+# features keep using an ordinary (aal1) session.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "delete from auth.mfa_factors where user_id = '$USER_A';"
 CMD_REVOKED="$(psql -d pfe_rls -t -A -c "select ci.status || '|' || (ci.revoked_at is not null) || '|' || ic.status || '|' || (ic.revoked_at is not null) || '|' || count(dc.id) || '|' || count(dc.id) filter (where dc.status = 'revoked') from public.connector_installations ci join public.ingestion_connections ic on ic.connector_installation_id = ci.id join public.device_credentials dc on dc.connector_installation_id = ci.id where ci.id = '$CMC_INSTALL' group by ci.status, ci.revoked_at, ic.status, ic.revoked_at;")"
 if [ "$CMD_REVOKED" = "revoked|true|revoked|true|3|3" ] || [ "$CMD_REVOKED" = "revoked|t|revoked|t|3|3" ]; then
   pass "Connector Stage D: installation revoke is idempotent and disables every credential plus legacy auth"
@@ -9806,6 +9810,7 @@ fi
 # defines a `tt` schema, neither of which any other test should ever see.
 # ===========================================================================
 echo "=== Phase 1 assurance and snapshot contracts ==="
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "insert into auth.mfa_factors (user_id, status) values ('$USER_A', 'verified');"
 if as_user_aal "$USER_A" "aal1" "select public.require_sensitive_assurance();" >/dev/null 2>&1; then
   fail "Phase 1: enrolled AAL1 passed the sensitive execution boundary"
 else pass "Phase 1: enrolled AAL1 is refused at the SQL boundary"; fi
@@ -9846,6 +9851,9 @@ if as_user_aal "$USER_A" "aal1" "select public.manage_wallet('$WORKSPACE_A','$P1
   fail "Wallet lifecycle: enrolled AAL1 restored wallet"
 else pass "Wallet lifecycle: enrolled AAL1 cannot restore wallet"; fi
 as_user_aal "$USER_A" "aal2" "select public.manage_wallet('$WORKSPACE_A','$P1_WALLET','restore');" >/dev/null
+# The assurance checks are done. USER_A's factor goes, so the later tests of
+# other features keep reading with an ordinary (aal1) session.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "delete from auth.mfa_factors where user_id = '$USER_A';"
 WALLET_RESTORED="$(psql -d pfe_rls -t -A -c "select count(*) from public.accounts where id='$P1_WALLET' and name='Renamed wallet' and is_active and not is_primary and archived_at is null;")"
 if [ "$WALLET_RESTORED" = "1" ]; then pass "Wallet lifecycle: restore reactivates the same wallet without making it default"; else fail "Wallet lifecycle: incorrect restored state"; fi
 WALLET_ANON="$(psql -d pfe_rls -t -A -c "select has_function_privilege('anon','public.manage_wallet(uuid,uuid,text,text)','execute');")"
@@ -11610,6 +11618,7 @@ source "$SCRIPT_DIR/growth_v2.sh"
 source "$SCRIPT_DIR/mfa_recovery.sh"
 source "$SCRIPT_DIR/mfa_support_reset.sh"
 source "$SCRIPT_DIR/mfa_recovery_hardening.sh"
+source "$SCRIPT_DIR/second_factor_reads.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
