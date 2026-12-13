@@ -74,7 +74,41 @@ Recovery codes are unchanged apart from audit rows and the re-enrolment rule.
 
 ## Test results
 
-@@TESTS@@
+All local, on 2026-12-13, on this branch with #433 at `92dd97c4` merged in.
+
+| Suite | Result |
+| --- | --- |
+| Database chain on disposable PostgreSQL 17 (includes 89 recovery checks) | 1810 passed, 0 failed |
+| Web unit tests (`deno test web/lib`) | 1305 passed, 0 failed |
+| Console unit tests | 48 passed |
+| Web and console type check and lint | No errors |
+| Browser: two-step, recovery and re-enrolment specs on a fresh database | 8 of 8 passed |
+| Browser: complete run (prelaunch, signed-out, desktop) | 283 passed, 4 failed, 5 passed on retry |
+
+The recovery lifecycle covered by those tests: recovery codes (use, reuse,
+lock-out), staff grant, refusals (no permission, stale two-step, out of scope,
+staff target, self), second approval, expiry, withdrawal, repeats, concurrent
+claims, the emailed code (wrong, expired, limits), session invalidation, a token
+from a lost device, mandatory re-enrolment and the queued notices. The staff
+steps are tested at the database; the console screens were type-checked and not
+driven in a browser.
+
+The four failures in the complete run:
+
+- Three screenshot comparisons (sign-in page twice, empty home) also fail on
+  untouched `main` on this Mac. CI compares against Linux baselines.
+- The payment review accessibility test, where "Prepare payment" had not moved
+  on within five seconds. That spec alone then passed 11 of 11 both here and on
+  `main`. Load is the likely cause; it is not established.
+
+The five that passed on retry are timeouts on a machine with a load average above
+ten; one of them, the touch-target test, measures a button without waiting for
+it. Not exercised: WebKit and mobile browser projects, live updates (no Realtime
+server locally), any phone, and the live project.
+
+Earlier runs on the same day failed for reasons in the local setup (file storage
+not started, mail server on another port) and two faults in the new test, all
+corrected before the figures above.
 
 ## Intermittent profile-photo test
 
