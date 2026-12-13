@@ -15,6 +15,14 @@ export function neutralizeFormula(value: string): string {
   return isFormulaLike(value) ? `'${value}` : value;
 }
 
+/**
+ * For exports that hold figures as strings: a plain number such as "-500"
+ * stays a number, everything else is neutralised like neutralizeFormula.
+ */
+export function neutralizeTextCell(value: string): string {
+  return /^-?\d+(\.\d+)?$/.test(value) ? value : neutralizeFormula(value);
+}
+
 /** One RFC-4180 CSV field: formula-neutralised, quoted, inner quotes doubled. */
 export function csvField(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return '""';
