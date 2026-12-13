@@ -1146,10 +1146,12 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Onboarding personalization (20270209000000): save_onboarding_personalization. 229 + 1 = 230.
 # Partner brand creatives (20270215000000): console_can_manage_partners (storage policy
 # helper) + console_partner_brand_set / _asset_set / _asset_clear. 250 + 4 = 254.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "254" ]; then
-  pass "authenticated holds EXECUTE on exactly the 254 functions expected, no more"
+# Household statement isolation adds can_read_statement_record and
+# can_read_statement_pack_items (RLS helpers). 254 + 2 = 256.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "256" ]; then
+  pass "authenticated holds EXECUTE on exactly the 256 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 254 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 256 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11581,6 +11583,7 @@ fi
 rm -f $ARTIFACT_DIR/pfe_dw.log
 
 source "$SCRIPT_DIR/growth_v2.sh"
+source "$SCRIPT_DIR/statement_household_access.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
