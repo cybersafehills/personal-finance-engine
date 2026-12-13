@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createHmac } from "node:crypto";
 import http, { type Server } from "node:http";
 import { createClient } from "@supabase/supabase-js";
@@ -167,6 +168,37 @@ async function apiClient() {
 }
 
 let recoveryCode = "";
+
+// Server actions are reachable by id from any page, and the gate is per path.
+// Posting one to a page that is open before the code must not run it.
+test("a password-only session cannot run a signed-in action through an open page", async ({ page }) => {
+  const manifest = JSON.parse(readFileSync(".next/server/server-reference-manifest.json", "utf8")) as {
+    node: Record<string, { exportedName?: string }>;
+  };
+  const id = Object.entries(manifest.node).find(([, a]) => a.exportedName === "createApiKey")![0];
+  const call = async (path: string) => {
+    const res = await page.request.post(path, {
+      headers: { "next-action": id, accept: "text/x-component", "content-type": "text/plain;charset=UTF-8" },
+      data: JSON.stringify([{ name: "probe", scopes: ["transactions:read"] }]),
+      maxRedirects: 0,
+    });
+    return res.text();
+  };
+  // The action's own refusal: seeing it means the action ran.
+  const ran = "The developer API";
+
+  await signIn(page);
+  await expect(page.getByLabel("Six-digit authenticator code")).toBeVisible();
+  for (const path of ["/legal/android-privacy", "/auth/mfa", "/login"]) {
+    expect(await call(path), path).not.toContain(ran);
+  }
+
+  // Control: the same request does run once the code has been entered.
+  await page.getByLabel("Six-digit authenticator code").fill(totp(secret));
+  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await expect(page.getByLabel("Account menu")).toBeVisible();
+  expect(await call("/legal/android-privacy")).toContain(ran);
+});
 
 test("recovery codes can be created once signed in", async ({ page }) => {
   await signIn(page);
