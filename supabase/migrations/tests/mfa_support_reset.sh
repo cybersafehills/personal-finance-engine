@@ -37,4 +37,16 @@ check_console 'Reset: staff see the grant' "$(console_call "$CON_SUPPORT" aal2 "
 check_console 'Reset: a customer cannot withdraw it' "$(console_call "$SR_C" aal2 "select public.console_mfa_reset_cancel('$SR_ID2');")" 'not_authorized'
 console_call "$CON_SUPPORT" aal2 "select public.console_mfa_reset_cancel('$SR_ID2');" >/dev/null
 if [ -z "$(sr_server "select public.claim_mfa_reset('$SR_C');")" ]; then pass 'Reset: a withdrawn grant cannot be used'; else fail 'Reset: withdrawn grant used'; fi
+# An approval is for the authenticator that was lost. If the account has since
+# been given a new one (a recovery code, or the old phone turned up), the
+# approval must not be able to remove it.
+SR_ID3="$(sr_request "$CON_SUPPORT" aal2 "$SR_C" | sr_last_id)"
+psql -d pfe_rls -q -c "delete from auth.mfa_factors where user_id = '$SR_C';" \
+  -c "insert into auth.mfa_factors (user_id, status) values ('$SR_C', 'verified');"
+if [ "$(sr_server "select public.mfa_reset_available('$SR_C');")" = f ]; then pass 'Reset: not offered against a newer authenticator'; else fail 'Reset: offered against a newer authenticator'; fi
+if [ -z "$(sr_server "select public.claim_mfa_reset('$SR_C');")" ]; then pass 'Reset: it cannot remove a newer authenticator'; else fail 'Reset: removed a newer authenticator'; fi
+SR_ID4="$(sr_request "$CON_SUPPORT" aal2 "$SR_C" | sr_last_id)"
+if [[ "$SR_ID4" =~ ^[0-9a-f-]{36}$ && "$SR_ID4" != "$SR_ID3" ]]; then pass 'Reset: an outdated grant does not block a new one'; else fail "Reset: blocked by outdated grant ($SR_ID4)"; fi
+if [ "$(sr_server "select public.claim_mfa_reset('$SR_C');")" = "$SR_ID4" ]; then pass 'Reset: the new grant works'; else fail 'Reset: new grant refused'; fi
+
 psql -d pfe_rls -q -c "delete from auth.mfa_factors where user_id in ('$SR_C', '$SR_OTHER', '$CON_OWNER');"

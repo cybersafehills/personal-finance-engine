@@ -27,16 +27,8 @@ function totp(secret: string, at = Date.now()): string {
 let userId = "";
 let secret = "";
 
-test.beforeAll(async () => {
-  const admin = adminClient();
-  const { data, error } = await admin.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true });
-  if (error) throw error;
-  userId = data.user.id;
-  const done = await admin.from("profiles")
-    .update({ onboarding_step: "completed", onboarding_completed_at: new Date().toISOString() })
-    .eq("id", userId);
-  if (done.error) throw done.error;
-
+/** A password session with a freshly verified authenticator (sets `secret`). */
+async function enrol() {
   const url = process.env.E2E_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
   assertNotProductionSupabaseUrl(url);
@@ -48,6 +40,33 @@ test.beforeAll(async () => {
   secret = enrolled.data.totp.secret;
   const verified = await user.auth.mfa.challengeAndVerify({ factorId: enrolled.data.id, code: totp(secret) });
   if (verified.error) throw verified.error;
+  return user;
+}
+
+/** What a staff grant leaves behind; the grant itself is covered by the database tests. */
+async function seedGrant({ status = "approved", expiresInMs = 3_600_000 } = {}) {
+  const admin = adminClient();
+  const ticket = await admin.from("console_support_tickets")
+    .insert({ subject: "Lost phone", category: "account_access", customer_id: userId }).select("id").single();
+  if (ticket.error) throw ticket.error;
+  const grant = await admin.from("mfa_reset_requests").insert({
+    user_id: userId, ticket_id: ticket.data.id, reason: "Seeded for the test", requested_by: userId,
+    status, expires_at: new Date(Date.now() + expiresInMs).toISOString(),
+  });
+  if (grant.error) throw grant.error;
+}
+
+test.beforeAll(async () => {
+  const admin = adminClient();
+  const { data, error } = await admin.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true });
+  if (error) throw error;
+  userId = data.user.id;
+  const done = await admin.from("profiles")
+    .update({ onboarding_step: "completed", onboarding_completed_at: new Date().toISOString() })
+    .eq("id", userId);
+  if (done.error) throw done.error;
+
+  await enrol();
 });
 
 test.afterAll(async () => {
@@ -102,6 +121,12 @@ test("recovery codes can be created once signed in", async ({ page }) => {
 });
 
 test("a recovery code removes the authenticator and lets the password in", async ({ page }) => {
+  // Someone else who has the password, waiting at the code prompt.
+  const url = process.env.E2E_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  assertNotProductionSupabaseUrl(url);
+  const other = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  await other.auth.signInWithPassword({ email: EMAIL, password: PASSWORD });
+
   await signIn(page);
   await page.getByRole("button", { name: "Lost your authenticator?" }).click();
   await page.getByLabel("Recovery code").fill(recoveryCode);
@@ -110,32 +135,46 @@ test("a recovery code removes the authenticator and lets the password in", async
   await expect(page.getByLabel("Account menu")).toBeVisible();
   const { data } = await adminClient().auth.admin.mfa.listFactors({ userId });
   expect(data?.factors ?? []).toHaveLength(0);
+  expect((await other.auth.refreshSession()).error).not.toBeNull();
 });
 
 test("an approved Support reset can be completed once signed in", async ({ page }) => {
   // The staff grant is covered by the database tests; seed its result.
   const admin = adminClient();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const user = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
-  await user.auth.signInWithPassword({ email: EMAIL, password: PASSWORD });
-  const enrolled = await user.auth.mfa.enroll({ factorType: "totp" });
-  if (enrolled.error) throw enrolled.error;
-  secret = enrolled.data.totp.secret;
-  const verified = await user.auth.mfa.challengeAndVerify({ factorId: enrolled.data.id, code: totp(secret) });
-  if (verified.error) throw verified.error;
-
-  const ticket = await admin.from("console_support_tickets")
-    .insert({ subject: "Lost phone", category: "account_access", customer_id: userId }).select("id").single();
-  if (ticket.error) throw ticket.error;
-  const grant = await admin.from("mfa_reset_requests").insert({
-    user_id: userId, ticket_id: ticket.data.id, reason: "Seeded for the test", requested_by: userId,
-    status: "approved", expires_at: new Date(Date.now() + 3_600_000).toISOString(),
-  });
-  if (grant.error) throw grant.error;
+  const user = await enrol();
+  await seedGrant();
 
   await signIn(page);
   await page.getByRole("button", { name: "Reset two-step verification" }).click();
   await signInAgain(page);
   const { data } = await admin.auth.admin.mfa.listFactors({ userId });
   expect(data?.factors ?? []).toHaveLength(0);
+  // Sessions that existed before the reset are ended with it.
+  expect((await user.auth.getUser()).error).not.toBeNull();
+});
+
+const resetButton = (page: import("@playwright/test").Page) =>
+  page.getByRole("button", { name: "Reset two-step verification" });
+
+test("a withdrawn or expired approval is not offered", async ({ page }) => {
+  await enrol();
+  await seedGrant({ status: "cancelled" });
+  await seedGrant({ expiresInMs: -60_000 });
+
+  await signIn(page);
+  await expect(page.getByLabel("Six-digit authenticator code")).toBeVisible();
+  await expect(resetButton(page)).toHaveCount(0);
+});
+
+test("an approval cannot remove an authenticator set up after it", async ({ page }) => {
+  const admin = adminClient();
+  await admin.from("mfa_reset_requests").delete().eq("user_id", userId);
+  const factors = await admin.auth.admin.mfa.listFactors({ userId });
+  for (const f of factors.data?.factors ?? []) await admin.auth.admin.mfa.deleteFactor({ userId, id: f.id });
+  await seedGrant();
+  await enrol();
+
+  await signIn(page);
+  await expect(page.getByLabel("Six-digit authenticator code")).toBeVisible();
+  await expect(resetButton(page)).toHaveCount(0);
 });
