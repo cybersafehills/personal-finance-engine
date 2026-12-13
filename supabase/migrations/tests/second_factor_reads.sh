@@ -30,3 +30,9 @@ if [[ "$SF_NEAR" == *mfa_required* ]]; then pass 'Second factor: the exceptions 
 SF_SERVICE="$(psql -d pfe_rls -t -A -c "set role service_role; select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.require_second_factor_for_api(); select 'ok';" 2>&1 | tail -1)"
 SF_ANON="$(psql -d pfe_rls -t -A -c "set role anon; select set_config('request.jwt.claims','{\"role\":\"anon\"}',false); select public.require_second_factor_for_api(); select 'ok';" 2>&1 | tail -1)"
 if [ "$SF_SERVICE" = ok ] && [ "$SF_ANON" = ok ]; then pass 'Second factor: server and visitor requests are unaffected'; else fail "Second factor: service=$SF_SERVICE anon=$SF_ANON"; fi
+
+# The exceptions excuse the code, never a pending re-enrolment.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "insert into public.mfa_recovery_gates (user_id, required_at) values ('$SF_U', clock_timestamp());"
+SF_GATED="$(sf_gate aal1 /rpc/console_my_access || true) $(sf_gate aal1 /rpc/invite_preview || true)"
+if [[ "$SF_GATED" == *mfa_reenrollment_required*mfa_reenrollment_required* ]]; then pass 'Second factor: a pending re-enrolment is not excused by the exceptions'; else fail 'Second factor: an exception opened a gated account'; fi
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "delete from public.mfa_recovery_gates where user_id='$SF_U';"
