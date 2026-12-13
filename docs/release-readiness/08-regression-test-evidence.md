@@ -25,9 +25,21 @@ Local runs, 2026-12-13, PostgreSQL 17 from Homebrew.
 | #432 | Migration harness, console tests, console in a browser locally | 1746 and 48 passed; one grant and one withdrawal |
 | #427, #429, #430 | `mfa-gate.spec.ts` against a private local Supabase | 4 of 4 passed (code gate, create codes, spend a code, complete a Support reset) |
 
-CI: new commits (migration renumbering, and the resend fix on #423) restarted
-the checks on all three fix pull requests. Treat CI, including end-to-end and
-Android, as **pending** until the pull requests show otherwise.
+## Later runs, against `52ae5cf5`
+
+| Check | Result |
+| --- | --- |
+| #433 new database checks before / after the migration | 2 failed / harness 1757 passed, 0 failed |
+| #433 `mfa-gate.spec.ts`, private Supabase stack | 6 of 6 passed. On `52ae5cf5` without the fix, the session-ending check failed |
+| #433 same, with #428's migration applied, plus its `mfa-api.spec.ts` | 7 of 7 passed |
+| Sessions after factor removal (script, GoTrue v2.196.0) | Password-only and two-step sessions both survived |
+| Password-only session, account changes (script) | Add or remove factor, change email or password: all refused |
+| Photo test with an injected 15-minute gap | Before: 1752 passed, 1 failed (the reported failure). After #434: passed |
+
+**Photo test root cause.** A sender is matched only when both payments are within
+five minutes of each other; the test stamped each with `now()`. The Mac's power
+log shows a 15-minute sleep during the failed run. That the sleep fell between
+the two statements is inferred; the injected gap reproduces the failure exactly.
 
 Older parser expectations in #422 were changed on purpose to match the new
 rules. No test or security control was disabled.

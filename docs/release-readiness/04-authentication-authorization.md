@@ -7,10 +7,10 @@
 | Per-account sign-in lockout (web and mobile API) | Partially verified | Application-level; provider limits are the backstop. Hardening noted in the register |
 | Per-IP limits | Partially verified | Provider limits in config; a shared application limiter is proposed in #409 |
 | Second factor for sensitive actions | Partially verified | Web actions and mobile API check it; many RPCs enforce it; PR #423 adds membership and invitations, including invite resend in the web app |
-| Second factor for reading data | Web and mobile merged to main, web not confirmed deployed; database part proposed | Owner decided it is required (2026-12-13). #427 (merged within #430): web and mobile ask for the code first. #428: the database API and live updates refuse a password-only session. Profile photo files are not covered; service-role Server Actions are not all reviewed. ADR 0019 needs updating when both are live |
-| Lost authenticator | Merged to main; one-person change open | Recovery codes (#429, merged within #430): ten one-time codes, hashed, server-only redeem, lockout. Support reset (#430): merged with two-person approval. #432 makes it one staff member (owner decision). Both remove the authenticators rather than creating a two-step session. Tested in the database and in a browser against a local stack |
-| Sign out other sessions | Partially verified | Available in web and mobile settings |
-| Revocation on password change, refresh token rotation, session expiry | Unverified | Provider behaviour; not tested against the live project |
+| Second factor for reading data | Web deployed; database part proposed | Owner decided it is required (2026-12-13). The web app asks for the code first (live from `52ae5cf5`). Mobile code is on `main` but not in a distributed build. The data API still serves a password-only session until #428. Profile photo files are not covered |
+| Lost authenticator | Deployed; two defects open (#433) | Ten one-time codes (hashed, server-only, five wrong tries lock for an hour) and a Support reset approved by one staff member. Both remove the authenticators rather than creating a two-step session. Tested on a local stack only |
+| Sign out other sessions | Partially verified | Available in web and mobile settings. Recovery does **not** do it until #433 is live |
+| Revocation on password change, refresh token rotation, session expiry | Unverified | Local config: one-hour access tokens, rotating refresh tokens, no session time-box or inactivity limit. The live project's settings were not read |
 | Hosted auth settings match `supabase/config.toml` | Unverified | `db push` does not sync them |
 | Cron and operator endpoints | Partially verified | Constant-time shared secret |
 | OAuth callback state | Partially verified | State cookie and workspace-scoped destination check |
@@ -39,3 +39,44 @@ build time.
 This was a search-based screen, not a penetration test.
 
 Native signing and authentication configuration were not touched.
+
+## Audit of the one-person Support reset
+
+Read from the code on `52ae5cf5`, plus local tests. The reset alone gives no
+access: the password is still needed. The risk is someone who already has the
+password, or control of the account's email, persuading one agent.
+
+### Controls that exist
+
+| Control | Evidence |
+| --- | --- |
+| Staff need their own two-step session, active staff status and the permission (`console_assert`) | Harness |
+| Staff accounts and the agent's own account cannot be targeted | Harness |
+| A ticket for that customer and a reason of 10 characters or more are required | Harness |
+| Single use, 72 hours, can be withdrawn, one open approval per account | Harness, browser |
+| Completion needs a password sign-in; the approval is claimed server-side for that user only | Harness, browser |
+| Audit entry for grant and withdrawal; email to the customer after removal | Read |
+| The auth server refuses a password-only session that tries to add or remove a factor, or change email or password (`insufficient_aal`) | Measured on local GoTrue v2.196.0 |
+| Recovery codes: 64-bit, stored hashed, deleted on use, concurrent guesses serialised | Read, harness |
+
+### Threats and gaps
+
+| Threat | Finding |
+| --- | --- |
+| Social engineering | The ticket is not independent evidence: the same agent can open it for any customer (`console_support_create`). Its status and age are not checked, and one ticket can back any number of grants. How identity was confirmed is free text |
+| Privilege abuse | One agent can grant for any non-staff account. No rate limit, no second look, no alert found. The audit row keeps only the first 8 characters of the customer id |
+| Account takeover | No notice to the customer when a reset is **approved** and no waiting period, so the owner learns of it only after removal. Changing the password does not cancel an approval |
+| Replay | A used approval cannot be used again. An unused one outlived its authenticator (fixed in #433). It also survives a later successful two-step sign-in |
+| Unauthorized recovery | Sessions survived recovery (fixed in #433). After any recovery the password alone works until a new authenticator is set up |
+| Denial of recovery | Someone with the password can lock recovery-code entry for an hour at a time |
+
+### Proposed controls (none approved, none built)
+
+1. Email the customer when a reset is approved, with a way to report it. Smallest change, largest effect.
+2. A waiting period (for example 24 hours) between approval and use.
+3. A written identity-verification procedure for agents, and a ticket the customer raised.
+4. Alert the platform owner on each grant; limit grants per agent per day.
+5. Cancel an open approval on password change.
+
+Existing functionality covers none of these. #409 (open) adds shared rate limits
+for sign-in endpoints, not for staff grants.

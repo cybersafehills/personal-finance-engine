@@ -42,10 +42,8 @@
 - Membership and invitation writes now require a completed second factor for
   accounts that have one (#423). Invite limit and seat logic were not changed;
   the existing harness limit checks pass.
-- #427, #429 and #430 reached main together on 2026-12-13 (squash of #430).
-  Merge #432 before deploying the console. Deploy web only after the migrations
-  have applied; set `SUPPORT_EMAIL` on the web app. The phone app needs a new
-  build for the code prompt changes. #428 still waits for the web deploy.
+- #427, #429, #430 and #432 are on `main`; web and console are deployed from
+  `52ae5cf5`.
 - #419 and these fixes all edit `run_migration_tests.sh`. #428 also raises the
   public function count by one and the signed-in count by two, and allowlists
   its hook in `two_tenant_isolation.sql`.
@@ -55,3 +53,41 @@
 
 - #290, #331 and #409 are unmerged and not owned by this assignment. None was
   merged or modified.
+
+## For Codex: recovery now ends phone sessions (#433)
+
+- After a recovery the phone is signed out when it next refreshes its token.
+  Sign-out closes the offline database but does not delete it (read from the
+  code; `destroyUserDatabase` has no caller). Test on a device that queued
+  changes survive sign-out and sign-in.
+- No authentication change to mobile code was made. The Codex worktrees showed
+  no uncommitted or unmerged auth changes on 2026-12-13; #412 (open) edits
+  `SessionProvider.tsx`.
+
+## Before #428 merges
+
+| Client | State |
+| --- | --- |
+| Web and recovery | Deployed web asks for the code first. Gate and recovery specs passed locally with #428's migration |
+| Data API | `mfa-api.spec.ts` passed locally; CI passed on the PR. The branch now conflicts with `main` in `run_migration_tests.sh`; re-add the counts and rerun |
+| Mobile code | On `main`, data providers wait while the code is required (read). **No distributed build or device test** |
+| iOS extensions (#412) | Not assessed: what they call with a password-only session |
+| Older installed builds | Would receive 401 `mfa_required`; confirm none are in use or that they handle it |
+| Staff console | Not exercised with the hook |
+
+## Production smoke runbook (needs the owner)
+
+Use two accounts created for testing only, never a real customer's. The tester
+types every password and code. A Support reset removes that account's factors.
+
+1. Sign in, turn on two-step, create recovery codes, sign out.
+2. Sign in: only the code prompt shows until the code is entered.
+3. Second browser at the code prompt; recover with a code in the first. Expect
+   both signed out (after #433).
+4. Turn two-step on again. Log a ticket, approve a reset, withdraw it: no reset
+   offered. Approve again, complete it: signed out, password works, email sent.
+5. Approve a reset, then recover with a code and set up a new authenticator: no
+   reset offered (after #433).
+6. Signed out, protected pages redirect to sign-in.
+
+Expiry (72 hours) is covered by tests; do not alter production rows to force it.
