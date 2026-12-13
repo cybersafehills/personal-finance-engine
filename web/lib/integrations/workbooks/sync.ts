@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolvePeriod } from "../export/period.ts";
 import { buildExportDataset } from "../export/query.ts";
+import { resolveSourceScope, type SourceScope, withSourceScope } from "../source-scope.ts";
 import { datasetToSheetRows } from "../export/workbook.ts";
 import { normalizeSheetMap, type WorkbookProvider } from "./contract.ts";
 import { getWorkbookAdapter } from "./registry.ts";
@@ -35,7 +36,7 @@ export async function runWorkbookSync(
   const { data: workbook } = await admin
     .from("connected_workbooks")
     .select(
-      "id, workspace_id, destination_id, external_ref, sheet_map, direction, status",
+      "id, workspace_id, destination_id, external_ref, sheet_map, direction, status, created_by",
     )
     .eq("id", input.workbookId)
     .eq("workspace_id", input.workspaceId)
@@ -124,6 +125,7 @@ export async function runWorkbookSync(
   let externalRef = workbook.external_ref as string | null;
 
   try {
+    const scope = await resolveSourceScope(admin, input.workspaceId, workbook.created_by);
     if (doExport) {
       const period = resolvePeriod({ kind: "relative", preset: "all" }, new Date());
       const dataset = await buildExportDataset(
@@ -131,6 +133,7 @@ export async function runWorkbookSync(
         input.workspaceId,
         { from: period.from, to: period.to, accountIds: null, directions: null },
         period.label,
+        scope,
       );
       const sheets = datasetToSheetRows(dataset, sheetMap);
       const written = await adapter.writeAllSheets(externalRef, sheets);
@@ -143,7 +146,7 @@ export async function runWorkbookSync(
       const sheets = await adapter.readAllSheets(externalRef);
       const txnSheetName = sheetMap.transactions ?? "Transactions";
       const txnSheet = sheets.find((s) => s.name === txnSheetName) ?? sheets[0];
-      const ledger = await loadLedgerForDiff(admin, input.workspaceId);
+      const ledger = await loadLedgerForDiff(admin, input.workspaceId, scope);
       const diff = diffWorkbookAgainstLedger(txnSheet?.rows ?? [], ledger);
       if (diff.conflicts.length > 0 && syncRunId) {
         await admin.from("integration_conflicts").insert(
@@ -260,15 +263,18 @@ async function notifyWorkbookOwner(
 async function loadLedgerForDiff(
   admin: SupabaseClient,
   workspaceId: string,
+  scope: SourceScope,
 ): Promise<LedgerRowForDiff[]> {
-  const { data } = await admin
-    .from("transactions")
-    .select(
-      "id, occurred_at, counterparty_name, counterparty_reference, external_transaction_id, direction, amount_rwf, currency, category",
-    )
-    .eq("workspace_id", workspaceId)
-    .neq("dedupe_state", "merged")
-    .limit(20000);
+  const { data } = await withSourceScope(
+    admin
+      .from("transactions")
+      .select(
+        "id, occurred_at, counterparty_name, counterparty_reference, external_transaction_id, direction, amount_rwf, currency, category",
+      )
+      .eq("workspace_id", workspaceId)
+      .neq("dedupe_state", "merged"),
+    scope,
+  ).limit(20000);
   return (data ?? []).map((t: any) => ({
     id: t.id,
     occurredAt: t.occurred_at,
