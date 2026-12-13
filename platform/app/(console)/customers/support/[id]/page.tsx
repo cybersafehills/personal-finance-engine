@@ -9,6 +9,7 @@ import { formatDateTime, humanizeAction, timeAgo } from "../../../../../lib/form
 import { Conversation, type Convo } from "../../../../../components/Conversation";
 import { can } from "../../../../../lib/console/permissions";
 import { addNote, assignTicket, setStatus } from "../actions";
+import { SubmitButton } from "../../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Ticket" };
 
@@ -78,7 +79,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
             <form action={addNote} className="space-y-2">
               <input type="hidden" name="id" value={k.id} />
               <textarea name="body" required maxLength={2000} rows={3} className={`${inputCls} h-auto w-full py-2`} aria-label="Note" />
-              <button className={buttonCls}>Add note</button>
+              <SubmitButton className={buttonCls}>Add note</SubmitButton>
             </form>
           </Card>
         </div>
@@ -95,7 +96,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
               <input type="hidden" name="id" value={k.id} />
               <select name="status" className={`${inputCls} w-full`} aria-label="New status">{(NEXT[k.status] ?? []).map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select>
               <input name="note" maxLength={500} placeholder="Note (required to escalate or resolve)" className={`${inputCls} w-full`} />
-              <button className={`${buttonCls} w-full`}>Update status</button>
+              <SubmitButton className={`${buttonCls} w-full`}>Update status</SubmitButton>
             </form>
           </Card>
           <Card title="Assignment" subtitle={k.assignee_email ? `Currently ${k.assignee_email}` : "Unassigned"}>
@@ -105,13 +106,13 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
                 <option value="">Unassigned</option>
                 {assignees.map((p) => <option key={p.user_id} value={p.user_id}>{p.email}</option>)}
               </select>
-              <button className={`${ghostButtonCls} w-full`}>Save assignment</button>
+              <SubmitButton className={`${ghostButtonCls} w-full`}>Save assignment</SubmitButton>
             </form>
             {me && k.assigned_to !== me.user_id ? (
               <form action={assignTicket} className="mt-2">
                 <input type="hidden" name="id" value={k.id} />
                 <input type="hidden" name="assignee" value={me.user_id} />
-                <button className={`${buttonCls} w-full`}>Assign to me</button>
+                <SubmitButton className={`${buttonCls} w-full`}>Assign to me</SubmitButton>
               </form>
             ) : null}
           </Card>

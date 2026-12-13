@@ -4,6 +4,7 @@ import { consoleRpc, requireSession } from "../../../../lib/console/access";
 import { can, isRole, ROLE_LABELS } from "../../../../lib/console/permissions";
 import { activityHref, filterActivity, FILTER_WINDOW } from "../../../../lib/console/filters";
 import { formatDateTime, humanizeAction } from "../../../../lib/format";
+import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Activity Center" };
 
@@ -35,7 +36,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
         <label className="flex min-w-[14rem] flex-1 flex-col gap-1 text-xs text-text-2">Search event, subject or category
           <input name="q" defaultValue={q} placeholder="e.g. waitlist or Customer 35ed" className={inputCls} />
         </label>
-        <button className={buttonCls}>Filter</button>
+        <SubmitButton native className={buttonCls}>Filter</SubmitButton>
         {q ? <Link href={type !== "all" ? `/overview/activity?type=${type}` : "/overview/activity"} className={ghostButtonCls}>Clear</Link> : null}
       </form>
       {q ? <p className="mb-3 text-xs text-text-2" role="status">Showing {rows.length} of the newest {loaded.length} events loaded. The search narrows the loaded window, not the full history.</p> : null}
