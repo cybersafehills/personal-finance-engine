@@ -10638,6 +10638,12 @@ PH_VERIFY() { # $1 payer ws, $2 payer acct, $3 amount -> payer txn id; real reco
   psql -d pfe_rls -t -A -c "set role service_role; select public.reconcile_transaction_with_payment_intents('$tx', 'apply');" >/dev/null
   echo "$tx"
 }
+# A sender is matched only when both sides are within five minutes of each other.
+# Both are stamped now(), so a pause in the run (a sleeping laptop) would push
+# them apart; give the incoming side the payer's own time instead.
+PH_ALIGN() { # $1 incoming txn, $2 payer txn
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.transactions set occurred_at = (select occurred_at from public.transactions where id = '$2') where id = '$1';" >/dev/null
+}
 PH_LINK() { as_user_aal "$PH_R" "aal2" "select public.link_payment_request_transaction('$1', '$2');" >/dev/null; }
 PH_SENDER() { # $1 txn -> 'none' (no slot) | 'fallback' | 'name|path'
   local out
@@ -10685,6 +10691,7 @@ ph_check "an unlinked incoming payment has no sender slot" "none" "$(PH_SENDER "
 PH_LINK "$PH_Q1" "$PH_IN1"
 ph_check "linked but the payer's payment is still pending: fallback" "fallback" "$(PH_SENDER "$PH_IN1")"
 PH_OUT1="$(PH_VERIFY "$PH_SWS" "$PH_SACC" 41000)"
+PH_ALIGN "$PH_IN1" "$PH_OUT1"
 ph_check "SMS-verified, linked and shared: the sender's name and current photo" "Sam Synthetic|$PH_SPATH" "$(PH_SENDER "$PH_IN1")"
 
 # --- the same sender, a different transfer with sharing off ---
@@ -10737,10 +10744,10 @@ PH_PHOTO "$PH_S" 1
 ph_check "uploading again does not revive the revoked grant" "fallback" "$(PH_SENDER "$PH_IN1")"
 
 PH_GRANT() { # $1 request n, $2 amount, $3 key -> sets PH_INX (incoming) for a fresh verified shared transfer
-  local q i
+  local q i paid
   q="$(PH_REQ "$1" "$2")"; i="$(PH_PREP "$PH_S" "$PH_SWS" "$1" "$3")"; PH_HANDOFF "$PH_S" "$i"; PH_CHOOSE "$PH_S" "$i" true >/dev/null
-  PH_VERIFY "$PH_SWS" "$PH_SACC" "$2" >/dev/null
-  PH_INX="$(PH_TX "$PH_RWS" "$PH_RACC" in "$2" 0788000222)"; PH_LINK "$q" "$PH_INX"
+  paid="$(PH_VERIFY "$PH_SWS" "$PH_SACC" "$2")"
+  PH_INX="$(PH_TX "$PH_RWS" "$PH_RACC" in "$2" 0788000222)"; PH_ALIGN "$PH_INX" "$paid"; PH_LINK "$q" "$PH_INX"
 }
 PH_GRANT 9104 43000 ph-key-0004
 ph_check "a new transfer after re-uploading can be shared" "Sam Synthetic|$PH_SPATH" "$(PH_SENDER "$PH_INX")"
