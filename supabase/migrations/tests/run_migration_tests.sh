@@ -11581,6 +11581,7 @@ fi
 rm -f $ARTIFACT_DIR/pfe_dw.log
 
 source "$SCRIPT_DIR/growth_v2.sh"
+source "$SCRIPT_DIR/two_step_membership.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
