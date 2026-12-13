@@ -18,6 +18,8 @@ here was deployed, and no production setting or database was changed.
 | [#426](https://github.com/cybersafehills/personal-finance-engine/pull/426) | Budget totals and the data export were silently partial above 1000 rows | High |
 | [#427](https://github.com/cybersafehills/personal-finance-engine/pull/427) | With two-step on, a password alone could still view everything (web and mobile) | High |
 | [#428](https://github.com/cybersafehills/personal-finance-engine/pull/428) | The same, through the database API; draft, merge only after #427 is deployed | High |
+| [#429](https://github.com/cybersafehills/personal-finance-engine/pull/429) | Recovery codes for a lost authenticator | Medium |
+| [#430](https://github.com/cybersafehills/personal-finance-engine/pull/430) | Support reset of two-step verification, approved by two staff members | Medium |
 
 ## Still open
 
