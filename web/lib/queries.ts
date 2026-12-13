@@ -1826,7 +1826,15 @@ export async function getDashboardBudgetSummary(): Promise<
   const withAllocations = await getBudgetById(active.id);
   if (!withAllocations) return null;
 
-  const actuals = await getBudgetActuals(withAllocations);
+  // Home omits the card when the figures can't be read, rather than showing a
+  // partial total or failing the whole page.
+  let actuals: BudgetActuals;
+  try {
+    actuals = await getBudgetActuals(withAllocations);
+  } catch (error) {
+    console.error("getDashboardBudgetSummary failed:", (error as Error).message);
+    return null;
+  }
 
   const totalTargetMinor = actuals.allocations.reduce(
     (sum, a) => sum + a.targetMinor,
