@@ -1158,10 +1158,12 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # and list console_mfa_reset_* RPCs, each console_assert-gated; available/claim/
 # release are service-role only. 256 + 3 = 259.
 # Billing console reads (20270301000100): console_billing_overview, _review_queue, _activity. 259 + 3 = 262. Sandbox view (20270301000400): console_billing_sandbox_spaces. 262 + 1 = 263.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "263" ]; then
-  pass "authenticated holds EXECUTE on exactly the 263 functions expected, no more"
+# Household statement isolation (20270220000000) adds can_read_statement_record and
+# can_read_statement_pack_items (RLS helpers). 263 + 2 = 265.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "265" ]; then
+  pass "authenticated holds EXECUTE on exactly the 265 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 263 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 265 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11596,6 +11598,7 @@ rm -f $ARTIFACT_DIR/pfe_dw.log
 source "$SCRIPT_DIR/growth_v2.sh"
 source "$SCRIPT_DIR/mfa_recovery.sh"
 source "$SCRIPT_DIR/mfa_support_reset.sh"
+source "$SCRIPT_DIR/statement_household_access.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
