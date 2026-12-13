@@ -30,7 +30,7 @@ Status date: 2026-12-13.
 | 24 | Web address safety check does not resolve DNS; a signed-in user can query another member's notification preference | Low | No | Follow-up | Engineering |
 | 25 | **Unverified:** other direct transaction reads in web and mobile may still be capped at 1000 rows; #426 covers only the totals and export found | Unknown | Yes, until assessed | Review every unpaged read | Engineering |
 | 26 | **Unverified:** household isolation of export jobs, accountant packages and import batches | Unknown | Yes, if offered to households | Two-user tests | Engineering |
-| 27 | Lost authenticator: recovery codes (#429) and a two-person Support reset (#430) are proposed, not merged. Support reset needs two staff accounts and a published support address; neither path has been tried against real Supabase Auth or in a browser | Medium | Yes, before requiring the second factor (#427) reaches users | Pass CI end-to-end, add a second approver, set `SUPPORT_EMAIL`, try both on staging | Owner, Engineering |
+| 27 | Lost authenticator: recovery codes (#429) and a two-person Support reset (#430) are proposed, not merged. Both passed in a browser against a local Supabase stack. Support reset needs two staff accounts and a published support address | Medium | Yes, before requiring the second factor (#427) reaches users | Pass CI end-to-end, add a second approver, set `SUPPORT_EMAIL`, try both on staging | Owner, Engineering |
 | 28 | **Unverified:** web Server Actions that use the service role after only checking the signed-in user may run before the code is entered | Unknown | Yes, until assessed | Review each and require the code | Engineering |
 
 ## Needs a device or production
