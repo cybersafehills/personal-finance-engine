@@ -30,5 +30,12 @@ sharing is wanted, it should be explicit.
 | Admin console and directory evidence | Partially verified (permission and second-factor checks read) |
 | Account export of household balances | Known omission, noted in #381 |
 
-Not covered: a full adversarial pass over every table and RPC, and direct
+A screen of the built schema found: the 243 security-definer functions callable
+by users or visitors all pin `search_path`; all but four contain an identity or
+permission check (three of those four are token-based public lookups, one lets
+a signed-in user ask whether another member would be notified); views readable
+by users are security-invoker; the only always-true policies are two public
+reference lists. This is a text screen, not proof that each check is correct.
+
+Not covered: a two-user adversarial test of every table and RPC, and direct
 requests against a live Supabase project.

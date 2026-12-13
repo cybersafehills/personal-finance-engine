@@ -14,6 +14,9 @@
 - Each merge applies its migration to production. The web app needs a manual
   deploy.
 
+- #425 and #426 are web only and need a web deploy. #426 changes budget and
+  export reads in `web/lib/queries.ts`, which other branches also edit.
+
 ## For Codex (infrastructure, native)
 
 - New mobile build needed for #422 (import screen).

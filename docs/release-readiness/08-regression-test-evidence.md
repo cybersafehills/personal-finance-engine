@@ -15,6 +15,9 @@ Local runs, 2026-12-13, PostgreSQL 17 from Homebrew.
 | #423 | harness before / after | guard checks failed / 1723 passed, 0 failed |
 | #423 | web typecheck, eslint | clean |
 
+| #425 | `deno test web/lib`, web typecheck, eslint | 1304 passed; clean |
+| #426 | `deno test web/lib`, web typecheck, eslint | 1310 passed; clean |
+
 CI: new commits (migration renumbering, and the resend fix on #423) restarted
 the checks on all three fix pull requests. Treat CI, including end-to-end and
 Android, as **pending** until the pull requests show otherwise.

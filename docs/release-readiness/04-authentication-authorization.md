@@ -23,6 +23,18 @@ policy. There is no script content security policy.
 in the CI audit; the site is built as static output, so exposure is mainly at
 build time.
 
-Not assessed: a systematic injection, XSS and SSRF review, and log redaction.
+## Application security screen
+
+| Area | Status |
+| --- | --- |
+| Query-filter injection | Screened: the one user-supplied filter string is sanitised |
+| Raw HTML | Screened: only locally generated CSS and QR markup |
+| Outbound requests to user-supplied URLs | Partially verified: https-only, private addresses and redirects refused; DNS rebinding remains possible |
+| Spreadsheet formula injection | Fixed for budgets (#425); statement and integration exports already guard |
+| Inbound email webhook | Signature verified before use (read) |
+| Uploads | Partially verified: size limits; provider documents trust the declared type and download as attachments |
+| Secrets and personal data in logs | Screened by search only; no obvious case found |
+
+This was a search-based screen, not a penetration test.
 
 Native signing and authentication configuration were not touched.

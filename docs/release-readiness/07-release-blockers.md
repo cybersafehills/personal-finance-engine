@@ -21,10 +21,13 @@ Status date: 2026-12-13.
 | 15 | Previously imported rows may be wrong | Medium | Owner decision | Count imports by parser version, then review | Owner |
 | 16 | `marketing` advisories, not audited in CI | Low | No | Upgrade astro and sharp; add to audit | Engineering |
 | 17 | Web manual entry not idempotent; sign-in limit hardening | Low | No | Follow-up | Engineering |
-| 18 | **Not audited:** balances, transfers, concurrency, budgets, recurring items, multi-wallet reconciliation, sync conflicts | Unknown | Yes, until assessed | Audit with adversarial tests | Engineering |
-| 19 | **Not audited:** injection, XSS, SSRF, file upload, log and error redaction, webhook authentication | Unknown | Yes, until assessed | Security review | Engineering |
-| 20 | **Not audited:** every RPC and table under two-user tests; session expiry, revocation, recovery and enumeration on the live project | Unknown | Yes, until assessed | Adversarial pass | Engineering |
+| 18 | **Not audited:** recurring items, multi-wallet reconciliation, sync conflicts on devices, behaviour under load | Unknown | Yes, until assessed | Audit with tests | Engineering |
+| 19 | **Screened only:** injection, XSS, SSRF, uploads, logs, webhooks | Unknown | Owner decision | Penetration test before launch | Owner |
+| 20 | **Not tested:** every RPC and table under two-user tests; session expiry, revocation, recovery and enumeration on the live project | Unknown | Yes, until assessed | Adversarial pass | Engineering |
 | 21 | Connected-service OAuth tokens are stored unencrypted in a service-only table (noted in the callback code) | Medium | Yes, before those connectors are offered | Encrypt at rest | Engineering |
+| 22 | Totals and data export partial above 1000 rows | High | Yes | Merge #426, deploy web | Owner |
+| 23 | Budget export formula injection | Medium | Recommended | Merge #425, deploy web | Owner |
+| 24 | Web address safety check does not resolve DNS; a signed-in user can query another member's notification preference | Low | No | Follow-up | Engineering |
 
 ## Needs a device or production
 
