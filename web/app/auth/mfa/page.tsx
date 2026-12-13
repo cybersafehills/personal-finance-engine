@@ -29,7 +29,7 @@ export default async function MfaPage(
   }));
   if (totp.length === 0) redirect("/settings/security");
 
-  // Shown only when two staff members have approved a reset for this account.
+  // Shown only when Support has approved a reset for this account.
   const { data: { user } } = await supabase.auth.getUser();
   const resetApproved = user
     ? (await supabaseServer().rpc("mfa_reset_available", { p_user: user.id })).data === true

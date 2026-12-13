@@ -53,6 +53,8 @@ const MESSAGES: Record<string, string> = {
   staff_account: "Console staff accounts cannot be reset here.",
   mfa_not_enrolled: "This customer does not have two-step verification on.",
   ticket_required: "Choose a support ticket that belongs to this customer.",
+  already_approved: "This customer already has an approved reset waiting.",
+  not_open: "That reset has already been used or withdrawn.",
 };
 
 export const FAILURE_REASONS: Record<string, string> = {
