@@ -30,6 +30,8 @@ Status date: 2026-12-13.
 | 24 | Web address safety check does not resolve DNS; a signed-in user can query another member's notification preference | Low | No | Follow-up | Engineering |
 | 25 | **Unverified:** other direct transaction reads in web and mobile may still be capped at 1000 rows; #426 covers only the totals and export found | Unknown | Yes, until assessed | Review every unpaged read | Engineering |
 | 26 | **Unverified:** household isolation of export jobs, accountant packages and import batches | Unknown | Yes, if offered to households | Two-user tests | Engineering |
+| 27 | No recovery for a lost authenticator: no recovery codes, and the account is now wholly closed without it | Medium | Owner decision | Decide a support recovery process; encourage a second authenticator | Owner |
+| 28 | **Unverified:** web Server Actions that use the service role after only checking the signed-in user may run before the code is entered | Unknown | Yes, until assessed | Review each and require the code | Engineering |
 
 ## Needs a device or production
 
