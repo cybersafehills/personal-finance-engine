@@ -139,4 +139,40 @@ None of these results are physical-device evidence.
 
 ## 8. Improvements completed in this pass
 
-This pass is audit and planning only. No application code changed. The reasons: billing needs two owner decisions first, and the other fixes touch native configuration that is reserved for the device-build track.
+See section 9 for the one code addition (a dark Apple product-ID registry with tests). Otherwise this pass is audit and planning only. The reasons: billing needs two owner decisions first, and the other fixes touch native configuration that is reserved for the device-build track.
+
+## 9. Amendment: annual subscriptions
+
+Yearly was never missing from the code. The section 2 text above listed it, but the build order did not say so explicitly. This section does.
+
+### Audit of the existing yearly implementation (verified)
+
+| Layer | State |
+| --- | --- |
+| Catalogue (`marketing/src/data/plans.ts`) | All eight products exist: Personal and VIP weekly, monthly and yearly; Business monthly and yearly (no Business weekly). |
+| Database (`subscription_products`, `subscription_price_versions`) | The same eight products, constrained so Business weekly cannot exist. |
+| Live yearly prices | 48,000 / 72,000 / 180,000 RWF, which is twelve monthly payments with no discount. |
+| Website and app | Pricing page, paywall and growth selection handle yearly. A marketing link choosing VIP yearly survives into the app. Analytics events carry `interval` including yearly. |
+| Tests | `catalog-invariants.test.ts` asserts eight products and that yearly equals twelve months. |
+| Billing engine, entitlements, renewals, providers, admin console billing views | **Do not exist for any interval.** Yearly is therefore not "unsupported", it is simply covered by the same missing work as weekly and monthly. |
+
+### Proposed annual prices (not active)
+
+Personal 40,000, VIP 60,000, Business 150,000 RWF per year. Each equals exactly ten months of the monthly price, which matches the stated two months of savings. They differ from the live yearly prices above, and replacing them changes three things the owner must approve together: `PRICE_HISTORY_RWF`, a published price version (the table is append-only, so a change cannot be undone), and the "twelve months, no discount" invariant test and pricing copy.
+
+I recorded them as constants only (`PROPOSED_YEARLY_RWF`), not as a database draft. A draft row in an append-only table could never be removed if the figures change.
+
+### Apple product IDs
+
+No product-ID registry existed. I created `marketing/src/data/apple-products.ts` with the three yearly IDs you gave, each marked `proposed`. **The five weekly and monthly IDs were not provided, so they are not listed.** The obvious pattern is `me.oneledger.<plan>.<interval>`, but I did not assume it. Please confirm them, and the registry will then hold all eight. Nothing reads the registry to enable payment.
+
+### Trial design and abuse prevention (specification, not built)
+
+- Put **all eight products in one Apple subscription group**, ranked Business above VIP above Personal. Apple grants an introductory offer once per Apple ID per group, so switching between weekly, monthly, yearly or plans cannot start a second trial. Separate groups per plan would allow trial hopping.
+- Apple's eligibility is authoritative on iOS. Introductory offers apply to auto-renewing subscriptions, and which durations an offer supports (including a seven-day free trial) must be confirmed in App Store Connect for each product. Not verified.
+- The server must also record `trial_consumed` per user and per workspace, set from verified transactions and notifications, so that web (IremboPay) and Android cannot grant a second trial. A trial on one platform marks the user ineligible on the others.
+- The client must never decide eligibility. `billingAvailable()` stays false and the existing trial UI stays hidden until the ledger exists.
+
+### Completion checklist for yearly across the billing build
+
+Ledger and entitlement writer (interval stored per transaction); ASSN V2 handling of yearly renewal, grace and refund; paywall disclosure of the yearly renewal price and date; onboarding selection (already carries yearly); subscription management view; analytics (already carries yearly); console read model (already lists yearly via `console_pricing_catalogue`); IremboPay one-year period handling; tests for each yearly path. All of these except the three marked "already" are blocked on the same decisions as the rest of billing.
