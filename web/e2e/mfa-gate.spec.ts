@@ -103,3 +103,31 @@ test("a recovery code removes the authenticator and lets the password in", async
   const { data } = await adminClient().auth.admin.mfa.listFactors({ userId });
   expect(data?.factors ?? []).toHaveLength(0);
 });
+
+test("an approved Support reset can be completed once signed in", async ({ page }) => {
+  // The two-person approval is covered by the database tests; seed its result.
+  const admin = adminClient();
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const user = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  await user.auth.signInWithPassword({ email: EMAIL, password: PASSWORD });
+  const enrolled = await user.auth.mfa.enroll({ factorType: "totp" });
+  if (enrolled.error) throw enrolled.error;
+  secret = enrolled.data.totp.secret;
+  const verified = await user.auth.mfa.challengeAndVerify({ factorId: enrolled.data.id, code: totp(secret) });
+  if (verified.error) throw verified.error;
+
+  const ticket = await admin.from("console_support_tickets")
+    .insert({ subject: "Lost phone", category: "account_access", customer_id: userId }).select("id").single();
+  if (ticket.error) throw ticket.error;
+  const grant = await admin.from("mfa_reset_requests").insert({
+    user_id: userId, ticket_id: ticket.data.id, reason: "Seeded for the test", requested_by: userId,
+    status: "approved", expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+  });
+  if (grant.error) throw grant.error;
+
+  await signIn(page);
+  await page.getByRole("button", { name: "Reset two-step verification" }).click();
+  await expect(page).toHaveURL(/\/settings\/security/);
+  const { data } = await admin.auth.admin.mfa.listFactors({ userId });
+  expect(data?.factors ?? []).toHaveLength(0);
+});

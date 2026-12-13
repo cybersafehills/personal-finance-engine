@@ -4,6 +4,22 @@ import { removeAuthenticators } from "../../../lib/auth/mfa-reset";
 import { supabaseServer } from "../../../lib/supabase-server";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 
+export async function completeSupportReset(): Promise<RecoveryResult> {
+  const supabase = await supabaseSession();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Sign in again to complete the reset." };
+
+  const admin = supabaseServer();
+  const { data: grant, error } = await admin.rpc("claim_mfa_reset", { p_user: user.id });
+  if (error || !grant) {
+    if (error) console.error("completeSupportReset failed:", error.message);
+    return { ok: false, error: "There is no approved reset for this account. It may have expired." };
+  }
+  if (await removeAuthenticators(user.id, user.email)) return { ok: true };
+  await admin.rpc("release_mfa_reset", { p_id: grant });
+  return { ok: false, error: "The reset did not finish. Please try again." };
+}
+
 export type RecoveryResult = { ok: true } | { ok: false; error: string };
 
 // Reachable with a password-only session by design, so it checks the caller

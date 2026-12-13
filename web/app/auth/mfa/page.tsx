@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { AUTH_LINK, AuthStage } from "../../../components/auth/AuthStage";
 import { MfaChallenge } from "../../../components/MfaChallenge";
+import { SupportResetNotice } from "../../../components/SupportResetNotice";
+import { supabaseServer } from "../../../lib/supabase-server";
 import { RecoveryCodeForm } from "../../../components/RecoveryCodeForm";
 import { signOut } from "../../login/actions";
 import { internalRedirectPath } from "../../../lib/internal-redirect";
@@ -27,6 +29,12 @@ export default async function MfaPage(
   }));
   if (totp.length === 0) redirect("/settings/security");
 
+  // Shown only when two staff members have approved a reset for this account.
+  const { data: { user } } = await supabase.auth.getUser();
+  const resetApproved = user
+    ? (await supabaseServer().rpc("mfa_reset_available", { p_user: user.id })).data === true
+    : false;
+
   return (
     <AuthStage
       title="One more check."
@@ -34,6 +42,7 @@ export default async function MfaPage(
       pose="thinking"
       line="You turned on two-step verification. This is it working."
     >
+      {resetApproved && <SupportResetNotice />}
       <MfaChallenge factors={totp} next={safeNext} />
       <RecoveryCodeForm supportEmail={process.env.SUPPORT_EMAIL || null} />
       <div className="flex flex-wrap items-center justify-center gap-x-6">
