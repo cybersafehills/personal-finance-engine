@@ -42,9 +42,10 @@
 - Membership and invitation writes now require a completed second factor for
   accounts that have one (#423). Invite limit and seat logic were not changed;
   the existing harness limit checks pass.
-- Lost authenticator: merge #429, then #430, after #427. Each merge applies an
-  additive migration. Deploy web and the console after #430; set `SUPPORT_EMAIL`
-  on the web app. The phone app only points to the website.
+- #427, #429 and #430 reached main together on 2026-12-13 (squash of #430).
+  Merge #432 before deploying the console. Deploy web only after the migrations
+  have applied; set `SUPPORT_EMAIL` on the web app. The phone app needs a new
+  build for the code prompt changes. #428 still waits for the web deploy.
 - #419 and these fixes all edit `run_migration_tests.sh`. #428 also raises the
   public function count by one and the signed-in count by two, and allowlists
   its hook in `two_tenant_isolation.sql`.

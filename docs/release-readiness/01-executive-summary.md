@@ -19,7 +19,8 @@ here was deployed, and no production setting or database was changed.
 | [#427](https://github.com/cybersafehills/personal-finance-engine/pull/427) | With two-step on, a password alone could still view everything (web and mobile) | High |
 | [#428](https://github.com/cybersafehills/personal-finance-engine/pull/428) | The same, through the database API; draft, merge only after #427 is deployed | High |
 | [#429](https://github.com/cybersafehills/personal-finance-engine/pull/429) | Recovery codes for a lost authenticator | Medium |
-| [#430](https://github.com/cybersafehills/personal-finance-engine/pull/430) | Support reset of two-step verification, approved by two staff members | Medium |
+| [#430](https://github.com/cybersafehills/personal-finance-engine/pull/430) | Support reset of two-step verification (merged, and carried #427 and #429 with it) | Medium |
+| [#432](https://github.com/cybersafehills/personal-finance-engine/pull/432) | One staff member can grant a Support reset | Medium |
 
 ## Still open
 
