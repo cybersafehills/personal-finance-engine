@@ -48,6 +48,10 @@ test("the data API refuses a password-only session once two-step is on", async (
     expect(refused.status).toBe(401);
     expect(refused.error?.message).toBe("mfa_required");
 
+    // The path exceptions, against the paths the real API reports.
+    expect((await passwordOnly.rpc("console_my_access")).error).toBeNull();
+    expect((await passwordOnly.rpc("invite_preview", { p_token_hash: "0".repeat(64) })).error).toBeNull();
+
     const unlocked = await passwordOnly.auth.mfa.challengeAndVerify({ factorId, code: totp(secret) });
     if (unlocked.error) throw unlocked.error;
     const allowed = await passwordOnly.from("workspaces").select("id");
