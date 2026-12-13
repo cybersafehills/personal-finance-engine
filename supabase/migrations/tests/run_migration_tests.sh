@@ -10731,6 +10731,7 @@ as_user "$PH_T" "select public.manually_confirm_payment('$PH_IT', 'I sent it');"
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.payment_requests set status = 'matched', matched_transaction_id = '$PH_IN1' where id = '$PH_Q1';" >/dev/null
 ph_check "a second link holder who only taps 'I sent it' changes nothing" "Sam Synthetic|$PH_SPATH" "$(PH_SENDER "$PH_IN1")"
 PH_OUTT="$(PH_TX "$PH_TWS" "$PH_TACC" out 41000 "$PH_DEST")"
+PH_ALIGN "$PH_OUTT" "$PH_IN1"
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.payment_intents set verified_at = now(), linked_transaction_id = '$PH_OUTT' where id = '$PH_IT';" >/dev/null
 ph_check "two people with equally good evidence: show nobody" "fallback" "$(PH_SENDER "$PH_IN1")"
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.payment_intents set verified_at = null, linked_transaction_id = null where id = '$PH_IT';" >/dev/null
