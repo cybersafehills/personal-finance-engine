@@ -42,7 +42,10 @@ export async function redeemRecoveryCode(code: string): Promise<RecoveryResult> 
   }
   if (data !== "ok") return { ok: false, error: "That recovery code was not accepted." };
 
-  return await removeAuthenticators(user.id, user.email)
-    ? { ok: true }
-    : { ok: false, error: "Your code was accepted but recovery did not finish. Use another code." };
+  if (!await removeAuthenticators(user.id, user.email)) {
+    return { ok: false, error: "Your code was accepted but recovery did not finish. Use another code." };
+  }
+  // Removing a factor signs the account out everywhere; drop the dead cookies.
+  await supabase.auth.signOut({ scope: "local" });
+  return { ok: true };
 }

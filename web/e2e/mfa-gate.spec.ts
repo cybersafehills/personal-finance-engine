@@ -77,6 +77,15 @@ test("a password alone shows only the code prompt, and the code unlocks", async 
   await expect(page.getByLabel("Account menu")).toBeVisible();
 });
 
+// Removing the authenticator signs the account out; the password now suffices.
+async function signInAgain(page: import("@playwright/test").Page) {
+  await expect(page).toHaveURL(/\/login\?.*two_step=off/);
+  await page.getByLabel("Email").fill(EMAIL);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/settings\/security/);
+}
+
 let recoveryCode = "";
 
 test("recovery codes can be created once signed in", async ({ page }) => {
@@ -97,8 +106,7 @@ test("a recovery code removes the authenticator and lets the password in", async
   await page.getByRole("button", { name: "Lost your authenticator?" }).click();
   await page.getByLabel("Recovery code").fill(recoveryCode);
   await page.getByRole("button", { name: "Use recovery code" }).click();
-
-  await expect(page).toHaveURL(/\/settings\/security/);
+  await signInAgain(page);
   await expect(page.getByLabel("Account menu")).toBeVisible();
   const { data } = await adminClient().auth.admin.mfa.listFactors({ userId });
   expect(data?.factors ?? []).toHaveLength(0);
