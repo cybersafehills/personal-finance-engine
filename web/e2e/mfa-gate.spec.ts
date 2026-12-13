@@ -168,7 +168,8 @@ test("a withdrawn or expired approval is not offered", async ({ page }) => {
 
 test("an approval cannot remove an authenticator set up after it", async ({ page }) => {
   const admin = adminClient();
-  await admin.from("mfa_reset_requests").delete().eq("user_id", userId);
+  const cleared = await admin.from("mfa_reset_requests").update({ status: "cancelled" }).eq("user_id", userId);
+  if (cleared.error) throw cleared.error;
   const factors = await admin.auth.admin.mfa.listFactors({ userId });
   for (const f of factors.data?.factors ?? []) await admin.auth.admin.mfa.deleteFactor({ userId, id: f.id });
   await seedGrant();
