@@ -28,7 +28,7 @@ export function RecoveryCodeForm({ supportEmail }: { supportEmail: string | null
       setError(result.error);
       return;
     }
-    window.location.assign("/settings/security");
+    window.location.assign("/login?next=/settings/security&two_step=off");
   }
 
   return (
@@ -57,7 +57,7 @@ export function RecoveryCodeForm({ supportEmail }: { supportEmail: string | null
         {busy ? "Checking…" : "Use recovery code"}
       </button>
       <p className="text-center text-sm text-text-muted">
-        This turns two-step verification off so you can set it up again. No codes left?{" "}
+        This turns two-step verification off and signs you out, so you can sign in and set it up again. No codes left?{" "}
         {supportEmail
           ? <a className={AUTH_LINK} href={`mailto:${supportEmail}`}>Ask Support to reset it</a>
           : "Ask OneLedger Support to reset it."}
