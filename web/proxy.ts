@@ -128,12 +128,17 @@ export async function proxy(request: NextRequest) {
   if (user?.factors?.length && !openBeforeSecondFactor(pathname)) {
     const { data: { session } } = await supabase.auth.getSession();
     if (owesSecondFactor(session?.access_token, user.factors)) {
+      let refusal: NextResponse;
       if (pathname.startsWith("/api/")) {
-        return NextResponse.json({ error: "mfa_required" }, { status: 403 });
+        refusal = NextResponse.json({ error: "mfa_required" }, { status: 403 });
+      } else {
+        const mfaUrl = new URL("/auth/mfa", request.url);
+        mfaUrl.searchParams.set("next", pathname + request.nextUrl.search);
+        refusal = NextResponse.redirect(mfaUrl);
       }
-      const mfaUrl = new URL("/auth/mfa", request.url);
-      mfaUrl.searchParams.set("next", pathname + request.nextUrl.search);
-      return NextResponse.redirect(mfaUrl);
+      // Keep any session cookies getUser() refreshed.
+      for (const cookie of response.cookies.getAll()) refusal.cookies.set(cookie);
+      return refusal;
     }
   }
 
