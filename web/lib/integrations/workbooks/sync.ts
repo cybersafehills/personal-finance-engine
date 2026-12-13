@@ -12,6 +12,7 @@ import {
   type LedgerRowForDiff,
 } from "./diff.ts";
 import { nextAttemptState } from "../sync-engine.ts";
+import { readAllById } from "../read-by-id.ts";
 
 export type WorkbookSyncResult =
   | { ok: true; syncRunId: string; counts: Record<string, number> }
@@ -265,17 +266,21 @@ async function loadLedgerForDiff(
   workspaceId: string,
   scope: SourceScope,
 ): Promise<LedgerRowForDiff[]> {
-  const { data } = await withSourceScope(
-    admin
-      .from("transactions")
-      .select(
-        "id, occurred_at, counterparty_name, counterparty_reference, external_transaction_id, direction, amount_rwf, currency, category",
-      )
-      .eq("workspace_id", workspaceId)
-      .neq("dedupe_state", "merged"),
-    scope,
-  ).limit(20000);
-  return (data ?? []).map((t: any) => ({
+  const data = await readAllById<any>((after) => {
+    let query = withSourceScope(
+      admin
+        .from("transactions")
+        .select(
+          "id, occurred_at, counterparty_name, counterparty_reference, external_transaction_id, direction, amount_rwf, currency, category",
+        )
+        .eq("workspace_id", workspaceId)
+        .neq("dedupe_state", "merged"),
+      scope,
+    );
+    if (after) query = query.gt("id", after);
+    return query.order("id").limit(1000);
+  });
+  return data.map((t: any) => ({
     id: t.id,
     occurredAt: t.occurred_at,
     description: t.counterparty_name ?? null,
