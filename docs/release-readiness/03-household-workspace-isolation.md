@@ -29,6 +29,7 @@ sharing is wanted, it should be explicit.
 | Report access failing closed | Open in #331, not re-verified here |
 | Admin console and directory evidence | Partially verified (permission and second-factor checks read) |
 | Account export of household balances | Known omission, noted in #381 |
+| Export jobs, accountant packages and import batches in a household | **Unverified**: no two-user test was run |
 
 A screen of the built schema found: the 243 security-definer functions callable
 by users or visitors all pin `search_path`; all but four contain an identity or

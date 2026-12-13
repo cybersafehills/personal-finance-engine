@@ -4,7 +4,8 @@
 
 - #421, #422 and #423 each add a `source` line to
   `supabase/migrations/tests/run_migration_tests.sh`; later merges get a small
-  conflict. Keep every line.
+  conflict. Keep every line. The function-grant count in the harness must be
+  **added up**, not picked, where #421 and #419 both change it.
 - Migration versions: `20270220000000` (#421), `20270221000000` (#422),
   `20270222000000` (#423). Merge in that order. They were moved because #419
   uses `20270216000000` and `20270217000000`. #409 still uses `20270215000000`,

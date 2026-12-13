@@ -28,6 +28,8 @@ Status date: 2026-12-13.
 | 22 | Totals and data export partial above 1000 rows | High | Yes | Merge #426, deploy web | Owner |
 | 23 | Budget export formula injection | Medium | Recommended | Merge #425, deploy web | Owner |
 | 24 | Web address safety check does not resolve DNS; a signed-in user can query another member's notification preference | Low | No | Follow-up | Engineering |
+| 25 | **Unverified:** other direct transaction reads in web and mobile may still be capped at 1000 rows; #426 covers only the totals and export found | Unknown | Yes, until assessed | Review every unpaged read | Engineering |
+| 26 | **Unverified:** household isolation of export jobs, accountant packages and import batches | Unknown | Yes, if offered to households | Two-user tests | Engineering |
 
 ## Needs a device or production
 
