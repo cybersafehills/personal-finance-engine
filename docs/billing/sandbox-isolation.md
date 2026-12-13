@@ -1,4 +1,4 @@
-# Sandbox / production billing isolation (Phase 3 migration 20270228000200; hardened in Phase 4, migration 20270228000400)
+# Sandbox / production billing isolation (Phase 3 migration 20270301000200; hardened in Phase 4, migration 20270301000400)
 
 Finding (Phase 2, release-blocking): `apply_verified_subscription_event` had no notion of Apple's environment. A sandbox
 event for a real intent changed a real Space's plan. Fixed in the database, the only boundary every caller crosses.

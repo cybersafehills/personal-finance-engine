@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Sourced by run_migration_tests.sh before growth_v2.sh: uses pass/fail, as_user,
 # USER_A (a workspace owner) and USER_B (not a member). Disposable databases only.
-# Covers the ledger and audit log (20270228000000) and the contract web/shared/billing
+# Covers the ledger and audit log (20270301000000) and the contract web/shared/billing
 # relies on when it drives apply_verified_subscription_event (20270211000100).
 echo "=== Billing ledger, audit and adapter contract (dark) ==="
 
@@ -98,7 +98,7 @@ if [ "$BILL_EXPIRY_AUDIT" = "1" ]; then pass "Billing: expiry is audited"; else 
 BILL_EXPIRED2="$(psql -d pfe_rls -t -A -c "set role service_role; select public.expire_verified_subscriptions();" | tail -1)"
 if [ "$BILL_EXPIRED2" = "0" ]; then pass "Billing: running the sweep again is a no-op"; else fail "Billing: second sweep expired $BILL_EXPIRED2"; fi
 
-# Sandbox / production isolation (20270228000200).
+# Sandbox / production isolation (20270301000200).
 bill_env() { # <env> <intent> <ref> <product> <status> <period_end offset> <event id> <occurred offset>: refusal message, or the result
   psql -d pfe_rls -t -A -c "set role service_role; do \$\$ declare r text; begin r := public.apply_verified_subscription_event('$2','apple','$7','$3','$4','$5',now() + interval '$6',now() + interval '$8','$1'); raise notice 'RESULT=%', r; exception when others then raise notice 'RESULT=%', sqlerrm; end \$\$;" 2>&1 | grep -o 'RESULT=.*' | head -1
 }
@@ -122,7 +122,7 @@ bill_expect "sandbox: a production trial for the same customer is still availabl
 # A real production subscription cannot be modified, refunded or revoked from sandbox.
 BILL_PROD_INTENT="$(as_user "$USER_A" "select public.create_subscription_intent('$BILL_WS','business_monthly','apple');" | tail -1)"
 bill_expect "sandbox: a production purchase applies" "$(bill_env production "$BILL_PROD_INTENT" orig-prod business_monthly active '1 month' pr-1 '-60 minutes')" "applied"
-# The allowlist guard (20270228000400) now refuses this row. Insert it with the trigger disabled to model a row that
+# The allowlist guard (20270301000400) now refuses this row. Insert it with the trigger disabled to model a row that
 # predates the guard or was added by a superuser: the apply function must STILL refuse sandbox events for the Space.
 psql -d pfe_rls -c "alter table public.billing_sandbox_spaces disable trigger billing_sandbox_spaces_guard; insert into public.billing_sandbox_spaces(workspace_id,note) values('$BILL_WS','legacy row'); alter table public.billing_sandbox_spaces enable trigger billing_sandbox_spaces_guard;" >/dev/null
 bill_expect "sandbox: a sandbox refund cannot revoke a production subscription" "$(bill_env sandbox "$BILL_PROD_INTENT" orig-prod business_monthly refunded '1 month' sbx-5 '-50 minutes')" "environment_mismatch"
@@ -138,7 +138,7 @@ bill_expect "sandbox: expiring a sandbox row leaves the production plan alone" "
 bill_expect "sandbox: the sandbox row itself expired" "$(psql -d pfe_rls -t -A -c "select status from public.verified_subscriptions where provider_subscription_id='sb-old';")" "^expired"
 # A sandbox subscription never blocks a real purchase.
 bill_expect "sandbox: a sandbox subscription does not block a real plan change" "$(as_user "$USER_B" "select public.create_subscription_intent('$BILL_WS_B','personal_monthly','apple');" | tail -1)" "^[0-9a-f-]\{36\}"
-# Phase 4: the allowlist is no longer the only database boundary (20270228000400).
+# Phase 4: the allowlist is no longer the only database boundary (20270301000400).
 bill_expect "sandbox: with the database switch off an allowlisted Space still refuses sandbox events" "$(psql -d pfe_rls -c "update public.subscription_provider_controls set allow_sandbox = false where provider = 'apple';" >/dev/null; bill_env sandbox "$BILL_SB_INTENT" sb-off personal_weekly active '7 days' sbx-off '-5 minutes')" "sandbox_disabled"
 bill_expect "sandbox: the refused event stored nothing" "$(psql -d pfe_rls -t -A -c "select count(*) from public.verified_subscriptions where provider_subscription_id='sb-off';")" "^0"
 bill_expect "sandbox: production events are unaffected by the switch" "$(bill_env production "$BILL_SB_INTENT" prod-sb personal_weekly active '7 days' prod-off-e '-4 minutes')" "applied"
@@ -149,7 +149,7 @@ bill_expect "sandbox: removing a Space from the allowlist is audited" "$(psql -d
 bill_expect "sandbox: a Space with production billing history cannot be allowlisted" "$(bill_psql "set role service_role; insert into public.billing_sandbox_spaces(workspace_id,note) values('$BILL_WS','should be refused');")" "space_has_production_billing"
 bill_expect "sandbox: after removal a sandbox event for that Space is refused" "$(bill_env sandbox "$BILL_PROD_INTENT" sb-gone business_monthly active '1 month' sbx-gone '-3 minutes')" "sandbox_space_not_allowed"
 bill_expect "sandbox: signed-in users cannot remove allowlist rows" "$(bill_sql authenticated "delete from public.billing_sandbox_spaces;")" "permission denied"
-# Payload retention (20270228000300): raw payloads are scrubbed after resolution, never while open; the ledger is untouched.
+# Payload retention (20270301000300): raw payloads are scrubbed after resolution, never while open; the ledger is untouched.
 bill_expect "retention: signed-in users cannot scrub payloads" "$(bill_sql authenticated "select public.billing_scrub_parked_payloads();")" "permission denied"
 bill_expect "retention: a window under a week is refused" "$(bill_sql service_role "select public.billing_scrub_parked_payloads(interval '1 day');")" "retention_too_short"
 bill_psql "set role service_role; select public.billing_park_event('apple','park-open','orig-open','unknown_purchase_intent','notification','open-payload');" >/dev/null
@@ -163,7 +163,7 @@ bill_expect "retention: a second sweep scrubs nothing" "$(bill_sql service_role 
 bill_expect "retention: the ledger is untouched by the sweep" "$(psql -d pfe_rls -t -A -c "select count(*) from public.billing_transactions where transaction_id='tx-1';")" "^1"
 bill_expect "retention: the console queue shows age but never the payload" "$(console_call "$CON_OWNER" aal2 "select public.console_billing_review_queue(10)::text;")" "age_days"
 
-# Unresolved-event escalation (20270228000400): flag at 30 days, review at 90, never delete or scrub.
+# Unresolved-event escalation (20270301000400): flag at 30 days, review at 90, never delete or scrub.
 bill_expect "escalation: signed-in users cannot escalate" "$(bill_sql authenticated "select public.billing_escalate_unresolved();")" "permission denied"
 bill_expect "escalation: a window under a week is refused" "$(bill_sql service_role "select public.billing_escalate_unresolved(interval '1 day', interval '90 days');")" "invalid_escalation_window"
 bill_psql "set role service_role; select public.billing_park_event('apple','esc-31','orig-esc31','unknown_purchase_intent','notification','esc-payload-31'); select public.billing_park_event('apple','esc-91','orig-esc91','unknown_purchase_intent','notification','esc-payload-91'); select public.billing_park_event('apple','esc-new','orig-escnew','unknown_purchase_intent','notification','esc-payload-new');" >/dev/null

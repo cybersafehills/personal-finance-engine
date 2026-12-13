@@ -162,7 +162,7 @@ revoke all on function public.billing_record_review(bigint, text, text) from pub
 grant execute on function public.billing_record_review(bigint, text, text) to service_role;
 
 -- 4. Console ---------------------------------------------------------------------------------------------
--- Same body as 20270228000300, plus the escalation state per event and a count summary. Still masked, no payloads.
+-- Same body as 20270301000300, plus the escalation state per event and a count summary. Still masked, no payloads.
 create or replace function public.console_billing_review_queue(p_limit integer default 50) returns jsonb
 language plpgsql security definer set search_path=public,pg_temp stable as $$
 declare n integer := least(greatest(coalesce(p_limit,50),1),200);

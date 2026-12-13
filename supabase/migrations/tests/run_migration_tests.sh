@@ -746,9 +746,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Recovery codes (20270224000000) adds mfa_recovery_codes and mfa_recovery_attempts
 # (RLS on, no grants). 193 + 2 = 195. Support reset (20270225000000) adds
 # mfa_reset_requests (RLS on, no grants): 196.
-# Billing ledger and audit (20270228000000) adds billing_transactions and billing_audit_log
-# (RLS on, service_role only). 196 + 2 = 198. Billing recovery (20270228000100) adds
-# billing_parked_events: 199. Sandbox isolation (20270228000200) adds billing_sandbox_spaces: 200.
+# Billing ledger and audit (20270301000000) adds billing_transactions and billing_audit_log
+# (RLS on, service_role only). 196 + 2 = 198. Billing recovery (20270301000100) adds
+# billing_parked_events: 199. Sandbox isolation (20270301000200) adds billing_sandbox_spaces: 200.
 if [ "$TABLE_COUNT" = "200" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
@@ -1157,7 +1157,7 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Support reset (20270225000000, one-person since 20270226000000): grant, cancel
 # and list console_mfa_reset_* RPCs, each console_assert-gated; available/claim/
 # release are service-role only. 256 + 3 = 259.
-# Billing console reads (20270228000100): console_billing_overview, _review_queue, _activity. 259 + 3 = 262. Sandbox view (20270228000400): console_billing_sandbox_spaces. 262 + 1 = 263.
+# Billing console reads (20270301000100): console_billing_overview, _review_queue, _activity. 259 + 3 = 262. Sandbox view (20270301000400): console_billing_sandbox_spaces. 262 + 1 = 263.
 if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "263" ]; then
   pass "authenticated holds EXECUTE on exactly the 263 functions expected, no more"
 else

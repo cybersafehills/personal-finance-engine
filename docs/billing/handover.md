@@ -72,7 +72,7 @@ All return 404 or a skipped result while their switches are off.
 
 1. Create the eight products and the group in App Store Connect; configure the seven-day free trial on the Personal and VIP products; confirm RWF price points; complete the Paid Apps Agreement.
 2. Run `web/scripts/verify-apple-payload.mts` on a real sandbox notification and transaction. **No genuine Apple payload has been exercised by this repository's tests**; they use fakes. Compare the decoded field names with `web/shared/billing/apple.ts`.
-3. Apply migrations `20270228000000`, `20270228000100`, `20270228000200`, `20270228000300` and `20270228000400` in order (owner authorisation). **Merging the PR applies them automatically** through the Supabase deploy workflow; see `phase4-handover.md`.
+3. Apply migrations `20270301000000`, `20270301000100`, `20270301000200`, `20270301000300` and `20270301000400` in order (owner authorisation). **Merging the PR applies them automatically** through the Supabase deploy workflow; see `phase4-handover.md`.
 4. Only then set the switches, one provider, sandbox first.
 
 ## Phase 4 additions for the native client

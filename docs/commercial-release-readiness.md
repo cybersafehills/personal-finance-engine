@@ -187,8 +187,8 @@ Branch `docs/commercial-release-readiness`, PR #419. Everything is dark: no live
 
 | Area | Result | Detail |
 | --- | --- | --- |
-| Sandbox / production isolation (was release-blocking) | Fixed in the database | `docs/billing/sandbox-isolation.md`, migration `20270228000200` |
-| Parked-payload retention | Implemented | migration `20270228000300`; resolved payloads scrubbed after 30 days (minimum 7); open payloads never auto-scrubbed; ledger and audit immutable and payload-free |
+| Sandbox / production isolation (was release-blocking) | Fixed in the database | `docs/billing/sandbox-isolation.md`, migration `20270301000200` |
+| Parked-payload retention | Implemented | migration `20270301000300`; resolved payloads scrubbed after 30 days (minimum 7); open payloads never auto-scrubbed; ledger and audit immutable and payload-free |
 | Forecasting entitlement | Corrected, backward compatible | `docs/billing/entitlement-audit.md`; gate is a no-op while `ENTITLEMENTS_ENABLED` is off. **Phase 4 correction: it is ON in production**; the forecast surfaces stay unreachable because `INTELLIGENCE_ENABLED` is off |
 | Eight catalogue features | Audited, not enforced | no unambiguous boundary exists; see audit table |
 | Free-tier policy | Matrix written, no numbers invented | `docs/billing/free-tier-policy.md` |
@@ -209,7 +209,7 @@ Own ledger, export, deletion and security are never behind a plan.
 
 ### Review of PR #419
 
-- Migration order (**corrected in Phase 4**): the original claim of "no duplicate versions, clean trial merge" held only against the `main` of that day. After #431 merged, `20270216000000_billing_ledger_and_audit` collided with `20270216000000_notification_approval_separation`, a silent half-apply hazard. The billing migrations are renumbered to `20270228000000`, `...000100`, `...000200`, `...000300`, and Phase 4 adds `20270228000400`; all are later than every version on `main` (newest `20270226`) and than every open PR (newest `20270227`, #433).
+- Migration order (**corrected in Phase 4**): the original claim of "no duplicate versions, clean trial merge" held only against the `main` of that day. After #431 merged, `20270216000000_billing_ledger_and_audit` collided with `20270216000000_notification_approval_separation`, a silent half-apply hazard. The billing migrations are renumbered to `20270301000000`, `...000100`, `...000200`, `...000300`, and Phase 4 adds `20270301000400`; all are later than every version on `main` (newest `20270226`) and than every open PR (newest `20270227`, #433).
 - Replaced functions (each is a deliberate `create or replace`, bodies diffed against the previous version): `create_subscription_intent` (twice), `expire_verified_subscriptions`, `console_billing_*`. The 8-argument `apply_verified_subscription_event` is kept as a production-only wrapper.
 - Privileged functions: every new function is `security definer` with `search_path` pinned; billing writers are `service_role` only; console reads require `view_billing` and MFA and return masked ids and no payloads; new tables have RLS on and no browser grants.
 - Dependency: one runtime dependency added (`@apple/app-store-server-library@3.1.0`); lockfile also drops some `dev` flags; `npm audit --omit=dev --audit-level=high` clean.

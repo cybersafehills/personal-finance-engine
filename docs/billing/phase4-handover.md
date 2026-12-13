@@ -1,20 +1,20 @@
 # Commercial engineering: Phase 4 integration handover
 
-Branch `feat/commercial-phase4`: PR #419's head (`61ae41c0`) plus `origin/main` at `52ae5cf5` (through #432), plus the Phase 4 changes. **Local only: not pushed, no PR opened, nothing merged, deployed or applied to production.** Everything is dark.
+Branch `feat/commercial-phase4`: PR #419's head (`61ae41c0`) plus `origin/main` at `52ae5cf5` (through #432), plus the Phase 4 changes. **Nothing is merged, deployed or applied to production.** Everything is dark.
 
 ## 1. Read this first: three findings
 
 1. **`ENTITLEMENTS_ENABLED` is `true` in production.** Verified with `vercel env pull` against the `web` project on 2026-12-13. Phase 3 and the earlier docs said it was unset. Entitlement gates are therefore live today. The forecast change cannot reach anyone, because `INTELLIGENCE_ENABLED` is empty (off), but the *other* gates (shared Spaces, multiple sources, rules, scheduled reports, extended history, Business controls) are live. Whether they are refusing real users depends on `workspace_plans`, which I could not read (the Supabase CLI account is refused with 403 on the production project). **Please check this yourself**, for example `select plan, assigned_by, count(*) from workspace_plans group by 1, 2;`. I changed nothing.
 2. **Merging PR #419 applies its migrations to production automatically.** CI success on `main` triggers `Deploy Supabase`, which runs `supabase db push --include-all`. There is no separate approval step after the merge.
-3. **PR #419 cannot merge as it is.** It conflicts with `main` (`run_migration_tests.sh`), and its first migration version `20270216000000` is already taken on `main` by `notification_approval_separation` (#431). Left as it was, `db push` would treat billing's first migration as already applied and **silently never run it**. This branch renumbers all four to `20270228000000`..`000300`.
+3. **PR #419 cannot merge as it is.** It conflicts with `main` (`run_migration_tests.sh`), and its first migration version `20270216000000` is already taken on `main` by `notification_approval_separation` (#431). Left as it was, `db push` would treat billing's first migration as already applied and **silently never run it**. This branch renumbers all four to `20270301000000`..`000300`.
 
 ## 2. What Phase 4 changed
 
 | Area | Change | Files |
 | --- | --- | --- |
-| Migration numbering | Billing migrations renumbered after every version on `main` and in open PRs; references updated | `supabase/migrations/20270228000*`, docs, `billing_engine.sh`, `activate_billing_workers.sql` |
+| Migration numbering | Billing migrations renumbered after every version on `main` and in open PRs; references updated | `supabase/migrations/20270301000*`, docs, `billing_engine.sh`, `activate_billing_workers.sql` |
 | Harness | Merged conflicts; tripwires: public tables 200 (196 + 4 billing), authenticated-executable functions 263 (259 + 3 billing console reads + 1 sandbox view) | `run_migration_tests.sh` |
-| Sandbox boundary | New database switch `subscription_provider_controls.allow_sandbox` (default off, checked inside the apply function); allowlist guard refusing a Space with production billing history; audit of allowlist changes | `20270228000400_billing_phase4_controls.sql` |
+| Sandbox boundary | New database switch `subscription_provider_controls.allow_sandbox` (default off, checked inside the apply function); allowlist guard refusing a Space with production billing history; audit of allowlist changes | `20270301000400_billing_phase4_controls.sql` |
 | Unresolved events | 30-day flag and 90-day review, recorded decisions, nothing deleted. Called from the existing reprocess cron, **no new worker** | same migration, `billing-reprocess/route.ts`, `unresolved-events.md` |
 | Console | `console_billing_sandbox_spaces()` (read-only, masked, audited) and escalation fields in the review queue; discrepancy contract written | same migration, `console-contract.md` |
 | Web | `sandbox_disabled` handled like the allowlist refusal (audited, not parked) | `process-apple.ts` (+ test) |
@@ -45,7 +45,7 @@ Honest caveats:
 
 ## 4. Migration compatibility report
 
-**Versions.** Newest on `main`: `20270226`. Open PRs: #421 `20270220`, #422 `20270221`, #423 `20270222`, #428 `20270223`, #433 `20270227`, #409 `20270215` (already collides with main's `20270215000000_partner_brand_creatives`; its owner needs to renumber, not billing). Billing: `20270228000000`, `...000100`, `...000200`, `...000300`, `...000400`. No duplicate versions among the set on `main` plus #419-phase-4, and none among the open PRs listed. `--include-all` tolerates out-of-order application if #421 to #433 merge later.
+**Versions.** Newest on `main`: `20270226`. Open PRs: #421 `20270220`, #422 `20270221`, #423 `20270222`, #428 `20270223`, #433 `20270227`, #409 `20270215` (already collides with main's `20270215000000_partner_brand_creatives`; its owner needs to renumber, not billing). Billing: `20270301000000`, `...000100`, `...000200`, `...000300`, `...000400`. No duplicate versions among the set on `main` plus #419-phase-4, and none among the open PRs listed. `--include-all` tolerates out-of-order application if #421 to #433 merge later.
 
 **Object overlap with the security PRs (#421, #422, #423, #428, #433).** Compared function, table and policy names in each migration with billing's: **none overlap.** #421 replaces statement-read helpers and policies on statement tables; #428 adds `second_factor_satisfied` and `require_second_factor_for_api` and nine restrictive read policies on ledger tables; #423 adds a membership guard; #433 touches MFA reset functions; #422 replaces `_import_statement_rows`. Billing replaces only `create_subscription_intent`, `expire_verified_subscriptions`, `apply_verified_subscription_event`, the three `console_billing_*` reads, and adds new tables and functions.
 
@@ -131,3 +131,35 @@ Each step needs the owner's explicit go. Do not skip ahead. After each step, con
 - Native StoreKit (Codex's track) and any physical-device behaviour.
 - The remote CI result for this branch (not pushed). PR #419's own head passed all nine checks.
 - Codex's staging implementation (uncommitted in its worktree; read only, not tested).
+
+## 9. Integration clearance (final pass, 2026-12-13)
+
+### 9.1 Migration collision: resolved by renumbering billing
+`security/recovery-hardening` (local, unpushed) owns `20270228000000_mfa_recovery_hardening.sql`. Billing had used `20270228000000..000400`. Billing was applied nowhere, so it moved to **`20270301000000..000400`**; the security file and every applied migration are untouched. The shared register is `migration-allocation.md` (free from `20270302000000`).
+
+Combined chain verified on a fresh PostgreSQL 17 cluster: `main` + #421, #422, #423, #427/#433 (`20270227`), `mfa_recovery_hardening` + the five billing migrations. No duplicate versions; the chain applies with zero SQL errors; 1,857 assertions passed, including 155 billing assertions and none of the 13 failures is billing's. The 13 are: 4 tripwire counts (expected, below), 8 security console-reset tests using the pre-hardening function signature in my copy of the harness (their branch updates them), and 1 pricing check that needs `marketing/` which my scratch copy omitted.
+
+Findings that belong to others:
+- **Security overlap.** #428's `20270223` and `mfa_recovery_hardening` both `create function require_second_factor_for_api`; applying both fails ("already exists"). `security/two-step-reads-reconciled` drops `20270223`, which looks like the intended resolution. Security to confirm before #428 merges.
+- **Harness stubs.** `20270227` and `20270228` need `auth.mfa_factors.created_at`, `auth.users.recovery_sent_at` and `auth.sessions` in the harness. Those stub changes exist only on the security branch.
+- **#409** collides on `20270215` and `20270210000000` (section 4 and `migration-allocation.md`).
+- **Tripwires after both land** (to be re-checked on the merged result, not asserted here): public tables 202, anon-executable functions 4, authenticated-executable functions 269.
+
+### 9.2 Production entitlements: what could affect existing customers immediately after deployment
+Basis: `ENTITLEMENTS_ENABLED=true` in production (read-only, section 1). Missing or unreadable `workspace_plans` row is treated as **Free** (`web/lib/entitlements/gate.ts`). `workspace_plans` and the applied-migration inventory remain **unverified**; `production-readonly-verification.sql` is a read-only pack for the owner or Codex to run. No production variable or control was changed.
+
+| Change in this PR | Reaches existing customers on deploy? | Detail |
+| --- | --- | --- |
+| `cash_flow_forecast` moved from Personal to VIP/Business (`web/shared/plans.ts`) and enforced at `/inbox/forecast` and `GET /api/mobile/insights/forecast` | **Live gate, but only if the forecast is reachable.** | Both surfaces also need `INTELLIGENCE_ENABLED` (off in production), so today nobody can open them, with or without this change. The moment intelligence is switched on, a Personal Space loses a forecast it could previously see. **This is the one change that becomes customer-affecting the day intelligence is enabled.** Plan copy for Personal also stops listing forecasting. |
+| Billing tables, functions, `allow_sandbox` column | No | additive; all provider switches default off |
+| Replaced `create_subscription_intent`, `apply_verified_subscription_event`, `expire_verified_subscriptions` | No | nothing calls them while the routes 404 and `subscription_provider_controls.enabled` is false; the expiry sweep is not scheduled |
+| New web routes under `/api/billing`, `/api/mobile/billing`, `/api/cron/billing-*` | No | 404 unless `BILLING_APPLE_ENABLED`; none of the billing variables exists in production |
+| Any write to `workspace_plans` | **No** | only `apply_verified_subscription_event` and the expiry sweep write, behind `reconcile_entitlements` (default false) |
+| Deploy mechanics | **Yes, operationally** | merge to `main` auto-applies five migrations via `db push --include-all` and deploys Edge Functions |
+
+### 9.3 Commercial policy
+Business owner plus three additional users is prepared as a proposal only: `proposed-business-users.patch` (verified to apply cleanly, **not applied**). All eight products, the approved prices and intervals, and the inactive annual pricing version are unchanged (locked by `commercial_policy_test.ts`). Advertised-but-unbuilt features are classified, with specifications for the genuine gaps, in `launch-feature-classification.md`.
+
+### 9.4 Test instability
+- **Mobile Jest timeouts (6 suites, 7 tests):** `Exceeded timeout of 20000 ms` only when the migration harness ran concurrently on the same machine; the same suites pass in 9 s alone. Cause is CPU contention, not a defect. Not seen on CI where jobs are isolated.
+- **Harness grep flake:** helpers use `printf | grep -q` under `pipefail`; `grep -q` exits at the first match and `printf` can die of SIGPIPE on long output, failing a test whose text is present. Seen once, passed on rerun. Remedy: `grep -q "$3" <<<"$2"`. Not applied: it touches many call sites in a file every open PR edits, so it should be its own change.

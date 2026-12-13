@@ -32,7 +32,7 @@ If you approve owner + 3, the change is small and entirely dark: set `LIMITS.bus
 
 1. **Business users** (above).
 2. **Free limits in the database.** `free-tier-policy.md` (Phase 3) said "no Free rows in `plan_limit_rules`". Wrong once `20270210000000` is on main. Corrected.
-3. **Migration ordering claim.** The readiness report (section 10) said "no duplicate versions; trial merge with main is clean". After `main` moved (#431), billing `20270216000000` collided with `notification_approval_separation`. Billing migrations are renumbered to `20270228000000`+ (see `phase4-handover.md`).
+3. **Migration ordering claim.** The readiness report (section 10) said "no duplicate versions; trial merge with main is clean". After `main` moved (#431), billing `20270216000000` collided with `notification_approval_separation`. Billing migrations are renumbered to `20270301000000`+ (see `phase4-handover.md`).
 4. **Insight glimpse.** Phase 3 listed it as an open owner decision. It is now treated as basic (row 1) and needs only your confirmation.
 
 ## What customer-facing material claims versus what exists
