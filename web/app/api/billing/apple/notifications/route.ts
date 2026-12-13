@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { appleBundleId, billingAppleEnabled } from "../../../../../lib/billing/config";
-import { parsePemBundle, verifyAppleJws } from "../../../../../lib/billing/apple-jws";
+import { appleBundleId, appleVerifierFromEnv, billingAppleEnabled } from "../../../../../lib/billing/config";
 import { processAppleNotification } from "../../../../../lib/billing/process-apple";
 import { supabaseBillingStore } from "../../../../../lib/billing/store-supabase";
 
 // POST /api/billing/apple/notifications - App Store Server Notifications V2.
 // Dark: 404 unless BILLING_APPLE_ENABLED=true. Authentication IS the Apple JWS
-// signature (chain pinned to APPLE_ROOT_CA_PEM), checked before anything is parsed
+// signature, verified by Apple's official library (chain pinned to APPLE_ROOT_CA_PEM, OIDs, OCSP, bundle, environment), checked before anything is parsed
 // or stored. A bad signature is a 401 and is never retried into a state change;
 // a failure after verification is a 500 so Apple retries; replays are idempotent.
 export const dynamic = "force-dynamic";
@@ -20,10 +19,11 @@ export async function POST(request: NextRequest) {
   try { signedPayload = (JSON.parse(text) as { signedPayload?: unknown }).signedPayload; } catch { /* fallthrough */ }
   if (typeof signedPayload !== "string") return NextResponse.json({ ok: false, error: "invalid_request" }, { status: 400 });
 
-  const roots = parsePemBundle(process.env.APPLE_ROOT_CA_PEM ?? "");
+  const verify = appleVerifierFromEnv();
+  if (!verify) return NextResponse.json({ ok: false, error: "not_configured" }, { status: 503 });
   try {
     const result = await processAppleNotification(signedPayload, {
-      verify: (jws) => verifyAppleJws(jws, roots),
+      verify,
       store: supabaseBillingStore(),
       expectedBundleId: appleBundleId(),
     });

@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
 
-import { appleBundleId, billingAppleEnabled } from "../../../../../../lib/billing/config";
-import { parsePemBundle, verifyAppleJws } from "../../../../../../lib/billing/apple-jws";
+import { appleBundleId, appleVerifierFromEnv, billingAppleEnabled } from "../../../../../../lib/billing/config";
 import { processAppleClientTransaction } from "../../../../../../lib/billing/process-apple";
 import { supabaseBillingStore } from "../../../../../../lib/billing/store-supabase";
 import { MobileApiError, mobilePost, mobilePostOptions } from "../../../../../../lib/mobile-request";
@@ -19,9 +18,10 @@ export function POST(request: NextRequest) {
     if (typeof signedTransaction !== "string" || signedTransaction.length > 16 * 1024) {
       throw new MobileApiError(422, "invalid_request", "That purchase couldn't be read.");
     }
-    const roots = parsePemBundle(process.env.APPLE_ROOT_CA_PEM ?? "");
+    const verify = appleVerifierFromEnv();
+    if (!verify) throw new MobileApiError(503, "not_configured", "Subscriptions aren't available yet.");
     const result = await processAppleClientTransaction(signedTransaction, {
-      verify: (jws) => verifyAppleJws(jws, roots),
+      verify,
       store: supabaseBillingStore(),
       expectedBundleId: appleBundleId(),
       userId,

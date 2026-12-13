@@ -1,32 +1,24 @@
-# Apple subscription group: OneLedger Membership
+# Apple subscription group: OneLedger Membership (decided: Option A)
 
-Decision requested: one group, levels Business (1), VIP (2), Personal (3). The registry encodes this (`APPLE_GROUP_LEVEL`).
+**Decision (owner, 13 Dec 2026):** one Apple subscription group, **OneLedger Membership**, containing all eight products, for the initial iOS release. Service levels, highest first: Business (1), VIP (2), Personal (3). The registry encodes this (`APPLE_GROUP_LEVEL`).
 
-## Verified from the code
+## Limitation to disclose
 
-- A paid plan attaches to a **workspace**, not a user (ADR 0015, `workspace_plans.workspace_id`). The workspace owner is the billing contact.
-- A user can own several workspaces: a Personal Space plus any number of organization and household Spaces (`workspaces.kind`: personal, organization, household).
-- The database mapping (migration `20270211000100`): Personal to `personal_plus`, VIP to `household`, Business to `business`. It allows **one current subscription per Space**, and a user may own several Spaces, so a Personal subscription on one Space and a Business subscription on another is valid in the database.
-- Trials: Personal and VIP only. The database refuses a Business trial and a second trial per customer.
+Within one subscription group, **one Apple Account can hold only one active subscription at a time.** Buying another product in the group changes the existing subscription (upgrade immediately, downgrade at the next renewal); it does not add a second one. Consequences:
 
-## Incompatibility to escalate
+- A person cannot pay Apple for Personal on their own Space and Business on a company Space from the same Apple Account at the same time. They would need a second Apple Account, or to pay the second through a non-Apple provider (web, once IremboPay exists).
+- The subscription attaches to the Space named when the purchase intent was created (`appAccountToken`). A plan change applies to that same Space.
+- Trials: Apple gives one introductory offer per Apple Account per group, so switching plan or interval cannot start a second trial. Business has no trial.
 
-An Apple subscription belongs to an **Apple ID**, and within one subscription group an Apple ID can hold **one** active subscription. So with a single group:
+## What the backend already supports (so a later expansion needs no redesign)
 
-1. A person who wants Personal for their own Space and Business for their company's Space **cannot hold both** on one Apple ID. Buying the second replaces the first (upgrade/downgrade semantics).
-2. A person who owns two organization Spaces cannot pay separately for each through Apple.
-3. Whatever they buy covers one workspace, chosen at purchase through the server-minted intent. The engine will not silently apply it to a second one.
+The database allows **one current subscription per Space**, not per user, and a user may own several Spaces, so multiple Spaces each holding a subscription is valid on the backend. Adding a second Apple group later (for example a separate Business group) needs only new products and a registry field for the group; no table changes.
 
-This matches "mutually exclusive plans" only if one customer is meant to have exactly one paid Space. If customers may hold a personal and a business subscription at once, Apple needs **two groups** (for example `OneLedger Personal` with Personal and VIP, and `OneLedger Business`). That also changes trial behavior: Apple gives one introductory offer per Apple ID **per group**, so a Business trial would be available separately from a Personal trial. Server-side trial history (`billing_trial_records`) would then flag, not block, the second one.
+## Guards in place
 
-**Owner decision needed before the products are created in App Store Connect**, because a product's group cannot be changed freely afterwards:
+- `create_subscription_intent` refuses, before any purchase, when the Space already has that plan (`already_subscribed`) or is subscribed through another provider (`space_already_subscribed_elsewhere`). A plan change inside the same provider is allowed.
+- The app should also say this in its own words before the purchase sheet opens (copy owner-approved; not written here).
 
-- A. One group, one paid Space per Apple ID (current registry). Simplest; strongest trial protection.
-- B. Two groups (Personal+VIP / Business). Allows both, weakens cross-plan trial protection.
+## Mapping
 
-Until decided, `appleRegistration` stays `unregistered` and the intent route refuses every product.
-
-## Also unresolved
-
-- Whether a household Space can be bought for with Personal or VIP.
-- Behaviour when an owner transfers a paid workspace (the subscription stays with the Apple ID and the original workspace link; the engine never moves it).
+Free to `free`; Personal to `personal_plus`; VIP to `household`; Business to `business` (migration `20270211000100`, mirrored in `web/shared/billing/tiers.ts` and tested). See `docs/billing/entitlement-audit.md` for whether each tier's permissions match the commercial catalogue.

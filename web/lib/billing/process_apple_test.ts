@@ -1,11 +1,13 @@
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { TrialRecord } from "../../shared/billing/trials.ts";
 import type { VerifiedEventArgs } from "../../shared/billing/lifecycle.ts";
-import { processAppleClientTransaction, processAppleNotification, type BillingStore, type LedgerRow, type Verifier } from "./process-apple.ts";
+import type { AppleVerifier } from "./apple-types.ts";
+import { processAppleClientTransaction, processAppleNotification, reprocessParked, type BillingStore, type LedgerRow, type ParkedEvent } from "./process-apple.ts";
 
 const BUNDLE = "me.oneledger.app";
 // Test "JWS" = JSON; anything else fails verification. Real signature checks: apple_jws_test.ts.
-const verify: Verifier = async <T>(jws: string) => jws.startsWith("{") ? { ok: true as const, payload: JSON.parse(jws) as T } : { ok: false as const, reason: "bad_signature" };
+const one = async (jws: string) => jws.startsWith("{") ? { ok: true as const, payload: JSON.parse(jws) as unknown } : { ok: false as const, reason: "bad_signature" };
+const verify: AppleVerifier = { notification: one, transaction: one, renewal: one };
 
 type Opts = { intents?: Record<string, { userId: string; workspaceId: string }>; trials?: TrialRecord[]; refuse?: (a: VerifiedEventArgs, n: number) => string | null };
 function fake(opts: Opts = {}) {
@@ -14,6 +16,7 @@ function fake(opts: Opts = {}) {
   const applied: VerifiedEventArgs[] = [];
   const ledger: LedgerRow[] = [];
   const audit: { action: string; detail: Record<string, unknown> }[] = [];
+  const parked: (ParkedEvent & { id: number; status: string })[] = [];
   let calls = 0;
   const store: BillingStore = {
     applyVerified: async ({ intentId, args }) => {
@@ -29,8 +32,12 @@ function fake(opts: Opts = {}) {
     trialHistory: async () => opts.trials ?? [],
     recordLedger: async (r) => { ledger.push(r); },
     audit: async (e) => { audit.push(e); },
+    park: async (p) => { if (!parked.some((x) => x.eventId === p.eventId)) parked.push({ ...p, id: parked.length + 1, status: "open" }); },
+    openParked: async () => parked.filter((p) => p.status === "open"),
+    resolveParked: async (id) => { parked.find((p) => p.id === id)!.status = "resolved"; },
+    noteParkedAttempt: async () => {},
   };
-  return { store, applied, ledger, audit };
+  return { store, applied, ledger, audit, parked, intents };
 }
 
 const tx = (o = {}) => ({ transactionId: "t1", originalTransactionId: "o1", productId: "me.oneledger.personal.monthly",
@@ -92,6 +99,7 @@ Deno.test("process: a notification without an account token cannot be attributed
   assertEquals(await run(f, notif("DID_RENEW", "n1", tx({ appAccountToken: undefined }))), { status: "skipped", detail: "no_account_token" });
   assertEquals(f.applied.length, 0);
   assertEquals(f.audit[0].action, "skipped:no_account_token");
+  assertEquals(f.parked.map((p) => p.reason), ["no_account_token"], "the verified payload is kept, not discarded");
 });
 
 Deno.test("trial: Apple's trial is honoured; a database refusal downgrades it to active and flags it for review", async () => {
@@ -135,4 +143,53 @@ Deno.test("client transaction: bound to the signed-in user's own intent, verifie
   assertEquals(await processAppleClientTransaction(JSON.stringify(tx({ appAccountToken: "nope" })), d), { status: "rejected", reason: "unknown_purchase_intent" });
   assertEquals(await processAppleClientTransaction("forged", d), { status: "rejected", reason: "signature:bad_signature" });
   assertEquals(await processAppleClientTransaction(JSON.stringify({ ...tx(), bundleId: "evil.app" }), d), { status: "rejected", reason: "bundle_mismatch" });
+});
+
+Deno.test("recovery: a parked paid transaction is re-applied once the cause is fixed, and never twice", async () => {
+  const f = fake({ intents: {} }); // the intent does not exist yet
+  assertEquals((await run(f, notif("SUBSCRIBED", "n1", tx()))).status, "skipped");
+  assertEquals(f.parked.length, 1);
+  assertEquals(await reprocessParked({ verify, store: f.store, expectedBundleId: BUNDLE }), { resolved: 0, stillOpen: 1 });
+  f.intents.tok1 = { userId: "u1", workspaceId: "w1" }; // operator-side cause fixed (intent restored)
+  assertEquals(await reprocessParked({ verify, store: f.store, expectedBundleId: BUNDLE }), { resolved: 1, stillOpen: 0 });
+  assertEquals(f.applied.length, 1);
+  assertEquals(await reprocessParked({ verify, store: f.store, expectedBundleId: BUNDLE }), { resolved: 0, stillOpen: 0 });
+});
+
+Deno.test("recovery: a parked payload is re-verified, so a tampered stored payload cannot be applied", async () => {
+  const f = fake({ intents: {} });
+  await run(f, notif("SUBSCRIBED", "n1", tx()));
+  f.intents.tok1 = { userId: "u1", workspaceId: "w1" };
+  f.parked[0].signedPayload = "forged";
+  assertEquals(await reprocessParked({ verify, store: f.store, expectedBundleId: BUNDLE }), { resolved: 0, stillOpen: 1 });
+  assertEquals(f.applied.length, 0);
+});
+
+Deno.test("recovery: a duplicate subscription for a Space is parked for an operator, not dropped or double-granted", async () => {
+  const f = fake({ refuse: () => 'duplicate key value violates unique constraint "one_current_subscription_per_space"' });
+  assertEquals((await run(f, notif("SUBSCRIBED", "n1", tx()))).status, "skipped");
+  assertEquals([f.parked.length, f.applied.length], [1, 0]);
+});
+
+Deno.test("adversarial: a transient revocation-service failure is retried, never treated as a bad signature", async () => {
+  const flaky: AppleVerifier = { ...verify, notification: async () => ({ ok: false as const, reason: "verification:RETRYABLE_VERIFICATION_FAILURE", retryable: true }) };
+  await assertRejects(() => processAppleNotification(notif("SUBSCRIBED", "n1", tx()), { verify: flaky, store: fake().store, expectedBundleId: BUNDLE }));
+});
+
+Deno.test("adversarial: a client cannot bind a purchase to another user's Space by naming their intent", async () => {
+  const f = fake({ intents: { victim: { userId: "victim", workspaceId: "w-victim" } } });
+  const d = { verify, store: f.store, expectedBundleId: BUNDLE, userId: "attacker" };
+  assertEquals(await processAppleClientTransaction(JSON.stringify(tx({ appAccountToken: "victim" })), d), { status: "rejected", reason: "intent_belongs_to_another_user" });
+  assertEquals(f.applied.length, 0);
+});
+
+Deno.test("adversarial: replays, reordered events and plan switching never produce a second entitlement or trial", async () => {
+  const f = fake();
+  const trial = tx({ offerType: 1, offerDiscountType: "FREE_TRIAL", expiresDate: Date.parse("2027-01-08T00:00:00Z") });
+  await run(f, notif("SUBSCRIBED", "n1", trial));
+  for (let i = 0; i < 3; i++) await run(f, notif("SUBSCRIBED", "n1", trial)); // replayed delivery
+  await run(f, notif("DID_CHANGE_RENEWAL_PREF", "n2", tx({ productId: "me.oneledger.vip.yearly", expiresDate: Date.parse("2028-01-01T00:00:00Z") }), {}, "UPGRADE"));
+  assertEquals(f.applied.map((a) => a.status), ["trialing", "active"]);
+  assertEquals(f.applied.filter((a) => a.status === "trialing").length, 1, "only one trial was ever recorded");
+  assertEquals(f.ledger.filter((l) => l.kind === "purchase").length, 1);
 });

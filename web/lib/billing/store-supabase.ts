@@ -59,5 +59,26 @@ export function supabaseBillingStore(): BillingStore {
       });
       if (error) throw error;
     },
+    async park(p) {
+      const { error } = await db.rpc("billing_park_event", {
+        p_provider: p.provider, p_event_id: p.eventId, p_original_transaction_id: p.originalTransactionId,
+        p_reason: p.reason, p_kind: p.kind, p_signed_payload: p.signedPayload,
+      });
+      if (error) throw error;
+    },
+    async openParked(limit) {
+      const { data, error } = await db.rpc("billing_open_parked_events", { p_limit: limit });
+      if (error) throw error;
+      return ((data ?? []) as { id: number; provider: "apple"; event_id: string; original_transaction_id: string | null; reason: string; kind: "notification" | "client_transaction"; signed_payload: string }[])
+        .map((r) => ({ id: r.id, provider: r.provider, eventId: r.event_id, originalTransactionId: r.original_transaction_id, reason: r.reason, kind: r.kind, signedPayload: r.signed_payload }));
+    },
+    async resolveParked(id, resolution) {
+      const { error } = await db.rpc("billing_resolve_parked_event", { p_id: id, p_resolution: resolution });
+      if (error) throw error;
+    },
+    async noteParkedAttempt(id, reason) {
+      const { error } = await db.rpc("billing_note_parked_attempt", { p_id: id, p_reason: reason });
+      if (error) throw error;
+    },
   };
 }

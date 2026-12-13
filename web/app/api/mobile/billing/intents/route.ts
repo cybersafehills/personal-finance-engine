@@ -27,6 +27,10 @@ export function POST(request: NextRequest) {
       p_workspace: workspaceId, p_product: productKey, p_provider: "apple",
     });
     if (error?.code === "42501") throw new MobileApiError(403, "forbidden", "Only the owner of this Space can subscribe for it.");
+    if (error?.message === "already_subscribed") throw new MobileApiError(409, "already_subscribed", "This Space already has that plan.");
+    if (error?.message === "space_already_subscribed_elsewhere") {
+      throw new MobileApiError(409, "subscribed_elsewhere", "This Space already has a subscription through another payment method. Manage it there, or wait for it to end.");
+    }
     if (error?.code === "55000") throw new MobileApiError(404, "not_found", "Subscriptions aren't available yet.");
     if (error) throw error;
     return { appAccountToken: data as string, appleProductId: product.appleProductId };

@@ -745,7 +745,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Partner brand creatives (20270215000000) adds partner_offer_assets (RLS on, service_role only). 192 + 1 = 193.
 # Billing ledger and audit (20270216000000) adds billing_transactions and billing_audit_log
 # (RLS on, service_role only). 193 + 2 = 195.
-if [ "$TABLE_COUNT" = "195" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Billing recovery (20270217000000) adds billing_parked_events (RLS on, service_role only). 195 + 1 = 196.
+if [ "$TABLE_COUNT" = "196" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1148,8 +1149,9 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Onboarding personalization (20270209000000): save_onboarding_personalization. 229 + 1 = 230.
 # Partner brand creatives (20270215000000): console_can_manage_partners (storage policy
 # helper) + console_partner_brand_set / _asset_set / _asset_clear. 250 + 4 = 254.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "254" ]; then
-  pass "authenticated holds EXECUTE on exactly the 254 functions expected, no more"
+# Billing console reads (20270217000000): console_billing_overview, _review_queue, _activity. 254 + 3 = 257.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "257" ]; then
+  pass "authenticated holds EXECUTE on exactly the 257 functions expected, no more"
 else
   fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 254 - review for unintended privilege expansion"
 fi

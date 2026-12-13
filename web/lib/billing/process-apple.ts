@@ -10,7 +10,7 @@ import { normalizeAppleNotification, type AppleNotification, type AppleRenewal, 
 import { toVerifiedEvent, type BillingEvent, type VerifiedEventArgs } from "../../shared/billing/lifecycle.ts";
 import { productByKey } from "../../shared/billing/products.ts";
 import { auditAppleTrial, planHasTrial, type TrialRecord } from "../../shared/billing/trials.ts";
-import type { JwsResult } from "./apple-jws.ts";
+import type { AppleVerifier, JwsResult } from "./apple-types.ts";
 
 export type LedgerRow = {
   provider: "apple"; transactionId: string; originalTransactionId: string; productKey: string;
@@ -28,13 +28,18 @@ export interface BillingStore {
   trialHistory(userId: string, workspaceId: string | null): Promise<TrialRecord[]>;
   recordLedger(row: LedgerRow): Promise<void>;
   audit(entry: AuditEntry): Promise<void>;
+  /** Keeps a verified-but-unapplied payload so a valid paid transaction is never discarded. */
+  park(p: ParkedEvent): Promise<void>;
+  openParked(limit: number): Promise<(ParkedEvent & { id: number })[]>;
+  resolveParked(id: number, resolution: "applied" | "stale" | "duplicate"): Promise<void>;
+  noteParkedAttempt(id: number, reason: string): Promise<void>;
 }
+export type ParkedEvent = { provider: "apple"; eventId: string; originalTransactionId: string | null; reason: string; kind: "notification" | "client_transaction"; signedPayload: string };
 
 export type ProcessResult =
   | { status: "applied" | "duplicate" | "stale" | "skipped"; detail: string }
   | { status: "rejected"; reason: string };
 
-export type Verifier = <T>(jws: string) => Promise<JwsResult<T>>;
 type SignedData = { environment?: string; bundleId?: string; signedTransactionInfo?: string; signedRenewalInfo?: string };
 
 /** Database refusals that mean "this event cannot be applied, and retrying will not help". */
@@ -43,27 +48,34 @@ const PERMANENT = new Set([
   "purchase_intent_expired_or_mismatched", "unknown_product", "invalid_event", "missing_period",
 ]);
 
+/** A verification that failed for a transient reason (e.g. revocation service unreachable) must be retried, not rejected. */
+function checked<T>(r: JwsResult<unknown>, label: string): { ok: true; payload: T } | { ok: false; result: ProcessResult } {
+  if (r.ok) return { ok: true, payload: r.payload as T };
+  if (r.retryable) throw new Error(`verification temporarily unavailable: ${r.reason}`);
+  return { ok: false, result: { status: "rejected", reason: `${label}:${r.reason}` } };
+}
+
 export async function processAppleNotification(
-  signedPayload: string, d: { verify: Verifier; store: BillingStore; expectedBundleId: string },
+  signedPayload: string, d: { verify: AppleVerifier; store: BillingStore; expectedBundleId: string },
 ): Promise<ProcessResult> {
-  const outer = await d.verify<AppleNotification & { data?: SignedData }>(signedPayload);
-  if (!outer.ok) return { status: "rejected", reason: `signature:${outer.reason}` };
+  const outer = checked<AppleNotification & { data?: SignedData }>(await d.verify.notification(signedPayload), "signature");
+  if (!outer.ok) return outer.result;
   const n = outer.payload;
   if (n.data?.bundleId !== d.expectedBundleId) return { status: "rejected", reason: "bundle_mismatch" };
 
   let tx: AppleTransaction | null = null;
   let renewal: AppleRenewal | null = null;
   if (n.data?.signedTransactionInfo) {
-    const t = await d.verify<AppleTransaction>(n.data.signedTransactionInfo);
-    if (!t.ok) return { status: "rejected", reason: `transaction:${t.reason}` };
+    const t = checked<AppleTransaction>(await d.verify.transaction(n.data.signedTransactionInfo), "transaction");
+    if (!t.ok) return t.result;
     tx = t.payload;
   }
   if (n.data?.signedRenewalInfo) {
-    const r = await d.verify<AppleRenewal>(n.data.signedRenewalInfo);
-    if (!r.ok) return { status: "rejected", reason: `renewal:${r.reason}` };
+    const r = checked<AppleRenewal>(await d.verify.renewal(n.data.signedRenewalInfo), "renewal");
+    if (!r.ok) return r.result;
     renewal = r.payload;
   }
-  return applyNormalized(normalizeAppleNotification(n, tx, renewal), tx, d.store);
+  return applyNormalized(normalizeAppleNotification(n, tx, renewal), tx, d.store, { kind: "notification", signedPayload });
 }
 
 /**
@@ -72,10 +84,10 @@ export async function processAppleNotification(
  * be an intent the signed-in user created. Idempotent.
  */
 export async function processAppleClientTransaction(
-  signedTransaction: string, d: { verify: Verifier; store: BillingStore; expectedBundleId: string; userId: string },
+  signedTransaction: string, d: { verify: AppleVerifier; store: BillingStore; expectedBundleId: string; userId: string },
 ): Promise<ProcessResult> {
-  const t = await d.verify<AppleTransaction & { bundleId?: string; signedDate?: number }>(signedTransaction);
-  if (!t.ok) return { status: "rejected", reason: `signature:${t.reason}` };
+  const t = checked<AppleTransaction & { bundleId?: string; signedDate?: number }>(await d.verify.transaction(signedTransaction), "signature");
+  if (!t.ok) return t.result;
   const tx = t.payload;
   if (tx.bundleId !== d.expectedBundleId) return { status: "rejected", reason: "bundle_mismatch" };
   if (!tx.appAccountToken) return { status: "rejected", reason: "missing_account_token" };
@@ -87,19 +99,25 @@ export async function processAppleClientTransaction(
     { notificationType: "SUBSCRIBED", notificationUUID: `client:${tx.transactionId}`,
       signedDate: tx.purchaseDate ?? tx.signedDate ?? Date.now(), data: { environment: tx.environment } },
     tx, null);
-  return applyNormalized(norm, tx, d.store);
+  return applyNormalized(norm, tx, d.store, { kind: "client_transaction", signedPayload: signedTransaction });
 }
 
-async function applyNormalized(norm: ReturnType<typeof normalizeAppleNotification>, tx: AppleTransaction | null, store: BillingStore): Promise<ProcessResult> {
+async function applyNormalized(
+  norm: ReturnType<typeof normalizeAppleNotification>, tx: AppleTransaction | null, store: BillingStore,
+  raw: { kind: ParkedEvent["kind"]; signedPayload: string },
+): Promise<ProcessResult> {
   if (!norm.ok) return { status: "skipped", detail: norm.reason };
   const event = norm.event;
   const orig = event.originalTransactionId;
+  // A skip that needs review parks the VERIFIED payload, so a valid paid transaction
+  // is never silently discarded and can be re-applied once the cause is fixed.
   const skip = async (detail: string, extra: Record<string, unknown> = {}): Promise<ProcessResult> => {
     await store.audit({ originalTransactionId: orig, action: `skipped:${detail}`, detail: { event_id: event.eventId, kind: event.kind, ...extra } });
+    if (extra.needs_review) await store.park({ provider: "apple", eventId: event.eventId, originalTransactionId: orig, reason: detail, ...raw });
     return { status: "skipped", detail };
   };
 
-  if (!norm.appAccountToken) return skip("no_account_token");
+  if (!norm.appAccountToken) return skip("no_account_token", { needs_review: true });
   const translation = toVerifiedEvent(event);
   if (!translation.apply) return skip(translation.reason);
 
@@ -144,6 +162,38 @@ async function applyNormalized(norm: ReturnType<typeof normalizeAppleNotificatio
       detail: { event_id: event.eventId, status: args.status, ...(flagged ? { trial_conflict: flagged, needs_review: true } : {}) } });
   }
   return { status: outcome, detail: event.kind };
+}
+
+/**
+ * Re-applies parked payloads, e.g. after an operator fixed the cause. It re-verifies each
+ * payload (a stored payload is not trusted), uses the same pipeline and never edits state
+ * directly. Payloads that still cannot be applied stay parked with their attempt noted.
+ */
+export async function reprocessParked(d: { verify: AppleVerifier; store: BillingStore; expectedBundleId: string; limit?: number }): Promise<{ resolved: number; stillOpen: number }> {
+  let resolved = 0, stillOpen = 0;
+  for (const p of await d.store.openParked(d.limit ?? 25)) {
+    let r: ProcessResult;
+    try {
+      if (p.kind === "notification") r = await processAppleNotification(p.signedPayload, d);
+      else {
+        const owner = await ownerOfClientPayload(p.signedPayload, d);
+        r = owner ? await processAppleClientTransaction(p.signedPayload, { ...d, userId: owner }) : { status: "rejected", reason: "owner_unknown" };
+      }
+    } catch (e) {
+      await d.store.noteParkedAttempt(p.id, `error:${(e as Error).message}`.slice(0, 200));
+      stillOpen++; continue;
+    }
+    if (r.status === "applied" || r.status === "duplicate" || r.status === "stale") { await d.store.resolveParked(p.id, r.status); resolved++; }
+    else { await d.store.noteParkedAttempt(p.id, r.status === "rejected" ? r.reason : r.detail); stillOpen++; }
+  }
+  return { resolved, stillOpen };
+}
+
+async function ownerOfClientPayload(jws: string, d: { verify: AppleVerifier; store: BillingStore }): Promise<string | null> {
+  const t = await d.verify.transaction(jws);
+  if (!t.ok) return null;
+  const token = (t.payload as AppleTransaction).appAccountToken;
+  return token ? (await d.store.intentOwner(token))?.userId ?? null : null;
 }
 
 export type { BillingEvent };

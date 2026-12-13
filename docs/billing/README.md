@@ -14,10 +14,15 @@ This work adds the provider side the boundary was waiting for:
 | Prepared price version | `web/shared/billing/pricing.ts` | Annual = ten months. `approval: null`, so not publishable. Live prices unchanged. |
 | Event translation | `web/shared/billing/lifecycle.ts` | Provider fact to `apply_verified_subscription_event` arguments (grace, retry, cancel, refund, revoke). Pure. |
 | Apple mapping | `web/shared/billing/apple.ts` | ASSN V2 notification type and subtype to events. |
-| JWS verification | `web/lib/billing/apple-jws.ts` | ES256, x5c chain to a **pinned** Apple root, validity, signature. Fails closed. |
+| Apple verification | `web/lib/billing/apple-verifier.ts` | Wraps **Apple's official App Store Server Library** (chain to a pinned root, Apple extension OIDs, validity, OCSP revocation, bundle id, app id, environment). We add environment routing and gating (`apple-env.ts`). The earlier custom verifier was removed. |
 | Pipeline | `web/lib/billing/process-apple.ts` | Verify, bundle check, translate, apply through the RPC, ledger, audit, trial conflict handling. I/O injected. |
 | Trial rules | `web/shared/billing/trials.ts` | Apple's offer eligibility is never overridden; conflicts are flagged. User and workspace history; Business has no trial. |
-| Reconciliation | `web/shared/billing/reconcile.ts` | Compares `verified_subscriptions` with provider statuses. Report only. |
+| Reconciliation | `web/shared/billing/reconcile.ts`, `web/lib/billing/apple-status.ts`, `app/api/cron/billing-reconcile` | Compares `verified_subscriptions` with Apple's Get All Subscription Statuses (official API client, injected). Report only; a discrepancy becomes an audit row flagged for review. |
+| Recovery | `billing_parked_events` (migration `20270217000000`), `reprocessParked`, `app/api/cron/billing-reprocess` | A verified payload that cannot be applied is parked, never discarded, and re-applied through the same verification once the cause is fixed. No manual entitlement edit exists. |
+| Duplicate-purchase guard | `create_subscription_intent` (replaced in `20270217000000`) | Refuses before purchase: same plan already held, or subscribed through another provider. |
+| Expiry | `expire_verified_subscriptions` (replaced in `20270217000000`) | Same selection and locking, now with per-Space failure isolation and an audit row. Schedule template: `supabase/scheduling/activate_billing_workers.sql` (not installed). |
+| Console reads | `console_billing_overview/_review_queue/_activity`, `view_billing` permission, `platform/lib/console/billing.ts` | Aggregate and masked; MFA; no payloads; no write path. UI page not built (console v4 is another agent's area). |
+| Providers | `web/shared/billing/providers.ts` | Adapter contract, Google Play mapping (synthetic fixtures, unwired), IremboPay refuses until its contract is confirmed. |
 | Ledger and audit | `supabase/migrations/20270216000000_billing_ledger_and_audit.sql` | `billing_transactions`, `billing_audit_log`: append-only, service role only. |
 | Routes | `web/app/api/billing/apple/notifications`, `web/app/api/mobile/billing/{intents,apple/transaction}` | 404 unless `BILLING_APPLE_ENABLED=true`; the database switch must also be on. |
 
@@ -50,8 +55,9 @@ This work adds the provider side the boundary was waiting for:
 | --- | --- |
 | IremboPay checkout and webhook | Recurring-billing support and webhook signature scheme are unconfirmed. `irembo` is already a valid provider in the schema; implement an adapter that produces `BillingEvent`s. |
 | Google Play Billing | Future. `google` is a valid provider and `googleProductId` is reserved. |
-| Apple Get All Subscription Statuses job | Needs App Store Server API credentials. `reconcile()` is ready for its output. |
 | Console views of the ledger and audit log | `console_subscription_operations` exists for states and events; adding ledger/audit needs a console change. |
-| Apple leaf-certificate OID and OCSP checks | Chain to the pinned root and signature are verified; see `handover.md`. |
+| Proof against genuine Apple payloads | All tests use fakes. `web/scripts/verify-apple-payload.mts` must be run on a real sandbox payload. |
 | Prices on ledger rows | Add `price`/`currency` once a real sandbox transaction confirms the fields. |
-| Scheduling `expire_verified_subscriptions` | A release action the boundary deliberately leaves out. |
+| Installing the schedules | `supabase/scheduling/activate_billing_workers.sql` is a template; a release action. |
+| Console UI page | Read RPCs and typed module exist; page left to the console v4 owner. |
+| Gating of catalogue features with no entitlement | See `entitlement-audit.md`. |

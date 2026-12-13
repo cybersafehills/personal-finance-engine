@@ -1,28 +1,65 @@
 # StoreKit 2 handover for the native build (Codex)
 
-Server side is ready behind `BILLING_APPLE_ENABLED` and `subscription_provider_controls`. The native client does not exist yet. Nothing here touches signing, EAS or infrastructure.
+Server side is complete and **dark**. The native client does not exist yet. Codex owns StoreKit integration, EAS, signing, physical-device testing and staging; nothing in this repository touches them. If you need a server change, say so in the PR rather than editing `web/lib/billing` or the migrations.
 
-## Contract
+## Registry (one source)
 
-1. **Product ids**: read `PRODUCTS` from `web/shared/billing/products.ts`. Query StoreKit with `appleProductId`. **Display `product.displayPrice` from StoreKit**, never a stored RWF figure. Do not show a product whose `appleRegistration` is `unregistered`.
-2. **Before purchase**: `POST /api/mobile/billing/intents { workspaceId, productKey }` returns `{ appAccountToken, appleProductId }`. Only a workspace owner is allowed (403 otherwise). Pass the token as `appAccountToken` in `Product.purchase(options: [.appAccountToken(uuid)])`.
-3. **After purchase or on restore**: for each verified `Transaction` (current entitlements via `Transaction.currentEntitlements`, plus new updates via `Transaction.updates`), send `jwsRepresentation` to `POST /api/mobile/billing/apple/transaction { signedTransaction }`, then `await transaction.finish()` only after a 200. The call is idempotent, so retrying is safe.
-4. **Restore purchases**: call `AppStore.sync()`, then step 3 for every current entitlement. Show the result from the server, not the local StoreKit state.
-5. **Intro offer**: show the seven-day trial only if `Product.SubscriptionInfo.isEligibleForIntroOffer` is true for the group. Never infer eligibility from OneLedger data. Unknown means hide it.
-6. **Manage / cancel**: link to `AppStore.showManageSubscriptions(in:)`.
-7. **Entitlement display**: do not unlock features from StoreKit alone. Read the Space's subscription from `get_space_subscription` (existing RPC) and the plan from `workspace_plans`. Until the owner enables a provider, `billingAvailable()` stays false.
-8. **Intent**: the intents route calls `create_subscription_intent`, which refuses with 404 while the provider is off in `subscription_provider_controls`.
+`web/shared/billing/products.ts` (Metro already watches `web/shared`):
 
-## App Store Connect checklist (owner)
+| Key | Apple product id | Registered in App Store Connect |
+| --- | --- | --- |
+| personal_weekly / monthly / yearly | `me.oneledger.personal.weekly` / `.monthly` / `.yearly` | **No (unverified)** |
+| vip_weekly / monthly / yearly | `me.oneledger.vip.weekly` / `.monthly` / `.yearly` | **No (unverified)** |
+| business_monthly / yearly | `me.oneledger.business.monthly` / `.yearly` | **No (unverified)** |
 
-- Create the eight products with the exact ids; one group per the decision in `subscription-group.md`; set levels.
-- Configure the seven-day free introductory offer on each product that should have it. Confirm RWF price points exist.
-- Set the App Store Server Notifications V2 URL for production and sandbox to `/api/billing/apple/notifications`.
-- Download Apple Root CA - G3 and set `APPLE_ROOT_CA_PEM` (never commit it with a key; the certificate itself is public).
-- Then flip each product's `appleRegistration` to `registered` in the registry (one reviewed PR).
+Subscription group: **OneLedger Membership**, levels Business 1, VIP 2, Personal 3. Do not display or purchase a product whose `appleRegistration` is `unregistered`. The owner flips a product to `registered` only after checking App Store Connect, in a reviewed PR.
 
-## Known gaps in verification
+## Purchase flow
 
-- The leaf certificate's Apple-specific OIDs and OCSP are not checked; the chain to the pinned root and the signature are.
-- Tested with a synthetic openssl chain and synthetic payloads. **No real Apple sandbox payload has been exercised.** The first sandbox purchase should be replayed through `process-apple.ts` tests as a fixture before launch.
-- Apple field names were taken from Apple's documented JWS payloads; verify against a real sandbox transaction.
+1. **Quote**: load StoreKit products by id and show `product.displayPrice` (localized). Never show a stored RWF figure as the price.
+2. **Intro offer**: show the seven-day trial only if `Product.SubscriptionInfo.isEligibleForIntroOffer(for: groupID)` is true. Unknown or false hides it. OneLedger data never decides this. Business has no trial.
+3. **Intent**: `POST /api/mobile/billing/intents` with `{ workspaceId, productKey }` and the user's bearer token. 200 returns `{ ok, appAccountToken, appleProductId }`. Errors: `403 forbidden` (not the Space owner), `404 not_found` (billing off), `409 already_subscribed`, `409 subscribed_elsewhere`, `409 product_unavailable`, `422 invalid_request`. Show the message; do not open the purchase sheet on any error.
+4. **Purchase**: `product.purchase(options: [.appAccountToken(UUID(uuidString: appAccountToken)!)])`.
+   - `.success(.verified(tx))`: go to step 5.
+   - `.pending` (Ask to Buy / SCA): show "waiting for approval"; do nothing else. The transaction arrives later through `Transaction.updates`.
+   - `.userCancelled`: nothing.
+   - Unverified result: do not grant anything; do not finish the transaction.
+5. **Submit**: `POST /api/mobile/billing/apple/transaction` with `{ signedTransaction: tx.jsonRepresentation-as-JWS (the JWS string) }`. 200 returns `{ ok, status }` where status is `applied`, `duplicate`, `stale` or `skipped`. `await tx.finish()` only after a 200. A non-200 means retry later; nothing is lost because Apple also notifies the server.
+6. **Interrupted purchase** (app killed after payment): on every launch, iterate `Transaction.unfinished` and `Transaction.updates` and run step 5 for each. Also listen for `Transaction.updates` for renewals, upgrades and approvals while running.
+7. **Restore**: `try await AppStore.sync()`, then step 5 for each of `Transaction.currentEntitlements`. A restore never needs a new intent; the original transaction already carries its token. If the server answers `skipped`, tell the user to contact support (their payment is held for review, not lost).
+8. **Show state from the server, never from StoreKit alone**: use the existing `get_space_subscription(workspace)` RPC and the Space's plan. Do not unlock features locally.
+9. **Manage / cancel**: `AppStore.showManageSubscriptions(in:)`. Cancelling auto-renewal keeps access until the period end (server status `cancelled`); only expiry, refund or revocation removes it.
+
+## Server contracts
+
+| Endpoint | Auth | Purpose |
+| --- | --- | --- |
+| `POST /api/mobile/billing/intents` | user bearer token | Mint `appAccountToken` (Space owner only; duplicate guard) |
+| `POST /api/mobile/billing/apple/transaction` | user bearer token + Apple signature | Submit purchase/restore |
+| `POST /api/billing/apple/notifications` | Apple signature only | App Store Server Notifications V2 (set this URL in App Store Connect for production and sandbox) |
+| `POST /api/cron/billing-reprocess` | `x-report-cron-secret` | Re-apply parked payloads |
+| `POST /api/cron/billing-reconcile` | `x-report-cron-secret` | Compare with Apple's statuses; report only |
+
+All return 404 or a skipped result while their switches are off.
+
+## Configuration (all unset = off)
+
+| Name | Where | Purpose |
+| --- | --- | --- |
+| `BILLING_APPLE_ENABLED=true` | Vercel | Route gate |
+| `subscription_provider_controls.enabled` (apple) | Database | Master switch; `create_subscription_intent` and the apply function refuse while false |
+| `subscription_provider_controls.reconcile_entitlements` | Database | Lets verified subscriptions change `workspace_plans`. Leave false until the owner authorises paid entitlements |
+| `APPLE_ROOT_CA_PEM` | Vercel (public cert) | Apple Root CA - G3 (add G2 if Apple's chain requires it) |
+| `APPLE_BUNDLE_ID` | Vercel | default `me.oneledger.app` |
+| `APPLE_APP_APPLE_ID` | Vercel | Numeric App Store app id; **required for production verification** |
+| `BILLING_APPLE_ALLOW_SANDBOX=true` | Vercel | Accept sandbox payloads (needed for App Review and TestFlight; sandbox grants real tier changes on the Space that bought it, so review before leaving on) |
+| `BILLING_APPLE_ONLINE_CHECKS` | Vercel | default on (OCSP revocation); set `false` only for debugging |
+| `BILLING_REPROCESS_ENABLED`, `BILLING_RECONCILE_ENABLED` | Vercel | Cron route switches |
+| `APPLE_IAP_KEY_P8`, `APPLE_IAP_KEY_ID`, `APPLE_IAP_ISSUER_ID` | Vercel secret | App Store Server API key for reconciliation |
+
+## Before enabling anything
+
+1. Create the eight products and the group in App Store Connect; configure the seven-day free trial on the Personal and VIP products; confirm RWF price points; complete the Paid Apps Agreement.
+2. Run `web/scripts/verify-apple-payload.mts` on a real sandbox notification and transaction. **No genuine Apple payload has been exercised by this repository's tests**; they use fakes. Compare the decoded field names with `web/shared/billing/apple.ts`.
+3. Apply migrations `20270216000000` and `20270217000000` (owner authorisation).
+4. Only then set the switches, one provider, sandbox first.
