@@ -936,10 +936,12 @@ ANON_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p joi
 # OneLedger 3.0 S5 (20261226000000) adds resolve_payment_request: the public
 # resolver for a shared payment-request link. It takes only a SHA-256 digest and
 # returns the minimum a payer needs. A second, deliberate anon function.
-if [ "$ANON_FN_EXEC_COUNT" = "3" ]; then
-  pass "anon holds EXECUTE on exactly three functions (invite_preview and both payment-request resolvers) after the full chain"
+# Second factor for reads (20270223000000): require_second_factor_for_api is the
+# API's pre-request hook, which runs as the caller's role. 3 + 1 = 4.
+if [ "$ANON_FN_EXEC_COUNT" = "4" ]; then
+  pass "anon holds EXECUTE on exactly four functions (invite_preview, both payment-request resolvers and the pre-request hook) after the full chain"
 else
-  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 3 (invite_preview, resolve_payment_request, resolve_payment_request_with_details)"
+  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 4 (invite_preview, resolve_payment_request, resolve_payment_request_with_details, require_second_factor_for_api)"
 fi
 
 # authenticated gains EXECUTE on is_workspace_member() in Phase B (the RLS
@@ -1146,10 +1148,12 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Onboarding personalization (20270209000000): save_onboarding_personalization. 229 + 1 = 230.
 # Partner brand creatives (20270215000000): console_can_manage_partners (storage policy
 # helper) + console_partner_brand_set / _asset_set / _asset_clear. 250 + 4 = 254.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "254" ]; then
-  pass "authenticated holds EXECUTE on exactly the 254 functions expected, no more"
+# Second factor for reads (20270223000000): second_factor_satisfied and the
+# pre-request hook. 254 + 2 = 256.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "256" ]; then
+  pass "authenticated holds EXECUTE on exactly the 256 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 254 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 256 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -5560,6 +5564,9 @@ else
 fi
 as_user_aal "$USER_A" "aal2" "select public.revoke_connector_installation('$CMC_INSTALL');" >/dev/null
 as_user_aal "$USER_A" "aal2" "select public.revoke_connector_installation('$CMC_INSTALL');" >/dev/null
+# The credential assurance checks are done; drop the factor so tests of other
+# features keep using an ordinary (aal1) session.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "delete from auth.mfa_factors where user_id = '$USER_A';"
 CMD_REVOKED="$(psql -d pfe_rls -t -A -c "select ci.status || '|' || (ci.revoked_at is not null) || '|' || ic.status || '|' || (ic.revoked_at is not null) || '|' || count(dc.id) || '|' || count(dc.id) filter (where dc.status = 'revoked') from public.connector_installations ci join public.ingestion_connections ic on ic.connector_installation_id = ci.id join public.device_credentials dc on dc.connector_installation_id = ci.id where ci.id = '$CMC_INSTALL' group by ci.status, ci.revoked_at, ic.status, ic.revoked_at;")"
 if [ "$CMD_REVOKED" = "revoked|true|revoked|true|3|3" ] || [ "$CMD_REVOKED" = "revoked|t|revoked|t|3|3" ]; then
   pass "Connector Stage D: installation revoke is idempotent and disables every credential plus legacy auth"
@@ -9780,6 +9787,7 @@ fi
 # defines a `tt` schema, neither of which any other test should ever see.
 # ===========================================================================
 echo "=== Phase 1 assurance and snapshot contracts ==="
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "insert into auth.mfa_factors (user_id, status) values ('$USER_A', 'verified');"
 if as_user_aal "$USER_A" "aal1" "select public.require_sensitive_assurance();" >/dev/null 2>&1; then
   fail "Phase 1: enrolled AAL1 passed the sensitive execution boundary"
 else pass "Phase 1: enrolled AAL1 is refused at the SQL boundary"; fi
@@ -9820,6 +9828,9 @@ if as_user_aal "$USER_A" "aal1" "select public.manage_wallet('$WORKSPACE_A','$P1
   fail "Wallet lifecycle: enrolled AAL1 restored wallet"
 else pass "Wallet lifecycle: enrolled AAL1 cannot restore wallet"; fi
 as_user_aal "$USER_A" "aal2" "select public.manage_wallet('$WORKSPACE_A','$P1_WALLET','restore');" >/dev/null
+# The assurance checks are done. USER_A's factor goes, so the later tests of
+# other features keep reading with an ordinary (aal1) session.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "delete from auth.mfa_factors where user_id = '$USER_A';"
 WALLET_RESTORED="$(psql -d pfe_rls -t -A -c "select count(*) from public.accounts where id='$P1_WALLET' and name='Renamed wallet' and is_active and not is_primary and archived_at is null;")"
 if [ "$WALLET_RESTORED" = "1" ]; then pass "Wallet lifecycle: restore reactivates the same wallet without making it default"; else fail "Wallet lifecycle: incorrect restored state"; fi
 WALLET_ANON="$(psql -d pfe_rls -t -A -c "select has_function_privilege('anon','public.manage_wallet(uuid,uuid,text,text)','execute');")"
@@ -11581,6 +11592,7 @@ fi
 rm -f $ARTIFACT_DIR/pfe_dw.log
 
 source "$SCRIPT_DIR/growth_v2.sh"
+source "$SCRIPT_DIR/second_factor_reads.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
