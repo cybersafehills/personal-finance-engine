@@ -1,15 +1,18 @@
 // Seven-day introductory trial: eligibility foundation.
 //
-// Authority differs by provider:
+// The database already refuses a second trial per customer for the providers it
+// controls (`trial_already_used`). This file adds what the database cannot know:
 //  - Apple decides introductory-offer eligibility (once per Apple ID per
-//    subscription group). The server never claims an Apple customer is
-//    eligible, and never blocks Apple from granting a trial. It can only
-//    record the trial and flag a conflict with OneLedger's own history.
-//  - IremboPay (and any future provider that does not police trials itself)
-//    is decided here, from the account, workspace and history.
-// Switching plan, billing interval or provider never resets history.
+//    subscription group). The server never claims an Apple customer is eligible
+//    and never rejects an Apple-granted trial; a conflict with OneLedger's own
+//    history is recorded for review and the trial is honoured.
+//  - Business has no trial (the database refuses it too).
+//  - Workspace-level history is checked as well as user-level history.
 import type { Provider } from "./lifecycle.ts";
-import type { ProductKey } from "./products.ts";
+import type { BillingPlan, ProductKey } from "./products.ts";
+
+export const TRIAL_PLANS: readonly BillingPlan[] = ["personal", "vip"];
+export const planHasTrial = (plan: BillingPlan): boolean => TRIAL_PLANS.includes(plan);
 
 export type TrialRecord = {
   provider: Provider;
@@ -30,26 +33,21 @@ export function decideOwnedTrial(history: readonly TrialRecord[], who: { userId:
   return { eligible: true };
 }
 
-export type AppleTrialAudit = { record: true; conflict: TrialDenial | null };
-
-/**
- * Apple already granted a trial. Always record it; report (never reject) a
- * conflict so an admin can review a possible abuse pattern.
- */
-export function auditAppleTrial(history: readonly TrialRecord[], who: { userId: string; workspaceId: string | null; originalTransactionId: string }): AppleTrialAudit {
-  const earlier = history.filter((t) => t.originalTransactionId !== who.originalTransactionId);
-  const d = decideOwnedTrial(earlier, who);
-  return { record: true, conflict: d.eligible ? null : d.reason };
+/** An Apple trial conflicts with history other than itself; it is recorded and flagged, never rejected. */
+export function auditAppleTrial(history: readonly TrialRecord[], who: { userId: string; workspaceId: string | null; originalTransactionId: string }): TrialDenial | null {
+  const d = decideOwnedTrial(history.filter((t) => t.originalTransactionId !== who.originalTransactionId), who);
+  return d.eligible ? null : d.reason;
 }
 
 /**
- * Whether a trial offer may be shown. For Apple only StoreKit's own answer
- * counts, and unknown means hidden; the server history is deliberately ignored.
+ * Whether a trial offer may be shown for a product. Apple: only StoreKit's own
+ * answer counts (unknown hides it). Other providers: the server's decision.
  */
 export function showTrialOffer(input:
-  | { provider: "apple"; storeKitEligible: boolean | null }
-  | { provider: Exclude<Provider, "apple">; history: readonly TrialRecord[]; userId: string; workspaceId: string | null },
+  | { provider: "apple"; plan: BillingPlan; storeKitEligible: boolean | null }
+  | { provider: Exclude<Provider, "apple">; plan: BillingPlan; history: readonly TrialRecord[]; userId: string; workspaceId: string | null },
 ): boolean {
+  if (!planHasTrial(input.plan)) return false;
   if (input.provider === "apple") return input.storeKitEligible === true;
   return decideOwnedTrial(input.history, input).eligible;
 }

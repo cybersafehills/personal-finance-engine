@@ -1,27 +1,25 @@
-// Provider-independent subscription lifecycle. Apple, IremboPay and (later)
-// Google Play are translated into BillingEvent by an adapter; this reducer is
-// the only place that decides what a subscription's state is. It is pure: no
-// clock, no I/O. Idempotency (one event applied once) is the database's job,
-// keyed on (provider, eventId); ordering is handled here via lastEventAt.
+// Provider-independent lifecycle events and their translation into the existing
+// database boundary (20270211000100 `apply_verified_subscription_event`).
+//
+// The DATABASE owns state, ordering (provider_occurred_at), idempotency
+// (provider_events), one-current-subscription-per-Space, one-trial-per-customer
+// and the plan -> workspace tier mapping. This file only turns a provider fact
+// into the arguments that function accepts. Pure: no clock, no I/O.
 import type { ProductKey } from "./products.ts";
 
-export type Provider = "apple" | "irembopay" | "google";
+/** Matches subscription_provider_controls.provider. */
+export type Provider = "apple" | "google" | "irembo";
 export type BillingEnvironment = "production" | "sandbox";
 
-export type SubStatus = "trialing" | "active" | "in_grace" | "in_billing_retry" | "expired" | "revoked";
+/** verified_subscriptions.status */
+export type VerifiedStatus = "trialing" | "active" | "pending" | "past_due" | "cancelled" | "expired" | "refunded" | "revoked";
+
+/** Statuses that grant paid access in the database (tier stays paid). */
+export const ACCESS_STATUSES: readonly VerifiedStatus[] = ["trialing", "active", "cancelled"];
 
 export type EventKind =
-  | "purchase"             // first purchase, resubscribe, offer redeemed
-  | "renewal"              // a paid or trial period began (also: extension, refund reversed)
-  | "renewal_failed"       // payment failed; grace if graceEnd is in the future
-  | "grace_expired"
-  | "expired"
-  | "auto_renew_changed"
-  | "product_changed"      // immediate switch (upgrade)
-  | "renewal_pref_changed" // switch at next renewal (downgrade)
-  | "link"                 // attach a workspace/user to a subscription seen first via a notification
-  | "refund"
-  | "revoke";
+  | "purchase" | "renewal" | "renewal_failed" | "grace_expired" | "expired"
+  | "auto_renew_changed" | "product_changed" | "renewal_pref_changed" | "refund" | "revoke";
 
 export type BillingEvent = {
   provider: Provider;
@@ -37,104 +35,53 @@ export type BillingEvent = {
   isTrial: boolean;
   autoRenew: boolean | null;
   environment: BillingEnvironment;
-  workspaceId: string | null;
-  userId: string | null;
 };
 
-export type SubState = {
-  provider: Provider;
-  originalTransactionId: string;
-  workspaceId: string | null;
-  userId: string | null;
-  productKey: ProductKey;
-  pendingProductKey: ProductKey | null;
-  status: SubStatus;
-  autoRenew: boolean;
-  isTrial: boolean;
-  periodStart: string | null;
-  periodEnd: string | null;
-  graceEnd: string | null;
-  environment: BillingEnvironment;
-  lastEventAt: string;
-  version: number;
+/** Arguments of apply_verified_subscription_event (minus the intent). */
+export type VerifiedEventArgs = {
+  eventId: string; subscriptionRef: string; productId: ProductKey; status: VerifiedStatus;
+  periodEnd: string | null; occurredAt: string;
 };
 
-export type ReduceResult = { state: SubState; changed: boolean; note: "applied" | "stale" | "noop" };
+export type Translation = { apply: true; args: VerifiedEventArgs } | { apply: false; reason: "no_state_change" | "missing_period" };
 
-const ms = (iso: string | null): number => (iso ? Date.parse(iso) : Number.NEGATIVE_INFINITY);
-// Refunds and revocations are facts about money; they apply even if they arrive late.
-const ALWAYS_APPLY: ReadonlySet<EventKind> = new Set(["refund", "revoke"]);
+const ms = (iso: string | null) => (iso ? Date.parse(iso) : NaN);
 
-function fresh(ev: BillingEvent): SubState {
-  return {
-    provider: ev.provider, originalTransactionId: ev.originalTransactionId,
-    workspaceId: ev.workspaceId, userId: ev.userId,
-    productKey: ev.productKey, pendingProductKey: null,
-    status: "expired", autoRenew: false, isTrial: false,
-    periodStart: null, periodEnd: null, graceEnd: null,
-    environment: ev.environment, lastEventAt: new Date(0).toISOString(), version: 0,
-  };
-}
-
-export function reduce(prev: SubState | null, ev: BillingEvent): ReduceResult {
-  const base = prev ?? fresh(ev);
-  if (!ALWAYS_APPLY.has(ev.kind) && prev && ms(ev.occurredAt) < ms(prev.lastEventAt)) {
-    return { state: prev, changed: false, note: "stale" };
-  }
-  const s: SubState = { ...base };
-  // A link never overwrites an existing owner: a subscription belongs to one workspace.
-  if (ev.workspaceId && !s.workspaceId) s.workspaceId = ev.workspaceId;
-  if (ev.userId && !s.userId) s.userId = ev.userId;
-
+/**
+ * How each provider fact becomes a database status. Choices worth knowing:
+ *  - Grace period: access continues until the grace end, expressed as `active`
+ *    with period_end = graceEnd, so the database's expiry sweep and tier logic
+ *    need no new status. If Apple later renews, the new period replaces it.
+ *  - Billing retry (no grace or grace over): `past_due`, which keeps the
+ *    Space's single subscription slot but grants no paid tier.
+ *  - Auto-renew off: `cancelled`, which the database treats as paid until period_end.
+ *  - Downgrade at next renewal: no change now; the new product arrives with the renewal.
+ */
+export function toVerifiedEvent(ev: BillingEvent): Translation {
+  const base = { eventId: ev.eventId, subscriptionRef: ev.originalTransactionId, productId: ev.productKey, occurredAt: ev.occurredAt };
+  const withStatus = (status: VerifiedStatus, periodEnd: string | null): Translation =>
+    ["trialing", "active", "cancelled", "past_due"].includes(status) && !periodEnd
+      ? { apply: false, reason: "missing_period" }
+      : { apply: true, args: { ...base, status, periodEnd } };
   switch (ev.kind) {
     case "purchase":
     case "renewal":
-      s.productKey = ev.productKey; s.pendingProductKey = null;
-      s.status = ev.isTrial ? "trialing" : "active";
-      s.isTrial = ev.isTrial; s.autoRenew = ev.autoRenew ?? true;
-      s.periodStart = ev.periodStart; s.periodEnd = ev.periodEnd; s.graceEnd = null;
-      break;
-    case "renewal_failed":
-      s.autoRenew = true; s.isTrial = false;
-      if (ev.graceEnd && ms(ev.graceEnd) > ms(ev.occurredAt)) { s.status = "in_grace"; s.graceEnd = ev.graceEnd; }
-      else { s.status = "in_billing_retry"; s.graceEnd = null; }
-      break;
-    case "grace_expired":
-      s.status = "in_billing_retry"; s.graceEnd = null;
-      break;
-    case "expired":
-      s.status = "expired"; s.autoRenew = false; s.graceEnd = null;
-      break;
-    case "auto_renew_changed":
-      if (ev.autoRenew === null) return { state: base, changed: false, note: "noop" };
-      s.autoRenew = ev.autoRenew;
-      break;
+      return withStatus(ev.isTrial ? "trialing" : ev.autoRenew === false ? "cancelled" : "active", ev.periodEnd);
     case "product_changed":
-      s.productKey = ev.productKey; s.pendingProductKey = null;
-      if (ev.periodEnd) { s.periodStart = ev.periodStart; s.periodEnd = ev.periodEnd; }
-      break;
-    case "renewal_pref_changed":
-      s.pendingProductKey = ev.productKey === s.productKey ? null : ev.productKey;
-      break;
-    case "link":
-      break;
+      return withStatus(ev.autoRenew === false ? "cancelled" : "active", ev.periodEnd);
+    case "renewal_failed":
+      return ev.graceEnd && ms(ev.graceEnd) > ms(ev.occurredAt) ? withStatus("active", ev.graceEnd) : withStatus("past_due", ev.periodEnd);
+    case "grace_expired":
+      return withStatus("past_due", ev.periodEnd);
+    case "auto_renew_changed":
+      return withStatus(ev.autoRenew === false ? "cancelled" : ev.isTrial ? "trialing" : "active", ev.periodEnd);
+    case "expired":
+      return withStatus("expired", ev.periodEnd);
     case "refund":
+      return withStatus("refunded", ev.periodEnd);
     case "revoke":
-      s.status = "revoked"; s.autoRenew = false; s.graceEnd = null;
-      break;
+      return withStatus("revoked", ev.periodEnd);
+    case "renewal_pref_changed":
+      return { apply: false, reason: "no_state_change" };
   }
-  s.lastEventAt = ms(ev.occurredAt) > ms(s.lastEventAt) ? ev.occurredAt : s.lastEventAt;
-  const changed = JSON.stringify({ ...s, version: 0 }) !== JSON.stringify({ ...base, version: 0 });
-  if (!changed) return { state: base, changed: false, note: "noop" };
-  s.version = base.version + 1;
-  return { state: s, changed: true, note: "applied" };
 }
-
-/** The instant until which this subscription grants access, or null if it grants none. */
-export function accessUntil(s: SubState, now: Date): string | null {
-  const t = now.getTime();
-  if (s.status === "trialing" || s.status === "active") return s.periodEnd && ms(s.periodEnd) > t ? s.periodEnd : null;
-  if (s.status === "in_grace") return s.graceEnd && ms(s.graceEnd) > t ? s.graceEnd : null;
-  return null;
-}
-export const hasAccess = (s: SubState, now: Date): boolean => accessUntil(s, now) !== null;

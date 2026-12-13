@@ -8,7 +8,7 @@ Legend: **Verified** = read in code or run in this audit. **Not verified** = cou
 
 | Area | State |
 | --- | --- |
-| Subscriptions and billing | **Not built.** There is no payment code of any kind. The catalogue and paywall UI exist, and every purchase path is a stub. This is the largest gap and the main schedule risk. |
+| Subscriptions and billing | **Partly built; no provider is connected.** See the correction below. main has a dark database boundary for verified subscriptions (Growth V2, `20270211000100`); the Apple verification, notification handling, ledger and native StoreKit client were missing and are now in `docs/billing/`. |
 | App Store submission | Partly ready. Account deletion and export exist. Terms of service, privacy manifest, subscription disclosures and review notes are missing. |
 | Apple developer account type | **Blocker to decide.** The account is Individual. Apple guideline 5.1.1(ix) expects regulated financial services to be published by a legal entity (see section 3). |
 | Production security | Strong database posture (RLS on all but 3 tables, 2 of which are tests). Specific gaps listed in section 4. |
@@ -16,12 +16,14 @@ Legend: **Verified** = read in code or run in this audit. **Not verified** = cou
 
 ## 2. Subscription and monetisation audit
 
+> **Correction (13 Dec 2026).** The first version of this section said no billing code existed and that the plan-to-tier mapping was undecided. That was wrong: the audit read a stale checkout. Main already contains the Growth V2 verification boundary (PR #405, migration `20270211000100`): provider master switches (all off), owner-only purchase intents, `verified_subscriptions` with one current subscription per Space, idempotent provider events, a one-trial-per-customer history, the mapping Personal to `personal_plus`, VIP to `household`, Business to `business`, an entitlement writer behind `reconcile_entitlements`, and an expiry sweep. What is still missing is what the table below marks missing: the provider side (Apple verification and notifications, ledger, native StoreKit, IremboPay). The "StoreKit 2" and "Server-side verification" rows reflect that. See `docs/billing/README.md`.
+
 | Requirement | Finding | Evidence |
 | --- | --- | --- |
 | StoreKit 2 integration | **Missing.** No IAP library in `oneledger-mobile/package.json`, no native module. | `package.json`, `plugins/` |
 | Products and prices | Catalogue only. Personal, VIP, Business at weekly, monthly, yearly (Business has no weekly). RWF prices in `marketing/src/data/plans.ts`, mirrored by `subscription_products` and `subscription_price_versions`, append-only. **No App Store Connect product identifiers exist anywhere.** None were invented. | `docs/native-paywall.md`, migration `20270206000000` |
 | Entitlement storage | `workspace_plans` stores free, personal_plus, household, business per workspace. `assigned_by` allows `billing`, but nothing writes it. | migration `20261202000000` |
-| Catalogue to tier mapping | **Unresolved owner decision.** Catalogue plans (personal, vip, business) do not map to stored tiers. The paywall doc says not to map silently. | `native-paywall.md`, ADR 0015 |
+| Catalogue to tier mapping | **Decided in SQL**: personal to `personal_plus`, vip to `household`, business to `business`, applied only when `reconcile_entitlements` is on for a provider. Still needs the owner to confirm it is the intended commercial mapping. | migration `20270211000100` |
 | Seven-day free trial | UI only. `startTrial()` always returns "not available". Eligibility (once per Apple ID) can only be decided by StoreKit and the server. | `features/plan/billing.ts` |
 | Restore purchases | Stub: "Restoring purchases isn't available yet." Apple requires a working restore control for any app that sells subscriptions. | `billing.ts` |
 | Cancel, expire, retry, grace | Nothing handles these. No state machine exists. | none |

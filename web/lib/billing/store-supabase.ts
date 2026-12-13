@@ -1,0 +1,63 @@
+import "server-only";
+import type { TrialRecord } from "../../shared/billing/trials.ts";
+import { supabaseServer } from "../supabase-server";
+import type { BillingStore } from "./process-apple.ts";
+
+// Postgres implementation of BillingStore, using the service role. The database
+// master switch (subscription_provider_controls.enabled) is checked inside
+// apply_verified_subscription_event and refuses with "billing_unavailable".
+export function supabaseBillingStore(): BillingStore {
+  const db = supabaseServer();
+  return {
+    async applyVerified({ intentId, args }) {
+      const { data, error } = await db.rpc("apply_verified_subscription_event", {
+        p_intent: intentId, p_provider: "apple", p_event_id: args.eventId, p_subscription_ref: args.subscriptionRef,
+        p_product: args.productId, p_status: args.status, p_period_end: args.periodEnd, p_occurred_at: args.occurredAt,
+      });
+      if (error) throw { message: error.message, code: error.code };
+      return data as "applied" | "duplicate" | "stale";
+    },
+    async intentOwner(intentId) {
+      const { data, error } = await db.from("subscription_purchase_intents").select("user_id,workspace_id").eq("id", intentId).eq("provider", "apple").maybeSingle();
+      if (error) return null; // a malformed uuid is simply not an intent
+      return data ? { userId: data.user_id, workspaceId: data.workspace_id } : null;
+    },
+    async trialHistory(userId, workspaceId) {
+      type Row = { user_id: string; started_at: string; verified_subscriptions: { workspace_id: string; provider: string; provider_subscription_id: string; product_id: string } | null };
+      const cols = "user_id,started_at,verified_subscriptions(workspace_id,provider,provider_subscription_id,product_id)";
+      const rows: Row[] = [];
+      const byUser = await db.from("subscription_trial_history").select(cols).eq("user_id", userId);
+      if (byUser.error) throw byUser.error;
+      rows.push(...((byUser.data ?? []) as unknown as Row[]));
+      if (workspaceId) {
+        const subs = await db.from("verified_subscriptions").select("id").eq("workspace_id", workspaceId);
+        if (subs.error) throw subs.error;
+        const ids = (subs.data ?? []).map((r) => r.id);
+        if (ids.length) {
+          const byWs = await db.from("subscription_trial_history").select(cols).in("subscription_id", ids);
+          if (byWs.error) throw byWs.error;
+          rows.push(...((byWs.data ?? []) as unknown as Row[]));
+        }
+      }
+      return rows.map((r): TrialRecord => ({
+        provider: (r.verified_subscriptions?.provider ?? "apple") as TrialRecord["provider"], userId: r.user_id,
+        workspaceId: r.verified_subscriptions?.workspace_id ?? null,
+        originalTransactionId: r.verified_subscriptions?.provider_subscription_id ?? null,
+        productKey: (r.verified_subscriptions?.product_id ?? "personal_weekly") as TrialRecord["productKey"], startedAt: r.started_at,
+      }));
+    },
+    async recordLedger(row) {
+      const { error } = await db.rpc("billing_record_transaction", {
+        p_provider: row.provider, p_transaction_id: row.transactionId, p_original_transaction_id: row.originalTransactionId,
+        p_product_key: row.productKey, p_kind: row.kind, p_environment: row.environment, p_period_start: row.periodStart, p_period_end: row.periodEnd,
+      });
+      if (error) throw error;
+    },
+    async audit(entry) {
+      const { error } = await db.rpc("billing_record_audit", {
+        p_provider: "apple", p_original_transaction_id: entry.originalTransactionId, p_action: entry.action, p_detail: entry.detail,
+      });
+      if (error) throw error;
+    },
+  };
+}

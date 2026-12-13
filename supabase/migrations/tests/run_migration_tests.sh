@@ -743,7 +743,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Plan limit enforcement (20270209000100) adds plan_enforcement_controls and plan_limit_rules
 # (RLS on, no authenticated grants). 176 + 2 = 178.
 # Partner brand creatives (20270215000000) adds partner_offer_assets (RLS on, service_role only). 192 + 1 = 193.
-if [ "$TABLE_COUNT" = "193" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Billing ledger and audit (20270216000000) adds billing_transactions and billing_audit_log
+# (RLS on, service_role only). 193 + 2 = 195.
+if [ "$TABLE_COUNT" = "195" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -11015,6 +11017,7 @@ check_console "whatsapp: audit rows never hold message text" "$(psql -d pfe_rls 
 # Financial experience adds four RLS tables, three SELECT grants, six RPCs.
 source "$SCRIPT_DIR/financial_experience.sh"
 source "$SCRIPT_DIR/pricing_catalogue.sh"
+source "$SCRIPT_DIR/billing_engine.sh"
 source "$SCRIPT_DIR/notification_engagement.sh"
 
 # ===========================================================================

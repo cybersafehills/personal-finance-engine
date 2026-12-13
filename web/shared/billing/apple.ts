@@ -88,8 +88,6 @@ export function normalizeAppleNotification(
       isTrial: isAppleFreeTrial(tx),
       autoRenew,
       environment: (n.data?.environment ?? tx.environment) === "Sandbox" ? "sandbox" : "production",
-      workspaceId: null,
-      userId: null,
     },
   };
 }
