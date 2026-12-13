@@ -9,6 +9,7 @@ Checked on 2026-12-13 against: `origin/main` (52ae5cf5), every remote branch, an
 | up to `20270226000000` | `main` | applied by `Deploy Supabase` as merged |
 | `20270220`, `21`, `22`, `23`, `27` (`000000`) | security PRs #421, #422, #423, #428, #433 | open |
 | `20270228000000_mfa_recovery_hardening` | `security/recovery-hardening` (local, unpushed) | **reserved by the security session. Unchanged.** |
+| `20270229000000_second_factor_required_for_reads` | `security/two-step-reads-reconciled` (security session; reported by that session, not verified here) | reserved |
 | `20270301000000`, `000100`, `000200`, `000300`, `000400` | commercial billing (PR #419) | open, never applied anywhere |
 | `20270302000000` onward | **free** | take the next unused one and add a row |
 
