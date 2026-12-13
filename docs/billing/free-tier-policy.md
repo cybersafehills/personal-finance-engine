@@ -16,7 +16,7 @@ No numbers below are invented. Where a number exists in the code it is cited; wh
 | Automatic capture / multiple sources / rules / scheduled reports / extended history | No (Personal and above) | Stops creating new ones; existing data kept | Same |
 | Advanced cash-flow forecast | No (VIP and Business) | n/a | Hidden (redirect to plan page) |
 | Shared Space, members, shared goals | No (VIP and Business) | Existing Space kept read/own-data accessible; no new members | Same; nothing is deleted |
-| Wallets / budgets / goals / members | Client policy 2 / 2 / 1 / 1 (`FREE_LIMITS`, `policy.ts`); **no Free rows in `plan_limit_rules`**, so unlimited in the database | Existing items kept; creation refused at the limit | Same |
+| Wallets / budgets / goals / members | 2 / 2 / 1 / 1 (`FREE_LIMITS` in `policy.ts`). Database rows for wallets, budgets and goals (2 / 2 / 1) exist since `20270210000000` (owner-approved 2026-12-10); there is no database member rule. Enforcement is off. | Existing items kept; creation refused at the limit | Same |
 | Business operations (approvals, bills, reconciliation, audit retention) | No | Existing records readable | Same |
 
 Mechanics that make "safe access" true:
@@ -26,7 +26,7 @@ Mechanics that make "safe access" true:
 
 ## Unresolved commercial decisions (not decided here)
 
-1. Confirm the Free allowances (2/2/1/1) and seed them into `plan_limit_rules`. Until then database enforcement must stay off (`plan_enforcement_controls.enforce = false`), because Free would otherwise be *more* permissive in the database than in the app.
+1. ~~Confirm the Free allowances and seed them~~ **Done**: 2/2/1 are seeded (`20270210000000`); members (1) has no database rule. Database enforcement remains off until the owner turns it on.
 2. Is the owner counted toward Business's 3 "authorised users"?
 3. What happens to an over-limit Space after expiry (current rule: keep everything, refuse new creations)?
 4. What a Free user sees when trial ends: reminder cadence and copy.

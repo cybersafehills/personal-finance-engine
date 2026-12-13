@@ -96,8 +96,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 }
 
 function SetupGateFromSession({ children }: { children: React.ReactNode }) {
-  const { session } = useSession();
-  return <SetupGateProvider key={session?.user.id ?? "signed-out"} userId={session?.user.id ?? null}>{children}</SetupGateProvider>;
+  const { session, mfaRequired } = useSession();
+  const userId = mfaRequired ? null : session?.user.id ?? null;
+  return <SetupGateProvider key={userId ?? "signed-out"} userId={userId}>{children}</SetupGateProvider>;
 }
 
 function OfflineFromSession({ children }: { children: React.ReactNode }) {

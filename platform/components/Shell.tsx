@@ -3,6 +3,7 @@ import { signOut } from "../app/actions";
 import { can, ROLE_LABELS, type Access } from "../lib/console/permissions";
 import { resolveNav } from "../lib/console/nav";
 import { ShellFrame } from "./ShellFrame";
+import { SubmitButton } from "./ui/SubmitButton";
 
 function envLabel(): { label: string; tone: string } {
   const env = process.env.VERCEL_ENV ?? process.env.NODE_ENV;
@@ -33,9 +34,9 @@ export async function Shell({
       canSearchCustomers={can(access, "view_customer_metadata")}
       signOutSlot={
         <form action={signOut}>
-          <button className="rounded-control border border-border px-2.5 py-1.5 text-xs font-medium text-text-2 hover:bg-surface-hover hover:text-text">
+          <SubmitButton className="rounded-control border border-border px-2.5 py-1.5 text-xs font-medium text-text-2 hover:bg-surface-hover hover:text-text">
             Sign out
-          </button>
+          </SubmitButton>
         </form>
       }
     >

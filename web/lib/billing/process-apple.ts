@@ -46,7 +46,7 @@ type SignedData = { environment?: string; bundleId?: string; signedTransactionIn
 const PERMANENT = new Set([
   "unknown_purchase_intent", "subscription_ownership_conflict", "owner_required",
   "purchase_intent_expired_or_mismatched", "unknown_product", "invalid_event", "missing_period",
-  "sandbox_space_not_allowed", "environment_mismatch",
+  "sandbox_space_not_allowed", "sandbox_disabled", "environment_mismatch",
 ]);
 
 /** A verification that failed for a transient reason (e.g. revocation service unreachable) must be retried, not rejected. */
@@ -147,9 +147,10 @@ async function applyNormalized(
       outcome = await store.applyVerified({ intentId: norm.appAccountToken, args, environment: event.environment });
     } else if (/one_current_subscription_per_space|duplicate key/.test(msg + (e as StoreError).code)) {
       return skip("duplicate_subscription_for_space", { needs_review: true });
-    } else if (msg === "sandbox_space_not_allowed") {
-      // A sandbox event for a real customer's Space: refused and audited. Parking would keep a
-      // test payload that must never be applied, so it is deliberately not parked or flagged.
+    } else if (msg === "sandbox_space_not_allowed" || msg === "sandbox_disabled") {
+      // A sandbox event for a real customer's Space, or while the database sandbox switch is off:
+      // refused and audited. Parking would keep a test payload that must never be applied, so it is
+      // deliberately not parked or flagged.
       return skip(msg, { environment: event.environment });
     } else if (PERMANENT.has(msg)) {
       return skip(msg, { needs_review: true, environment: event.environment });

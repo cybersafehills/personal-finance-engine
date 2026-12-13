@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import { openBeforeSecondFactor, owesSecondFactor } from "./lib/auth/step-up";
 import { mustStayOnCountdown, PRELAUNCH_PATH } from "./lib/prelaunch";
 
 // The domain-wide HTTP Basic Auth gate that used to sit here (Layer 1)
@@ -120,6 +121,25 @@ export async function proxy(request: NextRequest) {
       return NextResponse.json({ error: "prelaunch_hold" }, { status: 403 });
     }
     return NextResponse.redirect(new URL(PRELAUNCH_PATH, request.url));
+  }
+
+  // With two-step verification on, a password alone reaches nothing but the
+  // code prompt. The access token was just checked by getUser() above.
+  if (user?.factors?.length && !openBeforeSecondFactor(pathname)) {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (owesSecondFactor(session?.access_token, user.factors)) {
+      let refusal: NextResponse;
+      if (pathname.startsWith("/api/")) {
+        refusal = NextResponse.json({ error: "mfa_required" }, { status: 403 });
+      } else {
+        const mfaUrl = new URL("/auth/mfa", request.url);
+        mfaUrl.searchParams.set("next", pathname + request.nextUrl.search);
+        refusal = NextResponse.redirect(mfaUrl);
+      }
+      // Keep any session cookies getUser() refreshed.
+      for (const cookie of response.cookies.getAll()) refusal.cookies.set(cookie);
+      return refusal;
+    }
   }
 
   // Approved question ordering is a public, read-only pre-account snapshot.

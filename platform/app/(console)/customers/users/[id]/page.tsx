@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ghostButtonCls, Card, ErrorState, KpiCard, PageHeader, StatusPill, DataTable, EmptyState } from "../../../../../components/ui/primitives";
+import { buttonCls, ghostButtonCls, inputCls, Card, ErrorState, KpiCard, PageHeader, StatusPill, DataTable, EmptyState } from "../../../../../components/ui/primitives";
+import { Flash } from "../../../../../components/ui/Flash";
 import { Icon } from "../../../../../components/ui/Icon";
 import { auditView, consoleRpc, requireSession } from "../../../../../lib/console/access";
 import { can } from "../../../../../lib/console/permissions";
 import { customerSignals, type TicketRow } from "../../../../../lib/console/support";
 import { formatDate, formatDateTime, PLAN_LABELS, timeAgo } from "../../../../../lib/format";
+
+import { grantMfaReset } from "./actions";
+import { MfaResetTable, type MfaResetList } from "./MfaResetList";
 
 export const metadata = { title: "Customer" };
 
@@ -15,8 +19,9 @@ type Detail = {
   workspaces: { ref: string; name: string; kind: string; member_role: string; status: string; plan: string | null; accounts: number; connections: number; last_activity: string | null }[];
 };
 
-export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const { id } = await params;
+  const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const session = await requireSession();
   const res = await consoleRpc<Detail>(session, "console_customer_detail", { p_id: id });
@@ -27,6 +32,10 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const canSupport = can(session.access, "manage_support_tickets");
   const tickets = canSupport ? await consoleRpc<{ rows: TicketRow[] }>(session, "console_support_list", { p_status: null, p_limit: 100 }) : null;
   const mine = tickets?.ok ? tickets.data.rows.filter((t) => t.customer_ref === id.slice(0, 8)) : [];
+  const resets = can(session.access, "reset_customer_mfa")
+    ? await consoleRpc<MfaResetList>(session, "console_mfa_reset_list", { p_customer_id: id })
+    : null;
+  const openReset = resets?.ok && resets.data.rows.some((r) => r.status === "approved");
   const totalAccounts = c.workspaces.reduce((a, w) => a + w.accounts, 0);
   const totalConnections = c.workspaces.reduce((a, w) => a + w.connections, 0);
   const lastActivity = [c.last_sign_in_at, ...c.workspaces.map((w) => w.last_activity)].filter(Boolean).sort().pop() ?? null;
@@ -39,6 +48,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       <Link href="/customers/users" className="mb-3 inline-flex items-center gap-1 text-sm text-text-3 hover:text-text"><Icon name="prev" size={14} /> All users</Link>
       <PageHeader title={c.display_name ?? "Unnamed customer"} subtitle={`Customer ${c.customer_ref} · metadata only; no email, contact or financial data is shown.`}
         actions={<StatusPill tone={c.status === "active" ? "positive" : "attention"}>{c.status}</StatusPill>} />
+      <Flash ok={sp.ok} err={sp.err} />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Workspaces" value={c.workspaces.length} hint={c.workspaces.map((w) => PLAN_LABELS[w.plan ?? ""] ?? "No plan").join(", ") || "None"} />
         <KpiCard label="Money accounts" value={totalAccounts} hint="Across active workspaces" />
@@ -77,6 +87,24 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           )}
         </Card>
       </div>
+      {resets ? (
+        <Card title="Two-step reset" subtitle="For a customer with no authenticator and no recovery codes. Confirm who they are first; your approval is enough, and the customer completes it after signing in." className="mt-4">
+          {!resets.ok ? <ErrorState message="Resets could not be loaded." /> : resets.data.rows.length > 0
+            ? <MfaResetTable list={resets.data} customer={id} /> : null}
+          {c.mfa_enrolled && !openReset ? (
+            mine.length === 0 ? <p className="text-sm text-text-3">Log a support ticket for this customer to reset their two-step sign-in.</p> : (
+              <form action={grantMfaReset} className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-6">
+                <input type="hidden" name="customer" value={id} />
+                <label className="text-sm md:col-span-2"><span className="mb-1 block text-text-2">Ticket</span>
+                  <select name="ticket" className={`${inputCls} w-full`}>{mine.map((t) => <option key={t.id} value={t.id}>{t.ref} · {t.subject}</option>)}</select></label>
+                <label className="text-sm md:col-span-4"><span className="mb-1 block text-text-2">How you confirmed who they are (at least 10 characters; recorded)</span>
+                  <input name="reason" required minLength={10} maxLength={500} className={`${inputCls} w-full`} /></label>
+                <div className="md:col-span-6"><button className={buttonCls}>Approve reset</button></div>
+              </form>
+            )
+          ) : null}
+        </Card>
+      ) : null}
       {canSupport ? (
         <Card title="Support history" subtitle="Tickets logged for this customer (most recent 100 tickets searched)" className="mt-4" padded={false}
           action={<Link href={`/customers/support?customer=${id}`} className={ghostButtonCls}>Log a ticket</Link>}>

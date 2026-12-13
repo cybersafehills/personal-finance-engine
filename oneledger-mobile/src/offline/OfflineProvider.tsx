@@ -31,8 +31,9 @@ import { supabaseTransport } from "./transport";
 const WAITING_POLL_MS = 30_000;
 
 export function OfflineProvider({ children }: { children: ReactNode }) {
-  const { session } = useSession();
-  const userId = session?.user.id ?? null;
+  const { session, mfaRequired } = useSession();
+  // No local database or sync before the two-step code. Nothing is deleted.
+  const userId = mfaRequired ? null : session?.user.id ?? null;
 
   const opened = useRef<OpenedDb | null>(null);
   const syncFlight = useRef<{ handle: OpenedDb; task: Promise<void> } | null>(null);

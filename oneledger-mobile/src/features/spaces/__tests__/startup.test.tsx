@@ -4,7 +4,8 @@ import { ActiveSpaceProvider, useActiveSpace } from "../ActiveSpaceProvider";
 const mockUser = { id: "user-one" };
 const mockGetSpaces = jest.fn();
 const mockGet = jest.fn();
-jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: mockUser } }) }));
+let mockMfaRequired = false;
+jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: mockUser }, mfaRequired: mockMfaRequired }) }));
 jest.mock("../queries", () => ({ getSpaces: () => mockGetSpaces() }));
 jest.mock("@/lib/device-store", () => ({ deviceStore: { get: (key: string) => mockGet(key), set: jest.fn().mockResolvedValue(undefined) } }));
 function Probe() { const { activeId } = useActiveSpace(); return <Text>{activeId ?? "pending"}</Text>; }
@@ -19,4 +20,16 @@ it("restores only the current user's saved scope before network validation, then
   expect(mockGet).toHaveBeenCalledWith("ol.spaces.v1.user-one");
   await act(async () => { finish([personal]); });
   expect(await screen.findByText("personal")).toBeTruthy();
+});
+it("reads no Spaces until the two-step code has been entered", async () => {
+  mockGetSpaces.mockReset().mockResolvedValue([]);
+  mockGet.mockReset().mockResolvedValue(null);
+  mockMfaRequired = true;
+  const view = await render(<ActiveSpaceProvider><Probe/></ActiveSpaceProvider>);
+  await act(async () => {});
+  expect(mockGetSpaces).not.toHaveBeenCalled();
+  mockMfaRequired = false;
+  await view.rerender(<ActiveSpaceProvider><Probe/></ActiveSpaceProvider>);
+  await act(async () => {});
+  expect(mockGetSpaces).toHaveBeenCalledTimes(1);
 });

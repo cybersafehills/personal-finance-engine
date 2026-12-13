@@ -216,6 +216,16 @@ Deno.test("isolation: a sandbox event for a Space that is not a test Space is au
   assert(!f.audit[0].detail.needs_review);
 });
 
+Deno.test("isolation: a sandbox event while the database sandbox switch is off is audited, refused and not parked", async () => {
+  const f = fake({ refuse: () => "sandbox_disabled" });
+  const r = await run(f, notif("SUBSCRIBED", "s2", tx({ environment: "Sandbox" }), { environment: "Sandbox" }));
+  assertEquals(r, { status: "skipped", detail: "sandbox_disabled" });
+  assertEquals(f.parked.length, 0);
+  assertEquals(f.ledger.length, 0);
+  assertEquals(f.audit[0].action, "skipped:sandbox_disabled");
+  assert(!f.audit[0].detail.needs_review);
+});
+
 Deno.test("isolation: an environment mismatch (sandbox refund vs production subscription) is parked for review, never retried", async () => {
   const f = fake({ refuse: () => "environment_mismatch" });
   const r = await run(f, notif("REFUND", "s2", tx({ environment: "Sandbox" }), { environment: "Sandbox" }));

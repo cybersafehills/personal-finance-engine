@@ -62,6 +62,9 @@ export default function Mfa() {
         help="You can paste the code, or use your phone's autofill."
       />
       <Button label="Verify" fullWidth loading={busy} onPress={submit} />
+      <Text color="textSecondary">
+        Lost your authenticator? Sign in on the OneLedger website and use a recovery code.
+      </Text>
       <Button label="Sign out" variant="ghost" fullWidth onPress={signOut} />
     </Screen>
   );

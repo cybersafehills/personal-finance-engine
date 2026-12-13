@@ -187,9 +187,9 @@ Branch `docs/commercial-release-readiness`, PR #419. Everything is dark: no live
 
 | Area | Result | Detail |
 | --- | --- | --- |
-| Sandbox / production isolation (was release-blocking) | Fixed in the database | `docs/billing/sandbox-isolation.md`, migration `20270218000000` |
-| Parked-payload retention | Implemented | migration `20270219000000`; resolved payloads scrubbed after 30 days (minimum 7); open payloads never auto-scrubbed; ledger and audit immutable and payload-free |
-| Forecasting entitlement | Corrected, backward compatible | `docs/billing/entitlement-audit.md`; gate is a no-op while `ENTITLEMENTS_ENABLED` is off |
+| Sandbox / production isolation (was release-blocking) | Fixed in the database | `docs/billing/sandbox-isolation.md`, migration `20270228000200` |
+| Parked-payload retention | Implemented | migration `20270228000300`; resolved payloads scrubbed after 30 days (minimum 7); open payloads never auto-scrubbed; ledger and audit immutable and payload-free |
+| Forecasting entitlement | Corrected, backward compatible | `docs/billing/entitlement-audit.md`; gate is a no-op while `ENTITLEMENTS_ENABLED` is off. **Phase 4 correction: it is ON in production**; the forecast surfaces stay unreachable because `INTELLIGENCE_ENABLED` is off |
 | Eight catalogue features | Audited, not enforced | no unambiguous boundary exists; see audit table |
 | Free-tier policy | Matrix written, no numbers invented | `docs/billing/free-tier-policy.md` |
 | Concurrency | Proven in the harness | two simultaneous purchases for one Space produce one current subscription |
@@ -209,7 +209,7 @@ Own ledger, export, deletion and security are never behind a plan.
 
 ### Review of PR #419
 
-- Migration order: `20270211000100` (main), then `20270216`, `20270217`, `20270218`, `20270219`; no duplicate versions; newest on main is `20270215`; a trial merge with current main is clean.
+- Migration order (**corrected in Phase 4**): the original claim of "no duplicate versions, clean trial merge" held only against the `main` of that day. After #431 merged, `20270216000000_billing_ledger_and_audit` collided with `20270216000000_notification_approval_separation`, a silent half-apply hazard. The billing migrations are renumbered to `20270228000000`, `...000100`, `...000200`, `...000300`, and Phase 4 adds `20270228000400`; all are later than every version on `main` (newest `20270226`) and than every open PR (newest `20270227`, #433).
 - Replaced functions (each is a deliberate `create or replace`, bodies diffed against the previous version): `create_subscription_intent` (twice), `expire_verified_subscriptions`, `console_billing_*`. The 8-argument `apply_verified_subscription_event` is kept as a production-only wrapper.
 - Privileged functions: every new function is `security definer` with `search_path` pinned; billing writers are `service_role` only; console reads require `view_billing` and MFA and return masked ids and no payloads; new tables have RLS on and no browser grants.
 - Dependency: one runtime dependency added (`@apple/app-store-server-library@3.1.0`); lockfile also drops some `dev` flags; `npm audit --omit=dev --audit-level=high` clean.
@@ -231,9 +231,22 @@ Own ledger, export, deletion and security are never behind a plan.
 | --- | --- | --- |
 | Merge PR #419 | **Go after owner review** | dark, additive, harness and Deno green; merging changes nothing for customers |
 | Apply migrations `20270216`..`20270219` to production | **Go after merge, owner-authorised**, with all provider controls still off | additive; verified on a disposable Postgres 17 |
-| Enable `ENTITLEMENTS_ENABLED` | **No-go** | eight catalogue promises have no gate; Free limits not seeded |
+| `ENTITLEMENTS_ENABLED` | **Already `true` in production (found in Phase 4). Owner to review, do not change blindly.** | Gates are live. Review `workspace_plans` before changing anything; if Free Spaces are being refused features they use today, that is a present customer impact, not a future one |
 | Enable plan-limit enforcement | **No-go** | Free has no rules in the database |
 | Activate annual prices | **No-go until owner approval** | checklist in `annual-pricing-activation.md` |
 | Enable Apple billing in production | **No-go** | needs native client, App Store Connect products, real sandbox payload verified, Paid Apps agreement |
 | Enable Apple billing in staging/TestFlight | **Go once Codex staging and products exist** | with sandbox allowed and the test Space allowlisted |
 | Public release in early January 2027 | **At risk** | the critical path is Apple product setup plus native StoreKit plus device acceptance, none of which is in this repository's control |
+
+## 11. Phase 4: commercial policy resolution and integration readiness
+
+Branch `feat/commercial-phase4` (stacked on PR #419's head plus current `main`). Everything is still dark. See `docs/billing/phase4-handover.md` for the evidence, the migration compatibility report, the production configuration inventory, and the activation and rollback procedures.
+
+| Area | Result |
+| --- | --- |
+| Policy | Matrix verified against the code: `docs/billing/commercial-policy-matrix.md`. One real conflict (Business user count) and three stale statements found and corrected. |
+| Eight features | Classified basic versus advanced in `docs/billing/entitlement-audit.md`. No new enforcement: the one unambiguous allocation was already enforced. Missing features specified (`business-cash-flow-spec.md`). |
+| Sandbox | A database switch, an allowlist guard and audit were added, so the allowlist is no longer the only boundary. App Review runbook and staging requirements written. |
+| Unresolved events | 30-day flag and 90-day review implemented (dark). Nothing is auto-deleted. |
+| Console | Read-only sandbox view added; reconciliation-discrepancy contract written for the Console V4 agent. |
+| Merge effect | **Merging PR #419 applies its migrations to production automatically** (CI green on `main` triggers `supabase db push --include-all`). |

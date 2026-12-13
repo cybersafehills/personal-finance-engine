@@ -1,6 +1,6 @@
 # Billing engine (dark)
 
-Status: built, tested, **off**. No payment is processed, no price is live, no entitlement is enforced from this work. Migration `20270216000000` is not applied to production.
+Status: built, tested, **off**. No payment is processed, no price is live, no entitlement is enforced from this work. Migration `20270228000000` is not applied to production.
 
 ## What was already on main, and what this adds
 
@@ -18,12 +18,12 @@ This work adds the provider side the boundary was waiting for:
 | Pipeline | `web/lib/billing/process-apple.ts` | Verify, bundle check, translate, apply through the RPC, ledger, audit, trial conflict handling. I/O injected. |
 | Trial rules | `web/shared/billing/trials.ts` | Apple's offer eligibility is never overridden; conflicts are flagged. User and workspace history; Business has no trial. |
 | Reconciliation | `web/shared/billing/reconcile.ts`, `web/lib/billing/apple-status.ts`, `app/api/cron/billing-reconcile` | Compares `verified_subscriptions` with Apple's Get All Subscription Statuses (official API client, injected). Report only; a discrepancy becomes an audit row flagged for review. |
-| Recovery | `billing_parked_events` (migration `20270217000000`), `reprocessParked`, `app/api/cron/billing-reprocess` | A verified payload that cannot be applied is parked, never discarded, and re-applied through the same verification once the cause is fixed. No manual entitlement edit exists. |
-| Duplicate-purchase guard | `create_subscription_intent` (replaced in `20270217000000`) | Refuses before purchase: same plan already held, or subscribed through another provider. |
-| Expiry | `expire_verified_subscriptions` (replaced in `20270217000000`) | Same selection and locking, now with per-Space failure isolation and an audit row. Schedule template: `supabase/scheduling/activate_billing_workers.sql` (not installed). |
+| Recovery | `billing_parked_events` (migration `20270228000100`), `reprocessParked`, `app/api/cron/billing-reprocess` | A verified payload that cannot be applied is parked, never discarded, and re-applied through the same verification once the cause is fixed. No manual entitlement edit exists. |
+| Duplicate-purchase guard | `create_subscription_intent` (replaced in `20270228000100`) | Refuses before purchase: same plan already held, or subscribed through another provider. |
+| Expiry | `expire_verified_subscriptions` (replaced in `20270228000100`) | Same selection and locking, now with per-Space failure isolation and an audit row. Schedule template: `supabase/scheduling/activate_billing_workers.sql` (not installed). |
 | Console reads | `console_billing_overview/_review_queue/_activity`, `view_billing` permission, `platform/lib/console/billing.ts` | Aggregate and masked; MFA; no payloads; no write path. UI page not built (console v4 is another agent's area). |
 | Providers | `web/shared/billing/providers.ts` | Adapter contract, Google Play mapping (synthetic fixtures, unwired), IremboPay refuses until its contract is confirmed. |
-| Ledger and audit | `supabase/migrations/20270216000000_billing_ledger_and_audit.sql` | `billing_transactions`, `billing_audit_log`: append-only, service role only. |
+| Ledger and audit | `supabase/migrations/20270228000000_billing_ledger_and_audit.sql` | `billing_transactions`, `billing_audit_log`: append-only, service role only. |
 | Routes | `web/app/api/billing/apple/notifications`, `web/app/api/mobile/billing/{intents,apple/transaction}` | 404 unless `BILLING_APPLE_ENABLED=true`; the database switch must also be on. |
 
 ## Status translation
@@ -61,3 +61,11 @@ This work adds the provider side the boundary was waiting for:
 | Installing the schedules | `supabase/scheduling/activate_billing_workers.sql` is a template; a release action. |
 | Console UI page | Read RPCs and typed module exist; page left to the console v4 owner. |
 | Gating of catalogue features with no entitlement | See `entitlement-audit.md`. |
+
+## Phase 4 documents
+- `commercial-policy-matrix.md`: the proposed policy, verified, with conflicts.
+- `entitlement-audit.md`: the eight features classified; `business-cash-flow-spec.md`: the missing Business feature.
+- `app-review-test-account.md` and `supabase/ops/app_review_sandbox_space.sql`: the review account runbook.
+- `staging-isolation.md`: requirements for the staging workstream.
+- `unresolved-events.md`: 30/90-day escalation.
+- `phase4-handover.md`: validation evidence, migration compatibility, configuration inventory, activation and rollback, recommendations.

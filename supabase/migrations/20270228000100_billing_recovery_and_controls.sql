@@ -1,5 +1,5 @@
 -- Billing recovery, duplicate-purchase guard, hardened expiry and console reads.
--- Layered on the Growth V2 boundary (20270211000100) and 20270216000000. DARK:
+-- Layered on the Growth V2 boundary (20270211000100) and 20270228000000. DARK:
 -- every provider is still off in subscription_provider_controls; nothing here
 -- grants access, charges, refunds or edits an entitlement by hand.
 --

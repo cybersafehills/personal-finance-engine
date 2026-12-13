@@ -47,7 +47,7 @@ All return 404 or a skipped result while their switches are off.
 - The server reads the environment from the **signed** payload (verified by Apple's library); the client never sends it and cannot influence it.
 - A sandbox purchase (Xcode, TestFlight, App Review) is applied **only** if the purchasing Space is on `billing_sandbox_spaces`. For any other Space the server answers `200 { status: "skipped" }` and nothing changes. For App Review, ask the owner to add the demo Space before submission (service-role insert); QA does the same on staging.
 - Environments never mix: a sandbox transaction cannot modify, refund or revoke a production subscription, and a sandbox trial does not use up the production trial.
-- `skipped` after submit has these causes. Treat all as "payment recorded, access pending support", never as a failure to retry: `no_account_token`, `unknown_purchase_intent`, `subscription_ownership_conflict`, `duplicate_subscription_for_space`, `environment_mismatch`, `sandbox_space_not_allowed`.
+- `skipped` after submit has these causes. Treat all as "payment recorded, access pending support", never as a failure to retry: `no_account_token`, `unknown_purchase_intent`, `subscription_ownership_conflict`, `duplicate_subscription_for_space`, `environment_mismatch`, `sandbox_space_not_allowed`, `sandbox_disabled` (Phase 4: the database sandbox switch is off).
 - After a 200, refresh entitlement with `get_space_subscription`; do not unlock from StoreKit state. Poll at most a few times; the notification may arrive after the client call.
 - Sandbox verification required before enabling: one sandbox purchase, one renewal (accelerated), one cancel, one refund test, one restore, one interrupted purchase, each confirmed in `console_billing_activity` with `environment = sandbox` and **no** change to any non-allowlisted Space.
 - Console contract: `docs/billing/console-contract.md`. Isolation rules: `docs/billing/sandbox-isolation.md`.
@@ -62,6 +62,7 @@ All return 404 or a skipped result while their switches are off.
 | `APPLE_ROOT_CA_PEM` | Vercel (public cert) | Apple Root CA - G3 (add G2 if Apple's chain requires it) |
 | `APPLE_BUNDLE_ID` | Vercel | default `me.oneledger.app` |
 | `APPLE_APP_APPLE_ID` | Vercel | Numeric App Store app id; **required for production verification** |
+| `subscription_provider_controls.allow_sandbox` (apple) | Database (Phase 4) | Second, independent sandbox switch. **Off by default.** Sandbox events are refused (`sandbox_disabled`) unless this is on, in addition to the flag below and the allowlist. Staging: on. Production: off except during an App Review window |
 | `BILLING_APPLE_ALLOW_SANDBOX=true` | Vercel | Accept sandbox payloads at all (needed for App Review and TestFlight). **Not sufficient on its own:** the database applies a sandbox event only to a Space on `billing_sandbox_spaces` (see below). Staging: true. Production: false except during App Review |
 | `BILLING_APPLE_ONLINE_CHECKS` | Vercel | default on (OCSP revocation); set `false` only for debugging |
 | `BILLING_REPROCESS_ENABLED`, `BILLING_RECONCILE_ENABLED` | Vercel | Cron route switches |
@@ -71,5 +72,12 @@ All return 404 or a skipped result while their switches are off.
 
 1. Create the eight products and the group in App Store Connect; configure the seven-day free trial on the Personal and VIP products; confirm RWF price points; complete the Paid Apps Agreement.
 2. Run `web/scripts/verify-apple-payload.mts` on a real sandbox notification and transaction. **No genuine Apple payload has been exercised by this repository's tests**; they use fakes. Compare the decoded field names with `web/shared/billing/apple.ts`.
-3. Apply migrations `20270216000000`, `20270217000000`, `20270218000000` and `20270219000000` in order (owner authorisation).
+3. Apply migrations `20270228000000`, `20270228000100`, `20270228000200`, `20270228000300` and `20270228000400` in order (owner authorisation). **Merging the PR applies them automatically** through the Supabase deploy workflow; see `phase4-handover.md`.
 4. Only then set the switches, one provider, sandbox first.
+
+## Phase 4 additions for the native client
+
+- **Sign-in assurance (security PRs #428 / #433).** When #428 is live, a signed-in user who has enrolled two-step verification but is on a password-only session gets `401 mfa_required` from any call that reaches the database as that user. `POST /api/mobile/billing/intents` does (it calls `create_subscription_intent` with the user's session). Treat that 401 as "ask the user to complete the code, then retry", **not** as a billing failure, and never open the purchase sheet on it. A user without two-step is unaffected.
+- **Restore and notifications are not blocked by that gate.** `POST /api/mobile/billing/apple/transaction` verifies the user, then writes with the service role after checking Apple's signature, so it is not covered by #428. This is intentional for restore (a payment must never be lost) and low risk: the payload is Apple-signed and tied to an intent the Space owner minted. The security workstream decides whether to add an assurance check there; billing does not depend on it.
+- **App Review.** Prefer a review build that points at staging. If it must point at production, the owner enables the dedicated review Space with `supabase/ops/app_review_sandbox_space.sql` for the review window only; see `app-review-test-account.md`. A purchase made outside that window is answered `200 { status: "skipped" }` and changes nothing; the app must show "payment recorded, access pending", not an error.
+- **Do not show Business as buyable until it is.** The Business "Authorised users" count (3 including the owner, or owner plus 3) is an open owner decision (`commercial-policy-matrix.md`). Do not hard-code either number in the paywall; read it from the plan policy.

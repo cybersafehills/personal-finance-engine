@@ -1,4 +1,4 @@
-# Sandbox / production billing isolation (Phase 3, migration 20270218000000)
+# Sandbox / production billing isolation (Phase 3 migration 20270228000200; hardened in Phase 4, migration 20270228000400)
 
 Finding (Phase 2, release-blocking): `apply_verified_subscription_event` had no notion of Apple's environment. A sandbox
 event for a real intent changed a real Space's plan. Fixed in the database, the only boundary every caller crosses.
@@ -19,13 +19,18 @@ event for a real intent changed a real Space's plan. Fixed in the database, the 
 | 10 | A parked payload is re-verified on every reprocess, so turning sandbox off stops parked sandbox payloads being applied; a sandbox event for a non-test Space is audited, never parked | TS |
 | 11 | The reconcile worker queries each row against its own Apple environment, and skips sandbox rows unless sandbox is allowed | `billing-reconcile` route |
 | 12 | The legacy 8-argument function remains and is production-only | DB |
+| 13 (Phase 4) | **Independent database switch**: `subscription_provider_controls.allow_sandbox` is false by default. Sandbox events are refused (`sandbox_disabled`) unless it is on, even for an allowlisted Space. So there are two database controls plus the environment flag, not one | DB |
+| 14 (Phase 4) | A Space with **any production subscription history cannot be added** to the allowlist (`space_has_production_billing`) | DB trigger |
+| 15 (Phase 4) | Every allowlist add and remove writes a masked `billing_audit_log` row; the console can read the allowlist (read-only, audited) | DB, `console_billing_sandbox_spaces` |
 
 ## App Review note
 
-Apple reviewers purchase with sandbox accounts against the **production** backend. To let review pass without
-exposing real customers: set `BILLING_APPLE_ALLOW_SANDBOX=true` for the review window, add the reviewer demo Space
-to `billing_sandbox_spaces` (service role), then remove it and turn the flag off after approval. Without the
-allowlist entry the sandbox purchase is refused by design.
+Apple reviewers purchase with sandbox accounts, and App Review runs against whichever backend the build points at. The
+safe default is that **the review build points at staging**, which has its own database (see `staging-isolation.md`). If
+review must use the production backend, the account is prepared as in `app-review-test-account.md`: a dedicated
+review Space, the allowlist entry, and the database switch on **only for the review window**, then both removed. Without
+the switch and the allowlist entry the sandbox purchase is refused by design. The allowlist is no longer the only
+boundary: the environment flag, the database switch and the allowlist all have to agree.
 
 ## Credentials
 
@@ -42,5 +47,5 @@ use a separate App Store Connect key for the staging project when Codex's stagin
 
 ## Coordination with Codex's staging
 
-Staging should run its own Supabase project, its own `APPLE_*` secrets and `BILLING_APPLE_ALLOW_SANDBOX=true`. Production
+See `staging-isolation.md` for the requirements. Staging should run its own Supabase project, its own `APPLE_*` secrets and `BILLING_APPLE_ALLOW_SANDBOX=true`. Production
 keeps it false except during App Review. No change to Codex's infrastructure was made here.

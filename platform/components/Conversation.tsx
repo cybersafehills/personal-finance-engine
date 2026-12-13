@@ -3,6 +3,7 @@ import { blockContact, sendReply } from "../app/(console)/customers/support/acti
 import { hoursUntil } from "../lib/console/support";
 import { formatDateTime } from "../lib/format";
 import { Card, StatusPill, buttonCls, ghostButtonCls, inputCls } from "./ui/primitives";
+import { SubmitButton } from "./ui/SubmitButton";
 
 export type Convo = {
   conversation_id: string; state: string; number_masked: string; profile_name: string | null; linked: boolean; blocked: boolean;
@@ -55,7 +56,7 @@ export function Conversation({ ticketId, convo, canReply, canBlock, token, ticke
           <form action={sendReply} className="space-y-2">
             <input type="hidden" name="ticket" value={ticketId} /><input type="hidden" name="conversation" value={convo.conversation_id} /><input type="hidden" name="token" value={token} />
             <textarea name="body" required maxLength={1000} rows={3} aria-label="Reply" className={`${inputCls} h-auto w-full py-2`} placeholder="Write a reply. Never ask for PINs, passwords or full card numbers." />
-            <button className={buttonCls}>Send reply</button>
+            <SubmitButton className={buttonCls}>Send reply</SubmitButton>
           </form>
         ) : (
           <form action={sendReply} className="space-y-2">
@@ -65,13 +66,13 @@ export function Conversation({ ticketId, convo, canReply, canBlock, token, ticke
               <option value="ticket_reply_notice">We replied to your ticket. Reply to continue.</option>
               <option value="ticket_resolved_notice">Your ticket was resolved. Reply if you still need help.</option>
             </select>
-            <button className={buttonCls}>Send template</button>
+            <SubmitButton className={buttonCls}>Send template</SubmitButton>
           </form>
         )}
         {canBlock ? (
           <form action={blockContact} className="mt-3">
             <input type="hidden" name="ticket" value={ticketId} /><input type="hidden" name="contact" value={convo.contact_id} /><input type="hidden" name="blocked" value={String(!convo.blocked)} />
-            <button className={ghostButtonCls}>{convo.blocked ? "Unblock this number" : "Block this number"}</button>
+            <SubmitButton className={ghostButtonCls}>{convo.blocked ? "Unblock this number" : "Block this number"}</SubmitButton>
           </form>
         ) : null}
       </div>
