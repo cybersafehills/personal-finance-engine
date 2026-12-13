@@ -31,7 +31,7 @@ const MESSAGES: Record<string, string> = {
   offer_expired: "This offer has passed its end date.",
   offer_not_approved: "Only approved offers can be chosen for a placement.",
   invalid_setting: "One of the placement settings is not valid.",
-  separation_of_duties: "A different person must approve this. You cannot approve what you wrote.",
+  separation_of_duties: "A different person must approve this. You cannot approve what you wrote, edited or submitted.",
   template_invalid: "The wording is not allowed: check for unknown variables, markup, money amounts or a bad destination.",
   translation_review_required: "Confirm a fluent reviewer has checked this translation before approving it.",
   no_approved_template: "Approve at least one template for this campaign before turning it on.",
