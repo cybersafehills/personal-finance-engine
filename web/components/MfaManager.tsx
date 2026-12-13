@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { supabaseBrowser } from "../lib/supabase-browser";
+import { RecoveryCodes } from "./RecoveryCodes";
 
 type FactorSummary = {
   id: string;
@@ -231,13 +232,7 @@ export function MfaManager(
         </div>
       )}
 
-      <div className="rounded-control bg-background p-3 text-sm text-text-muted">
-        <strong className="text-text-secondary">Recovery:</strong>{" "}
-        Supabase TOTP does not provide recovery codes. Enroll a second
-        authenticator before replacing your phone, and keep its setup securely
-        backed up. If you lose every factor, account recovery requires verified
-        support intervention.
-      </div>
+      {factors.length > 0 && <RecoveryCodes />}
 
       {message && <p className="text-sm text-accent">{message}</p>}
       {error && (

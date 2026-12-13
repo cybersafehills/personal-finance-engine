@@ -4,6 +4,7 @@ import { consoleRpc, requireSession } from "../../../../lib/console/access";
 import { FAILURE_REASONS } from "../../../../lib/console/errors";
 import { can, isRole, ROLE_LABELS, ROLES } from "../../../../lib/console/permissions";
 import { formatDateTime } from "../../../../lib/format";
+import { MfaResetTable, type MfaResetList } from "../../customers/users/[id]/MfaResetList";
 import { cancelRequest, decide, requestChange } from "./actions";
 import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
@@ -21,6 +22,10 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const canRequest = can(session.access, "request_staff_change");
   if (!res.ok) return (<><PageHeader title="Approvals" /><ErrorState message="Approvals could not be loaded." /></>);
   const { rows, counts, viewer_id, viewer_can_decide } = res.data;
+  const canApproveReset = can(session.access, "approve_mfa_reset");
+  const resets = canApproveReset
+    ? await consoleRpc<MfaResetList>(session, "console_mfa_reset_list", { p_customer_id: null })
+    : null;
   const pending = rows.filter((r) => r.status === "pending");
   const history = rows.filter((r) => r.status !== "pending").slice(0, 20);
 
@@ -67,6 +72,14 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           </DataTable></div>
         )}
       </Card>
+
+      {resets ? (
+        <Card title="Customer two-step resets waiting" padded={false} className="mb-4">
+          {!resets.ok ? <div className="p-4"><ErrorState message="Reset requests could not be loaded." /></div>
+            : resets.data.rows.length === 0 ? <EmptyState message="No reset requests are waiting." />
+            : <div className="p-1"><MfaResetTable list={resets.data} canApprove={canApproveReset} from="approvals" /></div>}
+        </Card>
+      ) : null}
 
       {canRequest ? (
         <Card title="Request an access change" subtitle="The person must already have an account in the customer app. You cannot request changes to your own access." className="mb-4">

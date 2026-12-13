@@ -50,6 +50,9 @@ const MESSAGES: Record<string, string> = {
   no_inbound_history: "This number has not written to us, so we cannot message it.",
   invalid_body: "Write a message of 1 to 1000 characters.",
   invalid_token: "That send could not be recognised. Reload the page and try again.",
+  staff_account: "Console staff accounts cannot be reset here.",
+  mfa_not_enrolled: "This customer does not have two-step verification on.",
+  ticket_required: "Choose a support ticket that belongs to this customer.",
 };
 
 export const FAILURE_REASONS: Record<string, string> = {
