@@ -31,6 +31,8 @@
   `mfa_required`, which offline sync treats as "sign in again".
 - Order: deploy #427 to the web, then merge #428. Before #428, check that
   production's `authenticator` role has no existing `pgrst.db_pre_request`.
+- After #428 applies, sign in to the staff console with a two-step account. Any
+  new screen that calls the database before the code needs a path exception.
 
 ## For the subscription and billing agent
 

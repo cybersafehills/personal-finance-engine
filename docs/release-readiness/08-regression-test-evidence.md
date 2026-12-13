@@ -19,7 +19,7 @@ Local runs, 2026-12-13, PostgreSQL 17 from Homebrew.
 | #426 | `deno test web/lib`, web typecheck, eslint | 1310 passed; clean |
 
 | #427 | `deno test web/lib`, web typecheck, eslint, mobile tsc and jest | 1304 and 2155 passed; clean. End-to-end spec not run locally |
-| #428 | Migration harness | 1721 passed, 0 failed. API wiring spec not run locally; Realtime not exercised |
+| #428 | Migration harness | 1726 passed, 0 failed. API wiring spec not run locally; Realtime and the staff console not exercised |
 
 CI: new commits (migration renumbering, and the resend fix on #423) restarted
 the checks on all three fix pull requests. Treat CI, including end-to-end and
