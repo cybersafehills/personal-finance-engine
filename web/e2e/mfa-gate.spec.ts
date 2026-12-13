@@ -113,7 +113,7 @@ test("a recovery code removes the authenticator and lets the password in", async
 });
 
 test("an approved Support reset can be completed once signed in", async ({ page }) => {
-  // The two-person approval is covered by the database tests; seed its result.
+  // The staff grant is covered by the database tests; seed its result.
   const admin = adminClient();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const user = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });

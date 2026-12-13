@@ -68,7 +68,7 @@ export const NAV: NavGroup[] = [
   {
     label: "Administration",
     items: [
-      { label: "Approvals", icon: "check", href: "/administration/approvals", permission: "view_staff", description: "Four-eyes staff access and two-step reset requests" },
+      { label: "Approvals", icon: "check", href: "/administration/approvals", permission: "view_staff", description: "Four-eyes staff access requests" },
       { label: "Administrative Actions", icon: "gavel", href: "/administration/actions", permission: "view_staff", description: "History of access decisions" },
     ],
   },

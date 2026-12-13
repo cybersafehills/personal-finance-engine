@@ -8,7 +8,7 @@ import { can } from "../../../../../lib/console/permissions";
 import { customerSignals, type TicketRow } from "../../../../../lib/console/support";
 import { formatDate, formatDateTime, PLAN_LABELS, timeAgo } from "../../../../../lib/format";
 
-import { requestMfaReset } from "./actions";
+import { grantMfaReset } from "./actions";
 import { MfaResetTable, type MfaResetList } from "./MfaResetList";
 
 export const metadata = { title: "Customer" };
@@ -32,12 +32,10 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   const canSupport = can(session.access, "manage_support_tickets");
   const tickets = canSupport ? await consoleRpc<{ rows: TicketRow[] }>(session, "console_support_list", { p_status: null, p_limit: 100 }) : null;
   const mine = tickets?.ok ? tickets.data.rows.filter((t) => t.customer_ref === id.slice(0, 8)) : [];
-  const canRequestReset = can(session.access, "request_mfa_reset");
-  const canApproveReset = can(session.access, "approve_mfa_reset");
-  const resets = canRequestReset || canApproveReset
+  const resets = can(session.access, "reset_customer_mfa")
     ? await consoleRpc<MfaResetList>(session, "console_mfa_reset_list", { p_customer_id: id })
     : null;
-  const openReset = resets?.ok && resets.data.rows.some((r) => r.status === "pending" || r.status === "approved");
+  const openReset = resets?.ok && resets.data.rows.some((r) => r.status === "approved");
   const totalAccounts = c.workspaces.reduce((a, w) => a + w.accounts, 0);
   const totalConnections = c.workspaces.reduce((a, w) => a + w.connections, 0);
   const lastActivity = [c.last_sign_in_at, ...c.workspaces.map((w) => w.last_activity)].filter(Boolean).sort().pop() ?? null;
@@ -90,18 +88,18 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         </Card>
       </div>
       {resets ? (
-        <Card title="Two-step reset" subtitle="For a customer with no authenticator and no recovery codes. Confirm who they are first; a second person approves, and the customer completes it after signing in." className="mt-4">
-          {!resets.ok ? <ErrorState message="Reset requests could not be loaded." /> : resets.data.rows.length > 0
-            ? <MfaResetTable list={resets.data} canApprove={canApproveReset} from="customer" /> : null}
-          {canRequestReset && c.mfa_enrolled && !openReset ? (
-            mine.length === 0 ? <p className="text-sm text-text-3">Log a support ticket for this customer to request a reset.</p> : (
-              <form action={requestMfaReset} className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-6">
+        <Card title="Two-step reset" subtitle="For a customer with no authenticator and no recovery codes. Confirm who they are first; your approval is enough, and the customer completes it after signing in." className="mt-4">
+          {!resets.ok ? <ErrorState message="Resets could not be loaded." /> : resets.data.rows.length > 0
+            ? <MfaResetTable list={resets.data} customer={id} /> : null}
+          {c.mfa_enrolled && !openReset ? (
+            mine.length === 0 ? <p className="text-sm text-text-3">Log a support ticket for this customer to reset their two-step sign-in.</p> : (
+              <form action={grantMfaReset} className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-6">
                 <input type="hidden" name="customer" value={id} />
                 <label className="text-sm md:col-span-2"><span className="mb-1 block text-text-2">Ticket</span>
                   <select name="ticket" className={`${inputCls} w-full`}>{mine.map((t) => <option key={t.id} value={t.id}>{t.ref} · {t.subject}</option>)}</select></label>
                 <label className="text-sm md:col-span-4"><span className="mb-1 block text-text-2">How you confirmed who they are (at least 10 characters; recorded)</span>
                   <input name="reason" required minLength={10} maxLength={500} className={`${inputCls} w-full`} /></label>
-                <div className="md:col-span-6"><button className={buttonCls}>Request reset</button></div>
+                <div className="md:col-span-6"><button className={buttonCls}>Approve reset</button></div>
               </form>
             )
           ) : null}
