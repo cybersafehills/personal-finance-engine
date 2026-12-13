@@ -18,14 +18,14 @@ export function SupportResetNotice() {
       setError(result.error);
       return;
     }
-    window.location.assign("/settings/security");
+    window.location.assign("/login?next=/settings/security&two_step=off");
   }
 
   return (
     <div className="flex flex-col gap-3 rounded-control border border-border-strong p-4 text-sm text-text-secondary">
       <p>
         OneLedger Support approved a reset for this account. It turns two-step
-        verification off so you can set it up again. If you didn&apos;t ask for
+        verification off and signs you out, so you can set it up again. If you didn&apos;t ask for
         this, don&apos;t continue, and reset your password.
       </p>
       {error && <p role="alert" className="text-attention">{error}</p>}

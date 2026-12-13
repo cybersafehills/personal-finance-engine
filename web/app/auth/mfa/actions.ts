@@ -15,7 +15,10 @@ export async function completeSupportReset(): Promise<RecoveryResult> {
     if (error) console.error("completeSupportReset failed:", error.message);
     return { ok: false, error: "There is no approved reset for this account. It may have expired." };
   }
-  if (await removeAuthenticators(user.id, user.email)) return { ok: true };
+  if (await removeAuthenticators(user.id, user.email)) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { ok: true };
+  }
   await admin.rpc("release_mfa_reset", { p_id: grant });
   return { ok: false, error: "The reset did not finish. Please try again." };
 }

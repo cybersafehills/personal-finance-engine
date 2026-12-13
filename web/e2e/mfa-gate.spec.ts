@@ -135,7 +135,7 @@ test("an approved Support reset can be completed once signed in", async ({ page 
 
   await signIn(page);
   await page.getByRole("button", { name: "Reset two-step verification" }).click();
-  await expect(page).toHaveURL(/\/settings\/security/);
+  await signInAgain(page);
   const { data } = await admin.auth.admin.mfa.listFactors({ userId });
   expect(data?.factors ?? []).toHaveLength(0);
 });
