@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAllById } from "../read-by-id.ts";
 import { type SourceScope, withSourceScope } from "../source-scope.ts";
 
 // Data fetch for an export run. Always called with the service-role
@@ -109,35 +110,30 @@ export async function buildExportDataset(
   }));
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
 
-  const transactions: ExportTransactionRow[] = [];
-  for (let offset = 0; offset < HARD_CAP; offset += PAGE) {
-    const { data, error } = await baseQuery(admin, workspaceId, filters, scope)
-      .order("occurred_at", { ascending: true })
-      .order("id", { ascending: true })
-      .range(offset, offset + PAGE - 1);
-    if (error) {
-      // A partial file must never be handed over as a complete one.
-      console.error("buildExportDataset page failed:", error.message);
-      throw new Error("Transactions could not be read.");
-    }
-    const rows = (data ?? []) as any[];
-    for (const t of rows) {
-      transactions.push({
-        id: t.id,
-        occurredAt: t.occurred_at,
-        description: t.counterparty_name ?? null,
-        reference: t.counterparty_reference ?? null,
-        externalId: t.external_transaction_id ?? null,
-        direction: t.direction,
-        amountMinor: t.amount_rwf,
-        currency: t.currency,
-        category: t.category ?? null,
-        accountId: t.account_id ?? null,
-        accountName: t.account_id ? accountName.get(t.account_id) ?? null : null,
-      });
-    }
-    if (rows.length < PAGE) break;
-  }
+  // Paged by id: offset pages skip or repeat rows when rows are written
+  // mid-read. A failed or oversized read throws, as a partial file must never
+  // be handed over as a complete one.
+  const rows = await readAllById<any>((after) => {
+    const query = baseQuery(admin, workspaceId, filters, scope);
+    return (after ? query.gt("id", after) : query).order("id").limit(PAGE);
+  }, HARD_CAP);
+  // Timestamps share one format and offset, so text order is time order.
+  rows.sort((a, b) =>
+    a.occurred_at < b.occurred_at ? -1 : a.occurred_at > b.occurred_at ? 1 : a.id < b.id ? -1 : 1
+  );
+  const transactions: ExportTransactionRow[] = rows.map((t) => ({
+    id: t.id,
+    occurredAt: t.occurred_at,
+    description: t.counterparty_name ?? null,
+    reference: t.counterparty_reference ?? null,
+    externalId: t.external_transaction_id ?? null,
+    direction: t.direction,
+    amountMinor: t.amount_rwf,
+    currency: t.currency,
+    category: t.category ?? null,
+    accountId: t.account_id ?? null,
+    accountName: t.account_id ? accountName.get(t.account_id) ?? null : null,
+  }));
   /* eslint-enable @typescript-eslint/no-explicit-any */
 
   return {
