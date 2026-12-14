@@ -1,3 +1,4 @@
+import { plansVisible } from "@/features/plan/visibility";
 import { config } from "@/lib/config";
 import type Feather from "@expo/vector-icons/Feather";
 import type { MoreFlag, MoreFlags } from "@/features/more/groups";
@@ -17,6 +18,8 @@ export type SettingsRow = {
   route?: "/growth-preferences" | "/integrations" | "/plan-billing" | "/import-statement" | "/account-sharing" | "/accounts" | "/privacy" | "/sign-in-security" | "/profile" | "/report-settings" | "/security" | "/notifications" | "/space-members" | "/pay-button" | "/appearance";
   /** A page on the web, opened in the browser (the user may need to sign in). */
   webPath?: string;
+  /** Shown only once plans can actually be bought. */
+  needsBilling?: boolean;
   growthOnly?: boolean;
   /** Shown only when the server says this feature is on (an unknown answer hides it). */
   onlyWhenOn?: MoreFlag;
@@ -44,7 +47,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   ] },
   { title: "Reports & plan", description: "Summary preferences and your subscription.", rows: [
     { label: "Report schedule", icon: "calendar", description: "Choose when and where summaries arrive.", showDescription: true, route: "/report-settings" },
-    { label: "Plan & billing", icon: "file-text", description: "Your plan and what it includes.", route: "/plan-billing" },
+    { label: "Plan & billing", icon: "file-text", description: "Your plan and what it includes.", route: "/plan-billing", needsBilling: true },
   ] },
   { title: "Security & privacy", description: "Protect your account and this phone.", rows: [
     { label: "App lock", icon: "lock", description: "Require your fingerprint, face or phone passcode.", route: "/security" },
@@ -59,6 +62,6 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
 export function visibleSettingsGroups(flags: MoreFlags | null): SettingsGroup[] {
   return SETTINGS_GROUPS.map((group) => ({
     ...group,
-    rows: group.rows.filter((row) => (!row.growthOnly || config.growthOnboarding) && (!row.onlyWhenOn || flags?.[row.onlyWhenOn] === true)),
+    rows: group.rows.filter((row) => (!row.growthOnly || config.growthOnboarding) && (!row.needsBilling || plansVisible()) && (!row.onlyWhenOn || flags?.[row.onlyWhenOn] === true)),
   })).filter((group) => group.rows.length > 0);
 }

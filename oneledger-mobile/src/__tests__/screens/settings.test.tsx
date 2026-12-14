@@ -5,6 +5,8 @@ import Settings from "@/app/(app)/settings";
 import { SETTINGS_GROUPS, visibleSettingsGroups } from "@/features/settings/groups";
 import { resetRouterMock, router } from "@/test/router-mock";
 
+// The screens as they are once billing is connected; plans-hidden.test.tsx covers today.
+jest.mock("@/features/plan/visibility", () => ({ plansVisible: () => true }));
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 const mockFlags = jest.fn();
 jest.mock("@/api/mobile-api", () => ({ fetchMoreFlags: () => mockFlags() }));

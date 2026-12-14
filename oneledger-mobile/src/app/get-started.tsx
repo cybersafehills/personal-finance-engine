@@ -14,6 +14,7 @@ import { connectPreaccountTelemetry } from "@/features/growth/preaccount-events"
 import { loadGrowthConfiguration } from "@/features/growth/configuration";
 import { OptionRow, Segmented } from "@/features/onboarding/OptionRow";
 import { INTERVALS, PLANS, formatRwf, offeredIntervals, priceRwf, type Interval, type PlanId } from "@/features/plan/catalog";
+import { plansVisible } from "@/features/plan/visibility";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
@@ -142,15 +143,16 @@ export default function GetStarted() {
             <Text variant="label" color="textSecondary">You said</Text>
             <Text>{INTENT_OPTIONS.find((o) => o.id === answers.intent)?.label ?? "—"}</Text>
           </Card>
-          <Card>
+          {plansVisible() ? <Card>
             <Text variant="label" color="textSecondary">Suggested plan</Text>
             <Text variant="bodyStrong">{PLAN_NAME[resolved.plan]}</Text>
             <Text color="textSecondary">{resolved.reason}</Text>
             {resolved.alternative ? <Text variant="caption" color="textMuted">Based on your answers we would suggest {PLAN_NAME[resolved.alternative.plan]}: {resolved.alternative.reason}</Text> : null}
-          </Card>
+          </Card> : null}
           <Text variant="caption" color="textSecondary">You can use Back to change your goals and account choices.</Text>
           <OptionRow multiple label="Share product usage to help improve onboarding" selected={draft?.analyticsConsent === true} onPress={() => commit({ analyticsConsent: !draft?.analyticsConsent })} />
           <Text variant="caption" color="textMuted">Optional. No financial records, amounts or credentials are included.</Text>
+          {plansVisible() ? <>
           <Text variant="label" color="textSecondary">Plan</Text>
           {PLANS.map((p) => <OptionRow key={p.id} label={p.name} selected={resolved.plan === p.id} onPress={() => { trackGrowth(p.id === resolved.plan ? "recommended_plan_selected" : "alternative_plan_selected", { plan: p.id }, `plan-${p.id}-${stamp()}`); commit({ selection: { plan: p.id, interval: resolved.interval }, selectionSource: "explicit" }); }} />)}
           <Segmented
@@ -161,6 +163,7 @@ export default function GetStarted() {
           />
           <Text accessibilityLiveRegion="polite">{formatRwf(priceRwf(resolved.plan, resolved.interval) ?? 0)} per {INTERVALS[resolved.interval].unit}</Text>
           <Text variant="caption" color="textMuted">List prices. Checkout isn&apos;t available yet: nothing is charged and no plan is started.</Text>
+          </> : null}
         </View>
       ) : null}
 

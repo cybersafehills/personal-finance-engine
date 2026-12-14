@@ -60,7 +60,7 @@ and no billing credentials.
 ## Review risks to clear before submission
 
 1. Account deletion must work end to end (register D1). Apple 5.1.1(v).
-2. The paywall has no working purchase (D11).
+2. Plans and prices are hidden until billing works (D11); confirm on the build.
 3. Terms of Use link once subscriptions are offered (D6).
 4. Reviewer notes should explain the Shortcuts setup and provide a demo
    account with sample data.

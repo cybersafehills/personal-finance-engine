@@ -7,6 +7,7 @@ import { useMoreFlags } from "@/features/more/flags-cache";
 import { Text } from "@/components/ds";
 import { useLock } from "@/features/lock/LockProvider";
 import { DeleteAccountRow, MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
+import { plansVisible } from "@/features/plan/visibility";
 import { visibleSettingsGroups, type SettingsRow } from "@/features/settings/groups";
 import { config } from "@/lib/config";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -29,7 +30,7 @@ export default function Settings() {
   return (
     <MenuScreen title="Settings">
       <ProfileSummary subtitle="email" onPress={() => router.push("/profile")} />
-      <PlanPreviewCard />
+      {plansVisible() ? <PlanPreviewCard /> : null}
       {message ? <Text color="attention" accessibilityRole="alert">{message}</Text> : null}
       {visibleSettingsGroups(flags ?? null).map((group) => (
         <MenuGroup key={group.title} title={group.title}>
