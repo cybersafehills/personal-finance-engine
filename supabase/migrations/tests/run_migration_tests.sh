@@ -1172,10 +1172,12 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Recovery hardening (20270228000000): console_mfa_reset_approve,
 # complete_mfa_reenrollment, recovery_gate_ok and the API hook (the grant keeps
 # its one slot under a new signature). 259 + 4 = 263.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "263" ]; then
-  pass "authenticated holds EXECUTE on exactly the 263 functions expected, no more"
+# Household statement isolation (20270220000000) adds can_read_statement_record
+# and can_read_statement_pack_items (RLS helpers). 263 + 2 = 265.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "265" ]; then
+  pass "authenticated holds EXECUTE on exactly the 265 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 263 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 265 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11620,6 +11622,7 @@ source "$SCRIPT_DIR/mfa_support_reset.sh"
 source "$SCRIPT_DIR/mfa_recovery_hardening.sh"
 source "$SCRIPT_DIR/two_step_membership.sh"
 source "$SCRIPT_DIR/statement_import_accuracy.sh"
+source "$SCRIPT_DIR/statement_household_access.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
