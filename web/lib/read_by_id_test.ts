@@ -28,3 +28,24 @@ Deno.test("a failed page throws instead of returning part of the ledger", async 
     "boom",
   );
 });
+
+Deno.test("rows written mid-read are neither skipped nor repeated", async () => {
+  const table = Array.from({ length: 2500 }, (_, i) => ({ id: `b${String(i).padStart(6, "0")}` }));
+  const original = table.map((r) => r.id);
+  let writes = 0;
+  const rows = await readAllById((after) => {
+    const data = table.filter((r) => after === null || r.id > after)
+      .sort((a, b) => a.id.localeCompare(b.id)).slice(0, 1000);
+    // Between pages, one row arrives before the cursor and one after it.
+    table.push({ id: `a${writes}` }, { id: `c${writes++}` });
+    return Promise.resolve({ data: [...data], error: null });
+  });
+  const ids = rows.map((r) => r.id);
+  assertEquals(new Set(ids).size, ids.length);
+  assertEquals(original.filter((id) => !ids.includes(id)), []);
+});
+
+Deno.test("more rows than the limit throws instead of truncating", async () => {
+  assertEquals((await readAllById(server(2000, 1000), 2000)).length, 2000);
+  await assertRejects(() => readAllById(server(2001, 1000), 2000), Error, "More than 2000 rows.");
+});
