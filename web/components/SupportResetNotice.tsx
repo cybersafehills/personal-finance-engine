@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { completeSupportReset, sendSupportResetCode } from "../app/auth/mfa/actions";
 import { AUTH_BUTTON, AUTH_INPUT, AUTH_LABEL, AUTH_LINK } from "./auth/AuthStage";
 
 /** Offered when Support has approved removing this account's authenticators. */
 export function SupportResetNotice() {
   const [busy, setBusy] = useState(false);
+  const [, startTransition] = useTransition();
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -20,16 +21,17 @@ export function SupportResetNotice() {
     else setError(result.error);
   }
 
-  async function complete() {
+  function complete() {
     setBusy(true);
     setError(null);
-    const result = await completeSupportReset(code);
-    if (!result.ok) {
-      setBusy(false);
-      setError(result.error);
-      return;
-    }
-    window.location.assign("/login?next=/auth/mfa/setup&two_step=off");
+    // Success redirects from the server, so only a failure comes back.
+    startTransition(async () => {
+      const result = await completeSupportReset(code);
+      if (result && !result.ok) {
+        setBusy(false);
+        setError(result.error);
+      }
+    });
   }
 
   return (
@@ -37,7 +39,7 @@ export function SupportResetNotice() {
       className="flex flex-col gap-3 rounded-control border border-border-strong p-4 text-sm text-text-secondary"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!busy && code.trim()) void complete();
+        if (!busy && code.trim()) complete();
       }}
     >
       <p>

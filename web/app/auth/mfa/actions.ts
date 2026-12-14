@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { removeAuthenticators } from "../../../lib/auth/mfa-reset";
 import { sendTwoStepResetCodeEmail } from "../../../lib/emails";
 import { supabaseServer } from "../../../lib/supabase-server";
@@ -52,11 +53,15 @@ export async function completeSupportReset(code: string): Promise<RecoveryResult
   }
   if (await removeAuthenticators(user.id, user.email)) {
     await endAllSessions(supabase);
-    return { ok: true };
+    redirect(SIGNED_OUT_WITHOUT_TWO_STEP);
   }
   await admin.rpc("release_mfa_reset", { p_id: claim.id });
   return { ok: false, error: "The reset did not finish. Please try again." };
 }
+
+// Redirect from the action, not the form: signing out re-renders /auth/mfa,
+// whose own redirect could reach the browser first and drop the notice.
+const SIGNED_OUT_WITHOUT_TWO_STEP = "/login?next=/auth/mfa/setup&two_step=off";
 
 // Removing a factor leaves existing sessions alive, including one that was
 // waiting at the code prompt, so recovery ends all of them.
@@ -111,5 +116,5 @@ export async function redeemRecoveryCode(code: string): Promise<RecoveryResult> 
     return { ok: false, error: "Your code was accepted but recovery did not finish. Use another code." };
   }
   await endAllSessions(supabase);
-  return { ok: true };
+  redirect(SIGNED_OUT_WITHOUT_TWO_STEP);
 }

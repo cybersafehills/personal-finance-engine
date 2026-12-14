@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { redeemRecoveryCode } from "../app/auth/mfa/actions";
 import { AUTH_BUTTON, AUTH_INPUT, AUTH_LABEL, AUTH_LINK } from "./auth/AuthStage";
 
@@ -9,6 +9,7 @@ export function RecoveryCodeForm({ supportEmail }: { supportEmail: string | null
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   if (!open) {
@@ -19,16 +20,17 @@ export function RecoveryCodeForm({ supportEmail }: { supportEmail: string | null
     );
   }
 
-  async function submit() {
+  function submit() {
     setBusy(true);
     setError(null);
-    const result = await redeemRecoveryCode(code);
-    if (!result.ok) {
-      setBusy(false);
-      setError(result.error);
-      return;
-    }
-    window.location.assign("/login?next=/auth/mfa/setup&two_step=off");
+    // Success redirects from the server, so only a failure comes back.
+    startTransition(async () => {
+      const result = await redeemRecoveryCode(code);
+      if (result && !result.ok) {
+        setBusy(false);
+        setError(result.error);
+      }
+    });
   }
 
   return (
@@ -36,7 +38,7 @@ export function RecoveryCodeForm({ supportEmail }: { supportEmail: string | null
       className="flex flex-col gap-3 border-t border-border-subtle pt-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!busy && code.trim()) void submit();
+        if (!busy && code.trim()) submit();
       }}
     >
       <label className="flex flex-col gap-2">
