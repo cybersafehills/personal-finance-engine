@@ -11,12 +11,14 @@
  */
 
 // The client is passed in, untyped, so this needs no dependency of its own.
+// deno-lint-ignore-file no-explicit-any
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const BUCKET = "statement-artifacts";
 const PAGE = 500; // below the data API's 1000-row cap
 const CHUNK = 100; // keeps id lists short enough for a URL
 
 export type CleanupPlan = {
+  householdIds: string[];
   statementIds: string[];
   packs: { id: string; statementIds: string[] }[];
   lines: number;
@@ -150,6 +152,7 @@ export async function planCleanup(db: any, cutoff: Date): Promise<CleanupPlan> {
   }
 
   return {
+    householdIds: households,
     statementIds,
     packs: packs.map((p) => ({
       id: p.id as string,
@@ -186,8 +189,14 @@ async function removeObjects(db: any, paths: string[]): Promise<void> {
 /**
  * Deletes what `plan` lists. Files go first, so a failure leaves the rows that
  * name them and a rerun finishes the job. Cannot be undone.
+ *
+ * Returns how many packs it also removed because they were made, from a
+ * targeted statement, after the plan was counted.
  */
-export async function executeCleanup(db: any, plan: CleanupPlan): Promise<void> {
+export async function executeCleanup(
+  db: any,
+  plan: CleanupPlan,
+): Promise<number> {
   const wanted = new Set(plan.objects);
   await removeObjects(db, plan.objects);
   const left = await existing(db, wanted);
@@ -211,15 +220,18 @@ export async function executeCleanup(db: any, plan: CleanupPlan): Promise<void> 
       wanted.add(`statements/${id}.pdf`);
       wanted.add(`statements/${id}.csv`);
     }
-    const packs = await readAll(
-      db,
-      "statement_packs",
-      "id",
-      (q) => q.overlaps("statement_ids", ids),
-    );
-    for (const p of packs) {
-      late.push(p.id as string);
-      wanted.add(`packs/${p.id}.zip`);
+    for (const households of chunks(plan.householdIds)) {
+      const packs = await readAll(
+        db,
+        "statement_packs",
+        "id",
+        (q) =>
+          q.in("workspace_id", households).overlaps("statement_ids", ids),
+      );
+      for (const p of packs) {
+        late.push(p.id as string);
+        wanted.add(`packs/${p.id}.zip`);
+      }
     }
   }
   for (const ids of chunks([...new Set(late)])) {
@@ -231,4 +243,5 @@ export async function executeCleanup(db: any, plan: CleanupPlan): Promise<void> 
   if (remaining.length > 0) {
     throw new Error(`${remaining.length} files are still stored; run again`);
   }
+  return new Set(late).size;
 }

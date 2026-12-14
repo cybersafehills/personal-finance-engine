@@ -50,7 +50,8 @@ if (!args.includes("--execute")) {
   if (value("--confirm") !== confirmation(plan)) {
     stop(`Not deleted: --confirm must be ${confirmation(plan)}. Check the counts again.`);
   }
-  await executeCleanup(db, plan);
+  const late = await executeCleanup(db, plan);
+  if (late > 0) console.log(`Also removed ${late} packs made while this ran.`);
   const after = await planCleanup(db, cutoff);
   console.log("After deleting:");
   console.log(counts(after));

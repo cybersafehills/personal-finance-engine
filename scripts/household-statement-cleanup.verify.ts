@@ -94,7 +94,17 @@ const doomed = [
   await pack(household, old, [oldHousehold[0]]),
   await pack(household, fresh, [oldHousehold[2], newHousehold[0]]), // new pack, old data
 ];
+// More files than one page of the storage listing, in the folder all Spaces share.
+for (let i = 2; i < 602; i += 50) {
+  doomed.push(
+    ...await Promise.all(
+      oldHousehold.slice(i, i + 50).map((id) => put(`statements/${id}.pdf`)),
+    ),
+  );
+}
+const others = await statements(personal, old, 20);
 const kept = [
+  ...await Promise.all(others.map((id) => put(`statements/${id}.pdf`))),
   await artifact(newHousehold[0], "pdf"),
   await artifact(oldPersonal[0], "pdf"),
   await artifact(oldOrg[0], "csv"),
@@ -134,22 +144,22 @@ async function run(...args: string[]) {
 const all = await stored();
 const before = await totals();
 const dry = await run();
-const confirm = "statements=1205,packs=2,files=6";
+const confirm = "statements=1205,packs=2,files=606";
 check("dry run succeeds and prints the value to confirm", [dry.code, dry.text.includes(confirm)], [0, true]);
 check("dry run deletes nothing", [await totals(), await stored()], [before, all]);
 
-const wrong = await run("--execute", "--confirm", "statements=1204,packs=2,files=6");
+const wrong = await run("--execute", "--confirm", "statements=1204,packs=2,files=606");
 check("a wrong confirmation deletes nothing", [wrong.code, await totals(), await stored()], [1, before, all]);
 const none = await run("--execute");
 check("no confirmation deletes nothing", [none.code, await totals()], [1, before]);
 
 const done = await run("--execute", "--confirm", confirm);
 check("the confirmed run succeeds", done.code, 0);
-check("only the new household and other Spaces' rows remain", await totals(), { s: 4, t: 2, a: 3, k: 2 });
+check("only the new household and other Spaces' rows remain", await totals(), { s: 24, t: 2, a: 3, k: 2 });
 check("only their files remain", await stored(), [...kept].sort());
 check("every targeted file is gone", (await stored()).filter((o) => doomed.includes(o)), []);
 const again = await run("--execute", "--confirm", "statements=0,packs=0,files=0");
-check("a second run finds nothing", [again.code, await totals()], [0, { s: 4, t: 2, a: 3, k: 2 }]);
+check("a second run finds nothing", [again.code, await totals()], [0, { s: 24, t: 2, a: 3, k: 2 }]);
 
 await sql.end();
 console.log(failed ? `${failed} FAILED` : "all passed");
