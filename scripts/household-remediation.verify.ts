@@ -53,15 +53,16 @@ async function space(kind: string, members: string[]) {
 /** A private account of `owner` in `ws`, with `count` transactions. */
 async function money(ws: string, owner: string, count: number) {
   const account = id(), source = id();
-  await q(`insert into accounts (id, name, provider, workspace_id) values ('${account}', 'A-${account.slice(0, 8)}', 'bank', '${ws}')`);
   await q(`insert into financial_sources (id, owner_user_id, provider, source_type, display_name, currency, visibility_mode)
     values ('${source}', '${owner}', 'bank', 'bank_account', 'S', 'RWF', 'personal_only')`);
+  await q(`insert into accounts (id, name, provider, workspace_id, financial_source_id)
+    values ('${account}', 'A-${account.slice(0, 8)}', 'bank', '${ws}', '${source}')`);
   const rows = await q(`insert into transactions (account_id, workspace_id, source, transaction_type, direction, status, currency,
       amount_rwf, fee_rwf, principal_effect_rwf, fee_effect_rwf, settlement_state, affects_balance, effect_reason,
       occurred_at, parser_version, financial_source_id)
     select '${account}', '${ws}', 'manual', 'other', 'out', 'success', 'RWF', 10, 0, -10, 0, 'settled', true, 'verify',
       now() - interval '30 days', 'verify', '${source}' from generate_series(1, ${count}) returning id`);
-  return rows.map((r) => r.id as string);
+  return Object.assign(rows.map((r) => r.id as string), { source });
 }
 
 const cutoff = new Date(Date.now() - 86_400_000);
@@ -135,6 +136,9 @@ const leaked = await statement(home, member, old, [memberPrivate[0], ownerPrivat
 const ownOnly = await statement(home, member, old, memberPrivate);
 const unknown = await statement(home, null, old, [ownerPrivate[2]]);
 const untraced = await statement(home, member, old, [memberPrivate[0], null]);
+// Only the member's own lines, but the owner's account was requested too.
+const named = await statement(home, member, old, [memberPrivate[1]]);
+await q(`update statements set account_ids = '{${ownerPrivate.source},${memberPrivate.source}}' where id = '${named}'`);
 const after = await statement(home, member, fresh, [memberPrivate[1]]);
 const mineStatement = await statement(personal, owner, old, mine);
 const orgStatement = await statement(organization, owner, old, []);
@@ -155,8 +159,9 @@ const cleanExport = await exportJob(simple, owner, old);
 const simpleLeak = await exportJob(simple, member, old);
 keptFiles.push(cleanExport.file, (await exportJob(personal, owner, old)).file, (await exportJob(home, member, fresh)).file);
 const leakedPackage = await accountantPackage(home, member, 60, 1);
+// Nothing hidden falls in this period, but the cover counts every account.
 const emptyPeriod = await accountantPackage(home, member, 400, 300);
-keptFiles.push(emptyPeriod.file);
+keptFiles.push((await accountantPackage(simple, owner, 60, 1)).file);
 
 const BUCKETS = ["statement-artifacts", "integration-exports", "integration-accountant-packages"];
 async function stored() {
@@ -200,10 +205,10 @@ for (const [kind, label] of [["statement", "statement"], ["export", "export"], [
   const total = (["affected", "indeterminate", "clean"] as const).reduce((s, e) => s + sqlCount(label, e), 0);
   check(`${kind}: SQL total matches`, total, found[kind].affected + found[kind].indeterminate + found[kind].clean + newer);
 }
-check("statements classified", found.statement, { affected: 521, indeterminate: 2, clean: 1, files: 523 });
+check("statements classified", found.statement, { affected: 522, indeterminate: 2, clean: 1, files: 523 });
 check("packs classified", [found.pack.affected, found.pack.clean], [1, 1]);
 check("exports classified", [found.export.affected, found.export.clean], [2, 1]);
-check("packages classified", [found.package.affected, found.package.clean], [1, 1]);
+check("packages classified", [found.package.affected, found.package.clean], [2, 1]);
 
 // 2. Dry runs and refusals write nothing.
 const all = await stored();
@@ -261,7 +266,7 @@ check("the rerun completes", done.code, 0);
 // 5. What is left, and what was kept as evidence.
 const end = await totals();
 check("affected and untraceable statements are gone; others stay",
-  end.statements, before.statements - 523);
+  end.statements, before.statements - 524);
 check("only the affected pack is gone", end.packs, before.packs - 1);
 check("export and package rows are kept", [end.exports, end.packages], [before.exports, before.packages]);
 check("no transaction changed", end.transactions, before.transactions);
@@ -269,6 +274,10 @@ check("affected exports are withdrawn",
   (await q(`select status, storage_path, error->>'code' as code from export_jobs where id in ('${leakedExport.id}', '${simpleLeak.id}')`))
     .map((r) => [r.status, r.storage_path, r.code]),
   [["failed", null, "withdrawn"], ["failed", null, "withdrawn"]]);
+check("the statement that only named a hidden account is gone",
+  (await q(`select count(*)::int c from statements where id = '${named}'`))[0].c, 0);
+check("the package whose period was empty is withdrawn",
+  (await q(`select status from accountant_packages where id = '${emptyPeriod.id}'`))[0].status, "failed");
 check("the affected package is withdrawn",
   (await q(`select status, storage_path from accountant_packages where id = '${leakedPackage.id}'`))
     .map((r) => [r.status, r.storage_path]), [["failed", null]]);
