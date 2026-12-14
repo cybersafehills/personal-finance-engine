@@ -21,3 +21,15 @@ export function useDockClearance(): number {
   const insets = useContext(SafeAreaInsetsContext);
   return onTabs ? DOCK_BODY + dockBottomGap(insets?.bottom ?? 0) + 12 : 0;
 }
+
+/**
+ * Extra space under a pinned footer so its button sits above the floating Pay
+ * button (bottom at gap + 28, 48 tall, 8 to spare). Zero when it isn't showing.
+ */
+export function usePayFooterClearance(): number {
+  const { payFloating } = useNavigationChrome();
+  const insets = useContext(SafeAreaInsetsContext);
+  if (!payFloating) return 0;
+  const bottom = insets?.bottom ?? 0;
+  return Math.max(dockBottomGap(bottom) + 28 + 48 + 8 - bottom, 0);
+}

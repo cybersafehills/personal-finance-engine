@@ -4,7 +4,7 @@ import { resolveSelection } from "@/features/growth/recommendation";
 import { TRIAL_PLANS } from "@/features/plan/policy";
 import { trackGrowth } from "@/features/growth/analytics";
 import Feather from "@expo/vector-icons/Feather";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams, Redirect } from "expo-router";
 import * as Linking from "expo-linking";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -19,6 +19,7 @@ import { PlanBenefits } from "@/features/plan/PlanBenefits";
 import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
 import { CATEGORIES, formatRwf, intervalFor, INTERVALS, offeredIntervals, PLANS, priceRwf, type Interval, type PlanId } from "@/features/plan/catalog";
 import { loadPlan } from "@/features/plan/queries";
+import { plansVisible } from "@/features/plan/visibility";
 import { PLAN_ROOM } from "@/features/plan/rooms";
 import { TRIAL_DAYS, TRIAL_PITCH, trialEligible } from "@/features/plan/trial";
 import { TrialStarted, TrialTimeline } from "@/features/plan/TrialScreens";
@@ -32,7 +33,14 @@ import { fonts } from "@/theme/typography";
 import { commercialPlanLabel as planLabel } from "../../../../web/shared/growth-profile";
 
 /** Native commercial plan discovery; checkout and entitlement changes remain disconnected. */
-export default function PlanAndBilling() {
+export default function PlanAndBillingRoute() {
+  const params = useLocalSearchParams();
+  // Deep links and saved routes must not reach a plan screen that can't sell.
+  if (!plansVisible()) return <Redirect href={params.activation === "android_tracking" ? "/connect" : params.activation === "ios_tracking" ? "/shortcuts" : "/"} />;
+  return <PlanAndBilling />;
+}
+
+function PlanAndBilling() {
   const params = useLocalSearchParams();
   const context = paywallContext(params.context);
   const activationRoute = params.activation === "android_tracking" ? "/connect" : params.activation === "ios_tracking" ? "/shortcuts" : "/";

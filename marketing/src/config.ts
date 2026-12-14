@@ -4,7 +4,7 @@ export const APP_URL = trim(import.meta.env.PUBLIC_APP_URL || "https://app.onele
 export const SITE_URL = trim(import.meta.env.PUBLIC_SITE_URL || "https://www.oneledger.me");
 export const SIGNUP_URL = `${APP_URL}/signup`;
 export const LOGIN_URL = `${APP_URL}/login`;
-// Existing, live in the app (web/app/legal/privacy). It covers the mobile app only.
+// Lives in the app (web/app/legal/privacy) and covers the website, web app and phone apps.
 export const PRIVACY_URL = `${APP_URL}/legal/privacy`;
 
 // Empty until publication. Invalid or generic store links fail the build.
@@ -13,6 +13,8 @@ export const ANDROID_STORE_URL = verifiedStoreUrl(import.meta.env.PUBLIC_ANDROID
 
 // Keep in step with web/shared/company.ts.
 export const COMPANY_NAME = "CyberSafeHills & Partners Ltd";
+export const CONTACT_EMAIL = "contact@cybersafehills.com";
+export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
 
 // Off unless set at build time. Switch on only once POST /api/waitlist and its
 // table are live, so an earlier publish never shows a form that cannot save.

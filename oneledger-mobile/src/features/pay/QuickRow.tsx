@@ -1,10 +1,11 @@
 import Feather from "@expo/vector-icons/Feather";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
 import { AVATAR_COLORS, radii } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
+import { payeeImage } from "./payee-images";
 import type { QuickContact } from "./quick-contacts";
 
 const TINTS = Object.values(AVATAR_COLORS);
@@ -49,7 +50,11 @@ export function QuickRow({ contacts, selectedKey, onSelect, first, appearance = 
         return (
           <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={c.trusted ? `${c.name} (trusted)` : c.name} accessibilityState={{ selected }} disabled={disabled} onPress={() => onSelect(c)} style={[styles.tile, chips && styles.chipTile, chips && selected && styles.chipSelected]}>
             <View style={[styles.circle, { backgroundColor: t.bg }, selected && !chips && styles.ringed, chips && styles.chipCircle]}>
-              <Text variant={chips ? "caption" : "bodyStrong"} style={{ color: t.ink }}>{initialsOf(c.name)}</Text>
+              {c.isCode ? (
+                <Text variant={chips ? "caption" : "bodyStrong"} style={{ color: t.ink }}>{initialsOf(c.name)}</Text>
+              ) : (
+                <Image source={payeeImage(c)} style={styles.picture} accessibilityIgnoresInvertColors />
+              )}
             </View>
             <Text variant="caption" numberOfLines={1} color={selected ? "textPrimary" : "textMuted"}>{c.name.split(/\s+/)[0]}</Text>
             {!chips ? <View style={[styles.mark, selected && styles.markOn]} /> : null}
@@ -67,6 +72,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   row: { gap: 10, paddingHorizontal: 2 },
   tile: { width: 62, alignItems: "center", gap: 4 },
   circle: { width: 52, height: 52, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },
+  picture: { width: "100%", height: "100%", borderRadius: radii.pill },
   dashed: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.borderStrong },
   ringed: { borderWidth: 2, borderColor: colors.textPrimary },
   mark: { height: 2, width: 44, borderRadius: 1, backgroundColor: "transparent" },

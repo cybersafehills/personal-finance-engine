@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import PlanAndBilling from "@/app/(app)/plan-billing";
 import { resetRouterMock, router, setParams } from "@/test/router-mock";
 
+// The screens as they are once billing is connected; plans-hidden.test.tsx covers today.
+jest.mock("@/features/plan/visibility", () => ({ plansVisible: () => true }));
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/lib/config", () => ({config:{growthOnboarding:true,trialPaywall:false}}));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({useActiveSpace:()=>({activeId:"space",active:{name:"Personal",kind:"personal",role:"owner"}})}));
