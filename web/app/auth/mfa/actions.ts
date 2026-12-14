@@ -16,11 +16,20 @@ export async function completeSupportReset(): Promise<RecoveryResult> {
     return { ok: false, error: "There is no approved reset for this account. It may have expired." };
   }
   if (await removeAuthenticators(user.id, user.email)) {
-    await supabase.auth.signOut({ scope: "local" });
+    await endAllSessions(supabase);
     return { ok: true };
   }
   await admin.rpc("release_mfa_reset", { p_id: grant });
   return { ok: false, error: "The reset did not finish. Please try again." };
+}
+
+// Removing a factor leaves existing sessions alive, including one that was
+// waiting at the code prompt, so recovery ends all of them.
+async function endAllSessions(supabase: Awaited<ReturnType<typeof supabaseSession>>) {
+  const { error } = await supabase.auth.signOut({ scope: "global" });
+  if (!error) return;
+  console.error("endAllSessions failed:", error.message);
+  await supabase.auth.signOut({ scope: "local" });
 }
 
 export type RecoveryResult = { ok: true } | { ok: false; error: string };
@@ -48,7 +57,6 @@ export async function redeemRecoveryCode(code: string): Promise<RecoveryResult> 
   if (!await removeAuthenticators(user.id, user.email)) {
     return { ok: false, error: "Your code was accepted but recovery did not finish. Use another code." };
   }
-  // Removing a factor signs the account out everywhere; drop the dead cookies.
-  await supabase.auth.signOut({ scope: "local" });
+  await endAllSessions(supabase);
   return { ok: true };
 }
