@@ -6,7 +6,10 @@ import {
   getSpaceMemberDirectory,
   type WorkspaceSummary,
 } from "./queries";
-import { resolveSourceScope } from "./integrations/source-scope.ts";
+import {
+  narrowToScope,
+  resolveSourceScope,
+} from "./integrations/source-scope.ts";
 import { isValidReportTimezone } from "./timezones";
 import {
   reconstructStatementPeriod,
@@ -1228,14 +1231,8 @@ async function finalizeStatementJob(
       job.workspace_id,
       job.created_by,
     );
-    const requested = job.account_ids ?? [];
-    const accountIds = !visible
-      ? requested
-      : requested.length > 0
-      ? requested.filter((id) => visible.sourceIds.includes(id))
-      : visible.sourceIds;
-    // In a household an empty list means no account, not every account.
-    const restrictToSources = visible !== null || accountIds.length > 0;
+    const { sourceIds: accountIds, restrict: restrictToSources } =
+      narrowToScope(job.account_ids ?? [], visible);
 
     // Idempotency: drop any children from a previous partial run.
     await service.from("statement_transactions").delete().eq(

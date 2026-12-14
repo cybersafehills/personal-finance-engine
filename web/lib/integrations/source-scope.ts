@@ -44,6 +44,22 @@ export async function resolveSourceScope(
   return { sourceIds: (visible.data ?? []) as string[] };
 }
 
+/**
+ * The accounts a background job may read for a saved request, where an empty
+ * request means "all". `restrict` false means no account filter at all, which is
+ * never the answer in a household.
+ */
+export function narrowToScope(
+  requested: string[],
+  scope: SourceScope,
+): { sourceIds: string[]; restrict: boolean } {
+  if (!scope) return { sourceIds: requested, restrict: requested.length > 0 };
+  const sourceIds = requested.length > 0
+    ? requested.filter((id) => scope.sourceIds.includes(id))
+    : scope.sourceIds;
+  return { sourceIds, restrict: true };
+}
+
 /** Applies a scope to a query over a table with `financial_source_id`. */
 export function withSourceScope<Q>(query: Q, scope: SourceScope): Q {
   return scope ? (query as any).in("financial_source_id", scope.sourceIds) : query;

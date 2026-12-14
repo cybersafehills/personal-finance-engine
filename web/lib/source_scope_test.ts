@@ -1,4 +1,4 @@
-import { mayDownloadSpaceFile, resolveSourceScope, withSourceScope } from "./integrations/source-scope.ts";
+import { mayDownloadSpaceFile, resolveSourceScope, withSourceScope, narrowToScope } from "./integrations/source-scope.ts";
 
 function equal(actual: unknown, expected: unknown, label: string) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -66,4 +66,15 @@ Deno.test("only the creator downloads a household file", () => {
   equal(mayDownloadSpaceFile("household", null, "b"), false, "no creator");
   equal(mayDownloadSpaceFile("personal", "a", "b"), true, "personal");
   equal(mayDownloadSpaceFile(undefined, "a", "a"), false, "unknown Space");
+});
+
+Deno.test("a saved request is narrowed to what its maker can see", () => {
+  const household = { sourceIds: ["mine", "shared"] };
+  assertEquals(narrowToScope(["mine", "theirs"], household), { sourceIds: ["mine"], restrict: true });
+  assertEquals(narrowToScope([], household), { sourceIds: ["mine", "shared"], restrict: true });
+  // Nothing visible must mean no account, never every account.
+  assertEquals(narrowToScope(["theirs"], household), { sourceIds: [], restrict: true });
+  assertEquals(narrowToScope([], { sourceIds: [] }), { sourceIds: [], restrict: true });
+  assertEquals(narrowToScope([], null), { sourceIds: [], restrict: false });
+  assertEquals(narrowToScope(["a"], null), { sourceIds: ["a"], restrict: true });
 });
