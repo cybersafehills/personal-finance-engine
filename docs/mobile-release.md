@@ -71,7 +71,7 @@ keystore** (`eas build` offers this on the first production build).
    JSON key to EAS (`eas credentials`), then `eas submit -p android
    --profile production` (track `internal`).
 3. **Update the Play Data safety form and store listing** to match the
-   policy (`/legal/privacy`, source `web/components/legal/MobilePrivacyPolicy.tsx`;
+   policy (`/legal/privacy`, source `web/components/legal/PrivacyPolicy.tsx`;
    the old `/legal/android-privacy` URL serves the same text). Answers:
 
    | Data type | Collected | Shared | Purpose | Notes |

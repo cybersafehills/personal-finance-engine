@@ -29,8 +29,11 @@ export default async function PrivacySettingsPage() {
           Your data & account
         </span>
         <span className="text-sm text-text-muted">
-          Export everything OneLedger holds for you, or close your account.
+          Export your data, or close your account.
         </span>
+      </Link>
+      <Link href="/legal/privacy" className="mt-4 block text-sm text-text-primary underline">
+        Privacy Policy
       </Link>
     </div>
   );

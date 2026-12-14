@@ -50,6 +50,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     { label: "App lock", icon: "lock", description: "Require your fingerprint, face or phone passcode.", route: "/security" },
     { label: "Sign-in & security", icon: "shield", description: "Two-step verification and sessions.", showDescription: true, route: "/sign-in-security" },
     { label: "Privacy", icon: "eye", description: "Balance visibility and privacy mode.", showDescription: true, route: "/privacy" },
+    { label: "Privacy Policy", icon: "file-text", description: "What OneLedger collects and why.", webPath: "/legal/privacy" },
+    { label: "Privacy choices", icon: "eye", description: "Export, delete and other privacy rights.", webPath: "/legal/privacy-choices" },
   ] },
 ];
 
