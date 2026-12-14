@@ -157,11 +157,20 @@ keptFiles.push(cleanPack.file, (await pack(personal, old, [mineStatement])).file
 const leakedExport = await exportJob(home, member, old);
 const cleanExport = await exportJob(simple, owner, old);
 const simpleLeak = await exportJob(simple, member, old);
-keptFiles.push(cleanExport.file, (await exportJob(personal, owner, old)).file, (await exportJob(home, member, fresh)).file);
+keptFiles.push((await exportJob(personal, owner, old)).file, (await exportJob(home, member, fresh)).file);
 const leakedPackage = await accountantPackage(home, member, 60, 1);
 // Nothing hidden falls in this period, but the cover counts every account.
 const emptyPeriod = await accountantPackage(home, member, 400, 300);
-keptFiles.push((await accountantPackage(simple, owner, 60, 1)).file);
+const lonePackage = await accountantPackage(simple, owner, 60, 1);
+// The other member's rows and account are removed after the files were made, so
+// nothing stored shows what the files held.
+const left = await space("household", [owner, member]);
+const theirs = await money(left, owner, 2);
+await money(left, member, 1);
+const staleExport = await exportJob(left, member, old);
+const stalePackage = await accountantPackage(left, member, 60, 1);
+await q(`delete from transactions where id in ('${theirs.join("','")}')`);
+await q(`delete from accounts where financial_source_id = '${theirs.source}'`);
 
 const BUCKETS = ["statement-artifacts", "integration-exports", "integration-accountant-packages"];
 async function stored() {
@@ -207,8 +216,9 @@ for (const [kind, label] of [["statement", "statement"], ["export", "export"], [
 }
 check("statements classified", found.statement, { affected: 522, indeterminate: 2, clean: 1, files: 523 });
 check("packs classified", [found.pack.affected, found.pack.clean], [1, 1]);
-check("exports classified", [found.export.affected, found.export.clean], [2, 1]);
-check("packages classified", [found.package.affected, found.package.clean], [2, 1]);
+// Without a record of their contents, no household export or package is clean.
+check("exports classified", [found.export.affected, found.export.indeterminate, found.export.clean], [2, 2, 0]);
+check("packages classified", [found.package.affected, found.package.indeterminate, found.package.clean], [2, 2, 0]);
 
 // 2. Dry runs and refusals write nothing.
 const all = await stored();
@@ -282,6 +292,10 @@ check("the affected package is withdrawn",
   (await q(`select status, storage_path from accountant_packages where id = '${leakedPackage.id}'`))
     .map((r) => [r.status, r.storage_path]), [["failed", null]]);
 const remaining = await stored();
+check("files whose contents cannot be checked are withdrawn by default",
+  (await q(`select count(*)::int c from (select status from export_jobs where id in ('${staleExport.id}', '${cleanExport.id}')
+    union all select status from accountant_packages where id in ('${stalePackage.id}', '${lonePackage.id}')) x
+    where status = 'failed'`))[0].c, 4);
 check("every kept file is still there", keptFiles.filter((f) => !remaining.includes(`${f.bucket}/${f.path}`)), []);
 check("nothing else is left", remaining.length, keptFiles.length);
 check("the signed link no longer works", (await fetch(link!.signedUrl)).ok, false);

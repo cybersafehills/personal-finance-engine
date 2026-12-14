@@ -27,7 +27,8 @@ export type Kind = "statement" | "pack" | "export" | "package";
 /**
  * affected: holds rows from, or names, an account its creator cannot see now.
  * indeterminate: that cannot be decided from what is stored.
- * clean: every row and account it can hold is one its creator can see.
+ * clean: every row and account it can hold is one its creator can see. Only
+ * statements (and their packs) keep enough to show that.
  * "Now" matters: a change of sharing since the file was made is not recorded.
  */
 export type Exposure = "affected" | "indeterminate" | "clean";
@@ -273,9 +274,10 @@ export async function identify(db: any, cutoff: Date): Promise<Item[]> {
     });
   }
 
-  // Exports and packages do not record which accounts went in, so they are
-  // affected if the Space holds any row their creator cannot see. A package
-  // cover also counts every account of the Space, whatever the period.
+  // Exports and packages do not record what went in. They are affected if the
+  // Space holds any row their creator cannot see, and otherwise indeterminate:
+  // rows the file holds may have been removed since. A package cover also
+  // counts every account of the Space, whatever the period.
   const accounts = await inHouseholds(
     "accounts",
     "id, workspace_id, financial_source_id",
@@ -311,7 +313,7 @@ export async function identify(db: any, cutoff: Date): Promise<Item[]> {
     }
     const { count, error } = await query;
     fail("count hidden transactions", error);
-    return (count ?? 0) > 0 ? "affected" : "clean";
+    return (count ?? 0) > 0 ? "affected" : "indeterminate";
   }
 
   for (
