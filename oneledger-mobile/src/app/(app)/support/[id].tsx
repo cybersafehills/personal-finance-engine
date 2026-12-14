@@ -72,7 +72,7 @@ export default function SupportRequestScreen() {
           <View style={{ gap: space[2] }} accessibilityLabel="Conversation">
             {data.messages.map((m) => (
               <Card key={m.id} style={{ gap: space[1], alignSelf: m.author === "customer" ? "flex-end" : "flex-start", maxWidth: "92%" }}>
-                <Text variant="caption" color="textMuted">{m.author === "customer" ? "You" : "OneLedger Support"} · {when(m.createdAt)}</Text>
+                <Text variant="caption" color="textMuted">{m.author === "customer" ? "You" : "FundEdge Support"} · {when(m.createdAt)}</Text>
                 <Text variant="body" selectable>{m.body}</Text>
               </Card>
             ))}

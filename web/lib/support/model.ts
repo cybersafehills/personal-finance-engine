@@ -112,6 +112,7 @@ const FAILURES: Record<string, SupportFailure> = {
   invalid_subject: { status: 422, code: "invalid_subject", message: `Write a subject of ${SUBJECT_MIN} to ${SUBJECT_MAX} characters.` },
   invalid_body: { status: 422, code: "invalid_body", message: `Write a message of up to ${BODY_MAX} characters.` },
   invalid_context: { status: 422, code: "invalid_context", message: "The details you chose to attach could not be used." },
+  support_disabled: { status: 404, code: "unavailable", message: "Support is not available right now." },
   invalid_token: { status: 400, code: "invalid_request", message: "That could not be sent. Please try again." },
   invalid_request: { status: 400, code: "invalid_request", message: "That could not be sent. Please try again." },
 };
@@ -131,6 +132,9 @@ export function supportFailure(error: { message?: string; code?: string } | stri
 export function failureForCode(code: string): SupportFailure {
   return FAILURES[code] ?? FAILURES.invalid_request;
 }
+
+/** Customer-facing name of the service. One place to change. */
+export const SUPPORT_BRAND = "FundEdge Support";
 
 export const SUPPORT_WARNING =
   "Please don’t include passwords, PINs, verification codes, full card or account numbers, or anything else you wouldn’t want a support agent to read. Support will never ask for them.";

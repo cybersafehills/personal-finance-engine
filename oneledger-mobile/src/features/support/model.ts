@@ -25,7 +25,7 @@ export const BODY_MIN = 5;
 export const BODY_MAX = 4000;
 
 export const SUPPORT_WARNING =
-  "Please don't include passwords, PINs, verification codes, or full card or account numbers. Support will never ask for them. Anything else you write is visible to OneLedger support.";
+  "Please don't include passwords, PINs, verification codes, or full card or account numbers. Support will never ask for them. Anything else you write is visible to FundEdge Support staff.";
 
 const STATUS_LABELS: Record<SupportStatus, string> = {
   open: "Open",

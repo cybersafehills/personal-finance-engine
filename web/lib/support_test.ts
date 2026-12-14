@@ -71,3 +71,18 @@ Deno.test("escalated is never a customer status; labels are plain", () => {
   assertEquals(statusLabel("in_progress"), "In progress");
   assertEquals(statusLabel("escalated"), "Open");
 });
+
+import { publicSupportEmail } from "./support/public-contact.ts";
+
+Deno.test("the public support mailbox must be @cybersafehills.com and is never assumed", () => {
+  assertEquals(publicSupportEmail(undefined), null);
+  assertEquals(publicSupportEmail(""), null);
+  assertEquals(publicSupportEmail("help@oneledger.me"), null);
+  assertEquals(publicSupportEmail("help@cybersafehills.com.evil.test"), null);
+  assertEquals(publicSupportEmail("a b@cybersafehills.com"), null);
+  assertEquals(publicSupportEmail(" Help@CyberSafeHills.com "), "help@cybersafehills.com");
+});
+
+Deno.test("a switched-off support error is mapped to a safe unavailable answer", () => {
+  assertEquals(supportFailure({ message: "support_disabled" }).status, 404);
+});

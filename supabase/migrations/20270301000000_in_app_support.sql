@@ -24,6 +24,17 @@
 --   * Account erasure removes in-app requests and their messages (trigger on
 --     profiles). There is no automatic age-based purge; see the doc.
 --   * No attachments. Nothing here stores a file.
+--
+-- Release gate (fail closed, enforced HERE, not in the app)
+--   * support_channel_controls.in_app_support is the authoritative switch and
+--     ships OFF. While it is off, every customer function except the export
+--     raises support_disabled, staff cannot reply, and no notification is
+--     written. The web/mobile SUPPORT_ENABLED flag only controls whether the
+--     entry points are shown; it can never open what this switch keeps shut.
+--   * Authorisation is separate and unchanged: auth.uid() scoping for
+--     customers, console_assert (staff, aal2, permission) for staff.
+--   * Retention: support_retention_run (service role). Dry run by default; the
+--     real purge needs the retention_purge switch, which ships OFF.
 
 -- ---------------------------------------------------------------------------
 -- 1. Ticket table: new source, categories, columns
@@ -56,6 +67,54 @@ create unique index console_support_tickets_client_request
 create index console_support_tickets_customer
   on public.console_support_tickets (customer_id, updated_at desc)
   where source = 'in_app';
+
+-- ---------------------------------------------------------------------------
+-- 1b. Release switches (all OFF) and retention / hold columns
+-- ---------------------------------------------------------------------------
+do $$
+declare c record;
+begin
+  for c in select conname from pg_constraint
+    where contype = 'c' and conrelid = 'public.support_channel_controls'::regclass
+      and pg_get_constraintdef(oid) like '%whatsapp_inbound%'
+  loop
+    execute format('alter table public.support_channel_controls drop constraint %I', c.conname);
+  end loop;
+end $$;
+alter table public.support_channel_controls
+  add constraint support_channel_controls_key_check check (key in (
+    'whatsapp_inbound', 'whatsapp_outbound', 'whatsapp_autoreply',
+    'in_app_support', 'support_push', 'retention_purge'));
+insert into public.support_channel_controls (key) values ('in_app_support'), ('support_push'), ('retention_purge')
+  on conflict do nothing;
+
+-- final_at: when the request last reached Resolved or Closed. Resolved -> Closed
+-- restarts it (the later event wins); any move back to an active status clears it.
+alter table public.console_support_tickets
+  add column final_at timestamptz,
+  add column retention_hold boolean not null default false,
+  add column retention_hold_reason text
+    check (retention_hold_reason is null or retention_hold_reason in ('dispute', 'legal_hold', 'recordkeeping')),
+  add constraint console_support_tickets_hold_reason
+    check (not retention_hold or retention_hold_reason is not null);
+create index console_support_tickets_retention
+  on public.console_support_tickets (final_at)
+  where source = 'in_app' and final_at is not null;
+
+create function public.support_track_final_at() returns trigger
+language plpgsql set search_path = public, pg_temp as $$
+begin
+  if new.status in ('resolved', 'closed') then
+    if tg_op = 'INSERT' or new.status is distinct from old.status then new.final_at := now(); end if;
+  else
+    new.final_at := null;
+  end if;
+  return new;
+end $$;
+create trigger support_track_final_at
+  before insert or update of status on public.console_support_tickets
+  for each row execute function public.support_track_final_at();
+revoke all on function public.support_track_final_at() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 2. The customer-visible thread
@@ -93,7 +152,8 @@ revoke all on function public.support_in_app_messages_immutable() from public, a
 -- ---------------------------------------------------------------------------
 insert into public.console_role_permissions (role, permission) values
   ('platform_owner', 'handle_in_app_support'),
-  ('support_agent', 'handle_in_app_support')
+  ('support_agent', 'handle_in_app_support'),
+  ('platform_owner', 'manage_support_holds')
 on conflict do nothing;
 
 -- ---------------------------------------------------------------------------
@@ -173,7 +233,7 @@ as $$
       ('insight.forecast_update', 'Forecast & spending insights', true,  false, false),
       ('payment_request.activity', 'Payment request updates', true, false, false),
       ('referral.activity', 'Referral review updates', true, false, false),
-      ('support.update', 'Support replies and request updates', true, true, false)
+      ('support.update', 'Support replies and request updates', true, false, false)
   ) as c(event_key, label, default_in_app, default_email, security_notable);
 $$;
 
@@ -194,7 +254,7 @@ as $$
       'payment_request.activity', 'referral.activity', 'support.update'
     )
     when p_channel = 'email' then p_event_key in (
-      'budget.exceeded', 'report.weekly', 'report.monthly', 'subscription.billing', 'support.update'
+      'budget.exceeded', 'report.weekly', 'report.monthly', 'subscription.billing'
     )
     else false
   end;
@@ -208,17 +268,27 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_workspace uuid;
 begin
+  -- Switched off (rollback): nothing is written for anyone.
+  if not public.support_in_app_enabled() then return; end if;
   select id into v_workspace from public.workspaces
    where kind = 'personal' and created_by = p_user_id order by created_at, id limit 1;
   if v_workspace is null then return; end if;
   begin
     perform public.enqueue_notification(
       v_workspace, array[p_user_id], null, 'support.update',
-      'OneLedger Support',
-      'There is an update on your support request. Open OneLedger to read it.',
+      'FundEdge Support',
+      'There is an update on your support request. Open the app to read it.',
       'support_request', p_ticket_id, '{}'::jsonb);
+    -- Phone push stays withheld until delivery and routing are verified on a
+    -- real device (support_push switch). The in-app notice is unaffected.
+    if not public.support_channel_enabled('support_push') then
+      update public.notifications set push_sent_at = now()
+       where user_id = p_user_id and event_key = 'support.update' and resource_id = p_ticket_id
+         and channel = 'in_app' and push_sent_at is null and created_at >= now() - interval '1 minute';
+    end if;
   exception when others then
-    null;
+    -- Never undo the reply. Surfaced as a WARNING (no content) for the database log.
+    raise warning 'support notification failed (%)', sqlstate;
   end;
 end $$;
 revoke all on function public.support_notify_customer(uuid, uuid) from public, anon, authenticated;
@@ -226,6 +296,13 @@ revoke all on function public.support_notify_customer(uuid, uuid) from public, a
 -- ---------------------------------------------------------------------------
 -- 6. Shared helpers (internal)
 -- ---------------------------------------------------------------------------
+-- The release gate. Missing row, null or anything but true reads as OFF.
+create function public.support_in_app_enabled() returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce((select enabled from public.support_channel_controls where key = 'in_app_support'), false)
+$$;
+revoke all on function public.support_in_app_enabled() from public, anon, authenticated;
+
 create function public.support_caller_handles_in_app() returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
   select exists (
@@ -299,6 +376,7 @@ declare
   v_key text;
 begin
   if v_uid is null then raise exception 'not_authenticated' using errcode = '42501'; end if;
+  if not public.support_in_app_enabled() then raise exception 'support_disabled' using errcode = 'P0001'; end if;
   if p_client_token is null then raise exception 'invalid_token' using errcode = '22023'; end if;
   if p_category is null or p_category not in (
     'account_access', 'subscription_billing', 'payment_issue', 'transaction_import',
@@ -382,6 +460,7 @@ declare
   v_limit integer := greatest(1, least(coalesce(p_limit, 25), 50));
 begin
   if v_uid is null then raise exception 'not_authenticated' using errcode = '42501'; end if;
+  if not public.support_in_app_enabled() then raise exception 'support_disabled' using errcode = 'P0001'; end if;
   return jsonb_build_object('rows', coalesce((
     select jsonb_agg(row_to_json(r) order by r.updated_at desc) from (
       select t.id, public.support_ref(t.ticket_no) as ref, t.subject, t.category,
@@ -409,6 +488,7 @@ declare
   t public.console_support_tickets;
 begin
   if v_uid is null then raise exception 'not_authenticated' using errcode = '42501'; end if;
+  if not public.support_in_app_enabled() then raise exception 'support_disabled' using errcode = 'P0001'; end if;
   select * into t from public.console_support_tickets
    where id = p_id and customer_id = v_uid and source = 'in_app';
   if not found then raise exception 'not_found' using errcode = 'P0002'; end if;
@@ -434,6 +514,7 @@ create function public.support_mark_seen(p_id uuid) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   if auth.uid() is null then raise exception 'not_authenticated' using errcode = '42501'; end if;
+  if not public.support_in_app_enabled() then raise exception 'support_disabled' using errcode = 'P0001'; end if;
   update public.console_support_tickets set customer_seen_at = now()
    where id = p_id and customer_id = auth.uid() and source = 'in_app';
 end $$;
@@ -449,6 +530,7 @@ declare
   v_to text;
 begin
   if v_uid is null then raise exception 'not_authenticated' using errcode = '42501'; end if;
+  if not public.support_in_app_enabled() then raise exception 'support_disabled' using errcode = 'P0001'; end if;
   if p_client_token is null then raise exception 'invalid_token' using errcode = '22023'; end if;
   v_body := public.support_clean_text(p_body, 1, 4000, 'invalid_body');
   select * into t from public.console_support_tickets
@@ -495,6 +577,7 @@ declare
   v_msg uuid;
 begin
   if v_uid is null then raise exception 'not_authenticated' using errcode = '42501'; end if;
+  if not public.support_in_app_enabled() then raise exception 'support_disabled' using errcode = 'P0001'; end if;
   if p_client_token is null then raise exception 'invalid_token' using errcode = '22023'; end if;
   v_body := public.support_clean_text(p_body, 1, 4000, 'invalid_body');
   select * into t from public.console_support_tickets
@@ -662,6 +745,8 @@ declare
   v_msg uuid;
 begin
   v_role := public.console_assert('handle_in_app_support');
+  -- Switched off: a reply could neither be read nor announced. Resolve/close still work.
+  if not public.support_in_app_enabled() then raise exception 'support_disabled' using errcode = 'P0001'; end if;
   if p_client_token is null then raise exception 'invalid_token' using errcode = '22023'; end if;
   if p_next_status not in ('waiting', 'in_progress') then raise exception 'invalid_status' using errcode = '22023'; end if;
   v_body := public.support_clean_text(p_body, 1, 4000, 'invalid_body');
@@ -926,3 +1011,121 @@ begin
 end $$;
 revoke all on function public.console_support_in_app_assignees() from public, anon;
 grant execute on function public.console_support_in_app_assignees() to authenticated;
+
+-- ===========================================================================
+-- 10. Retention: 90 days after the latest Resolved/Closed (proposed default).
+--     Dry run by default. The real purge needs the retention_purge switch.
+-- ===========================================================================
+create function public.support_retention_run(
+  p_dry_run boolean default true, p_limit integer default 200, p_days integer default 90
+) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_cutoff timestamptz;
+  v_ids uuid[];
+  v_tickets integer := 0;
+  v_messages integer := 0;
+  v_notices integer := 0;
+  v_total integer := 0;
+begin
+  if p_days is null or p_days < 30 then raise exception 'invalid_days' using errcode = '22023'; end if;
+  p_limit := greatest(1, least(coalesce(p_limit, 200), 1000));
+  v_cutoff := now() - make_interval(days => p_days);
+
+  if p_dry_run then
+    return jsonb_build_object('dry_run', true, 'days', p_days, 'cutoff', v_cutoff,
+      'eligible_tickets', (select count(*) from public.console_support_tickets t
+         where t.source = 'in_app' and t.status in ('resolved', 'closed') and t.final_at <= v_cutoff
+           and not t.retention_hold
+           and not exists (select 1 from public.mfa_reset_requests r where r.ticket_id = t.id)),
+      'eligible_messages', (select count(*) from public.support_in_app_messages m
+         join public.console_support_tickets t on t.id = m.ticket_id
+         where t.source = 'in_app' and t.status in ('resolved', 'closed') and t.final_at <= v_cutoff
+           and not t.retention_hold
+           and not exists (select 1 from public.mfa_reset_requests r where r.ticket_id = t.id)),
+      'held_past_cutoff', (select count(*) from public.console_support_tickets t
+         where t.source = 'in_app' and t.status in ('resolved', 'closed') and t.final_at <= v_cutoff and t.retention_hold),
+      'blocked_by_account_recovery_record', (select count(*) from public.console_support_tickets t
+         where t.source = 'in_app' and t.status in ('resolved', 'closed') and t.final_at <= v_cutoff
+           and exists (select 1 from public.mfa_reset_requests r where r.ticket_id = t.id)),
+      'oldest_final_at', (select min(final_at) from public.console_support_tickets
+         where source = 'in_app' and status in ('resolved', 'closed')));
+  end if;
+
+  if not public.support_channel_enabled('retention_purge') then
+    raise exception 'purge_disabled' using errcode = '55000';
+  end if;
+
+  loop
+    -- Lock first, re-check under the lock: a request reopened or put on hold
+    -- while the job runs is skipped, never deleted.
+    select coalesce(array_agg(id), '{}') into v_ids from (
+      select t.id from public.console_support_tickets t
+       where t.source = 'in_app' and t.status in ('resolved', 'closed') and t.final_at <= v_cutoff
+         and not t.retention_hold
+         and not exists (select 1 from public.mfa_reset_requests r where r.ticket_id = t.id)
+       order by t.final_at
+       limit least(p_limit - v_total, 100)
+       for update skip locked) x;
+    exit when coalesce(array_length(v_ids, 1), 0) = 0;
+
+    perform set_config('app.support_erasure', 'on', true);
+    select count(*) into v_notices from public.notifications
+     where resource_type = 'support_request' and resource_id = any (v_ids);
+    delete from public.notifications where resource_type = 'support_request' and resource_id = any (v_ids);
+    select count(*) into v_messages from public.support_in_app_messages where ticket_id = any (v_ids);
+    delete from public.console_support_tickets where id = any (v_ids);
+    perform set_config('app.support_erasure', 'off', true);
+    v_tickets := v_tickets + array_length(v_ids, 1);
+    v_total := v_total + array_length(v_ids, 1);
+    exit when v_total >= p_limit;
+  end loop;
+
+  -- One audit row per run: counts only, no references, no content.
+  insert into public.console_audit_events (actor_role, action, target_type, target_id, outcome, metadata)
+  values ('system', 'support.retention_purge', 'support_retention', 'run', 'success',
+          jsonb_build_object('tickets', v_tickets, 'days', p_days));
+  return jsonb_build_object('dry_run', false, 'days', p_days, 'deleted_tickets', v_tickets);
+end $$;
+revoke all on function public.support_retention_run(boolean, integer, integer) from public, anon, authenticated;
+grant execute on function public.support_retention_run(boolean, integer, integer) to service_role;
+
+-- Hold / release a request (dispute, legal hold, recordkeeping). Owner only, audited.
+create function public.console_support_hold_set(p_id uuid, p_hold boolean, p_reason text default null)
+returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_role text;
+  v_no bigint;
+begin
+  v_role := public.console_assert('manage_support_holds');
+  if p_hold and (p_reason is null or p_reason not in ('dispute', 'legal_hold', 'recordkeeping')) then
+    raise exception 'invalid_reason' using errcode = '22023';
+  end if;
+  update public.console_support_tickets
+     set retention_hold = p_hold, retention_hold_reason = case when p_hold then p_reason end
+   where id = p_id and source = 'in_app' returning ticket_no into v_no;
+  if v_no is null then raise exception 'not_found' using errcode = 'P0002'; end if;
+  perform public.console_audit_internal(v_role,
+    case when p_hold then 'support.hold_placed' else 'support.hold_released' end,
+    'ticket', public.support_ref(v_no), 'success', jsonb_build_object('reason', p_reason));
+end $$;
+revoke all on function public.console_support_hold_set(uuid, boolean, text) from public, anon;
+grant execute on function public.console_support_hold_set(uuid, boolean, text) to authenticated;
+
+-- The release switches are owner-only (the existing WhatsApp switches keep
+-- their current owner-or-admin rule). Same body as 20270213000000 plus the rule.
+create or replace function public.console_support_channel_set(p_key text, p_enabled boolean) returns text
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_role text;
+begin
+  v_role := public.console_assert('manage_support_channels');
+  if p_key in ('in_app_support', 'support_push', 'retention_purge') and v_role <> 'platform_owner' then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  update public.support_channel_controls set enabled = p_enabled, updated_by = auth.uid(), updated_at = now() where key = p_key;
+  if not found then raise exception 'not_found' using errcode = 'P0002'; end if;
+  perform public.console_audit_internal(v_role, 'support.channel.set', 'support_channel', p_key, 'success',
+    jsonb_build_object('enabled', p_enabled));
+  return case when p_enabled then 'enabled' else 'disabled' end;
+end $$;

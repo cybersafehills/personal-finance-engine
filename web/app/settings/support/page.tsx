@@ -6,7 +6,7 @@ import { Badge } from "../../../components/Badge";
 import { formatZonedDateTime } from "../../../lib/format";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 import { categoryLabel, statusLabel, supportEnabled } from "../../../lib/support/model";
-import { listSupportRequests } from "../../../lib/support/server";
+import { SupportError, listSupportRequests } from "../../../lib/support/server";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Help & support" };
@@ -29,7 +29,8 @@ export default async function SupportPage() {
   let failed = false;
   try {
     rows = (await listSupportRequests()).rows as unknown as Row[];
-  } catch {
+  } catch (e) {
+    if (e instanceof SupportError && e.failure.message === "Support is not available right now.") notFound();
     failed = true;
   }
 
@@ -38,7 +39,7 @@ export default async function SupportPage() {
       <PageHeader
         backHref="/settings"
         title="Help & support"
-        subtitle="Ask about anything to do with OneLedger. Only you and OneLedger support can see your requests."
+        subtitle="Ask FundEdge Support about anything to do with your account or the app. Only you and authorised FundEdge Support staff can see your requests."
         action={
           <Link href="/settings/support/new" className="inline-flex min-h-11 items-center rounded-button bg-accent px-4 text-sm font-medium text-on-accent">
             New request

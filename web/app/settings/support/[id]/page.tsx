@@ -35,7 +35,7 @@ export default async function SupportRequestPage({ params }: { params: Promise<{
   try {
     r = (await getSupportRequest(id)) as unknown as Detail;
   } catch (e) {
-    if (e instanceof SupportError && e.failure.status === 404) notFound();
+    if (e instanceof SupportError && e.failure.status === 404) notFound(); // not yours, not found, or support switched off
     return (
       <div>
         <PageHeader backHref="/settings/support" title="Support request" />
@@ -83,7 +83,7 @@ export default async function SupportRequestPage({ params }: { params: Promise<{
             className={`max-w-[85%] rounded-card border border-border-subtle p-3 ${m.author === "customer" ? "self-end bg-surface" : "self-start bg-background"}`}
           >
             <p className="text-xs font-medium text-text-muted">
-              {m.author === "customer" ? "You" : "OneLedger Support"} · {formatZonedDateTime(m.created_at, timeZone)}
+              {m.author === "customer" ? "You" : "FundEdge Support"} · {formatZonedDateTime(m.created_at, timeZone)}
             </p>
             <p className="mt-1 whitespace-pre-wrap break-words text-sm text-text-primary">{m.body}</p>
           </li>

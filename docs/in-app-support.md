@@ -1,10 +1,29 @@
 # In-app customer support
 
-Status: built on branch `feat/in-app-support`, **dark** (`SUPPORT_ENABLED` unset). Nothing is deployed.
+Status: built on branch `feat/in-app-support`, **dark and gated in the database**. Nothing is pushed or deployed.
+
+Customer-facing name: **FundEdge Support** (set in one place per surface: `SUPPORT_BRAND` in `web/lib/support/model.ts`, the notification copy in the migration, the mobile strings). The rest of the product, App Store listing, policies and emails still say "OneLedger"; the name difference is an open owner decision (see runbook). Internal identifiers (`console_support_*`, `support_*`) are unchanged.
+
+Operations: see `docs/in-app-support-runbook.md` (release gate, deployment order, rollback, retention, smoke test, App Store and policy handoff).
 
 A signed-in customer opens a support request from the iPhone/Android app (More → Help & support) or the website (Settings → Help & support), follows its status, and talks to OneLedger support in a private thread. Staff answer from the Platform Console.
 
 This extends the support queue that already exists (`console_support_tickets`, the WhatsApp work in `20270213000000`, the console audit trail and role model). It is not a second system.
+
+## Release gate (database-enforced)
+
+`support_channel_controls.in_app_support` is the authoritative switch and ships **off**. Missing row, NULL or anything but `true` reads as off (`support_in_app_enabled()`). The `SUPPORT_ENABLED` env flag only decides whether entry points are shown; it cannot open what the switch keeps shut, and the switch does not replace authorisation (customer functions still scope by `auth.uid()`; staff functions still need staff + MFA (aal2) + permission). Only a `platform_owner` at aal2 can flip it (audited). Either control off means no ordinary customer intake.
+
+| While the switch is off | Behaviour |
+|---|---|
+| Customer create / reply / reopen / list / read / mark seen | refused: `support_disabled` |
+| Customer data export (`support_export_my_data`) | still works |
+| Account erasure and retention dry run | unaffected by the switch |
+| Staff read, internal notes, status, assignment, resolve, hold | still work, audited (to handle open cases during a rollback) |
+| Staff reply | refused: `support_disabled` (it could be neither read nor announced) |
+| Notifications | none are written for anyone |
+
+Web/mobile show nothing (404 / hidden row) in either state of the env flag when the database says off.
 
 ## What was found, and what that decided
 
@@ -80,9 +99,11 @@ Console → Customer Support → **In-app requests** (needs `handle_in_app_suppo
 
 ## Notifications
 
-`support.update` (default on for in-app and email; a person can turn either off in notification preferences, and it follows `should_notify`, quiet hours, push permission and device-token removal like every other notification). Sent when staff reply or resolve. If writing the notification fails, the reply or resolution still stands (the notice is created in a guarded sub-block). Tapping a push opens the request (`resourceType: support_request`); an invalid id falls back to the Help & support list.
+`support.update`: **in-app on, email off by default** (catalogue and `notification_default_enabled` both changed; explicit preferences are honoured and tested; other events unchanged). Sent when staff reply or resolve, never when the gate is off. Copy is fixed: "FundEdge Support / There is an update on your support request. Open the app to read it." No subject, message text, names or amounts.
 
-No new push or email provider, template or secret was added.
+**Push is withheld.** Push is a second delivery of the in-app notification, so it would otherwise follow the in-app preference. A support notice is therefore recorded as already pushed unless the `support_push` switch (off) is on. In-app delivery and unread behaviour are unaffected. Turn it on only after a real-device check of delivery and of the `support_request` deep link. **Email opt-in** exists through preferences, but end-to-end email rendering is unverified; do not advertise it until checked.
+
+If writing the notification fails the reply or resolution stays recorded; the failure is raised as a database `WARNING` containing only the SQLSTATE (no content). Operational surfacing beyond the database log is not built.
 
 ## Attachments
 
@@ -92,8 +113,10 @@ No new push or email provider, template or secret was added.
 
 * **Export**: "Export my data" (web and mobile) includes `supportRequests` and `supportMessages` (customer-visible thread and resolution summary; never internal notes, staff identities or audit rows). Export schema version 3 → 4.
 * **Deletion**: when the account is erased, the `support_erase_user` trigger on `profiles` removes the person's in-app requests, their messages and the internal notes about them (a one-transaction exception to the append-only guard that only this trigger can open). Staff-logged and WhatsApp tickets keep their existing behaviour (`customer_id` set to null).
-* **Not done by this change**: erasure only happens when the account-deletion cron runs, which is a no-op until `ACCOUNT_DELETION_EXECUTE_ENABLED=true`. Until that is on in production, "deleted" accounts' support data is not yet erased by the scheduler. The `console_audit_events` rows keep references such as `T-00012` (no content) after erasure.
-* **Retention**: there is **no automatic age-based purge**. Requests stay until the account is erased. See decisions below.
+* **Account erasure** (tested end to end in the harness: request, grace window, cron queue, `execute_account_deletion`): support data is removed; another customer's is untouched. The web cron route is a no-op until `ACCOUNT_DELETION_EXECUTE_ENABLED=true` and the scheduler is wired (`supabase/scheduling/activate_account_deletions.sql`); the database function itself needs no flag. Export does not depend on the support flag.
+* **Retention (proposed: 90 days after the latest Resolved or Closed; pending privacy/legal sign-off)**: `support_retention_run` (service role). The clock is `final_at`, set whenever a request becomes Resolved or Closed and cleared when it becomes active again. Resolved then Closed restarts the clock; reopened requests are never eligible and a later resolution starts a new clock. Dry run (default) returns counts only. The real run needs the `retention_purge` switch (off) and, in the web cron, `SUPPORT_RETENTION_EXECUTE_ENABLED=true`; it locks rows (`SKIP LOCKED`) and re-checks eligibility under the lock, deletes in batches, is idempotent, and writes one audit row with a count. It deletes the ticket, messages, internal notes and the `support_request` notification records. Not scheduled.
+* **Holds**: there was no hold mechanism. `retention_hold` (+ reason: dispute / legal_hold / recordkeeping) is set by a platform owner only (`manage_support_holds`, audited, references only). Held requests are skipped. Requests referenced by an account-recovery (MFA reset) record are skipped and reported in the dry run; those records are a security/audit trail. **No case-management system exists to feed holds automatically, so a human must place them before the purge is switched on.**
+* **Audit evidence** keeps ticket references (`T-00012`), staff ids and action names; it never holds the customer id, message text or notes, so after deletion a reference cannot be linked to a person. Backups: no backup/PITR policy was found in the repository, so **no customer-facing claim is made about backup deletion**; it needs the platform owner's answer.
 
 ## Proposed policy wording (not applied)
 
@@ -101,7 +124,7 @@ Policy files were not edited: the privacy policy is published on deploy regardle
 
 > **Support requests.** If you contact OneLedger support from the app or website, we store your request (topic, subject, your messages and our replies, and the app details you choose to share) against your account so we can answer you. Only you and authorised OneLedger support staff can read it. Please don't include passwords, PINs, verification codes or full card or account numbers. Support requests are included when you export your data and are deleted when your account is deleted. We do not use them for advertising and do not send their content to analytics services.
 
-The public support contact address was not found in the repository (only `privacy@oneledger.me` appears), so none is shown anywhere in this feature.
+**Support contact.** All FundEdge inbound support mail must be `@cybersafehills.com` (never `@oneledger.me`, which stays the privacy contact). No monitored `@cybersafehills.com` support mailbox is recorded anywhere in the repository, so **none is published and delivery is unverified**. The public page `/legal/support` (usable without signing in, the App Store Support URL) renders only when the owner sets `SUPPORT_PUBLIC_EMAIL` to a verified `@cybersafehills.com` address; until then it is a 404.
 
 ### App Store Connect (not changed)
 
@@ -109,18 +132,7 @@ Report for separate approval: App Privacy currently needs "Customer Support — 
 
 ## Rollout
 
-Nothing runs in production until all of these happen:
-
-1. Merge to `main`. CI runs the migration harness. `deploy-supabase.yml` applies `20270301000000` only after green `main` CI. The migration adds a table and columns and re-issues functions; the re-issues copy the shipped bodies (`20270123000000`, `20270213000000`, `20270207000400`).
-2. Deploy web (merge does not auto-deploy; see deploy topology notes). The new routes answer 404 until the flag is set.
-3. Deploy the platform console.
-4. Assign roles (above).
-5. Set `SUPPORT_ENABLED=true` for web in Vercel **after** 1–4. The mobile More row appears only when `/api/mobile/config` says `support: true`.
-6. Ship the mobile build that contains the screens (older builds simply have no entry).
-7. Smoke test with two disposable accounts and a staff account (see below), then widen.
-8. Apply the privacy-policy wording and review App Store Connect with the release that turns this on.
-
-Rollback: unset `SUPPORT_ENABLED`. Data stays; nothing is exposed.
+See `docs/in-app-support-runbook.md`. Short version: the migration ships every switch OFF, so applying it exposes nothing; turn on only after web, console, roles, policy and an isolated smoke test.
 
 ## Tests
 
@@ -140,7 +152,7 @@ Rollback: unset `SUPPORT_ENABLED`. Data stays; nothing is exposed.
 
 ## Known gaps and unverified behaviour
 
-* No end-to-end browser or device run. Not executed: Playwright e2e, VoiceOver/TalkBack, keyboard-only pass, contrast check on the new screens. They use existing design-system components and labelled controls, but accessibility is **unverified in practice**.
+* Not executed in this environment: Playwright e2e, VoiceOver/TalkBack, keyboard-only pass, contrast check on the new screens. They use existing design-system components and labelled controls, but accessibility is **unverified in practice**.
 * The email rendering of `support.update` through the existing email drainer, and a real push on a device, were not exercised (needs configured providers and a phone). The notification row and its generic text were tested in the database.
 * Offline: a failed send keeps the draft on screen and the retry reuses the same token. There is no offline outbox and the draft is lost if the app is closed.
 * Requests that are never resolved are never auto-closed; there is no scheduler for the 14-day reopen window beyond the check at reopen time.
@@ -150,9 +162,10 @@ Rollback: unset `SUPPORT_ENABLED`. Data stays; nothing is exposed.
 
 ## Decisions for the owner
 
-1. **Retention**: keep until account deletion (current), or purge resolved/closed requests after a fixed period (suggest 24 months)? Needs a legal view and a scheduled job.
-2. **Support contact address**: none verified in the repo. Provide one if it should be shown.
+1. **Retention**: approve 90 days after the latest Resolved/Closed (built, off), a hold process, and the backup position.
+2. **Support contact address**: verify and provide the `@cybersafehills.com` mailbox; set `SUPPORT_PUBLIC_EMAIL`.
 3. **Who answers**: confirm the `support_agent`/`platform_owner` list. `platform_admin` was deliberately excluded.
-4. **Email default**: `support.update` emails default on. Switch to in-app only if you prefer.
+4. **Email**: off by default (done). Offer as opt-in only after end-to-end rendering is verified.
 5. **Attachments**: out of scope until a private-storage design is approved.
-6. **Policy and App Store wording** above.
+6. **Policy and App Store wording** (runbook).
+7. **Name**: FundEdge appears nowhere else in the product. Confirm the support name should differ from the app's name (OneLedger) or that the app is being renamed.

@@ -3,6 +3,7 @@
 # permission, internal notes never reach a customer, validation / limits /
 # idempotency, status rules, generic notifications, export and erasure.
 echo '=== In-app support ==='
+set +e  # a failed lookup must show as a FAIL line, not end the run
 
 SP_A="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('support-a@example.com') returning id;" | head -1)"
 SP_B="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('support-b@example.com') returning id;" | head -1)"
@@ -19,6 +20,25 @@ sp_has() { printf '%s' "$2" | grep -q -- "$3" && pass "Support: $1" || fail "Sup
 sp_lacks() { printf '%s' "$2" | grep -q -- "$3" && fail "Support: $1 (found '$3' in: $2)" || pass "Support: $1"; }
 SP_TOK1='11111111-1111-4111-8111-111111111111'
 SP_CTX='{"platform": "ios", "app_version": "1.4.0", "screen": "Wallets"}'
+
+# --- the release gate: OFF is the shipped state ---
+SP_SW="$(psql -d pfe_rls -t -A -c "select enabled from public.support_channel_controls where key = 'in_app_support';")"
+if [ "$SP_SW" = f ]; then pass 'Support: the in-app switch ships OFF'; else fail "Support: switch is '$SP_SW' at install"; fi
+sp_has 'with the switch off a customer cannot open a request (direct call)' "$(sp "$SP_A" "select public.support_create_request(gen_random_uuid(), 'other', 'Hello there', 'A message body');")" 'support_disabled'
+sp_has 'with the switch off a customer cannot list' "$(sp "$SP_A" "select public.support_my_requests();")" 'support_disabled'
+sp_has 'with the switch off a customer cannot read, reply or reopen' "$(sp "$SP_A" "select public.support_my_request(gen_random_uuid()); select public.support_reply(gen_random_uuid(), gen_random_uuid(), 'hi'); select public.support_reopen(gen_random_uuid(), gen_random_uuid(), 'hi');")" 'support_disabled'
+sp_has 'with the switch off the export still works' "$(sp "$SP_A" "select public.support_export_my_data();")" '"requests"'
+sp_has 'with the switch off nothing was written' "$(psql -d pfe_rls -t -A -c "select count(*) from public.console_support_tickets where source = 'in_app';")" '^0$'
+sp_has 'a support agent cannot flip the release switch' "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_channel_set('in_app_support', true);")" 'not_authorized'
+sp_has 'a platform administrator cannot flip the release switch' "$(console_call "$CON_ADMIN" aal2 "select public.console_support_channel_set('in_app_support', true);")" 'not_authorized'
+sp_has 'a customer cannot flip the release switch' "$(sp "$SP_A" "select public.console_support_channel_set('in_app_support', true);" aal2)" 'not_authorized'
+sp_has 'the owner needs MFA to flip it' "$(console_call "$CON_OWNER" aal1 "select public.console_support_channel_set('in_app_support', true);")" 'mfa_required'
+# Missing configuration fails closed.
+psql -d pfe_rls -q -c "create temp table _sw as select * from public.support_channel_controls where key = 'in_app_support'; delete from public.support_channel_controls where key = 'in_app_support';"
+sp_has 'a missing switch row reads as OFF' "$(psql -d pfe_rls -t -A -c "select public.support_in_app_enabled();")" '^f$'
+psql -d pfe_rls -q -c "insert into public.support_channel_controls (key, enabled) values ('in_app_support', false) on conflict do nothing;"
+console_call "$CON_OWNER" aal2 "select public.console_support_channel_set('in_app_support', true);" >/dev/null
+sp_has 'the owner (aal2) can turn it on, audited' "$(psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events where action = 'support.channel.set' and target_id = 'in_app_support';")" '^[1-9]'
 
 # --- creating a request ---
 SP_R1="$(sp "$SP_A" "select public.support_create_request('$SP_TOK1', 'payment_issue', 'Transfer not showing', 'My transfer from last night is not listed.', '$SP_CTX'::jsonb);")"
@@ -108,6 +128,11 @@ sp_has 'viewing it clears the unread flag' "$(sp "$SP_A" "select public.support_
 if [ -n "$SP_WS_A" ]; then
   SP_NOTIF_AFTER="$(psql -d pfe_rls -t -A -c "select count(*) from public.notifications where user_id = '$SP_A' and event_key = 'support.update';")"
   if [ "$SP_NOTIF_AFTER" -gt "$SP_NOTIF_BEFORE" ]; then pass 'Support: a reply notifies the customer'; else fail "Support: no notification ($SP_NOTIF_BEFORE -> $SP_NOTIF_AFTER)"; fi
+  sp_has 'support copy is FundEdge-branded and generic' "$(psql -d pfe_rls -t -A -c "select title || ' | ' || body from public.notifications where user_id = '$SP_A' and event_key = 'support.update' limit 1;")" '^FundEdge Support | There is an update'
+  sp_has 'phone push is withheld by default (marked sent, in-app unaffected)' "$(psql -d pfe_rls -t -A -c "select count(*) from public.notifications where user_id = '$SP_A' and event_key = 'support.update' and channel = 'in_app' and push_sent_at is null;")" '^0$'
+  sp_has 'email is off by default' "$(psql -d pfe_rls -t -A -c "select count(*) from public.notifications where user_id = '$SP_A' and event_key = 'support.update' and channel = 'email';")" '^0$'
+  sp_has 'the catalogue defaults are in-app on, email off' "$(psql -d pfe_rls -t -A -c "select default_in_app::text || default_email::text from public.notification_event_catalog() where event_key = 'support.update';")" '^truefalse$'
+  sp_has 'an unrelated event keeps its email default' "$(psql -d pfe_rls -t -A -c "select public.notification_default_enabled('budget.exceeded', 'email');")" '^t$'
   sp_lacks 'the notification never carries the message or ticket text' "$(psql -d pfe_rls -t -A -c "select title || ' | ' || body || ' | ' || metadata::text from public.notifications where user_id = '$SP_A' and event_key = 'support.update';")" 'zzSECRETREPLYzz\|Transfer\|amount'
   psql -d pfe_rls -q -c "insert into public.space_member_notification_prefs (workspace_id, user_id, event_key, channel, enabled) values ('$SP_WS_A', '$SP_A', 'support.update', 'in_app', false) on conflict (workspace_id, user_id, event_key, channel) do update set enabled = false;" 2>/dev/null
   SP_BEFORE_OFF="$(psql -d pfe_rls -t -A -c "select count(*) from public.notifications where user_id = '$SP_A' and event_key = 'support.update' and channel = 'in_app';")"
@@ -182,3 +207,101 @@ SP_OTHER_LEFT="$(psql -d pfe_rls -t -A -c "select count(*) from public.console_s
 if [ "$SP_OTHER_LEFT" -ge 1 ]; then pass "Support: erasing one account leaves another customer's requests alone"; else fail 'Support: erasure removed someone else'; fi
 sp_has 'events stay append-only outside erasure' "$(psql -d pfe_rls -t -A -c "delete from public.console_support_ticket_events;" 2>&1)" 'append-only'
 rm -f $ARTIFACT_DIR/pfe_sp_erase.log
+
+# --- explicit email opt-in and push switch (default-off channels honour choices) ---
+if [ -n "$SP_WS_A" ]; then
+  psql -d pfe_rls -q -c "insert into public.space_member_notification_prefs (workspace_id, user_id, event_key, channel, enabled) values ('$SP_WS_A', '$SP_A', 'support.update', 'in_app', true), ('$SP_WS_A', '$SP_A', 'support.update', 'email', true) on conflict (workspace_id, user_id, event_key, channel) do update set enabled = excluded.enabled;"
+fi
+SP_TP="$(psql -d pfe_rls -t -A -c "select id from public.console_support_tickets where customer_id = '$SP_A' and subject = 'Rate test 2';")"
+console_call "$CON_OWNER" aal2 "select public.console_support_channel_set('support_push', true);" >/dev/null
+console_call "$CON_SUPPORT" aal2 "select public.console_support_in_app_reply('$SP_TP', gen_random_uuid(), 'Opt-in channel check.', 'waiting');" >/dev/null
+if [ -n "$SP_WS_A" ]; then
+  sp_has 'an explicit email opt-in is honoured' "$(psql -d pfe_rls -t -A -c "select count(*) from public.notifications where resource_id = '$SP_TP' and channel = 'email';")" '^1$'
+  sp_has 'with the push switch on, push is left claimable' "$(psql -d pfe_rls -t -A -c "select count(*) from public.notifications where resource_id = '$SP_TP' and channel = 'in_app' and push_sent_at is null;")" '^1$'
+fi
+console_call "$CON_OWNER" aal2 "select public.console_support_channel_set('support_push', false);" >/dev/null
+
+# --- retention: 90 days after the latest Resolved/Closed ---
+SP_D="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('support-d@example.com') returning id;" | head -1)"
+SP_F="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('support-f@example.com') returning id;" | head -1)"
+SP_MK() { sp "${2:-$SP_D}" "select public.support_create_request(gen_random_uuid(), 'other', 'Retention $1', 'Retention body $1 zzRETAINzz');" | sp_id; }
+SP_TICK() { psql -d pfe_rls -t -A -c "select id from public.console_support_tickets where subject = 'Retention $1';" | head -1; }
+for n in old closedlate held reopened edge91; do SP_MK $n >/dev/null; done
+SP_MK edge89 "$SP_F" >/dev/null
+R_OLD="$(SP_TICK old)"; R_CL="$(SP_TICK closedlate)"; R_HELD="$(SP_TICK held)"; R_RE="$(SP_TICK reopened)"; R_E91="$(SP_TICK edge91)"; R_E89="$(SP_TICK edge89)"
+console_call "$CON_SUPPORT" aal2 "select public.console_support_in_app_reply('$R_OLD', gen_random_uuid(), 'zzSTAFFTEXTzz hello', 'waiting');" >/dev/null
+console_call "$CON_SUPPORT" aal2 "select public.console_support_add_note('$R_OLD', 'zzINTERNALRETAINzz');" >/dev/null
+psql -d pfe_rls -q -c "update public.console_support_tickets set status = 'resolved' where id in ('$R_OLD', '$R_CL', '$R_HELD', '$R_RE', '$R_E91', '$R_E89');"
+sp_has 'resolving starts the clock (final_at is set)' "$(psql -d pfe_rls -t -A -c "select count(*) from public.console_support_tickets where id = '$R_OLD' and final_at is not null;")" '^1$'
+# Age them (final_at only: this does not fire the status trigger).
+psql -d pfe_rls -q -c "update public.console_support_tickets set final_at = now() - interval '91 days' where id in ('$R_OLD', '$R_CL', '$R_HELD', '$R_RE');
+  update public.console_support_tickets set final_at = now() - interval '90 days' - interval '1 minute' where id = '$R_E91';
+  update public.console_support_tickets set final_at = now() - interval '89 days 23 hours' where id = '$R_E89';"
+psql -d pfe_rls -q -c "update public.console_support_tickets set status = 'closed' where id = '$R_CL';"
+sp_has 'resolved then closed restarts the clock (the later event wins)' "$(psql -d pfe_rls -t -A -c "select final_at > now() - interval '1 minute' from public.console_support_tickets where id = '$R_CL';")" '^t$'
+psql -d pfe_rls -q -c "update public.console_support_tickets set status = 'open' where id = '$R_RE';"
+sp_has 'a reopened request has no clock' "$(psql -d pfe_rls -t -A -c "select final_at is null from public.console_support_tickets where id = '$R_RE';")" '^t$'
+sp_has 'only the owner can place a hold' "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_hold_set('$R_HELD', true, 'legal_hold');")" 'not_authorized'
+sp_has 'a hold needs a recognised reason' "$(console_call "$CON_OWNER" aal2 "select public.console_support_hold_set('$R_HELD', true, 'because');")" 'invalid_reason'
+console_call "$CON_OWNER" aal2 "select public.console_support_hold_set('$R_HELD', true, 'legal_hold');" >/dev/null
+sp_has 'a hold is audited' "$(psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events where action = 'support.hold_placed';")" '^1$'
+sp_has 'no one but the service role can run retention' "$(sp "$SP_D" "select public.support_retention_run(true);" aal2)" 'permission denied'
+SP_DRY="$(psql -d pfe_rls -t -A -c "set role service_role; select public.support_retention_run(true);" | tail -1)"
+sp_has 'the dry run counts the 91-day and 90-day-plus-a-minute tickets' "$SP_DRY" '"eligible_tickets": 2'
+sp_has 'the dry run counts the held one separately' "$SP_DRY" '"held_past_cutoff": 1'
+sp_lacks 'the dry run carries no ticket content' "$SP_DRY" 'zzRETAINzz\|Retention\|zzSTAFFTEXTzz'
+sp_has 'a real run is refused while the purge switch is off' "$(psql -d pfe_rls -t -A -c "set role service_role; select public.support_retention_run(false);" 2>&1)" 'purge_disabled'
+sp_has 'nothing was deleted by the refused run' "$(psql -d pfe_rls -t -A -c "select count(*) from public.console_support_tickets where id = '$R_OLD';")" '^1$'
+SP_NOTICES_BEFORE="$(psql -d pfe_rls -t -A -c "select count(*) from public.notifications where resource_id = '$R_OLD';")"
+console_call "$CON_OWNER" aal2 "select public.console_support_channel_set('retention_purge', true);" >/dev/null
+SP_RUN="$(psql -d pfe_rls -t -A -c "set role service_role; select public.support_retention_run(false);" | tail -1)"
+sp_has 'the real run deletes exactly the two eligible tickets' "$SP_RUN" '"deleted_tickets": 2'
+SP_GONE="$(psql -d pfe_rls -t -A -c "select (select count(*) from public.console_support_tickets where id in ('$R_OLD', '$R_E91')) + (select count(*) from public.support_in_app_messages where ticket_id in ('$R_OLD', '$R_E91')) + (select count(*) from public.console_support_ticket_events where ticket_id in ('$R_OLD', '$R_E91')) + (select count(*) from public.notifications where resource_id in ('$R_OLD', '$R_E91'));")"
+if [ "$SP_GONE" = 0 ]; then pass 'Support: purge removed tickets, messages, internal notes and notification records'; else fail "Support: $SP_GONE rows survived the purge"; fi
+SP_KEPT="$(psql -d pfe_rls -t -A -c "select count(*) from public.console_support_tickets where id in ('$R_CL', '$R_HELD', '$R_RE', '$R_E89');")"
+if [ "$SP_KEPT" = 4 ]; then pass 'Support: restarted, held, reopened and inside-the-boundary tickets survived'; else fail "Support: $SP_KEPT of 4 protected tickets survived"; fi
+sp_has 'the thread of a held ticket is intact' "$(psql -d pfe_rls -t -A -c "select count(*) from public.support_in_app_messages where ticket_id = '$R_HELD';")" '^1$'
+sp_has 'a repeat run deletes nothing (idempotent)' "$(psql -d pfe_rls -t -A -c "set role service_role; select public.support_retention_run(false);" | tail -1)" '"deleted_tickets": 0'
+sp_has 'the run is audited with counts only' "$(psql -d pfe_rls -t -A -c "select metadata::text from public.console_audit_events where action = 'support.retention_purge' order by created_at limit 1;")" '"tickets": 2'
+sp_lacks 'the audit trail holds no customer or content' "$(psql -d pfe_rls -t -A -c "select string_agg(coalesce(target_id,'') || coalesce(metadata::text,'') || coalesce(actor_user_id::text,''), ' ') from public.console_audit_events where action = 'support.retention_purge';")" "$SP_D\|zzRETAINzz"
+# A request that is reopened and resolved again starts a NEW clock.
+psql -d pfe_rls -q -c "update public.console_support_tickets set status = 'resolved' where id = '$R_RE';"
+sp_has 'resolving again starts a new clock' "$(psql -d pfe_rls -t -A -c "select final_at > now() - interval '1 minute' from public.console_support_tickets where id = '$R_RE';")" '^t$'
+console_call "$CON_OWNER" aal2 "select public.console_support_hold_set('$R_HELD', false);" >/dev/null
+sp_has 'a released hold is eligible again on the dry run' "$(psql -d pfe_rls -t -A -c "set role service_role; select public.support_retention_run(true);" | tail -1)" '"eligible_tickets": 1'
+console_call "$CON_OWNER" aal2 "select public.console_support_channel_set('retention_purge', false);" >/dev/null
+
+# --- scheduled account erasure, end to end ---
+SP_E="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('support-e@example.com') returning id;" | head -1)"
+sp "$SP_E" "select public.support_create_request(gen_random_uuid(), 'privacy_data', 'Erase me later', 'Body zzERASEzz');" >/dev/null
+SP_TE="$(psql -d pfe_rls -t -A -c "select id from public.console_support_tickets where customer_id = '$SP_E';" | head -1)"
+console_call "$CON_SUPPORT" aal2 "select public.console_support_add_note('$SP_TE', 'internal about E');" >/dev/null
+sp_has 'a customer can schedule their own account deletion' "$(as_user_aal "$SP_E" aal2 "select status from public.request_account_deletion('testing');")" 'scheduled'
+sp_lacks 'before the grace window closes the account is not due' "$(psql -d pfe_rls -t -A -c "set role service_role; select * from public.pending_account_deletions(50);")" "$SP_E"
+psql -d pfe_rls -q -c "update public.account_deletion_requests set scheduled_for = now() - interval '1 minute' where user_id = '$SP_E';"
+sp_has 'after the grace window the cron queue returns the account' "$(psql -d pfe_rls -t -A -c "set role service_role; select * from public.pending_account_deletions(50);")" "$SP_E"
+SP_OTHER_BEFORE="$(psql -d pfe_rls -t -A -c "select count(*) from public.console_support_tickets where customer_id = '$SP_A';")"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "set role service_role; select public.execute_account_deletion('$SP_E');" >/dev/null 2>&1 && pass 'Support: the scheduled erasure completes' || fail 'Support: scheduled erasure failed'
+sp_has 'erasure removed the ticket, thread and internal notes' "$(psql -d pfe_rls -t -A -c "select (select count(*) from public.console_support_tickets where id = '$SP_TE') + (select count(*) from public.support_in_app_messages where ticket_id = '$SP_TE') + (select count(*) from public.console_support_ticket_events where ticket_id = '$SP_TE');")" '^0$'
+sp_has "erasure left another customer's requests alone" "$(psql -d pfe_rls -t -A -c "select count(*) from public.console_support_tickets where customer_id = '$SP_A';")" "^$SP_OTHER_BEFORE\$"
+sp_has 'the erasure was logged without content' "$(psql -d pfe_rls -t -A -c "select count(*) from public.account_deletion_log where deleted_user_id = '$SP_E';")" '^1$'
+sp_lacks 'the staff audit trail kept no customer id or text after erasure' "$(psql -d pfe_rls -t -A -c "select string_agg(coalesce(metadata::text,'') || coalesce(target_id,''), ' ') from public.console_audit_events where action like 'support.%';")" "$SP_E\|zzERASEzz\|internal about E"
+
+# --- rollback: switch off again with live tickets ---
+SP_LIVE="$(psql -d pfe_rls -t -A -c "select id from public.console_support_tickets where customer_id = '$SP_A' and subject = 'Rate test 3';")"
+console_call "$CON_OWNER" aal2 "select public.console_support_channel_set('in_app_support', false);" >/dev/null
+sp_has 'rolled back: the customer cannot read their request' "$(sp "$SP_A" "select public.support_my_request('$SP_LIVE');")" 'support_disabled'
+sp_has 'rolled back: the customer cannot reply' "$(sp "$SP_A" "select public.support_reply('$SP_LIVE', gen_random_uuid(), 'still there?');")" 'support_disabled'
+sp_has 'rolled back: the customer cannot open a new request' "$(sp "$SP_A" "select public.support_create_request(gen_random_uuid(), 'other', 'Hello again', 'Another message');")" 'support_disabled'
+sp_has 'rolled back: export still returns the history' "$(sp "$SP_A" "select public.support_export_my_data();")" 'Rate test 3'
+sp_has 'rolled back: staff can still read the thread (audited)' "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_in_app_get('$SP_LIVE');")" 'Rate test 3'
+sp_has 'rolled back: staff cannot send a reply nobody could read' "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_in_app_reply('$SP_LIVE', gen_random_uuid(), 'hello', 'waiting');")" 'support_disabled'
+SP_N_BEFORE="$(psql -d pfe_rls -t -A -c "select count(*) from public.notifications where resource_id = '$SP_LIVE';")"
+console_call "$CON_SUPPORT" aal2 "select public.console_support_in_app_resolve('$SP_LIVE', gen_random_uuid(), 'Closing this out during the rollback.');" >/dev/null
+sp_has 'rolled back: staff can still close out a case' "$(psql -d pfe_rls -t -A -c "select status from public.console_support_tickets where id = '$SP_LIVE';")" '^resolved$'
+sp_has 'rolled back: closing a case sends no notification' "$(psql -d pfe_rls -t -A -c "select count(*) from public.notifications where resource_id = '$SP_LIVE';")" "^$SP_N_BEFORE\$"
+sp_has 'rolled back: erasure of an account is unaffected by the switch' "$(psql -d pfe_rls -t -A -c "select has_function_privilege('service_role', 'public.execute_account_deletion(uuid)', 'execute');")" '^t$'
+console_call "$CON_OWNER" aal2 "select public.console_support_channel_set('in_app_support', true);" >/dev/null
+sp_has 'switching back on restores access to the same request' "$(sp "$SP_A" "select public.support_my_request('$SP_LIVE');")" 'Rate test 3'
+
+set -e
