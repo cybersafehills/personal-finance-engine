@@ -249,3 +249,11 @@ dialog::backdrop {
   :root:not([data-theme]) .theme-sun { display: inline-flex; }
   :root:not([data-theme]) .theme-moon { display: none; }
 }
+
+/* Every button reacts the moment it is pressed. */
+button:not(:disabled), summary { cursor: pointer; }
+button:not(:disabled):not(.inset-0):active,
+nav a:active { transform: scale(0.97); filter: brightness(0.9); }
+button:disabled { cursor: not-allowed; }
+button:disabled:not([aria-busy="true"]) { opacity: 0.6; }
+button[aria-busy="true"] { cursor: progress; }

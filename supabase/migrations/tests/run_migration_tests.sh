@@ -295,7 +295,8 @@ create table if not exists auth.users (
 create table if not exists auth.mfa_factors (
   id uuid primary key default extensions.gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
-  status text not null check (status in ('unverified', 'verified'))
+  status text not null check (status in ('unverified', 'verified')),
+  created_at timestamptz not null default now()
 );
 create or replace function auth.uid()
 returns uuid
@@ -743,7 +744,10 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Plan limit enforcement (20270209000100) adds plan_enforcement_controls and plan_limit_rules
 # (RLS on, no authenticated grants). 176 + 2 = 178.
 # Partner brand creatives (20270215000000) adds partner_offer_assets (RLS on, service_role only). 192 + 1 = 193.
-if [ "$TABLE_COUNT" = "193" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Recovery codes (20270224000000) adds mfa_recovery_codes and mfa_recovery_attempts
+# (RLS on, no grants). 193 + 2 = 195. Support reset (20270225000000) adds
+# mfa_reset_requests (RLS on, no grants): 196.
+if [ "$TABLE_COUNT" = "196" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1146,12 +1150,17 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Onboarding personalization (20270209000000): save_onboarding_personalization. 229 + 1 = 230.
 # Partner brand creatives (20270215000000): console_can_manage_partners (storage policy
 # helper) + console_partner_brand_set / _asset_set / _asset_clear. 250 + 4 = 254.
-# Household statement isolation adds can_read_statement_record and
-# can_read_statement_pack_items (RLS helpers). 254 + 2 = 256.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "256" ]; then
-  pass "authenticated holds EXECUTE on exactly the 256 functions expected, no more"
+# Recovery codes (20270224000000): generate_ and count_mfa_recovery_codes; redeem
+# and clear are service-role only. 254 + 2 = 256.
+# Support reset (20270225000000, one-person since 20270226000000): grant, cancel
+# and list console_mfa_reset_* RPCs, each console_assert-gated; available/claim/
+# release are service-role only. 256 + 3 = 259.
+# Household statement isolation (20270220000000) adds can_read_statement_record
+# and can_read_statement_pack_items (RLS helpers). 259 + 2 = 261.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "261" ]; then
+  pass "authenticated holds EXECUTE on exactly the 261 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 256 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 261 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10632,6 +10641,12 @@ PH_VERIFY() { # $1 payer ws, $2 payer acct, $3 amount -> payer txn id; real reco
   psql -d pfe_rls -t -A -c "set role service_role; select public.reconcile_transaction_with_payment_intents('$tx', 'apply');" >/dev/null
   echo "$tx"
 }
+# A sender is matched only when both sides are within five minutes of each other.
+# Both are stamped now(), so a pause in the run (a sleeping laptop) would push
+# them apart; give the incoming side the payer's own time instead.
+PH_ALIGN() { # $1 incoming txn, $2 payer txn
+  psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.transactions set occurred_at = (select occurred_at from public.transactions where id = '$2') where id = '$1';" >/dev/null
+}
 PH_LINK() { as_user_aal "$PH_R" "aal2" "select public.link_payment_request_transaction('$1', '$2');" >/dev/null; }
 PH_SENDER() { # $1 txn -> 'none' (no slot) | 'fallback' | 'name|path'
   local out
@@ -10679,6 +10694,7 @@ ph_check "an unlinked incoming payment has no sender slot" "none" "$(PH_SENDER "
 PH_LINK "$PH_Q1" "$PH_IN1"
 ph_check "linked but the payer's payment is still pending: fallback" "fallback" "$(PH_SENDER "$PH_IN1")"
 PH_OUT1="$(PH_VERIFY "$PH_SWS" "$PH_SACC" 41000)"
+PH_ALIGN "$PH_IN1" "$PH_OUT1"
 ph_check "SMS-verified, linked and shared: the sender's name and current photo" "Sam Synthetic|$PH_SPATH" "$(PH_SENDER "$PH_IN1")"
 
 # --- the same sender, a different transfer with sharing off ---
@@ -10718,6 +10734,7 @@ as_user "$PH_T" "select public.manually_confirm_payment('$PH_IT', 'I sent it');"
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.payment_requests set status = 'matched', matched_transaction_id = '$PH_IN1' where id = '$PH_Q1';" >/dev/null
 ph_check "a second link holder who only taps 'I sent it' changes nothing" "Sam Synthetic|$PH_SPATH" "$(PH_SENDER "$PH_IN1")"
 PH_OUTT="$(PH_TX "$PH_TWS" "$PH_TACC" out 41000 "$PH_DEST")"
+PH_ALIGN "$PH_OUTT" "$PH_IN1"
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.payment_intents set verified_at = now(), linked_transaction_id = '$PH_OUTT' where id = '$PH_IT';" >/dev/null
 ph_check "two people with equally good evidence: show nobody" "fallback" "$(PH_SENDER "$PH_IN1")"
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.payment_intents set verified_at = null, linked_transaction_id = null where id = '$PH_IT';" >/dev/null
@@ -10731,10 +10748,10 @@ PH_PHOTO "$PH_S" 1
 ph_check "uploading again does not revive the revoked grant" "fallback" "$(PH_SENDER "$PH_IN1")"
 
 PH_GRANT() { # $1 request n, $2 amount, $3 key -> sets PH_INX (incoming) for a fresh verified shared transfer
-  local q i
+  local q i paid
   q="$(PH_REQ "$1" "$2")"; i="$(PH_PREP "$PH_S" "$PH_SWS" "$1" "$3")"; PH_HANDOFF "$PH_S" "$i"; PH_CHOOSE "$PH_S" "$i" true >/dev/null
-  PH_VERIFY "$PH_SWS" "$PH_SACC" "$2" >/dev/null
-  PH_INX="$(PH_TX "$PH_RWS" "$PH_RACC" in "$2" 0788000222)"; PH_LINK "$q" "$PH_INX"
+  paid="$(PH_VERIFY "$PH_SWS" "$PH_SACC" "$2")"
+  PH_INX="$(PH_TX "$PH_RWS" "$PH_RACC" in "$2" 0788000222)"; PH_ALIGN "$PH_INX" "$paid"; PH_LINK "$q" "$PH_INX"
 }
 PH_GRANT 9104 43000 ph-key-0004
 ph_check "a new transfer after re-uploading can be shared" "Sam Synthetic|$PH_SPATH" "$(PH_SENDER "$PH_INX")"
@@ -11583,6 +11600,8 @@ fi
 rm -f $ARTIFACT_DIR/pfe_dw.log
 
 source "$SCRIPT_DIR/growth_v2.sh"
+source "$SCRIPT_DIR/mfa_recovery.sh"
+source "$SCRIPT_DIR/mfa_support_reset.sh"
 source "$SCRIPT_DIR/statement_household_access.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="

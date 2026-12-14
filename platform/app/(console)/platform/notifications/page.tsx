@@ -4,6 +4,7 @@ import { consoleRpc, requireSession } from "../../../../lib/console/access";
 import { can } from "../../../../lib/console/permissions";
 import { formatCount } from "../../../../lib/format";
 import { decideCampaign, decideTemplate, saveCampaign, saveExperiment, setCampaignStatus, setControl, setExperimentStatus, submitCampaign, submitTemplate } from "./actions";
+import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Notifications" };
 
@@ -89,7 +90,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                   <form action={setControl}>
                     <input type="hidden" name="key" value={c.key} />
                     <input type="hidden" name="enabled" value={String(!c.enabled)} />
-                    <button className={c.enabled ? ghostButtonCls : buttonCls}>{c.enabled ? "Turn off" : "Turn on"}</button>
+                    <SubmitButton className={c.enabled ? ghostButtonCls : buttonCls}>{c.enabled ? "Turn off" : "Turn on"}</SubmitButton>
                   </form>
                 ) : <span className="text-xs text-text-3">Platform Owner only</span>}
               </td>
@@ -116,6 +117,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                       {approver && c.status === "pending_approval" && !c.created_by_me ? (
                         <><Act action={decideCampaign} k={c.campaign_key} name="decision" value="approve" label="Approve" primary /><Act action={decideCampaign} k={c.campaign_key} name="decision" value="reject" label="Reject" /></>
                       ) : null}
+                      {approver && c.status === "pending_approval" && c.created_by_me ? <span className="text-xs text-text-3">You worked on this; another Owner approves</span> : null}
                       {author && c.status === "approved" ? <Act action={setCampaignStatus} k={c.campaign_key} name="status" value="active" label="Turn on" primary /> : null}
                       {author && c.status === "active" ? <Act action={setCampaignStatus} k={c.campaign_key} name="status" value="paused" label="Pause" /> : null}
                       {author && c.status === "paused" ? <Act action={setCampaignStatus} k={c.campaign_key} name="status" value="active" label="Resume" primary /> : null}
@@ -139,7 +141,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
             </select>
             <input name="min_account_age_days" type="number" min={0} max={3650} defaultValue={0} aria-label="Minimum account age in days" className="rounded border border-border bg-surface px-2 py-1" />
             <input name="objective" placeholder="Objective" className="rounded border border-border bg-surface px-2 py-1 sm:col-span-3" />
-            <button className={buttonCls}>Save draft campaign</button>
+            <SubmitButton className={buttonCls}>Save draft campaign</SubmitButton>
             <span className="text-xs text-text-3 sm:col-span-2">Saving an existing draft edits it. Only drafts are editable; a live campaign needs a new draft.</span>
           </form>
         ) : null}
@@ -158,9 +160,9 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                     <form action={decideTemplate} className="flex flex-col gap-2">
                       <input type="hidden" name="id" value={t.id} />
                       {t.locale !== "en" ? <label className="text-xs text-text-2"><input type="checkbox" name="translation_reviewed" /> A fluent reviewer checked this translation</label> : null}
-                      <div className="flex gap-2"><button name="decision" value="approve" className={buttonCls}>Approve</button><button name="decision" value="reject" className={ghostButtonCls}>Reject</button></div>
+                      <div className="flex gap-2"><SubmitButton name="decision" value="approve" className={buttonCls}>Approve</SubmitButton><SubmitButton name="decision" value="reject" className={ghostButtonCls}>Reject</SubmitButton></div>
                     </form>
-                  ) : <span className="text-xs text-text-3">{t.created_by_me ? "You wrote this; another person approves" : "Waiting for a Platform Owner"}</span>}
+                  ) : <span className="text-xs text-text-3">{t.created_by_me ? "You wrote or submitted this; another Owner approves" : "Waiting for a Platform Owner"}</span>}
                 </td>
               </tr>
             ))}
@@ -208,7 +210,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
             <input name="primary_metric" placeholder="Primary metric, e.g. read rate" required minLength={3} className="rounded border border-border bg-surface px-2 py-1" />
             <input name="control_pct" type="number" min={0} max={90} defaultValue={10} className="rounded border border-border bg-surface px-2 py-1" aria-label="Control group percent" />
             <input name="guardrails" placeholder="Guardrails (optional)" className="rounded border border-border bg-surface px-2 py-1 sm:col-span-2" />
-            <button className={buttonCls}>Save draft experiment</button>
+            <SubmitButton className={buttonCls}>Save draft experiment</SubmitButton>
           </form>
         ) : null}
       </Card>
@@ -230,7 +232,7 @@ function Act({ action, k, label, name, value, primary, idName = "campaign_key" }
   return (
     <form action={action}>
       <input type="hidden" name={idName} value={k} />
-      <button name={name} value={value} className={primary ? buttonCls : ghostButtonCls}>{label}</button>
+      <SubmitButton name={name} value={value} className={primary ? buttonCls : ghostButtonCls}>{label}</SubmitButton>
     </form>
   );
 }

@@ -5,6 +5,7 @@ import { can } from "../../../../lib/console/permissions";
 import { consoleRpc, requireSession } from "../../../../lib/console/access";
 import { formatDate, humanizeAction, timeAgo } from "../../../../lib/format";
 import { submitOffer } from "./actions";
+import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Partners & Placements" };
 
@@ -51,7 +52,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
             <label className="text-sm md:col-span-3"><span className="mb-1 block text-text-2">Destination (https only)</span><input name="destination" type="url" required pattern="https://.*" maxLength={500} className={`${inputCls} w-full`} /></label>
             <label className="text-sm md:col-span-6"><span className="mb-1 block text-text-2">Terms shown to users</span><textarea name="terms" required minLength={10} maxLength={1000} rows={2} className={`${inputCls} h-auto w-full py-2`} /></label>
             <label className="text-sm md:col-span-6"><span className="mb-1 block text-text-2">Financial disclosure (required for Banking / financial providers)</span><textarea name="disclosure" maxLength={600} rows={2} className={`${inputCls} h-auto w-full py-2`} placeholder="State that this is a paid placement, not a OneLedger recommendation or guarantee, and that no return is promised." /></label>
-            <div className="md:col-span-6"><button className={buttonCls}>Submit for review</button></div>
+            <div className="md:col-span-6"><SubmitButton className={buttonCls}>Submit for review</SubmitButton></div>
           </form>
         </Card>
       ) : null}

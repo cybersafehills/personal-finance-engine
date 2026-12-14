@@ -31,7 +31,7 @@ const MESSAGES: Record<string, string> = {
   offer_expired: "This offer has passed its end date.",
   offer_not_approved: "Only approved offers can be chosen for a placement.",
   invalid_setting: "One of the placement settings is not valid.",
-  separation_of_duties: "A different person must approve this. You cannot approve what you wrote.",
+  separation_of_duties: "A different person must approve this. You cannot approve what you wrote, edited or submitted.",
   template_invalid: "The wording is not allowed: check for unknown variables, markup, money amounts or a bad destination.",
   translation_review_required: "Confirm a fluent reviewer has checked this translation before approving it.",
   no_approved_template: "Approve at least one template for this campaign before turning it on.",
@@ -50,6 +50,11 @@ const MESSAGES: Record<string, string> = {
   no_inbound_history: "This number has not written to us, so we cannot message it.",
   invalid_body: "Write a message of 1 to 1000 characters.",
   invalid_token: "That send could not be recognised. Reload the page and try again.",
+  staff_account: "Console staff accounts cannot be reset here.",
+  mfa_not_enrolled: "This customer does not have two-step verification on.",
+  ticket_required: "Choose a support ticket that belongs to this customer.",
+  already_approved: "This customer already has an approved reset waiting.",
+  not_open: "That reset has already been used or withdrawn.",
 };
 
 export const FAILURE_REASONS: Record<string, string> = {

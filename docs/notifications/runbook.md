@@ -81,6 +81,12 @@ second Owner to approve its templates and the campaign, turn on `engagement`,
 and the next 30-minute tick (or `select public.run_active_engagement_campaigns(3, 200)`)
 reaches only the listed accounts. Roll back by turning `engagement` off.
 
+## Who may approve
+
+Approval needs a Platform Owner who did not write, edit or submit the item,
+including the pre-loaded drafts that have no author. With a single Owner
+account, a Platform Admin must submit (and edit), or a second Owner is needed.
+
 ## Testing
 
 - SQL: `supabase/migrations/tests/notification_engagement.sh`, run by

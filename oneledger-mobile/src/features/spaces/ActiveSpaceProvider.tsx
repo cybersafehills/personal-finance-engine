@@ -46,8 +46,9 @@ const NO_SPACES: readonly Space[] = [];
 type Loaded = { userId: string; spaces: readonly Space[]; active: Space | null };
 
 export function ActiveSpaceProvider({ children }: { children: ReactNode }) {
-  const { session } = useSession();
-  const userId = session?.user.id ?? null;
+  const { session, mfaRequired } = useSession();
+  // Nothing is read before the two-step code; entering it starts the load.
+  const userId = mfaRequired ? null : session?.user.id ?? null;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
   // State from another user (or none) is never shown: signing out, or in as
