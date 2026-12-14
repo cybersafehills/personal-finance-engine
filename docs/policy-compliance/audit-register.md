@@ -62,7 +62,7 @@ loaded from any host other than OneLedger's own storage.
 
 | Check | Result |
 |---|---|
-| Migration harness (local PostgreSQL 17) | 1770 passed, 0 failed, including the new erasure-file cases |
+| Migration harness (local PostgreSQL 17) | 1771 passed, 0 failed, including the new erasure-file cases (one erases a member of a shared Space and checks none of the Space's files are queued) |
 | `deno test web/lib/` | 1321 passed |
 | Web type check, lint of changed files, `next build` | Passed |
 | Local production server, signed out | `/legal/privacy`, `/legal/android-privacy`, `/legal/privacy-choices`, `/signup`, `/login` 200; `/settings/privacy/data` redirects to sign-in; erasure cron 401 without its secret. Phone-width screenshot of the choices page |

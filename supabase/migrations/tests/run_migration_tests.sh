@@ -8125,6 +8125,27 @@ else
   fail "Erasure files: refused='$ERF_REFUSED' (want '0|1') acl='$ERF_ACL' (want 'f')"
 fi
 
+# A member erased from a Space that others still use takes only their own
+# files: nothing filed under the surviving Space is queued.
+ERF_M="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('erf-member@example.com') returning id;" | head -1)"
+ERF_HH="$(as_user "$ERZ_OTHER" "select public.create_household_workspace('Erasure Household');" | grep -Eo '[0-9a-f-]{36}' | head -1)"
+psql -d pfe_rls -v ON_ERROR_STOP=1 >/dev/null <<SQL
+delete from public.storage_purge_queue;
+insert into public.workspace_memberships (workspace_id, user_id, role, status, joined_at)
+  values ('$ERF_HH', '$ERF_M', 'member', 'active', now());
+insert into storage.objects (bucket_id, name) values
+  ('profile-avatars', '$ERF_M/photo.jpg'),
+  ('integration-exports', '$ERF_HH/job/shared.csv'),
+  ('provider-statements', 'ws/$ERF_HH/shared.pdf');
+SQL
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; select public.erase_account('$ERF_M');" >/dev/null
+ERF_SHARED="$(psql -d pfe_rls -t -A -c "select count(*) || '|' || count(*) filter (where object_path like '%$ERF_HH%') || '|' || (select count(*) from public.workspaces where id='$ERF_HH') || '|' || (select count(*) from auth.users where id='$ERF_M') from public.storage_purge_queue;")"
+if [ "$ERF_SHARED" = "1|0|1|0" ]; then
+  pass "Erasure files: erasing a member queues none of a surviving shared Space's files"
+else
+  fail "Erasure files: shared Space files at risk ('$ERF_SHARED', want '1|0|1|0')"
+fi
+
 # ---------------------------------------------------------------------------
 # Manual transactions (20261222000000): create_manual_transaction is the only
 # way a signed-in user creates a transaction. Direct INSERT stays denied.

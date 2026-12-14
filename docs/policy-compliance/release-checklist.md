@@ -9,27 +9,42 @@ until you want that.
 1. Approve the policy wording (legal and owner). It commits OneLedger to: a
    30-day response time, erasure after 30 days including files, no tracking, and
    age 18+.
-2. Merge. Confirm migration `20270304000000_account_erasure_files.sql` applied.
+2. **Before merging:** regenerate
+   `web/e2e/visual.spec.ts-snapshots/settings-privacy-chromium-desktop-linux.png`
+   (the page text changed). That CI step is blocking, and a red main run means
+   the migration is never applied. Also set `PRIVACY_LAST_UPDATED` to the real
+   publish date.
+3. Merge. Confirm migration `20270304000000_account_erasure_files.sql` applied.
    Check for a version collision first: other branches hold `20270228000000` and
    `20270303000000`.
-3. Deploy the web app.
-4. Activate erasure (**production change, needs approval**): confirm
+4. Deploy the web app.
+5. Activate erasure (**production change, needs approval**): confirm
    `ACCOUNT_DELETION_ENABLED` and `ACCOUNT_DELETION_EXECUTE_ENABLED` are `true`,
    then run `supabase/scheduling/activate_account_deletions.sql` once. Before
    that, check how many requests are already past due, because they will be
    erased on the first run.
-5. Verify with a disposable account: request, set its date to the past in a
+6. Verify with a disposable account: request, set its date to the past in a
    non-production copy, confirm the account and its files are gone.
-6. Only then does the published policy match behaviour. If step 4 cannot happen
-   with step 3, do not publish the deletion wording.
-7. Deploy marketing (keep `PUBLIC_WAITLIST_ENABLED=true`).
-8. Build iOS and Android from the merged commit, then enter the store answers.
+7. Only then does the published policy match behaviour. If step 5 cannot happen
+   with step 4, do not publish the deletion wording.
+8. Deploy marketing (keep `PUBLIC_WAITLIST_ENABLED=true`).
+9. Build iOS and Android from the merged commit, then enter the store answers.
+
+## Policy statements the owner must confirm
+
+These are in the published wording and were not verified by this audit:
+
+- Staff access customer information only to support users or keep the service
+  secure (the owner console was not audited).
+- Provider contracts cover processing and protection of the data.
+- Someone answers privacy requests within 30 days.
+- Sponsored offers stay untargeted and unmeasured.
 
 ## Remaining App Store Connect actions
 
 - Answer the other 10 data types from `app-store-connect-review.md`.
 - Decide on adding Emails or Text Messages and Payment Info.
-- Add the User Privacy Choices URL after step 3.
+- Add the User Privacy Choices URL after step 4.
 - Reviewer notes and demo account; screenshots from a real build.
 
 ## Evidence still needed

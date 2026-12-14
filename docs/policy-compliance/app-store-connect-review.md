@@ -24,7 +24,7 @@ tracking"**.
 | Other Financial Info | Yes | App Functionality | Yes | No | Transactions, balances, budgets, goals, fees | |
 | Contacts | Yes | App Functionality | Yes | No | One picked contact's name and number can be saved to the account. The address book is never uploaded | Conservative reading: Apple lists "social graph". Saved people qualify |
 | Photos or Videos | Yes | App Functionality | Yes | No | Profile photo upload (`profile-avatars`). Scan and poster images stay on the device | |
-| Customer Support | **No in the app** | n/a | n/a | No | No in-app support form or chat found. Service suggestions are free text (declare as Other User Content if kept) | If support is by email only, outside the app, it is not collected by the app |
+| Customer Support | **Owner decision: possible removal.** No collection found in the app | n/a | n/a | No | No in-app support form or chat found. Service suggestions are free text (declare as Other User Content if kept) | If support is by email only, outside the app, it is not collected by the app |
 | User ID | Yes | App Functionality | Yes | No | Supabase user id | Already saved in the draft; matches |
 | Device ID | Yes | App Functionality | Yes | No | Expo push token; capture device pairing credential | No advertising identifier |
 | Purchase History | Yes | App Functionality | Yes | No | Transaction history records the user's purchases. No in-app purchases exist | If in-app subscriptions ship, the reason broadens but the answer stays |
@@ -36,6 +36,7 @@ tracking"**.
 |---|---|---|---|
 | Emails or Text Messages | The iPhone Shortcut the app sets up sends message text to OneLedger, which stores it in full | App Functionality | Yes |
 | Payment Info | Recipient bank account numbers typed or picked in the app are stored | App Functionality | Yes |
+| Other User Content | Notes on transactions and service suggestions are free text that is stored. Statement CSVs are parsed on the phone; their rows count as Other Financial Info | App Functionality | Yes |
 
 "Other Financial Info" and "Payment Info" stay distinct: amounts and history are
 the former; account numbers are the latter. OneLedger receives no card numbers

@@ -170,8 +170,10 @@ export function PrivacyPolicy() {
           <li>
             <strong>An external AI provider</strong> (Anthropic or OpenAI), only
             if you use an AI feature. Report commentary, which you switch on,
-            sends the figures and category names in your report, not names,
-            phone numbers or message text. Where reading of uploaded bills is
+            sends the figures and category names in your report. It does not
+            send the names of people or businesses you pay, phone numbers or
+            message text; a category you named yourself is sent as you wrote
+            it. Where reading of uploaded bills is
             available, the document you upload is sent.
           </li>
           <li>
@@ -214,8 +216,7 @@ export function PrivacyPolicy() {
         <p className={legalBody}>
           Our database, files and web hosting are in the United Kingdom, and some
           providers process information in other countries. This means your
-          information is transferred outside Rwanda. We require our providers to
-          protect it. We encrypt data in transit and limit access by account and
+          information is transferred outside Rwanda. We encrypt data in transit and limit access by account and
           role.
         </p>
       </LegalSection>
@@ -256,8 +257,7 @@ export function PrivacyPolicy() {
 
       <LegalSection title="Changes and contact">
         <p className={legalBody}>
-          We will update the date above when this policy changes and tell you in
-          the service about important changes.
+          We will update the date above when this policy changes.
         </p>
         <p className={legalBody}>{COMPANY_LINE}</p>
         <p className={legalBody}>
