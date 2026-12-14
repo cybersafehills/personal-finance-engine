@@ -62,6 +62,7 @@ export async function importStatement(
       direction: r.direction,
       counterparty: r.counterparty ?? null,
       external_ref: r.external_ref ?? null,
+      ...(r.local_time === true ? { local_time: true } : {}),
     }));
 
   if (clean.length === 0) {
@@ -80,6 +81,8 @@ export async function importStatement(
       ok: false,
       error: error.message.includes("own")
         ? "You can only import statements for your own accounts."
+        : error.message.includes("franc accounts")
+        ? "Statement import currently supports franc (RWF) accounts only."
         : "Could not import that statement.",
     };
   }

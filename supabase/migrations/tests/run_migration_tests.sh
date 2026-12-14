@@ -11619,6 +11619,7 @@ source "$SCRIPT_DIR/mfa_recovery.sh"
 source "$SCRIPT_DIR/mfa_support_reset.sh"
 source "$SCRIPT_DIR/mfa_recovery_hardening.sh"
 source "$SCRIPT_DIR/two_step_membership.sh"
+source "$SCRIPT_DIR/statement_import_accuracy.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
