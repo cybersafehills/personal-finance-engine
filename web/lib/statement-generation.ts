@@ -6,6 +6,7 @@ import {
   getSpaceMemberDirectory,
   type WorkspaceSummary,
 } from "./queries";
+import { resolveSourceScope } from "./integrations/source-scope.ts";
 import { isValidReportTimezone } from "./timezones";
 import {
   reconstructStatementPeriod,
@@ -1212,8 +1213,29 @@ async function finalizeStatementJob(
       job.timezone,
     );
     const filters = normalizeFilters(job.filters ?? undefined);
-    const accountIds = job.account_ids ?? [];
-    const restrictToSources = accountIds.length > 0;
+    // This worker reads with the service role, so it applies the creator's own
+    // limits: still a member, and in a household only the accounts they can see.
+    const { data: member, error: memberError } = await service
+      .from("workspace_memberships")
+      .select("user_id")
+      .eq("workspace_id", job.workspace_id)
+      .eq("user_id", job.created_by)
+      .eq("status", "active")
+      .maybeSingle();
+    if (memberError || !member) throw new Error("creator is not a member");
+    const visible = await resolveSourceScope(
+      service,
+      job.workspace_id,
+      job.created_by,
+    );
+    const requested = job.account_ids ?? [];
+    const accountIds = !visible
+      ? requested
+      : requested.length > 0
+      ? requested.filter((id) => visible.sourceIds.includes(id))
+      : visible.sourceIds;
+    // In a household an empty list means no account, not every account.
+    const restrictToSources = visible !== null || accountIds.length > 0;
 
     // Idempotency: drop any children from a previous partial run.
     await service.from("statement_transactions").delete().eq(
@@ -1227,6 +1249,8 @@ async function finalizeStatementJob(
       direction: filters.direction,
       category: filters.category,
       merchant: filters.merchant,
+      participantUserId: filters.participantUserId,
+      tag: filters.tag,
     });
     if (!factsRes.ok) throw new Error(`fact fetch: ${factsRes.kind}`);
     const rows = factsRes.rows;
@@ -1288,6 +1312,7 @@ async function finalizeStatementJob(
       ...buildStatementFinancials(assembly.math, currencyHint),
       source_metadata: assembly.source,
       coverage_metadata: assembly.coverage,
+      account_ids: accountIds,
       status: "ready",
       generated_at: new Date().toISOString(),
     }).eq("id", job.id).eq("status", "generating");

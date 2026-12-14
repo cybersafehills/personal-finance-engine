@@ -55,8 +55,8 @@ export async function getProviderStatements(): Promise<ProviderStatement[]> {
   const workspace = await getActiveWorkspace();
   if (!workspace) return [];
 
-  const admin = supabaseServer();
-  const { data, error } = await admin
+  // The caller's session, so row security decides which documents they see.
+  const { data, error } = await (await supabaseSession())
     .from("provider_statements")
     .select(
       "id, provider, original_filename, period_start, period_end, byte_size, note, created_at, financial_source_id",
@@ -204,7 +204,7 @@ export async function deleteProviderStatement(
   }
 
   const admin = supabaseServer();
-  const { data: row } = await admin
+  const { data: row } = await (await supabaseSession())
     .from("provider_statements")
     .select("id, storage_path")
     .eq("id", id)
