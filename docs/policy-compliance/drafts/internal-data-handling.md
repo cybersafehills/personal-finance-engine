@@ -2,7 +2,7 @@
 
 Supports the public commitments in the Privacy Policy. Not for publication.
 
-- **Privacy requests.** Named owner **[DECIDE]** reads `privacy@oneledger.me`,
+- **Privacy requests.** Named owner **[DECIDE]** reads `privacy@cybersafehills.com`,
   confirms identity from the account email, logs the request and answers within
   30 days.
 - **Deletion.** The daily `account-deletion-tick` erases due accounts and their

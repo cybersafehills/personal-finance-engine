@@ -73,4 +73,4 @@ where appropriate, in the app.
 
 ## Contact
 
-Questions: privacy@oneledger.me
+Questions: privacy@cybersafehills.com

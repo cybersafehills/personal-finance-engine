@@ -7,8 +7,8 @@ export const legalLink = "text-text-primary underline";
 
 export function PrivacyEmail() {
   return (
-    <a className={legalLink} href="mailto:privacy@oneledger.me">
-      privacy@oneledger.me
+    <a className={legalLink} href="mailto:privacy@cybersafehills.com">
+      privacy@cybersafehills.com
     </a>
   );
 }

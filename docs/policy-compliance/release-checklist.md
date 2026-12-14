@@ -53,7 +53,7 @@ These are in the published wording and were not verified by this audit:
 - Archive privacy report and bundled SDK manifests.
 - Values of the deletion, bills and AI provider settings.
 - Device checks: permission allow, deny, revoke; Shortcuts; push opt-out.
-- Proof that `privacy@oneledger.me` is received.
+- `privacy@cybersafehills.com`: confirmed by the owner as already in use.
 - Sandbox purchase tests, once billing exists.
 
 ## Decisions for the owner
