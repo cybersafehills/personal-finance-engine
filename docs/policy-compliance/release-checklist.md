@@ -42,6 +42,11 @@ These are in the published wording and were not verified by this audit:
 
 See `app-store-listing.md`. App Privacy and the listing text are done.
 
+- Add the User Privacy Choices URL (`https://app.oneledger.me/legal/privacy-choices`,
+  now live). Not confirmed as entered.
+- Change Vercel `SUPPORT_EMAIL` (set to a `support@` address) if `contact@` should
+  show on the two-step verification page.
+
 ## Evidence still needed
 
 - Which commit and build number will be submitted (an EAS build list).

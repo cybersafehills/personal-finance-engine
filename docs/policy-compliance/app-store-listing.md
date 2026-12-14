@@ -123,7 +123,7 @@ money.
 - `01-home.png` shows Home once the introduction is done and Automatic Tracking is
   set up. The simulator cannot run the Shortcut, so the set-up record was written
   into the local database and the build carried a temporary patch (not committed)
-  pointing at it.
+  pointing at it. `06-more.png` shows the same "Receiving" state.
 - Server feature switches were turned on locally. Before uploading, confirm each
   screen looks the same on the release build against production.
 - `03-plan.png` shows "On track" above a pace forecast (about RWF 607,821) that is
