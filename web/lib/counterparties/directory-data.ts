@@ -12,7 +12,7 @@ import type { OwnAccountCandidate } from "./own-account-suggestions";
 type Session = Awaited<ReturnType<typeof supabaseSession>>;
 
 /** The people-and-merchants list never reads more than this many summary rows. */
-const MAX_SUMMARY_ROWS = 2000;
+const MAX_SUMMARY_ROWS = 50_000;
 
 export type CounterpartyList = {
   total: number;
@@ -33,13 +33,27 @@ export async function loadCounterpartyList(
   workspaceId: string,
   p: { q: string | null; kind: string | null; limit: number; offset: number },
 ): Promise<CounterpartyList> {
-  let q = supabase
-    .from("counterparty_summaries_v")
-    .select("*")
-    .eq("workspace_id", workspaceId)
-    .limit(MAX_SUMMARY_ROWS);
-  if (p.kind) q = q.eq("kind", p.kind);
-  if (p.q) q = q.ilike("display_name", `%${p.q}%`);
+  // One row per person and currency, so read them all: one request stops at
+  // 1,000 rows and the list and its total would be short.
+  const summaries = async () => {
+    const rows: Parameters<typeof groupCounterpartyRows>[0][number][] = [];
+    while (rows.length < MAX_SUMMARY_ROWS) {
+      let q = supabase
+        .from("counterparty_summaries_v")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .order("counterparty_id")
+        .order("currency")
+        .range(rows.length, rows.length + 999);
+      if (p.kind) q = q.eq("kind", p.kind);
+      if (p.q) q = q.ilike("display_name", `%${p.q}%`);
+      const { data, error } = await q;
+      if (error) throw new Error("counterparties query failed");
+      if (!data?.length) break;
+      rows.push(...data);
+    }
+    return rows;
+  };
 
   const unresolvedBase = () =>
     supabase
@@ -49,15 +63,14 @@ export async function loadCounterpartyList(
       .is("counterparty_id", null)
       .neq("dedupe_state", "merged");
   const [rows, unresolved, sortable] = await Promise.all([
-    q,
+    summaries(),
     unresolvedBase(),
     unresolvedBase().or(
       "counterparty_name.not.is.null,counterparty_reference.not.is.null",
     ),
   ]);
-  if (rows.error) throw new Error("counterparties query failed");
 
-  const all = groupCounterpartyRows(rows.data ?? []);
+  const all = groupCounterpartyRows(rows);
   return {
     total: all.length,
     unresolvedTransactions: unresolved.count ?? 0,

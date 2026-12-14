@@ -1,5 +1,8 @@
 import "server-only";
+import { allRows } from "../all-rows";
 import { supabaseSession } from "../supabase-session-server";
+import { getActiveWorkspaceId, getLinkedTransferIds } from "../queries";
+import { excludeLinkedTransfers } from "../transfer-exclusion";
 import { kigaliDateKey, kigaliDayBoundsUtc } from "../kigali-time";
 import { lastNCompleteMonthKeys } from "../budget-math";
 
@@ -52,27 +55,46 @@ export async function getVariableIncomeMonths(
     `${lastMonthKey}-${String(lastDayOfMonth(lastMonthKey)).padStart(2, "0")}`,
   );
 
-  const { data, error } = await supabase
-    .from("transactions")
-    .select(
-      "id, occurred_at, counterparty_name, principal_effect_rwf, fee_effect_rwf",
-    )
-    .eq("currency", currency)
-    .eq("direction", "in")
-    .eq("settlement_state", "settled")
-    // Phase U: exclude rows merged into a canonical duplicate.
-    .neq("dedupe_state", "merged")
-    .gte("occurred_at", startUtc.toISOString())
-    .lte("occurred_at", endUtc.toISOString())
-    .order("occurred_at", { ascending: true });
+  // Income of the Space being budgeted only, without the user's own transfers.
+  const workspaceId = await getActiveWorkspaceId();
+  if (!workspaceId) return [];
 
-  if (error) {
-    console.error("getVariableIncomeMonths failed:", error.message);
+  type IncomeRow = {
+    id: string;
+    occurred_at: string;
+    counterparty_name: string | null;
+    principal_effect_rwf: number;
+    fee_effect_rwf: number;
+  };
+  let data: IncomeRow[];
+  try {
+    const rows = await allRows<IncomeRow>((after) =>
+      supabase
+        .from("transactions")
+        .select(
+          "id, occurred_at, counterparty_name, principal_effect_rwf, fee_effect_rwf",
+        )
+        .eq("workspace_id", workspaceId)
+        .eq("currency", currency)
+        .eq("direction", "in")
+        .eq("settlement_state", "settled")
+        // Phase U: exclude rows merged into a canonical duplicate.
+        .neq("dedupe_state", "merged")
+        .gte("occurred_at", startUtc.toISOString())
+        .lte("occurred_at", endUtc.toISOString())
+        .gt("id", after)
+        .order("id")
+        .limit(1000)
+    );
+    data = excludeLinkedTransfers(rows, await getLinkedTransferIds(supabase))
+      .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at));
+  } catch (error) {
+    console.error("getVariableIncomeMonths failed:", (error as Error).message);
     return [];
   }
 
   const byMonth = new Map<string, VariableIncomeTransaction[]>();
-  for (const row of data ?? []) {
+  for (const row of data) {
     const monthKey = kigaliDateKey(row.occurred_at).slice(0, 7);
     if (!monthKeys.includes(monthKey)) continue; // defensive: excludes any boundary row outside the intended months
     const amountMinor = Math.abs(

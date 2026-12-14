@@ -12,6 +12,7 @@
 //    would silently turn own-wallet transfers into income and spending.
 
 import "server-only";
+import { allRows } from "../all-rows";
 import { getActiveWorkspaceId } from "../queries";
 import { supabaseSession } from "../supabase-session-server";
 import { isValidReportTimezone } from "../timezones";
@@ -31,7 +32,6 @@ import {
 } from "./insights-facts";
 import { isInsightsCenterEnabledFor } from "./insights-flag";
 
-const PAGE = 1000;
 /** Rows in [comparison start, period end). Beyond this we refuse, not truncate. */
 export const MAX_INSIGHT_ROWS = 50_000;
 const MAX_LINK_ROWS = 50_000;
@@ -118,12 +118,8 @@ async function fetchRows(
   fromIso: string,
   toIso: string,
 ): Promise<InsightRow[] | "too_many_rows"> {
-  const rows: InsightRow[] = [];
-  // Advance by what was actually returned and stop only on an EMPTY page:
-  // the server's own row cap (PostgREST max-rows) may be lower than PAGE,
-  // and "a short page means the last page" would then truncate silently.
-  for (let offset = 0;; offset = rows.length) {
-    const { data, error } = await supabase
+  const rows = await allRows<InsightRow & { id: string; occurred_at: string }>((after) =>
+    supabase
       .from("transactions")
       .select(INSIGHT_COLUMNS)
       .eq("workspace_id", workspaceId)
@@ -131,56 +127,54 @@ async function fetchRows(
       .neq("dedupe_state", "merged")
       .gte("occurred_at", fromIso)
       .lt("occurred_at", toIso)
-      .order("occurred_at", { ascending: true })
-      .order("id", { ascending: true })
-      .range(offset, offset + PAGE - 1);
-    if (error) throw new Error(`insights transactions: ${error.message}`);
-    if (!data || data.length === 0) return rows;
-    rows.push(...(data as InsightRow[]));
-    if (rows.length > MAX_INSIGHT_ROWS) return "too_many_rows";
-  }
+      .gt("id", after)
+      .order("id")
+      .limit(1000), MAX_INSIGHT_ROWS + 1)
+    .catch((error: Error) => {
+      throw new Error(`insights transactions: ${error.message}`);
+    });
+  if (rows.length > MAX_INSIGHT_ROWS) return "too_many_rows";
+  // Read by id, used oldest first.
+  return rows.sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at));
 }
 
 async function fetchLinkedIds(
   supabase: Session,
   workspaceId: string,
 ): Promise<Set<string> | "too_many_rows"> {
-  const links: { out_transaction_id: string; in_transaction_id: string }[] = [];
-  for (let offset = 0;; offset = links.length) {
-    const { data, error } = await supabase
+  const links = await allRows((after) =>
+    supabase
       .from("transfer_links")
-      .select("out_transaction_id, in_transaction_id")
+      .select("id, out_transaction_id, in_transaction_id")
       .eq("workspace_id", workspaceId)
       .eq("status", "linked")
-      .order("id", { ascending: true })
-      .range(offset, offset + PAGE - 1);
-    if (error) throw new Error(`insights transfer links: ${error.message}`);
-    if (!data || data.length === 0) {
-      const own = await ownAccountTransactionIds(supabase, workspaceId, { strict: true });
-      return new Set([...linkedTransferIdSet(links), ...own]);
-    }
-    links.push(...data);
-    if (links.length > MAX_LINK_ROWS) return "too_many_rows";
-  }
+      .gt("id", after)
+      .order("id")
+      .limit(1000), MAX_LINK_ROWS + 1)
+    .catch((error: Error) => {
+      throw new Error(`insights transfer links: ${error.message}`);
+    });
+  if (links.length > MAX_LINK_ROWS) return "too_many_rows";
+  const own = await ownAccountTransactionIds(supabase, workspaceId, { strict: true });
+  return new Set([...linkedTransferIdSet(links), ...own]);
 }
 
 async function fetchCounterparties(
   supabase: Session,
   workspaceId: string,
 ): Promise<CounterpartyRef[] | "too_many_rows"> {
-  const out: CounterpartyRef[] = [];
-  for (let offset = 0;; offset = out.length) {
-    const { data, error } = await supabase
+  const out = await allRows<CounterpartyRef>((after) =>
+    supabase
       .from("counterparties")
       .select("id, display_name, merged_into_id")
       .eq("workspace_id", workspaceId)
-      .order("id", { ascending: true })
-      .range(offset, offset + PAGE - 1);
-    if (error) throw new Error(`insights counterparties: ${error.message}`);
-    if (!data || data.length === 0) return out;
-    out.push(...(data as CounterpartyRef[]));
-    if (out.length > MAX_COUNTERPARTY_ROWS) return "too_many_rows";
-  }
+      .gt("id", after)
+      .order("id")
+      .limit(1000), MAX_COUNTERPARTY_ROWS + 1)
+    .catch((error: Error) => {
+      throw new Error(`insights counterparties: ${error.message}`);
+    });
+  return out.length > MAX_COUNTERPARTY_ROWS ? "too_many_rows" : out;
 }
 
 async function fetchBound(
