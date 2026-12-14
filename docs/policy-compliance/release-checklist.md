@@ -40,10 +40,7 @@ These are in the published wording and were not verified by this audit:
 
 ## Remaining App Store Connect actions
 
-- Answer the other 10 data types from `app-store-connect-review.md`.
-- Decide on adding Emails or Text Messages and Payment Info.
-- Add the User Privacy Choices URL after step 4.
-- Reviewer notes and demo account; screenshots from a real build.
+See `app-store-listing.md`. App Privacy and the listing text are done.
 
 ## Evidence still needed
 
@@ -61,7 +58,7 @@ These are in the published wording and were not verified by this audit:
    the first release.)
 3. Retention period for message text, support records and waitlist entries.
 4. Statements created in shared Spaces after account erasure: keep or delete.
-5. Markets offered. This audit assumed Rwanda.
+5. Markets offered: decided, Rwanda and East Africa (see `app-store-listing.md`).
 6. Plans and trial: the code has Personal, VIP and Business with weekly, monthly
    and yearly prices and a 7-day trial for Personal and VIP. No store products
    are connected, so none of it can be confirmed against a store.

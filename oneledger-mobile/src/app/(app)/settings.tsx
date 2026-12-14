@@ -12,7 +12,7 @@ import { visibleSettingsGroups, type SettingsRow } from "@/features/settings/gro
 import { config } from "@/lib/config";
 import { useTheme } from "@/theme/ThemeProvider";
 import { PlanPreviewCard } from "@/features/settings/PlanPreviewCard";
-import { COMPANY_LINE } from "../../../../web/shared/company";
+import { COMPANY_LINE, CONTACT_EMAIL } from "../../../../web/shared/company";
 
 export default function Settings() {
   const { preference } = useTheme();
@@ -26,6 +26,11 @@ export default function Settings() {
       try { await Linking.openURL(`${config.apiBaseUrl}${row.webPath}`); }
       catch { setMessage("Couldn't open your browser. Please try again."); }
     }
+  }
+  async function contact() {
+    setMessage(null);
+    try { await Linking.openURL(`mailto:${CONTACT_EMAIL}`); }
+    catch { setMessage(`No mail app is set up. Write to ${CONTACT_EMAIL}.`); }
   }
   return (
     <MenuScreen title="Settings">
@@ -42,7 +47,10 @@ export default function Settings() {
           ))}
         </MenuGroup>
       ))}
-      <MenuGroup title="Support"><MenuRow role="link" icon="help-circle" label="Guides & help" onPress={() => router.push("/guides")} /></MenuGroup>
+      <MenuGroup title="Support">
+        <MenuRow role="link" icon="help-circle" label="Guides & help" onPress={() => router.push("/guides")} />
+        <MenuRow role="link" icon="mail" label="Contact us" hint={CONTACT_EMAIL} external onPress={() => void contact()} />
+      </MenuGroup>
       <SignOutRow />
       {/* Last on the page and apart from everything else, so it is never tapped by habit. */}
       <DeleteAccountRow onConfirm={() => router.push("/delete-account")} />

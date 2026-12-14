@@ -1,5 +1,4 @@
 import { router } from "expo-router";
-import * as Linking from "expo-linking";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -7,7 +6,7 @@ import { SteadyLockup } from "@/components/brand/SteadyLockup";
 import { Button, Card, Screen, Text, TextField } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
 import { PASSWORD_REQUIREMENT_HINT, validateRegistration } from "@/features/auth/registration";
-import { config, isConfigured } from "@/lib/config";
+import { isConfigured } from "@/lib/config";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 import { withTimeout } from "@/lib/with-timeout";
@@ -93,7 +92,7 @@ export default function SignUp() {
         label="Read our Privacy Policy"
         variant="ghost"
         fullWidth
-        onPress={() => void Linking.openURL(`${config.apiBaseUrl}/legal/privacy`).catch(() => setProblem("Couldn't open your browser. Please try again."))}
+        onPress={() => router.push("/privacy-policy")}
       />
 
       <View style={styles.grow} />

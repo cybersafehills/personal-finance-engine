@@ -13,6 +13,8 @@ export const ANDROID_STORE_URL = verifiedStoreUrl(import.meta.env.PUBLIC_ANDROID
 
 // Keep in step with web/shared/company.ts.
 export const COMPANY_NAME = "CyberSafeHills & Partners Ltd";
+export const CONTACT_EMAIL = "contact@cybersafehills.com";
+export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
 
 // Off unless set at build time. Switch on only once POST /api/waitlist and its
 // table are live, so an earlier publish never shows a form that cannot save.

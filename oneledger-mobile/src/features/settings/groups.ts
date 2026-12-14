@@ -15,7 +15,7 @@ export type SettingsRow = {
   description: string;
   showDescription?: boolean;
   /** A screen in this app. */
-  route?: "/growth-preferences" | "/integrations" | "/plan-billing" | "/import-statement" | "/account-sharing" | "/accounts" | "/privacy" | "/sign-in-security" | "/profile" | "/report-settings" | "/security" | "/notifications" | "/space-members" | "/pay-button" | "/appearance";
+  route?: "/growth-preferences" | "/integrations" | "/plan-billing" | "/import-statement" | "/account-sharing" | "/accounts" | "/privacy" | "/sign-in-security" | "/profile" | "/report-settings" | "/security" | "/notifications" | "/space-members" | "/pay-button" | "/appearance" | "/privacy-policy" | "/privacy-choices";
   /** A page on the web, opened in the browser (the user may need to sign in). */
   webPath?: string;
   /** Shown only once plans can actually be bought. */
@@ -53,8 +53,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     { label: "App lock", icon: "lock", description: "Require your fingerprint, face or phone passcode.", route: "/security" },
     { label: "Sign-in & security", icon: "shield", description: "Two-step verification and sessions.", showDescription: true, route: "/sign-in-security" },
     { label: "Privacy", icon: "eye", description: "Balance visibility and privacy mode.", showDescription: true, route: "/privacy" },
-    { label: "Privacy Policy", icon: "file-text", description: "What OneLedger collects and why.", webPath: "/legal/privacy" },
-    { label: "Privacy choices", icon: "eye", description: "Export, delete and other privacy rights.", webPath: "/legal/privacy-choices" },
+    { label: "Privacy Policy", icon: "file-text", description: "What OneLedger collects and why.", route: "/privacy-policy" },
+    { label: "Privacy choices", icon: "eye", description: "Export, delete and other privacy rights.", route: "/privacy-choices" },
   ] },
 ];
 
