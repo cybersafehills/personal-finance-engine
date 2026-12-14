@@ -1,4 +1,5 @@
 import "server-only";
+import { allRows } from "./all-rows";
 import { supabaseSession } from "./supabase-session-server";
 import { supabaseServer } from "./supabase-server";
 import {
@@ -80,7 +81,6 @@ export type {
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const FACT_PAGE_SIZE = 1000;
 const MAX_REQUESTED_SOURCES = 100;
 const PREVIEW_SAMPLE_ROWS = 8;
 const CHILD_INSERT_CHUNK = 500;
@@ -450,35 +450,35 @@ async function fetchFacts(
 ): Promise<
   { ok: true; rows: LedgerTxnRow[] } | { ok: false; kind: StatementErrorKind }
 > {
-  const rows: LedgerTxnRow[] = [];
-  let offset = 0;
-
-  while (true) {
-    const q = applyFactFilters(
-      baseFactQuery(
-        workspaceId,
-        period,
-        client.from("transactions").select(factSelect(TXN_COLUMNS, opts)),
-      )
-        .order("occurred_at", { ascending: true })
-        .order("created_at", { ascending: true })
-        .range(offset, offset + FACT_PAGE_SIZE - 1),
-      opts,
+  let rows: (LedgerTxnRow & { created_at: string })[];
+  try {
+    rows = await allRows<LedgerTxnRow & { created_at: string }>(
+      (after) =>
+        applyFactFilters(
+          baseFactQuery(
+            workspaceId,
+            period,
+            client.from("transactions").select(factSelect(`${TXN_COLUMNS}, created_at`, opts)),
+          )
+            .gt("id", after)
+            .order("id")
+            .limit(1000),
+          opts,
+        ),
+      MAX_STATEMENT_TRANSACTIONS + 1,
     );
-
-    const { data, error } = await q;
-    if (error) {
-      console.error("fetchFacts failed:", error.message);
-      return { ok: false, kind: "query_failed" };
-    }
-    const page = (data ?? []) as LedgerTxnRow[];
-    rows.push(...page);
-    if (page.length < FACT_PAGE_SIZE) break;
-    offset += FACT_PAGE_SIZE;
-    if (rows.length > MAX_STATEMENT_TRANSACTIONS) {
-      return { ok: false, kind: "too_large" };
-    }
+  } catch (error) {
+    console.error("fetchFacts failed:", (error as Error).message);
+    return { ok: false, kind: "query_failed" };
   }
+  if (rows.length > MAX_STATEMENT_TRANSACTIONS) {
+    return { ok: false, kind: "too_large" };
+  }
+  // Read by id, presented oldest first.
+  rows.sort((a, b) =>
+    Date.parse(a.occurred_at) - Date.parse(b.occurred_at) ||
+    Date.parse(a.created_at) - Date.parse(b.created_at)
+  );
 
   return { ok: true, rows };
 }

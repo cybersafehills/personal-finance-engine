@@ -1,5 +1,7 @@
 import "server-only";
 
+import { allRows } from "./all-rows";
+
 import { getUserForRequest } from "./mobile-api";
 import { mobileAccessToken } from "./mobile-session-context";
 import { supabaseSession } from "./supabase-session-server";
@@ -95,21 +97,33 @@ export async function assembleAccountDataExport(): Promise<
       .select("*")
       .eq("owner_user_id", user.id),
     supabase.from("accounts").select("*"),
-    supabase
-      .from("transactions")
-      .select("*")
-      .order("occurred_at", { ascending: false })
-      .limit(TRANSACTION_CAP),
-    supabase.from("categorization_policies").select("*"),
+    // Read by id, then ordered: the export keeps the newest TRANSACTION_CAP.
+    allRows<Record<string, unknown> & { id: string; occurred_at: string }>((after) =>
+      supabase.from("transactions").select("*").gt("id", after).order("id").limit(1000)
+    ),
+    allRows((after) =>
+      supabase.from("categorization_policies").select("*").gt("id", after).order("id").limit(1000)
+    ),
     supabase.from("budgets").select("*"),
     supabase.from("financial_goals").select("*"),
-    supabase.from("counterparties").select("*"),
-    supabase.from("counterparty_identifiers").select("*"),
-    supabase.from("balance_observations").select("*"),
-    supabase
-      .from("payment_requests")
-      .select(PAYMENT_REQUEST_COLUMNS)
-      .eq("created_by", user.id),
+    allRows((after) =>
+      supabase.from("counterparties").select("*").gt("id", after).order("id").limit(1000)
+    ),
+    allRows((after) =>
+      supabase.from("counterparty_identifiers").select("*").gt("id", after).order("id").limit(1000)
+    ),
+    allRows((after) =>
+      supabase.from("balance_observations").select("*").gt("id", after).order("id").limit(1000)
+    ),
+    allRows<Record<string, unknown> & { id: string }>((after) =>
+      supabase
+        .from("payment_requests")
+        .select(PAYMENT_REQUEST_COLUMNS)
+        .eq("created_by", user.id)
+        .gt("id", after)
+        .order("id")
+        .limit(1000)
+    ),
     supabase
       .from("payment_request_payers")
       .select("payment_intent_id, share_photo, chosen_at, revoked_at, created_at")
@@ -121,13 +135,26 @@ export async function assembleAccountDataExport(): Promise<
     supabase.from("directory_suggestions").select("id, suggestion_type, body, status, created_at").eq("suggester_user_id", user.id),
   ]);
 
-  const requestIds = (paymentRequests.data ?? []).map((r) => r.id);
-  const requestEvents = requestIds.length === 0 ? { data: [] } : await supabase
-    .from("payment_request_events")
-    .select("id, payment_request_id, event_type, created_at, metadata")
-    .in("payment_request_id", requestIds);
+  // In groups: every id at once would overflow the request URL.
+  const requestEvents: unknown[] = [];
+  for (let start = 0; start < paymentRequests.length; start += 100) {
+    const ids = paymentRequests.slice(start, start + 100).map((r) => r.id);
+    requestEvents.push(
+      ...await allRows((after) =>
+        supabase
+          .from("payment_request_events")
+          .select("id, payment_request_id, event_type, created_at, metadata")
+          .in("payment_request_id", ids)
+          .gt("id", after)
+          .order("id")
+          .limit(1000)
+      ),
+    );
+  }
 
-  const txnRows = transactions.data ?? [];
+  const txnRows = transactions
+    .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at))
+    .slice(0, TRANSACTION_CAP);
 
   return {
     onboardingPersonalization: onboardingPersonalization.data,
@@ -138,17 +165,17 @@ export async function assembleAccountDataExport(): Promise<
     financialSources: sources.data ?? [],
     accounts: accounts.data ?? [],
     transactions: txnRows,
-    transactionsTruncatedAt: txnRows.length === TRANSACTION_CAP
+    transactionsTruncatedAt: transactions.length > TRANSACTION_CAP
       ? TRANSACTION_CAP
       : null,
-    categorizationRules: rules.data ?? [],
+    categorizationRules: rules,
     budgets: budgets.data ?? [],
     goals: goals.data ?? [],
-    counterparties: counterparties.data ?? [],
-    counterpartyIdentifiers: counterpartyIdentifiers.data ?? [],
-    balanceObservations: balanceObservations.data ?? [],
-    paymentRequests: paymentRequests.data ?? [],
-    paymentRequestEvents: requestEvents.data ?? [],
+    counterparties: counterparties,
+    counterpartyIdentifiers: counterpartyIdentifiers,
+    balanceObservations: balanceObservations,
+    paymentRequests,
+    paymentRequestEvents: requestEvents,
     paymentRequestPayments: paymentRequestPayments.data ?? [],
     referralCodes: referralCodes.data ?? [],
     referralAttributions: referralAttributions.data ?? [],
