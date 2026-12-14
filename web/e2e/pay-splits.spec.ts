@@ -1,4 +1,4 @@
-import { test, expect, grantClipboard, closeSuccessSheet } from "./fixtures";
+import { test, expect, grantClipboard, closeSuccessSheet, prepareButton } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
@@ -147,7 +147,7 @@ test.describe("Pay: splits (eKash over capacity)", () => {
   test("pressing Prepare with an unseen offer opens the pop-up and prepares nothing", async ({ page }) => {
     await openPersonForm(page);
     await enterAmount(page, "25000000");
-    await page.getByRole("button", { name: /^Prepare payment/ }).click();
+    await prepareButton(page).click();
     await expect(popup(page)).toBeVisible();
     await expect(offerCard(page)).toBeVisible();
     await expect(page).toHaveURL(/\/pay\/new\/pay_person$/);
