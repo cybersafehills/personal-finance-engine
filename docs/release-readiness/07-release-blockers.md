@@ -30,7 +30,7 @@ Status date: 2026-12-13.
 | 24 | Web address safety check does not resolve DNS; a signed-in user can query another member's notification preference | Low | No | Follow-up | Engineering |
 | 25 | **Unverified:** other direct transaction reads in web and mobile may still be capped at 1000 rows; #426 covers only the totals and export found | Unknown | Yes, until assessed | Review every unpaged read | Engineering |
 | 26 | **Unverified:** household isolation of export jobs, accountant packages and import batches | Unknown | Yes, if offered to households | Two-user tests | Engineering |
-| 27 | Recovery leaves other sessions signed in, and an unused reset can remove a newer authenticator. **Live in production** (inferred from deployed code; reproduced locally) | High | Yes | Merge #433 (applies its migration), deploy web | Owner |
+| 27 | Recovery left other sessions signed in, and an unused reset could remove a newer authenticator. Fixed by #433, deployed 2026-12-14; not exercised in production | High | Until smoke-tested | Run steps 3 to 5 of the runbook in report 09 | Owner |
 | 28 | **Unverified:** web Server Actions that use the service role after only checking the signed-in user may run before the code is entered | Unknown | Yes, until assessed | Review each and require the code | Engineering |
 | 29 | One staff member can reset two-step with no notice to the customer, no delay and self-raised tickets (report 04) | Medium | Owner decision | Approve controls to build | Owner |
 | 30 | Support address: `SUPPORT_EMAIL` set to `support@cybersafehills.com` and web redeployed (2026-12-13). Delivery to that mailbox not tested | Low | No | Send it a test message from outside the company | Owner |

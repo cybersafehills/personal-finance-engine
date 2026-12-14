@@ -26,13 +26,12 @@ production.
 | [#428](https://github.com/cybersafehills/personal-finance-engine/pull/428) | The same, through the database API | High | Draft, deliberately unmerged |
 | [#429](https://github.com/cybersafehills/personal-finance-engine/pull/429) | Recovery codes for a lost authenticator | Medium | On `main` through #430; deployed |
 | [#430](https://github.com/cybersafehills/personal-finance-engine/pull/430), [#432](https://github.com/cybersafehills/personal-finance-engine/pull/432) | Support reset of two-step verification, approved by one staff member | Medium | Merged; deployed |
-| [#433](https://github.com/cybersafehills/personal-finance-engine/pull/433) | Recovery left other sessions signed in; an unused reset could remove a newer authenticator | **High, live** | Open |
-| [#434](https://github.com/cybersafehills/personal-finance-engine/pull/434) | Photo test failed when the test machine paused | Test only | Open |
+| [#433](https://github.com/cybersafehills/personal-finance-engine/pull/433) | Recovery left other sessions signed in; an unused reset could remove a newer authenticator | High | Merged `5e97ec2`; deployed 2026-12-14 |
+| [#434](https://github.com/cybersafehills/personal-finance-engine/pull/434) | Photo test failed when the test machine paused | Test only | Merged `2ee1306` |
 
 ## Still open
 
-See the [blocker register](07-release-blockers.md). The largest are: merging and deploying #433,
-the two-step requirement in the database (#428), data protection registration and
+See the [blocker register](07-release-blockers.md). The largest are: the two-step requirement in the database (#428), data protection registration and
 offshore-storage authorisation, a missing web privacy notice, unverified
 backups and restore, and unmerged fixes (#290, #331, #409).
 

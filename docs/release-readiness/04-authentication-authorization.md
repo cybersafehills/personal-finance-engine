@@ -8,8 +8,8 @@
 | Per-IP limits | Partially verified | Provider limits in config; a shared application limiter is proposed in #409 |
 | Second factor for sensitive actions | Partially verified | Web actions and mobile API check it; many RPCs enforce it; PR #423 adds membership and invitations, including invite resend in the web app |
 | Second factor for reading data | Web deployed; database part proposed | Owner decided it is required (2026-12-13). The web app asks for the code first (live from `52ae5cf5`). Mobile code is on `main` but not in a distributed build. The data API still serves a password-only session until #428. Profile photo files are not covered |
-| Lost authenticator | Deployed; two defects open (#433) | Ten one-time codes (hashed, server-only, five wrong tries lock for an hour) and a Support reset approved by one staff member. Both remove the authenticators rather than creating a two-step session. Tested on a local stack only |
-| Sign out other sessions | Partially verified | Available in web and mobile settings. Recovery does **not** do it until #433 is live |
+| Lost authenticator | Deployed (#433 included) | Ten one-time codes (hashed, server-only, five wrong tries lock for an hour) and a Support reset approved by one staff member. Both remove the authenticators rather than creating a two-step session. Tested on a local stack only |
+| Sign out other sessions | Partially verified | Available in web and mobile settings; recovery does it since `5e97ec2`. Not observed in production |
 | Revocation on password change, refresh token rotation, session expiry | Unverified | Local config: one-hour access tokens, rotating refresh tokens, no session time-box or inactivity limit. The live project's settings were not read |
 | Hosted auth settings match `supabase/config.toml` | Unverified | `db push` does not sync them |
 | Cron and operator endpoints | Partially verified | Constant-time shared secret |

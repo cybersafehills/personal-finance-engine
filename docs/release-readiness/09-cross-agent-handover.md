@@ -54,7 +54,7 @@
 - #290, #331 and #409 are unmerged and not owned by this assignment. None was
   merged or modified.
 
-## For Codex: recovery now ends phone sessions (#433)
+## For Codex: recovery now ends phone sessions (#433, live since 2026-12-14)
 
 - After a recovery the phone is signed out when it next refreshes its token.
   Sign-out closes the offline database but does not delete it (read from the

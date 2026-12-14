@@ -54,6 +54,12 @@ serves `app.` and `api.oneledger.me`; the signed-out checks were repeated. The
 recovery screen that shows the address needs a signed-in account, so it was not
 viewed. The domain has mail records (Zoho); the mailbox itself was not tested.
 
+**2026-12-14, on the owner's instruction:** #433 merged (`5e97ec2`); Deploy
+Supabase applied `20270227000000` (log line confirmed); web redeployed from
+`5e97ec2` as `dpl_EWK9z6cMTg85TgBjpYiBBF679oVf` on `app.` and `api.oneledger.me`,
+signed-out checks repeated. The console was not redeployed: #433 changes no
+console code. #434 merged afterwards (test only).
+
 **Not verified:** the `schema_migrations` row itself, the permission rows,
 dropped columns, the status check, function bodies and grants to signed-in
 roles. The Supabase CLI login and connector no longer have access to this
