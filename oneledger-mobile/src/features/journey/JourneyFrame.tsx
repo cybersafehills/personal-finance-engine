@@ -3,8 +3,8 @@
 import Feather from "@expo/vector-icons/Feather";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import type { ReactNode } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, Keyframe } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -67,9 +67,25 @@ function Fold({ step, layout, screenWidth, still }: { step: number; layout: Layo
   );
 }
 
+/** The keyboard lifts the buttons off the dark hill and up into the sky. */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const ios = Platform.OS === "ios";
+    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", () => setOpen(true));
+    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return open;
+}
+
 export function JourneyFrame({ step, progress, title, subtitle, primary, secondary, onBack, answers, note, children }: JourneyFrameProps) {
   const window = useWindowDimensions();
   const still = useMotionReduced();
+  const typing = useKeyboardOpen();
   const { bottom } = useSafeAreaInsets();
   const layout = layoutFor(step, window.width, window.height, window.fontScale, PixelRatio.roundToNearestPixel, bottom);
   const night = isNight(step);
@@ -130,8 +146,8 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
             </PressableScale>
             {secondary ? (
               <Pressable accessibilityRole="button" onPress={secondary.onPress} style={styles.skip}>
-                {/* Always cream: the footer sits on the dark foreground hill. */}
-                <Text variant="label" style={styles.skipLabel}>{secondary.label}</Text>
+                {/* Cream on the dark foreground hill; the sky's own ink once the keyboard lifts it. */}
+                <Text variant="label" style={{ color: typing ? ink : journey.cream }}>{secondary.label}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -157,5 +173,4 @@ const styles = StyleSheet.create({
   go: { alignSelf: "stretch", minHeight: 54, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 20, paddingVertical: 12 },
   goLabel: { fontFamily: fonts.semibold, fontSize: 16 },
   skip: { minHeight: 44, justifyContent: "center" },
-  skipLabel: { color: journey.cream },
 });
