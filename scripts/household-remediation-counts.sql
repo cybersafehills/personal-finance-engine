@@ -55,11 +55,11 @@ statement_class as (
 ),
 export_class as (
   select case
-      when j.created_by is null then 'indeterminate'
       when exists (select 1 from unseen u
                    where u.workspace_id = j.workspace_id and u.user_id = j.created_by)
         then 'affected'
-      else 'clean'
+      -- what went in is not stored, and rows may have been removed since
+      else 'indeterminate'
     end as exposure
   from public.export_jobs j, cutoff c
   where j.workspace_id in (select id from household)
@@ -67,7 +67,6 @@ export_class as (
 ),
 package_class as (
   select case
-      when p.created_by is null then 'indeterminate'
       when exists (select 1 from unseen u
                    where u.workspace_id = p.workspace_id and u.user_id = p.created_by
                      and u.occurred_at >= p.period_start - 1
@@ -75,7 +74,7 @@ package_class as (
         or exists (select 1 from hidden_accounts a
                    where a.workspace_id = p.workspace_id and a.user_id = p.created_by)
         then 'affected'
-      else 'clean'
+      else 'indeterminate'
     end as exposure
   from public.accountant_packages p, cutoff c
   where p.workspace_id in (select id from household)
