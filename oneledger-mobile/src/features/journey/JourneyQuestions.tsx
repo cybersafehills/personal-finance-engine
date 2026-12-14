@@ -2,9 +2,9 @@ import Feather from "@expo/vector-icons/Feather";
 // Steps 1 to 7 of the journey, for real: welcome, the example, and the five questions. One
 // screen holds them all so the walk between them is one movement. Answers go to the same
 // draft as the plain question screen and are saved after sign-up.
-import { router, Stack, useFocusEffect, type Href } from "expo-router";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { BackHandler, StyleSheet, View } from "react-native";
+import { router, Stack, type Href } from "expo-router";
+import { useContext, useEffect, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
@@ -18,6 +18,7 @@ import { AnswerChoices, type Question } from "./AnswerChoices";
 import { DemoRecord } from "./DemoRecord";
 import { JourneyFrame } from "./JourneyFrame";
 import { COPY, JOURNEY_STEPS, SKIES, type JourneyStepId } from "./steps";
+import { useHardwareBack } from "./useHardwareBack";
 import { WORDING } from "./wording";
 
 type Screen = "welcome" | "value" | Question;
@@ -92,20 +93,7 @@ export function JourneyQuestions(props: Props) {
 
   const back = previous ? () => go(previous) : props.entry === "create" ? props.onLeave : undefined;
 
-  // Android's back button walks back one step, like the arrow. The listener is added once,
-  // while this screen is in front, and reads the latest step from the ref.
-  const backRef = useRef(back);
-  useEffect(() => { backRef.current = back; });
-  useFocusEffect(
-    useCallback(() => {
-      const listener = BackHandler.addEventListener("hardwareBackPress", () => {
-        if (!backRef.current) return false;
-        backRef.current();
-        return true;
-      });
-      return () => listener.remove();
-    }, [backRef]),
-  );
+  useHardwareBack(back);
 
   const place = JOURNEY_STEPS.indexOf(screen as JourneyStepId);
   // Nothing is shown until the draft is read, so a returning person never sees step 1 flash by.
