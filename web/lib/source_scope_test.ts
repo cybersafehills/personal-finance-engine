@@ -70,11 +70,11 @@ Deno.test("only the creator downloads a household file", () => {
 
 Deno.test("a saved request is narrowed to what its maker can see", () => {
   const household = { sourceIds: ["mine", "shared"] };
-  assertEquals(narrowToScope(["mine", "theirs"], household), { sourceIds: ["mine"], restrict: true });
-  assertEquals(narrowToScope([], household), { sourceIds: ["mine", "shared"], restrict: true });
+  equal(narrowToScope(["mine", "theirs"], household), { sourceIds: ["mine"], restrict: true }, "case 1");
+  equal(narrowToScope([], household), { sourceIds: ["mine", "shared"], restrict: true }, "case 2");
   // Nothing visible must mean no account, never every account.
-  assertEquals(narrowToScope(["theirs"], household), { sourceIds: [], restrict: true });
-  assertEquals(narrowToScope([], { sourceIds: [] }), { sourceIds: [], restrict: true });
-  assertEquals(narrowToScope([], null), { sourceIds: [], restrict: false });
-  assertEquals(narrowToScope(["a"], null), { sourceIds: ["a"], restrict: true });
+  equal(narrowToScope(["theirs"], household), { sourceIds: [], restrict: true }, "case 3");
+  equal(narrowToScope([], { sourceIds: [] }), { sourceIds: [], restrict: true }, "case 4");
+  equal(narrowToScope([], null), { sourceIds: [], restrict: false }, "case 5");
+  equal(narrowToScope(["a"], null), { sourceIds: ["a"], restrict: true }, "case 6");
 });
