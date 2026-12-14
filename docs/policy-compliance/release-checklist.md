@@ -9,10 +9,8 @@ until you want that.
 1. Approve the policy wording (legal and owner). It commits OneLedger to: a
    30-day response time, erasure after 30 days including files, no tracking, and
    age 18+.
-2. **Before merging:** regenerate
-   `web/e2e/visual.spec.ts-snapshots/settings-privacy-chromium-desktop-linux.png`
-   (the page text changed). That CI step is blocking, and a red main run means
-   the migration is never applied. Also set `PRIVACY_LAST_UPDATED` to the real
+2. **Before merging:** CI must be green, because a red main run means the
+   migration is never applied. Set `PRIVACY_LAST_UPDATED` to the real
    publish date.
 3. Merge. Confirm migration `20270304000000_account_erasure_files.sql` applied.
    Check for a version collision first: other branches hold `20270228000000` and

@@ -70,8 +70,8 @@ loaded from any host other than OneLedger's own storage.
 | Mobile type check, lint, Jest | Passed (2155 tests; one failure from a new row icon fixed and that suite rerun) |
 | Not run | Playwright, any iOS or Android build or device, sandbox purchases, push, email, Shortcuts, a live erasure run |
 
-The `settings-privacy` visual snapshot (`web/e2e`) will differ because the page
-text changed; it needs regenerating in CI.
+In CI, the desktop login screenshot changed because of the new Privacy Policy
+link; its reference image was updated from the CI rendering.
 
 ## 3. Data flows
 
