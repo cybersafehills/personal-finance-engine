@@ -9,7 +9,7 @@ export const N = JOURNEY_STEPS.length;
 export const GROUND_TOP = 500;
 
 /** Height of the path under each step. */
-export const PY: readonly number[] = [668, 700, 676, 710, 670, 704, 678, 712, 668, 702, 680, 708, 674, 696, 664];
+export const PY: readonly number[] = [668, 700, 676, 710, 670, 704, 678, 688, 668, 702, 680, 708, 674, 682, 664];
 
 const stepCentre = (i: number) => i * W + W / 2;
 

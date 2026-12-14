@@ -1,8 +1,11 @@
 # Onboarding Option B: build plan
 
-Status: stages 1 and 2 are built behind EXPO_PUBLIC_JOURNEY_ONBOARDING (stage 2 also needs
-EXPO_PUBLIC_GROWTH_ONBOARDING). Stages 3 to 7 are not built. No server or database code has changed.
-Seen on an iOS simulator only: not yet confirmed on a real iPhone or Android phone.
+Status: stages 1 to 6 are built behind EXPO_PUBLIC_JOURNEY_ONBOARDING (the journey also needs
+EXPO_PUBLIC_GROWTH_ONBOARDING). Stage 7 (turn on) is not done. Stage 6 adds
+`supabase/migrations/20270305000000_profile_contact_phone.sql`, which reaches production when this is
+merged to `main`. The privacy policy and store declarations for the mobile number are **not** updated
+yet (see "Still needed for the mobile number").
+Not yet confirmed on a real iPhone or Android phone.
 Design: `docs/design-previews/onboarding-journeys` (Option B), [hosted preview](https://claude.ai/artifact/Y91dH3mYmaB9c6GuyyYYLs).
 Read against the code at `58bcb3b8` (one commit behind `origin/main`; that commit does not touch the
 mobile app, `web/shared` or migrations). Production settings and data were **not** checked.
@@ -86,7 +89,7 @@ and the five Fold poses are already in `assets/fold`.
 - Large text or short screens: the content scrolls, the landscape shrinks, Fold hides before
   anything is cut off.
 - Screen readers: each rock, coin and flag is announced as a radio button or checkbox with its label.
-- Progress counts the steps this person will actually see (verification or app lock may be skipped).
+- Progress counts all 15 steps; a step this person does not need is passed over.
 
 ## Stages (one pull request each)
 
@@ -118,6 +121,18 @@ large text.
 
 The journey needs `EXPO_PUBLIC_GROWTH_ONBOARDING` on, which production builds do not set today.
 Turning the journey on therefore also turns on the pre-account questions for the first time.
+
+## Still needed for the mobile number
+
+Do these before a build with the journey on reaches real people.
+
+- **Privacy policy.** Another branch (`claude/oneledger-policy-compliance-207d84`) replaces the policy
+  page, so it is not edited here. Wording to add under account data: "Mobile number (optional). If you
+  add one while setting up your account, we store it on your profile. We do not verify it by text
+  message, and we do not use it to sign in, to make payments or to read your messages. Only you can
+  see it in the app; it is included in your data export and removed when your account is erased."
+- **App Store privacy answers and Google Play Data safety:** declare *Phone number*, collected, linked
+  to the user, optional, used for app functionality and account management, not shared.
 
 ## Before any public build
 

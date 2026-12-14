@@ -17,6 +17,7 @@ const mockPrefs = ok("preferences");
 const mockIntent = ok("intent");
 const mockComplete = ok("complete");
 const mockAccount = ok("account");
+const mockPhone = ok("phone");
 const mockHasAccount = jest.fn();
 const mockSetLock = jest.fn();
 const mockMarkSeen = jest.fn(async () => { calls.push("seen"); });
@@ -51,6 +52,7 @@ jest.mock("@/features/capture/capture", () => ({ captureSupported: true }));
 jest.mock("@/features/onboarding/SetupGate", () => ({ useSetupGate: () => ({ loading: false, state: mockSaved, refresh: async () => {} }) }));
 jest.mock("@/features/onboarding/service", () => ({
   saveProfile: (x: unknown) => mockProfile(x),
+  saveContactPhone: (x: unknown) => mockPhone(x),
   savePreferences: (x: unknown) => mockPrefs(x),
   saveIntent: (x: unknown) => mockIntent(x),
   completeSetup: () => mockComplete(),
@@ -63,7 +65,7 @@ jest.mock("@/features/plan/queries", () => ({ loadPlan: async () => ({ plan: moc
 
 beforeEach(() => {
   calls.length = 0;
-  [mockProfile, mockPrefs, mockIntent, mockComplete, mockAccount, mockMarkSeen, mockSaveGrowth, mockPush].forEach((m) => m.mockClear());
+  [mockProfile, mockPhone, mockPrefs, mockIntent, mockComplete, mockAccount, mockMarkSeen, mockSaveGrowth, mockPush].forEach((m) => m.mockClear());
   mockSignUp.mockReset().mockResolvedValue({ ok: true, needsCode: true });
   mockVerify.mockReset().mockResolvedValue({ ok: true });
   mockHasAccount.mockReset().mockResolvedValue(true);
@@ -106,12 +108,20 @@ test("saves name and money settings, shows camp and finishes without plans", asy
   await header(COPY.name.title);
   await fireEvent.changeText(screen.getByLabelText("First name"), "Aline");
   await press(COPY.name.cta);
+  await header(COPY.phone.title);
+  await fireEvent.changeText(screen.getByLabelText("Mobile number"), "12");
+  await press(COPY.phone.cta);
+  expect(await screen.findByText(/Check the number/)).toBeTruthy();
+  expect(mockPhone).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText("Mobile number"), "0788 123 456");
+  await press(COPY.phone.cta);
   await header(COPY.preferences.title);
   await press(COPY.preferences.cta);
   await header("Aline, you've reached camp");
   await press("Continue to my finances");
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
-  expect(calls).toEqual(["profile", "preferences", "complete"]);
+  expect(calls).toEqual(["profile", "phone", "preferences", "complete"]);
+  expect(mockPhone).toHaveBeenCalledWith("+250788123456");
   expect(mockProfile).toHaveBeenCalledWith({ firstName: "Aline", lastName: "", countryCode: "RW", locale: "en" });
   expect(mockPrefs).toHaveBeenCalledWith({ currency: "RWF", timezone: "Africa/Kigali", locale: "en" });
 });
@@ -171,4 +181,13 @@ test("adds the MTN account first when recording is chosen, then opens the connec
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(mockAccount).toHaveBeenCalledWith({ name: "MTN MoMo (Primary)", provider: "mtn_momo", currency: "RWF" });
   expect(takeAfterSetupRoute()).toMatch(/^\/(shortcuts|connect)$/);
+});
+
+test("offers the number again after closing the app, and it can be left for later", async () => {
+  mockSaved.step = "preferences";
+  await render(<Setup />);
+  await header(COPY.phone.title);
+  await press(COPY.phone.skip!);
+  await header(COPY.preferences.title);
+  expect(mockPhone).not.toHaveBeenCalled();
 });
