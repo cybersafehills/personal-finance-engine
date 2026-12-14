@@ -31,6 +31,7 @@ export const NAV: NavGroup[] = [
       { label: "Waitlist", icon: "hourglass", href: "/customers/waitlist", permission: "view_waitlist", description: "Pre-launch sign-ups and where they came from" },
       { label: "Organizations", icon: "building", href: "/customers/organizations", permission: "view_customer_metadata", description: "Business workspaces" },
       { label: "Customer Support", icon: "lifebuoy", href: "/customers/support", permission: "manage_support_tickets", description: "Staff-logged tickets and escalations" },
+      { label: "In-app requests", icon: "lifebuoy", href: "/customers/support/requests", permission: "handle_in_app_support", description: "Requests customers send from the app" },
     ],
   },
   {

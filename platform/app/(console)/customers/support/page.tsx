@@ -45,6 +45,9 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader title="Customer Support" subtitle="Tickets logged by staff, plus WhatsApp conversations once that channel is switched on. Notes are visible to support staff only." />
       <Flash ok={sp.ok} err={sp.err} />
+      {can(session.access, "handle_in_app_support") ? (
+        <Link href="/customers/support/requests" className={`${ghostButtonCls} mb-4`}>Open the in-app requests queue</Link>
+      ) : null}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Active tickets" value={active} href={href("active")} />
         <KpiCard label="Escalated" value={counts.escalated ?? 0} tone={(counts.escalated ?? 0) > 0 ? "danger" : undefined} href={href("escalated")} />

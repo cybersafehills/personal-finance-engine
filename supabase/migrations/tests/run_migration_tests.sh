@@ -747,7 +747,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Recovery codes (20270224000000) adds mfa_recovery_codes and mfa_recovery_attempts
 # (RLS on, no grants). 193 + 2 = 195. Support reset (20270225000000) adds
 # mfa_reset_requests (RLS on, no grants): 196.
-if [ "$TABLE_COUNT" = "196" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# support_in_app_messages (RLS on, no grants): 197.
+if [ "$TABLE_COUNT" = "197" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1157,10 +1158,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # release are service-role only. 256 + 3 = 259.
 # Household statement isolation (20270220000000) adds can_read_statement_record
 # and can_read_statement_pack_items (RLS helpers). 259 + 2 = 261.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "261" ]; then
+# In-app support: 7 customer functions + 5 console functions = 273.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "273" ]; then
   pass "authenticated holds EXECUTE on exactly the 261 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 261 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 273 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11602,6 +11604,7 @@ rm -f $ARTIFACT_DIR/pfe_dw.log
 source "$SCRIPT_DIR/growth_v2.sh"
 source "$SCRIPT_DIR/mfa_recovery.sh"
 source "$SCRIPT_DIR/mfa_support_reset.sh"
+source "$SCRIPT_DIR/in_app_support.sh"
 source "$SCRIPT_DIR/statement_household_access.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
