@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
-import { openBeforeSecondFactor, owesSecondFactor } from "./lib/auth/step-up";
+import { openBeforeSecondFactor, owesReenrollment, owesSecondFactor } from "./lib/auth/step-up";
 import { mustStayOnCountdown, PRELAUNCH_PATH } from "./lib/prelaunch";
 
 // The domain-wide HTTP Basic Auth gate that used to sit here (Layer 1)
@@ -125,14 +125,23 @@ export async function proxy(request: NextRequest) {
 
   // With two-step verification on, a password alone reaches nothing but the
   // code prompt. The access token was just checked by getUser() above.
-  if (user?.factors?.length && !openBeforeSecondFactor(pathname)) {
+  // After a recovery, the same applies until two-step set-up is done again.
+  if (
+    user && (user.factors?.length || user.app_metadata?.mfa_reenroll === true) &&
+    !openBeforeSecondFactor(pathname)
+  ) {
     const { data: { session } } = await supabase.auth.getSession();
-    if (owesSecondFactor(session?.access_token, user.factors)) {
+    const reenroll = owesReenrollment(session?.access_token, user.app_metadata) &&
+      !user.factors?.some((f) => f.status === "verified");
+    if (
+      reenroll || owesSecondFactor(session?.access_token, user.factors) ||
+      owesReenrollment(session?.access_token, user.app_metadata)
+    ) {
       let refusal: NextResponse;
       if (pathname.startsWith("/api/")) {
         refusal = NextResponse.json({ error: "mfa_required" }, { status: 403 });
       } else {
-        const mfaUrl = new URL("/auth/mfa", request.url);
+        const mfaUrl = new URL(reenroll ? "/auth/mfa/setup" : "/auth/mfa", request.url);
         mfaUrl.searchParams.set("next", pathname + request.nextUrl.search);
         refusal = NextResponse.redirect(mfaUrl);
       }

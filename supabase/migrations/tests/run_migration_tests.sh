@@ -298,6 +298,16 @@ create table if not exists auth.mfa_factors (
   status text not null check (status in ('unverified', 'verified')),
   created_at timestamptz not null default now()
 );
+-- What the recovery rules read from GoTrue: live sessions and when a password
+-- reset or email change was last asked for.
+alter table auth.users
+  add column if not exists recovery_sent_at timestamptz,
+  add column if not exists email_change_sent_at timestamptz;
+create table if not exists auth.sessions (
+  id uuid primary key default extensions.gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
 create or replace function auth.uid()
 returns uuid
 language sql
@@ -746,8 +756,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Partner brand creatives (20270215000000) adds partner_offer_assets (RLS on, service_role only). 192 + 1 = 193.
 # Recovery codes (20270224000000) adds mfa_recovery_codes and mfa_recovery_attempts
 # (RLS on, no grants). 193 + 2 = 195. Support reset (20270225000000) adds
-# mfa_reset_requests (RLS on, no grants): 196.
-if [ "$TABLE_COUNT" = "196" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# mfa_reset_requests (RLS on, no grants): 196. Recovery hardening (20270228000000)
+# adds mfa_security_notices and mfa_recovery_gates (RLS on, no grants): 198.
+if [ "$TABLE_COUNT" = "198" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -940,10 +951,13 @@ ANON_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p joi
 # OneLedger 3.0 S5 (20261226000000) adds resolve_payment_request: the public
 # resolver for a shared payment-request link. It takes only a SHA-256 digest and
 # returns the minimum a payer needs. A second, deliberate anon function.
-if [ "$ANON_FN_EXEC_COUNT" = "3" ]; then
-  pass "anon holds EXECUTE on exactly three functions (invite_preview and both payment-request resolvers) after the full chain"
+# Recovery hardening (20270228000000): require_second_factor_for_api, the data
+# API's pre-request hook. PostgREST runs it as the request's role, so anon needs
+# it; it returns nothing and only raises.
+if [ "$ANON_FN_EXEC_COUNT" = "4" ]; then
+  pass "anon holds EXECUTE on exactly four functions (invite_preview, both payment-request resolvers and the API pre-request hook) after the full chain"
 else
-  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 3 (invite_preview, resolve_payment_request, resolve_payment_request_with_details)"
+  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 4 (invite_preview, resolve_payment_request, resolve_payment_request_with_details, require_second_factor_for_api)"
 fi
 
 # authenticated gains EXECUTE on is_workspace_member() in Phase B (the RLS
@@ -1155,10 +1169,13 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Support reset (20270225000000, one-person since 20270226000000): grant, cancel
 # and list console_mfa_reset_* RPCs, each console_assert-gated; available/claim/
 # release are service-role only. 256 + 3 = 259.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "259" ]; then
-  pass "authenticated holds EXECUTE on exactly the 259 functions expected, no more"
+# Recovery hardening (20270228000000): console_mfa_reset_approve,
+# complete_mfa_reenrollment, recovery_gate_ok and the API hook (the grant keeps
+# its one slot under a new signature). 259 + 4 = 263.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "263" ]; then
+  pass "authenticated holds EXECUTE on exactly the 263 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 259 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 263 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11600,6 +11617,7 @@ rm -f $ARTIFACT_DIR/pfe_dw.log
 source "$SCRIPT_DIR/growth_v2.sh"
 source "$SCRIPT_DIR/mfa_recovery.sh"
 source "$SCRIPT_DIR/mfa_support_reset.sh"
+source "$SCRIPT_DIR/mfa_recovery_hardening.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
