@@ -37,6 +37,8 @@ export const journey = {
   flagLight: "#f4a340",
   coinMtn: "#f4c430",
   coinAirtel: "#d4402f",
+  hint: "#8d8a72",
+  error: "#a32718",
   nightMountain: "#0c1206",
   dayMountain: "#7f9440",
 } as const;

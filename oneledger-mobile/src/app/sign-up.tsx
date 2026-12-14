@@ -1,47 +1,26 @@
 import { router } from "expo-router";
-import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { SteadyLockup } from "@/components/brand/SteadyLockup";
 import { Button, Card, Screen, Text, TextField } from "@/components/ds";
-import { useSession } from "@/features/auth/SessionProvider";
-import { PASSWORD_REQUIREMENT_HINT, validateRegistration } from "@/features/auth/registration";
+import { PASSWORD_REQUIREMENT_HINT } from "@/features/auth/registration";
+import { useSignUp } from "@/features/auth/useSignUp";
+import { journeyFlow } from "@/features/journey/enabled";
+import { JourneySignUp } from "@/features/journey/JourneySignUp";
 import { isConfigured } from "@/lib/config";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
-import { withTimeout } from "@/lib/with-timeout";
 import { COMPANY_LINE } from "../../../web/shared/company";
 
 // Creating an account without leaving the app. The server emails an 8-digit code (and a
 // link); the next screen takes the code. The account's questions follow once it is confirmed.
 export default function SignUp() {
-  const styles = useStyles();
-  const { signUp } = useSession();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [emailError, setEmailError] = useState<string | null>(null);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  return journeyFlow() ? <JourneySignUp /> : <PlainSignUp />;
+}
 
-  async function submit() {
-    if (busy) return;
-    const checked = validateRegistration(email, password);
-    setEmailError(checked.emailError);
-    setPasswordError(checked.passwordError);
-    setProblem(null);
-    if (checked.emailError || checked.passwordError) return;
-    setBusy(true);
-    try {
-      const result = await withTimeout(() => signUp(checked.email, password));
-      if (!result.ok) return setProblem(result.message);
-      setPassword("");
-      // With confirmations off the session is already here and the navigator moves on by itself.
-      if (result.needsCode) router.push({ pathname: "/verify-email", params: { email: checked.email } });
-    } catch {
-      setProblem("Couldn't finish creating your account. Check your email before trying again, in case a code was sent.");
-    } finally { setBusy(false); }
-  }
+function PlainSignUp() {
+  const styles = useStyles();
+  const { email, setEmail, password, setPassword, emailError, passwordError, problem, busy, submit } = useSignUp();
 
   return (
     <Screen edges={["top", "left", "right", "bottom"]} contentStyle={styles.content}>
