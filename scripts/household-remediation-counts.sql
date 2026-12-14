@@ -1,9 +1,7 @@
 -- READ ONLY. Counts the household files that may hold another member's private
--- account. Returns numbers only: no names, ids, amounts or descriptions. Run it
+-- account. It is a single SELECT, so it changes nothing. Returns numbers only: no names, ids, amounts or descriptions. Run it
 -- in the SQL editor; it needs no key. Set the cutoff to when the fix went live
 -- (now() before then). Classification follows web/lib/household-remediation.ts.
-begin transaction read only;
-
 with cutoff as (select now() as at),
 household as (select id from public.workspaces where kind = 'household'),
 people as (
@@ -99,5 +97,3 @@ where bucket_id in ('statement-artifacts', 'integration-exports',
                     'integration-accountant-packages')
 group by bucket_id
 order by 1, 2;
-
-rollback;
