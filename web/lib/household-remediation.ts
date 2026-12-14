@@ -25,9 +25,9 @@ const CHUNK = 100; // keeps id lists short enough for a URL
 
 export type Kind = "statement" | "pack" | "export" | "package";
 /**
- * affected: holds rows from an account its creator cannot see now.
+ * affected: holds rows from, or names, an account its creator cannot see now.
  * indeterminate: that cannot be decided from what is stored.
- * clean: every row it can have come from an account its creator can see.
+ * clean: every row and account it can hold is one its creator can see.
  * "Now" matters: a change of sharing since the file was made is not recorded.
  */
 export type Exposure = "affected" | "indeterminate" | "clean";
@@ -172,7 +172,7 @@ export async function identify(db: any, cutoff: Date): Promise<Item[]> {
   const statementExposure = new Map<string, Exposure>();
   const statements = await inHouseholds(
     "statements",
-    "id, workspace_id, created_by",
+    "id, workspace_id, created_by, account_ids",
     (q) => q.lt("created_at", before),
   );
   const artifactPaths = new Map<string, string[]>();
@@ -214,6 +214,10 @@ export async function identify(db: any, cutoff: Date): Promise<Item[]> {
         found += rows.length;
         hidden ||= rows.some((t) => !sources.has(t.financial_source_id));
       }
+      // A requested account is named in the file even with no line from it.
+      hidden ||= ((s.account_ids ?? []) as string[]).some((a) =>
+        !sources.has(a)
+      );
       // A line whose transaction is gone cannot be traced to an account.
       exposure = hidden
         ? "affected"
@@ -270,10 +274,25 @@ export async function identify(db: any, cutoff: Date): Promise<Item[]> {
   }
 
   // Exports and packages do not record which accounts went in, so they are
-  // affected if the Space holds any row their creator cannot see.
+  // affected if the Space holds any row their creator cannot see. A package
+  // cover also counts every account of the Space, whatever the period.
+  const accounts = await inHouseholds(
+    "accounts",
+    "id, workspace_id, financial_source_id",
+  );
   async function hiddenRows(row: Row, period: boolean): Promise<Exposure> {
     if (!row.created_by) return "indeterminate";
-    const sources = [...await visible(row.workspace_id, row.created_by)];
+    const seen = await visible(row.workspace_id, row.created_by);
+    // `period` is true for packages only.
+    if (
+      period && accounts.some((a) =>
+        a.workspace_id === row.workspace_id &&
+        !seen.has(a.financial_source_id)
+      )
+    ) {
+      return "affected";
+    }
+    const sources = [...seen];
     let query = db.from("transactions")
       .select("id", { count: "exact", head: true })
       .eq("workspace_id", row.workspace_id);

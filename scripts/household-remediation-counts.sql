@@ -19,6 +19,16 @@ unseen as (
      or t.financial_source_id not in (
        select public.visible_source_ids_for_user(p.workspace_id, p.user_id)))
 ),
+hidden_accounts as (
+  -- an accountant package cover counts every account of the Space
+  select distinct p.workspace_id, p.user_id
+  from people p
+  join household h on h.id = p.workspace_id
+  join public.accounts a on a.workspace_id = p.workspace_id
+  where p.user_id is not null and (a.financial_source_id is null
+     or a.financial_source_id not in (
+       select public.visible_source_ids_for_user(p.workspace_id, p.user_id)))
+),
 statement_class as (
   select s.id,
     case
@@ -29,6 +39,10 @@ statement_class as (
         where l.statement_id = s.id
           and (t.financial_source_id is null or t.financial_source_id not in (
             select public.visible_source_ids_for_user(s.workspace_id, s.created_by)))
+      ) or exists (
+        -- a requested account is named in the file even with no line from it
+        select 1 from unnest(s.account_ids) a(id) where a.id not in (
+          select public.visible_source_ids_for_user(s.workspace_id, s.created_by))
       ) then 'affected'
       when exists (
         select 1 from public.statement_transactions l
@@ -58,6 +72,8 @@ package_class as (
                    where u.workspace_id = p.workspace_id and u.user_id = p.created_by
                      and u.occurred_at >= p.period_start - 1
                      and u.occurred_at < p.period_end + 2)
+        or exists (select 1 from hidden_accounts a
+                   where a.workspace_id = p.workspace_id and a.user_id = p.created_by)
         then 'affected'
       else 'clean'
     end as exposure
@@ -94,6 +110,8 @@ where workspace_id in (select id from household)
 union all
 select 'stored file', bucket_id, count(*) from storage.objects
 where bucket_id in ('statement-artifacts', 'integration-exports',
-                    'integration-accountant-packages')
+                    'integration-accountant-packages',
+                    -- not remediated by the script; counted so they are not missed
+                    'integration-workbooks', 'report-artifacts')
 group by bucket_id
 order by 1, 2;
