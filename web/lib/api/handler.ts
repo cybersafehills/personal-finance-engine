@@ -65,6 +65,19 @@ export function withApiV1(
         );
       }
 
+      // Reads below are pinned to the Space, not to a person. In a household
+      // that would include members' private accounts, so refuse.
+      const space = await supabaseServer().from("workspaces").select("kind")
+        .eq("id", auth.workspaceId).maybeSingle();
+      if (space.error || !space.data || space.data.kind === "household") {
+        status = 403;
+        return apiError(
+          403,
+          "space_not_supported",
+          "The developer API is not available for household Spaces.",
+        );
+      }
+
       const rate = await takeRateLimit(auth.keyId);
       if (!rate.allowed) {
         status = 429;

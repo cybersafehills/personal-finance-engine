@@ -10,6 +10,7 @@ import {
   type ExportDirection,
   type ExportFilters,
 } from "./query.ts";
+import { resolveSourceScope } from "../source-scope.ts";
 import { buildCsv, buildXlsx, EXPORT_SHEETS } from "./workbook.ts";
 import { deliverExportToDestination } from "../destinations/deliver.ts";
 import { fireWebhookEvent } from "../webhooks/dispatch.ts";
@@ -42,7 +43,7 @@ export async function runExportJob(
 
   const { data: job, error: loadError } = await admin
     .from("export_jobs")
-    .select("id, workspace_id, config, format, destination_id")
+    .select("id, workspace_id, config, format, destination_id, created_by")
     .eq("id", jobId)
     .maybeSingle();
   if (loadError || !job) {
@@ -74,6 +75,7 @@ export async function runExportJob(
       job.workspace_id,
       filters,
       period.label,
+      await resolveSourceScope(admin, job.workspace_id, job.created_by),
     );
 
     let body: Uint8Array;
