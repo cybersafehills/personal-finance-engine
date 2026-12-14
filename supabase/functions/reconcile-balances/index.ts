@@ -95,7 +95,11 @@ async function resolveAccountIds(
 
 /** Every transaction of one account, keyed by id so no page overlaps another. */
 async function readAccountTransactions(accountId: string) {
-  const rows: (HeldBalanceTxnRow & { id: string; occurred_at: string; created_at: string })[] = [];
+  const rows: (HeldBalanceTxnRow & {
+    id: string;
+    occurred_at: string;
+    created_at: string;
+  })[] = [];
   let after = "00000000-0000-0000-0000-000000000000";
   for (;;) {
     const { data, error } = await supabase
@@ -123,7 +127,9 @@ async function reconcileAccount(
   calculatedAt: string,
 ): Promise<{ checkpoints: number }> {
   // The most recent window, oldest first.
-  const data = (await readAccountTransactions(accountId)).slice(-MAX_TXNS_PER_ACCOUNT);
+  const data = (await readAccountTransactions(accountId)).slice(
+    -MAX_TXNS_PER_ACCOUNT,
+  );
 
   const rows = buildBalanceReconciliationRows(
     accountId,
