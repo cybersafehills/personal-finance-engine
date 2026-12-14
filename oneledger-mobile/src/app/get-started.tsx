@@ -1,17 +1,14 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { router } from "expo-router";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { loadPendingSignup } from "@/features/auth/pending-signup";
 import { Button, Card, Screen, Text } from "@/components/ds";
-import { parseHandoff } from "@/features/growth/attribution";
-import { draftStep, emptyDraft, loadDraft, saveDraft, updateDraft, type Draft } from "@/features/growth/draft";
 import { INTENT_OPTIONS, STEPS, canLeave, nextStep, optionsFor, previousStep, type Answers, type StepDef, type StepId } from "@/features/growth/flow";
 import { PREVIEW_POINTS } from "@/features/growth/preview";
-import { resolveSelection } from "@/features/growth/recommendation";
 import { trackGrowth } from "@/features/growth/analytics";
-import { connectPreaccountTelemetry } from "@/features/growth/preaccount-events";
-import { loadGrowthConfiguration } from "@/features/growth/configuration";
+import { configurationProps, useQuestionDraft } from "@/features/growth/useQuestionDraft";
+import { journeyFlow } from "@/features/journey/enabled";
+import { JourneyQuestions } from "@/features/journey/JourneyQuestions";
 import { OptionRow, Segmented } from "@/features/onboarding/OptionRow";
 import { INTERVALS, PLANS, formatRwf, offeredIntervals, priceRwf, type Interval, type PlanId } from "@/features/plan/catalog";
 import { makeStyles } from "@/theme/ThemeProvider";
@@ -22,61 +19,25 @@ import { space } from "@/theme/tokens";
 // creates records, takes payment or grants a plan: the summary shows list prices only.
 const CTX = { signedIn: false } as const;
 const stamp = () => Date.now();
-const configurationProps = (id?: string) => id ? { configuration: `cfg_${id.replaceAll("-", "")}` } : {};
 const PLAN_NAME: Record<PlanId, string> = { personal: "Personal", vip: "VIP", business: "Business" };
 
 export default function GetStarted() {
+  return journeyFlow() ? <JourneyQuestions entry="create" onLeave={() => router.back()} /> : <Questions />;
+}
+
+function Questions() {
   const styles = useStyles();
-  const params = useLocalSearchParams<Record<string, string>>();
-  const [draft, setDraft] = useState<Draft | null>(null);
   const [step, setStep] = useState<StepId>("intent");
-  const started = useRef(false);
-  const [saving, setSaving] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void Promise.all([loadDraft(), loadPendingSignup(), loadGrowthConfiguration()]).then(([saved, pendingEmail, configuration]) => {
-      if (!active) return;
-      const now = stamp();
-      const query = new URLSearchParams(Object.entries(params).filter(([, v]) => typeof v === "string") as [string, string][]).toString();
-      const handoff = parseHandoff(query, "app_link");
-      const starting = saved ?? {...emptyDraft(now), questionOrder:configuration?.order, configurationId:configuration?.id};
-      const next = updateDraft(starting, { attribution: handoff.attribution, selection: saved?.selectionSource === "explicit" ? undefined : handoff.selection ?? undefined, selectionSource: saved?.selectionSource === "explicit" ? "explicit" : handoff.selection ? "marketing" : saved?.selectionSource }, now);
-      if (saved?.step) {
-        const at = draftStep(next, false);
-        if (at === "account" || at === "verify") {
-          router.replace(pendingEmail ? { pathname: "/verify-email", params: { email: pendingEmail } } : "/sign-up");
-          return;
-        }
-        setStep(at === "welcome" || at === "value" ? "intent" : at);
-        trackGrowth("onboarding_resumed", { step: at }, `resume-${now}`);
-      }
-      setDraft(next);
-      if (!started.current) { started.current = true; trackGrowth("onboarding_started", {}, `start-${now}`); }
-    });
-    return () => { active = false; };
-    // The route params are read once, on arrival.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const answers: Answers = useMemo(() => draft?.answers ?? {}, [draft?.answers]);
-  const consent = draft?.analyticsConsent;
-  const configurationId = draft?.configurationId;
-  useEffect(() => {
-    if (consent === undefined) return;
-    const stop = connectPreaccountTelemetry(consent);
-    if (consent) trackGrowth("onboarding_started", configurationProps(configurationId), `consented-start-${Date.now()}`);
-    return stop;
-  }, [consent, configurationId]);
+  const { draft, answers, resolved, configurationId, problem, saving, commit, saveChoices } = useQuestionDraft((at, _draft, pendingEmail) => {
+    if (at === "account" || at === "verify") {
+      router.replace(pendingEmail ? { pathname: "/verify-email", params: { email: pendingEmail } } : "/sign-up");
+      return "left";
+    }
+    if (at) setStep(at === "welcome" || at === "value" ? "intent" : at);
+    return "stay";
+  });
   const def = STEPS.find((s) => s.id === step)!;
-  const resolved = useMemo(() => resolveSelection({ explicit: draft?.selectionSource !== "marketing" ? draft?.selection ?? null : null, marketing: draft?.selectionSource === "marketing" ? draft.selection : null, answers }), [draft?.selection, draft?.selectionSource, answers]);
 
-  function commit(patch: Parameters<typeof updateDraft>[1]) {
-    const next = updateDraft(draft ?? emptyDraft(stamp()), patch, stamp());
-    setDraft(next);
-    void saveDraft(next).catch(() => setProblem("Your progress could not be saved on this phone. Try again before continuing."));
-  }
   function go(to: StepId | null) {
     if (!to) return;
     setStep(to);
@@ -84,17 +45,8 @@ export default function GetStarted() {
     trackGrowth("onboarding_step_viewed", { step: to, ...configurationProps(configurationId) }, `view-${to}-${stamp()}`);
   }
   async function leave() {
-    if (saving) return;
-    setProblem(null);
     if (def.id === "summary") {
-      trackGrowth("onboarding_step_completed", { step: def.id, plan: resolved.plan, interval: resolved.interval, source: resolved.source }, `done-${def.id}-${stamp()}`);
-      trackGrowth("registration_started", {}, `registration-start-${stamp()}`);
-      // The choice is kept; the account comes next. Nothing is charged or granted.
-      const next = updateDraft(draft ?? emptyDraft(stamp()), { step: "account", selection: { plan: resolved.plan, interval: resolved.interval }, selectionSource: resolved.source }, stamp());
-      setSaving(true);
-      try { await saveDraft(next); setDraft(next); router.push("/sign-up"); }
-      catch { setProblem("Your choices could not be saved. Try again."); }
-      finally { setSaving(false); }
+      if (await saveChoices(def.id)) router.push("/sign-up");
       return;
     }
     trackGrowth(def.kind === "multi" && !hasAnswer ? "onboarding_step_skipped" : "onboarding_step_completed", { step: def.id, ...configurationProps(configurationId) }, `done-${def.id}-${stamp()}`);

@@ -1,0 +1,51 @@
+// The journey's screens, in walking order: what each sky looks like, where the path runs and
+// where Fold stands. Ids match web/shared/growth-flow.ts where the app already has a step.
+// Wording here is the journey's own; the shared option labels stay as they are.
+import type { FoldPose } from "@/components/brand/fold";
+import { SKIES } from "@/theme/journey-art";
+
+export const JOURNEY_STEPS = [
+  "welcome", "value", "intent", "challenges", "goals", "habits", "providers",
+  "account", "verify", "name", "phone", "preferences", "lock", "ready", "plans",
+] as const;
+export type JourneyStepId = (typeof JOURNEY_STEPS)[number];
+
+/** The first seven steps are walked at night (light text); the rest after sunrise. */
+export const isNight = (i: number): boolean => i < 7;
+
+export { SKIES };
+
+/** Fold at each step: pose, centre x, how far below the path its feet are, and height. */
+export const CAST: readonly (readonly [FoldPose, number, number, number])[] = [
+  ["welcome", 126, 8, 232], ["guide", 268, 6, 138], ["thinking", 312, 6, 138], ["spending-review", 214, 6, 112], ["welcome", 78, 6, 116],
+  ["spending-review", 66, 6, 116], ["guide", 278, 6, 122], ["welcome", 82, 4, 128], ["guide", 144, 6, 132], ["welcome", 298, 6, 122],
+  ["thinking", 296, 6, 138], ["spending-review", 76, 6, 118], ["seated", 270, 8, 110], ["seated", 262, 10, 122], ["welcome", 106, 6, 100],
+];
+
+/** Where the feet are in each pose: centre and width, as parts of the picture's width. */
+export const FEET: Record<FoldPose, readonly [number, number]> = {
+  welcome: [0.44, 0.84], guide: [0.31, 0.56], thinking: [0.54, 0.9], "spending-review": [0.51, 0.95], seated: [0.62, 0.73],
+};
+
+/** The questions with a list of choices. Fold steps back on these when room is short. */
+export const isListStep = (i: number): boolean => i >= 2 && i <= 6;
+
+type Copy = { title: string; sub: string; cta: string; skip?: string };
+
+export const COPY: Record<JourneyStepId, Copy> = {
+  welcome: { title: "Your money has a story. Let's read\u00a0it.", sub: "OneLedger keeps your MoMo, bank and cash in one clear record.", cta: "Start my journey", skip: "I already have an account" },
+  value: { title: "A message becomes a record", sub: "Tap the message to see what OneLedger does with it.", cta: "That's useful" },
+  intent: { title: "Which way are you heading?", sub: "Pick the one that matters most today.", cta: "Continue" },
+  challenges: { title: "What's in your way?", sub: "Choose any that sound like you.", cta: "Continue" },
+  goals: { title: "Where do you want to get to?", sub: "Choose your destinations. You can change them later.", cta: "Continue" },
+  habits: { title: "How do you keep track today?", sub: "No wrong answers here.", cta: "Continue" },
+  providers: { title: "Where does your money live?", sub: "We only ask for the type. No numbers or balances.", cta: "Continue" },
+  account: { title: "Keep what you've told\u00a0us", sub: "Create your account so your answers stay with you.", cta: "Create my account" },
+  verify: { title: "Check your email", sub: "Enter the eight-digit code we sent you.", cta: "Confirm email" },
+  name: { title: "What should we call you?", sub: "And where are you? This sets sensible defaults.", cta: "That's me" },
+  phone: { title: "Add your mobile number", sub: "It completes your profile. It does not switch on automatic recording.", cta: "Save my number", skip: "Add it later" },
+  preferences: { title: "How should your money read?", sub: "Set from your country. Change anything that looks wrong.", cta: "Looks right" },
+  lock: { title: "Keep it for your eyes only", sub: "Ask for your face, fingerprint or passcode when OneLedger opens.", cta: "Turn on app lock", skip: "Not now" },
+  ready: { title: "You've reached camp", sub: "Your profile so far. Automatic recording can wait until you want it.", cta: "See my plan options" },
+  plans: { title: "Choose how far to climb", sub: "List prices. Checkout isn't available yet, so nothing is charged.", cta: "Continue to my finances" },
+};

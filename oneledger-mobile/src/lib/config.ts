@@ -31,6 +31,12 @@ export const config = {
    * never an authorisation control.
    */
   growthOnboarding: process.env.EXPO_PUBLIC_GROWTH_ONBOARDING === "true",
+  /**
+   * The drawn first-run journey (features/journey). Off unless a build sets "true". It opens
+   * the preview at /journey-preview, with links from sign-in and Settings. Together with
+   * growthOnboarding it also replaces the welcome pages and the questions (steps 1 to 7).
+   */
+  journeyOnboarding: process.env.EXPO_PUBLIC_JOURNEY_ONBOARDING === "true",
 } as const;
 
 export const isConfigured =

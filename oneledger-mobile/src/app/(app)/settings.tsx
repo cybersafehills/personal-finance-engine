@@ -41,6 +41,7 @@ export default function Settings() {
           ))}
         </MenuGroup>
       ))}
+      {config.journeyOnboarding ? <MenuGroup title="Test build"><MenuRow role="link" icon="map" label="Preview the new welcome journey" onPress={() => router.push("/journey-preview")} /></MenuGroup> : null}
       <MenuGroup title="Support"><MenuRow role="link" icon="help-circle" label="Guides & help" onPress={() => router.push("/guides")} /></MenuGroup>
       <SignOutRow />
       {/* Last on the page and apart from everything else, so it is never tapped by habit. */}
