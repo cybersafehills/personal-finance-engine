@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WalletLogo } from "../brand/ProviderLogo";
 import { Badge } from "../Badge";
 import { InsightAmount } from "../insights/InsightAmount";
 import { MakeDefaultButton } from "./MakeDefaultButton";
@@ -42,7 +43,9 @@ export function WalletCard({
   return (
     <section aria-labelledby={headingId} className={`${card} flex flex-col gap-3`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
+        <div className="flex min-w-0 items-center gap-3">
+          <WalletLogo provider={w.provider} name={w.name} size={44} />
+          <div className="min-w-0">
           <h2 id={headingId} className="text-base font-semibold text-text-primary">
             {onOwnPage ? w.name : (
               <Link href={`/wallets/${w.id}`} className="underline-offset-4 hover:underline">
@@ -54,6 +57,7 @@ export function WalletCard({
             {PROVIDER_LABEL[w.provider] ?? "Other"} · {w.currency}
             {w.isPrimary ? " · Default on Home" : ""}
           </p>
+          </div>
         </div>
         <Badge variant={STATUS_VARIANT[b.status]}>{STATUS_LABEL[b.status]}</Badge>
       </div>
