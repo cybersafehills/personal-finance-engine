@@ -9,7 +9,7 @@ import { supabase } from "@/api/supabase";
 // when none applies, so a row is never blank and never shows a broken image:
 //   1. BUNDLED_PROVIDER_LOGOS: files shipped inside the app, keyed by provider slug.
 //   2. service_providers.logo_path: an object in the public `provider-logos` Storage
-//      bucket (migration 20270309000000). Only that bucket on OUR Supabase project is
+//      bucket (migration 20270311000300). Only that bucket on OUR Supabase project is
 //      ever loaded; a path that does not match the strict pattern is dropped, so a
 //      provider row can never point the app at an arbitrary third-party host.
 //   3. The monogram.

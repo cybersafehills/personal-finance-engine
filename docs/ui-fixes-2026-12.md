@@ -18,12 +18,12 @@ The mobile app also has `assets/payees/*` (drawn people and shops) and the peopl
 
 - `src/features/ussd/provider-logos.ts`: three layers, first match wins: `BUNDLED_PROVIDER_LOGOS` (files in the app, keyed by provider slug, currently empty), `service_providers.logo_path` in the public `provider-logos` bucket, then the monogram. A path must match `^[a-z0-9][a-z0-9-]{0,62}\.(png|jpg|webp)$` and is only ever resolved inside this project's own Supabase Storage, so a data row cannot make the app load an arbitrary third-party host (same convention as `partner-creatives`). The read is a separate query that never throws: if the column or migration is not deployed yet, the directory still loads and shows monograms.
 - `src/features/ussd/ProviderLogo.tsx`: logo on a white tile, or a deterministic brand-coloured monogram tile (two letters, colour from the slug), shown while the image loads, when there is no logo, and when the image fails. Never blank, never broken.
-- `supabase/migrations/20270309000000_service_provider_logos.sql` (new, after 20270308000000): adds `service_providers.logo_path` and a public-read, service-role-write `provider-logos` bucket. This is the only migration and it is needed because no column existed.
+- `supabase/migrations/20270311000300_service_provider_logos.sql` (new, after 20270308000000): adds `service_providers.logo_path` and a public-read, service-role-write `provider-logos` bucket. This is the only migration and it is needed because no column existed.
 - Wired into: every directory row (all sections: favourites, recently used, frequently used, all), the code page header, and the provider picker rows. Pay launcher and the pay forms show service categories and accounts, not providers; no provider or USSD service is displayed there, so there was nothing to wire (`ServiceTiles`, `PayLauncher`, `pay-new` use category icons and account names). Saved codes are the person's own text codes with no provider.
 
 ### What the owner must supply or deploy
 
-1. Deploy migration `20270309000000_service_provider_logos.sql`.
+1. Deploy migration `20270311000300_service_provider_logos.sql`.
 2. Logo files, at most 512 KB, png/jpg/webp, lowercase hyphenated names (`mtn-rwanda.png`). Either:
    - upload to the Supabase Storage bucket `provider-logos`, then `update public.service_providers set logo_path = 'mtn-rwanda.png' where slug = 'mtn-rwanda';` (works without an app release), or
    - bundle them: put files in `oneledger-mobile/assets/providers/<slug>.png` and add `"<slug>": require("../../../assets/providers/<slug>.png")` to `BUNDLED_PROVIDER_LOGOS` in `provider-logos.ts` (needs an app build).
