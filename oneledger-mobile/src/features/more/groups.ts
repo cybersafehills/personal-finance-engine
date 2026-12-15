@@ -21,6 +21,7 @@ export type MoreRoute =
   | "/payment-activity"
   | "/payment-templates"
   | "/ussd"
+  | "/my-banks"
   | "/save-on"
   | "/space-members"
   | "/notifications"
@@ -69,6 +70,7 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
       { route: "/payment-activity", label: "Payment activity", hint: "Prepared payments and their status.", showHint: true, requires: "assistedPay", onlyWhenOn: true },
       { route: "/payment-templates", label: "Payment templates", hint: "Saved payments you can reuse.", requires: "assistedPay", onlyWhenOn: true },
       { route: "/save-on", label: "Save On", hint: "Find lower-cost ways to send.", showHint: true, requires: "paySplits", onlyWhenOn: true },
+      { route: "/my-banks", label: "My Banks", hint: "Open your bank's USSD menu from one place.", showHint: true, requires: "ussdDirectory", onlyWhenOn: true },
       { route: "/ussd", label: "USSD directory", hint: "Browse Mobile Money, banking and service codes.", showHint: true, requires: "ussdDirectory", onlyWhenOn: true },
     ],
   },
