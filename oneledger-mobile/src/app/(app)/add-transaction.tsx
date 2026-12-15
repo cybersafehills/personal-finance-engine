@@ -10,7 +10,6 @@ import {
 } from "@/features/manual/actions";
 import {
   buildManualTransaction,
-  defaultDirection,
   MANUAL_TYPES,
   type ManualTransactionType,
   type When,
@@ -82,9 +81,14 @@ export default function AddTransaction() {
 
   const account = accounts.find((a) => a.id === accountId) ?? accounts[0];
 
-  function chooseType(next: ManualTransactionType) {
-    setType(next);
-    setDirection(defaultDirection(next));
+  // Only the kinds that fit the chosen direction are offered ("Other" fits both), so
+  // the list is short and the two choices can never disagree.
+  const typesFor = (dir: "in" | "out") => MANUAL_TYPES.filter((t) => t.direction === dir || t.key === "other");
+  const typeOptions = typesFor(direction).map((t) => ({ value: t.key, label: t.label }));
+
+  function chooseDirection(next: "in" | "out") {
+    setDirection(next);
+    if (!typesFor(next).some((t) => t.key === type)) setType(typesFor(next)[0].key);
   }
 
   async function save() {
@@ -140,109 +144,97 @@ export default function AddTransaction() {
     <Screen>
       <ScreenHeader title="Add a transaction" subtitle="Record one by hand" />
 
-      {accounts.length > 1 ? (
-        <Card style={{ gap: space[2] }}>
-          {accounts.length <= 3 ? (
-            <>
-              <Text variant="label" color="textSecondary">
-                Account
-              </Text>
-              <SegmentedControl
-                label="Account"
-                value={account.id}
-                onChange={setAccountId}
-                options={accounts.map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` }))}
-              />
-            </>
-          ) : (
-            <SelectField
-              label="Account"
-              value={account.id}
-              onChange={(id) => id && setAccountId(id)}
-              options={accounts.map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` }))}
+      {/* The money: which way, how much, and any fee, together at the top. */}
+      <Card style={{ gap: space[3] }}>
+        <SegmentedControl
+          label="Direction"
+          value={direction}
+          onChange={chooseDirection}
+          options={[{ value: "out", label: "Money out" }, { value: "in", label: "Money in" }]}
+        />
+        <View style={{ flexDirection: "row", gap: space[2] }}>
+          <View style={{ flex: 2, minWidth: 0 }}>
+            <TextField
+              label={`Amount (${account.currency})`}
+              value={amountText}
+              onChangeText={setAmountText}
+              keyboardType="decimal-pad"
+              placeholder="0"
             />
-          )}
-        </Card>
-      ) : null}
+          </View>
+          {direction === "out" ? (
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <TextField label="Fee (optional)" value={feeText} onChangeText={setFeeText} keyboardType="decimal-pad" placeholder="0" />
+            </View>
+          ) : null}
+        </View>
+      </Card>
 
+      {/* What it was and who with. */}
       <Card style={{ gap: space[3] }}>
         <SelectField
           label="What happened"
           value={type}
-          onChange={(key) => key && chooseType(key as ManualTransactionType)}
-          options={MANUAL_TYPES.map((t) => ({ value: t.key, label: t.label, hint: t.direction === "in" ? "Money in" : "Money out" }))}
+          onChange={(key) => key && setType(key as ManualTransactionType)}
+          options={typeOptions}
           searchable={false}
         />
+        <TextField
+          label={direction === "in" ? "From whom (optional)" : "Who or what (optional)"}
+          value={counterparty}
+          onChangeText={setCounterparty}
+          autoCapitalize="words"
+        />
+      </Card>
+
+      {/* When, which account, and a note. */}
+      <Card style={{ gap: space[3] }}>
         <View style={{ gap: space[1] }}>
           <Text variant="label" color="textSecondary">
-            Direction
+            When
           </Text>
           <SegmentedControl
-            label="Direction"
-            value={direction}
-            onChange={setDirection}
-            options={[{ value: "out", label: "Money out" }, { value: "in", label: "Money in" }]}
+            label="When"
+            value={whenKind}
+            onChange={setWhenKind}
+            options={[{ value: "now", label: "Just now" }, { value: "yesterday", label: "Yesterday" }, { value: "custom", label: "Pick a date" }]}
           />
         </View>
-      </Card>
-
-      <TextField
-        label={`Amount (${account.currency})`}
-        value={amountText}
-        onChangeText={setAmountText}
-        keyboardType="decimal-pad"
-        placeholder="0"
-      />
-      {direction === "out" ? (
-        <TextField
-          label="Fee (optional)"
-          value={feeText}
-          onChangeText={setFeeText}
-          keyboardType="decimal-pad"
-          placeholder="0"
-        />
-      ) : null}
-
-      <Card style={{ gap: space[2] }}>
-        <Text variant="label" color="textSecondary">
-          When
-        </Text>
-        <SegmentedControl
-          label="When"
-          value={whenKind}
-          onChange={setWhenKind}
-          options={[{ value: "now", label: "Just now" }, { value: "yesterday", label: "Yesterday" }, { value: "custom", label: "Pick a date" }]}
-        />
         {whenKind === "custom" ? (
-          <>
-            <TextField
-              label="Date (YYYY-MM-DD)"
-              value={dateText}
-              onChangeText={setDateText}
-              placeholder={kigaliDateKey(new Date().toISOString())}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <TextField
-              label="Time, 24-hour (optional)"
-              value={timeText}
-              onChangeText={setTimeText}
-              placeholder="14:30"
-              autoCapitalize="none"
-              autoCorrect={false}
-              help="Kigali time. Defaults to midday."
-            />
-          </>
+          <View style={{ flexDirection: "row", gap: space[2] }}>
+            <View style={{ flex: 3, minWidth: 0 }}>
+              <TextField
+                label="Date (YYYY-MM-DD)"
+                value={dateText}
+                onChangeText={setDateText}
+                placeholder={kigaliDateKey(new Date().toISOString())}
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </View>
+            <View style={{ flex: 2, minWidth: 0 }}>
+              <TextField
+                label="Time (optional)"
+                value={timeText}
+                onChangeText={setTimeText}
+                placeholder="14:30"
+                autoCapitalize="none"
+                autoCorrect={false}
+                help="Kigali, 24-hour"
+              />
+            </View>
+          </View>
         ) : null}
+        {accounts.length > 1 ? (
+          <SelectField
+            label="Account"
+            value={account.id}
+            onChange={(id) => id && setAccountId(id)}
+            options={accounts.map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` }))}
+          />
+        ) : null}
+        <TextField label="Note (optional)" value={notes} onChangeText={setNotes} multiline />
       </Card>
-
-      <TextField
-        label="Who or what (optional)"
-        value={counterparty}
-        onChangeText={setCounterparty}
-        autoCapitalize="words"
-      />
-      <TextField label="Note (optional)" value={notes} onChangeText={setNotes} multiline />
 
       {formError ? (
         <Text variant="label" color="attention" accessibilityRole="alert">
