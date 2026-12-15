@@ -84,6 +84,7 @@ fully" for O0 to O6 and O13, without per-row detail. It is not used as evidence.
 | D11 | Some SDKs ship no privacy manifest | Fixed for SDWebImage (built from source). Check Apple's upload report |
 | D12 | On a row with the "Saved on this phone" badge the category is cut off ("Gr…"), and the badge also shows when only a category change is unsynced | Badge shortened to "Not synced" so the category fits. Still shown for category-only changes, which is accurate |
 | D13 | Profile save offline says "Please try again" without saying the phone is offline | Fixed, test added |
+| D14 | iOS kept database responses and sign-in tokens in an unencrypted web cache, also after sign-out. Affects builds A to D | Fixed, checked on a simulator. The next build deletes the old files |
 
 ## Test data
 

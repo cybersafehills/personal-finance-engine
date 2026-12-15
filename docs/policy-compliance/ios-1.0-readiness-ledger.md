@@ -89,7 +89,7 @@ Rows marked † must be re-checked on the chosen commit.
 | Partial | O2 (lock not checked), O4, O13 |
 | **Not run** | O8 to O12, O14, Face ID and app lock, Keychain, push, Shortcut, permission prompts, deep links, USSD dialling with `*` and `#` |
 
-Open defects from that report: D2 (signing out offline leaves the push token on the server), D3 (app lock turns itself off if biometrics are removed, even with a passcode set), D4 (no universal links), and D8 to D13. D2 and D3 matter most for a finance app. D6 and D7 are fixed but need a recheck on a device.
+Defects D2, D3, D5 to D13 and a new one, D14, are fixed on the release candidate; D4 (no universal links) stays open. See `ios-1.0-release-candidate.md`.
 
 ## Defects found in the listing
 

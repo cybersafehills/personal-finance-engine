@@ -83,6 +83,7 @@ Results are from this branch on a local copy of the stack. Production was only r
 | D3 app lock | Never switches itself off; phone passcode unlocks; drawn above open sheets | App tests |
 | Account deletion | `20270314000000_erase_paired_accounts`. **Erasure failed for every account with a paired phone** | Harness, live HTTP |
 | Phone alerts switch | Hidden unless the build sets `EXPO_PUBLIC_PUSH_ENABLED=true` | App tests |
+| iOS web cache (new, **D14**) | iOS saved database responses and sign-in tokens in an unencrypted `Cache.db` that outlived a sign-out. Switched off at launch, old files deleted (`plugins/with-no-http-cache.cjs`) | Simulator, before and after |
 | D8, D10, D12, D13 | See `ios-device-qa-report.md` | App tests |
 
 **Deletion.** Until these migrations reach production, a deletion request from a customer with a
@@ -115,3 +116,32 @@ sign-in is refused until 1 January 2027.
 4. Check delivery, tap and sign-out on an iPhone.
 
 Version 1.0 does not need push: the in-app inbox works without it.
+
+## Simulator check (Release build, iPhone 17, iOS 27.2, 15 December 2026)
+
+Docker was closed during the session, so the app talked to a stand-in server that returned sample
+answers. These rows prove what the phone does, not the real server.
+
+| Check | Result |
+|---|---|
+| Offline database encrypted on disk | Pass |
+| No token, email or response readable in the app's files after use | Pass (failed before D14) |
+| App lock: refuses to turn on without proof; locks after a minute; wrong face stays locked | Pass |
+| Face ID removed, app restarted: still locked, asks for the phone passcode; cancel stays locked | Pass |
+| Sign out from the lock screen with no server | Pass |
+| Phone alerts switch absent; Device sync in Settings | Pass |
+| `oneledger://security` (not on the approved list) does not open Security | Pass |
+| Privacy manifest in the app: 13 data types, tracking off; no `exp+` scheme | Pass |
+
+## Web browser tests: not finished
+
+157 of 292 passed, including the pre-launch hold (5) and the two-step API test. The computer was then
+overloaded and Docker closed. Eight payment tests (`pay-assisted`, `pay-dial`) failed with timeouts
+in that period; the candidate changes no web payment code. The two login pictures differ from the
+macOS reference. About 110 tests did not run. **A full CI run on this branch is required.**
+
+## Still needs an iPhone or TestFlight
+
+Real Face ID and passcode entry, permission revoked, device restart; Keychain after restart and on a
+new phone; camera, photos and contacts prompts; dialling codes with `*` and `#`; accepted deep links;
+the Shortcut end to end; offline rows O8 to O12 and O14; D6 and D7; push, if it is switched on.
