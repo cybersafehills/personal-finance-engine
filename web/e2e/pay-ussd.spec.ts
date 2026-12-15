@@ -257,8 +257,14 @@ test.describe("choosing a provider by its logo", () => {
     await equity.click();
     await expect(page).toHaveURL(/[?&]provider=equity-bank-rwanda/);
     await expect(picker).toBeHidden();
-    await expect(page.getByText("1 service", { exact: true })).toBeVisible();
-    await expect(page.locator('a[href^="/pay/ussd/"]')).toHaveCount(1);
+    // The number of services is directory data and grows, so check that the card
+    // and the list agree and that other providers' services are gone.
+    const services = page.locator('a[href^="/pay/ussd/"]');
+    const count = page.getByText(/^\d+ services?$/);
+    await expect(count).toBeVisible();
+    await expect(services).toHaveCount(parseInt((await count.textContent()) ?? "", 10));
+    expect(await services.count()).toBeGreaterThan(0);
+    await expect(page.locator('a[href="/pay/ussd/rra-menu"]')).toHaveCount(0);
 
     await page.getByRole("button", { name: "All providers" }).click();
     await expect(page).not.toHaveURL(/provider=/);
