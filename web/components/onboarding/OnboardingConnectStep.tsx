@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { AccountRow } from "../../lib/queries";
 import { createAccount } from "../../app/settings/accounts/actions";
+import { BankPicker } from "../wallets/BankPicker";
 import { PairWizard } from "../PairWizard";
 
 const PROVIDERS = [
@@ -97,6 +98,7 @@ export function OnboardingConnectStep({
             />
           </label>
         </div>
+        {provider === "bank" && <BankPicker name={name} onPick={setName} />}
         {error && (
           <p role="alert" className="text-sm text-attention">{error}</p>
         )}

@@ -8,6 +8,8 @@
 export type HomeWalletCard = {
   id: string;
   name: string;
+  /** `accounts.provider`; with the name, decides the logo. */
+  provider: string;
   currency: string;
   /** e.g. "MTN Mobile Money · RWF". */
   subtitle: string;

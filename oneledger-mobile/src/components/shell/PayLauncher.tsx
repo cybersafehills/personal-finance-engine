@@ -166,6 +166,28 @@ export function PayLauncher({
           </Animated.View>
         ) : null}
 
+        {opensInApp(config) ? (
+          <Animated.View entering={rise(step++)}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="My Banks"
+              onPress={() => {
+                onClose();
+                router.push("/my-banks");
+              }}
+              style={(pressed) => [styles.myBanks, pressed && { borderColor: colors.accent }]}
+            >
+              <View style={styles.mono}><Feather name="credit-card" size={24} color={colors.textPrimary} /></View>
+              <View style={styles.flex}>
+                <Text variant="bodyStrong">My Banks</Text>
+                <Text variant="caption" color="textMuted" numberOfLines={1}>
+                  Pay with your bank&apos;s USSD menu.
+                </Text>
+              </View>
+            </PressableScale>
+          </Animated.View>
+        ) : null}
+
         <GuideAnchor id="pay-services"><Animated.View entering={rise(step++)} style={styles.grid}>
           {LAUNCHER_ACTIONS.map((action) => {
             const available = actionAvailableHere(action, config);
@@ -363,6 +385,19 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     gap: space[2],
     // Android sizes a two-line label ("Government services") as one line, so the tile needs room for two.
     minHeight: Platform.OS === "android" ? 60 : 48,
+    paddingHorizontal: space[3],
+    paddingVertical: space[2],
+    borderRadius: radii.control,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    backgroundColor: colors.background,
+  },
+  myBanks: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    minHeight: 52,
     paddingHorizontal: space[3],
     paddingVertical: space[2],
     borderRadius: radii.control,

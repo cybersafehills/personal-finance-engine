@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { HomeWalletCard } from "../../lib/wallets/home-wallets";
+import { WalletLogo } from "../brand/ProviderLogo";
 import { usePrivacy } from "../PrivacyProvider";
 
 /** Each wallet's own balance, at the foot of Home. Follows the balance eye. */
@@ -15,7 +16,11 @@ export function WalletStrip({ cards }: { cards: HomeWalletCard[] }) {
             href={`/wallets/${c.id}`}
             className="flex h-full flex-col gap-1 rounded-control border border-border-subtle p-3 hover:bg-background"
           >
-            <span className="truncate text-sm font-medium text-text-primary">{c.name}</span>
+            <span className="flex items-center gap-2">
+              {/* Taller than the text, without making the row taller. */}
+              <span className="-my-1 inline-flex shrink-0"><WalletLogo provider={c.provider} name={c.name} size={26} /></span>
+              <span className="truncate text-sm font-medium text-text-primary">{c.name}</span>
+            </span>
             <span className="truncate text-base font-semibold tabular-nums text-text-primary">
               {isBalanceMasked ? "••••••" : c.amountText ?? "—"}
             </span>

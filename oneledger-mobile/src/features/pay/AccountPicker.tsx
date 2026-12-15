@@ -2,6 +2,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { WalletLogo } from "@/components/brand/ProviderLogo";
 import { Text } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
@@ -18,7 +19,7 @@ export function AccountPicker({
   onSelect,
 }: {
   appearance?: "default" | "card" | "compact";
-  accounts: readonly { id: string; name: string }[];
+  accounts: readonly { id: string; name: string; provider?: string | null }[];
   selectedId: string | null;
   disabled?: boolean;
   onSelect(id: string): void;
@@ -32,7 +33,7 @@ export function AccountPicker({
   const card = appearance === "card";
   const cardContent = (
     <>
-      <View style={styles.accountIcon}><Feather name="credit-card" size={18} color={colors.accent} /></View>
+      <WalletLogo provider={selected.provider} name={selected.name} size={34} />
       <View style={styles.grow}>
         <Text variant="caption" color="textSecondary" accessibilityLabel={`Paying from ${selected.name}`}>Paying from</Text>
         <Text variant="bodyStrong">{selected.name}</Text>
@@ -58,7 +59,7 @@ export function AccountPicker({
         onPress={() => setOpen(true)}
         style={({ pressed }) => [styles.field, card && styles.card, compact && styles.compact, pressed && styles.pressed]}
       >
-        {compact ? <Text variant="caption" color="onSolid" numberOfLines={1} style={styles.grow}>{selected.name}</Text> : card ? cardContent : <><Text variant="label" color="textMuted">From</Text>
+        {compact ? <><WalletLogo provider={selected.provider} name={selected.name} size={22} /><Text variant="caption" color="onSolid" numberOfLines={1} style={styles.grow}>{selected.name}</Text></> : card ? cardContent : <><Text variant="label" color="textMuted">From</Text>
         <Text variant="bodyStrong" numberOfLines={1} style={styles.grow}>{selected.name}</Text></>}
         <Feather name="chevron-down" size={compact ? 14 : 20} color={compact ? colors.onSolid : colors.accent} />
       </Pressable>
@@ -82,6 +83,7 @@ export function AccountPicker({
                     }}
                     style={({ pressed }) => [styles.option, on && styles.optionOn, pressed && styles.pressed]}
                   >
+                    <WalletLogo provider={a.provider} name={a.name} size={32} />
                     <Text variant={on ? "bodyStrong" : "body"} style={styles.grow}>{a.name}</Text>
                     {on ? <Feather name="check" size={18} color={colors.accent} /> : <View style={styles.spacer} />}
                   </Pressable>
@@ -99,7 +101,6 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   compact: { minHeight: 44, maxWidth: "100%", flexShrink: 1, borderWidth: 0, paddingHorizontal: 8, backgroundColor: "rgba(255,255,255,0.12)", gap: 4 },
   compactSingle: { flexShrink: 1, paddingHorizontal: 6, paddingVertical: 8 },
   card: { minHeight: 64, paddingVertical: 10, borderColor: c.borderSubtle, backgroundColor: c.background },
-  accountIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: c.accentBg },
   single: { textAlign: "center" },
   grow: { flex: 1, minWidth: 0 },
   field: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 48, paddingHorizontal: 14, borderRadius: radii.card, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface },

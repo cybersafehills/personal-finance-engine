@@ -20,6 +20,7 @@ export const MORE_ICONS: Record<MoreRoute, FeatherName> = {
   "/payment-activity": "activity",
   "/payment-templates": "copy",
   "/ussd": "hash",
+  "/my-banks": "credit-card",
   "/save-on": "percent",
   "/space-members": "users",
   "/notifications": "bell",
