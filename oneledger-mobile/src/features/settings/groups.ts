@@ -15,7 +15,7 @@ export type SettingsRow = {
   description: string;
   showDescription?: boolean;
   /** A screen in this app. */
-  route?: "/growth-preferences" | "/integrations" | "/plan-billing" | "/import-statement" | "/account-sharing" | "/accounts" | "/privacy" | "/sign-in-security" | "/profile" | "/report-settings" | "/security" | "/notifications" | "/space-members" | "/pay-button" | "/appearance" | "/privacy-policy" | "/privacy-choices";
+  route?: "/growth-preferences" | "/integrations" | "/plan-billing" | "/import-statement" | "/account-sharing" | "/accounts" | "/privacy" | "/sign-in-security" | "/profile" | "/report-settings" | "/security" | "/notifications" | "/space-members" | "/pay-button" | "/appearance" | "/privacy-policy" | "/privacy-choices" | "/sync";
   /** A page on the web, opened in the browser (the user may need to sign in). */
   webPath?: string;
   /** Shown only once plans can actually be bought. */
@@ -37,6 +37,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   ] },
   { title: "Accounts & data", description: "Accounts and connections.", rows: [
     { label: "Financial accounts", icon: "credit-card", description: "Manage your MoMo, bank and cash accounts.", route: "/accounts" },
+    { label: "Device sync", icon: "smartphone", description: "What is saved on this phone and when it last synced.", showDescription: true, route: "/sync" },
     { label: "Import a statement", icon: "download", description: "Add past transactions from a CSV file.", showDescription: true, route: "/import-statement" },
     { label: "Integrations", icon: "link", description: "Connect services and move your data.", showDescription: true, route: "/integrations", onlyWhenOn: "integrations" },
     { label: "Developer platform", icon: "code", description: "API keys, webhooks and the marketplace.", showDescription: true, webPath: "/integrations/developer", onlyWhenOn: "developer" },

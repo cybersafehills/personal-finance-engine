@@ -88,6 +88,24 @@ describe("privacy manifest", () => {
     expect(read("package.json").expo.autolinking.ios.buildFromSource).toContain("expo-image-manipulator");
   });
 
+  it("declares the same collected data as the published App Privacy answers (15 December 2026)", () => {
+    // Change this list only together with App Store Connect and the privacy policy.
+    const rows = app.ios.privacyManifests.NSPrivacyCollectedDataTypes as Record<string, unknown>[];
+    expect(rows.map((r) => String(r.NSPrivacyCollectedDataType).replace("NSPrivacyCollectedDataType", "")).sort()).toEqual([
+      "Contacts", "CustomerSupport", "DeviceID", "EmailAddress", "EmailsOrTextMessages", "Name", "OtherFinancialInfo",
+      "PaymentInfo", "PhoneNumber", "PhotosorVideos", "ProductInteraction", "PurchaseHistory", "UserID",
+    ]);
+    for (const row of rows) {
+      expect(row.NSPrivacyCollectedDataTypeLinked).toBe(true);
+      expect(row.NSPrivacyCollectedDataTypeTracking).toBe(false);
+      const personal = row.NSPrivacyCollectedDataType === "NSPrivacyCollectedDataTypeOtherFinancialInfo";
+      expect(row.NSPrivacyCollectedDataTypePurposes).toEqual([
+        "NSPrivacyCollectedDataTypePurposeAppFunctionality",
+        ...(personal ? ["NSPrivacyCollectedDataTypePurposeProductPersonalization"] : []),
+      ]);
+    }
+  });
+
   it("does not claim tracking", () => {
     expect(app.ios.privacyManifests.NSPrivacyTracking).toBeUndefined();
   });

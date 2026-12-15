@@ -52,7 +52,7 @@ export function TransactionItem({
       : transaction.sync_state === "failed"
         ? { variant: "attention", label: "Not sent" }
         : transaction.sync_state && transaction.sync_state !== "synced"
-          ? { variant: "neutral", label: "Saved on this phone" }
+          ? { variant: "neutral", label: "Not synced" }
           : needsReview(transaction)
             ? { variant: "attention", label: "Review" }
             : null;
