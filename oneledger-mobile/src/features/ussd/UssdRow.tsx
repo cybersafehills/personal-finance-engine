@@ -1,0 +1,88 @@
+import Feather from "@expo/vector-icons/Feather";
+import { router } from "expo-router";
+import { Platform, StyleSheet, View } from "react-native";
+
+import { Badge, PressableScale, Text } from "@/components/ds";
+import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
+import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+
+import { ProviderLogo } from "./ProviderLogo";
+import { friendlyTemplate, spokenTemplate } from "./text";
+import { CATEGORY_LABELS, type ServiceCodeListItem } from "./types";
+
+/** One place every list of codes opens a code from: search results, favourites, recents. */
+export function openUssdCode(slug: string) {
+  router.push({ pathname: "/ussd/[slug]", params: { slug } });
+}
+
+export const USSD_ROW_MIN_HEIGHT = 80;
+
+/**
+ * A directory entry: provider logo tile, the service name (two lines at most), the
+ * provider as a secondary line, the code in a monospace chip with placeholders shown as
+ * friendly tokens, a small category badge, and a trailing favourite star with a 44pt
+ * hit target. The whole left side opens the code's own page.
+ */
+export function UssdRow({
+  code,
+  favourite,
+  readOnly = false,
+  first = false,
+  onStar,
+}: {
+  code: ServiceCodeListItem;
+  favourite: boolean;
+  readOnly?: boolean;
+  first?: boolean;
+  onStar: (code: ServiceCodeListItem, isFavourite: boolean) => void;
+}) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.row, !first && styles.divider]}>
+      <PressableScale
+        accessibilityRole="link"
+        accessibilityLabel={code.name}
+        accessibilityHint={`${code.provider}. ${spokenTemplate(code.template)}. Opens the code`}
+        disabled={readOnly}
+        accessibilityState={{ disabled: readOnly }}
+        onPress={() => openUssdCode(code.slug)}
+        style={styles.main}
+      >
+        <ProviderLogo slug={code.providerSlug} name={code.provider || code.name} size={44} />
+        <View style={styles.text}>
+          <Text variant="bodyStrong" numberOfLines={2}>{code.name}</Text>
+          {code.provider ? <Text variant="caption" color="textSecondary" numberOfLines={1}>{code.provider}</Text> : null}
+          <View style={styles.meta}>
+            <View style={styles.chip} testID="ussd-code-chip">
+              <Text variant="caption" numberOfLines={1} style={styles.mono}>{friendlyTemplate(code.template)}</Text>
+            </View>
+            {CATEGORY_LABELS[code.category] ? <Badge>{CATEGORY_LABELS[code.category]}</Badge> : null}
+          </View>
+        </View>
+      </PressableScale>
+      {!readOnly ? (
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={favourite ? `Remove ${code.name} from favourites` : `Add ${code.name} to favourites`}
+          accessibilityState={{ selected: favourite }}
+          onPress={() => onStar(code, favourite)}
+          style={styles.star}
+        >
+          <Feather name="star" size={22} color={favourite ? colors.accent : colors.textMuted} />
+        </PressableScale>
+      ) : null}
+    </View>
+  );
+}
+
+const useStyles = makeStyles((colors) => StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center" },
+  divider: { borderTopWidth: 1, borderTopColor: colors.borderSubtle },
+  main: { flex: 1, minWidth: 0, minHeight: USSD_ROW_MIN_HEIGHT, flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3] },
+  text: { flex: 1, minWidth: 0, gap: 2 },
+  meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2], marginTop: space[1] },
+  chip: { maxWidth: "100%", flexShrink: 1, paddingHorizontal: space[2], paddingVertical: 2, borderRadius: radii.control, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderSubtle },
+  mono: { fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }), fontSize: 12, lineHeight: 17 },
+  star: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET + space[2], alignItems: "center", justifyContent: "center" },
+}));

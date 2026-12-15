@@ -5,18 +5,7 @@ import { Pressable, View } from "react-native";
 import { fetchInsights, fetchWallets } from "@/api/mobile-api";
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { useFoldEnabled } from "@/components/brand/flags";
-import {
-  Badge,
-  Button,
-  Card,
-  Chip,
-  EmptyState,
-  ProgressBar,
-  Screen,
-  ScreenHeader,
-  StatTile,
-  Text,
-} from "@/components/ds";
+import { Badge, Button, Card, EmptyState, FilterBar, ProgressBar, Screen, ScreenHeader, StatTile, Text, SkeletonRows } from "@/components/ds";
 import {
   bpsFraction,
   categorySummary,
@@ -93,25 +82,14 @@ export default function Insights() {
           onPress={() => router.push("/forecast")} />
       ) : null}
 
-      <View accessibilityRole="tablist" style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-        {periods.map((p) => (
-          <Chip key={p.id} label={p.label} selected={p.id === periodId} onPress={() => setPeriodId(p.id)} />
-        ))}
-      </View>
+      <FilterBar label="Period" allLabel={null} showLabel={false} options={periods.map((p) => ({ value: p.id, label: p.label }))} value={periodId} onChange={(v) => v && setPeriodId(v as typeof periodId)} />
 
       {walletList.length > 1 ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-          <Chip label="All wallets" selected={walletId === null} onPress={() => setWalletId(null)} />
-          {walletList.map((w) => (
-            <Chip key={w.id} label={w.name} selected={walletId === w.id} onPress={() => setWalletId(w.id)} />
-          ))}
-        </View>
+        <FilterBar label="Wallet" allLabel="All wallets" showLabel={false} options={walletList.map((w) => ({ value: w.id, label: w.name }))} value={walletId} onChange={setWalletId} />
       ) : null}
 
       {(loading && !data) || switching ? (
-        <Text variant="label" color="textMuted" accessibilityLiveRegion="polite">
-          Loading…
-        </Text>
+        <SkeletonRows count={5} label="Loading…" />
       ) : result && !result.ok ? (
         <EmptyState
           title={result.message}

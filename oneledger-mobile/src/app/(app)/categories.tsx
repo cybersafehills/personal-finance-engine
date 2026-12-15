@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { PrivatePressable as Pressable } from "@/features/privacy/PrivatePressable";
 
 import { fetchCategories } from "@/api/mobile-api";
-import { Badge, Button, Card, EmptyState, ProgressBar, Screen, ScreenHeader, Text } from "@/components/ds";
+import { Badge, Button, Card, EmptyState, ProgressBar, Screen, ScreenHeader, Text, SkeletonRows } from "@/components/ds";
 import { barFraction, countLabel, grandTotal, needsReview, shareLabel } from "@/features/categories/display";
 import { useQuery } from "@/hooks/useQuery";
 import { formatRwf } from "@/lib/money";
@@ -24,9 +24,7 @@ export default function Categories() {
       <Button label="Categorization rules" variant="secondary" onPress={() => router.push("/categorization-rules")} />
 
       {loading && !data ? (
-        <Text variant="label" color="textMuted">
-          Loading…
-        </Text>
+        <SkeletonRows count={5} label="Loading…" />
       ) : data && !data.ok ? (
         <EmptyState
           title={data.message}

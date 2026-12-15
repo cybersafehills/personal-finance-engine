@@ -100,17 +100,20 @@ describe("USSD directory", () => {
   it("filters by category and toggles it off", async () => {
     await render(<UssdDirectory />);
     await screen.findByText("Check balance");
-    await fireEvent.press(screen.getByRole("button", { name: "Banking" }));
+    await fireEvent.press(screen.getByRole("button", { name: /Category: All categories/ }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Banking" }));
     expect(screen.queryByText("Check balance")).toBeNull();
     expect(screen.getByText("No matching services")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "Banking, selected" }));
+    expect(screen.getByRole("button", { name: /Category: Banking, filter on/ })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.getByText("Check balance")).toBeTruthy();
   });
 
   it("filters providers without another network request", async () => {
     await render(<UssdDirectory />);
     await screen.findByText("Check balance");
-    await fireEvent.press(screen.getByRole("button", { name: "Airtel" }));
+    await fireEvent.press(screen.getByRole("button", { name: /Provider: All providers/ }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Airtel" }));
     expect(screen.queryByText("Check balance")).toBeNull();
     expect(screen.getByText("Airtel balance")).toBeTruthy();
     expect(mockDirectory).toHaveBeenCalledTimes(1);
@@ -147,6 +150,55 @@ describe("USSD directory", () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: "/ussd/[slug]", params: { slug: "mtn-balance" } });
   });
 
+  it("lays each row out as logo, name, provider, code chip and category badge, with no raw placeholders", async () => {
+    mockDirectory.mockResolvedValue([
+      code({ id: "e", slug: "ekash-mtn-send", name: "eKash - send money", template: "*182*1*2*{receiver}*{amount}#", acceptsParameters: true, provider: "MTN Rwanda", providerSlug: "mtn" }),
+    ]);
+    await render(<UssdDirectory />);
+    await screen.findByText("eKash - send money");
+    expect(screen.getAllByTestId("provider-logo", { hidden: true }).length).toBeGreaterThan(0);
+    expect(screen.getByText("MTN Rwanda")).toBeTruthy();
+    expect(screen.getByText("*182*1*2*‹receiver›*‹amount›#")).toBeTruthy();
+    expect(screen.getByText("Mobile Money")).toBeTruthy();
+    expect(screen.queryByText(/\{receiver\}|\{amount\}/)).toBeNull();
+    // Name wraps to two lines at most; the star is a 44pt target.
+    expect(screen.getByText("eKash - send money").props.numberOfLines).toBe(2);
+    expect(screen.getByRole("button", { name: "Add eKash - send money to favourites" })).toHaveStyle({ width: 44 });
+  });
+
+  it("opens the same page from a favourite as from the list", async () => {
+    mockFavourites.mockResolvedValue([code()]);
+    mockFavouriteIds.mockResolvedValue(new Set(["c1"]));
+    await render(<UssdDirectory />);
+    await screen.findByText("Favourites");
+    const links = screen.getAllByRole("link", { name: "Check balance" });
+    expect(links).toHaveLength(2);
+    for (const link of links) await fireEvent.press(link);
+    expect(router.push).toHaveBeenCalledTimes(2);
+    for (const call of (router.push as jest.Mock).mock.calls) expect(call[0]).toEqual({ pathname: "/ussd/[slug]", params: { slug: "mtn-balance" } });
+  });
+
+  it("opens the directory already on the category the Pay sheet asked for", async () => {
+    setParams({ category: "airtime_data", title: "Buy airtime or data" });
+    mockDirectory.mockResolvedValue([code({ id: "a", slug: "a", name: "Airtime", category: "airtime_data" }), code()]);
+    await render(<UssdDirectory />);
+    await screen.findByText("Airtime");
+    expect(screen.queryByText("Check balance")).toBeNull();
+    expect(screen.getByRole("button", { name: /Category: Airtime & data, filter on/ })).toBeTruthy();
+  });
+
+  it("keeps the results above a cloud of pills: one category and one provider selector, request link under the list", async () => {
+    await render(<UssdDirectory />);
+    await screen.findByText("Check balance");
+    expect(screen.getByRole("button", { name: /Category:/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Provider:/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Banking" })).toBeNull();
+    const request = screen.getByRole("button", { name: "Request a missing service" });
+    const list = screen.getByRole("link", { name: "Airtel balance" });
+    expect(screen.toJSON && JSON.stringify(screen.toJSON()).indexOf("Request a missing service")).toBeGreaterThan(JSON.stringify(screen.toJSON()).indexOf("Airtel balance"));
+    expect(request).toBeTruthy(); expect(list).toBeTruthy();
+  });
+
   it("offers a retry when loading fails", async () => {
     mockDirectory.mockRejectedValue(new Error("x"));
     await render(<UssdDirectory />);
@@ -174,6 +226,15 @@ describe("USSD code page", () => {
   beforeEach(() => {
     setParams({ slug: "send-money" });
     mockBySlug.mockResolvedValue(detail());
+  });
+
+  it("shows the provider, a logo tile and a friendly code before anything is typed", async () => {
+    await render(<UssdCode />);
+    expect(await screen.findByText("MTN")).toBeTruthy();
+    expect(screen.getByText("Mobile Money")).toBeTruthy();
+    expect(screen.getByTestId("provider-logo", { hidden: true })).toBeTruthy();
+    expect(screen.getByText("*182*1*1*‹phone›*‹amount›#")).toBeTruthy();
+    expect(screen.getByText(/your phone's dialer opens/i)).toBeTruthy();
   });
 
   it("builds the code from what you type and offers to share it", async () => {
@@ -346,7 +407,7 @@ describe("eKash code: *182*1*2*{receiver}*{amount}#", () => {
     await render(<UssdCode />);
     const dial = await screen.findByRole("button", { name: "Dial this code" });
     expect(dial.props.accessibilityState.disabled).toBe(true);
-    expect(screen.getByLabelText("Code template: *182*1*2*{receiver}*{amount}#")).toBeTruthy();
+    expect(screen.getByLabelText("Code template: *182*1*2* receiver * amount #")).toBeTruthy();
 
     // The ID alone is not enough: the amount is part of the code.
     await fireEvent.changeText(screen.getByLabelText("Receiver's ID"), "0781234567");

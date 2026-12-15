@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { fetchPeople } from "@/api/mobile-api";
-import { Badge, Button, Card, Chip, EmptyState, ListGroup, ListRow, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { Badge, Button, Card, EmptyState, FilterBar, ListGroup, ListRow, Screen, ScreenHeader, Text, TextField, SkeletonRows } from "@/components/ds";
 import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import { sortTransactions } from "@/features/people/actions";
 import { KIND_LABEL, KIND_VARIANT, flowText, personSummary } from "@/features/people/display";
@@ -77,11 +77,7 @@ export default function People() {
       <ScreenHeader title="People and merchants" subtitle="Who you pay and who pays you" />
 
       <TextField label="Search" value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-        {FILTERS.map((f) => (
-          <Chip key={f.id} label={f.label} selected={kind === f.id} onPress={() => setKind(f.id)} />
-        ))}
-      </View>
+      <FilterBar label="Show" allLabel={null} options={FILTERS.map((f) => ({ value: f.id, label: f.label }))} value={kind} onChange={(v) => v && setKind(v as typeof kind)} showLabel={false} />
 
       {saved.length > 0 ? (
         <ListGroup title="Saved contacts" footer="Saved from the Pay form. Tap one to pay again.">
@@ -101,9 +97,7 @@ export default function People() {
       ) : null}
 
       {(loading && !data) || switching ? (
-        <Text variant="label" color="textMuted" accessibilityLiveRegion="polite">
-          Loading…
-        </Text>
+        <SkeletonRows count={5} label="Loading…" />
       ) : result && !result.ok ? (
         <EmptyState
           title={result.message}

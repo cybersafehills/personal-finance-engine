@@ -2,7 +2,7 @@ import { useCallback, type ReactNode } from "react";
 import { Platform, View } from "react-native";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
-import { Badge, Button, Card, EmptyState, ProgressBar, Screen, ScreenHeader, Text } from "@/components/ds";
+import { Badge, Button, Card, EmptyState, ProgressBar, Screen, ScreenHeader, Text, SkeletonRows } from "@/components/ds";
 import { AnimatedAmount } from "@/components/motion/AnimatedAmount";
 import { ParticleBurst } from "@/components/motion/ParticleBurst";
 import { useGoalCelebration } from "@/features/goals/useGoalCelebration";
@@ -46,9 +46,7 @@ export default function Goals() {
       ) : null}
 
       {loading && !data ? (
-        <Text variant="label" color="textMuted">
-          Loading…
-        </Text>
+        <SkeletonRows count={5} label="Loading…" />
       ) : error && !data ? (
         <EmptyState
           title="Couldn't load your goals. Check your connection and try again."

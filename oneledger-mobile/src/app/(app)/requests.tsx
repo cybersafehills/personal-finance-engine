@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { PrivatePressable as Pressable } from "@/features/privacy/PrivatePressable";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
-import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
+import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text, SkeletonRows } from "@/components/ds";
 import { listRequests } from "@/features/requests/actions";
 import { requestAmountText, statusBadge } from "@/features/requests/input";
 import { useQuery } from "@/hooks/useQuery";
@@ -27,9 +27,7 @@ export default function Requests() {
       </View>
 
       {loading && !data ? (
-        <Text variant="label" color="textMuted">
-          Loading…
-        </Text>
+        <SkeletonRows count={5} label="Loading…" />
       ) : data && !data.ok ? (
         <EmptyState title={data.message} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
       ) : data && data.ok ? (

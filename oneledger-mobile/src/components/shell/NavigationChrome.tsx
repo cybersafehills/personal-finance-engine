@@ -18,9 +18,12 @@ import { Text } from "@/components/ds/Text";
 import { MotionTabBar } from "./MotionTabBar";
 import { PayTabButton } from "./PayTabButton";
 
+/** Data-entry forms: the floating Pay button would sit on top of their fields, and their own button is the action. */
+export const FORM_PATHS=["/add-transaction","/request-new","/import-statement","/support/new"];
+
 /** Screens (and the open keyboard) where neither the dock nor the Pay button shows. */
 function chromeHidden(path:string,keyboardHeight:number){
- return keyboardHeight>0||["/pay-sheet","/scan","/connect","/plan-billing"].includes(path)||path.startsWith("/pay-new")||path.startsWith("/pay-again");
+ return keyboardHeight>0||["/pay-sheet","/scan","/connect","/plan-billing",...FORM_PATHS].includes(path)||path.startsWith("/pay-new")||path.startsWith("/pay-again");
 }
 
 export function NavigationChromeProvider({children}:{children:ReactNode}){
