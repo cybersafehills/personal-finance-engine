@@ -80,11 +80,11 @@ describe("USSD directory", () => {
     expect(names[0]).toBe("eKash - send money to a bank account or Mobile Money wallet");
   });
 
-  it("shows favourites first when nothing is filtered", async () => {
+  it("shows favourites first, in one quick-access list, when nothing is filtered", async () => {
     mockFavourites.mockResolvedValue([code()]);
     mockFavouriteIds.mockResolvedValue(new Set(["c1"]));
     await render(<UssdDirectory />);
-    expect(await screen.findByText("Favourites")).toBeTruthy();
+    expect(await screen.findByText("Quick access")).toBeTruthy();
     expect(screen.getByText("All services")).toBeTruthy();
   });
 
@@ -150,19 +150,18 @@ describe("USSD directory", () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: "/ussd/[slug]", params: { slug: "mtn-balance" } });
   });
 
-  it("lays each row out as logo, name, provider, code chip and category badge, with no raw placeholders", async () => {
+  it("lays each row out as logo, one-line name, code chip and provider · category, with no raw placeholders", async () => {
     mockDirectory.mockResolvedValue([
       code({ id: "e", slug: "ekash-mtn-send", name: "eKash - send money", template: "*182*1*2*{receiver}*{amount}#", acceptsParameters: true, provider: "MTN Rwanda", providerSlug: "mtn" }),
     ]);
     await render(<UssdDirectory />);
     await screen.findByText("eKash - send money");
     expect(screen.getAllByTestId("provider-logo", { hidden: true }).length).toBeGreaterThan(0);
-    expect(screen.getByText("MTN Rwanda")).toBeTruthy();
     expect(screen.getByText("*182*1*2*‹receiver›*‹amount›#")).toBeTruthy();
-    expect(screen.getByText("Mobile Money")).toBeTruthy();
+    expect(screen.getByText("MTN Rwanda · Mobile Money")).toBeTruthy();
     expect(screen.queryByText(/\{receiver\}|\{amount\}/)).toBeNull();
-    // Name wraps to two lines at most; the star is a 44pt target.
-    expect(screen.getByText("eKash - send money").props.numberOfLines).toBe(2);
+    // Name stays on one line so rows keep a steady height; the star is a 44pt target.
+    expect(screen.getByText("eKash - send money").props.numberOfLines).toBe(1);
     expect(screen.getByRole("button", { name: "Add eKash - send money to favourites" })).toHaveStyle({ width: 44 });
   });
 
@@ -170,7 +169,7 @@ describe("USSD directory", () => {
     mockFavourites.mockResolvedValue([code()]);
     mockFavouriteIds.mockResolvedValue(new Set(["c1"]));
     await render(<UssdDirectory />);
-    await screen.findByText("Favourites");
+    await screen.findByText("Quick access");
     const links = screen.getAllByRole("link", { name: "Check balance" });
     expect(links).toHaveLength(2);
     for (const link of links) await fireEvent.press(link);

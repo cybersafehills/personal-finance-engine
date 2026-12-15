@@ -32,18 +32,22 @@ describe("ProviderLogo", () => {
   it("always has a monogram, and a logo only when one exists", async () => {
     mockSelect.mockResolvedValue({ data: [], error: null });
     await render(<ProviderLogo slug="airtel" name="Airtel Rwanda" />);
-    expect(screen.getByText("AR", { hidden: true })).toBeTruthy();
+    expect(screen.getByText("AI", { hidden: true })).toBeTruthy();
     expect(screen.queryByTestId("provider-logo-image", { hidden: true })).toBeNull();
   });
   it("falls back to the monogram if the image fails", async () => {
     await render(<ProviderLogo slug="x" name="Bank of Kigali" logo="https://x.supabase.co/storage/v1/object/public/provider-logos/bk.png" />);
     await fireEvent(screen.getByTestId("provider-logo-image", { hidden: true }), "error");
     await waitFor(() => expect(screen.queryByTestId("provider-logo-image", { hidden: true })).toBeNull());
-    expect(screen.getByText("BO", { hidden: true })).toBeTruthy();
+    expect(screen.getByText("KI", { hidden: true })).toBeTruthy();
   });
   it("derives stable initials", () => {
-    expect(monogramFor("MTN Rwanda")).toBe("MR");
-    expect(monogramFor("Airtel")).toBe("A");
+    expect(monogramFor("MTN Rwanda")).toBe("MTN");
+    expect(monogramFor("Bank of Kigali")).toBe("KI");
+    expect(monogramFor("Access Bank")).toBe("AC");
+    expect(monogramFor("AB Bank")).toBe("AB");
+    expect(monogramFor("I&M Bank Rwanda")).toBe("IM");
+    expect(monogramFor("Airtel")).toBe("AI");
     expect(monogramFor("  ")).toBe("?");
   });
 });
