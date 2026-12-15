@@ -13,6 +13,7 @@ import { correctCategory, ReviewActionError } from "@/features/review/actions";
 import { displayName } from "@/features/transactions/display";
 import { getTransactionById } from "@/features/transactions/queries";
 import { useQuery } from "@/hooks/useQuery";
+import { useOffline } from "@/offline/offline-context";
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
@@ -36,6 +37,7 @@ export default function CategoryPicker() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [ruleFailed, setRuleFailed] = useState(false);
+  const offline = useOffline().status.kind === "offline";
 
 
   if (!transaction) {
@@ -94,7 +96,9 @@ export default function CategoryPicker() {
       <Screen>
         <EmptyState
           title={`Category set to ${selected}`}
-          description="The category is saved, but the rule for future payments couldn't be. You can add it on the web."
+          description={offline
+            ? "You're offline. The category is saved on this phone and will sync later. The rule for future payments wasn't saved; add it when you're back online."
+            : "The category is saved, but the rule for future payments couldn't be. You can add it on the web."}
           action={<Button label="Done" onPress={() => router.back()} />}
         />
       </Screen>
