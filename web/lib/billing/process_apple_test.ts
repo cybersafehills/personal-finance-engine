@@ -2,14 +2,14 @@ import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { TrialRecord } from "../../shared/billing/trials.ts";
 import type { VerifiedEventArgs } from "../../shared/billing/lifecycle.ts";
 import type { AppleVerifier } from "./apple-types.ts";
-import { processAppleClientTransaction, processAppleNotification, reprocessParked, type BillingStore, type LedgerRow, type ParkedEvent } from "./process-apple.ts";
+import { appleAccountInUse, processAppleClientTransaction, processAppleNotification, reprocessParked, type BillingStore, type LedgerRow, type ParkedEvent, type StoredSubscription } from "./process-apple.ts";
 
 const BUNDLE = "me.oneledger.app";
 // Test "JWS" = JSON; anything else fails verification. Real signature checks: apple_jws_test.ts.
 const one = async (jws: string) => jws.startsWith("{") ? { ok: true as const, payload: JSON.parse(jws) as unknown } : { ok: false as const, reason: "bad_signature" };
 const verify: AppleVerifier = { notification: one, transaction: one, renewal: one };
 
-type Opts = { intents?: Record<string, { userId: string; workspaceId: string }>; trials?: TrialRecord[]; refuse?: (a: VerifiedEventArgs, n: number) => string | null };
+type Opts = { subs?: Record<string, StoredSubscription>; intents?: Record<string, { userId: string; workspaceId: string }>; trials?: TrialRecord[]; refuse?: (a: VerifiedEventArgs, n: number) => string | null };
 function fake(opts: Opts = {}) {
   const intents = opts.intents ?? { tok1: { userId: "u1", workspaceId: "w1" } };
   const seen = new Set<string>();
@@ -31,6 +31,9 @@ function fake(opts: Opts = {}) {
       return "applied";
     },
     intentOwner: async (id) => intents[id] ?? null,
+    subscription: async (ref) => opts.subs?.[ref] ?? null,
+    hasLaterPaidPeriod: async (ref, id, start) => ledger.some((l) => l.originalTransactionId === ref && l.transactionId !== id && l.periodStart! > start
+      && !ledger.some((r) => r.transactionId === l.transactionId && (r.kind === "refund" || r.kind === "revoke"))),
     trialHistory: async () => opts.trials ?? [],
     recordLedger: async (r) => { ledger.push(r); },
     audit: async (e) => { audit.push(e); },
@@ -141,8 +144,8 @@ Deno.test("client transaction: bound to the signed-in user's own intent, verifie
   assertEquals((await processAppleClientTransaction(JSON.stringify(tx()), d)).status, "applied");
   assertEquals((await processAppleClientTransaction(JSON.stringify(tx()), d)).status, "duplicate");
   assertEquals(await processAppleClientTransaction(JSON.stringify(tx()), { ...d, userId: "u2" }), { status: "rejected", reason: "intent_belongs_to_another_user" });
-  assertEquals(await processAppleClientTransaction(JSON.stringify(tx({ appAccountToken: undefined })), d), { status: "rejected", reason: "missing_account_token" });
-  assertEquals(await processAppleClientTransaction(JSON.stringify(tx({ appAccountToken: "nope" })), d), { status: "rejected", reason: "unknown_purchase_intent" });
+  assertEquals(await processAppleClientTransaction(JSON.stringify(tx({ appAccountToken: undefined })), d), { status: "skipped", detail: "no_account_token" });
+  assertEquals(await processAppleClientTransaction(JSON.stringify(tx({ transactionId: "t7", appAccountToken: "nope" })), d), { status: "skipped", detail: "unknown_purchase_intent" });
   assertEquals(await processAppleClientTransaction("forged", d), { status: "rejected", reason: "signature:bad_signature" });
   assertEquals(await processAppleClientTransaction(JSON.stringify({ ...tx(), bundleId: "evil.app" }), d), { status: "rejected", reason: "bundle_mismatch" });
 });
@@ -241,4 +244,56 @@ Deno.test("isolation: a parked sandbox payload is re-verified on reprocess, so t
   const out = await reprocessParked({ verify: prodOnly, store: f.store, expectedBundleId: BUNDLE });
   assertEquals(out, { resolved: 0, stillOpen: 1 });
   assertEquals(f.applied.length, 0);
+});
+
+// --- What the StoreKit client needs -------------------------------------------------------
+
+const sub = (o: Partial<StoredSubscription> = {}): StoredSubscription =>
+  ({ userId: "u1", workspaceId: "w1", status: "active", periodEnd: "2099-01-01T00:00:00Z", intentId: "tok1", ...o });
+const client = (f: ReturnType<typeof fake>, userId = "u1") => ({ verify, store: f.store, expectedBundleId: BUNDLE, userId });
+
+Deno.test("client transaction: a refunded one is applied as a refund, never as a purchase", async () => {
+  const f = fake();
+  const r = await processAppleClientTransaction(JSON.stringify(tx({ revocationDate: Date.parse("2027-01-10T00:00:00Z") })), client(f));
+  assertEquals([r.status, f.applied[0].status, f.applied[0].occurredAt], ["applied", "refunded", "2027-01-10T00:00:00.000Z"]);
+});
+
+Deno.test("client transaction: one replaced by an upgrade changes nothing", async () => {
+  const f = fake();
+  assertEquals(await processAppleClientTransaction(JSON.stringify(tx({ isUpgraded: true })), client(f)), { status: "skipped", detail: "upgraded_transaction" });
+  assertEquals(f.applied.length, 0);
+});
+
+Deno.test("no account token: a subscription restarted in App Store settings follows the one on record", async () => {
+  const bare = tx({ appAccountToken: undefined });
+  const f = fake({ subs: { o1: sub({ status: "expired" }) } });
+  assertEquals((await run(f, notif("SUBSCRIBED", "n1", bare, {}, "RESUBSCRIBE"))).status, "applied");
+  assertEquals((await processAppleClientTransaction(JSON.stringify(bare), client(f))).status, "applied");
+  assertEquals(await processAppleClientTransaction(JSON.stringify(bare), client(f, "u2")), { status: "rejected", reason: "intent_belongs_to_another_user" });
+});
+
+Deno.test("refund: refunding an earlier period keeps the later one that is paid for", async () => {
+  const f = fake();
+  const later = tx({ transactionId: "t2", purchaseDate: Date.parse("2027-02-01T00:00:00Z"), expiresDate: Date.parse("2027-03-01T00:00:00Z") });
+  await run(f, notif("SUBSCRIBED", "n1", tx()));
+  await run(f, notif("DID_RENEW", "n2", later));
+  assertEquals(await run(f, notif("REFUND", "n3", tx())), { status: "skipped", detail: "refund_of_earlier_period" });
+  assertEquals(f.applied.map((a) => a.status), ["active", "active"]);
+  assertEquals(f.ledger.at(-1)!.kind, "refund", "the refund itself is still on the ledger");
+  // Refunding the current period does end access.
+  assertEquals((await run(f, notif("REFUND", "n4", later))).status, "applied");
+  assertEquals(f.applied.at(-1)!.status, "refunded");
+});
+
+Deno.test("before purchase: an Apple Account paying for another Space or user is stopped; anything else is not", async () => {
+  const ask = (subs: Record<string, StoredSubscription>, jws = JSON.stringify(tx())) =>
+    appleAccountInUse(jws, { ...client(fake({ subs })), workspaceId: "w1" });
+  assertEquals(await ask({}), false);
+  assertEquals(await ask({ o1: sub() }), false, "the same Space: a plan change");
+  assertEquals(await ask({ o1: sub({ workspaceId: "w2" }) }), true);
+  assertEquals(await ask({ o1: sub({ userId: "u2" }) }), true);
+  assertEquals(await ask({ o1: sub({ userId: "u2", status: "past_due", periodEnd: "2020-01-01T00:00:00Z" }) }), true, "Apple is still retrying the payment");
+  assertEquals(await ask({ o1: sub({ userId: "u2", status: "expired" }) }), false);
+  assertEquals(await ask({ o1: sub({ userId: "u2", periodEnd: "2020-01-01T00:00:00Z" }) }), false, "ended but not swept yet");
+  assertEquals(await ask({ o1: sub({ userId: "u2" }) }, "forged"), false);
 });

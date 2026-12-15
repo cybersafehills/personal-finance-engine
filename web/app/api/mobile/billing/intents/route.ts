@@ -1,26 +1,37 @@
 import { NextRequest } from "next/server";
 
-import { billingAppleEnabled } from "../../../../../lib/billing/config";
+import { appleBundleId, appleVerifierFromEnv, billingAppleEnabled } from "../../../../../lib/billing/config";
+import { appleAccountInUse } from "../../../../../lib/billing/process-apple";
+import { supabaseBillingStore } from "../../../../../lib/billing/store-supabase";
 import { isProductKey, productByKey } from "../../../../../shared/billing/products";
 import { MobileApiError, mobilePost, mobilePostOptions } from "../../../../../lib/mobile-request";
 import { isUuid } from "../../../../../lib/mobile-pay";
 import { supabaseSession } from "../../../../../lib/supabase-session-server";
 
-// POST /api/mobile/billing/intents { workspaceId, productKey }
+// POST /api/mobile/billing/intents { workspaceId, productKey, currentTransaction? }
 // Mints the appAccountToken the app passes to StoreKit so the server can tie a
 // verified purchase to a workspace without trusting the client. Only an active
 // owner of the workspace may start a subscription for it. It does not start a
-// purchase, charge anything or grant access.
+// purchase, charge anything or grant access. `currentTransaction` is the app's latest StoreKit
+// transaction, if any: it lets us refuse BEFORE Apple charges someone whose Apple Account already
+// pays for a different Space or OneLedger account.
 export const OPTIONS = mobilePostOptions;
 
 export function POST(request: NextRequest) {
-  return mobilePost(request, "billing-intent", async (body) => {
+  return mobilePost(request, "billing-intent", async (body, { userId }) => {
     if (!billingAppleEnabled()) throw new MobileApiError(404, "not_found", "Subscriptions aren't available yet.");
-    const { workspaceId, productKey } = (body ?? {}) as Record<string, unknown>;
+    const { workspaceId, productKey, currentTransaction } = (body ?? {}) as Record<string, unknown>;
     if (!isUuid(workspaceId) || !isProductKey(productKey)) throw new MobileApiError(422, "invalid_request", "Choose a plan to continue.");
     const product = productByKey(productKey)!;
     if (product.appleRegistration !== "registered") {
       throw new MobileApiError(409, "product_unavailable", "That plan isn't available to buy yet.");
+    }
+    const verify = appleVerifierFromEnv();
+    // Without a verifier a payment could be taken but never confirmed, so nothing may be sold.
+    if (!verify) throw new MobileApiError(404, "not_found", "Subscriptions aren't available yet.");
+    if (typeof currentTransaction === "string" && currentTransaction.length <= 16 * 1024
+      && await appleAccountInUse(currentTransaction, { verify, store: supabaseBillingStore(), expectedBundleId: appleBundleId(), userId, workspaceId })) {
+      throw new MobileApiError(409, "apple_account_in_use", "Your Apple Account already pays for a plan in another Space or OneLedger account. Cancel that one first, or use a different Apple Account.");
     }
     // The database enforces: signed-in owner of this Space, provider enabled, known product.
     const { data, error } = await (await supabaseSession()).rpc("create_subscription_intent", {

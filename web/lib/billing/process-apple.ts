@@ -7,7 +7,7 @@
 // idempotency per event id, ordering by provider time, one current subscription
 // per Space, owner-only purchases, one trial per customer, and tier mapping.
 import { normalizeAppleNotification, type AppleNotification, type AppleRenewal, type AppleTransaction } from "../../shared/billing/apple.ts";
-import { toVerifiedEvent, type BillingEvent, type VerifiedEventArgs } from "../../shared/billing/lifecycle.ts";
+import { toVerifiedEvent, type BillingEvent, type VerifiedEventArgs, type VerifiedStatus } from "../../shared/billing/lifecycle.ts";
 import { productByKey } from "../../shared/billing/products.ts";
 import { auditAppleTrial, planHasTrial, type TrialRecord } from "../../shared/billing/trials.ts";
 import type { AppleVerifier, JwsResult } from "./apple-types.ts";
@@ -25,6 +25,10 @@ export interface BillingStore {
   /** Calls apply_verified_subscription_event. Throws StoreError on a database refusal. */
   applyVerified(a: { intentId: string; args: VerifiedEventArgs; environment: "production" | "sandbox" }): Promise<"applied" | "duplicate" | "stale">;
   intentOwner(intentId: string): Promise<{ userId: string; workspaceId: string } | null>;
+  /** The stored subscription for an Apple original transaction, with one of its owner's intents. */
+  subscription(originalTransactionId: string): Promise<StoredSubscription | null>;
+  /** True when a later, unrefunded paid period than `periodStart` is in the ledger for this subscription. */
+  hasLaterPaidPeriod(originalTransactionId: string, transactionId: string, periodStart: string): Promise<boolean>;
   trialHistory(userId: string, workspaceId: string | null): Promise<TrialRecord[]>;
   recordLedger(row: LedgerRow): Promise<void>;
   audit(entry: AuditEntry): Promise<void>;
@@ -34,6 +38,7 @@ export interface BillingStore {
   resolveParked(id: number, resolution: "applied" | "stale" | "duplicate"): Promise<void>;
   noteParkedAttempt(id: number, reason: string): Promise<void>;
 }
+export type StoredSubscription = { userId: string; workspaceId: string; status: VerifiedStatus; periodEnd: string | null; intentId: string | null };
 export type ParkedEvent = { provider: "apple"; eventId: string; originalTransactionId: string | null; reason: string; kind: "notification" | "client_transaction"; signedPayload: string };
 
 export type ProcessResult =
@@ -81,8 +86,9 @@ export async function processAppleNotification(
 
 /**
  * A StoreKit 2 signed transaction submitted by the app (purchase or restore).
- * The Apple signature is verified here; the transaction's appAccountToken must
- * be an intent the signed-in user created. Idempotent.
+ * The Apple signature is verified here. A payment that belongs to another
+ * OneLedger user is refused; one nobody can be matched to is kept for review.
+ * Idempotent.
  */
 export async function processAppleClientTransaction(
   signedTransaction: string, d: { verify: AppleVerifier; store: BillingStore; expectedBundleId: string; userId: string },
@@ -91,16 +97,42 @@ export async function processAppleClientTransaction(
   if (!t.ok) return t.result;
   const tx = t.payload;
   if (tx.bundleId !== d.expectedBundleId) return { status: "rejected", reason: "bundle_mismatch" };
-  if (!tx.appAccountToken) return { status: "rejected", reason: "missing_account_token" };
-  const owner = await d.store.intentOwner(tx.appAccountToken);
-  if (!owner) return { status: "rejected", reason: "unknown_purchase_intent" };
-  if (owner.userId !== d.userId) return { status: "rejected", reason: "intent_belongs_to_another_user" };
+  // An upgrade replaced this transaction; the one that replaced it carries the state.
+  if (tx.isUpgraded) return { status: "skipped", detail: "upgraded_transaction" };
 
+  // Who this payment belongs to: the intent it names, or (bought from App Store settings,
+  // where no token is attached) the subscription already on record.
+  const owner = (tx.appAccountToken ? await d.store.intentOwner(tx.appAccountToken) : null)
+    ?? await d.store.subscription(tx.originalTransactionId);
+  if (owner && owner.userId !== d.userId) return { status: "rejected", reason: "intent_belongs_to_another_user" };
+
+  // A refunded or revoked transaction is never a purchase.
+  const revoked = typeof tx.revocationDate === "number";
   const norm = normalizeAppleNotification(
-    { notificationType: "SUBSCRIBED", notificationUUID: `client:${tx.transactionId}`,
-      signedDate: tx.purchaseDate ?? tx.signedDate ?? Date.now(), data: { environment: tx.environment } },
+    { notificationType: revoked ? "REFUND" : "SUBSCRIBED", notificationUUID: `client:${revoked ? "revoked:" : ""}${tx.transactionId}`,
+      signedDate: tx.revocationDate ?? tx.purchaseDate ?? tx.signedDate ?? Date.now(), data: { environment: tx.environment } },
     tx, null);
   return applyNormalized(norm, tx, d.store, { kind: "client_transaction", signedPayload: signedTransaction });
+}
+
+const CURRENT: readonly VerifiedStatus[] = ["trialing", "active", "cancelled", "past_due"];
+
+/**
+ * Asked before a purchase: would this Apple Account's existing subscription end up charged for a
+ * Space it does not belong to? One Apple Account holds one subscription in the group, so buying
+ * for a second Space would silently change the first one. `signedTransaction` is the app's latest
+ * StoreKit transaction; an unreadable one blocks nothing (the database still guards ownership).
+ */
+export async function appleAccountInUse(
+  signedTransaction: string, d: { verify: AppleVerifier; store: BillingStore; expectedBundleId: string; userId: string; workspaceId: string },
+): Promise<boolean> {
+  const t = await d.verify.transaction(signedTransaction);
+  if (!t.ok) return false;
+  const tx = t.payload as AppleTransaction & { bundleId?: string };
+  if (tx.bundleId !== d.expectedBundleId || !tx.originalTransactionId) return false;
+  const sub = await d.store.subscription(tx.originalTransactionId);
+  if (!sub || (sub.userId === d.userId && sub.workspaceId === d.workspaceId)) return false;
+  return CURRENT.includes(sub.status) && (sub.status === "past_due" || (sub.periodEnd !== null && Date.parse(sub.periodEnd) > Date.now()));
 }
 
 async function applyNormalized(
@@ -118,7 +150,16 @@ async function applyNormalized(
     return { status: "skipped", detail };
   };
 
-  if (!norm.appAccountToken) return skip("no_account_token", { needs_review: true });
+  // No token: a subscription restarted from App Store settings. Use the one already on record.
+  const intentId = norm.appAccountToken ?? (await store.subscription(orig))?.intentId ?? null;
+  if (!intentId) return skip("no_account_token", { needs_review: true });
+
+  // A refund of an earlier period must not end a later one that is paid for.
+  if ((event.kind === "refund" || event.kind === "revoke") && tx && event.periodStart
+    && await store.hasLaterPaidPeriod(orig, tx.transactionId, event.periodStart)) {
+    await store.recordLedger(ledgerRow(event, tx));
+    return skip("refund_of_earlier_period");
+  }
   const translation = toVerifiedEvent(event);
   if (!translation.apply) return skip(translation.reason);
 
@@ -126,7 +167,7 @@ async function applyNormalized(
   let flagged: string | null = null;
   const plan = productByKey(event.productKey)!.plan;
   if (event.isTrial && planHasTrial(plan)) {
-    const owner = await store.intentOwner(norm.appAccountToken);
+    const owner = await store.intentOwner(intentId);
     if (owner) {
       flagged = auditAppleTrial(await store.trialHistory(owner.userId, owner.workspaceId),
         { userId: owner.userId, workspaceId: owner.workspaceId, originalTransactionId: orig });
@@ -136,7 +177,7 @@ async function applyNormalized(
   let args = translation.args;
   let outcome: "applied" | "duplicate" | "stale";
   try {
-    outcome = await store.applyVerified({ intentId: norm.appAccountToken, args, environment: event.environment });
+    outcome = await store.applyVerified({ intentId, args, environment: event.environment });
   } catch (e) {
     const msg = (e as StoreError).message ?? "";
     if (args.status === "trialing" && (msg === "trial_already_used" || msg === "business_trial_not_allowed")) {
@@ -144,7 +185,7 @@ async function applyNormalized(
       // leaving a customer who holds a valid Apple subscription with no entitlement.
       args = { ...args, status: "active" };
       flagged = flagged ?? "user_already_trialed";
-      outcome = await store.applyVerified({ intentId: norm.appAccountToken, args, environment: event.environment });
+      outcome = await store.applyVerified({ intentId, args, environment: event.environment });
     } else if (/one_current_subscription_per_space|duplicate key/.test(msg + (e as StoreError).code)) {
       return skip("duplicate_subscription_for_space", { needs_review: true });
     } else if (msg === "sandbox_space_not_allowed" || msg === "sandbox_disabled") {
@@ -160,15 +201,17 @@ async function applyNormalized(
   }
 
   if (outcome === "applied") {
-    if (tx && ["purchase", "renewal", "refund", "revoke", "product_changed"].includes(event.kind)) {
-      await store.recordLedger({ provider: "apple", transactionId: tx.transactionId, originalTransactionId: tx.originalTransactionId,
-        productKey: event.productKey, kind: event.kind, environment: event.environment, periodStart: event.periodStart, periodEnd: event.periodEnd });
-    }
+    if (tx && ["purchase", "renewal", "refund", "revoke", "product_changed"].includes(event.kind)) await store.recordLedger(ledgerRow(event, tx));
     await store.audit({ originalTransactionId: orig, action: `event:${event.kind}`,
       detail: { event_id: event.eventId, status: args.status, ...(flagged ? { trial_conflict: flagged, needs_review: true } : {}) } });
   }
   return { status: outcome, detail: event.kind };
 }
+
+const ledgerRow = (event: BillingEvent, tx: AppleTransaction): LedgerRow => ({
+  provider: "apple", transactionId: tx.transactionId, originalTransactionId: tx.originalTransactionId, productKey: event.productKey,
+  kind: event.kind, environment: event.environment, periodStart: event.periodStart, periodEnd: event.periodEnd,
+});
 
 /**
  * Re-applies parked payloads, e.g. after an operator fixed the cause. It re-verifies each
@@ -198,8 +241,9 @@ export async function reprocessParked(d: { verify: AppleVerifier; store: Billing
 async function ownerOfClientPayload(jws: string, d: { verify: AppleVerifier; store: BillingStore }): Promise<string | null> {
   const t = await d.verify.transaction(jws);
   if (!t.ok) return null;
-  const token = (t.payload as AppleTransaction).appAccountToken;
-  return token ? (await d.store.intentOwner(token))?.userId ?? null : null;
+  const tx = t.payload as AppleTransaction;
+  const owner = (tx.appAccountToken ? await d.store.intentOwner(tx.appAccountToken) : null) ?? await d.store.subscription(tx.originalTransactionId);
+  return owner?.userId ?? null;
 }
 
 export type { BillingEvent };

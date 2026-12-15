@@ -221,6 +221,31 @@ BILL_LIVE="$(psql -d pfe_rls -t -A -c "select count(*) from public.verified_subs
 if [ "$BILL_PAR" = "1" ] && [ "$BILL_LIVE" = "1" ]; then pass "Billing: two simultaneous purchases for one Space produce exactly one current subscription"; else fail "Billing: concurrent purchases applied=$BILL_PAR live=$BILL_LIVE"; fi
 rm -rf "$BILL_TMP"
 
+# What the StoreKit client needs (20270315000500). USER_C owns a Space with no production billing yet.
+bill_expect "storekit: an intent stays open for three days (Ask to Buy)" "$(psql -d pfe_rls -t -A -c "select (expires_at - created_at) from public.subscription_purchase_intents where id='$BILL_PAR_INTENT';")" "^3 days"
+bill_intent() { as_user "$1" "select public.create_subscription_intent('$2','$3','apple');" | tail -1; }
+BILL_LATE="$(bill_intent "$USER_C" "$BILL_WS_C" vip_monthly)"
+psql -d pfe_rls -c "update public.subscription_purchase_intents set created_at = now() - interval '10 days', expires_at = now() - interval '7 days' where id = '$BILL_LATE';" >/dev/null
+bill_expect "storekit: a purchase made after the intent closed is refused" "$(bill_err "$BILL_LATE" orig-late vip_monthly active '20 days' late-1 '-1 day')" "purchase_intent_expired_or_mismatched"
+bill_expect "storekit: one made in time but delivered late still applies" "$(bill_apply "$BILL_LATE" orig-late vip_monthly trialing '20 days' late-2 '-8 days') $(bill_plan "$BILL_WS_C")" "household"
+# Auto-renew off and on again inside one trial.
+BILL_END="$(psql -d pfe_rls -t -A -c "select period_end from public.verified_subscriptions where provider_subscription_id='orig-late';")"
+bill_at() { psql -d pfe_rls -t -A -c "set role service_role; select public.apply_verified_subscription_event('$1','apple','$2','orig-late','vip_monthly','$3','$4',now() + interval '$5');" 2>&1 | tail -1; }
+bill_expect "storekit: turning auto-renew off in a trial applies" "$(bill_at "$BILL_LATE" late-3 cancelled "$BILL_END" '-7 days')" "applied"
+bill_expect "storekit: turning it back on is the same trial" "$(bill_at "$BILL_LATE" late-4 trialing "$BILL_END" '-6 days') $(psql -d pfe_rls -t -A -c "select status from public.verified_subscriptions where provider_subscription_id='orig-late';")" "trialing"
+bill_at "$BILL_LATE" late-5 cancelled "$BILL_END" '-5 days' >/dev/null
+bill_expect "storekit: a longer 'trial' after that is still refused" "$(bill_err "$BILL_LATE" orig-late vip_monthly trialing '40 days' late-6 '-4 days')" "trial_already_used"
+# The same Apple Account buys for another Space: never while the first is current, allowed once it has ended.
+# (USER_B's Space is freed first so that the only question left is who owns the Apple subscription.)
+psql -d pfe_rls -c "update public.verified_subscriptions set status='expired' where workspace_id='$BILL_WS_B';" >/dev/null
+BILL_MOVE="$(bill_intent "$USER_B" "$BILL_WS_B" vip_monthly)"
+bill_expect "storekit: a current subscription never moves to another Space" "$(bill_err "$BILL_MOVE" orig-late vip_monthly active '1 month' mv-1 '1 minute')" "subscription_ownership_conflict"
+bill_expect "storekit: the first Space's subscription ends" "$(bill_at "$BILL_LATE" late-7 expired "$BILL_END" '-3 days') $(bill_plan "$BILL_WS_C")" "free"
+bill_expect "storekit: an old intent cannot take over an ended subscription" "$(bill_err "$BILL_INTENT_B" orig-late personal_monthly active '1 month' mv-2 '-4 days')" "subscription_ownership_conflict"
+bill_expect "storekit: a new purchase after it ended moves to the new Space" "$(bill_apply "$BILL_MOVE" orig-late vip_monthly active '1 month' mv-3 '1 minute') $(bill_plan "$BILL_WS_B")" "household"
+bill_expect "storekit: the first Space did not get access back" "$(bill_plan "$BILL_WS_C")" "free"
+bill_expect "storekit: the first Space cannot take it back while it is current" "$(bill_err "$BILL_LATE" orig-late vip_monthly active '1 month' mv-4 '2 minutes')" "subscription_ownership_conflict"
+
 # Console reports production only.
 bill_expect "sandbox: console overview counts sandbox separately" "$(console_call "$CON_OWNER" aal2 "select public.console_billing_overview()::text;")" "sandbox_subscriptions"
 

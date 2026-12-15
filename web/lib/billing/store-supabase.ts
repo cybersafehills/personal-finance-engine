@@ -22,6 +22,24 @@ export function supabaseBillingStore(): BillingStore {
       if (error) return null; // a malformed uuid is simply not an intent
       return data ? { userId: data.user_id, workspaceId: data.workspace_id } : null;
     },
+    async subscription(originalTransactionId) {
+      const { data, error } = await db.from("verified_subscriptions").select("user_id,workspace_id,status,period_end")
+        .eq("provider", "apple").eq("provider_subscription_id", originalTransactionId).maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      const intent = await db.from("subscription_purchase_intents").select("id").eq("provider", "apple")
+        .eq("user_id", data.user_id).eq("workspace_id", data.workspace_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (intent.error) throw intent.error;
+      return { userId: data.user_id, workspaceId: data.workspace_id, status: data.status, periodEnd: data.period_end, intentId: intent.data?.id ?? null };
+    },
+    async hasLaterPaidPeriod(originalTransactionId, transactionId, periodStart) {
+      const { data, error } = await db.from("billing_transactions").select("transaction_id,kind,period_start")
+        .eq("provider", "apple").eq("original_transaction_id", originalTransactionId).neq("transaction_id", transactionId);
+      if (error) throw error;
+      const rows = data ?? [];
+      const returned = new Set(rows.filter((r) => r.kind === "refund" || r.kind === "revoke").map((r) => r.transaction_id));
+      return rows.some((r) => r.period_start && Date.parse(r.period_start) > Date.parse(periodStart) && !returned.has(r.transaction_id));
+    },
     async trialHistory(userId, workspaceId) {
       type Row = { user_id: string; started_at: string; verified_subscriptions: { workspace_id: string; provider: string; provider_subscription_id: string; product_id: string } | null };
       const cols = "user_id,started_at,verified_subscriptions(workspace_id,provider,provider_subscription_id,product_id)";

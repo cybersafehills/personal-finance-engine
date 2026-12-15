@@ -1,6 +1,6 @@
 // App Store Server Notifications V2 -> BillingEvent. Pure mapping over already
 // verified and decoded payloads; signature verification lives in
-// web/lib/billing/apple-jws.ts and must run first.
+// web/lib/billing/apple-verifier.ts and must run first.
 import type { BillingEvent, EventKind } from "./lifecycle.ts";
 import { productByAppleId } from "./products.ts";
 
@@ -22,6 +22,7 @@ export type AppleTransaction = {
   appAccountToken?: string;
   environment?: string;
   revocationDate?: number;
+  isUpgraded?: boolean;
 };
 export type AppleRenewal = {
   autoRenewStatus?: number;

@@ -26,7 +26,10 @@ export function POST(request: NextRequest) {
       expectedBundleId: appleBundleId(),
       userId,
     });
+    if (result.status === "rejected" && result.reason === "intent_belongs_to_another_user") {
+      throw new MobileApiError(409, "belongs_to_another_account", "This Apple subscription belongs to a different OneLedger account. Sign in to that account to use it.");
+    }
     if (result.status === "rejected") throw new MobileApiError(422, "rejected", "That purchase couldn't be verified.");
-    return { status: result.status };
+    return { status: result.status, detail: result.detail };
   });
 }
