@@ -206,6 +206,14 @@ else
   trap cleanup EXIT
 fi
 
+# Two files with one version number: production records the number once, so the second
+# file is silently skipped there even though this harness would apply both.
+DUPLICATE_VERSIONS="$(for f in "$MIGRATIONS_DIR"/*.sql; do basename "$f" | cut -d_ -f1; done | sort | uniq -d | tr '\n' ' ')"
+if [ -n "$DUPLICATE_VERSIONS" ]; then
+  echo "FAIL: duplicate migration version(s): $DUPLICATE_VERSIONS- renumber the one production has not applied" >&2
+  exit 1
+fi
+
 apply_chain() {
   local dbname="$1"
   local migrations=("$MIGRATIONS_DIR"/*.sql)
@@ -749,7 +757,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # mfa_reset_requests (RLS on, no grants): 196. Erasure files (20270304000000)
 # adds storage_purge_queue (RLS on, service_role only): 197.
 # support_in_app_messages (RLS on, no grants): 198.
-if [ "$TABLE_COUNT" = "198" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# security_enforcement_controls (20270312000000; RLS on, service_role only): 199.
+if [ "$TABLE_COUNT" = "199" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -942,10 +951,12 @@ ANON_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p joi
 # OneLedger 3.0 S5 (20261226000000) adds resolve_payment_request: the public
 # resolver for a shared payment-request link. It takes only a SHA-256 digest and
 # returns the minimum a payer needs. A second, deliberate anon function.
-if [ "$ANON_FN_EXEC_COUNT" = "3" ]; then
-  pass "anon holds EXECUTE on exactly three functions (invite_preview and both payment-request resolvers) after the full chain"
+# Database MFA enforcement (20270312000000): require_second_factor_for_api is the data
+# API's pre-request hook and runs as the caller's role, so every API role needs it. 3 + 1 = 4.
+if [ "$ANON_FN_EXEC_COUNT" = "4" ]; then
+  pass "anon holds EXECUTE on exactly four functions (invite_preview, both payment-request resolvers and the pre-request hook) after the full chain"
 else
-  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 3 (invite_preview, resolve_payment_request, resolve_payment_request_with_details)"
+  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 4 (invite_preview, resolve_payment_request, resolve_payment_request_with_details, require_second_factor_for_api)"
 fi
 
 # authenticated gains EXECUTE on is_workspace_member() in Phase B (the RLS
@@ -1161,10 +1172,12 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # and can_read_statement_pack_items (RLS helpers). 259 + 2 = 261.
 # In-app support: 7 customer functions + 5 console functions + the hold function = 274.
 # Plan limits part 2 (20270307000000): plan_limit_status = 275.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "275" ]; then
-  pass "authenticated holds EXECUTE on exactly the 275 functions expected, no more"
+# Database MFA enforcement (20270312000000): session_assurance_ok (row policies) and
+# require_second_factor_for_api (data API pre-request hook) = 277.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "277" ]; then
+  pass "authenticated holds EXECUTE on exactly the 277 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 275 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 277 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -5882,6 +5895,12 @@ else
 fi
 rm -f $ARTIFACT_DIR/pfe_canary_admin.log
 
+# The Stage D sections above needed USER_A to own a verified factor so aal1 versus aal2 could
+# be exercised. From here on USER_A is an ordinary account again: with the database refusing
+# aal1 sessions of users who have a verified factor (20270312000000), leaving it enrolled would
+# make every plain as_user "$USER_A" check below read nothing and pass or fail for the wrong reason.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "delete from auth.mfa_factors where user_id = '$USER_A';"
+
 # Phase V PR4b: visible_source_ids_for_user - the auth.uid()-free source
 # visibility the scheduled-report generator uses for household members.
 # Fresh household V4_HH: USER_A owner, USER_R member; V4_SRC_A (USER_A's,
@@ -9977,6 +9996,9 @@ fi
 # disposable database: it plants rows in every workspace-scoped table and
 # defines a `tt` schema, neither of which any other test should ever see.
 # ===========================================================================
+# These checks are about an ENROLLED user at aal1 versus aal2, so USER_A owns a verified factor
+# again for exactly this section and the wallet lifecycle that follows (removed below).
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "insert into auth.mfa_factors (user_id, status) values ('$USER_A', 'verified');"
 echo "=== Phase 1 assurance and snapshot contracts ==="
 if as_user_aal "$USER_A" "aal1" "select public.require_sensitive_assurance();" >/dev/null 2>&1; then
   fail "Phase 1: enrolled AAL1 passed the sensitive execution boundary"
@@ -10022,6 +10044,8 @@ WALLET_RESTORED="$(psql -d pfe_rls -t -A -c "select count(*) from public.account
 if [ "$WALLET_RESTORED" = "1" ]; then pass "Wallet lifecycle: restore reactivates the same wallet without making it default"; else fail "Wallet lifecycle: incorrect restored state"; fi
 WALLET_ANON="$(psql -d pfe_rls -t -A -c "select has_function_privilege('anon','public.manage_wallet(uuid,uuid,text,text)','execute');")"
 if [ "$WALLET_ANON" = "f" ]; then pass "Wallet lifecycle: anonymous execution denied"; else fail "Wallet lifecycle: anonymous execution exposed"; fi
+
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "delete from auth.mfa_factors where user_id = '$USER_A';"
 
 echo "=== Native goal contributions ==="
 NATIVE_GOAL="00000000-0000-4000-8000-000000097001"
@@ -11792,6 +11816,7 @@ source "$SCRIPT_DIR/mfa_support_reset.sh"
 source "$SCRIPT_DIR/in_app_support.sh"
 source "$SCRIPT_DIR/statement_household_access.sh"
 source "$SCRIPT_DIR/ingestion_tenant_scope.sh"
+source "$SCRIPT_DIR/mfa_database_enforcement.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
