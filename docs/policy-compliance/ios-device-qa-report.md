@@ -86,3 +86,19 @@ Offline-first rows O0-O6 and O13: **user-reported as done and tested fully on th
 | P9 Profile photo | Photo picker showed, no permission prompt (user-reported). Pick and result not confirmed. |
 | P10-P11 Photo cancel, limited access | NOT RUN |
 | P12 Prompt wording vs privacy policy | NOT RUN |
+
+## Permission strings versus the privacy policy (P12): findings and changes
+
+Compared `oneledger-mobile/app.json` usage strings with the Phone permissions section of the policy (`web/components/legal/PrivacyPolicy.tsx` and the in-app copy in `oneledger-mobile/src/features/legal/content.ts`). Code read plus your device observations; the built `Info.plist` was not re-inspected after these edits.
+
+| # | Finding | Change made | Status |
+| --- | --- | --- | --- |
+| 1 | Two plugins set the iOS camera string. `expo-camera` mentions poster deletion; `expo-image-picker` gave a shorter version. The app only opens the photo library and never launches the camera from the picker (no `launchCameraAsync`). | Image picker camera key set to `false` so only the `expo-camera` string (which matches the policy) is generated. Also removes an unneeded permission declaration. | Changed in code; confirm in the next build's `Info.plist` |
+| 2 | The policy said "Face ID or fingerprint", but app lock also accepts the phone passcode. | Policy (web and in-app copy) now says "Face ID, fingerprint or phone passcode" and that we never receive biometric data or the passcode. | Changed; published when the web app deploys |
+| 3 | Contacts string covered picking a person but not saving a new contact, which the app does via the system new-contact form. | String now says "to pick one person to pay or to save a new contact". | Changed in code |
+| 4 | Push token and alerts statements in the policy not compared (push not tested). | None | NOT RUN |
+| 5 | App Store Connect data-safety answers not compared. | None | NOT RUN |
+
+Privacy notes from the review: contacts and photos use the system pickers, which on the tested iPhone showed no permission prompt, so the app receives only what the person picks. No microphone access is requested. Nothing here widens data collection.
+
+Verification: mobile typecheck clean; legal, policy and config test suites pass (6 suites, 19 tests). Web tests were not run (web dependencies not installed here). Policy text on the website changes only when the web app is deployed; that is a production change and was not done.
