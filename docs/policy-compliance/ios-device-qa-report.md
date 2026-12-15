@@ -83,5 +83,6 @@ Offline-first rows O0-O6 and O13: **user-reported as done and tested fully on th
 | P0 Settings toggle list | NOT RECORDED |
 | P6 Contacts button | Picker showed, no permission prompt (user-reported). Picking and cancel not confirmed. |
 | P7-P8 Contacts cancel, Contacts toggle | NOT RUN |
-| P9-P11 Profile photo | NOT RUN |
+| P9 Profile photo | Photo picker showed, no permission prompt (user-reported). Pick and result not confirmed. |
+| P10-P11 Photo cancel, limited access | NOT RUN |
 | P12 Prompt wording vs privacy policy | NOT RUN |
