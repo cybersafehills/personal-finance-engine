@@ -104,3 +104,30 @@ Use the disposable account only. K1–K3 are non-destructive. K4–K6 change or 
 | K7 | Account deletion on the test account (only if you want it tested; irreversible for that account). | Keychain entries removed; reinstall is signed out |
 
 Record for each: iOS version, build and commit, what you saw. No tokens, keys or screenshots of Keychain contents. I cannot read the device Keychain from here, so these rows can only report behaviour, not stored values.
+
+## iPhone Shortcut, MoMo capture (S rows)
+
+Code read (`src/app/(app)/shortcuts.tsx`, `ios-shortcuts/`, not observed on a device): iOS does not let the app read messages. The person sets up a shortcut named "OneLedger Capture" and a Messages automation that passes each matching message to it as Input; the shortcut sends the text to the account. Setup pairs the phone to the account (pairing code `olp_...`), then the app polls for device status and shortcut delivery. The built-in test input is `oneledger:test`. Troubleshooting entries in the app cover: shortcut not found, "Configure Sender", confirm-every-time, nothing recorded, new iPhone.
+
+Privacy points to confirm (the policy says the Shortcut sends the text of matching messages to the account, and that deleting the automation stops it):
+- only messages that match are sent, not the whole inbox
+- the automation can be stopped from the phone and from the app
+- no message text is stored on the phone beyond what the shortcut does
+
+Real MoMo messages come from a real MTN SIM and contain real money details. Do NOT use them for this test. Use the built-in test input, and invented text typed into another phone if you want a message-triggered run.
+
+| Row | Steps | Expect |
+| --- | --- | --- |
+| S0 | Open the Shortcuts setup screen in the app (More > Shortcuts). Record the three steps and their wording. | Matches the policy description; says what is sent |
+| S1 | Tap through step 1, add "OneLedger Capture" in the Shortcuts app. Note every iOS prompt (permissions, sharing). | Only expected prompts; record wording |
+| S2 | Use the app's test button (sends `oneledger:test`). | App reports the test arrived; no transaction created from it |
+| S3 | Run the shortcut on its own from the Shortcuts app with no input. | Does nothing harmful; clear result or error |
+| S4 | Create the Messages automation as the app describes. Record the sender filter and the Run Immediately / Confirm Before Run setting. | Matches the instructions on screen for this iOS version (record the version) |
+| S5 | Send an invented message from another phone that contains the filter text (for example "RWF"), nothing real. | Automation fires; app shows delivery; no real account data in the text |
+| S6 | Send a message that does NOT match. | Nothing sent |
+| S7 | Turn the automation off in Shortcuts. Send a matching message again. | Nothing sent |
+| S8 | In the app, remove the device (clear credential). | Device status shows disconnected; a later test run is rejected |
+| S9 | Compare each prompt and instruction with the policy text on iPhone Shortcuts. | Statements are accurate |
+| S10 | Real MoMo message end to end. | NOT RUN unless a real MTN SIM and a disposable wallet are available. Without one, state "not verified with a real message" in the report |
+
+I cannot inspect the Shortcut contents from here. If you share a screenshot of the shortcut's actions, blur anything personal first.
