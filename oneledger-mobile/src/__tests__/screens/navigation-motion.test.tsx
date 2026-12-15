@@ -62,6 +62,16 @@ it("respects payment gates and hides the redundant launcher inside a payment she
  mockPath="/pay-sheet";await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
  expect(screen.queryByRole("button",{name:"Pay"})).toBeNull();
 });
+it("hides the floating Pay button on data-entry forms so it never covers a field",async()=>{
+ const tree=await render(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
+ await screen.findByRole("button",{name:"Pay"});
+ for(const path of ["/add-transaction","/request-new","/support/new"]){
+  mockPath=path;await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
+  expect(screen.queryByRole("button",{name:"Pay"})).toBeNull();
+ }
+ mockPath="/ussd";await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
+ expect(screen.getByRole("button",{name:"Pay"})).toBeTruthy();
+});
 it("emits preventable tab events and navigates with the SDK tab key",async()=>{
  const emit=jest.fn(()=>({defaultPrevented:false})),navigateToTab=jest.fn();
  const props={state:{index:0,routes:["index","transactions","plan","more"].map(name=>({name,key:name+"-key"}))},emitter:{emit},navigateToTab};

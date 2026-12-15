@@ -73,7 +73,8 @@ describe("Add transaction screen", () => {
     await render(<AddTransaction />);
 
     expect(await screen.findByLabelText("Fee (optional)")).toBeTruthy();
-    await fireEvent.press(screen.getByText("Received money"));
+    await fireEvent.press(screen.getByRole("button", { name: /What happened: Paid a merchant/ }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Received money" }));
     expect(screen.queryByLabelText("Fee (optional)")).toBeNull();
 
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "5000");
@@ -86,6 +87,18 @@ describe("Add transaction screen", () => {
       p_amount_minor: 5000,
       p_fee_minor: 0,
     });
+  });
+
+  it("shows direction as one segmented control and follows the chosen type", async () => {
+    mockListAccounts.mockResolvedValue([momo]);
+    await render(<AddTransaction />);
+    const out = await screen.findByRole("radio", { name: "Money out" });
+    expect(out.props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByRole("radio", { name: "Money in" }));
+    expect(screen.getByRole("radio", { name: "Money in" }).props.accessibilityState.selected).toBe(true);
+    expect(screen.queryByLabelText("Fee (optional)")).toBeNull();
+    // The 9 transaction types are one selector, not a cloud of pills.
+    expect(screen.queryByRole("button", { name: "Cash deposit" })).toBeNull();
   });
 
   it("lets the person choose an account and uses its currency", async () => {

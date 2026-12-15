@@ -27,7 +27,7 @@ export default function AppLayout() {
           // the platform's own back gesture. The tab shell and the sheets/modals
           // below opt out. A screen's title comes from its ScreenHeader.
           headerShown: true,
-          headerStyle: { backgroundColor: colors.surface },
+          headerStyle: { backgroundColor: colors.background },
           headerShadowVisible: false,
           headerTintColor: colors.accent,
           headerTitleStyle: { fontFamily: fonts.semibold, fontSize: 16, color: colors.textPrimary },

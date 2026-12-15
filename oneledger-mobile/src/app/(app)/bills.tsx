@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { fetchBills } from "@/api/mobile-api";
-import { Badge, Button, Card, Chip, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
+import { Badge, Button, Card, EmptyState, FilterBar, Screen, ScreenHeader, Text, SkeletonRows } from "@/components/ds";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
 
@@ -26,16 +26,10 @@ export default function Bills() {
     <Screen>
       <ScreenHeader title="Bills" subtitle="Invoices and receipts in this Space" />
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-        {FILTERS.map((f) => (
-          <Chip key={f.label} label={f.label} selected={status === f.status} onPress={() => setStatus(f.status)} />
-        ))}
-      </View>
+      <FilterBar label="Status" allLabel={null} options={FILTERS.map((f) => ({ value: f.status, label: f.label }))} value={status} onChange={(v) => setStatus(v ?? "")} showLabel={false} />
 
       {loading && !data ? (
-        <Text variant="label" color="textMuted">
-          Loading…
-        </Text>
+        <SkeletonRows count={5} label="Loading…" />
       ) : data && !data.ok ? (
         <EmptyState
           title={data.message}

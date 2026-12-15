@@ -1,17 +1,17 @@
-import Feather from "@expo/vector-icons/Feather";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { Button, Card, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { Button, Card, EmptyState, Screen, ScreenHeader, SelectField, SkeletonRows, Text, TextField } from "@/components/ds";
 import { DirectoryPreferences } from "@/features/ussd/DirectoryPreferences";
 import { filterDirectory } from "@/features/ussd/directory";
 import { pinFeatured } from "@/features/ussd/featured";
+import { ProviderLogo } from "@/features/ussd/ProviderLogo";
+import { UssdRow } from "@/features/ussd/UssdRow";
 import { getFavouriteIds, getFavourites, getDirectorySnapshot, getUsedServices, toggleFavourite } from "@/features/ussd/queries";
 import { CATEGORY_LABELS, DIRECTORY_CATEGORIES, type DirectoryCategory, type ServiceCodeListItem } from "@/features/ussd/types";
 import { useQuery } from "@/hooks/useQuery";
-import { MIN_TOUCH_TARGET, space } from "@/theme/tokens";
-import { useTheme } from "@/theme/ThemeProvider";
+import { space } from "@/theme/tokens";
 
 // The USSD directory, as on the web's /pay/ussd: codes for Mobile
 // Money, banking and government services, searchable, with starred favourites.
@@ -54,36 +54,52 @@ export default function UssdDirectory() {
 
   const favouriteIds = data?.favouriteIds ?? new Set<string>();
   const codes = filterDirectory(data?.codes ?? [], { query, category: category ?? undefined, providerSlug: providerSlug ?? undefined });
-  const providers = [...new Map((data?.codes ?? []).filter(c => c.providerSlug).map(c => [c.providerSlug!, c.provider])).entries()];
+  const providers = [...new Map((data?.codes ?? []).filter(c => c.providerSlug).map(c => [c.providerSlug!, c.provider])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1]));
+  const categoryOptions = DIRECTORY_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }));
+  const providerOptions = providers.map(([slug, name]) => ({ value: slug, label: name }));
+  const activeFilters = (category !== null ? 1 : 0) + (providerSlug !== null ? 1 : 0);
+  function reset() { setQuery(""); setCategory(null); setProviderSlug(null); }
   const offline = data?.cachedAt != null;
 
   return (
     <Screen>
       <ScreenHeader guideId="ussd-page" title={params.title || "USSD directory"} subtitle="USSD codes for Mobile Money, banking and government services in Rwanda." />
 
-      <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Name, service or code" autoCapitalize="none" returnKeyType="search" />
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }}>
-        <Chip label="All" selected={category === null} onPress={() => setCategory(null)} />
-        {DIRECTORY_CATEGORIES.map((c) => (
-          <Chip key={c} label={CATEGORY_LABELS[c]} selected={category === c} onPress={() => setCategory(category === c ? null : c)} />
-        ))}
-      </ScrollView>
-
-      {providers.length > 0 ? <View style={{ gap: space[2] }}>
-        <Text variant="label">Provider</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-          <Chip label="All providers" selected={providerSlug === null} onPress={() => setProviderSlug(null)} />
-          {providers.map(([slug, name]) => <Chip key={slug} label={name} selected={providerSlug === slug} onPress={() => setProviderSlug(providerSlug === slug ? null : slug)} />)}
+      <Card style={styles.filters}>
+        <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Name, service or code" autoCapitalize="none" returnKeyType="search" />
+        <View style={styles.selects}>
+          <View style={styles.select}>
+            <SelectField label="Category" allLabel="All categories" options={categoryOptions} value={category} onChange={(v) => setCategory(v as DirectoryCategory | null)} />
+          </View>
+          {providers.length > 0 ? (
+            <View style={styles.select}>
+              <SelectField
+                label="Provider"
+                allLabel="All providers"
+                options={providerOptions}
+                value={providerSlug}
+                onChange={setProviderSlug}
+                renderLeading={(o) => <ProviderLogo slug={o.value} name={o.label} size={32} />}
+              />
+            </View>
+          ) : null}
         </View>
-      </View> : null}
+        {filtered ? (
+          <View style={styles.resetRow}>
+            <Text variant="caption" color="textSecondary" accessibilityLiveRegion="polite">
+              {activeFilters > 0 ? `${activeFilters} ${activeFilters === 1 ? "filter" : "filters"} on` : "Searching"}
+            </Text>
+            <Button label="Reset" size="sm" variant="ghost" onPress={reset} />
+          </View>
+        ) : null}
+      </Card>
+
       {offline ? <Card><Text accessibilityRole="alert">{data?.codes.length ? `Offline directory · saved ${new Date(data.cachedAt!).toLocaleTimeString()}. Connect to recheck availability and open a service. This copy expires after 15 minutes.` : "No unexpired offline directory is saved on this device. Reconnect to load services."}</Text><Button label="Reconnect" variant="secondary" onPress={refresh} /></Card> : null}
-      {!offline ? <DirectoryPreferences favourites={data?.favourites ?? []} refresh={refresh} /> : null}
+      {!offline && !filtered ? <DirectoryPreferences part="arrange" favourites={data?.favourites ?? []} refresh={refresh} /> : null}
 
       {loading && !data ? (
-        <Text variant="label" color="textMuted">
-          Loading…
-        </Text>
+        <SkeletonRows count={6} rowHeight={80} label="Loading services" />
       ) : error && !data ? (
         <EmptyState title={error} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
       ) : data ? (
@@ -97,10 +113,11 @@ export default function UssdDirectory() {
             <EmptyState
               title={filtered ? "No matching services" : offline ? "Connect to load services" : "The directory is empty"}
               description={filtered ? "Try a different search term, or clear the filters." : "No published services yet. Check back soon."}
+              action={filtered ? <Button label="Clear filters" variant="secondary" onPress={reset} /> : undefined}
             />
           ) : (
             <Section
-              title={!filtered && data.favourites.length > 0 ? "All services" : null}
+              title={!filtered && data.favourites.length > 0 ? "All services" : `${codes.length} ${codes.length === 1 ? "service" : "services"}`}
               codes={pinFeatured(codes)}
               readOnly={offline}
               favouriteIds={favouriteIds}
@@ -109,9 +126,17 @@ export default function UssdDirectory() {
           )}
         </>
       ) : null}
+      {!offline ? <DirectoryPreferences part="request" favourites={data?.favourites ?? []} refresh={refresh} /> : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  filters: { gap: space[3] },
+  selects: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
+  select: { flexGrow: 1, flexBasis: 150, minWidth: 0 },
+  resetRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+});
 
 function Section({
   title,
@@ -126,7 +151,6 @@ function Section({
   readOnly?: boolean;
   onStar: (code: ServiceCodeListItem, isFavourite: boolean) => void;
 }) {
-  const { colors } = useTheme();
   return (
     <View style={{ gap: space[2] }}>
       {title ? (
@@ -135,47 +159,9 @@ function Section({
         </Text>
       ) : null}
       <Card style={{ paddingVertical: 0 }}>
-        {codes.map((code, index) => {
-          const isFavourite = favouriteIds.has(code.id);
-          return (
-            <View
-              key={code.id}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                borderTopWidth: index === 0 ? 0 : 1,
-                borderTopColor: colors.borderSubtle,
-              }}
-            >
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel={code.name}
-                disabled={readOnly}
-                accessibilityState={{ disabled: readOnly }}
-                onPress={() => router.push({ pathname: "/ussd/[slug]", params: { slug: code.slug } })}
-                style={{ flex: 1, minHeight: 56, justifyContent: "center", paddingVertical: space[3], gap: 2 }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
-                  <Text variant="bodyStrong" style={{ flexShrink: 1 }}>
-                    {code.name}
-                  </Text>
-                </View>
-                <Text variant="caption" color="textMuted">
-                  {`${code.template} · ${code.provider} · ${CATEGORY_LABELS[code.category] ?? ""}`}
-                </Text>
-              </Pressable>
-              {!readOnly ? <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={isFavourite ? `Remove ${code.name} from favourites` : `Add ${code.name} to favourites`}
-                accessibilityState={{ selected: isFavourite }}
-                onPress={() => onStar(code, isFavourite)}
-                style={{ width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: "center", justifyContent: "center" }}
-              >
-                <Feather name="star" size={20} color={isFavourite ? colors.accent : colors.textMuted} />
-              </Pressable> : null}
-            </View>
-          );
-        })}
+        {codes.map((code, index) => (
+          <UssdRow key={code.id} code={code} first={index === 0} favourite={favouriteIds.has(code.id)} readOnly={readOnly} onStar={onStar} />
+        ))}
       </Card>
     </View>
   );

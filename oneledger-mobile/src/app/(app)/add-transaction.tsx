@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
-import { Button, Card, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { Button, Card, EmptyState, Screen, ScreenHeader, SegmentedControl, SelectField, SkeletonRows, Text, TextField } from "@/components/ds";
 import {
   createManualTransaction,
   listManualAccounts,
@@ -20,8 +20,7 @@ import { listLocalAccounts, recordManualTransaction } from "@/offline/local-stor
 import { useOffline } from "@/offline/offline-context";
 import { readableDb } from "@/offline/runtime";
 import { kigaliDateKey } from "@/lib/kigali-time";
-import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
-import { makeStyles } from "@/theme/ThemeProvider";
+import { space } from "@/theme/tokens";
 
 // Record a transaction by hand: for money that moved outside MoMo, or when
 // automatic recording missed something. It becomes an ordinary transaction
@@ -59,9 +58,7 @@ export default function AddTransaction() {
     return (
       <Screen>
         {loading ? (
-          <Text variant="label" color="textMuted">
-            Loading…
-          </Text>
+          <SkeletonRows count={4} label="Loading accounts" />
         ) : (
           <EmptyState
             title={error ?? "Couldn't load your accounts."}
@@ -145,35 +142,48 @@ export default function AddTransaction() {
 
       {accounts.length > 1 ? (
         <Card style={{ gap: space[2] }}>
-          <Text variant="label" color="textSecondary">
-            Account
-          </Text>
-          <Chips>
-            {accounts.map((a) => (
-              <Chip
-                key={a.id}
-                label={`${a.name} (${a.currency})`}
-                selected={a.id === account.id}
-                onPress={() => setAccountId(a.id)}
+          {accounts.length <= 3 ? (
+            <>
+              <Text variant="label" color="textSecondary">
+                Account
+              </Text>
+              <SegmentedControl
+                label="Account"
+                value={account.id}
+                onChange={setAccountId}
+                options={accounts.map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` }))}
               />
-            ))}
-          </Chips>
+            </>
+          ) : (
+            <SelectField
+              label="Account"
+              value={account.id}
+              onChange={(id) => id && setAccountId(id)}
+              options={accounts.map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` }))}
+            />
+          )}
         </Card>
       ) : null}
 
-      <Card style={{ gap: space[2] }}>
-        <Text variant="label" color="textSecondary">
-          What happened
-        </Text>
-        <Chips>
-          {MANUAL_TYPES.map((t) => (
-            <Chip key={t.key} label={t.label} selected={t.key === type} onPress={() => chooseType(t.key)} />
-          ))}
-        </Chips>
-        <Chips>
-          <Chip label="Money out" selected={direction === "out"} onPress={() => setDirection("out")} />
-          <Chip label="Money in" selected={direction === "in"} onPress={() => setDirection("in")} />
-        </Chips>
+      <Card style={{ gap: space[3] }}>
+        <SelectField
+          label="What happened"
+          value={type}
+          onChange={(key) => key && chooseType(key as ManualTransactionType)}
+          options={MANUAL_TYPES.map((t) => ({ value: t.key, label: t.label, hint: t.direction === "in" ? "Money in" : "Money out" }))}
+          searchable={false}
+        />
+        <View style={{ gap: space[1] }}>
+          <Text variant="label" color="textSecondary">
+            Direction
+          </Text>
+          <SegmentedControl
+            label="Direction"
+            value={direction}
+            onChange={setDirection}
+            options={[{ value: "out", label: "Money out" }, { value: "in", label: "Money in" }]}
+          />
+        </View>
       </Card>
 
       <TextField
@@ -197,11 +207,12 @@ export default function AddTransaction() {
         <Text variant="label" color="textSecondary">
           When
         </Text>
-        <Chips>
-          <Chip label="Just now" selected={whenKind === "now"} onPress={() => setWhenKind("now")} />
-          <Chip label="Yesterday" selected={whenKind === "yesterday"} onPress={() => setWhenKind("yesterday")} />
-          <Chip label="Pick a date" selected={whenKind === "custom"} onPress={() => setWhenKind("custom")} />
-        </Chips>
+        <SegmentedControl
+          label="When"
+          value={whenKind}
+          onChange={setWhenKind}
+          options={[{ value: "now", label: "Just now" }, { value: "yesterday", label: "Yesterday" }, { value: "custom", label: "Pick a date" }]}
+        />
         {whenKind === "custom" ? (
           <>
             <TextField
@@ -242,38 +253,3 @@ export default function AddTransaction() {
     </Screen>
   );
 }
-
-function Chips({ children }: { children: React.ReactNode }) {
-  const styles = useStyles();
-  return <View style={styles.chips}>{children}</View>;
-}
-
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress(): void }) {
-  const styles = useStyles();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.chip, selected && styles.chipSelected]}
-    >
-      <Text variant="label" color={selected ? "onSolid" : "textPrimary"}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-const useStyles = makeStyles((colors) => StyleSheet.create({
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
-  chip: {
-    minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: space[3],
-    justifyContent: "center",
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
-  },
-  chipSelected: { backgroundColor: colors.accentSolid, borderColor: colors.accentSolid },
-}));

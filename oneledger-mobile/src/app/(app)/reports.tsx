@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { Pressable, View } from "react-native";
 
 import { fetchReports } from "@/api/mobile-api";
-import { Badge, Button, Card, EmptyState, Screen, Text } from "@/components/ds";
+import { Badge, Button, Card, EmptyState, Screen, Text, SkeletonRows } from "@/components/ds";
 import { useQuery } from "@/hooks/useQuery";
 import {DocumentsHeader,DocumentHero} from "@/features/documents/DocumentUI";
 import { SaveOnSavingsCard } from "@/features/save-on/SaveOnSavingsCard";
@@ -24,9 +24,7 @@ export default function Reports() {
       <Text variant="bodyStrong">Recent reports</Text>
 
       {loading && !data ? (
-        <Text variant="label" color="textMuted">
-          Loading…
-        </Text>
+        <SkeletonRows count={5} label="Loading…" />
       ) : data && !data.ok ? (
         <EmptyState
           title={data.message}

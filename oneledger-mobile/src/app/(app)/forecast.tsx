@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
-import { Button, Card, Chip, EmptyState, ProgressBar, Screen, ScreenHeader, Text } from "@/components/ds";
+import { Button, Card, EmptyState, FilterBar, ProgressBar, Screen, ScreenHeader, Text } from "@/components/ds";
 import { fetchForecast, FORECAST_DAYS, type ForecastDays, type WalletForecast } from "@/features/insights/forecast";
 import { fetchIntelligence, type Intelligence } from "@/features/insights/intelligence";
 import { OutlookAdSlot } from "@/features/insights/OutlookAdSlot";
@@ -95,18 +95,13 @@ function ForecastForSpace({ workspaceId }: { workspaceId: string }) {
       {allWallets.length > 1 ? (
         <View style={{ gap: space[1] }}>
           <Text variant="caption" color="textMuted">Which wallet</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-            <Chip label="All wallets" selected={walletId === null} onPress={() => setWalletId(null)} />
-            {allWallets.map((w) => <Chip key={w.id} label={w.name} selected={walletId === w.id} onPress={() => setWalletId(w.id)} />)}
-          </View>
+          <FilterBar label="Wallet" allLabel="All wallets" showLabel={false} options={allWallets.map((w) => ({ value: w.id, label: w.name }))} value={walletId} onChange={setWalletId} />
         </View>
       ) : null}
 
       <View style={{ gap: space[1] }}>
         <Text variant="caption" color="textMuted">How far ahead</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-          {FORECAST_DAYS.map((d) => <Chip key={d} label={`${d} days`} selected={d === days} onPress={() => setDays(d)} />)}
-        </View>
+        <FilterBar label="How far ahead" allLabel={null} showLabel={false} options={FORECAST_DAYS.map((d) => ({ value: String(d), label: `${d} days` }))} value={String(days)} onChange={(v) => v && setDays(Number(v) as ForecastDays)} />
       </View>
 
       {!result && forecast.loading ? (
