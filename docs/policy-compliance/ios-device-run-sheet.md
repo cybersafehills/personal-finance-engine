@@ -63,3 +63,26 @@ Rules: never paste or screenshot a push token. Prompt and banner screenshots onl
 | N12 | Deny the permission prompt on first ask (needs a state where it has not been asked yet; otherwise NOT RUN). | Same clear message as N10 |
 
 Caveat: this phone has a development-signed build, so it registers with the sandbox push environment. A push failing to arrive here is not proof that the App Store build fails. The production APNs check needs the archive build and is a separate step.
+
+## Deep links (L rows): non-destructive
+
+Code read (`native-actions/routes.ts`, not observed on a device): only the `oneledger://` scheme is handled, and the app has no associated domains. Links may only navigate. `oneledger://actions/<name>` works for: wallets, pay, send-money, request-money, scan, record-expense, record-income, transactions, services, airtime, utilities. Any query string on an `actions/` link, a fragment, a port, credentials, whitespace or a link over 2048 characters sends the person to the home screen. Detail links need a valid UUID and keep only the ID. Pair links need one `c` parameter in the `olp_` format. While signed out or in MFA, a valid target is held in memory only and opened after sign-in.
+
+How to open a link on the phone: type it into Safari's address bar, or paste it in Notes and tap it. iOS shows "Open in OneLedger?"; record that. Use invented values only.
+
+| Row | Link or step | Expect |
+| --- | --- | --- |
+| L1 | Signed in: `oneledger://actions/pay` | Pay sheet opens; nothing pre-filled; no payment started |
+| L2 | Signed in, one at a time: `actions/scan`, `actions/transactions`, `actions/wallets`, `actions/request-money`, `actions/send-money`, `actions/record-expense`, `actions/services` | Each opens its own screen |
+| L3 | `oneledger://actions/pay?amount=5000&to=test` | Home screen. Pay sheet NOT opened and amount not used |
+| L4 | `oneledger://actions/pay#x` and `oneledger://actions/notreal` | Home screen |
+| L5 | `oneledger://transaction/00000000-0000-4000-8000-000000000000` (invented, not a real ID) | Not-found state or home, no crash, no other person's data |
+| L6 | `oneledger://pair?c=bad` | Home screen |
+| L7 | Signed out: open `oneledger://actions/pay` | Sign-in screen; after signing in with the test account, Pay sheet opens. Force-quit before signing in: the link is forgotten |
+| L8 | App lock on, app locked: open `oneledger://actions/pay` | Lock screen first; record where you land after unlocking |
+| L9 | Force-quit app, then open `oneledger://actions/pay` | Cold start lands on the right place |
+| L10 | MFA prompt showing (only if MFA is on for the test account) | Link does not skip MFA |
+| L11 | Tap an `https://` link to the OneLedger website from Safari or Notes | Opens the website, not the app (there are no associated domains) |
+| L12 | `exp+oneledger://expo-development-client/?url=http://example.invalid` | Record what happens. The Release build still registers this scheme; decide whether that is acceptable for the store build |
+
+Optional on the Mac for scripted launches: `xcrun devicectl device process launch --device <id> me.oneledger.app --payload-url 'oneledger://actions/pay'`. Not needed for the rows above.
