@@ -1,0 +1,113 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+// Guards the App Store Connect-facing configuration (docs/APP_STORE_CONNECT_READINESS.md).
+const root = join(__dirname, "..", "..", "..");
+const read = (file: string) => JSON.parse(readFileSync(join(root, file), "utf8"));
+const app = read("app.json").expo;
+const eas = read("eas.json");
+
+type Plugin = string | [string, Record<string, unknown>];
+const options = (name: string): Record<string, unknown> => {
+  const hit = (app.plugins as Plugin[]).find((p) => (Array.isArray(p) ? p[0] : p) === name);
+  if (!hit || !Array.isArray(hit)) throw new Error(`plugin ${name} missing or has no options`);
+  return hit[1];
+};
+const text = (value: unknown) => {
+  expect(typeof value).toBe("string");
+  expect((value as string).trim().length).toBeGreaterThan(20);
+};
+
+describe("iOS identity", () => {
+  it("keeps the registered bundle id, version and build number", () => {
+    expect(app.ios.bundleIdentifier).toBe("me.oneledger.app");
+    expect(app.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(Number(app.ios.buildNumber)).toBeGreaterThanOrEqual(1);
+    expect(app.ios.supportsTablet).toBe(false);
+    expect(app.scheme).toBe("oneledger");
+  });
+
+  it("answers export compliance in the build so App Store Connect does not ask", () => {
+    expect(app.ios.config.usesNonExemptEncryption).toBe(false);
+  });
+
+  it("uses the 1024 icon and has no universal-link domains it cannot serve", () => {
+    expect(app.ios.icon).toMatch(/ios-app-icon-1024\.png$/);
+    // No apple-app-site-association file is published, so none may be declared.
+    expect(app.ios.associatedDomains).toBeUndefined();
+  });
+
+  it("does not hand-write plist keys that plugins own", () => {
+    expect(app.ios.infoPlist).toBeUndefined();
+  });
+});
+
+describe("permission purpose strings", () => {
+  it("explains camera, contacts, Face ID and photos in plain words", () => {
+    text(options("expo-camera").cameraPermission);
+    text(options("expo-contacts").contactsPermission);
+    text(options("expo-local-authentication").faceIDPermission);
+    text(options("expo-secure-store").faceIDPermission);
+    text(options("expo-image-picker").photosPermission);
+  });
+
+  it("asks for no microphone", () => {
+    expect(options("expo-camera").microphonePermission).toBe(false);
+    expect(options("expo-image-picker").microphonePermission).toBe(false);
+  });
+
+  it("declares no tracking, location, Bluetooth, health or media-library plugins", () => {
+    const names = (app.plugins as Plugin[]).map((p) => (Array.isArray(p) ? p[0] : p));
+    for (const banned of ["expo-tracking-transparency", "expo-location", "expo-media-library", "expo-av", "expo-audio", "expo-calendar", "expo-sms"]) {
+      expect(names).not.toContain(banned);
+    }
+  });
+});
+
+describe("privacy manifest", () => {
+  it("declares the required-reason APIs React Native and Expo use", () => {
+    const declared = app.ios.privacyManifests.NSPrivacyAccessedAPITypes.map(
+      (entry: { NSPrivacyAccessedAPIType: string; NSPrivacyAccessedAPITypeReasons: string[] }) => [
+        entry.NSPrivacyAccessedAPIType,
+        entry.NSPrivacyAccessedAPITypeReasons,
+      ],
+    );
+    expect(declared).toEqual([
+      ["NSPrivacyAccessedAPICategoryUserDefaults", ["CA92.1"]],
+      ["NSPrivacyAccessedAPICategoryFileTimestamp", ["C617.1"]],
+      ["NSPrivacyAccessedAPICategorySystemBootTime", ["35F9.1"]],
+    ]);
+  });
+
+  it("does not claim tracking", () => {
+    expect(app.ios.privacyManifests.NSPrivacyTracking).toBeUndefined();
+  });
+});
+
+describe("EAS", () => {
+  it("points the production profile at HTTPS and submits to the listed app", () => {
+    expect(eas.build.production.env.EXPO_PUBLIC_API_BASE_URL).toMatch(/^https:\/\//);
+    expect(eas.submit.production.ios.ascAppId).toBe("6846672560");
+  });
+
+  it("does not ship growth or paywall switches in the store profile", () => {
+    const env = eas.build.production.env as Record<string, string>;
+    expect(env.EXPO_PUBLIC_GROWTH_ONBOARDING).toBeUndefined();
+    expect(env.EXPO_PUBLIC_TRIAL_PAYWALL).toBeUndefined();
+  });
+
+  it("keeps the build number under manual control (appVersionSource is local)", () => {
+    expect(eas.cli.appVersionSource).toBe("local");
+    expect(eas.build.production.autoIncrement).toBe(false);
+  });
+});
+
+describe("App Store icon", () => {
+  it("is 1024x1024 with no alpha channel", () => {
+    const png = readFileSync(join(root, "assets/branding/ios-app-icon-1024.png"));
+    expect(png.readUInt32BE(16)).toBe(1024);
+    expect(png.readUInt32BE(20)).toBe(1024);
+    const colourType = png[25];
+    expect([0, 2, 3]).toContain(colourType); // 4 and 6 carry alpha
+  });
+});
