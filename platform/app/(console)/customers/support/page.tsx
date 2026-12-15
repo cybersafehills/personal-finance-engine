@@ -31,7 +31,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
   const res = await consoleRpc<Res>(session, "console_support_list", { p_status: tab === "all" ? null : tab, p_limit: filtered ? 100 : PAGE, p_before: before });
   const summaryRes = await consoleRpc<Summary>(session, "console_support_whatsapp_summary");
   const wa = summaryRes.ok ? summaryRes.data : null;
-  const waOn = wa ? Object.values(wa.controls).some(Boolean) : false;
+  const waOn = wa ? Object.entries(wa.controls).some(([k, v]) => k.startsWith("whatsapp_") && v) : false;
   const canChannels = can(session.access, "manage_support_channels");
   const counts = res.ok ? res.data.counts : {};
   const active = (counts.open ?? 0) + (counts.in_progress ?? 0) + (counts.waiting ?? 0) + (counts.escalated ?? 0);
@@ -45,6 +45,9 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader title="Customer Support" subtitle="Tickets logged by staff, plus WhatsApp conversations once that channel is switched on. Notes are visible to support staff only." />
       <Flash ok={sp.ok} err={sp.err} />
+      {can(session.access, "handle_in_app_support") ? (
+        <Link href="/customers/support/requests" className={`${ghostButtonCls} mb-4`}>Open the in-app requests queue</Link>
+      ) : null}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Active tickets" value={active} href={href("active")} />
         <KpiCard label="Escalated" value={counts.escalated ?? 0} tone={(counts.escalated ?? 0) > 0 ? "danger" : undefined} href={href("escalated")} />
@@ -67,6 +70,22 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
                     <form action={setChannel}><input type="hidden" name="key" value={key} /><input type="hidden" name="enabled" value={String(!wa.controls[key])} />
                       <SubmitButton className={ghostButtonCls}>{wa.controls[key] ? "Turn off" : "Turn on"}</SubmitButton></form>
                   ) : <span className="text-xs text-text-3">Owner or admin</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+      {wa && can(session.access, "manage_support_channels") ? (
+        <Card title="In-app support release switches" subtitle="All ship off. Only a platform owner can change them; every change is audited. Replies and notifications need the first switch." className="mb-4" padded={false}>
+          <ul className="divide-y divide-border">
+            {([["in_app_support", "Customer intake, replies, reopens and staff replies (the release gate)"], ["support_push", "Phone push for support updates (leave off until verified on a real device)"], ["retention_purge", "Scheduled deletion of old resolved requests (leave off until approved)"]] as const).map(([key, label]) => (
+              <li key={key} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                <span>{label}</span>
+                <span className="flex items-center gap-3">
+                  <StatusPill tone={wa.controls[key] ? "positive" : "neutral"}>{wa.controls[key] ? "On" : "Off"}</StatusPill>
+                  <form action={setChannel}><input type="hidden" name="key" value={key} /><input type="hidden" name="enabled" value={String(!wa.controls[key])} />
+                    <SubmitButton className={ghostButtonCls}>{wa.controls[key] ? "Turn off" : "Turn on"}</SubmitButton></form>
                 </span>
               </li>
             ))}

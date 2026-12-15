@@ -78,7 +78,7 @@ export async function blockContact(form: FormData) {
   back(`/customers/support/${ticket}`, error ? "err" : "ok", error ? friendlyError(error.message) : "Number updated and audited.");
 }
 
-const CHANNEL_KEYS = ["whatsapp_inbound", "whatsapp_outbound", "whatsapp_autoreply"];
+const CHANNEL_KEYS = ["whatsapp_inbound", "whatsapp_outbound", "whatsapp_autoreply", "in_app_support", "support_push", "retention_purge"];
 export async function setChannel(form: FormData) {
   const session = await requireSession();
   const key = str(form, "key", 40);

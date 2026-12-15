@@ -38,6 +38,9 @@ export default async function SettingsPage() {
         subtitle="Your profile, accounts, Spaces, and how OneLedger works for you."
       />
 
+      {process.env.SUPPORT_ENABLED === "true" ? (
+        <Link href="/settings/support" className="mb-2 block min-h-11 text-accent underline">Help &amp; support</Link>
+      ) : null}
       {process.env.REFERRALS_ENABLED === "true" ? (
         <Link href="/settings/referrals" className="mb-5 block min-h-11 text-accent underline">Invite friends</Link>
       ) : null}

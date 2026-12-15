@@ -748,7 +748,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # (RLS on, no grants). 193 + 2 = 195. Support reset (20270225000000) adds
 # mfa_reset_requests (RLS on, no grants): 196. Erasure files (20270304000000)
 # adds storage_purge_queue (RLS on, service_role only): 197.
-if [ "$TABLE_COUNT" = "197" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# support_in_app_messages (RLS on, no grants): 198.
+if [ "$TABLE_COUNT" = "198" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1158,10 +1159,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # release are service-role only. 256 + 3 = 259.
 # Household statement isolation (20270220000000) adds can_read_statement_record
 # and can_read_statement_pack_items (RLS helpers). 259 + 2 = 261.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "261" ]; then
+# In-app support: 7 customer functions + 5 console functions + the hold function = 274.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "274" ]; then
   pass "authenticated holds EXECUTE on exactly the 261 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 261 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 274 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10998,7 +11000,7 @@ check_console "controls: reads are audited" \
 # ---------------------------------------------------------------------------
 wa_svc() { psql -d pfe_rls -t -A -c "set role service_role; $1" 2>&1 | grep -v '^SET$' | tr '\n' ' '; }
 wa_ingest() { wa_svc "select public.support_whatsapp_ingest('$1', 'Test Name', '$2', 'text', \$b\$$3\$b\$);"; }
-check_console "whatsapp: every switch ships off" "$(psql -d pfe_rls -t -A -c "select count(*) filter (where enabled) || '/' || count(*) from public.support_channel_controls;")" "^0/3$"
+check_console "whatsapp: every switch ships off" "$(psql -d pfe_rls -t -A -c "select count(*) filter (where enabled) || '/' || count(*) from public.support_channel_controls where key like 'whatsapp\_%';")" "^0/3$"
 check_console "whatsapp: ingest while off writes nothing" "$(wa_ingest 250788123456 wamid-1 'hello')" "disabled"
 check_console "whatsapp: ...no contact, ticket or message exists" \
   "$(psql -d pfe_rls -t -A -c "select (select count(*) from public.support_contacts) + (select count(*) from public.support_messages) + (select count(*) from public.console_support_tickets where source = 'whatsapp');")" "^0$"
@@ -11077,8 +11079,8 @@ check_console "whatsapp: replies to a blocked number are refused" \
   "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_reply('$WA_CONV', 'hi', 'token-0005');")" "contact_blocked"
 check_console "whatsapp: only owners and admins change channel switches" "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_channel_set('whatsapp_autoreply', true);")" "not_authorized"
 check_console "whatsapp: the owner can change a switch" "$(console_call "$CON_OWNER" aal2 "select public.console_support_channel_set('whatsapp_autoreply', true);")" "enabled"
-check_console "whatsapp: the registry shows the three switches" \
-  "$(console_call "$CON_OWNER" aal2 "select jsonb_array_length(public.console_platform_controls()->'support_channels');")" "3"
+check_console "whatsapp: the registry shows the three WhatsApp switches and the three in-app support switches" \
+  "$(console_call "$CON_OWNER" aal2 "select jsonb_array_length(public.console_platform_controls()->'support_channels');")" "6"
 check_console "whatsapp: views, replies and switches are audited, text is not" \
   "$(psql -d pfe_rls -t -A -c "select string_agg(distinct action, ',' order by action) from public.console_audit_events where action like 'support.%' and action not in ('support.ticket_escalated','support.status_changed');")" "support.channel.set.*support.whatsapp.reply.*support.whatsapp.sensitive_revealed.*support.whatsapp.viewed"
 check_console "whatsapp: audit rows never hold message text" "$(psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events where metadata::text like '%wallet%' or metadata::text like '%4821%';")" "^0$"
@@ -11654,6 +11656,7 @@ rm -f $ARTIFACT_DIR/pfe_dw.log
 source "$SCRIPT_DIR/growth_v2.sh"
 source "$SCRIPT_DIR/mfa_recovery.sh"
 source "$SCRIPT_DIR/mfa_support_reset.sh"
+source "$SCRIPT_DIR/in_app_support.sh"
 source "$SCRIPT_DIR/statement_household_access.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
