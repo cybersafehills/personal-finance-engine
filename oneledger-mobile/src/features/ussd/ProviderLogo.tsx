@@ -69,3 +69,9 @@ const styles = StyleSheet.create({
   // White behind the logo only once there is one, so the monogram shows while loading and on failure.
   logoLayer: { alignItems: "center", justifyContent: "center", backgroundColor: "rgb(255,255,255)" },
 });
+
+/** The directory provider for a mobile network, so pay screens show the same tile as the directory. */
+export const NETWORK_PROVIDERS = {
+  mtn: { slug: "mtn-rwanda", name: "MTN Rwanda" },
+  airtel: { slug: "airtel-rwanda", name: "Airtel Rwanda" },
+} as const;
