@@ -81,6 +81,7 @@ Offline-first rows O0-O6 and O13: **user-reported as done and tested fully on th
 | P4 Camera re-enabled, no relaunch | NOT CONFIRMED |
 | P5 Revoke while Scan open | NOT RUN |
 | P0 Settings toggle list | NOT RECORDED |
-| P6-P8 Contacts | NOT RUN |
+| P6 Contacts button | Picker showed, no permission prompt (user-reported). Picking and cancel not confirmed. |
+| P7-P8 Contacts cancel, Contacts toggle | NOT RUN |
 | P9-P11 Profile photo | NOT RUN |
 | P12 Prompt wording vs privacy policy | NOT RUN |
