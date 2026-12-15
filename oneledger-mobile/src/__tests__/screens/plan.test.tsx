@@ -41,7 +41,11 @@ describe("Native plan paywall", () => {
     await fireEvent.press(screen.getByRole("button", { name: "View your current plan" }));
     expect(screen.getByText("Existing access")).toBeTruthy();
     expect(mockOpen).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: /Restore/ })).toBeNull();
+    // Restore Purchases and the Terms of Use are always on the plans screen (Guideline 3.1.2).
+    expect(screen.getByRole("button", { name: "Restore purchases" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Back to plans" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Terms of Use" }));
+    expect(mockOpen).toHaveBeenCalledWith("https://www.apple.com/legal/internet-services/itunes/dev/stdeula/");
   });
 
   it("updates totals for every plan and shows no availability labels", async () => {
