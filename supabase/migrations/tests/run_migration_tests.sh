@@ -8225,6 +8225,36 @@ else
   fail "Account erasure: post-state wrong ('$ERZ_STATE', want '0|0|0|0|0|0|1|1|1|NULL|1')"
 fi
 
+# A customer who paired a phone (20270314000000): the connection and the device
+# credential point at each other, and one payment was moved into a shared Space.
+PP_U="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('pp-user@example.com') returning id;" | head -1)"
+PP_O="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('pp-other@example.com') returning id;" | head -1)"
+PP_WS="$(psql -d pfe_rls -t -A -c "select workspace_id from public.workspace_memberships where user_id='$PP_U' and role='owner' limit 1;")"
+PP_HH="$(as_user "$PP_O" "select public.create_household_workspace('PP Household');" | grep -Eo '[0-9a-f-]{36}' | head -1)"
+PP_ACC="$(psql -d pfe_rls -t -A -q -c "insert into public.financial_sources (owner_user_id,provider,source_type,display_name,currency) values ('$PP_U','mtn_momo','mobile_money','PP','RWF') returning id;" | head -1)"
+PP_SRC="$PP_ACC"
+PP_ACC="$(psql -d pfe_rls -t -A -q -c "insert into public.accounts (workspace_id,financial_source_id,name,provider,currency) values ('$PP_WS','$PP_SRC','PP','mtn_momo','RWF') returning id;" | head -1)"
+as_user "$PP_U" "select public.create_ingestion_connection_dual_write('$PP_WS','$PP_ACC','PP phone','mtn_momo',repeat('d',64),'pfe_pp01');" >/dev/null 2>$ARTIFACT_DIR/pfe_pp.log || sed 's/^/  PP| /' $ARTIFACT_DIR/pfe_pp.log >&2
+PP_LOOP="$(psql -d pfe_rls -t -A -c "select count(*) from public.ingestion_connections i join public.device_credentials d on d.id = i.device_credential_id and d.legacy_ingestion_connection_id = i.id where i.workspace_id='$PP_WS';")"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q <<SQL
+insert into public.workspace_memberships (workspace_id,user_id,role,status,joined_at) values ('$PP_HH','$PP_U','owner','active',now());
+insert into public.momo_messages (id,raw_message,processing_status,ingestion_connection_id)
+  select x.id, 'pp sms', 'processed', i.id from public.ingestion_connections i,
+    (values ('00000000-0000-0000-0000-0000000ea001'::uuid),('00000000-0000-0000-0000-0000000ea002'::uuid)) x(id) where i.workspace_id='$PP_WS';
+insert into public.transactions (id,momo_message_id,account_id,workspace_id,financial_source_id,ingestion_connection_id,transaction_type,direction,status,amount_rwf,fee_rwf,occurred_at,parser_version)
+  select x.id, x.m, '$PP_ACC', x.w, '$PP_SRC', i.id, 'send_money','out','success',1000,0,now(),'test' from public.ingestion_connections i,
+    (values ('00000000-0000-0000-0000-0000000ea003'::uuid,'00000000-0000-0000-0000-0000000ea001'::uuid,'$PP_WS'::uuid),
+            ('00000000-0000-0000-0000-0000000ea004'::uuid,'00000000-0000-0000-0000-0000000ea002'::uuid,'$PP_HH'::uuid)) x(id,m,w) where i.workspace_id='$PP_WS';
+SQL
+if [ "$PP_LOOP" = "1" ] && psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "set role service_role; select public.erase_account('$PP_U');" >/dev/null 2>$ARTIFACT_DIR/pfe_pp.log; then
+  pass "Account erasure: a co-owner with a paired phone and a payment in a shared Space is erased"
+else
+  fail "Account erasure: paired phone blocked erasure (loop=$PP_LOOP)"; sed 's/^/  PP| /' $ARTIFACT_DIR/pfe_pp.log >&2
+fi
+rm -f $ARTIFACT_DIR/pfe_pp.log
+PP_LEFT="$(psql -d pfe_rls -t -A -c "select (select count(*) from auth.users where id='$PP_U') + (select count(*) from public.momo_messages where raw_message='pp sms') + (select count(*) from public.transactions where account_id='$PP_ACC') + (select count(*) from public.device_credentials where credential_prefix='pfe_pp01') + (select count(*) from public.connector_installations where owner_user_id='$PP_U') || '|' || (select count(*) from public.workspaces where id='$PP_HH') || '|' || (select count(*) from auth.users where id='$PP_O');")"
+if [ "$PP_LEFT" = "0|1|1" ]; then pass "Account erasure: nothing of theirs is left, and the shared Space and its other owner stay"; else fail "Account erasure: paired-phone leftovers ($PP_LEFT)"; fi
+
 # Request guard P0004: a source still shared into a populated Space.
 ERZ_P4_A="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('erz-p4a@example.com') returning id;" | head -1)"
 ERZ_P4_B="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('erz-p4b@example.com') returning id;" | head -1)"

@@ -56,5 +56,6 @@ PR_SB2="$(pr_session "$PR_B")"; pr_register "$PR_B" "$PR_SB2" "$PR_TOKEN" "$PR_S
 pr_check 'signing in again restores alerts' "$(pr_claimed "$PR_B")" '1'
 
 if psql -d pfe_rls -t -A -q -c "set role authenticated; select public.push_device_session_live(null);" >/dev/null 2>&1; then fail 'Push revocation: clients can probe sessions'; else pass 'Push revocation: clients cannot probe sessions'; fi
-pr_check 'deleting the account removes the phone' "$(pr_q "select public.execute_account_deletion('$PR_B');"; pr_owner)" 'none'
+pr_q "select public.execute_account_deletion('$PR_B');" >/dev/null
+pr_check 'deleting the account removes the phone' "$(pr_owner)" 'none'
 pr_q "select public.execute_account_deletion('$PR_A');" >/dev/null
