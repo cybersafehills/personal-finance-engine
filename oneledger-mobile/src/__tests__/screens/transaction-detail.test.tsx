@@ -1,3 +1,5 @@
+import { contactAvatarFor } from "@/features/profile/ContactAvatar";
+import { stickerById } from "@/features/profile/stickers";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import TransactionDetail from "@/app/(app)/transaction/[id]";
@@ -639,9 +641,7 @@ describe("Transaction detail: a payment from your payment request", () => {
   it("shows an assigned sticker (no photo) and no sender claim without a grant", async () => {
     mockSenders.mockReturnValue(new Map([["t1", { name: null, photoUri: null }]]));
     await render(<TransactionDetail />);
-    const { stickerById } = require("@/features/profile/stickers");
-    const { contactAvatarFor } = require("@/features/profile/ContactAvatar");
-    const glyph = stickerById(contactAvatarFor("Kigali Fresh").sticker).glyph;
+    const glyph = stickerById(contactAvatarFor("Kigali Fresh").sticker)!.glyph;
     expect((await screen.findAllByText(glyph, { includeHiddenElements: true })).length).toBeGreaterThan(0);
     expect(screen.queryByText(glyph)).toBeNull(); // not exposed to the screen reader
     expect(screen.queryByText(/shared by the payer/)).toBeNull();
