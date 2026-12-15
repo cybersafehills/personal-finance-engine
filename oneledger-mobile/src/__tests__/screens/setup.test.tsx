@@ -15,6 +15,8 @@ const mockHasAccount = jest.fn();
 const mockCreateAccount = ok("account");
 let mockLoading = false;
 const mockSaved = { step: "profile", firstName: "", lastName: "", countryCode: "RW", currency: null, timezone: null, locale: null, intent: null as string | null };
+// The earlier screens, which a build gets only with the journey turned off.
+jest.mock("@/features/journey/enabled", () => ({ journeyFlow: () => false }));
 jest.mock("@/features/capture/capture", () => ({ captureSupported: true }));
 
 jest.mock("@/features/onboarding/service", () => ({

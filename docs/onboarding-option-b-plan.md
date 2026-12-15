@@ -1,10 +1,11 @@
 # Onboarding Option B: build plan
 
-Status: stages 1 to 6 are built behind EXPO_PUBLIC_JOURNEY_ONBOARDING (the journey also needs
-EXPO_PUBLIC_GROWTH_ONBOARDING). Stage 7 (turn on) is not done. Stage 6 adds
+Status: stages 1 to 6 are built, and the journey is on in every build. A build returns to the earlier
+screens with EXPO_PUBLIC_JOURNEY_ONBOARDING=false (it also needs EXPO_PUBLIC_GROWTH_ONBOARDING, on by
+default). The flag notes further down describe the plan before it was switched on. Stage 6 adds
 `supabase/migrations/20270305000000_profile_contact_phone.sql`, which reaches production when this is
-merged to `main`. The privacy policy and store declarations for the mobile number are **not** updated
-yet (see "Still needed for the mobile number").
+merged to `main`. The privacy policy covers the mobile number; the Apple and Google data declarations
+still need updating before a store release (see "Still needed for the mobile number").
 Not yet confirmed on a real iPhone or Android phone.
 Design: `docs/design-previews/onboarding-journeys` (Option B), [hosted preview](https://claude.ai/artifact/Y91dH3mYmaB9c6GuyyYYLs).
 Read against the code at `58bcb3b8` (one commit behind `origin/main`; that commit does not touch the
