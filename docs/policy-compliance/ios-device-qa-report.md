@@ -184,4 +184,5 @@ Nothing has been submitted to App Review, and this session made no production ch
 | Row | Result |
 | --- | --- |
 | K1 reboot, unlock once, open app | Still signed in; app lock asked first (user-reported). No crash reported |
-| K2-K7 | NOT RUN |
+| K3 sign out, force-quit, reopen | Signed out; sign-in screen shown; no stale account details; the welcome, sign-in and sign-up pages shown are the normal signed-out screens (user-reported) |
+| K2, K4-K7 | NOT RUN |
