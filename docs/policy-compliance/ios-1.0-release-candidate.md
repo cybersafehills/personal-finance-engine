@@ -60,6 +60,11 @@ verification (two on 15 December).
 | `sign-up.tsx` | The plain/journey split | App-lock release, moved to `useSignUp.ts` so both use it |
 | `run_migration_tests.sh` | #446 and #447 checks | Tenant and MFA suites; counts recalculated |
 
+The store build cannot save a mobile number: only the onboarding journey asks for it, and #452 and main
+leave that off in the `production` profile.
+
+Open pull requests that add a table (check #448 and #419) must call `enforce_session_assurance_on()`.
+
 ## iOS configuration changed here
 
 - `addGeneratedScheme: false` for `expo-dev-client`: Release builds registered `exp+oneledger` (defect D9).

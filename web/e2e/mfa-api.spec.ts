@@ -20,6 +20,7 @@ function totp(secret: string): string {
 }
 
 test("the data API refuses a password-only session once two-step is on", async () => {
+  test.setTimeout(90_000);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
   assertNotProductionSupabaseUrl(url);
@@ -52,6 +53,8 @@ test("the data API refuses a password-only session once two-step is on", async (
     expect((await passwordOnly.rpc("console_my_access")).error).toBeNull();
     expect((await passwordOnly.rpc("invite_preview", { p_token_hash: "0".repeat(64) })).error).toBeNull();
 
+    // A code works once, so wait for the next 30-second step.
+    await new Promise((resolve) => setTimeout(resolve, 30_500 - (Date.now() % 30_000)));
     const unlocked = await passwordOnly.auth.mfa.challengeAndVerify({ factorId, code: totp(secret) });
     if (unlocked.error) throw unlocked.error;
     const allowed = await passwordOnly.from("workspaces").select("id");

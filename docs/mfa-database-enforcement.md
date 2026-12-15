@@ -104,6 +104,13 @@ do $$ declare r record; begin
 4. If anything is wrong, run the rollback SQL above, then investigate. No redeploy required.
 5. Apply to production the same way, then repeat the iPhone and web checks with the owner account.
 
+## Right after a production deploy
+
+The API check is switched on by a setting that the running API must reload. Confirm it did: with a
+password-only session of an account that has two-step verification, `/rest/v1/accounts?select=id` must
+answer **401 `mfa_required`**. If it answers `[]`, only the row policies are active and a phone could save
+an empty account list: turn the kill switch off at once, restart the API, and check again.
+
 ## Two layers, and why (decision, 15 December 2026)
 
 Two unmerged changes enforced the same rule: this one (row policies) and PR #428 (a check before every
