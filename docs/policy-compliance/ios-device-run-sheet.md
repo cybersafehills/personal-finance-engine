@@ -39,3 +39,27 @@ For each row record: exact prompt wording, what the app showed, PASS/FAIL. Scree
 | P10 | Cancel the photo picker. | Returns cleanly |
 | P11 | Photos set to None/Limited if shown in Settings; repeat P9. | Clear behaviour, no crash |
 | P12 | Compare each prompt wording against the privacy policy text. | Wording matches actual use |
+
+## Push notifications (N rows): disposable account only
+
+Code read (not observed on a device): turning alerts on calls `enablePush` (`push.ts`): it asks iOS for permission, gets an Expo push token, and registers it with the server. Turning off calls `disablePush`, which asks the server to delete this install's token. On launch the app silently re-registers if alerts are on and never prompts. Tapping a notification routes by `resourceType` (`push-routing.ts`); anything unexpected opens the notifications list.
+
+Rules: never paste or screenshot a push token. Prompt and banner screenshots only. Sending a real push needs a real server event on the test account, which writes production data: ask first, one event at a time.
+
+| Row | Steps | Expect |
+| --- | --- | --- |
+| N0 | Find where alerts are switched on in the app (PhoneAlerts). Before touching it, check Settings > Notifications > OneLedger: is OneLedger listed, and what is the state? | Record state |
+| N1 | Turn alerts on. Read the iOS prompt wording, tap Allow. | App shows alerts on; no error |
+| N2 | Settings > Notifications > OneLedger. Record Allow Notifications, Banners, Sounds, Badges. | Matches what the app needs; note anything surprising |
+| N3 | Force-quit, reopen. | Alerts still on; no second prompt |
+| N4 | Server check, counts only: is there exactly one push-device row for the test account? (assistant can run a read-only count if you say yes) | 1 |
+| N5 | With the app in the background, cause one real event on the test account (needs a yes; name the event). | Banner arrives; text has no financial detail beyond what the policy allows |
+| N6 | Tap the banner. | Opens the right screen (transaction, request, support, forecast or notifications list) |
+| N7 | App in the foreground, cause the same event type. | Banner shows (handler is set to show it) |
+| N8 | Tap a notification from a force-quit state. | App launches into the right screen |
+| N9 | Turn alerts off in the app. | Alerts off; N4 count drops to 0 |
+| N10 | Turn alerts on, then deny in iOS Settings > Notifications > OneLedger. Reopen app and try to turn on. | Clear message pointing to Settings; no crash; no token kept |
+| N11 | Sign out while alerts are on. Count again. | Token removed for that account (note: removal needs to run while signed in) |
+| N12 | Deny the permission prompt on first ask (needs a state where it has not been asked yet; otherwise NOT RUN). | Same clear message as N10 |
+
+Caveat: this phone has a development-signed build, so it registers with the sandbox push environment. A push failing to arrive here is not proof that the App Store build fails. The production APNs check needs the archive build and is a separate step.
