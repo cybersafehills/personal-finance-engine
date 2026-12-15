@@ -160,3 +160,24 @@ O0-O6 and O13 are recorded as user-reported done. Full expectations are in `docs
 | O14 | Add "QA test 14" offline. Delete the app. Reinstall the same Release build. Sign in. | Entry is gone (known limit: the key is device-only). Check whether the user was told this could happen, and where | Loses local data. Needs yes. Also answers Keychain K4 |
 
 Record per row: PASS, FAIL or what you saw in one line, the exact wording of any message, and the iOS version (iOS 27.2.1 per the header above). Never use real transactions.
+
+## App Store archive checks (A rows): read-only, on the Mac
+
+I cannot sign, so you make the archive and export. I do not create or revoke certificates or profiles, and I do not upload anything. Validate in Organizer is fine (it does not submit to App Review). Uploading to App Store Connect or TestFlight is a separate step and needs your yes.
+
+Make it from the branch head, so the D1, camera string and policy fixes are in. Then:
+1. `xcodebuild archive -workspace ios/OneLedger.xcworkspace -scheme OneLedger -configuration Release -archivePath ~/OneLedger.xcarchive` (no `-allowProvisioningUpdates`).
+2. Export with `method: app-store` to `~/OneLedgerExport`, and unzip the `.ipa` to a folder; call its `Payload/OneLedger.app` `APP` below.
+
+| Row | Command | Expect |
+| --- | --- | --- |
+| A1 | `plutil -p APP/Info.plist` (version, build, bundle id, minimum iOS) | 1.0.0, build 1 or higher, `me.oneledger.app` |
+| A2 | `codesign -d --entitlements :- APP` | `aps-environment` = `production`; `get-task-allow` absent or false; no `associated-domains`; nothing unexpected |
+| A3 | `security cms -D -i APP/embedded.mobileprovision` | Distribution profile: no `ProvisionedDevices`, `get-task-allow` false, expiry in the future |
+| A4 | `plutil -p APP/Info.plist` usage strings and URL schemes | Camera string is the expo-camera one; Face ID, contacts, photos strings present; no microphone string; schemes listed (note `exp+oneledger`, D2); ATS: `AllowsLocalNetworking` noted; `ITSAppUsesNonExemptEncryption` false |
+| A5 | `ls APP/Frameworks` and `ls APP \| grep -i bundle` | No dev launcher or dev menu frameworks; `main.jsbundle` present |
+| A6 | M1 to M4 from the privacy manifest section, on this APP; then Organizer > archive > Generate Privacy Report | Manifest list; frameworks without a manifest (D5); report saved outside the repo |
+| A7 | `strings APP/main.jsbundle \| grep -iE 'service_role\|sb_secret\|BEGIN PRIVATE KEY'` | No matches. The public anon key is fine; only secrets matter |
+| A8 | Organizer > Validate App | Pass or the exact messages |
+
+Send me the output of each, with device IDs, profile names and any key-like strings removed. Then I will fill D3 (policy), D5 and D6 in the report with what you observed. Until then A rows stay NOT RUN.
