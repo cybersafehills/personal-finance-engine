@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { planLimitMessageFor } from "../../shared/plan-limits.ts";
 import { supabaseSession } from "../../lib/supabase-session-server";
 import { getActiveWorkspaceId, getVariableIncomeMonths, VariableIncomeMonth } from "../../lib/queries";
 import {
@@ -175,7 +176,10 @@ async function insertBudgetWithAllocations(
     .single();
 
   if (budgetError || !budget) {
-    return { ok: false, error: "Could not create the budget." };
+    return {
+      ok: false,
+      error: planLimitMessageFor(budgetError, { plansVisible: true }) ?? "Could not create the budget.",
+    };
   }
 
   const { error: allocationsError } = await supabase

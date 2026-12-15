@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "../../components/PageHeader";
 import { EmptyState } from "../../components/EmptyState";
 import { InsightAmount } from "../../components/insights/InsightAmount";
+import { workspaceHasFeature } from "../../lib/entitlements/gate";
 import { InsightsFilters } from "../../components/insights/InsightsFilters";
 import { formatDateKeyLabel, formatZonedDateTime } from "../../lib/format";
 import { zonedDateKey } from "../../lib/report-period";
@@ -544,7 +545,15 @@ export default async function InsightsPage({
 
   const sp = await searchParams;
   const tz = ctx.timezone;
-  const query = parseInsightsQuery(sp, zonedDateKey(new Date(), tz));
+  const todayKey = zonedDateKey(new Date(), tz);
+  let query = parseInsightsQuery(sp, todayKey);
+  // "Custom analysis periods" is sold as VIP and Business only. Inert until FEATURE_GATING_ENABLED
+  // is on; the ready-made periods stay for everyone and no data is withheld.
+  const customPeriodLocked = query.preset === "custom" &&
+    !(await workspaceHasFeature(ctx.workspaceId, "custom_analysis_periods"));
+  if (customPeriodLocked) {
+    query = parseInsightsQuery({ ...sp, period: "this_month", from: undefined, to: undefined }, todayKey);
+  }
   const win = resolveWindow(query, tz);
   const periodLabel = query.fromKey === query.toKey
     ? formatDateKeyLabel(query.fromKey)
@@ -634,6 +643,11 @@ export default async function InsightsPage({
           title="Insights"
           subtitle={`${periodLabel} · times in ${tz.replace(/_/g, " ")}`}
         />
+        {customPeriodLocked && (
+          <p role="status" className="mb-3 text-sm text-text-muted">
+            Choosing your own dates is included with VIP and Business. Showing this month instead; everything you have recorded stays available.
+          </p>
+        )}
         <InsightsFilters
           query={query}
           sources={data.sources}
