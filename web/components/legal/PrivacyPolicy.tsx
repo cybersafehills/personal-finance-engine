@@ -268,7 +268,7 @@ export function PrivacyPolicy() {
         </p>
         <p className={legalBody}>{COMPANY_LINE}</p>
         <p className={legalBody}>
-          Privacy questions: <PrivacyEmail />
+          Privacy questions: <PrivacyEmail /> or +250 781 064 017
         </p>
       </LegalSection>
     </LegalPage>

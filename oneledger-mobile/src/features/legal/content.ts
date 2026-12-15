@@ -262,7 +262,7 @@ export const PRIVACY_POLICY = {
         },
         {
           "kind": "paragraph",
-          "text": "Privacy questions: privacy@cybersafehills.com"
+          "text": "Privacy questions: privacy@cybersafehills.com or +250 781 064 017"
         }
       ]
     }
