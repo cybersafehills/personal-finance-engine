@@ -28,6 +28,14 @@ beforeEach(() => {
 });
 
 describe("Settings screen", () => {
+  it("holds the groups' space with a placeholder until the flags are known, and keeps the fixed rows", async () => {
+    mockFlags.mockReturnValue(new Promise(() => {}));
+    await render(<Settings />);
+    expect(screen.getByTestId("settings-skeleton")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Guides & help" })).toBeTruthy();
+    expect(screen.getByText("Sign out")).toBeTruthy();
+  });
+
   it("opens the existing plan comparison without offering a purchase", async () => {
     await render(<Settings />);
     await fireEvent.press(screen.getByRole("link", { name: "Explore plans" }));

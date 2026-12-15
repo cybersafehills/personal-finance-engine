@@ -1,6 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import More from "@/app/(app)/(tabs)/more";
+import { rememberMoreFlags, resetMoreFlagsCache } from "@/features/more/flags-cache";
 import { resetRouterMock, router } from "@/test/router-mock";
+const mockSignOut = jest.fn();
+jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "w1", active: null, spaces: [], setActive: () => {} }) }));
+jest.mock("@/lib/device-store", () => ({ deviceStore: { get: async () => null, set: async () => {} } }));
 const mockHealth = jest.fn();
 const mockUnread = jest.fn();
 const mockFlags = jest.fn();
@@ -8,7 +12,7 @@ const flags = { captureSupported: true };
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/api/mobile-api", () => ({ fetchMoreFlags: () => mockFlags() }));
 jest.mock("@/features/auth/SessionProvider", () => ({
-  useSession: () => ({ session: { user: { email: "me@example.com" } }, signOut: jest.fn() }),
+  useSession: () => ({ session: { user: { email: "me@example.com" } }, signOut: () => mockSignOut() }),
 }));
 jest.mock("@/features/capture/capture", () => ({
   get captureSupported() { return flags.captureSupported; },
@@ -20,6 +24,8 @@ jest.mock("@/features/ios-shortcuts/IosStatusCard", () => ({
 jest.mock("@/features/notifications/queries", () => ({ getUnreadNotificationCount: () => mockUnread() }));
 beforeEach(() => {
   resetRouterMock();
+  resetMoreFlagsCache();
+  mockSignOut.mockReset();
   [mockFlags, mockHealth, mockUnread].forEach((m) => m.mockReset());
   flags.captureSupported = true;
   mockFlags.mockResolvedValue(null);
@@ -35,7 +41,30 @@ describe("Option B More", () => {
     expect(order.indexOf("Your profile")).toBeGreaterThanOrEqual(0);
     expect(order.indexOf("Automatic Tracking")).toBe(order.indexOf("Your profile") + 1);
     expect(order.indexOf("Automatic Tracking")).toBeLessThan(order.indexOf("Settings"));
-    expect(screen.queryByText("Sign out")).toBeNull();
+  });
+  it("has a Sign out entry at the bottom, behind a confirmation", async () => {
+    await render(<More />);
+    await screen.findByText("Working");
+    const links = screen.getAllByRole("link").map((n) => n.props.accessibilityLabel ?? "");
+    expect(links.indexOf("Settings")).toBeGreaterThanOrEqual(0);
+    await fireEvent.press(screen.getByText("Sign out"));
+    expect(mockSignOut).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByText("Sign out of OneLedger"));
+    await waitFor(() => expect(mockSignOut).toHaveBeenCalledTimes(1));
+  });
+  it("draws the whole page at once: a same-size placeholder holds the tool groups until the flags are known", async () => {
+    mockFlags.mockReturnValue(new Promise(() => {}));
+    await render(<More />);
+    expect(screen.getByTestId("more-skeleton")).toBeTruthy();
+    expect(screen.getByText("Guides & help")).toBeTruthy();
+    expect(screen.queryByText("Categories")).toBeNull();
+  });
+  it("draws the remembered tool groups on the first frame, with no placeholder", async () => {
+    rememberMoreFlags("w1", { wallets: true });
+    mockFlags.mockReturnValue(new Promise(() => {}));
+    await render(<More />);
+    expect(screen.queryByTestId("more-skeleton")).toBeNull();
+    expect(screen.getByRole("link", { name: "Wallets" })).toBeTruthy();
   });
   it("keeps tools directly accessible without a category hub", async () => {
     mockFlags.mockResolvedValue({ wallets: true, paymentRequests: true });

@@ -3,8 +3,8 @@ import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useState } from "react";
 import Constants from "expo-constants";
-import { useMoreFlags } from "@/features/more/flags-cache";
-import { Text } from "@/components/ds";
+import { useMoreFlagsState } from "@/features/more/flags-cache";
+import { SkeletonMenu, Text } from "@/components/ds";
 import { useLock } from "@/features/lock/LockProvider";
 import { DeleteAccountRow, MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
 import { plansVisible } from "@/features/plan/visibility";
@@ -17,7 +17,7 @@ import { COMPANY_LINE, CONTACT_EMAIL } from "../../../../web/shared/company";
 export default function Settings() {
   const { preference } = useTheme();
   const { enabled, available, loading } = useLock();
-  const flags = useMoreFlags();
+  const { flags, ready } = useMoreFlagsState();
   const [message, setMessage] = useState<string | null>(null);
   async function open(row: Pick<SettingsRow, "route" | "webPath">) {
     setMessage(null);
@@ -37,7 +37,8 @@ export default function Settings() {
       <ProfileSummary subtitle="email" onPress={() => router.push("/profile")} />
       {plansVisible() ? <PlanPreviewCard /> : null}
       {message ? <Text color="attention" accessibilityRole="alert">{message}</Text> : null}
-      {visibleSettingsGroups(flags ?? null).map((group) => (
+      {!ready ? <SkeletonMenu testID="settings-skeleton" groups={[5, 2, 2, 2, 5]} /> : null}
+      {ready ? visibleSettingsGroups(flags ?? null).map((group) => (
         <MenuGroup key={group.title} title={group.title}>
           {group.rows.map((row) => (
             <GuideAnchor key={row.label} id={row.route ? `setting-${row.route.slice(1)}` : `setting-${row.label.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><MenuRow role="link" icon={row.icon} label={row.label} hint={row.showDescription ? row.description : undefined}
@@ -46,7 +47,7 @@ export default function Settings() {
               external={!!row.webPath} onPress={() => void open(row)} /></GuideAnchor>
           ))}
         </MenuGroup>
-      ))}
+      )) : null}
       {config.journeyOnboarding ? <MenuGroup title="Test build"><MenuRow role="link" icon="map" label="Preview the new welcome journey" onPress={() => router.push("/journey-preview")} /></MenuGroup> : null}
       <MenuGroup title="Support">
         <MenuRow role="link" icon="help-circle" label="Guides & help" onPress={() => router.push("/guides")} />
