@@ -10,7 +10,7 @@ const cols = ["personal", "vip", "business"] as const;
 const names = { personal: "Personal", vip: "VIP", business: "Business" };
 const show = (v: string | boolean) => (v === true ? "Included" : v === false ? "Not included" : v);
 const faqs = [
-  { q: "How are plan prices shown?", a: "Prices are in Rwandan francs (RWF). Choose weekly, monthly or yearly to see the amount for that billing period." },
+  { q: "How are plan prices shown?", a: "Prices are in Rwandan francs (RWF). Choose monthly or yearly to see the amount for that billing period. Where a weekly plan is offered, its price is shown on the monthly card." },
   { q: "What do weekly, monthly and yearly mean?", a: "A weekly plan covers seven days, a monthly plan one calendar month and a yearly plan one calendar year. A plan includes the same features whichever you choose." },
   { q: "Which plans can be paid weekly?", a: "Personal and VIP. Business is offered monthly or yearly." },
   { q: "Does paying weekly cost more?", a: `Over a full year, yes. 52 weekly payments come to ${yearOfWeeks("personal")} for Personal and ${yearOfWeeks("vip")} for VIP. Paying yearly comes to ${yearly("personal")} for Personal and ${yearly("vip")} for VIP, two months less than twelve monthly payments.` },

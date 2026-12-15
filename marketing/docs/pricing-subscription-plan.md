@@ -8,10 +8,10 @@ Yearly prices were lowered on 15 December 2026 to ten monthly payments: 40,000 /
 
 | Product | Price (RWF) | Previous |
 |---|---|---|
-| personal_weekly | 1,000 | new |
+| personal_weekly | 1,500 | was 1,000 until 16 December 2026 |
 | personal_monthly | 4,000 | 2,500 |
 | personal_yearly | 48,000 | 30,000 |
-| vip_weekly | 1,500 | new |
+| vip_weekly | 3,000 | was 1,500 until 16 December 2026 |
 | vip_monthly | 6,000 | 5,000 |
 | vip_yearly | 72,000 | 60,000 |
 | business_monthly | 15,000 | 10,000 |

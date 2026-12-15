@@ -4,8 +4,8 @@ In the order it blocks the next thing.
 
 ## Decisions
 
-1. **Approve the eight USD price points** (suggested in `app-store-connect-setup.md`). Needed before creating products.
-2. **Approve merging the annual prices.** Merging applies migration `20270315000600` to production and changes the website's yearly prices.
+1. **Approve the six monthly and yearly USD price points** (suggested in `app-store-connect-setup.md`; the weekly points, 0.99 and 1.99, were set on 16 December 2026). Needed before creating products.
+2. **Approve merging the new prices.** Merging applies migrations `20270315000600` (yearly) and `20270315000700` (weekly) to production and changes the website's prices.
 3. **Business users:** 3 including the owner, or the owner plus 3. The catalogue says "Up to 3".
 4. **Features advertised in paid plans that are not built or are switched off**, for example VIP forecasting while intelligence is off (`launch-feature-classification.md`). Build, switch on or stop advertising before selling them (App Review 2.3.1 and 3.1.2).
 5. **Territories** for the subscriptions, and whether to turn on the 16-day billing grace period.
@@ -28,7 +28,7 @@ In the order it blocks the next thing.
 
 1. Sign in to App Store Connect; create the group, products and trial offers from the setup sheet.
 2. Create the In-App Purchase key and put it, the Apple root certificate and `APPLE_APP_APPLE_ID` into Vercel.
-3. Merge and deploy (migrations `20270315000000` to `20270315000600`, then the web app).
+3. Merge and deploy (migrations `20270315000000` to `20270315000700`, then the web app).
 4. Set the notification URLs.
 5. Flip the eight products to `registered` in a reviewed PR.
 6. Make a signed build and upload it to TestFlight.

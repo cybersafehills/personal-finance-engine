@@ -37,7 +37,7 @@ Legend: **Verified** = read in code or run in this audit. **Not verified** = cou
 ### Policy risks that shape the design
 
 1. **Digital subscriptions in the iOS app must use in-app purchase** (App Review 3.1.1). Offering IremboPay checkout inside the iOS app, or linking to it, risks rejection. External purchase links are permitted only in specific storefronts, and Rwanda was not verified as one of them. Web purchase can exist, but the iOS app should only unlock what the account already holds (guideline 3.1.3(b), multiplatform services). Confirm the current wording before submission.
-2. **RWF pricing on the App Store is not verified.** Apple sells in fixed price points per storefront. The catalogue prices (for example RWF 1,000 weekly) may not match an available point. Check in App Store Connect before treating the catalogue as final.
+2. **RWF pricing on the App Store is not verified.** Apple sells in fixed price points per storefront. The catalogue prices (for example RWF 1,500 weekly) may not match an available point. Check in App Store Connect before treating the catalogue as final.
 3. **Paid Apps Agreement, banking and tax** must finish processing before any IAP can be tested in production. The banking submission is already in progress.
 4. **Weekly, monthly and yearly** are all auto-renewing subscriptions in one subscription group. A group allows upgrades, downgrades and one trial per group per Apple ID.
 5. Yearly is described as twelve monthly payments with no discount. The paywall disclosure must show the renewal period, price and cancellation path next to the purchase button.

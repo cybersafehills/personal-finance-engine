@@ -2,8 +2,8 @@ import { INTERVAL_ORDER, PRICE_HISTORY_RWF, offeredIntervals, priceRwf, type Pla
 
 // The approved commercial catalogue: weekly and monthly from 8 December 2026, yearly from 15 December 2026. A change here needs sign-off.
 const APPROVED: Record<string, number> = {
-  personal_weekly: 1000, personal_monthly: 4000, personal_yearly: 40000,
-  vip_weekly: 1500, vip_monthly: 6000, vip_yearly: 60000,
+  personal_weekly: 1500, personal_monthly: 4000, personal_yearly: 40000,
+  vip_weekly: 3000, vip_monthly: 6000, vip_yearly: 60000,
   business_monthly: 15000, business_yearly: 150000,
 };
 

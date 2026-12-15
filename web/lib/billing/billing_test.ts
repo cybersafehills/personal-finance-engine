@@ -30,7 +30,7 @@ Deno.test("pricing: prepared version is approved, annual is ten months, weekly/m
   for (const plan of ["personal", "vip", "business"] as const) {
     assertEquals(p[`${plan}_yearly`], 10 * p[`${plan}_monthly`]);
   }
-  assertEquals([p.personal_weekly, p.personal_monthly, p.vip_weekly, p.vip_monthly, p.business_monthly], [1000, 4000, 1500, 6000, 15000]);
+  assertEquals([p.personal_weekly, p.personal_monthly, p.vip_weekly, p.vip_monthly, p.business_monthly], [1500, 4000, 3000, 6000, 15000]);
   assertEquals(Object.keys(p).length, 8);
 });
 
