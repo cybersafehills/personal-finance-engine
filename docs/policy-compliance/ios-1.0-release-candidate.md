@@ -140,8 +140,23 @@ overloaded and Docker closed. Eight payment tests (`pay-assisted`, `pay-dial`) f
 in that period; the candidate changes no web payment code. The two login pictures differ from the
 macOS reference. About 110 tests did not run. **A full CI run on this branch is required.**
 
-## Still needs an iPhone or TestFlight
+## Not run, though a simulator could
 
-Real Face ID and passcode entry, permission revoked, device restart; Keychain after restart and on a
-new phone; camera, photos and contacts prompts; dialling codes with `*` and `#`; accepted deep links;
-the Shortcut end to end; offline rows O8 to O12 and O14; D6 and D7; push, if it is switched on.
+Camera, photos and contacts prompts; accepted links such as `oneledger://actions/pay`; the lock over a
+native sheet and in the app switcher; D6 and D7 on screen (covered by app tests only).
+
+"Sign out with no server" proves sign-out completes. It does not prove push removal, because a simulator
+cannot register for push. The stand-in server had no transactions, so the storage check covers tokens,
+email and the web cache.
+
+## Blocked until an iPhone or TestFlight
+
+Real Face ID and passcode entry; a phone with no passcode; Face ID permission revoked; device restart;
+Keychain after a restart and on a new phone; dialling codes with `*` and `#`; the Shortcut end to end;
+push, if it is switched on. Offline rows O8 to O12 and O14 are also still to run on the phone.
+
+## Main moved
+
+#448 (`f09b58a3`, provider logos and USSD brands) reached main at 22:12 on 15 December, after these
+checks. It conflicts with the candidate, which carries its own provider logos. Reconcile it, then
+repeat the mobile tests.
