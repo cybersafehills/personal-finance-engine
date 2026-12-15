@@ -2,10 +2,12 @@ import { router, Stack } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
+import { WalletLogo } from "@/components/brand/ProviderLogo";
 import { Badge, Button, Card, EmptyState, Screen, SegmentedControl, SelectField, Text, TextField } from "@/components/ds";
 import { loadAccounts, type FinancialAccount } from "@/features/accounts/queries";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { addWallet, makeDefaultWallet, manageWallet } from "@/features/wallets/actions";
+import { BankPicker } from "@/features/wallets/BankPicker";
 import { PROVIDER_LABEL } from "@/features/wallets/display";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
@@ -111,7 +113,10 @@ function AccountsInSpace() {
               <Text variant="label" color="textMuted" accessibilityRole="header">Archived</Text>
               {archived.map((account) => (
                 <Card key={account.id} style={styles.gapSmall}>
-                  <Text variant="bodyStrong">{account.name}</Text>
+                  <View style={styles.titleRow}>
+                    <WalletLogo provider={account.provider} name={account.name} size={44} />
+                    <Text variant="bodyStrong" style={styles.name}>{account.name}</Text>
+                  </View>
                   <Text variant="caption" color="textMuted">{describe(account)}</Text>
                   {owner ? <Button label="Restore" accessibilityLabel={`Restore ${account.name}`} variant="secondary" disabled={busy} onPress={() => void change(() => manageWallet(account.id, { action: "restore" }))} /> : null}
                 </Card>
@@ -134,7 +139,8 @@ function AccountCard({ account, open, onToggle, owner, busy, onRename, onMain, o
   return (
     <Card style={styles.gapSmall}>
       <View style={styles.titleRow}>
-        <Text variant="bodyStrong" style={styles.shrink}>{account.name}</Text>
+        <WalletLogo provider={account.provider} name={account.name} size={44} />
+        <Text variant="bodyStrong" style={styles.name}>{account.name}</Text>
         {account.isMain ? <Badge variant="accent">Main</Badge> : null}
       </View>
       <Text variant="caption" color="textMuted">{describe(account)}</Text>
@@ -170,8 +176,9 @@ function AddAccount({ busy, onAdd }: { busy: boolean; onAdd(input: { name: strin
   return (
     <Card style={styles.gap}>
       <Text variant="title" accessibilityRole="header">New account</Text>
-      <TextField label="Account name" value={name} onChangeText={setName} maxLength={120} placeholder="For example, My MoMo" />
       <SelectField label="Type" value={provider} searchable={false} onChange={(p) => p && setProvider(p as typeof provider)} options={PROVIDERS.map((p) => ({ value: p, label: PROVIDER_LABEL[p] }))} />
+      {provider === "bank" ? <BankPicker name={name} onPick={setName} /> : null}
+      <TextField label="Account name" value={name} onChangeText={setName} maxLength={120} placeholder="For example, My MoMo" />
       <Text variant="label" color="textSecondary">Currency</Text>
       <SegmentedControl label="Currency" value={currency} onChange={setCurrency} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
       <Button
@@ -191,6 +198,6 @@ const styles = StyleSheet.create({
   gap: { gap: space[3] },
   gapSmall: { gap: space[2] },
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] },
-  shrink: { flexShrink: 1 },
+  name: { flex: 1 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
 });

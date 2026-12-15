@@ -2,11 +2,12 @@ import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { Platform, StyleSheet, View } from "react-native";
 
+import { ProviderLogo } from "@/components/brand/ProviderLogo";
 import { PressableScale, Text } from "@/components/ds";
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
-import { ProviderLogo } from "./ProviderLogo";
+import { serviceLogo } from "../../../../web/shared/institutions";
 import { friendlyTemplate, spokenTemplate } from "./text";
 import { CATEGORY_LABELS, type ServiceCodeListItem } from "./types";
 
@@ -49,7 +50,7 @@ export function UssdRow({
         onPress={() => openUssdCode(code.slug)}
         style={styles.main}
       >
-        <ProviderLogo slug={code.providerSlug} name={code.provider || code.name} size={44} />
+        <ProviderLogo logo={serviceLogo(code.providerSlug, code.category)} name={code.provider || code.name} size={44} />
         <View style={styles.text}>
           <Text variant="bodyStrong" numberOfLines={1}>{code.name}</Text>
           <View style={styles.meta}>

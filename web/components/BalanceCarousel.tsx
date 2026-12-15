@@ -5,6 +5,7 @@ import { useRef, useState, useTransition } from "react";
 import { setDefaultWalletAction } from "../app/wallets/actions";
 import { dateGroupLabel, formatTime } from "../lib/format";
 import type { HomeWalletCard } from "../lib/wallets/home-wallets";
+import { WalletLogo } from "./brand/ProviderLogo";
 import { EyeIcon, EyeOffIcon } from "./icons";
 import { AnimatedAmount } from "./motion/AnimatedAmount";
 import { usePrivacy } from "./PrivacyProvider";
@@ -64,14 +65,17 @@ export function BalanceCarousel({
             }`}
           >
             <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-medium text-accent-foreground/80">
-                {c.name}
-                {c.isDefault && (
-                  <span className="ml-2 rounded-full bg-accent-foreground/15 px-2 py-0.5 text-xs">
-                    Default
-                  </span>
-                )}
-              </p>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <WalletLogo provider={c.provider} name={c.name} size={36} />
+                <p className="min-w-0 text-sm font-medium text-accent-foreground/80">
+                  {c.name}
+                  {c.isDefault && (
+                    <span className="ml-2 rounded-full bg-accent-foreground/15 px-2 py-0.5 text-xs">
+                      Default
+                    </span>
+                  )}
+                </p>
+              </div>
               {i === 0 && (
                 <button
                   type="button"

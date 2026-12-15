@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "../../../../components/PageHeader";
+import { ProviderLogo } from "../../../../components/brand/ProviderLogo";
 import { EmptyState } from "../../../../components/EmptyState";
 import { ServiceCodeDetailPanel } from "../../../../components/ussd/ServiceCodeDetailPanel";
 import { getActiveWorkspaceId } from "../../../../lib/queries";
 import { isUssdDirectoryEnabled } from "../../../../lib/pay/gate";
+import { serviceLogo } from "../../../../shared/institutions";
 import { messages } from "../../../../lib/ussd/messages";
 import {
   getFavouriteCodeIds,
@@ -45,6 +47,13 @@ export default async function ServiceCodePage({
       <PageHeader
         title={code.display_name_en}
         subtitle={code.provider.display_name}
+        icon={
+          <ProviderLogo
+            logo={serviceLogo(code.provider.slug, code.category)}
+            name={code.provider.display_name}
+            size={56}
+          />
+        }
         backHref="/pay/ussd"
         backLabel={t.title}
       />

@@ -112,10 +112,11 @@ describe("USSD directory", () => {
   it("filters providers without another network request", async () => {
     await render(<UssdDirectory />);
     await screen.findByText("Check balance");
-    await fireEvent.press(screen.getByRole("button", { name: /Provider: All providers/ }));
-    await fireEvent.press(screen.getByRole("radio", { name: "Airtel" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Airtel" }));
     expect(screen.queryByText("Check balance")).toBeNull();
     expect(screen.getByText("Airtel balance")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "All providers" }));
+    expect(screen.getByText("Check balance")).toBeTruthy();
     expect(mockDirectory).toHaveBeenCalledTimes(1);
   });
 
@@ -152,11 +153,11 @@ describe("USSD directory", () => {
 
   it("lays each row out as logo, one-line name, code chip and provider · category, with no raw placeholders", async () => {
     mockDirectory.mockResolvedValue([
-      code({ id: "e", slug: "ekash-mtn-send", name: "eKash - send money", template: "*182*1*2*{receiver}*{amount}#", acceptsParameters: true, provider: "MTN Rwanda", providerSlug: "mtn" }),
+      code({ id: "e", slug: "ekash-mtn-send", name: "eKash - send money", template: "*182*1*2*{receiver}*{amount}#", acceptsParameters: true, provider: "MTN Rwanda", providerSlug: "mtn-rwanda" }),
     ]);
     await render(<UssdDirectory />);
     await screen.findByText("eKash - send money");
-    expect(screen.getAllByTestId("provider-logo", { hidden: true }).length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId("logo-mtn_momo", { hidden: true }).length).toBeGreaterThan(0);
     expect(screen.getByText("*182*1*2*‹receiver›*‹amount›#")).toBeTruthy();
     expect(screen.getByText("MTN Rwanda · Mobile Money")).toBeTruthy();
     expect(screen.queryByText(/\{receiver\}|\{amount\}/)).toBeNull();
@@ -186,11 +187,11 @@ describe("USSD directory", () => {
     expect(screen.getByRole("button", { name: /Category: Airtime & data, filter on/ })).toBeTruthy();
   });
 
-  it("keeps the results above a cloud of pills: one category and one provider selector, request link under the list", async () => {
+  it("keeps the results above a cloud of pills: a category selector, providers by logo, request link under the list", async () => {
     await render(<UssdDirectory />);
     await screen.findByText("Check balance");
     expect(screen.getByRole("button", { name: /Category:/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Provider:/ })).toBeTruthy();
+    expect(screen.getByText("Choose a provider")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Banking" })).toBeNull();
     const request = screen.getByRole("button", { name: "Request a missing service" });
     const list = screen.getByRole("link", { name: "Airtel balance" });
@@ -228,10 +229,11 @@ describe("USSD code page", () => {
   });
 
   it("shows the provider, a logo tile and a friendly code before anything is typed", async () => {
+    mockBySlug.mockResolvedValue(detail({ providerSlug: "mtn-rwanda" }));
     await render(<UssdCode />);
     expect(await screen.findByText("MTN")).toBeTruthy();
     expect(screen.getByText("Mobile Money")).toBeTruthy();
-    expect(screen.getByTestId("provider-logo", { hidden: true })).toBeTruthy();
+    expect(screen.getByTestId("logo-mtn_momo", { hidden: true })).toBeTruthy();
     expect(screen.getByText("*182*1*1*‹phone›*‹amount›#")).toBeTruthy();
     expect(screen.getByText(/your phone's dialer opens/i)).toBeTruthy();
   });

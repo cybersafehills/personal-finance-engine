@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "../../../../components/PageHeader";
+import { ProviderLogo } from "../../../../components/brand/ProviderLogo";
 import { EmptyState } from "../../../../components/EmptyState";
 import { Badge } from "../../../../components/Badge";
 import { NetworkOverview } from "../../../../components/directory/public/NetworkOverview";
@@ -10,6 +11,7 @@ import {
   isPaymentNetworksEnabled,
   isDirectorySuggestionsEnabled,
 } from "../../../../lib/pay/gate";
+import { serviceLogo } from "../../../../shared/institutions";
 import { messages } from "../../../../lib/ussd/messages";
 import {
   getPublicNetworkBySlug,
@@ -145,6 +147,7 @@ export default async function PaymentNetworkPage({
                   href={`/pay/networks/${slug}/routes/${r.id}`}
                   className="flex items-center gap-3 rounded-control border border-border-subtle bg-surface px-4 py-3 transition-colors hover:border-accent hover:bg-background active:bg-background"
                 >
+                  <ProviderLogo logo={serviceLogo(r.provider_slug, "mobile_money")} name={r.provider_name} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="font-semibold text-text-primary">
