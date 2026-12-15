@@ -1,5 +1,6 @@
 import "server-only";
 
+import { type PlanLimitError, parsePlanLimitError, planLimitMessage } from "../../shared/plan-limits.ts";
 import { generateInviteToken } from "../credentials";
 import { sendInviteEmail } from "../emails";
 import type { WorkspaceRole } from "../queries";
@@ -22,7 +23,7 @@ type Supabase = Awaited<ReturnType<typeof supabaseSession>>;
 
 export type CreateInviteCoreResult =
   | { ok: true; link: string; emailSent: boolean }
-  | { ok: false; error: string };
+  | { ok: false; error: string; planLimit?: PlanLimitError };
 
 export async function createWorkspaceInvite(params: {
   supabase: Supabase;
@@ -49,7 +50,10 @@ export async function createWorkspaceInvite(params: {
   });
   if (error) {
     logSpacesError("invite", error);
-    return { ok: false, error: "Could not create the invite." };
+    const planLimit = parsePlanLimitError(error);
+    return planLimit
+      ? { ok: false, error: planLimitMessage(planLimit, { plansVisible: true }), planLimit }
+      : { ok: false, error: "Could not create the invite." };
   }
 
   trackSpacesEvent("member_invited", { role });

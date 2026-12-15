@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isFeatureGatingEnabled } from "./feature-switch.ts";
 import { supabaseSession } from "../supabase-session-server";
 import {
   type Entitlement,
@@ -105,4 +106,20 @@ export async function workspaceHasEntitlement(
   const state = await getWorkspacePlanState(workspaceId);
   if (!state.enforced) return true;
   return planHasEntitlement(state.plan, entitlement);
+}
+
+/**
+ * Does this workspace's plan include a plan-gated FEATURE? Unlike workspaceHasEntitlement this is
+ * driven by FEATURE_GATING_ENABLED (feature-switch.ts), not ENTITLEMENTS_ENABLED: it returns true
+ * for everyone until that switch is on. Read errors fall back to the stored-plan default
+ * (free), so only call this where "not included" degrades to hiding or refusing the feature,
+ * never to touching the user's own data.
+ */
+export async function workspaceHasFeature(
+  workspaceId: string | null,
+  entitlement: Entitlement,
+): Promise<boolean> {
+  if (!isFeatureGatingEnabled(workspaceId)) return true;
+  const { plan } = await getWorkspacePlanState(workspaceId);
+  return planHasEntitlement(plan, entitlement);
 }

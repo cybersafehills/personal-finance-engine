@@ -7,6 +7,7 @@ import { getNewId } from "@/offline/ids";
 import { space } from "@/theme/tokens";
 import { contributionMinor } from "./contributions";
 import { goalTypeLabel } from "./display";
+import { isPlanLimitOutcome, planLimitText } from "../plan/limit-message";
 import { archiveManagedGoal, createManagedGoal, removeGoalContribution, type GoalScope, type NewGoal } from "./management";
 import type { Currency, GoalType } from "./types";
 
@@ -55,6 +56,11 @@ export function NewGoalControl({ scope, onSaved }: { scope: GoalScope; onSaved()
     const result = await createManagedGoal(scope, next);
     running.current = false;
     setBusy(false);
+    if (isPlanLimitOutcome(result)) {
+      if (!uncertain) draft.current = null;
+      setMessage(planLimitText(result.error));
+      return;
+    }
     if (result === "unconfirmed") {
       setUncertain(true);
       setMessage("Couldn’t confirm creation. Retry this request or review your goals before entering it again.");
