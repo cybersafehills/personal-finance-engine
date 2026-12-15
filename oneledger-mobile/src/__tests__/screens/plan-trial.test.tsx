@@ -13,9 +13,9 @@ const mockSwitch = { trialPaywall: true, billingReady: true };
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://www.example.test", get trialPaywall() { return mockSwitch.trialPaywall; } } }));
 const mockStart = jest.fn();
 jest.mock("@/features/plan/billing", () => ({
+  ...jest.requireActual("@/features/plan/billing"),
   billingAvailable: () => mockSwitch.billingReady,
   startTrial: (selection: unknown) => mockStart(selection),
-  restorePurchases: () => jest.requireActual("@/features/plan/billing").restorePurchases(),
 }));
 
 const IPHONE = { width: 390, height: 844, scale: 3, fontScale: 1 };
@@ -38,16 +38,17 @@ describe("Free trial screens", () => {
     await render(<PlanAndBilling />);
     await waitFor(() => expect(mockLoad).toHaveBeenCalled());
     expect(screen.getByRole("button", { name: "Continue with VIP" })).toBeTruthy();
-    expect(screen.getByText("Checkout coming soon · No payment today")).toBeTruthy();
+    expect(screen.getByText("RWF 6,000 per month. Renews automatically until cancelled.")).toBeTruthy();
     expect(screen.queryByText(/free/i)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Restore purchases" })).toBeNull();
+    // Restore Purchases is never tied to the trial switch.
+    expect(screen.getByRole("button", { name: "Restore purchases" })).toBeTruthy();
     expect(screen.queryByText("More room for your financial ambitions.")).toBeNull();
   });
 
   it("offers the trial with the price, then shows the timeline and goes back", async () => {
     await render(<PlanAndBilling />);
     await fireEvent.press(await screen.findByRole("radio", { name: "Yearly, RWF 72,000 per year, 7 days free" }));
-    expect(screen.getByText("Checkout coming soon · No payment today")).toBeTruthy();
+    expect(screen.getByText("7 days free, then RWF 72,000 per year. Renews automatically until cancelled.")).toBeTruthy();
     await openTimeline();
     expect(screen.getByRole("header", { name: "How your free trial works" })).toBeTruthy();
     expect(screen.getByText(/First payment of RWF 72,000, then every year/)).toBeTruthy();
@@ -89,7 +90,7 @@ describe("Free trial screens", () => {
     await render(<PlanAndBilling />);
     await waitFor(() => expect(mockLoad).toHaveBeenCalled());
     expect(screen.getByRole("button", { name: "Continue with VIP" })).toBeTruthy();
-    expect(screen.getByText("Checkout coming soon · No payment today")).toBeTruthy();
+    expect(screen.getByText("RWF 6,000 per month. Renews automatically until cancelled.")).toBeTruthy();
     expect(screen.queryByText(/days free/)).toBeNull();
   });
 

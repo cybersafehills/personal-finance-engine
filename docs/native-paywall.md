@@ -63,3 +63,19 @@ Verification covers navigation-overlay removal/restoration, Settings destination
 Continue and the selected total are now in a dedicated nonshrinking action bar outside the vertical scroller. The plan details, comparison and legal links remain scrollable above it. The shorter heading and smaller art frame leave more room on phones. The full PNG scene is fitted with contain inside an explicitly bounded frame (20% of viewport height, bounded by the original ratio and a minimum of 128 points), so the artwork is never stretched or cropped to fill a shorter box. The side margins are intentional to preserve the full illustration.
 
 The latest checks assert that the action lives outside the scroller, that all three PNGs decode, the shortened frame uses contain, and Continue remains on screen across the 24 plan/theme/viewport cases. New screenshots and results have a `pinned-` prefix. All native status-bar and unique-route fixes remain in place.
+
+## Apple in-app billing: server side and activation (December 2026)
+
+Everything below is dark until the owner supplies the external pieces; no secret is stored in the repository.
+
+Built (verified by `oneledger-mobile/src/features/plan/__tests__/apple-billing.test.ts`, which signs data with a throwaway chain):
+
+- `web/lib/billing/apple.ts`: verifies Apple-signed JWS (ES256, x5c chain to the configured Apple root, Apple's leaf and intermediate OIDs, validity dates) and maps App Store Server Notifications V2 and StoreKit 2 transactions to the provider-neutral event.
+- `POST /api/billing/apple/notifications`: the App Store Server Notifications V2 receiver. 503 until `APPLE_IAP_ROOT_CERT_PEM` is set and the database control is on; 400 for forged data; 200 for data that can never apply; 500 only for transient failures so Apple retries.
+- `POST /api/mobile/billing/apple/transaction`: the app sends the StoreKit 2 `jwsRepresentation` after a purchase and from Restore. The server verifies it itself; the Space comes from the purchase intent whose id the app set as `appAccountToken`, and the intent must belong to the caller.
+- `POST /api/cron/expire-subscriptions`: runs `expire_verified_subscriptions()`; schedule hourly with the other cron routes (`REPORT_CRON_SECRET`).
+- Mobile: `features/plan/billing.ts` is now a `BillingProvider` seam (`connectBillingProvider`). `billingAvailable()` is true only when a provider is connected and ready, so plans stay hidden until the store SDK ships. Restore Purchases, Terms of Use, the 3.1.2 disclosure and Manage subscription are in place for the connected state.
+
+Contract for the future StoreKit adapter: call `create_subscription_intent(workspace, product, 'apple')` (owner only), buy with `appAccountToken` set to the returned intent id, then POST the signed transaction to the mobile route above and re-read the plan. Never grant access from the client's word.
+
+Switch-on order: set the env vars (`APPLE_IAP_ROOT_CERT_PEM`, optional `APPLE_BUNDLE_ID`, `APPLE_ALLOWED_ENVIRONMENTS`, `APPLE_PRODUCT_MAP`); set the App Store Server Notification URLs (production and sandbox) to the notifications route; `update subscription_provider_controls set enabled=true where provider='apple'`; sandbox-test; only then `reconcile_entitlements=true`; schedule the expiry cron; ship a build that connects the provider. Keep `plan_enforcement_controls.enforce=false` until people can actually buy.

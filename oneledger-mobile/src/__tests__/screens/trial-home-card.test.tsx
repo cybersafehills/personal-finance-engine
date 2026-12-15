@@ -21,6 +21,7 @@ describe("Home trial card", () => {
     mockLoad.mockResolvedValue({ plan: "household", trialEndsAt: inDays(5), onTrial: true });
     const first = await render(<TrialHomeCard userId="u1" spaceId="s1" />);
     expect(await screen.findByText("5 days remaining")).toBeTruthy();
+    expect(screen.getByText("Your OneLedger VIP trial")).toBeTruthy();
     expect(screen.getByText(/2 of 7 days used · ends /)).toBeTruthy();
     expect(screen.queryByText(/payment/i)).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Manage my trial" }));

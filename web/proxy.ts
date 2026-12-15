@@ -198,11 +198,14 @@ export const config = {
   // cookie. Each handler is dark unless MOBILE_API_ENABLED === "true" and
   // does its own auth (credentials for sign-in, a Supabase bearer JWT
   // elsewhere).
+  // /api/billing/apple/* is excluded: App Store Server Notifications are posted by Apple,
+  // never a browser. The route verifies Apple's signature chain itself and is dark until
+  // configured; a session cookie could never be present.
   // /api/waitlist is excluded: the public pre-launch sign-up posted by the
   // marketing site. It never has a session; the route does its own origin,
   // shape and rate checks.
   // Credential-free, Apple-signed installation files must be downloadable by
   // Shortcuts without a browser login. No account data lives under this prefix.
   matcher:
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/cron|api/v1/|api/mobile/|api/health/email|api/admin/operational-health|api/waitlist|brand/|shortcuts/v2/|v1/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/cron|api/v1/|api/mobile/|api/health/email|api/admin/operational-health|api/waitlist|api/billing/apple/|brand/|shortcuts/v2/|v1/).*)",
 };

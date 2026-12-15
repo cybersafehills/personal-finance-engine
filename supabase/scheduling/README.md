@@ -70,6 +70,12 @@ curl -X POST https://www.oneledger.me/api/cron/deliver-reports \
 curl -X POST https://www.oneledger.me/api/cron/expire-pairing-sessions \
   -H "x-report-cron-secret: <the REPORT_CRON_SECRET value>"
 
+# Subscription expiry recovery (docs/native-paywall.md): expires verified
+# subscriptions whose verified end date passed. A no-op while billing is dark.
+# Idempotent; returns {"expired":<n>}. Schedule hourly once billing is enabled.
+curl -X POST https://www.oneledger.me/api/cron/expire-subscriptions \
+  -H "x-report-cron-secret: <the REPORT_CRON_SECRET value>"
+
 # Raw-events processor (ADR 0009 / docs/ingestion-pipeline.md): a Supabase
 # EDGE FUNCTION (not an /api/cron route). Normalizes captured evidence
 # into transactions. Idempotent; returns {"claimed":n,"processed":...}.

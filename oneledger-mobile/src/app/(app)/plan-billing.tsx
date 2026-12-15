@@ -8,13 +8,14 @@ import { router, Stack, useLocalSearchParams, Redirect } from "expo-router";
 import * as Linking from "expo-linking";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { DynamicSheet } from "@/components/motion/DynamicSheet";
-import { billingAvailable, restorePurchases, startTrial } from "@/features/plan/billing";
+import { billingAvailable, manageSubscriptionUrl, purchasePlan, restorePurchases, startTrial, storePrice } from "@/features/plan/billing";
+import { subscriptionDisclosure, termsUrl } from "@/features/plan/disclosure";
 import { PlanBenefits } from "@/features/plan/PlanBenefits";
 import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
 import { CATEGORIES, formatRwf, intervalFor, INTERVALS, offeredIntervals, PLANS, priceRwf, type Interval, type PlanId } from "@/features/plan/catalog";
@@ -98,8 +99,18 @@ function PlanAndBilling() {
   }
   async function restore() {
     setLinkError(null);
-    try { setLinkError((await restorePurchases()).message); }
+    try { setLinkError((await restorePurchases()).message); refresh(); }
     catch { setLinkError("Couldn't restore purchases. Please try again."); }
+  }
+  const [buying, setBuying] = useState(false);
+  async function subscribe() {
+    setBuying(true);
+    setLinkError(null);
+    try {
+      const result = await purchasePlan({ plan: selected, interval });
+      if (result.ok) { setSheet(null); setLinkError("Thank you. Your plan is being updated."); refresh(); }
+      else if (!result.cancelled) setLinkError(result.message);
+    } finally { setBuying(false); }
   }
   useEffect(() => {
     if (!config.growthOnboarding) return;
@@ -144,9 +155,9 @@ function PlanAndBilling() {
     // Moving to a plan that isn't sold weekly moves the choice to monthly.
     setInterval(current => intervalFor(id, current));
   }
-  async function legal(path: "billing" | "privacy") {
+  async function legal(path: "billing" | "privacy" | "terms" | "manage") {
     setLinkError(null);
-    try { await Linking.openURL(path === "billing" ? "https://www.oneledger.me/pricing#pricing-questions" : `${config.apiBaseUrl}/legal/privacy`); }
+    try { await Linking.openURL(path === "billing" ? "https://www.oneledger.me/pricing#pricing-questions" : path === "terms" ? termsUrl() : path === "manage" ? manageSubscriptionUrl() : `${config.apiBaseUrl}/legal/privacy`); }
     catch { setLinkError("Couldn't open that page. Please try again."); }
   }
   const { room, ink } = PLAN_ROOM[selected];
@@ -166,12 +177,17 @@ function PlanAndBilling() {
     })}</View>;
   const links = <View style={styles.links}>
     <Pressable accessibilityRole="button" accessibilityLabel="Compare all plan features" onPress={() => setSheet("compare")} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>Compare all features</Text></Pressable>
-    {trialsOn ? <Pressable accessibilityRole="button" accessibilityLabel="Restore purchases" onPress={() => void restore()} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>Restore purchases</Text></Pressable> : null}
+    <Pressable accessibilityRole="button" accessibilityLabel="Restore purchases" onPress={() => void restore()} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>Restore purchases</Text></Pressable>
+    <Pressable accessibilityRole="link" accessibilityLabel="Terms of Use" onPress={() => void legal("terms")} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>Terms of Use</Text></Pressable>
     <Pressable accessibilityRole="link" accessibilityLabel="Billing details" onPress={() => void legal("billing")} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>Billing details</Text></Pressable>
     <Pressable accessibilityRole="link" accessibilityLabel="Privacy notice" onPress={() => void legal("privacy")} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>Privacy</Text></Pressable>
   </View>;
   const cta = offerTrial ? `Try ${plan.name} for free` : `Continue with ${plan.name}`;
-  const terms = "Checkout coming soon · No payment today";
+  const live = billingAvailable();
+  const store = Platform.OS === "android" ? "google" : "apple";
+  const disclosure = subscriptionDisclosure({ plan: selected, interval }, { storePrice: storePrice({ plan: selected, interval }), trialDays: offerTrial ? TRIAL_DAYS : null, store });
+  // Live: the price, period and automatic renewal sit beside the button (Guideline 3.1.2).
+  const terms = live ? `${disclosure[1]} Renews automatically until cancelled.` : "Checkout coming soon · No payment today";
   return <SafeAreaView testID="paywall-room" style={[styles.safe, { backgroundColor: colors[room] }]} edges={["top", "left", "right", "bottom"]}>
     <StatusBar style={isDark ? "light" : "dark"} />
     <Stack.Screen options={{ headerShown: false, title: "Plans" }} />
@@ -211,6 +227,7 @@ function PlanAndBilling() {
           <Text variant="heading" accessibilityRole="header">Your current plan</Text><Text color="textSecondary">{active?.name ?? "This Space"}</Text>
           {data ? <><Text variant="title">{planLabel(data.plan)}{data.onTrial ? " · Trial" : ""}</Text>{data.onTrial && data.trialEndsAt ? <Text variant="caption">Trial ends {formatFullDateTime(data.trialEndsAt)}</Text> : null}<Text variant="caption" color="textSecondary">Your records, exports and account security stay available.</Text>{error ? <Text color="attention">Couldn&apos;t refresh your plan.</Text> : null}</> : error ? <Text color="attention" accessibilityRole="alert">{error}</Text> : <ActivityIndicator accessibilityLabel="Loading your plan" color={colors.brandAmber}/>}
           <Button label={refreshing ? "Refreshing" : !data && error ? "Try again" : "Refresh current plan"} variant="secondary" loading={refreshing} onPress={refresh}/>
+          {live ? <Button label="Manage subscription" variant="ghost" onPress={() => void legal("manage")}/> : null}
         </> : sheet === "compare" ? <>
           <Text variant="heading" accessibilityRole="header">Everything in {plan.name}</Text>
           {CATEGORIES.filter(category => category.rows.some(row => row[selected] !== false)).map(category => <View key={category.title} style={styles.category}>
@@ -222,8 +239,13 @@ function PlanAndBilling() {
         </> : <>
           <Text variant="heading" accessibilityRole="header">Your selection</Text><Text variant="title">OneLedger {plan.name}</Text>
           <View style={styles.summary}><Text>{period.label}</Text><Text variant="bodyStrong" tabular>{formatRwf(total)} / {period.unit}</Text></View>
-          <Text color="textSecondary">Checkout is coming soon. Your current plan stays unchanged.</Text>
-          <Button label="Payments coming soon" fullWidth disabled />
+          {live ? <>
+            {disclosure.slice(2).map(line => <Text key={line} variant="caption" color="textSecondary">{line}</Text>)}
+            <Button label={buying ? "Subscribing" : `Subscribe to ${plan.name}`} fullWidth loading={buying} onPress={() => void subscribe()} />
+          </> : <>
+            <Text color="textSecondary">Checkout is coming soon. Your current plan stays unchanged.</Text>
+            <Button label="Payments coming soon" fullWidth disabled />
+          </>}
         </>}
         <Button label="Back to plans" variant="ghost" fullWidth onPress={() => setSheet(null)}/>
     </DynamicSheet>
