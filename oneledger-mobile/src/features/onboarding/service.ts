@@ -21,13 +21,15 @@ export type SetupState = {
 export type SaveResult = { ok: true } | { ok: false; message: string };
 const NOT_CONNECTED: SaveResult = { ok: false, message: "This build isn't connected to OneLedger yet." };
 
-/** Where this person is in the questions; null when it can't be read. */
+/** Where this person is in the questions; null when it can't be read, which never means "finished". */
 export async function loadSetupState(userId: string): Promise<SetupState | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("profiles")
     .select("first_name, last_name, country_code, preferred_currency, timezone, locale, onboarding_step, onboarding_intent")
     .eq("id", userId)
+    // SetupGate does the retrying; the client's own would only add seconds to an offline launch.
+    .retry(false)
     .maybeSingle();
   if (error || !data) return null;
   return {
