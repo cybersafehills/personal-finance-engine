@@ -23,7 +23,7 @@ export function deriveSyncStatus(input: {
     return {
       kind: "attention",
       label: "Needs your decision",
-      detail: `${summary.conflicts} change${summary.conflicts === 1 ? "" : "s"} clash with an update made elsewhere. Nothing was overwritten.`,
+      detail: `${summary.conflicts} change${summary.conflicts === 1 ? " clashes" : "s clash"} with an update made elsewhere. Nothing was overwritten.`,
     };
   }
   if (summary.needsAttention > 0 || input.authNeeded) {

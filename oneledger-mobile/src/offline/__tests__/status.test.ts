@@ -4,6 +4,11 @@ const none = { pending: 0, inFlight: 0, retrying: 0, needsAttention: 0, conflict
 const base = { available: true, online: true, syncing: false, summary: none, authNeeded: false };
 
 describe("deriveSyncStatus", () => {
+  it("agrees in number when changes clash", () => {
+    expect(deriveSyncStatus({ ...base, summary: { ...none, conflicts: 1 } }).detail).toMatch(/^1 change clashes with/);
+    expect(deriveSyncStatus({ ...base, summary: { ...none, conflicts: 2 } }).detail).toMatch(/^2 changes clash with/);
+  });
+
   it("never calls an unfinished first download or a failed sync up to date", () => {
     expect(deriveSyncStatus({ ...base, hasSynced: false }).label).toBe("First sync pending");
     expect(deriveSyncStatus({ ...base, syncFailed: true }).kind).toBe("attention");
