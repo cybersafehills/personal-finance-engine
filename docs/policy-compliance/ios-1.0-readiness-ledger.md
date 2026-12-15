@@ -116,8 +116,8 @@ Defects D2, D3, D5 to D13 and a new one, D14, are fixed on the release candidate
 | Server | Eight products in the catalogue: `personal_weekly`, `personal_monthly`, `personal_yearly`, `vip_weekly`, `vip_monthly`, `vip_yearly`, `business_monthly`, `business_yearly`. Apple and other billing providers off; limits not enforced |
 | Proposed Apple IDs (`me.oneledger.personal.yearly` and so on) | Not in code. The branch can map Apple IDs to catalogue IDs |
 | Weekly and monthly prices | All sources agree |
-| **Yearly prices** | Brief: 40,000 / 60,000 / 150,000. Website, code and production: **48,000 / 72,000 / 180,000** RWF |
-| Terms of Use | `/legal/terms` returns 404; a draft exists. Required before subscriptions |
+| **Yearly prices** | Brief: 40,000 / 60,000 / 150,000. Code and website on the subscription branch now match; **production changes only when that branch merges** (migration `20270315000600`) |
+| Terms of Use | `/legal/terms` page built on the subscription branch (facts only); live site still 404 until merge. Legal items in `docs/billing/owner-decisions.md` |
 
 Recommendation: ship 1.0 without subscriptions.
 

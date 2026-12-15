@@ -11,6 +11,8 @@ Checked on 2026-12-13 against: `origin/main` (52ae5cf5), every remote branch, an
 | `20270228000000_mfa_recovery_hardening` | `security/recovery-hardening` (local, unpushed) | **reserved by the security session. Unchanged.** |
 | `20270229000000_second_factor_required_for_reads` | `security/two-step-reads-reconciled` (security session; reported by that session, not verified here) | reserved |
 | `20270315000000`, `000100`, `000200`, `000300`, `000400` | commercial billing (PR #419) | open, never applied anywhere |
+| `20270315000500_billing_storekit_purchase_window` | StoreKit client branch (`claude/oneledger-ios-subscriptions-80aab1`) | open: 3-day intent window, an ended subscription may move to a new Space, trial auto-renew toggles stay trialing |
+| `20270315000600_annual_prices_v3` | same branch | open: yearly prices 40,000 / 60,000 / 150,000 (owner-approved 15 December 2026) |
 | `20270302000000` onward | **free** | take the next unused one and add a row. `20270303000000_household_statement_privacy` was **released** on 2026-12-14 at the recovery session's request: it will not ship (PR #421 covers the fix; draft #437 is closed). `20270228000000` and `20270229000000` stay reserved. |
 
 Resolution of the collision: billing used `20270228000000..000400`, which clashed with `mfa_recovery_hardening` at `20270228000000`. Billing was **not yet applied anywhere** (PR #419 is unmerged), so billing moved to `20270315000000..000400`. Nothing already applied was renumbered. The security session's file is untouched.

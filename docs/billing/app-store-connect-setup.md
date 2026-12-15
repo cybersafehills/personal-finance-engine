@@ -1,0 +1,68 @@
+# App Store Connect setup: the eight subscriptions
+
+Prepared 15 December 2026. **Nothing here has been created.** App Store Connect asked for a sign-in, which is the owner's to do. Steps marked **STOP** are irreversible or commercial and need the owner's decision first.
+
+App: OneLedger, bundle `me.oneledger.app`, Apple ID 6846672560.
+
+## Before creating anything
+
+- [ ] Search App Store Connect for existing groups and products. **Do not create a duplicate.** (An earlier check found none; it was not re-verified on 15 December.)
+- [ ] **STOP: product IDs are permanent.** A deleted product's ID can never be used again. Copy them from the table, do not retype.
+- [ ] **STOP: confirm the USD price points** (below).
+- [ ] Paid Apps Agreement, banking and tax show Active.
+
+## Group
+
+| Field | Value |
+| --- | --- |
+| Reference name | OneLedger Membership |
+| Localized group name (English) | OneLedger Membership |
+| App name in the group localization | OneLedger |
+| Levels | 1 Business, 2 VIP, 3 Personal. Put all durations of one plan on the same level |
+
+## Products
+
+Apple sells in USD on the Rwanda storefront, so there is no RWF price to set. The suggested points are the nearest common price points to the approved RWF price at 1,481.71 RWF per USD (15 December 2026). **Check each against Apple's price list and approve it; it is a commercial decision.**
+
+| Level | Reference name | Product ID | Duration | Approved RWF | RWF in USD | Suggested USD point | Display name (en) | Description (en, 45 max) | Intro offer |
+| --- | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| 3 | Personal Weekly | `me.oneledger.personal.weekly` | 1 week | 1,000 | 0.67 | 0.69 | Personal Weekly | Track your money, wallets and budgets. | Free, 1 week |
+| 3 | Personal Monthly | `me.oneledger.personal.monthly` | 1 month | 4,000 | 2.70 | 2.69 | Personal Monthly | Track your money, wallets and budgets. | Free, 1 week |
+| 3 | Personal Yearly | `me.oneledger.personal.yearly` | 1 year | 40,000 | 27.00 | 26.99 | Personal Yearly | Track your money, wallets and budgets. | Free, 1 week |
+| 2 | VIP Weekly | `me.oneledger.vip.weekly` | 1 week | 1,500 | 1.01 | 0.99 | VIP Weekly | Personal, plus more for your household. | Free, 1 week |
+| 2 | VIP Monthly | `me.oneledger.vip.monthly` | 1 month | 6,000 | 4.05 | 3.99 | VIP Monthly | Personal, plus more for your household. | Free, 1 week |
+| 2 | VIP Yearly | `me.oneledger.vip.yearly` | 1 year | 60,000 | 40.49 | 39.99 | VIP Yearly | Personal, plus more for your household. | Free, 1 week |
+| 1 | Business Monthly | `me.oneledger.business.monthly` | 1 month | 15,000 | 10.12 | 9.99 | Business Monthly | Keep your business finances organised. | None |
+| 1 | Business Yearly | `me.oneledger.business.yearly` | 1 year | 150,000 | 101.23 | 99.99 | Business Yearly | Keep your business finances organised. | None |
+
+Family Sharing: **off** for all eight (turning it on cannot be undone, and a plan belongs to one Space).
+
+## Introductory offer (the trial)
+
+On each of the six Personal and VIP products: Introductory offer, **Free**, duration **1 week**, all territories where the product is sold, start today, no end date. None on Business.
+
+Eligibility is Apple's: one introductory offer per Apple Account **per group**. Someone who used the Personal trial gets no VIP trial, and no second one by changing duration. An offer cannot be edited, only deleted and created again.
+
+## Availability and other settings
+
+| Setting | Value |
+| --- | --- |
+| Availability | Same territories as the app. **Owner decision** if subscriptions should start in Rwanda only |
+| Billing grace period | Recommended: on, 16 days, "All renewals". Apple caps weekly products at 6 days. The server already treats grace as active |
+| App Store Server Notifications (Production and Sandbox) | Version 2, `https://app.oneledger.me/api/billing/apple/notifications`. Use the `app.` host: `www` redirects. Set only after the branch is deployed |
+| Terms of Use (app description or EULA field) | `https://app.oneledger.me/legal/terms`, after the branch is deployed |
+| Privacy Policy | `https://app.oneledger.me/legal/privacy` |
+
+## Review information (paste into each product)
+
+> OneLedger subscriptions unlock a paid plan for one Space (a personal, household or business ledger). To find the purchase screen: sign in with the review account, open More, Settings, then "Explore plans". Choose a plan and a period, then Continue. The screen shows the price, period, automatic renewal, Restore Purchases, Terms and Privacy. A free 7-day trial appears on Personal and VIP for Apple Accounts that are eligible; Business has no trial. The plan is applied by our server after it verifies the App Store transaction.
+
+Review account: see `app-review-test-account.md`. During review its Space must be on the sandbox allowlist and the sandbox switches on, or the reviewer's purchase is recorded but gives no access.
+
+## Review screenshot (one per product)
+
+Required before a product can be submitted. Take them from the TestFlight build on an iPhone, at the paywall with that plan and period selected, so the price shown is Apple's: eight screenshots, `personal-weekly.png` through `business-yearly.png`. They cannot be produced before the products exist.
+
+## Submitting
+
+The first subscriptions must be submitted **together with a new app version**. Create all eight, attach them to the 1.0 version, and only then press Submit (**STOP: owner action**).

@@ -1,6 +1,6 @@
-# StoreKit 2 handover for the native build (Codex)
+# StoreKit 2 handover
 
-Server side is complete and **dark**. The native client does not exist yet. Codex owns StoreKit integration, EAS, signing, physical-device testing and staging; nothing in this repository touches them. If you need a server change, say so in the PR rather than editing `web/lib/billing` or the migrations.
+Server and native client are both built and **dark**. The client is `oneledger-mobile/modules/oneledger-store` (Swift) plus `src/features/plan/apple-store.ts`; how it works, and what is and is not proven, is in `storekit-client.md`. What still needs the owner (App Store Connect, signing, switches) is in `owner-decisions.md` and `app-store-connect-setup.md`.
 
 ## Registry (one source)
 
@@ -18,13 +18,13 @@ Subscription group: **OneLedger Membership**, levels Business 1, VIP 2, Personal
 
 1. **Quote**: load StoreKit products by id and show `product.displayPrice` (localized). Never show a stored RWF figure as the price.
 2. **Intro offer**: show the seven-day trial only if `Product.SubscriptionInfo.isEligibleForIntroOffer(for: groupID)` is true. Unknown or false hides it. OneLedger data never decides this. Business has no trial.
-3. **Intent**: `POST /api/mobile/billing/intents` with `{ workspaceId, productKey }` and the user's bearer token. 200 returns `{ ok, appAccountToken, appleProductId }`. Errors: `403 forbidden` (not the Space owner), `404 not_found` (billing off), `409 already_subscribed`, `409 subscribed_elsewhere`, `409 product_unavailable`, `422 invalid_request`. Show the message; do not open the purchase sheet on any error.
+3. **Intent**: `POST /api/mobile/billing/intents` with `{ workspaceId, productKey, currentTransaction? }` (`currentTransaction` is the newest StoreKit transaction JWS for the group, so the server can tell whether this Apple Account already pays for another Space; the body limit is 20 KB) and the user's bearer token. 200 returns `{ ok, appAccountToken, appleProductId }`. Errors: `403 forbidden` (not the Space owner), `404 not_found` (billing off), `409 already_subscribed`, `409 subscribed_elsewhere`, `409 product_unavailable`, `409 apple_account_in_use` (this Apple Account already pays for another Space), `422 invalid_request`. An intent is valid for 3 days (it was 30 minutes), judged against the transaction's own purchase time, so a purchase left waiting for approval or interrupted still counts. Show the message; do not open the purchase sheet on any error.
 4. **Purchase**: `product.purchase(options: [.appAccountToken(UUID(uuidString: appAccountToken)!)])`.
    - `.success(.verified(tx))`: go to step 5.
    - `.pending` (Ask to Buy / SCA): show "waiting for approval"; do nothing else. The transaction arrives later through `Transaction.updates`.
    - `.userCancelled`: nothing.
    - Unverified result: do not grant anything; do not finish the transaction.
-5. **Submit**: `POST /api/mobile/billing/apple/transaction` with `{ signedTransaction: tx.jsonRepresentation-as-JWS (the JWS string) }`. 200 returns `{ ok, status }` where status is `applied`, `duplicate`, `stale` or `skipped`. `await tx.finish()` only after a 200. A non-200 means retry later; nothing is lost because Apple also notifies the server.
+5. **Submit**: `POST /api/mobile/billing/apple/transaction` with `{ signedTransaction: tx.jsonRepresentation-as-JWS (the JWS string) }`. 200 returns `{ ok, status, detail }` where status is `applied`, `duplicate`, `stale` or `skipped`; `409 belongs_to_another_account` means a different OneLedger account owns that Apple subscription (do not finish it). `await tx.finish()` only after a 200. A non-200 means retry later; nothing is lost because Apple also notifies the server.
 6. **Interrupted purchase** (app killed after payment): on every launch, iterate `Transaction.unfinished` and `Transaction.updates` and run step 5 for each. Also listen for `Transaction.updates` for renewals, upgrades and approvals while running.
 7. **Restore**: `try await AppStore.sync()`, then step 5 for each of `Transaction.currentEntitlements`. A restore never needs a new intent; the original transaction already carries its token. If the server answers `skipped`, tell the user to contact support (their payment is held for review, not lost).
 8. **Show state from the server, never from StoreKit alone**: use the existing `get_space_subscription(workspace)` RPC and the Space's plan. Do not unlock features locally.
@@ -51,6 +51,8 @@ All return 404 or a skipped result while their switches are off.
 - After a 200, refresh entitlement with `get_space_subscription`; do not unlock from StoreKit state. Poll at most a few times; the notification may arrive after the client call.
 - Sandbox verification required before enabling: one sandbox purchase, one renewal (accelerated), one cancel, one refund test, one restore, one interrupted purchase, each confirmed in `console_billing_activity` with `environment = sandbox` and **no** change to any non-allowlisted Space.
 - Console contract: `docs/billing/console-contract.md`. Isolation rules: `docs/billing/sandbox-isolation.md`.
+
+`GET /api/mobile/config` reports `subscriptions: true` only when `BILLING_APPLE_ENABLED` is on **and** `APPLE_ROOT_CA_PEM` is set; the app sells nothing otherwise.
 
 ## Configuration (all unset = off)
 

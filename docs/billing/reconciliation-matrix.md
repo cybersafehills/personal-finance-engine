@@ -1,0 +1,21 @@
+# Reconciliation matrix: iOS 1.0 subscriptions
+
+State on 16 December 2026, on branch `claude/oneledger-ios-subscriptions-80aab1` (not merged, not deployed).
+
+| Product | Apple ID | Internal ID | Duration | Owner-approved price (RWF) | Apple storefront price (USD) | Trial | Entitlement (Space tier) | Status |
+| --- | --- | --- | --- | ---: | --- | --- | --- | --- |
+| Personal weekly | `me.oneledger.personal.weekly` | `personal_weekly` | 1 week | 1,000 | not set; suggested 0.69 | 7 days, if eligible | `personal_plus` | Code ready; product not created |
+| Personal monthly | `me.oneledger.personal.monthly` | `personal_monthly` | 1 month | 4,000 | not set; suggested 2.69 | 7 days, if eligible | `personal_plus` | Code ready; product not created |
+| Personal yearly | `me.oneledger.personal.yearly` | `personal_yearly` | 1 year | 40,000 | not set; suggested 26.99 | 7 days, if eligible | `personal_plus` | Code ready; product not created |
+| VIP weekly | `me.oneledger.vip.weekly` | `vip_weekly` | 1 week | 1,500 | not set; suggested 0.99 | 7 days, if eligible | `household` | Code ready; product not created |
+| VIP monthly | `me.oneledger.vip.monthly` | `vip_monthly` | 1 month | 6,000 | not set; suggested 3.99 | 7 days, if eligible | `household` | Code ready; product not created |
+| VIP yearly | `me.oneledger.vip.yearly` | `vip_yearly` | 1 year | 60,000 | not set; suggested 39.99 | 7 days, if eligible | `household` | Code ready; product not created |
+| Business monthly | `me.oneledger.business.monthly` | `business_monthly` | 1 month | 15,000 | not set; suggested 9.99 | none | `business` | Code ready; product not created |
+| Business yearly | `me.oneledger.business.yearly` | `business_yearly` | 1 year | 150,000 | not set; suggested 99.99 | none | `business` | Code ready; product not created |
+
+## Every remaining difference, explained
+
+1. **Apple's price is in USD, the approved price is in RWF.** Apple's Rwanda storefront sells in USD. The app shows whatever StoreKit returns; the owner picks the USD points.
+2. **Production and the live website still show yearly 48,000 / 72,000 / 180,000.** The branch carries 40,000 / 60,000 / 150,000 (migration `20270315000600`); they change when it is merged.
+3. **All eight are `unregistered` in `web/shared/billing/products.ts`.** Deliberate: the app sells nothing until the owner has created them and flips the value, before the release build is made.
+4. **Business member count** is unresolved (3 including the owner, or owner plus 3). It does not affect the products or prices; see `commercial-policy-matrix.md`.
