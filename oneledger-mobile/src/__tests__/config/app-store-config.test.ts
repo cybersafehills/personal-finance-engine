@@ -139,3 +139,20 @@ describe("App Store icon", () => {
     expect([0, 2, 3]).toContain(colourType); // 4 and 6 carry alpha
   });
 });
+
+describe("iOS web cache", () => {
+  const { disableHttpCache } = jest.requireActual("../../../plugins/with-no-http-cache.cjs") as { disableHttpCache(source: string): string };
+  const launch = "  public override func application(\n    _ application: UIApplication,\n    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil\n  ) -> Bool {\n    let delegate = ReactNativeDelegate()\n";
+
+  it("is switched off before React Native starts, once", () => {
+    expect(app.plugins).toContain("./plugins/with-no-http-cache.cjs");
+    const out = disableHttpCache(launch);
+    expect(out.indexOf("URLCache.shared = URLCache(memoryCapacity: 0, diskCapacity: 0")).toBeGreaterThan(0);
+    expect(out.indexOf("URLCache.shared")).toBeLessThan(out.indexOf("ReactNativeDelegate()"));
+    expect(disableHttpCache(out)).toBe(out);
+  });
+
+  it("fails the build rather than shipping without it", () => {
+    expect(() => disableHttpCache("class AppDelegate {}")).toThrow("launch method not found");
+  });
+});

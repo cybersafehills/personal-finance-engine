@@ -40,7 +40,7 @@ export function EngagementSettings() {
     <>
       <MenuGroup
         title="Tips and reminders"
-        footer={message ?? error ?? `Optional tips and check-ins. Security and payment alerts always reach you.${s?.quietHoursEnabled ? " Tap a time to move it by an hour (" + s.timezone + ")." : ""}`}
+        footer={message ?? error ?? `Optional tips and check-ins. ${pushOffered ? "Security and payment alerts always reach you." : "Security and payment notices always appear in your inbox."}${s?.quietHoursEnabled ? " Tap a time to move it by an hour (" + s.timezone + ")." : ""}`}
       >
         <MenuRow icon="bell" label="Tips and reminders" toggle={!!s?.engagementEnabled} toggleDisabled={disabled}
           onToggle={(next) => save({ engagementEnabled: next })} />

@@ -133,6 +133,7 @@
     "plugins": [
       "expo-router",
       "./plugins/with-native-actions.cjs",
+      "./plugins/with-no-http-cache.cjs",
       "expo-status-bar",
       "expo-font",
       [

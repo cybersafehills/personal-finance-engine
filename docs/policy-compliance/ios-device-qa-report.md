@@ -72,18 +72,18 @@ fully" for O0 to O6 and O13, without per-row detail. It is not used as evidence.
 | # | Defect | Status |
 |---|---|---|
 | D1 | An old notification tap could re-open after sign-out and sign-in | Fixed in `c5fd93ec` with a test. Not checked on device |
-| D2 | Signing out offline drops the local push token while the server row stays, so the old account's alerts can still reach the phone | **Open, needs backend.** `c5fd93ec` bounds and cleans sign-out but cannot revoke without a connection |
-| D3 | App lock turns itself off at launch if biometrics are removed or not enrolled, even with a passcode set | Open, owner decision |
+| D2 | Signing out offline drops the local push token while the server row stays, so the old account's alerts can still reach the phone | Fixed on the release candidate: the phone revokes itself without a session, and the sender skips ended sessions. Tested over HTTP. Not checked on a device |
+| D3 | App lock turns itself off at launch if biometrics are removed or not enrolled, even with a passcode set | Fixed on the release candidate: stays on, the phone passcode unlocks it, and with no passcode only a fresh password sign-in does |
 | D4 | No universal links | Confirm intended |
 | D5 | "1 local changes", "1 change clash" | Fixed, tests added |
 | D6 | Offline Home card gave no estimated balance | Fixed, test added. Recheck O4 on the next build |
 | D7 | Saving a category offline says the rule "couldn't be" saved without saying the phone is offline | Fixed, test added |
-| D8 | Sync screen, with the encryption status, is unreachable when synced and Integrations is off for the account | Open, product decision on a menu entry |
-| D9 | `exp+oneledger` scheme in Release builds | Open, check the store archive |
-| D10 | Manifest lists no collected data types; App Store Connect declares 13 | Open, not edited |
-| D11 | Some SDKs ship no privacy manifest | Open, check Apple's upload report |
-| D12 | On a row with the "Saved on this phone" badge the category is cut off ("Gr…"), and the badge also shows when only a category change is unsynced | Open, minor |
-| D13 | Profile save offline says "Please try again" without saying the phone is offline | Open, minor |
+| D8 | Sync screen, with the encryption status, is unreachable when synced and Integrations is off for the account | Fixed: Settings has a Device sync row |
+| D9 | `exp+oneledger` scheme in Release builds | Fixed, absent from the Release build |
+| D10 | Manifest lists no collected data types; App Store Connect declares 13 | Fixed: the manifest lists the same 13 types as App Store Connect |
+| D11 | Some SDKs ship no privacy manifest | Fixed for SDWebImage (built from source). Check Apple's upload report |
+| D12 | On a row with the "Saved on this phone" badge the category is cut off ("Gr…"), and the badge also shows when only a category change is unsynced | Badge shortened to "Not synced" so the category fits. Still shown for category-only changes, which is accurate |
+| D13 | Profile save offline says "Please try again" without saying the phone is offline | Fixed, test added |
 
 ## Test data
 
@@ -98,6 +98,6 @@ Screenshots are not committed.
 1. Finish O8 to O12 and O14, the O2 lock check, and the areas above.
 2. Build the release commit, recheck O3 to O6, then check the store-signed
    archive for `aps-environment`, the URL schemes and the privacy report.
-3. Decide D2, D3, D4, D8, D10.
+3. Confirm D4 (no universal links) is intended.
 
 Nothing was submitted to App Review.

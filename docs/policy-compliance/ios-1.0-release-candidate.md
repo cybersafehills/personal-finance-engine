@@ -72,3 +72,46 @@ Open pull requests that add a table (check #448 and #419) must call `enforce_ses
   Apple lists SDWebImage among the SDKs that must have one. The source build carries its maintainers' own.
 - SDWebImageWebPCoder and ZXingObjC have no manifest, are not on Apple's list, and reference no
   required-reason API. Nothing was declared for them.
+
+## Blocker fixes after integration (15 December 2026)
+
+Results are from this branch on a local copy of the stack. Production was only read.
+
+| Area | Change | Proof |
+|---|---|---|
+| D2 push after sign-out | `20270313000000_push_device_revocation`, retry queue in the app. Design: `docs/mobile-push.md`, Signing out | Harness, app tests, 36 live HTTP checks (shared with deletion) |
+| D3 app lock | Never switches itself off; phone passcode unlocks; drawn above open sheets | App tests |
+| Account deletion | `20270314000000_erase_paired_accounts`. **Erasure failed for every account with a paired phone** | Harness, live HTTP |
+| Phone alerts switch | Hidden unless the build sets `EXPO_PUBLIC_PUSH_ENABLED=true` | App tests |
+| D8, D10, D12, D13 | See `ios-device-qa-report.md` | App tests |
+
+**Deletion.** Until these migrations reach production, a deletion request from a customer with a
+paired phone cannot complete. On 15 December production had 14 paired connections in 13 Spaces and
+no deletion request.
+
+**Testing the final purge.** Do it on a local stack: request deletion through the app API, move
+`scheduled_for` back in that database, then call the job. Never change dates in production. The first
+real production run needs a disposable account and the full 30 days.
+
+**Shared Spaces.** The policy says shared records "can remain" without a name. A payment the person
+recorded and moved into a shared Space is removed, because it still points at their private account and
+message. Other members' totals for that period change.
+
+**`retention_purge` is on, and that is correct.** It can delete only in-app support requests that are
+resolved or closed for 90 days, not on hold, and not two-step-recovery cases. It never touches money
+records or accounts. It also needs `SUPPORT_RETENTION_EXECUTE_ENABLED` (not set in production) and a
+schedule (there is none), so it deletes nothing today. The policy gives no period for support messages.
+
+**Pre-launch hold.** With the hold on, a prepared demo account signs in to the app, and the app can
+create and confirm a new account. Someone already held from the website gets a clear refusal at app
+sign-in, but can get in by using Create account again and entering the emailed code; their next
+sign-in is refused until 1 January 2027.
+
+## Push: what is left if phone alerts are wanted
+
+1. Owner: create the APNs key with `npx eas-cli credentials` (iOS, production).
+2. Set `PUSH_NOTIFICATIONS_ENABLED=true` on the Edge Functions and schedule `send-push-notifications`.
+3. Add `EXPO_PUBLIC_PUSH_ENABLED=true` to the `production` profile and make a new build.
+4. Check delivery, tap and sign-out on an iPhone.
+
+Version 1.0 does not need push: the in-app inbox works without it.
