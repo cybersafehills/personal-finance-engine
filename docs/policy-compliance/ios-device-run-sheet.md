@@ -86,3 +86,21 @@ How to open a link on the phone: type it into Safari's address bar, or paste it 
 | L12 | `exp+oneledger://expo-development-client/?url=http://example.invalid` | Record what happens. The Release build still registers this scheme; decide whether that is acceptable for the store build |
 
 Optional on the Mac for scripted launches: `xcrun devicectl device process launch --device <id> me.oneledger.app --payload-url 'oneledger://actions/pay'`. Not needed for the rows above.
+
+## Keychain (K rows)
+
+Code read (`src/lib/device-store.ts`, not observed on a device): every secret write (session chunks, offline database key, app-lock preference, push token, pairing and growth stores) goes through `expo-secure-store` with `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`. That means readable after the first unlock following a reboot, and never synced to iCloud Keychain or carried to another device by a backup. I found no code that clears the Keychain on a fresh install. iOS normally keeps Keychain items after an app is deleted, so a reinstall may still be signed in. That is the main thing to check, and the app's own privacy claim should match whatever you see.
+
+Use the disposable account only. K1–K3 are non-destructive. K4–K6 change or remove data and need a yes from you first.
+
+| Row | Steps | Expect |
+| --- | --- | --- |
+| K1 | Signed in. Restart the iPhone (power off and on). Unlock the phone once, then open OneLedger. | Still signed in; app lock (if on) asks for Face ID or passcode; no crash |
+| K2 | Restart the iPhone but open OneLedger only after the first unlock. Repeat with the phone locked and an alert arriving (if push is on). | Background refresh does not fail; record anything odd |
+| K3 | Sign out, force-quit, reopen. | Signed out; sign-in screen; no stale account name shown |
+| K4 | (needs yes, loses local data) Signed in with a known offline entry. Delete the app, reinstall the same Release build, open it. | RECORD whether you are still signed in, and whether the old offline entry is gone. If still signed in, this is a finding for the report |
+| K5 | (needs yes) If K4 left you signed in: sign out, delete, reinstall again. | Fresh signed-out state |
+| K6 | (needs yes, uses a second device or an encrypted backup restore) Restore a backup onto another iPhone, or onto this one after a reset. Open OneLedger. | Signed out and asked for sign-in, because items are this-device-only. If it opens signed in, that is a defect |
+| K7 | Account deletion on the test account (only if you want it tested; irreversible for that account). | Keychain entries removed; reinstall is signed out |
+
+Record for each: iOS version, build and commit, what you saw. No tokens, keys or screenshots of Keychain contents. I cannot read the device Keychain from here, so these rows can only report behaviour, not stored values.
