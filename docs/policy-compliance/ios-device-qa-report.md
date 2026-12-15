@@ -71,3 +71,16 @@ Offline-first rows O0-O6 and O13: **user-reported as done and tested fully on th
 | Background 30 seconds, return | Relocks (user-reported) |
 | Force-quit and reopen | Stays locked (user-reported) |
 | Face ID off for the app in iOS Settings | App lock toggle disabled: defect D1 |
+
+## Permissions: user-reported results (iPhone 13, Release build from `b8a43eec`)
+
+| Row | Result |
+| --- | --- |
+| P2 Camera prompt, Allow | Prompt shown and allowed (user-reported). Exact wording not recorded. |
+| P3 Camera denied | Screen shows a way out (user-reported). Wording and what the way out does not recorded. |
+| P4 Camera re-enabled, no relaunch | NOT CONFIRMED |
+| P5 Revoke while Scan open | NOT RUN |
+| P0 Settings toggle list | NOT RECORDED |
+| P6-P8 Contacts | NOT RUN |
+| P9-P11 Profile photo | NOT RUN |
+| P12 Prompt wording vs privacy policy | NOT RUN |
