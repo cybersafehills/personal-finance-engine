@@ -121,3 +121,14 @@ Findings:
 | PM3 | Frameworks without a manifest (SDWebImage, SDWebImageWebPCoder, ZXingObjC, hermes). Check each against Apple's current list of third-party SDKs that must ship a manifest and signature before treating as a gap or not. | OPEN, M1-M3 and Apple's list |
 | PM4 | Three data types recommended in the sheet (message text from the Shortcut, payment info, free-text user content) are not yet applied in App Store Connect. | OPEN, owner decision |
 | PM5 | Tracking: none declared, none found (no advertising SDK, no tracking domains). | PASS on code read |
+
+## Offline-first: O7, O9, O10, O11
+
+| Row | Result | Source |
+| --- | --- | --- |
+| O7 conflict, Keep mine / Use OneLedger's | PASS | Reported by another agent, relayed by the user. Not observed by this session; no per-row evidence or wording recorded |
+| O9 sign out with pending entry, same user | PASS | Same source and limits |
+| O10 different user, separate data | PASS | Same source and limits |
+| O11 expired session, pending kept | PASS | Same source and limits |
+
+Still NOT RUN: O8 (clock +1 day), O12 (failed write), O14 (delete and reinstall).
