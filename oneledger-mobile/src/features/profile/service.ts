@@ -1,12 +1,13 @@
 import * as Crypto from 'expo-crypto';
 import { supabase } from '@/api/supabase';
-import { parseAvatar, profilePatch, type Avatar, type Profile } from './model';
+import { parseAvatar, profilePatch, resolveAvatar, type Avatar, type Profile } from './model';
 const BUCKET='profile-avatars';
 export async function getProfile(userId: string, email: string): Promise<Profile> {
   if (!supabase) throw new Error('This build is not connected.');
   const {data,error}=await supabase.from('profiles').select('id,first_name,last_name,display_name,country_code,preferred_currency,timezone,locale,profile_avatar').eq('id',userId).single();
   if(error || !data) throw new Error('Could not load your profile. Try again.');
-  const avatar=parseAvatar(data.profile_avatar,userId);
+  const stored=parseAvatar(data.profile_avatar,userId);
+  const avatar=resolveAvatar(stored,userId);
   let photoUrl:string|null=null;
   if(avatar.kind==='photo' && avatar.path){
     const signed=await supabase.storage.from(BUCKET).createSignedUrl(avatar.path,3600);

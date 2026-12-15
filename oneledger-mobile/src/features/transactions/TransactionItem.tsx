@@ -6,6 +6,7 @@ import { Badge, Text } from "@/components/ds";
 import { formatDateTime, formatTime } from "@/lib/kigali-time";
 import { radii, space } from "@/theme/tokens";
 
+import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import { SenderAvatar } from "@/features/transfer-photos/SenderAvatar";
 import type { SenderSlot } from "@/features/transfer-photos/service";
 import { displayName, isFailed, isPending, needsReview, rowName } from "./display";
@@ -69,10 +70,14 @@ export function TransactionItem({
     >
       {/* A payment received through your request shows the photo its sender shared. */}
       {sender ? <SenderAvatar slot={sender} fallbackName={name} size={44} /> : (
-        // Decoration: the name beside it says who, so screen readers skip it (as with the photo).
-        <View style={[styles.icon, transaction.direction === "in" && styles.iconIn]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {letters ? <Text variant="bodyStrong" color={transaction.direction === "in" ? "moneyPositive" : "textSecondary"}>{letters}</Text> : <Feather name={transaction.direction === "in" ? "arrow-down-left" : "arrow-up-right"} size={19} color={colors.textPrimary} />}
-        </View>
+        letters || transaction.transaction_type === "merchant_payment"
+          ? <ContactAvatar name={shown} kind={transaction.transaction_type === "merchant_payment" ? "merchant" : "person"} size={44} />
+          : (
+            // Decoration: the name beside it says who, so screen readers skip it (as with the photo).
+            <View style={[styles.icon, transaction.direction === "in" && styles.iconIn]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Feather name={transaction.direction === "in" ? "arrow-down-left" : "arrow-up-right"} size={19} color={colors.textPrimary} />
+            </View>
+          )
       )}
       <View style={styles.text}>
         <Text variant="bodyStrong" numberOfLines={1}>{shown}</Text>

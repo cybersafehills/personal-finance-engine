@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 
 import { fetchPeople } from "@/api/mobile-api";
 import { Badge, Button, Card, Chip, EmptyState, ListGroup, ListRow, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import { sortTransactions } from "@/features/people/actions";
 import { KIND_LABEL, KIND_VARIANT, flowText, personSummary } from "@/features/people/display";
 import type { PersonKind } from "@/features/people/types";
@@ -151,8 +152,9 @@ export default function People() {
                   onPress={() => router.push({ pathname: "/person/[id]", params: { id: p.id } })}
                 >
                   <Card style={{ gap: space[1] }}>
-                    <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
-                      <Text variant="bodyStrong" style={{ flexShrink: 1 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] }}>
+                      <ContactAvatar name={p.displayName} kind={p.kind === "merchant" ? "merchant" : "person"} size={40} />
+                      <Text variant="bodyStrong" style={{ flexShrink: 1, flexGrow: 1 }}>
                         {p.displayName}
                       </Text>
                       <Badge variant={KIND_VARIANT[p.kind]}>{KIND_LABEL[p.kind]}</Badge>
