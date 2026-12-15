@@ -56,6 +56,12 @@
       "expo-status-bar",
       "expo-font",
       [
+        "expo-dev-client",
+        {
+          "addGeneratedScheme": false
+        }
+      ],
+      [
         "expo-sqlite",
         {
           "useSQLCipher": true

@@ -37,6 +37,10 @@ describe("iOS identity", () => {
     expect(app.ios.associatedDomains).toBeUndefined();
   });
 
+  it("registers no development URL scheme (exp+oneledger)", () => {
+    expect(options("expo-dev-client").addGeneratedScheme).toBe(false);
+  });
+
   it("does not hand-write plist keys that plugins own", () => {
     expect(app.ios.infoPlist).toBeUndefined();
   });
@@ -79,6 +83,11 @@ describe("privacy manifest", () => {
     ]);
   });
 
+  it("builds SDWebImage from source, because Expo's prebuilt copy has no privacy manifest", () => {
+    // Apple lists SDWebImage among the SDKs that must carry one. It arrives with expo-image-manipulator.
+    expect(read("package.json").expo.autolinking.ios.buildFromSource).toContain("expo-image-manipulator");
+  });
+
   it("does not claim tracking", () => {
     expect(app.ios.privacyManifests.NSPrivacyTracking).toBeUndefined();
   });
@@ -93,6 +102,7 @@ describe("EAS", () => {
   it("does not ship growth or paywall switches in the store profile", () => {
     const env = eas.build.production.env as Record<string, string>;
     expect(env.EXPO_PUBLIC_GROWTH_ONBOARDING).toBeUndefined();
+    expect(env.EXPO_PUBLIC_JOURNEY_ONBOARDING).toBeUndefined();
     expect(env.EXPO_PUBLIC_TRIAL_PAYWALL).toBeUndefined();
   });
 
