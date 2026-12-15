@@ -20,12 +20,6 @@ export const config = {
   /** Build-time kill switch for on-device storage and sync: set to "true" to ship a build that is online-only, as before. */
   offlineDisabled: process.env.EXPO_PUBLIC_OFFLINE_DISABLED === "true",
   /**
-   * The 7-day free trial screens and the Home trial card. Off unless a build
-   * sets "true". Leave it off until in-app billing is connected in
-   * features/plan/billing.ts.
-   */
-  trialPaywall: process.env.EXPO_PUBLIC_TRIAL_PAYWALL === "true",
-  /**
    * The guided first-run questions before sign-up (/get-started). Off unless a build sets
    * "true"; with it off, Create account opens sign-up directly. A build-time convenience,
    * never an authorisation control.

@@ -9,6 +9,8 @@ import { MobileApiError, mobilePost, mobilePostOptions } from "../../../../../..
 // The app submits a StoreKit 2 signed transaction after a purchase, or one per
 // current entitlement when restoring. The server verifies the Apple signature
 // itself and never trusts a client-supplied plan or status. Idempotent.
+/** A StoreKit transaction carries its certificate chain, so it can pass the usual 8 KB. */
+const SIGNED_BODY_BYTES = 20 * 1024;
 export const OPTIONS = mobilePostOptions;
 
 export function POST(request: NextRequest) {
@@ -31,5 +33,5 @@ export function POST(request: NextRequest) {
     }
     if (result.status === "rejected") throw new MobileApiError(422, "rejected", "That purchase couldn't be verified.");
     return { status: result.status, detail: result.detail };
-  });
+  }, SIGNED_BODY_BYTES);
 }

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { TrialHomeCard } from "@/features/plan/TrialHomeCard";
-import { trialProgress, trialSchedule } from "@/features/plan/trial";
+import { firstPaymentDate, trialProgress } from "@/features/plan/trial";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
@@ -43,6 +43,6 @@ describe("Home trial card", () => {
   it("does not count used days for a trial longer than seven days", () => {
     const now = Date.parse("2026-12-09T08:00:00Z");
     expect(trialProgress("2026-12-30T08:00:00Z", now)).toEqual({ daysLeft: 21, daysUsed: null });
-    expect(trialSchedule(now)).toEqual({ remindOn: "2026-12-14T08:00:00.000Z", firstPaymentOn: "2026-12-16T08:00:00.000Z" });
+    expect(firstPaymentDate(now, 7)).toBe("2026-12-16T08:00:00.000Z");
   });
 });

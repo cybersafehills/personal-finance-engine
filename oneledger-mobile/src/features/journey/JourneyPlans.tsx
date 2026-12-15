@@ -1,4 +1,4 @@
-// Step 15: the plans, at list price. There is no checkout and no trial yet, and the screen says so.
+// Step 15: the plans, at the store's own prices. Nothing is bought here; plan-billing.tsx sells.
 import Feather from "@expo/vector-icons/Feather";
 import * as Linking from "expo-linking";
 import { useState } from "react";
@@ -6,7 +6,8 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
-import { formatRwf, INTERVALS, offeredIntervals, PAYWALL_BENEFITS, PLANS, priceRwf, type Interval, type PlanId } from "@/features/plan/catalog";
+import { storeOffer } from "@/features/plan/billing";
+import { INTERVALS, intervalFor, offeredIntervals, PAYWALL_BENEFITS, PLANS, type Interval, type PlanId } from "@/features/plan/catalog";
 import { config } from "@/lib/config";
 import { journey as c } from "@/theme/journey-art";
 
@@ -26,8 +27,9 @@ export function JourneyPlans({ plan, interval, reason, onPlan, onInterval }: Pro
       <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Plan">
         {PLANS.map((p) => {
           const on = p.id === plan;
-          const shown = priceRwf(p.id, interval) === null ? "monthly" : interval;
-          const price = `${formatRwf(priceRwf(p.id, shown)!)} per ${INTERVALS[shown].unit}`;
+          const shown = intervalFor(p.id, interval);
+          const offer = storeOffer({ plan: p.id, interval: shown });
+          const price = offer ? `${offer.price} per ${INTERVALS[shown].unit}` : "Not available";
           return (
             <PressableScale key={p.id} accessibilityRole="radio" accessibilityLabel={`${p.name}, ${price}`} accessibilityState={{ checked: on }} onPress={() => onPlan(p.id)} style={[styles.card, on && styles.on]}>
               <View style={styles.head}>
@@ -46,9 +48,9 @@ export function JourneyPlans({ plan, interval, reason, onPlan, onInterval }: Pro
       </View>
       <View style={styles.foot}>
         <Text variant="caption" style={styles.ink}>{reason}</Text>
-        <Text variant="caption" style={styles.ink}>Checkout coming soon. No payment today.</Text>
+        <Text variant="caption" style={styles.ink}>Nothing is charged here. Subscribe when you are ready in Settings, under Plan & billing.</Text>
         <View style={styles.links}>
-          <Pressable accessibilityRole="link" onPress={() => void open("https://www.oneledger.me/pricing#pricing-questions")} style={styles.link}><Text variant="caption" style={styles.linkText}>Billing details</Text></Pressable>
+          <Pressable accessibilityRole="link" onPress={() => void open(`${config.apiBaseUrl}/legal/terms`)} style={styles.link}><Text variant="caption" style={styles.linkText}>Terms</Text></Pressable>
           <Pressable accessibilityRole="link" onPress={() => void open(`${config.apiBaseUrl}/legal/privacy`)} style={styles.link}><Text variant="caption" style={styles.linkText}>Privacy notice</Text></Pressable>
         </View>
       </View>

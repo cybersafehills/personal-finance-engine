@@ -15,6 +15,8 @@ import { supabaseSession } from "../../../../../lib/supabase-session-server";
 // purchase, charge anything or grant access. `currentTransaction` is the app's latest StoreKit
 // transaction, if any: it lets us refuse BEFORE Apple charges someone whose Apple Account already
 // pays for a different Space or OneLedger account.
+/** A StoreKit transaction carries its certificate chain, so it can pass the usual 8 KB. */
+const SIGNED_BODY_BYTES = 20 * 1024;
 export const OPTIONS = mobilePostOptions;
 
 export function POST(request: NextRequest) {
@@ -45,5 +47,5 @@ export function POST(request: NextRequest) {
     if (error?.code === "55000") throw new MobileApiError(404, "not_found", "Subscriptions aren't available yet.");
     if (error) throw error;
     return { appAccountToken: data as string, appleProductId: product.appleProductId };
-  });
+  }, SIGNED_BODY_BYTES);
 }
