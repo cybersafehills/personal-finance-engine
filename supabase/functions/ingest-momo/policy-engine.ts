@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { safeDbError } from "./parser-utils.ts";
 import type {
   CategorizationPolicyRow,
   DecisionStatus,
@@ -387,7 +388,7 @@ export async function evaluatePolicies(
     .order("priority", { ascending: true });
 
   if (error || !rules) {
-    console.error("Categorization policy lookup failed:", error);
+    console.error("Categorization policy lookup failed:", safeDbError(error));
     return EMPTY_CLASSIFICATION;
   }
 
@@ -455,7 +456,7 @@ export async function evaluatePolicies(
   if (usageUpdateError) {
     console.error(
       "Categorization policy usage update failed:",
-      usageUpdateError,
+      safeDbError(usageUpdateError),
     );
   }
 

@@ -113,10 +113,14 @@ function buildDeps(): PipelineDeps {
       if (error || typeof data !== "string" || data.length === 0) return null;
       return data;
     },
-    countDuplicateCandidates: async (fingerprint) => {
+    countDuplicateCandidates: async (fingerprint, workspaceId) => {
       const { data, error } = await supabase.rpc(
         "transaction_duplicate_candidates",
-        { p_fingerprint: fingerprint, p_exclude_id: null },
+        {
+          p_fingerprint: fingerprint,
+          p_exclude_id: null,
+          p_workspace_id: workspaceId,
+        },
       );
       if (error) return -1;
       return Array.isArray(data) ? data.length : 0;
