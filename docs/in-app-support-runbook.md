@@ -1,4 +1,4 @@
-# FundEdge Support: release runbook
+# OneLedger Support: release runbook
 
 Branch `feat/in-app-support`. Nothing here has been pushed, merged, deployed or switched on. Companion: `docs/in-app-support.md`.
 
@@ -67,7 +67,7 @@ The database part of this runs in `supabase/migrations/tests/in_app_support.sh`.
 
 ## Privacy wording (draft for review; not applied)
 
-> **Support requests.** If you contact FundEdge Support from the app or website, we store your request (topic, subject, your messages, our replies and any resolution summary) against your account so we can help you. If you choose to share app details, we also store your platform, app version and the screen name you were on. Only you and authorised FundEdge Support staff can read your requests; staff access is logged. We send you an in-app notification when we reply (it never contains the message). We do not use support content for advertising and do not send it to analytics services. Support requests are included when you export your data and are deleted when your account is deleted. We also intend to delete resolved requests 90 days after they are closed unless we must keep them for a dispute, legal or recordkeeping reason. [Retention sentence: only after approval. Backup wording: pending.] You can reach us without signing in at the support address on our Support page. Please don't include passwords, PINs, verification codes or full card or account numbers.
+> **Support requests.** If you contact OneLedger Support from the app or website, we store your request (topic, subject, your messages, our replies and any resolution summary) against your account so we can help you. If you choose to share app details, we also store your platform, app version and the screen name you were on. Only you and authorised OneLedger Support staff can read your requests; staff access is logged. We send you an in-app notification when we reply (it never contains the message). We do not use support content for advertising and do not send it to analytics services. Support requests are included when you export your data and are deleted when your account is deleted. We also intend to delete resolved requests 90 days after they are closed unless we must keep them for a dispute, legal or recordkeeping reason. [Retention sentence: only after approval. Backup wording: pending.] You can reach us without signing in at the support address on our Support page. Please don't include passwords, PINs, verification codes or full card or account numbers.
 
 Needs legal review. Publish with the web deploy before intake starts. The existing mobile and web policies are titled "OneLedger"; align the name decision first.
 
@@ -83,7 +83,7 @@ Not performed in this environment: keyboard-only web pass, VoiceOver, TalkBack, 
 
 ## Open decisions
 
-1. Name: "FundEdge" is used for support copy as instructed, but appears nowhere else in the repository (app name, App Store, policies, emails are OneLedger).
+1. Name: resolved by the owner (15 Dec 2026). Customer-facing copy says "OneLedger Support".
 2. Verified `@cybersafehills.com` mailbox (blocking for the Support URL and the sign-in-less fallback).
 3. Retention (90 days), holds process, backup position: privacy/legal.
 4. Pilot cohort mechanism (blocking for a limited pilot).

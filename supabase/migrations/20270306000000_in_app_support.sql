@@ -276,7 +276,7 @@ begin
   begin
     perform public.enqueue_notification(
       v_workspace, array[p_user_id], null, 'support.update',
-      'FundEdge Support',
+      'OneLedger Support',
       'There is an update on your support request. Open the app to read it.',
       'support_request', p_ticket_id, '{}'::jsonb);
     -- Phone push stays withheld until delivery and routing are verified on a

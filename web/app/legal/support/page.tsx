@@ -14,7 +14,7 @@ import { SUPPORT_BRAND } from "../../../lib/support/model";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: `${SUPPORT_BRAND}`,
-  description: "How to contact FundEdge Support.",
+  description: "How to contact OneLedger Support.",
 };
 
 export default function PublicSupportPage() {

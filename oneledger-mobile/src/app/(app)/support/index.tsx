@@ -24,7 +24,7 @@ export default function SupportHome() {
 
   return (
     <Screen>
-      <ScreenHeader title="Help & support" subtitle="Ask FundEdge Support about anything to do with your account or the app. Only you and authorised FundEdge Support staff can see your requests." />
+      <ScreenHeader title="Help & support" subtitle="Ask OneLedger Support about anything to do with your account or the app. Only you and authorised OneLedger Support staff can see your requests." />
       <Button label="New request" onPress={() => router.push("/support/new")} />
       {loading && !data ? (
         <Text variant="label" color="textMuted" accessibilityLiveRegion="polite">Loading your requests…</Text>

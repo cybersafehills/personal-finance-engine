@@ -1,5 +1,5 @@
 # Sourced by the disposable PG17 harness; never run against a linked project.
-# In-app customer support (20270301000000): requester isolation, staff
+# In-app customer support (20270306000000): requester isolation, staff
 # permission, internal notes never reach a customer, validation / limits /
 # idempotency, status rules, generic notifications, export and erasure.
 echo '=== In-app support ==='
@@ -128,7 +128,7 @@ sp_has 'viewing it clears the unread flag' "$(sp "$SP_A" "select public.support_
 if [ -n "$SP_WS_A" ]; then
   SP_NOTIF_AFTER="$(psql -d pfe_rls -t -A -c "select count(*) from public.notifications where user_id = '$SP_A' and event_key = 'support.update';")"
   if [ "$SP_NOTIF_AFTER" -gt "$SP_NOTIF_BEFORE" ]; then pass 'Support: a reply notifies the customer'; else fail "Support: no notification ($SP_NOTIF_BEFORE -> $SP_NOTIF_AFTER)"; fi
-  sp_has 'support copy is FundEdge-branded and generic' "$(psql -d pfe_rls -t -A -c "select title || ' | ' || body from public.notifications where user_id = '$SP_A' and event_key = 'support.update' limit 1;")" '^FundEdge Support | There is an update'
+  sp_has 'support copy is OneLedger-branded and generic' "$(psql -d pfe_rls -t -A -c "select title || ' | ' || body from public.notifications where user_id = '$SP_A' and event_key = 'support.update' limit 1;")" '^OneLedger Support | There is an update'
   sp_has 'phone push is withheld by default (marked sent, in-app unaffected)' "$(psql -d pfe_rls -t -A -c "select count(*) from public.notifications where user_id = '$SP_A' and event_key = 'support.update' and channel = 'in_app' and push_sent_at is null;")" '^0$'
   sp_has 'email is off by default' "$(psql -d pfe_rls -t -A -c "select count(*) from public.notifications where user_id = '$SP_A' and event_key = 'support.update' and channel = 'email';")" '^0$'
   sp_has 'the catalogue defaults are in-app on, email off' "$(psql -d pfe_rls -t -A -c "select default_in_app::text || default_email::text from public.notification_event_catalog() where event_key = 'support.update';")" '^truefalse$'

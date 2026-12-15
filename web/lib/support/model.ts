@@ -1,6 +1,6 @@
 // In-app support: the pieces shared by the website and the mobile API.
 // Pure (no server imports) so they can be tested directly. The database is the
-// authority for every rule here (see 20270301000000_in_app_support.sql); this
+// authority for every rule here (see 20270306000000_in_app_support.sql); this
 // file only mirrors the limits so the person gets a message before a round trip.
 
 export const SUPPORT_CATEGORIES = [
@@ -134,7 +134,7 @@ export function failureForCode(code: string): SupportFailure {
 }
 
 /** Customer-facing name of the service. One place to change. */
-export const SUPPORT_BRAND = "FundEdge Support";
+export const SUPPORT_BRAND = "OneLedger Support";
 
 export const SUPPORT_WARNING =
   "Please don’t include passwords, PINs, verification codes, full card or account numbers, or anything else you wouldn’t want a support agent to read. Support will never ask for them.";

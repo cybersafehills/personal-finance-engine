@@ -39,7 +39,7 @@ export default async function SupportPage() {
       <PageHeader
         backHref="/settings"
         title="Help & support"
-        subtitle="Ask FundEdge Support about anything to do with your account or the app. Only you and authorised FundEdge Support staff can see your requests."
+        subtitle="Ask OneLedger Support about anything to do with your account or the app. Only you and authorised OneLedger Support staff can see your requests."
         action={
           <Link href="/settings/support/new" className="inline-flex min-h-11 items-center rounded-button bg-accent px-4 text-sm font-medium text-on-accent">
             New request

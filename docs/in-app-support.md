@@ -2,7 +2,7 @@
 
 Status: built on branch `feat/in-app-support`, **dark and gated in the database**. Nothing is pushed or deployed.
 
-Customer-facing name: **FundEdge Support** (set in one place per surface: `SUPPORT_BRAND` in `web/lib/support/model.ts`, the notification copy in the migration, the mobile strings). The rest of the product, App Store listing, policies and emails still say "OneLedger"; the name difference is an open owner decision (see runbook). Internal identifiers (`console_support_*`, `support_*`) are unchanged.
+Customer-facing name: **OneLedger Support** (set in one place per surface: `SUPPORT_BRAND` in `web/lib/support/model.ts`, the notification copy in the migration, the mobile strings). The rest of the product, App Store listing, policies and emails still say "OneLedger". Internal identifiers (`console_support_*`, `support_*`) are unchanged.
 
 Operations: see `docs/in-app-support-runbook.md` (release gate, deployment order, rollback, retention, smoke test, App Store and policy handoff).
 
@@ -41,7 +41,7 @@ Web/mobile show nothing (404 / hidden row) in either state of the env flag when 
 
 | Piece | Path |
 |---|---|
-| Migration | `supabase/migrations/20270301000000_in_app_support.sql` |
+| Migration | `supabase/migrations/20270306000000_in_app_support.sql` |
 | DB tests (sourced by the harness) | `supabase/migrations/tests/in_app_support.sh` |
 | Web model + server calls | `web/lib/support/model.ts`, `web/lib/support/server.ts` |
 | Mobile API | `web/app/api/mobile/support/route.ts`, `…/[id]/route.ts` |
@@ -99,7 +99,7 @@ Console → Customer Support → **In-app requests** (needs `handle_in_app_suppo
 
 ## Notifications
 
-`support.update`: **in-app on, email off by default** (catalogue and `notification_default_enabled` both changed; explicit preferences are honoured and tested; other events unchanged). Sent when staff reply or resolve, never when the gate is off. Copy is fixed: "FundEdge Support / There is an update on your support request. Open the app to read it." No subject, message text, names or amounts.
+`support.update`: **in-app on, email off by default** (catalogue and `notification_default_enabled` both changed; explicit preferences are honoured and tested; other events unchanged). Sent when staff reply or resolve, never when the gate is off. Copy is fixed: "OneLedger Support / There is an update on your support request. Open the app to read it." No subject, message text, names or amounts.
 
 **Push is withheld.** Push is a second delivery of the in-app notification, so it would otherwise follow the in-app preference. A support notice is therefore recorded as already pushed unless the `support_push` switch (off) is on. In-app delivery and unread behaviour are unaffected. Turn it on only after a real-device check of delivery and of the `support_request` deep link. **Email opt-in** exists through preferences, but end-to-end email rendering is unverified; do not advertise it until checked.
 
@@ -124,7 +124,7 @@ Policy files were not edited: the privacy policy is published on deploy regardle
 
 > **Support requests.** If you contact OneLedger support from the app or website, we store your request (topic, subject, your messages and our replies, and the app details you choose to share) against your account so we can answer you. Only you and authorised OneLedger support staff can read it. Please don't include passwords, PINs, verification codes or full card or account numbers. Support requests are included when you export your data and are deleted when your account is deleted. We do not use them for advertising and do not send their content to analytics services.
 
-**Support contact.** All FundEdge inbound support mail must be `@cybersafehills.com` (never `@oneledger.me`, which stays the privacy contact). No monitored `@cybersafehills.com` support mailbox is recorded anywhere in the repository, so **none is published and delivery is unverified**. The public page `/legal/support` (usable without signing in, the App Store Support URL) renders only when the owner sets `SUPPORT_PUBLIC_EMAIL` to a verified `@cybersafehills.com` address; until then it is a 404.
+**Support contact.** All OneLedger inbound support mail must be `@cybersafehills.com` (never `@oneledger.me`, which stays the privacy contact). No monitored `@cybersafehills.com` support mailbox is recorded anywhere in the repository, so **none is published and delivery is unverified**. The public page `/legal/support` (usable without signing in, the App Store Support URL) renders only when the owner sets `SUPPORT_PUBLIC_EMAIL` to a verified `@cybersafehills.com` address; until then it is a 404.
 
 ### App Store Connect (not changed)
 
@@ -168,4 +168,4 @@ See `docs/in-app-support-runbook.md`. Short version: the migration ships every s
 4. **Email**: off by default (done). Offer as opt-in only after end-to-end rendering is verified.
 5. **Attachments**: out of scope until a private-storage design is approved.
 6. **Policy and App Store wording** (runbook).
-7. **Name**: FundEdge appears nowhere else in the product. Confirm the support name should differ from the app's name (OneLedger) or that the app is being renamed.
+7. **Name**: resolved by the owner (15 Dec 2026): customer-facing name is "OneLedger Support".

@@ -1,5 +1,5 @@
 // In-app support: categories, labels and the input limits. These mirror the
-// database rules (supabase/migrations/20270301000000_in_app_support.sql), which
+// database rules (supabase/migrations/20270306000000_in_app_support.sql), which
 // are the authority; the app only checks first so the person gets a message
 // without a round trip.
 
@@ -25,7 +25,7 @@ export const BODY_MIN = 5;
 export const BODY_MAX = 4000;
 
 export const SUPPORT_WARNING =
-  "Please don't include passwords, PINs, verification codes, or full card or account numbers. Support will never ask for them. Anything else you write is visible to FundEdge Support staff.";
+  "Please don't include passwords, PINs, verification codes, or full card or account numbers. Support will never ask for them. Anything else you write is visible to OneLedger Support staff.";
 
 const STATUS_LABELS: Record<SupportStatus, string> = {
   open: "Open",

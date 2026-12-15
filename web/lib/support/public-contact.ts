@@ -1,4 +1,4 @@
-// The public support mailbox. FundEdge support mail uses @cybersafehills.com
+// The public support mailbox. OneLedger support mail uses @cybersafehills.com
 // only. The address is never hard-coded: the owner sets SUPPORT_PUBLIC_EMAIL
 // after verifying that the mailbox exists and is monitored. Until then the
 // public page does not exist (404) and nothing in the apps shows an address.
