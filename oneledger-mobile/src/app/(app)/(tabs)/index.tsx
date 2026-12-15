@@ -14,7 +14,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { AppState, Platform, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Chip, EmptyState, Text } from "@/components/ds";
+import { Button, Chip, EmptyState, SkeletonRows, Text } from "@/components/ds";
 import { fetchWallets, fetchBudgets } from "@/api/mobile-api";
 import { useSession } from "@/features/auth/SessionProvider";
 import { HomeHeader, HeroBalance, TodayStats, Spending, WalletPanel, HomeSection, HomeLink } from "@/features/home/HomeCards";
@@ -66,14 +66,14 @@ export default function Home() {
     return () => { clearInterval(timer); app.remove(); };
   }, []);
   const loadWallets = useCallback(() => { if (!activeId) throw new Error("Space is loading"); return fetchWallets(); }, [activeId]);
-  const walletsQuery = useQuery(loadWallets, { refreshIntervalMs: 60000 });
+  const walletsQuery = useQuery(loadWallets, { refreshIntervalMs: 60000, cacheKey: "home:wallets" });
   const loadRecent = useCallback(async () => ({ recent: await getTransactions({ limit: 3, workspaceId: activeId }) }), [activeId]);
-  const recentQuery = useQuery(loadRecent, { refreshIntervalMs: 60000 });
+  const recentQuery = useQuery(loadRecent, { refreshIntervalMs: 60000, cacheKey: "home:recent" });
   const senders = useSenderSlots(recentQuery.data?.recent.slice(0, 3) ?? [], recentQuery.data);
   const loadBalance = useCallback(() => getCurrentBalance(activeId), [activeId]);
-  const balanceQuery = useQuery(loadBalance, { refreshIntervalMs: 60000 });
+  const balanceQuery = useQuery(loadBalance, { refreshIntervalMs: 60000, cacheKey: "home:balance" });
   const loadAnalytics = useCallback(() => { if (!activeId || !day) throw new Error("Space is loading"); return loadHomeInsights(new Date()); }, [activeId, day]);
-  const analytics = useQuery(loadAnalytics, { refreshIntervalMs: 60000 });
+  const analytics = useQuery(loadAnalytics, { refreshIntervalMs: 60000, cacheKey: "home:analytics" });
   // Cash flow opens with what was there last time, then switches to fresh numbers when they arrive.
   const cacheKey = session && activeId ? insightsCacheKey(session.user.id, activeId) : null;
   const [remembered, setRemembered] = useState<{ key: string; value: HomeInsights } | null>(null);
@@ -87,9 +87,9 @@ export default function Home() {
   const merged = mergeInsights(analytics.data, remembered && remembered.key === cacheKey ? remembered.value : null, now);
   const insights = merged.data;
   const loadBudget = useCallback(() => { if (!activeId) throw new Error("Space is loading"); return fetchBudgets(); }, [activeId]);
-  const budget = useQuery(loadBudget, { refreshIntervalMs: 60000 });
-  const profile = useQuery(profileName);
-  const unread = useQuery(getUnreadNotificationCount);
+  const budget = useQuery(loadBudget, { refreshIntervalMs: 60000, cacheKey: "home:budget" });
+  const profile = useQuery(profileName, "home:profile-name");
+  const unread = useQuery(getUnreadNotificationCount, "home:unread");
   const dock = useDockClearance();
   const meta = session?.user.user_metadata;
   const fallbackName = typeof meta?.full_name === "string" ? meta.full_name : typeof meta?.name === "string" ? meta.name : "there";
@@ -133,7 +133,7 @@ export default function Home() {
       {quickOn ? <QuickTransfer spaceId={activeId} accountId={wallets?.find((w) => w.id === shownWallet?.id)?.id} accountName={wallets?.find((w) => w.id === shownWallet?.id)?.name} /> : null}
       <HomeSection guideId="home-recent" title="Recent transactions" plain action={<HomeLink label="View all" onPress={() => router.navigate({ pathname: "/transactions", params: { focusSearch:"", category: "", accountId:"", walletName:"", period: "all", reset: String(Date.now()) } })} />}>
         {recentQuery.error ? <View style={{ gap: 8 }}><Text color="attention">Couldn&apos;t refresh transactions.</Text><Button label="Try again" variant="secondary" onPress={recentQuery.refresh} /></View> : null}
-        {recentQuery.loading ? <Text color="textMuted">Loading transactions…</Text> : !recentQuery.data?.recent.length && !recentQuery.error ? <EmptyState illustration={<FoldFigure pose="seated" height={88} />} title="No transactions yet" description="New transactions will appear here as they are recorded." /> : <View>{recentQuery.data?.recent.slice(0, 3).map((t) => <TransactionItem key={t.id} transaction={t} showDate compact sender={senders.get(t.id)} />)}</View>}
+        {recentQuery.loading ? <SkeletonRows testID="home-recent-skeleton" count={3} label="Loading transactions" /> : !recentQuery.data?.recent.length && !recentQuery.error ? <EmptyState illustration={<FoldFigure pose="seated" height={88} />} title="No transactions yet" description="New transactions will appear here as they are recorded." /> : <View>{recentQuery.data?.recent.slice(0, 3).map((t) => <TransactionItem key={t.id} transaction={t} showDate compact sender={senders.get(t.id)} />)}</View>}
       </HomeSection>
       <PartnerHomePlacement ready={!homeBlock} blockedBy={homeBlock}/>
       {/* Forecast and spending pace are RWF-only on the server, so other currencies don't show them. */}

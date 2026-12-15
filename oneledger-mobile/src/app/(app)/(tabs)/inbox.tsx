@@ -12,6 +12,7 @@ import {
   ListScreen,
   useListContentStyle,
   ScreenHeader,
+  SkeletonRows,
   StatTile,
   Text,
 } from "@/components/ds";
@@ -64,7 +65,7 @@ export default function Inbox() {
   const { colors } = useTheme();
   const forecastEnabled = useForecastEnabled();
   const load = useCallback(() => fetchInbox(), []);
-  const { data, loading, refreshing, refresh } = useQuery(load);
+  const { data, loading, refreshing, refresh } = useQuery(load, { cacheKey: "inbox" });
   const [decided, setDecided] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -156,9 +157,7 @@ export default function Inbox() {
         }
         ListEmptyComponent={
           loading ? (
-            <Text variant="label" color="textMuted">
-              Loading…
-            </Text>
+            <SkeletonRows testID="inbox-skeleton" count={4} rowHeight={88} label="Loading your inbox" />
           ) : data && !data.ok ? (
             <EmptyState
               title={data.message}

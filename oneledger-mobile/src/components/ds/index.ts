@@ -20,6 +20,6 @@ export { TextField, type TextFieldProps } from "./TextField";
 export { PressableScale } from "./PressableScale";
 export { Screen } from "./Screen";
 export { StepWizard } from "./StepWizard";
-export { SkeletonBlock, SkeletonMenu, SKELETON_ROW_HEIGHT } from "./Skeleton";
+export { SkeletonBlock, SkeletonMenu, SkeletonRows, SKELETON_ROW_HEIGHT } from "./Skeleton";
 export { ListScreen, listContentStyle, useListContentStyle } from "./ListScreen";
 export { ListGroup, ListRow } from "./ListGroup";

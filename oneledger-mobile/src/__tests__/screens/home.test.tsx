@@ -15,7 +15,7 @@ jest.mock("@/lib/device-store",()=>({deviceStore:{get:(key:string)=>mockStoreGet
 const mockSpace = { activeId: "w1", active: { id: "w1", name: "Personal", kind: "personal" }, spaces: [] as {id:string;name:string;kind:string}[], setActive: jest.fn() };
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => mockSpace }));
-jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: { id: "u1", user_metadata: { full_name: "Fallback Name" } } } }) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ session: { user: { id: "u1", user_metadata: { full_name: "Fallback Name" } } } }) }));
 jest.mock("@/api/mobile-api", () => ({ fetchWallets: () => mockWallets(), fetchBudgets: () => mockBudget(), fetchInsights: (p: unknown) => mockInsights(p) }));
 jest.mock("@/features/home/live-data", () => ({ ...jest.requireActual("@/features/home/live-data"), profileName: async () => "Verified Person" }));
 jest.mock("@/features/transactions/queries", () => ({ getCurrentBalance: () => mockBalance(), getTransactions: (p: unknown) => mockRecent(p) }));
@@ -41,6 +41,20 @@ beforeEach(() => {
 });
 const renderHome=()=>render(<PrivacyProvider><Home /></PrivacyProvider>);
 describe("live Home", () => {
+  it("holds the recent-transactions space with row skeletons, not loading text, until they arrive",async()=>{
+    mockRecent.mockReturnValue(new Promise(()=>{}));
+    await renderHome();
+    expect(screen.getByTestId("home-recent-skeleton")).toBeTruthy();
+    expect(screen.queryByText("Loading transactions…")).toBeNull();
+  });
+  it("draws the last recent transactions on the first frame of a repeat visit",async()=>{
+    const first=await renderHome(); await screen.findByText("Live merchant 1");
+    await first.unmount();
+    mockRecent.mockReturnValue(new Promise(()=>{}));
+    await renderHome();
+    expect(screen.getByText("Live merchant 1")).toBeTruthy();
+    expect(screen.queryByTestId("home-recent-skeleton")).toBeNull();
+  });
   it("uses real wallet, profile and analytics values instead of sample figures",async()=>{
     await renderHome();
     expect(await screen.findByText("VP")).toBeTruthy();
