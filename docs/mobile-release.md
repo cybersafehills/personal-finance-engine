@@ -16,6 +16,23 @@ or Xcode.
 | App icon / splash / notification icon | In place (supplied pack); see "Brand asset slots" for the remaining gaps |
 | iOS | Waits for the Apple Developer Program membership |
 
+## Which onboarding a build shows
+
+The new first-run onboarding ("the trail") needs both
+`EXPO_PUBLIC_JOURNEY_ONBOARDING=true` and `EXPO_PUBLIC_GROWTH_ONBOARDING=true`
+when the app is **built**. They can't be changed on an installed app.
+
+| Build | Onboarding |
+|---|---|
+| EAS `preview`, `journey-preview`, `development` and the simulator profiles | New |
+| `expo start` | New (`oneledger-mobile/.env.development`) |
+| `expo export`, `expo export:embed` or a local release build | Old, unless you set both variables yourself |
+| EAS `production` (stores) | Old, until the checks in `onboarding-option-b-plan.md` (stage 7) are done |
+
+`preview` reads the Supabase URL and public key from the EAS `production`
+environment: the EAS `preview` environment is empty, and it already talks to the
+live site.
+
 ## One-time setup
 
 1. **Log in locally** (already done on this machine): `npx eas-cli whoami`.

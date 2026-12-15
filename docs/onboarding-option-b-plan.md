@@ -1,7 +1,7 @@
 # Onboarding Option B: build plan
 
 Status: stages 1 to 6 are built behind EXPO_PUBLIC_JOURNEY_ONBOARDING (the journey also needs
-EXPO_PUBLIC_GROWTH_ONBOARDING). Stage 7 (turn on) is not done. Stage 6 adds
+EXPO_PUBLIC_GROWTH_ONBOARDING). It is on for test builds and `expo start`; turning it on for store builds (stage 7) is not done. Stage 6 adds
 `supabase/migrations/20270305000000_profile_contact_phone.sql`, which reaches production when this is
 merged to `main`. The privacy policy and store declarations for the mobile number are **not** updated
 yet (see "Still needed for the mobile number").
