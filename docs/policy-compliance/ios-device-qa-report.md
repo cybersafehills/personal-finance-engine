@@ -60,3 +60,14 @@ Offline-first rows O0-O6 and O13: **user-reported as done and tested fully on th
 - Cause: availability used `isEnrolledAsync`, which on iOS counts biometrics only.
 - Fix: availability now uses `getEnrolledLevelAsync() >= SECRET`, so a device passcode is enough. Unit tests added; typecheck clean.
 - Still to verify on the phone with a new build: toggle App lock on and unlock via passcode while Face ID is off for the app.
+
+## Face ID and app lock: user-reported results (iPhone 13, Release build from `b8a43eec`, iOS version not yet recorded)
+
+| Step | Result |
+| --- | --- |
+| Face ID prompt shown on unlock | Observed in user screenshot |
+| Failed Face ID (not recognised) | Lock screen stays up, "Try again" offered (user screenshot) |
+| Cancel Face ID prompt | iOS passcode prompt shown (user screenshot) |
+| Background 30 seconds, return | Relocks (user-reported) |
+| Force-quit and reopen | NOT CONFIRMED |
+| Face ID off for the app in iOS Settings | App lock toggle disabled: defect D1 |
