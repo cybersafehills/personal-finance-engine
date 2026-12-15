@@ -69,6 +69,14 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
   const signedIn = !!session;
   const accountOpen = welcome.seen !== false || accountAsked;
+  const legalHeader = {
+    headerShown: true,
+    title: "",
+    headerShadowVisible: false,
+    headerBackButtonDisplayMode: "minimal",
+    headerStyle: { backgroundColor: colors.background },
+    headerTintColor: colors.textPrimary,
+  } as const;
 
   return (
     <WelcomeContext.Provider value={welcome.markSeen}>
@@ -80,6 +88,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
+        {/* Legal text is readable in the app, signed in or not. */}
+        <Stack.Screen name="privacy-policy" options={legalHeader} />
+        <Stack.Screen name="privacy-choices" options={legalHeader} />
         <Stack.Protected guard={signedIn && !mfaRequired && !setup.needed && !setup.loading}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>

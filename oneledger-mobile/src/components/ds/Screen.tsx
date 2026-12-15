@@ -12,7 +12,7 @@ import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 
 import { useChromeScroll } from "@/components/shell/useChromeScroll";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
-import { useDockClearance } from "@/components/shell/dockClearance";
+import { useDockClearance, usePayFooterClearance } from "@/components/shell/dockClearance";
 import { space } from "@/theme/tokens";
 import { makeStyles } from "@/theme/ThemeProvider";
 
@@ -47,6 +47,7 @@ export function Screen({
   const onScroll=useChromeScroll();
   const {onTabs}=useNavigationChrome();
   const dock=useDockClearance();
+  const payClearance=usePayFooterClearance();
   return (
     <SafeAreaView style={[styles.safe, backgroundColor ? { backgroundColor } : undefined]} edges={onTabs ? edges.filter(edge => edge !== "bottom") : edges}>
       <KeyboardAvoidingView
@@ -63,7 +64,7 @@ export function Screen({
         >
           {children}
         </GuideScrollView>
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
+        {footer ? <View style={[styles.footer, payClearance ? { paddingBottom: payClearance } : undefined]}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

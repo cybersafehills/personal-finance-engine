@@ -3,6 +3,7 @@ package me.oneledger.companion.ui
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -95,6 +96,19 @@ private fun Header() {
             modifier = Modifier.size(28.dp),
         )
         Text("OL Shortcuts", style = MaterialTheme.typography.headlineSmall)
+    }
+}
+
+private const val CONTACT_EMAIL = "contact@cybersafehills.com"
+
+@Composable
+private fun ContactLine() {
+    val context = LocalContext.current
+    TextButton(onClick = {
+        val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$CONTACT_EMAIL"))
+        runCatching { context.startActivity(mail) }
+    }) {
+        Text("Help: $CONTACT_EMAIL")
     }
 }
 
@@ -231,6 +245,7 @@ private fun PairPane(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            ContactLine()
         }
     }
 }
@@ -279,6 +294,7 @@ private fun ConnectedPane(health: HealthSnapshot?, context: Context, vm: Compani
                 "remove the connection in OneLedger on the web.",
             style = MaterialTheme.typography.bodySmall,
         )
+        ContactLine()
         Spacer(Modifier.height(8.dp))
     }
 }

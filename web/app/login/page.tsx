@@ -30,6 +30,11 @@ export default async function LoginPage({
           Create an account
         </Link>
       </p>
+      <p className="text-center text-sm text-text-muted">
+        <Link href="/legal/privacy" className={AUTH_LINK}>
+          Privacy Policy
+        </Link>
+      </p>
     </AuthStage>
   );
 }

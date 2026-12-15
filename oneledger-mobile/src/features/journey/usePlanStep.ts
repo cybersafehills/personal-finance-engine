@@ -7,6 +7,7 @@ import { loadGrowthProfile, markPaywallSeen, saveGrowthProfile } from "@/feature
 import { resolveSelection } from "@/features/growth/recommendation";
 import { intervalFor, type Interval, type PlanId } from "@/features/plan/catalog";
 import { loadPlan } from "@/features/plan/queries";
+import { plansVisible } from "@/features/plan/visibility";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { withTimeout } from "@/lib/with-timeout";
 import type { GrowthProfile } from "../../../../web/shared/growth-profile";
@@ -16,12 +17,13 @@ type Offer = { growth: GrowthProfile; reason: string } | null | undefined;
 
 export function usePlanStep() {
   const { activeId } = useActiveSpace();
-  const [offer, setOffer] = useState<Offer>(undefined);
+  const [offer, setOffer] = useState<Offer>(() => (plansVisible() ? undefined : null));
   const [plan, setPlan] = useState<PlanId>("personal");
   const [interval, setInterval] = useState<Interval>("monthly");
 
   useEffect(() => {
-    if (!activeId) return;
+    // No plans or prices until they can be bought (see plan/visibility).
+    if (!activeId || !plansVisible()) return;
     let active = true;
     void withTimeout(() => Promise.all([loadGrowthProfile(), loadPlan(activeId)]))
       .then(([growth, current]) => {

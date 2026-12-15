@@ -62,6 +62,8 @@ jest.mock("@/features/onboarding/service", () => ({
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "space-1" }) }));
 jest.mock("@/features/growth/profile", () => ({ loadGrowthProfile: async () => mockGrowth, saveGrowthProfile: (x: unknown) => mockSaveGrowth(x), markPaywallSeen: () => mockMarkSeen() }));
 jest.mock("@/features/plan/queries", () => ({ loadPlan: async () => ({ plan: mockPlan }) }));
+let mockPlansVisible = true;
+jest.mock("@/features/plan/visibility", () => ({ plansVisible: () => mockPlansVisible }));
 
 beforeEach(() => {
   calls.length = 0;
@@ -72,6 +74,7 @@ beforeEach(() => {
   mockSetLock.mockReset().mockResolvedValue(true);
   mockGrowth = null;
   mockPlan = "free";
+  mockPlansVisible = true;
   mockLock = { available: false, enabled: false };
   mockSaved = { step: "profile", firstName: "", lastName: "", countryCode: "RW", currency: null, timezone: null, locale: null, intent: "household" };
   takeAfterSetupRoute();
@@ -159,6 +162,18 @@ test("shows plans before finishing, keeps a changed choice and marks them seen f
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(calls).toEqual(["choice", "seen", "complete"]);
   expect(mockSaveGrowth).toHaveBeenCalledWith(expect.objectContaining({ selection: { plan: "business", interval: "monthly" }, source: "explicit" }));
+});
+
+test("never shows plans while they cannot be bought", async () => {
+  mockPlansVisible = false;
+  mockSaved.step = "setup";
+  mockGrowth = offered();
+  await render(<Setup />);
+  await header("You've reached camp");
+  await press("Continue to my finances");
+  await waitFor(() => expect(mockComplete).toHaveBeenCalled());
+  expect(screen.queryByRole("header", { name: COPY.plans.title })).toBeNull();
+  expect(mockMarkSeen).not.toHaveBeenCalled();
 });
 
 test("never shows plans to a paid Space", async () => {

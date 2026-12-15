@@ -13,11 +13,11 @@ address (which only delivers to your own Resend account email).
 
 ## Production checklist
 
-1. **Verify a domain in Resend** (e.g. `oneledger.me`) — add the DKIM /
+1. **Verify a domain in Resend** (`cybersafehills.com`) — add the DKIM /
    SPF / return-path DNS records Resend gives you and wait for
    `status: verified`.
 2. Set **`RESEND_FROM_EMAIL`** to an address on that domain
-   (`notifications@oneledger.me`), in Vercel **and** as a Supabase
+   (`notifications@cybersafehills.com`), in Vercel **and** as a Supabase
    project secret (`supabase secrets set RESEND_FROM_EMAIL=…`) so
    `[auth.email.smtp]` picks it up.
 3. Set **`RESEND_API_KEY`** in both places.

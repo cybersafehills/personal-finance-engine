@@ -1,6 +1,6 @@
 // Step 8 of the journey: the account. Same rules and errors as the plain screen.
 import { router } from "expo-router";
-import { StyleSheet } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 
 import { Text } from "@/components/ds";
 import { PASSWORD_REQUIREMENT_HINT } from "@/features/auth/registration";
@@ -31,11 +31,16 @@ export function JourneySignUp() {
       <JourneyField label="Email" value={email} onChangeText={setEmail} placeholder="Enter your email" autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" textContentType="username" returnKeyType="next" error={emailError} />
       <JourneyField label="Password" value={password} onChangeText={setPassword} placeholder="Choose a password" secureTextEntry autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" returnKeyType="go" onSubmitEditing={submit} help={PASSWORD_REQUIREMENT_HINT} error={passwordError} />
       <Problem>{problem}</Problem>
+      <Pressable accessibilityRole="link" onPress={() => router.push("/privacy-policy")} style={styles.privacy}>
+        <Text variant="label" style={styles.privacyText}>Read our Privacy Policy</Text>
+      </Pressable>
       <Text variant="caption" style={styles.company}>{COMPANY_LINE}</Text>
     </JourneyFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  company: { color: c.dayInk, marginTop: 14 },
+  privacy: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", marginTop: 6 },
+  privacyText: { color: c.dayInk, textDecorationLine: "underline" },
+  company: { color: c.dayInk },
 });
