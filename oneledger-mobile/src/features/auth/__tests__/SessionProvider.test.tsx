@@ -267,6 +267,24 @@ describe("SessionProvider: verifyMfa", () => {
     expect(ctx.mfaRequired).toBe(false);
   });
 
+  it("adopts the refreshed second-level session the database will accept", async () => {
+    // The database refuses a first-level token once an authenticator is verified, so the
+    // app must carry the new token that challengeAndVerify stores and announces.
+    auth.getSession.mockResolvedValue({ data: { session: { ...SESSION, access_token: "aal1-token" } } });
+    auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: "aal1", nextLevel: "aal2" } });
+    await mountSession();
+    expect(ctx).toMatchObject({ mfaRequired: true });
+    expect(ctx.session?.access_token).toBe("aal1-token");
+
+    auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: "aal2", nextLevel: "aal2" } });
+    await act(async () => {
+      await ctx.verifyMfa("123456");
+      await auth.onAuthStateChange.mock.calls[0][0]("MFA_CHALLENGE_VERIFIED", { ...SESSION, access_token: "aal2-token" });
+    });
+    expect(ctx.mfaRequired).toBe(false);
+    expect(ctx.session?.access_token).toBe("aal2-token");
+  });
+
   it("explains a wrong code without leaking the server error", async () => {
     auth.mfa.challengeAndVerify.mockResolvedValue({ error: { message: "Invalid TOTP code entered" } });
     await mountSession();

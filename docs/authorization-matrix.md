@@ -172,3 +172,17 @@ positive control).
 - **F12** — no self-serve account deletion / data export / retention
   workflow. Must never be paywalled. Needs a product decision on retention
   windows before implementation.
+
+## 6. Two-step verification at the database (N7)
+
+Every RLS-enabled table in `public`, and `storage.objects`, carries a RESTRICTIVE
+policy `mfa_assurance_required` (`to authenticated`, `using` and `with check`
+`(select public.session_assurance_ok())`). A password-only session (JWT `aal` =
+`aal1`) of a user who has a VERIFIED authenticator therefore reads and writes
+nothing directly, whatever the ordinary policies in §3 say; at `aal2`, with no
+factor, or with only an unverified factor, nothing changes. Restrictive policies
+only narrow access, so no row of §3 is weakened. Operator kill switch, exception
+list, deploy order and rollback: `docs/mfa-database-enforcement.md`. The migration
+test `mfa_database_enforcement.sh` fails CI for any new RLS table that has neither the
+policy nor a documented exception. SECURITY DEFINER RPCs are outside this policy
+(see the runbook's "Known limit").
