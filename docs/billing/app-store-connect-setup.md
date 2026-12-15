@@ -8,7 +8,7 @@ App: OneLedger, bundle `me.oneledger.app`, Apple ID 6846672560.
 
 - [ ] Search App Store Connect for existing groups and products. **Do not create a duplicate.** (An earlier check found none; it was not re-verified on 15 December.)
 - [ ] **STOP: product IDs are permanent.** A deleted product's ID can never be used again. Copy them from the table, do not retype.
-- [ ] **STOP: confirm the USD price points** (below).
+- [x] USD price points approved by the owner on 16 December 2026 (below).
 - [ ] Paid Apps Agreement, banking and tax show Active.
 
 ## Group
@@ -22,14 +22,14 @@ App: OneLedger, bundle `me.oneledger.app`, Apple ID 6846672560.
 
 ## Products
 
-Apple sells in USD on the Rwanda storefront, so there is no RWF price to set. The suggested points are the nearest common price points to the approved RWF price at 1,481.71 RWF per USD (15 December 2026). **The owner set both weekly points on 16 December 2026. Check the other six against Apple's price list and approve them.**
+Apple sells in USD on the Rwanda storefront, so there is no RWF price to set. The owner approved all eight points on 16 December 2026 (conversions at 1,481.71 RWF per USD). If Apple's price list does not offer one of them exactly, ask the owner before choosing another.
 
-| Level | Reference name | Product ID | Duration | Approved RWF | RWF in USD | Suggested USD point | Display name (en) | Description (en, 45 max) | Intro offer |
+| Level | Reference name | Product ID | Duration | Approved RWF | RWF in USD | Approved USD point | Display name (en) | Description (en, 45 max) | Intro offer |
 | --- | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
-| 3 | Personal Weekly | `me.oneledger.personal.weekly` | 1 week | 1,500 | 1.01 | 0.99 (owner-approved) | Personal Weekly | Track your money, wallets and budgets. | Free, 1 week |
+| 3 | Personal Weekly | `me.oneledger.personal.weekly` | 1 week | 1,500 | 1.01 | 0.99 | Personal Weekly | Track your money, wallets and budgets. | Free, 1 week |
 | 3 | Personal Monthly | `me.oneledger.personal.monthly` | 1 month | 4,000 | 2.70 | 2.69 | Personal Monthly | Track your money, wallets and budgets. | Free, 1 week |
 | 3 | Personal Yearly | `me.oneledger.personal.yearly` | 1 year | 40,000 | 27.00 | 26.99 | Personal Yearly | Track your money, wallets and budgets. | Free, 1 week |
-| 2 | VIP Weekly | `me.oneledger.vip.weekly` | 1 week | 3,000 | 2.02 | 1.99 (owner-approved) | VIP Weekly | Personal, plus more for your household. | Free, 1 week |
+| 2 | VIP Weekly | `me.oneledger.vip.weekly` | 1 week | 3,000 | 2.02 | 1.99 | VIP Weekly | Personal, plus more for your household. | Free, 1 week |
 | 2 | VIP Monthly | `me.oneledger.vip.monthly` | 1 month | 6,000 | 4.05 | 3.99 | VIP Monthly | Personal, plus more for your household. | Free, 1 week |
 | 2 | VIP Yearly | `me.oneledger.vip.yearly` | 1 year | 60,000 | 40.49 | 39.99 | VIP Yearly | Personal, plus more for your household. | Free, 1 week |
 | 1 | Business Monthly | `me.oneledger.business.monthly` | 1 month | 15,000 | 10.12 | 9.99 | Business Monthly | Keep your business finances organised. | None |

@@ -4,7 +4,7 @@ In the order it blocks the next thing.
 
 ## Decisions
 
-1. **Approve the six monthly and yearly USD price points** (suggested in `app-store-connect-setup.md`; the weekly points, 0.99 and 1.99, were set on 16 December 2026). Needed before creating products.
+1. ~~Approve the eight USD price points.~~ **Done 16 December 2026**; they are in `app-store-connect-setup.md`.
 2. **Approve merging the new prices.** Merging applies migrations `20270315000600` (yearly) and `20270315000700` (weekly) to production and changes the website's prices.
 3. **Business users:** 3 including the owner, or the owner plus 3. The catalogue says "Up to 3".
 4. **Features advertised in paid plans that are not built or are switched off**, for example VIP forecasting while intelligence is off (`launch-feature-classification.md`). Build, switch on or stop advertising before selling them (App Review 2.3.1 and 3.1.2).
