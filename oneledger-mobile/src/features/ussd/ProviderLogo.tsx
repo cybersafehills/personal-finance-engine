@@ -8,11 +8,22 @@ import { BUNDLED_PROVIDER_LOGOS, useProviderLogos } from "./provider-logos";
 
 const COLOR_KEYS = Object.keys(AVATAR_COLORS) as (keyof typeof AVATAR_COLORS)[];
 
-/** Up to two letters for the monogram: "MTN Rwanda" -> "MR", "Airtel" -> "A". */
+const FILLER = new Set(["bank", "banque", "rwanda", "ltd", "plc", "limited", "of", "the", "and", "services", "service", "money", "mobile", "ussd", "rw"]);
+
+/**
+ * Up to three characters for the monogram, from the distinctive part of the name:
+ * "MTN Rwanda" -> "MTN", "Bank of Kigali" -> "KI", "Access Bank" -> "AC", "I&M Bank" -> "IM".
+ * Country and generic words (Rwanda, Bank, Ltd...) are skipped so providers do not collide.
+ */
 export function monogramFor(name: string): string {
-  const words = name.trim().split(/[^A-Za-z0-9]+/).filter(Boolean);
-  if (words.length === 0) return "?";
-  return (words.length === 1 ? words[0][0] : words[0][0] + words[1][0]).toUpperCase();
+  const all = name.trim().split(/[^A-Za-z0-9]+/).filter(Boolean);
+  if (all.length === 0) return "?";
+  const words = all.filter((w) => !FILLER.has(w.toLowerCase()));
+  const use = words.length > 0 ? words : all;
+  const first = use[0];
+  if (/^[A-Z0-9]{2,4}$/.test(first)) return first.slice(0, 3);
+  if (use.length === 1) return first.slice(0, 2).toUpperCase();
+  return (first[0] + use[1][0]).toUpperCase();
 }
 
 function hash(key: string): number {
@@ -43,7 +54,7 @@ export function ProviderLogo({ slug, name, size = 44, logo }: { slug?: string | 
       importantForAccessibility="no-hide-descendants"
       style={[styles.tile, { width: size, height: size, borderRadius: radius, backgroundColor: palette.bg }]}
     >
-      <Text variant="bodyStrong" style={{ color: palette.ink, fontSize: size * 0.38, lineHeight: size * 0.5 }} allowFontScaling={false}>{monogramFor(name)}</Text>
+      <Text variant="bodyStrong" style={{ color: palette.ink, fontSize: size * (monogramFor(name).length > 2 ? 0.3 : 0.38), lineHeight: size * 0.5 }} allowFontScaling={false}>{monogramFor(name)}</Text>
       {source && !failed ? (
         <View style={[StyleSheet.absoluteFill, styles.logoLayer, { opacity: loaded ? 1 : 0 }]}>
           <Image testID="provider-logo-image" source={source} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: size * 0.74, height: size * 0.74 }} />

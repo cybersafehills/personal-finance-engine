@@ -2,7 +2,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { Platform, StyleSheet, View } from "react-native";
 
-import { Badge, PressableScale, Text } from "@/components/ds";
+import { PressableScale, Text } from "@/components/ds";
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
@@ -15,7 +15,7 @@ export function openUssdCode(slug: string) {
   router.push({ pathname: "/ussd/[slug]", params: { slug } });
 }
 
-export const USSD_ROW_MIN_HEIGHT = 80;
+export const USSD_ROW_MIN_HEIGHT = 68;
 
 /**
  * A directory entry: provider logo tile, the service name (two lines at most), the
@@ -51,13 +51,14 @@ export function UssdRow({
       >
         <ProviderLogo slug={code.providerSlug} name={code.provider || code.name} size={44} />
         <View style={styles.text}>
-          <Text variant="bodyStrong" numberOfLines={2}>{code.name}</Text>
-          {code.provider ? <Text variant="caption" color="textSecondary" numberOfLines={1}>{code.provider}</Text> : null}
+          <Text variant="bodyStrong" numberOfLines={1}>{code.name}</Text>
           <View style={styles.meta}>
             <View style={styles.chip} testID="ussd-code-chip">
               <Text variant="caption" numberOfLines={1} style={styles.mono}>{friendlyTemplate(code.template)}</Text>
             </View>
-            {CATEGORY_LABELS[code.category] ? <Badge>{CATEGORY_LABELS[code.category]}</Badge> : null}
+            <Text variant="caption" color="textSecondary" numberOfLines={1} style={styles.sub}>
+              {[code.provider, CATEGORY_LABELS[code.category]].filter(Boolean).join(" · ")}
+            </Text>
           </View>
         </View>
       </PressableScale>
@@ -81,8 +82,10 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   divider: { borderTopWidth: 1, borderTopColor: colors.borderSubtle },
   main: { flex: 1, minWidth: 0, minHeight: USSD_ROW_MIN_HEIGHT, flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3] },
   text: { flex: 1, minWidth: 0, gap: 2 },
-  meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2], marginTop: space[1] },
-  chip: { maxWidth: "100%", flexShrink: 1, paddingHorizontal: space[2], paddingVertical: 2, borderRadius: radii.control, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderSubtle },
+  meta: { flexDirection: "row", alignItems: "center", gap: space[2], marginTop: 2 },
+  sub: { flexShrink: 1, minWidth: 0 },
+  // The code never shrinks for the provider line; only the provider line truncates.
+  chip: { maxWidth: "100%", flexShrink: 0, paddingHorizontal: space[2], paddingVertical: 2, borderRadius: radii.control, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderSubtle },
   mono: { fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }), fontSize: 12, lineHeight: 17 },
   star: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET + space[2], alignItems: "center", justifyContent: "center" },
 }));

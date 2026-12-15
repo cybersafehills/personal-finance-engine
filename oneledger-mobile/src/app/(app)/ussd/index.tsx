@@ -53,6 +53,9 @@ export default function UssdDirectory() {
   }
 
   const favouriteIds = data?.favouriteIds ?? new Set<string>();
+  // Favourites first, then recent and frequent ones not already shown: one short list, so
+  // the full directory stays near the top instead of under three stacked sections.
+  const quick = uniqueById([...(data?.favourites ?? []), ...(data?.recent ?? []), ...(data?.frequent ?? [])]).slice(0, 4);
   const codes = filterDirectory(data?.codes ?? [], { query, category: category ?? undefined, providerSlug: providerSlug ?? undefined });
   const providers = [...new Map((data?.codes ?? []).filter(c => c.providerSlug).map(c => [c.providerSlug!, c.provider])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1]));
@@ -99,16 +102,12 @@ export default function UssdDirectory() {
       {!offline && !filtered ? <DirectoryPreferences part="arrange" favourites={data?.favourites ?? []} refresh={refresh} /> : null}
 
       {loading && !data ? (
-        <SkeletonRows count={6} rowHeight={80} label="Loading services" />
+        <SkeletonRows count={6} rowHeight={68} label="Loading services" />
       ) : error && !data ? (
         <EmptyState title={error} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
       ) : data ? (
         <>
-          {!filtered && data.favourites.length > 0 ? (
-            <Section title="Favourites" codes={data.favourites} favouriteIds={favouriteIds} onStar={star} />
-          ) : null}
-          {!filtered && data.recent.length > 0 ? <Section title="Recently used" codes={data.recent} favouriteIds={favouriteIds} onStar={star} /> : null}
-          {!filtered && data.frequent.length > 0 ? <Section title="Frequently used" codes={data.frequent} favouriteIds={favouriteIds} onStar={star} /> : null}
+          {!filtered && quick.length > 0 ? <Section title="Quick access" codes={quick} favouriteIds={favouriteIds} onStar={star} /> : null}
           {codes.length === 0 ? (
             <EmptyState
               title={filtered ? "No matching services" : offline ? "Connect to load services" : "The directory is empty"}
@@ -117,7 +116,7 @@ export default function UssdDirectory() {
             />
           ) : (
             <Section
-              title={!filtered && data.favourites.length > 0 ? "All services" : `${codes.length} ${codes.length === 1 ? "service" : "services"}`}
+              title={!filtered && quick.length > 0 ? "All services" : `${codes.length} ${codes.length === 1 ? "service" : "services"}`}
               codes={pinFeatured(codes)}
               readOnly={offline}
               favouriteIds={favouriteIds}
@@ -165,4 +164,9 @@ function Section({
       </Card>
     </View>
   );
+}
+
+function uniqueById(list: ServiceCodeListItem[]): ServiceCodeListItem[] {
+  const seen = new Set<string>();
+  return list.filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)));
 }
