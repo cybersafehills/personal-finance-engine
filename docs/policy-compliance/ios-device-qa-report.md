@@ -178,3 +178,10 @@ Nothing has been submitted to App Review, and this session made no production ch
 **5. Accuracy checks before anyone relies on this report**
 - Statements marked "code read" were not observed on a device.
 - The iPhone was tested on a development-signed Release build from `b8a43eec`; the D1 fix and policy copy are in later commits.
+
+## Keychain: user-reported device results (iPhone 13, iOS 27.2.1, Release build from `b8a43eec`)
+
+| Row | Result |
+| --- | --- |
+| K1 reboot, unlock once, open app | Still signed in; app lock asked first (user-reported). No crash reported |
+| K2-K7 | NOT RUN |
