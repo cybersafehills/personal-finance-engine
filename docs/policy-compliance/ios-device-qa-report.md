@@ -1,195 +1,134 @@
-# iOS 1.0 device QA report (partial: artifact and simulator checks only)
+# OneLedger iOS 1.0 device QA report
 
-Date: 2026-12-15. Commit `b8a43eec` (branch `claude/ios-device-testing-dfe8cd`), me.oneledger.app 1.0.0 (1).
-Build: Release, iOS Simulator (iPhone 17 Pro, iOS 27.2), unsigned/ad-hoc, **no** `EXPO_PUBLIC_*` backend config, local `xcodebuild` from `expo prebuild`.
-Screenshots are kept outside the repo (scratchpad). Nothing was installed on or run against the physical iPhone 13: another session owns that device. No production system was touched.
+App: me.oneledger.app 1.0.0 (1), `oneledger-mobile/`. Date: 2026-12-15.
+Branch: `claude/ios-device-testing-dfe8cd-mkjir6` (device tested at `b8a43eec`; fixes in later commits).
 
-Statuses: PASS = observed. NOT RUN = not observed (a guess is not a result).
+**Verdict: device QA is partial. Do not treat the app as store-ready on this report alone.** One defect was found and fixed in code (D1) but not yet re-verified on a device. Several areas were not run (push, Shortcut, deep links, archive checks, parts of permissions and offline). Open decisions are listed at the end. Nothing was submitted to App Review, and this session made no production changes (no database, Vercel, flag, cron or App Store Connect writes).
 
-## Artifact checks (built `.app`, `plutil` / `codesign`)
+## How to read the statuses
 
-| Item | Result | Evidence |
-|---|---|---|
-| NSFaceIDUsageDescription present | PASS | "Allow OneLedger to use Face ID to unlock the app." |
-| Camera / Contacts / Photos strings | PASS | Present and match app.json; contacts string says picker only, not read or kept; camera string says poster photos deleted after reading. **Not yet compared with the published privacy policy text.** |
-| Microphone string absent | PASS | Not in plist |
-| Dev-only strings absent in Release | PASS | No NSLocalNetworkUsageDescription, no dev launcher scheme (`exp+oneledger`) |
-| URL schemes | PASS | `oneledger`, `me.oneledger.app` |
-| Associated domains / universal links | PASS (none) | None in app.json or plist; universal links are not offered |
-| ATS | PASS | ArbitraryLoads false; AllowsLocalNetworking true (harmless, review) |
-| ITSAppUsesNonExemptEncryption | PASS | false |
-| aps-environment | NOT RUN | Simulator build has no entitlements. Generated entitlements file says `development`; production value needs the signed App Store archive |
-| Privacy manifest, app level | PASS with gap | Declares UserDefaults CA92.1, FileTimestamp C617.1, SystemBootTime 35F9.1; tracking false; **NSPrivacyCollectedDataTypes is empty** |
-| Third-party manifests | Gap | 14 manifests found (React, RN deps, Expo modules; ExpoFileSystem adds DiskSpace). **No manifest in SDWebImage, SDWebImageWebPCoder, ZXingObjC, hermes, other Expo frameworks** |
-| Compare with App Store Connect's 13 data types | NOT RUN | Requires reading App Store Connect |
-
-## Keychain (code review only, not run on a device)
-
-All secret writes (Supabase session chunks, offline DB key, lock preference, pairing and growth stores) go through `src/lib/device-store.ts` with `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`. Not observed on a device: reboot survival, sign-out clearing, backup restore, and whether Keychain items survive delete and reinstall.
-
-## Behaviour rows
-
-| Row | Result | Note |
-|---|---|---|
-| App launch, signed out | PASS (simulator) | Welcome screen shown, no crash |
-| `oneledger://actions/pay` signed out | PARTIAL | iOS "Open in OneLedger?" prompt, app stays on welcome. Action is not in this commit (not on main) so no further routing expected; queries rejection not exercised |
-| O0-O14 offline-first | NOT RUN | Needs sign-in and a backend; no backend/account agreed |
-| Face ID/app lock, push, Shortcut, permissions allow/deny/revoke, deep links needing sign-in | NOT RUN | Need a signed-in session and/or the physical iPhone |
-| Push delivery | NOT RUN | APNs key, flag and schedule are open in docs/mobile-push.md; enabling is a production change |
-| Restore to new phone, real MTN message | NOT RUN | Needs hardware/SIM |
-
-## Defects / open issues
-
-1. Privacy manifest declares no collected data types while App Store Connect declares 13. Confirm intended; do not edit to silence warnings. (open)
-2. SDWebImage and ZXingObjC ship no manifest in the built app; Apple's SDK list includes SDWebImage. Check the upload report. (open)
-3. Production `aps-environment` unverified. (open)
-
-## Before submission
-
-Superseded: see "Remaining before submission (current)" and "Defect list (current)" at the end of this report.
-
-## Update: physical iPhone 13 (iOS 27.2.1), Release build
-
-Build: Release, Apple Development signed, production backend config, commit `b8a43eec`, installed over the Debug build; launched from the embedded bundle with no Metro requests (observed in launch logs).
-Device: iPhone 13, iOS 27.2.1 (from the run sheet header), Release build from `b8a43eec`.
-
-Offline-first rows O0-O6 and O13: **user-reported as done and tested fully on this build; individual observations were not given to Claude, so per-row evidence is not recorded here.** Rows O7-O12 and O14 (data-losing or not reported) remain NOT RUN.
-`aps-environment` on this development-signed build is `development`; production value still needs the App Store archive. Correction: the built Info.plist still contains the `exp+oneledger` URL scheme (the local-network string is absent).
-
-## Defect D1: app lock unavailable when Face ID is off for the app (found on iPhone 13, fixed in code, not re-verified on device)
-
-- Observed (user-run, Release build from `b8a43eec`): with Face ID access switched off for OneLedger in iOS Settings, the App lock toggle was disabled with "needs a fingerprint, face or passcode set up", although a device passcode is set. Cancel and failed-Face-ID prompts fell back to the passcode as expected while the lock was on.
-- Cause: availability used `isEnrolledAsync`, which on iOS counts biometrics only.
-- Fix: availability now uses `getEnrolledLevelAsync() >= SECRET`, so a device passcode is enough. Unit tests added; typecheck clean.
-- Still to verify on the phone with a new build: toggle App lock on and unlock via passcode while Face ID is off for the app.
-
-## Face ID and app lock: user-reported results (iPhone 13, Release build from `b8a43eec`, iOS version not yet recorded)
-
-| Step | Result |
+| Label | Meaning |
 | --- | --- |
-| Face ID prompt shown on unlock | Observed in user screenshot |
-| Failed Face ID (not recognised) | Lock screen stays up, "Try again" offered (user screenshot) |
-| Cancel Face ID prompt | iOS passcode prompt shown (user screenshot) |
-| Background 30 seconds, return | Relocks (user-reported) |
-| Force-quit and reopen | Stays locked (user-reported) |
-| Face ID off for the app in iOS Settings | App lock toggle disabled: defect D1 |
+| OBSERVED | Seen by this session: simulator run, built-artifact inspection, tests I ran |
+| USER-REPORTED | Done on the iPhone by the user and told to this session. Some had screenshots; most had no per-row evidence |
+| OTHER AGENT | Reported PASS by another agent, relayed by the user. Not observed here, no evidence recorded |
+| CODE READ | Read from source, never seen on a device |
+| NOT RUN | Not observed. A guess is not a result |
 
-## Permissions: user-reported results (iPhone 13, Release build from `b8a43eec`)
+## Setup
 
-| Row | Result |
-| --- | --- |
-| P2 Camera prompt, Allow | Prompt shown and allowed (user-reported). Exact wording not recorded. |
-| P3 Camera denied | Screen shows a way out (user-reported). Wording and what the way out does not recorded. |
-| P4 Camera re-enabled, no relaunch | NOT CONFIRMED |
-| P5 Revoke while Scan open | NOT RUN |
-| P0 Settings toggle list | NOT RECORDED |
-| P6 Contacts button | Picker showed, no permission prompt (user-reported). Picking and cancel not confirmed. |
-| P7-P8 Contacts cancel, Contacts toggle | NOT RUN |
-| P9 Profile photo | Photo picker showed, no permission prompt (user-reported). Pick and result not confirmed. |
-| P10-P11 Photo cancel, limited access | NOT RUN |
-| P12 Prompt wording vs privacy policy | NOT RUN |
+- Simulator: iPhone 17 Pro, iOS 27.2, Release build with no backend config (signed-out checks only).
+- Device: iPhone 13, iOS 27.2.1. Release build from `b8a43eec`, Apple Development signed, production backend config, embedded JavaScript bundle (no Metro requests in launch logs). A device passcode is set.
+- Account: one disposable test account on the production backend, invented data only. The go-ahead for production use was given as "Prod + test acct" and "Yes, I'll run the build", which is not an explicit yes to production writes; the writes made were on the test account only.
+- Static checks at `b8a43eec` (earlier session): typecheck and `npm test` pass (242 suites, 2,171 tests); lint has no errors and one existing warning. After the later fixes I ran the lock, legal, policy and config suites (all pass) and the typecheck (clean); the full suite and lint were not re-run.
 
-## Permission strings versus the privacy policy (P12): findings and changes
+## Results by area
 
-Compared `oneledger-mobile/app.json` usage strings with the Phone permissions section of the policy (`web/components/legal/PrivacyPolicy.tsx` and the in-app copy in `oneledger-mobile/src/features/legal/content.ts`). Code read plus your device observations; the built `Info.plist` was not re-inspected after these edits.
+### 1. Offline-first (O0-O14)
 
-| # | Finding | Change made | Status |
-| --- | --- | --- | --- |
-| 1 | Two plugins set the iOS camera string. `expo-camera` mentions poster deletion; `expo-image-picker` gave a shorter version. The app only opens the photo library and never launches the camera from the picker (no `launchCameraAsync`). | Image picker camera key set to `false` so only the `expo-camera` string (which matches the policy) is generated. Also removes an unneeded permission declaration. | Changed in code; confirm in the next build's `Info.plist` |
-| 2 | The policy said "Face ID or fingerprint", but app lock also accepts the phone passcode. | Policy (web and in-app copy) now says "Face ID, fingerprint or phone passcode" and that we never receive biometric data or the passcode. | Changed; published when the web app deploys |
-| 3 | Contacts string covered picking a person but not saving a new contact, which the app does via the system new-contact form. | String now says "to pick one person to pay or to save a new contact". | Changed in code |
-| 4 | Push token and alerts statements in the policy not compared (push not tested). | None | NOT RUN |
-| 5 | App Store Connect data-safety answers not compared. | None | NOT RUN |
-
-Privacy notes from the review: contacts and photos use the system pickers, which on the tested iPhone showed no permission prompt, so the app receives only what the person picks. No microphone access is requested. Nothing here widens data collection.
-
-Verification: mobile typecheck clean; legal, policy and config test suites pass (6 suites, 19 tests). Web tests were not run (web dependencies not installed here). Policy text on the website changes only when the web app is deployed; that is a production change and was not done.
-
-## Privacy manifest (code and dependency review; Mac steps M1-M6 not yet run)
-
-What was checked from the repository and installed dependencies, not from a built app:
-- `app.json` has no `privacyManifests` block. The app-level manifest is generated at prebuild from the native modules, as found earlier: tracking false, accessed-API reasons UserDefaults CA92.1, FileTimestamp C617.1, SystemBootTime 35F9.1, collected data types empty.
-- Manifests exist in the packages for expo-application, expo-constants, expo-device, expo-file-system, expo-notifications, expo-system-ui and React Native. None exist in the packages for expo-camera, expo-contacts, expo-crypto, expo-haptics, expo-image-manipulator, expo-image-picker, expo-local-authentication, expo-secure-store, expo-sqlite or expo-router.
-- A source search of those manifest-less Expo packages' iOS code found none of the common required-reason APIs (UserDefaults, file timestamps, system uptime, disk space, `stat`). Partial: it covers JS-package iOS sources only; CocoaPods such as SDWebImage, ZXingObjC and hermes are not installed here, so they were not searched.
-- Nothing was changed: the manifest is generated, and no edits were made to silence a warning.
-
-Findings:
-| # | Finding | Status |
+| Row | Status | Result |
 | --- | --- | --- |
-| PM1 | App manifest lists no collected data types, but the App Store Connect sheet (`app-store-connect-review.md`) says the app collects name, email, phone, financial info, contacts, photos, user ID, device ID, purchase history and product interaction, all linked to the user and none for tracking. The two should tell the same story. Apple does not require the manifest list to match, but a reviewer reading the Xcode privacy report will see the difference. | OPEN, owner decision |
-| PM2 | The sheet says "11 existing types" while the earlier note says App Store Connect lists 13. Which is current was not read from App Store Connect. | OPEN, read ASC |
-| PM3 | Frameworks without a manifest (SDWebImage, SDWebImageWebPCoder, ZXingObjC, hermes). Check each against Apple's current list of third-party SDKs that must ship a manifest and signature before treating as a gap or not. | OPEN, M1-M3 and Apple's list |
-| PM4 | Three data types recommended in the sheet (message text from the Shortcut, payment info, free-text user content) are not yet applied in App Store Connect. | OPEN, owner decision |
-| PM5 | Tracking: none declared, none found (no advertising SDK, no tracking domains). | PASS on code read |
+| O0-O6, O13 | USER-REPORTED | Done and tested fully; no per-row observations given |
+| O7 conflict resolution | OTHER AGENT | PASS |
+| O9 sign out with pending entry | OTHER AGENT | PASS |
+| O10 different user | OTHER AGENT | PASS |
+| O11 expired session | OTHER AGENT | PASS |
+| O14 delete app with pending entry, reinstall | USER-REPORTED | Entry gone, the known limit. Whether the app warns people about this was not answered (see Q1) |
+| O8 clock +1 day | NOT RUN | Changes the phone clock; not requested |
+| O12 failed write | NOT RUN | Not recommended on a daily phone. Native storage checks (encryption, migration, rollback, wrong-key recovery) were reported by Codex and were not re-run here |
 
-## Offline-first: O7, O9, O10, O11
+### 2. Face ID and app lock
 
-| Row | Result | Source |
+| Step | Status | Result |
 | --- | --- | --- |
-| O7 conflict, Keep mine / Use OneLedger's | PASS | Reported by another agent, relayed by the user. Not observed by this session; no per-row evidence or wording recorded |
-| O9 sign out with pending entry, same user | PASS | Same source and limits |
-| O10 different user, separate data | PASS | Same source and limits |
-| O11 expired session, pending kept | PASS | Same source and limits |
+| Face ID prompt on unlock | USER-REPORTED (screenshot) | Shown |
+| Face ID not recognised | USER-REPORTED (screenshot) | Lock screen stays, "Try again" offered |
+| Cancel the prompt | USER-REPORTED (screenshot) | iOS passcode prompt shown |
+| Background 30 s, return | USER-REPORTED | Relocks |
+| Force-quit, reopen | USER-REPORTED | Stays locked |
+| Face ID off for the app in iOS Settings | USER-REPORTED | **Defect D1**: App lock toggle disabled |
+| D1 fix retest | NOT RUN | Needs a new Release build |
 
-Still NOT RUN: O8 (clock +1 day), O12 (failed write), O14 (delete and reinstall).
+### 3. Keychain
 
-## Defect list (current)
+CODE READ: all secret writes go through `src/lib/device-store.ts` with `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`.
+
+| Row | Status | Result |
+| --- | --- | --- |
+| K1 reboot, unlock once, open | USER-REPORTED | Still signed in; app lock asked first |
+| K3 sign out, force-quit, reopen | USER-REPORTED | Signed out, normal sign-in screens, no stale account details |
+| K4 delete app, reinstall | USER-REPORTED | Signed out after reinstall. Reason not determined: I found no code that clears the Keychain, so this is an observation, not an explanation |
+| K2 locked-phone background | NOT RUN | Needs push |
+| K5 | NOT RUN | Not needed after K4 |
+| K6 backup restore, K7 delete the test account | NOT RUN | Skipped by decision |
+
+### 4. Push notifications
+
+NOT RUN (rows N0-N12). CODE READ only. Delivery needs the APNs key, the server flag and a real event, all production changes. The development-signed build uses the sandbox push environment, so it could not prove production delivery.
+
+### 5. iPhone Shortcut (MoMo)
+
+NOT RUN (rows S0-S10). A real MTN SIM was not available; the path is **not verified with a real message**.
+
+### 6. Permissions
+
+| Row | Status | Result |
+| --- | --- | --- |
+| Camera prompt, Allow | USER-REPORTED | Shown and allowed; wording not recorded |
+| Camera denied | USER-REPORTED | Screen shows a way out; wording not recorded |
+| Contacts | USER-REPORTED | System picker showed, no permission prompt |
+| Profile photo | USER-REPORTED | System photo picker showed, no permission prompt |
+| Camera re-enable without relaunch, revoke while Scan open | NOT RUN | |
+| Pick and cancel in the pickers, Settings toggle list | NOT RUN | |
+
+### 7. Deep links
+
+NOT RUN on the device (rows L1-L12). On the simulator, signed out, `oneledger://actions/pay` showed iOS's "Open in OneLedger?" prompt and the app stayed on the welcome screen (OBSERVED); query rejection was not exercised there. The link rules are CODE READ (`native-actions/routes.ts`): only `oneledger://`, navigation only, queries on `actions/` links rejected, no associated domains.
+
+### 8. Privacy manifest and artifact checks
+
+| Item | Status | Result |
+| --- | --- | --- |
+| Usage strings: Face ID, camera, contacts, photos present; no microphone | OBSERVED (simulator `.app` plist) | Present, match `app.json` at that build |
+| URL schemes | OBSERVED | `oneledger`, `me.oneledger.app`, and **`exp+oneledger` is still present in the Release build** (see D2) |
+| Associated domains | OBSERVED | None |
+| ATS, encryption flag | OBSERVED | ArbitraryLoads false, AllowsLocalNetworking true; `ITSAppUsesNonExemptEncryption` false |
+| App-level privacy manifest | OBSERVED | Tracking false; UserDefaults CA92.1, FileTimestamp C617.1, SystemBootTime 35F9.1; collected data types empty |
+| Third-party manifests | OBSERVED | 14 found; none in SDWebImage, SDWebImageWebPCoder, ZXingObjC, hermes |
+| `aps-environment`, `get-task-allow` on the device build | OBSERVED | `development` and `true`, expected for development signing |
+| App Store archive checks A1-A8, manifest steps M1-M4 | NOT RUN | Need the exported App Store build |
+| Manifest versus App Store Connect | NOT RUN | App Store Connect was not read |
+
+Usage strings versus the published privacy policy: compared by code read. Contacts, photos and Face ID statements match. Differences were found and fixed in code (see D1, D3, D9).
+
+## Defects and open issues
 
 | ID | Issue | Status |
 | --- | --- | --- |
-| D1 | App lock unavailable when Face ID is off for the app, even with a passcode set | Fixed in code (`5a4e861`). Not re-verified on a device; needs a new Release build |
-| D2 | The Release build still registers the `exp+oneledger` URL scheme | OPEN, owner decision (row L12 shows the behaviour) |
-| D3 | The published privacy policy still says "Face ID or fingerprint" until the web app is deployed; the in-app copy changes only with a new build | OPEN, production deploy needs the owner's yes |
-| D4 | App privacy manifest lists no collected data types while App Store Connect lists collected data | OPEN, owner decision. Do not edit to silence a warning |
-| D5 | SDWebImage, SDWebImageWebPCoder, ZXingObjC and hermes ship no manifest in the built app | OPEN, check against Apple's current SDK list and the upload report |
-| D6 | Production `aps-environment` unverified (the dev-signed build shows `development`) | OPEN, needs the App Store archive |
-| D7 | Keychain items may survive delete and reinstall (no clearing code found) | NOT REPRODUCED: K4 came back signed out on this phone and build. Reason unknown, so do not assume it holds for every reinstall path (for example an App Store install over a restored backup). Keep as a watch item |
-| D8 | App Store Connect count mismatch (sheet says 11 existing types, earlier note said 13) and three recommended types not applied | OPEN, read App Store Connect |
+| D1 | App lock unavailable when Face ID is off for the app, even with a passcode set. Cause: availability used `isEnrolledAsync`, which counts biometrics only on iOS | **Fixed in code** (`5a4e861`); unit test added. Not re-verified on a device |
+| D2 | The Release build still registers the `exp+oneledger` URL scheme. An earlier note said it did not; that was wrong | OPEN, owner decision |
+| D3 | The published privacy policy still says "Face ID or fingerprint" until the web app is deployed; the in-app copy changes only with a new build | Code changed; deploying the website is a production change and needs the owner's yes |
+| D4 | The app privacy manifest lists no collected data types while App Store Connect lists collected data | OPEN, owner decision. Do not edit to silence a warning |
+| D5 | SDWebImage, SDWebImageWebPCoder, ZXingObjC and hermes ship no manifest | OPEN. Check against Apple's current SDK list and the upload report before calling it a gap |
+| D6 | Production `aps-environment` unverified | OPEN, needs the App Store archive |
+| D7 | Keychain items might survive delete and reinstall (no clearing code found) | NOT REPRODUCED on this phone and build (K4). Reason unknown; watch item |
+| D8 | App Store Connect count unclear: the review sheet says 11 existing types, an earlier note said 13; three recommended types are not applied | OPEN, read App Store Connect |
+| D9 | Camera permission text was set by two plugins; the contacts text did not mention saving a new contact | **Fixed in code**: image-picker camera key set to `false`, contacts text updated. Confirm in the next build's `Info.plist` |
 
-## Remaining before submission (current)
+Changes made in this session (code and docs only): `LockProvider.tsx` and its test (D1); `app.json` camera and contacts strings (D9); passcode wording in `web/components/legal/PrivacyPolicy.tsx` and `oneledger-mobile/src/features/legal/content.ts` (D3).
 
-Nothing has been submitted to App Review, and this session made no production changes (no database, Vercel, flag, cron or App Store Connect writes).
+## Open questions
 
-**1. Build and re-verify (you run the build; I cannot sign)**
-- Make a new Release build from the branch head. Then retest D1 (App lock on, Face ID off for the app, unlock with the passcode) and confirm the camera string in the generated `Info.plist`.
-- Make the App Store archive. Check `aps-environment` is `production` and `get-task-allow` is false. Generate the Xcode privacy report (M5).
+- **Q1:** does the app tell people that unsynced entries can be lost if they delete it, and where? Not answered after O14.
+- **Q2:** Is `exp+oneledger` acceptable in the store build? (D2)
+- **Q3:** which App Store Connect data-type list is current, and should the three recommended types be added? (D4, D8)
 
-**2. Rows still NOT RUN or without evidence**
-- Face ID: passcode-only retest (D1).
-- Permissions: P0 Settings toggle list, P4 camera re-enable without relaunch, P5 revoke while Scan is open, picking and cancelling in the contact and photo pickers.
-- Push: all N rows. Real delivery needs the APNs key, the server flag and a real event, which are production changes.
-- Shortcut: all S rows. A real MoMo message needs an MTN SIM; without one, state "not verified with a real message".
-- Deep links: all L rows, including L11 and L12.
-- Keychain: K1 to K7, especially K4 (reinstall).
-- Offline: O8, O12 and O14. O12 is recommended as not run on a daily phone.
-- Privacy manifest: M1 to M4 on the built app.
+## Remaining before submission
 
-**3. Results with weak evidence (recorded as reported, not observed)**
-- O0 to O6 and O13: user-reported done.
-- O7, O9, O10, O11: PASS reported by another agent, relayed by the user, with no per-row evidence. Add screenshots or notes if they exist.
+1. **Build and re-verify (the owner runs the signing steps).** New Release build from the branch head; retest D1 (App lock on, Face ID off for the app, unlock with the passcode); confirm the camera and contacts strings in the generated `Info.plist`.
+2. **App Store archive.** Export with `method: app-store`; run A1-A8 and M1-M4; confirm `aps-environment` is `production`, `get-task-allow` is false and a Distribution profile is used; read the Xcode privacy report; Validate in Organizer (this does not submit to App Review).
+3. **Run what was not run.** Deep links (L1-L12), push (N rows, which need production changes the owner must approve), Shortcut (S rows, ideally with a real MTN SIM), the remaining permission rows, and offline O8 and O12.
+4. **Owner decisions.** Q1-Q3; deploying the website policy change; aligning the manifest and App Store Connect answers.
+5. **Evidence gaps.** O0-O6 and O13 (user-reported) and O7, O9, O10, O11 (other agent) have no per-row evidence. Add screenshots or notes if they exist.
 
-**4. Owner decisions**
-- Keep or remove the `exp+oneledger` scheme in the store build (D2).
-- Manifest and App Store Connect data answers: align them, and decide on the three recommended additions (D4, D8).
-- Deploy the website policy change (D3).
-- Production use for push delivery testing and any further test-account writes.
-- Clear Keychain on first launch, if K4 shows items survive reinstall (D7).
-
-**5. Accuracy checks before anyone relies on this report**
-- Statements marked "code read" were not observed on a device.
-- The iPhone was tested on a development-signed Release build from `b8a43eec`; the D1 fix and policy copy are in later commits.
-
-## Keychain: user-reported device results (iPhone 13, iOS 27.2.1, Release build from `b8a43eec`)
-
-| Row | Result |
-| --- | --- |
-| K1 reboot, unlock once, open app | Still signed in; app lock asked first (user-reported). No crash reported |
-| K3 sign out, force-quit, reopen | Signed out; sign-in screen shown; no stale account details; the welcome, sign-in and sign-up pages shown are the normal signed-out screens (user-reported) |
-| K4 delete app (not signed out first), reinstall same Release build | Signed out after reinstall (user-reported). Reason not determined: I found no code that clears the Keychain, so this is an observation, not an explanation |
-| K2, K5-K7 | NOT RUN |
-
-## Offline-first: O14 (user-reported)
-
-| Row | Result |
-| --- | --- |
-| O14 delete app with a pending entry, reinstall | Entry gone after reinstall (user-reported), as the known limit says. Whether the app tells the person this can happen, and where: NOT ANSWERED |
+The step-by-step sheet for the unrun rows is `docs/policy-compliance/ios-device-run-sheet.md`.
