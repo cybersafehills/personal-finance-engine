@@ -1,4 +1,5 @@
 import { PRODUCTS } from "../../../../../web/shared/billing/products";
+import { billingVersion } from "../billing";
 import { createAppleStore, type NativeStore, type StoreTransaction } from "../apple-store";
 
 const mockPost = jest.fn();
@@ -58,11 +59,17 @@ describe("selling", () => {
     expect(store.offer({ plan: "business", interval: "yearly" })).toEqual({ price: "$3.99", trialDays: null });
     expect(store.offer({ plan: "business", interval: "weekly" })).toBeNull();
   });
-  it("stays open through a lost connection once it has loaded", async () => {
+  it.each([["a lost connection", { kind: "network" }], ["a 401", reply(401, {})], ["a 429", reply(429, {})], ["a 500", reply(500, {})]])("stays open through %s once it has loaded", async (_n, answer) => {
     const { store } = await open();
-    mockGet.mockResolvedValue({ kind: "network" });
+    mockGet.mockResolvedValue(answer);
     await store.refresh();
     expect(store.ready()).toBe(true);
+  });
+  it("closes when the server says it has stopped selling", async () => {
+    const { store } = await open();
+    mockGet.mockResolvedValue(reply(200, { ok: true, config: { subscriptions: false } }));
+    await store.refresh();
+    expect(store.ready()).toBe(false);
   });
 });
 
@@ -119,6 +126,10 @@ describe("buying", () => {
     mockLoad.mockResolvedValue({ plan: "free", trialEndsAt: null, onTrial: false });
     expect(await (await open()).store.purchase(VIP, "s")).toMatchObject({ status: "processing" });
   });
+  it("does not call an upgrade done while the Space is still on the old paid plan", async () => {
+    mockLoad.mockResolvedValue({ plan: "personal_plus", trialEndsAt: null, onTrial: false });
+    expect(await (await open()).store.purchase(VIP, "s")).toMatchObject({ status: "processing" });
+  });
   it("ignores a second tap while one purchase is open", async () => {
     let done!: (v: unknown) => void;
     const { store, native } = await open(phone({ purchase: jest.fn(() => new Promise(r => { done = r; })) }));
@@ -132,6 +143,12 @@ describe("buying", () => {
 });
 
 describe("transactions that arrive by themselves", () => {
+  it("tell the screens to re-read the plan once the server has applied them", async () => {
+    const { store } = await open();
+    const before = billingVersion();
+    await store.onTransaction(tx());
+    expect(billingVersion()).toBeGreaterThan(before);
+  });
   it("sends each once even when StoreKit reports it twice", async () => {
     const { store } = await open();
     await Promise.all([store.onTransaction(tx()), store.onTransaction(tx())]);

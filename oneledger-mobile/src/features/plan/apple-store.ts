@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 
 import { bearerGet, bearerPost, type BearerResponse } from "@/api/bearer";
 import { appleProductPurchasable, PRODUCTS, productByKey, type BillingProduct } from "../../../../web/shared/billing/products";
+import { TIER_BY_COMMERCIAL_PLAN } from "../../../../web/shared/billing/tiers";
 import { planHasTrial } from "../../../../web/shared/billing/trials";
 import { billingChanged, type BillingProvider, type PurchaseResult } from "./billing";
 import type { PlanSelection } from "./catalog";
@@ -63,6 +64,7 @@ export function createAppleStore(native: NativeStore, opts: {
   /** Called after the server changed a plan, so screens re-read it. */
   onPlanChanged?: () => void;
 } = {}): AppleStore {
+  const planChanged = opts.onPlanChanged ?? billingChanged;
   // Only products the owner has confirmed in App Store Connect are ever asked for.
   const sellable = (opts.products ?? PRODUCTS).filter(appleProductPurchasable);
   const ids = sellable.map(p => p.appleProductId);
@@ -92,7 +94,7 @@ export function createAppleStore(native: NativeStore, opts: {
         await native.finish(t.transactionId);
         const status = field(r, "status");
         if (status === "skipped" && field(r, "detail") !== "upgraded_transaction") return { kind: "held" };
-        opts.onPlanChanged?.();
+        planChanged();
         return { kind: "confirmed" };
       }
       // Unfinished on purpose: the right person signing in on this phone can still claim it.
@@ -104,11 +106,13 @@ export function createAppleStore(native: NativeStore, opts: {
   }
 
   /** The server applied it; wait briefly for the Space's plan to show it. */
-  async function confirmed(spaceId: string): Promise<PurchaseResult> {
+  async function confirmed(spaceId: string, selection: PlanSelection): Promise<PurchaseResult> {
+    // The tier this purchase gives. "Not free" is not enough: an upgrade starts from a paid tier.
+    const expected = TIER_BY_COMMERCIAL_PLAN[selection.plan];
     for (const pause of [0, 1000, 2500]) {
       if (pause) await wait(pause);
       const plan = await loadPlan(spaceId).catch(() => null);
-      if (plan && plan.plan !== "free") return { status: "confirmed", trialEndsAt: plan.onTrial ? plan.trialEndsAt : null };
+      if (plan?.plan === expected) return { status: "confirmed", trialEndsAt: plan.onTrial ? plan.trialEndsAt : null };
     }
     return { status: "processing", message: PROCESSING };
   }
@@ -122,8 +126,8 @@ export function createAppleStore(native: NativeStore, opts: {
 
     async refresh() {
       const r = ids.length ? await bearerGet("/api/mobile/config") : null;
-      // No answer keeps what we knew; an answer decides.
-      if (r?.kind === "response") serverSells = r.status === 200 && (field(r, "config") as { subscriptions?: unknown } | undefined)?.subscriptions === true;
+      // Only a real answer changes what we knew: a 401, 429 or 500 while Apple's sheet is open must not close the paywall.
+      if (r?.kind === "response" && r.status === 200) serverSells = (field(r, "config") as { subscriptions?: unknown } | undefined)?.subscriptions === true;
       if (serverSells) await loadProducts().catch(() => {});
       billingChanged();
     },
@@ -154,7 +158,7 @@ export function createAppleStore(native: NativeStore, opts: {
         const sent = await submit(result.transaction);
         // Apple answers a downgrade with the subscription that is still running.
         if (result.transaction.productId !== product.id) return { status: "scheduled" };
-        if (sent.kind === "confirmed") return await confirmed(spaceId);
+        if (sent.kind === "confirmed") return await confirmed(spaceId, selection);
         return { status: "processing", message: sent.kind === "held" ? HELD : sent.kind === "other_account" ? OTHER_ACCOUNT : PROCESSING };
       } finally {
         buying = false;

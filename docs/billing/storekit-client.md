@@ -64,3 +64,26 @@ xcodebuild test -project OneLedgerStoreCheck.xcodeproj -scheme OneLedgerStoreChe
 ```
 
 Covered: products and localized price, trial eligibility (Personal and VIP only, once for the whole group), purchase with the server's token, cancellation, Ask to Buy then approval, unfinished until finished, interrupted purchase, current entitlements (restore), renewal, expiry, refund, upgrade, downgrade. StoreKit applies some changes a moment late, so a few tests wait for the state to settle.
+
+## The 17 scenarios in the brief, and what proves each
+
+| Scenario | App logic (Jest) | Apple StoreKit test session | Server (Deno + database harness) | Still needs TestFlight sandbox |
+| --- | --- | --- | --- | --- |
+| Successful purchase | yes | yes | yes | yes |
+| Cancelled purchase | yes | yes | n/a | no |
+| Pending purchase | yes | yes (Ask to Buy, then approval) | yes (3-day intent window) | yes |
+| Restore | yes | yes (current entitlements) | yes | yes |
+| Trial | yes | yes (once per group, not on Business) | yes | yes |
+| Renewal | plan re-read on update | yes | yes | yes |
+| Expiration | server-driven | yes | yes | yes |
+| Upgrade | yes (no success until the new tier shows) | yes | yes | yes |
+| Downgrade | yes | yes | yes | yes |
+| Billing retry | server-driven | **no** | yes (status mapping) | **yes, unproven end to end** |
+| Revoked / refunded | plan re-read on update | yes | yes | yes |
+| Network interruption | yes | interrupted purchase | yes (idempotent) | yes |
+| App restart | yes (unfinished re-sent) | yes (unfinished until finished) | yes | yes |
+| Reinstall | yes (restore path) | partly (entitlements without a new purchase) | yes | **yes** |
+| Second device | yes (restore path) | partly, same as reinstall | yes | **yes** |
+| Account switch | yes (another account's payment is left unclaimed) | n/a | yes | yes |
+| Transaction replay | yes (one submission) | n/a | yes | no |
+| Duplicate server notification | n/a | n/a | yes | no |

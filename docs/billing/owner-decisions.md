@@ -22,6 +22,7 @@ In the order it blocks the next thing.
 - Refund terms for web (IremboPay) purchases
 - Confirm the support address (`contact@cybersafehills.com` is used)
 - Review the subscription wording on the page as a whole
+- Three sentences were written for the page and were not in your draft. Approve or strike them: the "Apple" section (Apple's standard licence terms apply, Apple is not a party), "Some plan limits then apply to new items", and the line that web subscriptions are paid through a payment provider
 
 ## Actions only you can take
 
@@ -31,7 +32,7 @@ In the order it blocks the next thing.
 4. Set the notification URLs.
 5. Flip the eight products to `registered` in a reviewed PR.
 6. Make a signed build and upload it to TestFlight.
-7. Turn on the switches, sandbox first: `BILLING_APPLE_ENABLED`, the apple row in `subscription_provider_controls` (`enabled`, `allow_sandbox`, later `reconcile_entitlements`), `BILLING_APPLE_ALLOW_SANDBOX`, and put a test Space on `billing_sandbox_spaces`.
+7. Turn on the switches, sandbox first: `BILLING_APPLE_ENABLED`, the apple row in `subscription_provider_controls` (`enabled`, `allow_sandbox` and `reconcile_entitlements` **together**: the purchase route refuses while `reconcile_entitlements` is off, because Apple would charge and no plan would be granted), `BILLING_APPLE_ALLOW_SANDBOX`, and put a test Space on `billing_sandbox_spaces`.
 8. Run the sandbox pass: purchase, renewal, cancel, refund, restore, interrupted purchase (`handover.md`), and run `web/scripts/verify-apple-payload.mts` on the first real payload.
 9. Decide how App Review will buy: there is no staging environment, so it would be production with the review Space allowlisted for the review window (`app-review-test-account.md`).
 

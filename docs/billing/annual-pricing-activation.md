@@ -4,9 +4,9 @@ Status: **owner-approved on 15 December 2026 (iOS 1.0 subscription brief); done 
 
 ## What was changed (one commit)
 
-1. `web/shared/billing/pricing.ts`: `approval` and `effectiveFrom` set (15 December 2026).
+1. `web/shared/billing/pricing.ts`: `approval` set (15 December 2026); effective when the migration is applied.
 2. `marketing/src/data/plans.ts`: 40000 / 60000 / 150000 appended to the three yearly histories.
-3. `supabase/migrations/20270315000600_annual_prices_v3.sql`: version 3 for the three yearly products, effective 15 December 2026.
+3. `supabase/migrations/20270315000600_annual_prices_v3.sql`: version 3 for the three yearly products, effective from the moment it is applied.
 4. Tests that asserted twelve months now assert ten (`catalog-invariants`, `billing-registry`, `commercial_policy_test`, `billing_test`, `marketing/scripts/pricing-test.ts`, `pricing_catalogue.sh`).
 5. Pricing-page FAQ no longer says yearly equals monthly.
 

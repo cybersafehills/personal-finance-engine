@@ -39,13 +39,13 @@ PRICE_NOW="$(psql -d pfe_rls -t -A -c "
   select string_agg(product_id || '=' || amount_rwf, ',' order by product_id collate \"C\") from (
     select distinct on (product_id) product_id, amount_rwf
     from public.subscription_price_versions
-    where publication_status = 'published' and effective_from <= '2026-12-16 00:00:00+02'
+    where publication_status = 'published' and effective_from <= now()
     order by product_id, effective_from desc, version desc) c;")"
 PRICE_NOW_WANT="business_monthly=15000,business_yearly=150000,personal_monthly=4000,personal_weekly=1000,personal_yearly=40000,vip_monthly=6000,vip_weekly=1500,vip_yearly=60000"
 if [ "$PRICE_NOW" = "$PRICE_NOW_WANT" ]; then
-  pass "Pricing: yearly is 40,000 / 60,000 / 150,000 from 15 December 2026, the older yearly prices stay on record"
+  pass "Pricing: yearly is 40,000 / 60,000 / 150,000 once migration 20270315000600 is applied, the older yearly prices stay on record"
 else
-  fail "Pricing: prices on 16 December 2026 are '$PRICE_NOW'"
+  fail "Pricing: current prices are '$PRICE_NOW'"
 fi
 
 price_sql() { # price_sql <role> <sql>: stdout+stderr on one line

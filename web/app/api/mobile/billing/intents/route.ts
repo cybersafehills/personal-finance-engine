@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { appleBundleId, appleVerifierFromEnv, billingAppleEnabled } from "../../../../../lib/billing/config";
 import { appleAccountInUse } from "../../../../../lib/billing/process-apple";
 import { supabaseBillingStore } from "../../../../../lib/billing/store-supabase";
+import { supabaseServer } from "../../../../../lib/supabase-server";
 import { isProductKey, productByKey } from "../../../../../shared/billing/products";
 import { MobileApiError, mobilePost, mobilePostOptions } from "../../../../../lib/mobile-request";
 import { isUuid } from "../../../../../lib/mobile-pay";
@@ -31,6 +32,11 @@ export function POST(request: NextRequest) {
     const verify = appleVerifierFromEnv();
     // Without a verifier a payment could be taken but never confirmed, so nothing may be sold.
     if (!verify) throw new MobileApiError(404, "not_found", "Subscriptions aren't available yet.");
+    // Nor while verified purchases are not allowed to change a Space's plan: Apple would charge
+    // and OneLedger would grant nothing.
+    const { data: controls } = await supabaseServer().from("subscription_provider_controls")
+      .select("enabled, reconcile_entitlements").eq("provider", "apple").maybeSingle();
+    if (!controls?.enabled || !controls?.reconcile_entitlements) throw new MobileApiError(404, "not_found", "Subscriptions aren't available yet.");
     if (typeof currentTransaction === "string" && currentTransaction.length <= 16 * 1024
       && await appleAccountInUse(currentTransaction, { verify, store: supabaseBillingStore(), expectedBundleId: appleBundleId(), userId, workspaceId })) {
       throw new MobileApiError(409, "apple_account_in_use", "Your Apple Account already pays for a plan in another Space or OneLedger account. Cancel that one first, or use a different Apple Account.");
