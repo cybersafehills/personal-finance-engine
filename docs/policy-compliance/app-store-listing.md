@@ -60,8 +60,8 @@ budget,expense,spending,tracker,money,savings,goals,finance,wallet,income,cash,l
 
 ## Review contact
 
-Yves NIYOYO, `contact@cybersafehills.com`, phone number needed from the owner.
-App Store Connect will not save the contact or the notes without it.
+Yves NIYOYO, `contact@cybersafehills.com`, +250 780 573 077 (supplied by the owner
+on 15 December 2026). Enter it in App Review Information yourself.
 
 ## App Review notes (not yet entered; finish once a build exists)
 
@@ -96,6 +96,9 @@ a Rwandan mobile network.
 Subscriptions: none can be bought in this version and no prices are shown.
 
 ## Demo account setup (owner action)
+
+Quickest: run `scripts/demo-account/seed-demo-account.mjs` (see its README). It creates the
+account, confirms the email and adds the sample data. The manual steps below do the same by hand.
 
 Address chosen: `contact+appreview@cybersafehills.com`, so the confirmation code
 reaches the contact mailbox. If the mail host rejects the `+` form, use
