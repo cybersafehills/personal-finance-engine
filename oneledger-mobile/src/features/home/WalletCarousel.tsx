@@ -73,6 +73,13 @@ export function WalletCarousel({ wallets, fallback, loading, preferenceScope, co
   </View>;
 }
 
+/** Unsynced entries never alter the reported balance; the estimate says what it would be with them. */
+export function pendingNote(balance:CurrentBalance,hidden:boolean):string {
+  const count=balance.pendingCount ?? 0;
+  const note=`${count} local change${count===1?"":"s"} not yet confirmed.`;
+  return hidden ? note : `${note} Estimated balance ${formatMoney(BigInt(balance.amountRwf+(balance.pendingEffectRwf ?? 0)),"RWF")}`;
+}
+
 function WalletBalanceCard({hideAdd=false,corner,wallet,fallback,loading,defaultOnLaunch=false,saving=false,onMakeDefault,guideEnabled=true}:{hideAdd?:boolean;corner?:ReactNode;guideEnabled?:boolean;wallet?:Wallet;fallback?:CurrentBalance|null;loading:boolean;defaultOnLaunch?:boolean;saving?:boolean;onMakeDefault?:()=>void}) {
   const styles=useStyles();
   const {colors}=useTheme();
@@ -102,7 +109,7 @@ function WalletBalanceCard({hideAdd=false,corner,wallet,fallback,loading,default
       <View style={styles.actions}>{payOn?<><Pressable accessibilityRole="button" accessibilityLabel="Pay" onPress={()=>router.push(assistedOn?"/pay-new":"/pay-sheet")} style={({pressed})=>[styles.pill,styles.split,styles.pay,pressed&&styles.payPressed]}><Text variant="bodyStrong" color="onAmber">Pay</Text><Feather name="arrow-up-right" size={18} color={colors.onAmber}/></Pressable>{requestsOn?<Pressable accessibilityRole="button" accessibilityLabel="Request payment" onPress={()=>router.push("/request-new")} style={({pressed})=>[styles.pill,styles.split,pressed&&styles.pressed]}><Text variant="bodyStrong" color="onSolid">Request</Text><Feather name="arrow-down-left" size={18} color={colors.onSolid}/></Pressable>:null}{hideAdd?(requestsOn?null:<View style={{flex:1}}/>):addButton(true)}</>:hideAdd?<View style={{flex:1}}/>:addButton(false)}{corner}</View>
     </View>
     </GuideAnchor>
-    {!wallet && fallback?.pendingCount ? <Text variant="caption" color="attention">{fallback.pendingCount} local changes not yet confirmed</Text> : null}
+    {!wallet && fallback?.pendingCount ? <Text variant="caption" color="attention">{pendingNote(fallback,amountsHidden)}</Text> : null}
   </View>;
 }
 const useStyles=makeStyles(c=>StyleSheet.create({
