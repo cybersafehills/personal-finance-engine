@@ -8,6 +8,7 @@ import {
   restoreAccount,
   setPrimaryAccount,
 } from "../app/settings/accounts/actions";
+import { WalletLogo } from "./brand/ProviderLogo";
 import { Badge } from "./Badge";
 import type { AccountRow } from "../lib/queries";
 
@@ -28,7 +29,8 @@ export function AccountItem({ account }: { account: AccountRow }) {
 
   return (
     <div className="flex flex-col gap-2 rounded-card border border-border-subtle bg-surface p-4">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center gap-3">
+        <WalletLogo provider={account.provider} name={account.name} />
         <div className="min-w-0 flex-1">
           {isRenaming ? (
             <form

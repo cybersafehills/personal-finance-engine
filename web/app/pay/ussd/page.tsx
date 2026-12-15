@@ -71,10 +71,11 @@ export default async function UssdDirectoryPage({
     <div>
       <PageHeader title={t.title} subtitle={t.subtitle} backHref="/" backLabel="Home" />
 
-      <DirectoryControls providers={providers} />
+      <DirectoryControls providers={providers} serviceCount={codes.length} />
       <Link href="/pay/suggest?type=new_service" className="my-4 inline-flex min-h-11 items-center text-sm text-accent underline">Request a missing service</Link>
 
-      {networks.length > 0 && (
+      {/* Once a provider is chosen, go straight to what it offers. */}
+      {networks.length > 0 && !providerSlug && (
         <section className="mb-5">
           <h2 className="mb-2 text-sm font-semibold text-text-secondary">Payment networks</h2>
           <ul className="flex flex-col gap-2">

@@ -4,9 +4,9 @@ import { StyleSheet, View } from "react-native";
 
 import { Button, Card, EmptyState, Screen, ScreenHeader, SelectField, SkeletonRows, Text, TextField } from "@/components/ds";
 import { DirectoryPreferences } from "@/features/ussd/DirectoryPreferences";
+import { ChosenProvider, ProviderPicker } from "@/features/ussd/ProviderPicker";
 import { filterDirectory } from "@/features/ussd/directory";
 import { pinFeatured } from "@/features/ussd/featured";
-import { ProviderLogo } from "@/features/ussd/ProviderLogo";
 import { UssdRow } from "@/features/ussd/UssdRow";
 import { getFavouriteIds, getFavourites, getDirectorySnapshot, getUsedServices, toggleFavourite } from "@/features/ussd/queries";
 import { CATEGORY_LABELS, DIRECTORY_CATEGORIES, type DirectoryCategory, type ServiceCodeListItem } from "@/features/ussd/types";
@@ -57,10 +57,12 @@ export default function UssdDirectory() {
   // the full directory stays near the top instead of under three stacked sections.
   const quick = uniqueById([...(data?.favourites ?? []), ...(data?.recent ?? []), ...(data?.frequent ?? [])]).slice(0, 4);
   const codes = filterDirectory(data?.codes ?? [], { query, category: category ?? undefined, providerSlug: providerSlug ?? undefined });
-  const providers = [...new Map((data?.codes ?? []).filter(c => c.providerSlug).map(c => [c.providerSlug!, c.provider])).entries()]
-    .sort((a, b) => a[1].localeCompare(b[1]));
+  const providersOf = (list: ServiceCodeListItem[]) =>
+    [...new Map(list.filter((c) => c.providerSlug).map((c) => [c.providerSlug!, c.provider])).entries()].map(([slug, name]) => ({ slug, name }));
+  const chosen = providersOf(data?.codes ?? []).find((p) => p.slug === providerSlug);
+  // Only providers with something to show in the chosen category.
+  const providers = providersOf(filterDirectory(data?.codes ?? [], { category: category ?? undefined }));
   const categoryOptions = DIRECTORY_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }));
-  const providerOptions = providers.map(([slug, name]) => ({ value: slug, label: name }));
   const activeFilters = (category !== null ? 1 : 0) + (providerSlug !== null ? 1 : 0);
   function reset() { setQuery(""); setCategory(null); setProviderSlug(null); }
   const offline = data?.cachedAt != null;
@@ -71,23 +73,7 @@ export default function UssdDirectory() {
 
       <Card style={styles.filters}>
         <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Name, service or code" autoCapitalize="none" returnKeyType="search" />
-        <View style={styles.selects}>
-          <View style={styles.select}>
-            <SelectField label="Category" allLabel="All categories" options={categoryOptions} value={category} onChange={(v) => setCategory(v as DirectoryCategory | null)} />
-          </View>
-          {providers.length > 0 ? (
-            <View style={styles.select}>
-              <SelectField
-                label="Provider"
-                allLabel="All providers"
-                options={providerOptions}
-                value={providerSlug}
-                onChange={setProviderSlug}
-                renderLeading={(o) => <ProviderLogo slug={o.value} name={o.label} size={32} />}
-              />
-            </View>
-          ) : null}
-        </View>
+        <SelectField label="Category" allLabel="All categories" options={categoryOptions} value={category} onChange={(v) => setCategory(v as DirectoryCategory | null)} />
         {filtered ? (
           <View style={styles.resetRow}>
             <Text variant="caption" color="textSecondary" accessibilityLiveRegion="polite">
@@ -97,6 +83,10 @@ export default function UssdDirectory() {
           </View>
         ) : null}
       </Card>
+
+      {chosen
+        ? <ChosenProvider provider={chosen} count={codes.length} onClear={() => setProviderSlug(null)} />
+        : <ProviderPicker providers={providers} onPick={setProviderSlug} />}
 
       {offline ? <Card><Text accessibilityRole="alert">{data?.codes.length ? `Offline directory · saved ${new Date(data.cachedAt!).toLocaleTimeString()}. Connect to recheck availability and open a service. This copy expires after 15 minutes.` : "No unexpired offline directory is saved on this device. Reconnect to load services."}</Text><Button label="Reconnect" variant="secondary" onPress={refresh} /></Card> : null}
       {!offline && !filtered ? <DirectoryPreferences part="arrange" favourites={data?.favourites ?? []} refresh={refresh} /> : null}
@@ -132,8 +122,6 @@ export default function UssdDirectory() {
 
 const styles = StyleSheet.create({
   filters: { gap: space[3] },
-  selects: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
-  select: { flexGrow: 1, flexBasis: 150, minWidth: 0 },
   resetRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 });
 

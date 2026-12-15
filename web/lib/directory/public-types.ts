@@ -53,6 +53,7 @@ export type RouteCardData = {
   display_name_en: string;
   channel: string;
   provider_name: string;
+  provider_slug: string | null;
   flow_types: string[];
   verified_at: string | null;
 };
@@ -86,6 +87,7 @@ export type RouteResult = {
   official_source_url: string | null;
   official_source_label: string | null;
   provider_name: string;
+  provider_slug: string | null;
   network: { slug: string; canonical_name: string } | null;
   service_code: { slug: string; ussd_template: string; accepts_parameters: boolean } | null;
   flow_types: string[];

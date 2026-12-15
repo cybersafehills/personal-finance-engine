@@ -1,5 +1,7 @@
 "use client";
 
+import { serviceLogo } from "../../shared/institutions";
+import { ProviderLogo } from "../brand/ProviderLogo";
 import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { messages } from "../../lib/ussd/messages";
@@ -384,6 +386,7 @@ function LauncherList({
               onClick={() => onPick(e.slug)}
               className="flex w-full items-center gap-2 rounded-control px-2 py-2 text-left hover:bg-background"
             >
+              <ProviderLogo logo={serviceLogo(e.provider_slug, e.category)} name={e.provider} size={32} />
               {starred && <StarIcon filled className="h-4 w-4 text-accent" />}
               <span className="flex-1 truncate text-sm text-text-primary">{e.name}</span>
               <span className="shrink-0 font-mono text-xs text-text-muted">

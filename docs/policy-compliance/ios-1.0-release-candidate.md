@@ -21,8 +21,7 @@ That branch was not merged; each commit was ported or left out.
 | `e7ea1792` | Apple billing server, paywall, `subscription_intent_window` | **Deferred to the subscription work.** Its migration number (`20270308000000`) is taken; give it a new one then |
 | `917356ed` | Listing gap analysis | Superseded by the ledger |
 
-Not included: #451 (onboarding in store builds), #440, #448 (overlaps the logo and USSD work here and will
-need a rebase), and the other open pull requests. #452 is in, through main: it changes test builds only.
+Not included: #451 (onboarding in store builds), #440, and the other open pull requests. #452 is in, through main: it changes test builds only.
 
 ## Migrations
 
@@ -34,7 +33,7 @@ except the last row.
 | `20270307000000_ingestion_dedupe_tenant_scope` | `20270311000000` |
 | `20270307000100_invite_no_role_downgrade` | `20270311000100` |
 | `20270307090000_profile_avatar_people_stickers` | `20270311000200` |
-| `20270309000000_service_provider_logos` | `20270311000300` |
+| `20270309000000_service_provider_logos` | Dropped: replaced by #448, which needs no database change |
 | `20270310000000_database_mfa_enforcement` | `20270312000000`, combined with #428's API check |
 
 The MFA migration is last because it puts its policy on every table that exists when it runs. A later
@@ -155,8 +154,14 @@ Real Face ID and passcode entry; a phone with no passcode; Face ID permission re
 Keychain after a restart and on a new phone; dialling codes with `*` and `#`; the Shortcut end to end;
 push, if it is switched on. Offline rows O8 to O12 and O14 are also still to run on the phone.
 
-## Main moved
+## Main moved: #448 merged in
 
-#448 (`f09b58a3`, provider logos and USSD brands) reached main at 22:12 on 15 December, after these
-checks. It conflicts with the candidate, which carries its own provider logos. Reconcile it, then
-repeat the mobile tests.
+#448 (`f09b58a3`) reached main after these checks and is now merged into the candidate. By the owner's
+decision its provider logos replace the ones built here, so this branch's logo component and migration
+are gone. Kept from this branch: the row layout, readable codes, the larger star and the Category
+selector. The directory's provider list is now #448's logo picker. Mobile tests (2,368) and the database
+harness (2,051) pass after the merge. The simulator checks above were made before it.
+
+Main's browser tests failed on #448: its new test expected one Equity Bank service, and
+`20270308000000_bank_main_menu_codes` had added a second. The test is corrected here, and a race in the
+People test (a button that disappears before the click) is handled.

@@ -30,7 +30,7 @@ import { posterPrefill } from "@/features/scan/poster";
 import { accountNetwork, formatLocalMsisdn } from "@/features/pay/target";
 import { EKASH_LIMIT_RWF, missingDigitsNote, networkOf, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
 import { AccountPicker } from "@/features/pay/AccountPicker";
-import { NETWORK_PROVIDERS, ProviderLogo } from "@/features/ussd/ProviderLogo";
+import { ProviderLogo } from "@/components/brand/ProviderLogo";
 import { createKeyTracker } from "@/features/pay/key";
 import { type PayKind } from "@/features/pay/new-form";
 import { loadPayableAccounts } from "@/features/pay/payment-accounts";
@@ -912,6 +912,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
 function detectedNetworkLogo(receiver: ReturnType<typeof readReceiver>) {
   const network = receiver.kind === "momo" || receiver.kind === "ekash_wallet" ? networkOf(receiver.msisdn) : receiver.kind === "merchant" ? "mtn" : null;
   if (!network) return undefined;
-  const p = NETWORK_PROVIDERS[network];
-  return <ProviderLogo slug={p.slug} name={p.name} size={20} />;
+  return network === "mtn"
+    ? <ProviderLogo logo="mtn-rwanda" name="MTN Rwanda" size={20} />
+    : <ProviderLogo logo="airtel-rwanda" name="Airtel Rwanda" size={20} />;
 }

@@ -14,6 +14,10 @@ There was never a provider-logo mechanism for USSD. Evidence:
 
 The mobile app also has `assets/payees/*` (drawn people and shops) and the people stickers; neither is a provider brand.
 
+> **Superseded, 15 December 2026.** The logo system described in this section was replaced by #448
+> (`src/components/brand/ProviderLogo.tsx`, `web/shared/institutions.ts`). Its migration was never
+> deployed and has been removed. The row, filter and form changes below still apply.
+
 ## 2. What was built
 
 - `src/features/ussd/provider-logos.ts`: three layers, first match wins: `BUNDLED_PROVIDER_LOGOS` (files in the app, keyed by provider slug, currently empty), `service_providers.logo_path` in the public `provider-logos` bucket, then the monogram. A path must match `^[a-z0-9][a-z0-9-]{0,62}\.(png|jpg|webp)$` and is only ever resolved inside this project's own Supabase Storage, so a data row cannot make the app load an arbitrary third-party host (same convention as `partner-creatives`). The read is a separate query that never throws: if the column or migration is not deployed yet, the directory still loads and shows monograms.
