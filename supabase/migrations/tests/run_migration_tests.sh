@@ -11791,6 +11791,7 @@ source "$SCRIPT_DIR/mfa_recovery.sh"
 source "$SCRIPT_DIR/mfa_support_reset.sh"
 source "$SCRIPT_DIR/in_app_support.sh"
 source "$SCRIPT_DIR/statement_household_access.sh"
+source "$SCRIPT_DIR/ingestion_tenant_scope.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then
