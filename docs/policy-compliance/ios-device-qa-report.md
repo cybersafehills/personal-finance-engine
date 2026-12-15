@@ -46,7 +46,7 @@ All secret writes (Supabase session chunks, offline DB key, lock preference, pai
 
 ## Before submission
 
-Signed-in device run of O0-O14, Face ID/lock, push, Shortcut, permissions; Keychain reinstall/restore behaviour; App Store-signed archive entitlement check; compare usage strings and manifest with the privacy policy and App Privacy answers. Nothing was submitted to App Review.
+Superseded: see "Remaining before submission (current)" and "Defect list (current)" at the end of this report.
 
 ## Update: physical iPhone 13 (iOS 27.2.1), Release build
 
@@ -132,3 +132,49 @@ Findings:
 | O11 expired session, pending kept | PASS | Same source and limits |
 
 Still NOT RUN: O8 (clock +1 day), O12 (failed write), O14 (delete and reinstall).
+
+## Defect list (current)
+
+| ID | Issue | Status |
+| --- | --- | --- |
+| D1 | App lock unavailable when Face ID is off for the app, even with a passcode set | Fixed in code (`5a4e861`). Not re-verified on a device; needs a new Release build |
+| D2 | The Release build still registers the `exp+oneledger` URL scheme | OPEN, owner decision (row L12 shows the behaviour) |
+| D3 | The published privacy policy still says "Face ID or fingerprint" until the web app is deployed; the in-app copy changes only with a new build | OPEN, production deploy needs the owner's yes |
+| D4 | App privacy manifest lists no collected data types while App Store Connect lists collected data | OPEN, owner decision. Do not edit to silence a warning |
+| D5 | SDWebImage, SDWebImageWebPCoder, ZXingObjC and hermes ship no manifest in the built app | OPEN, check against Apple's current SDK list and the upload report |
+| D6 | Production `aps-environment` unverified (the dev-signed build shows `development`) | OPEN, needs the App Store archive |
+| D7 | Keychain items may survive delete and reinstall (no clearing code found) | UNKNOWN until K4 is run. If confirmed, decide whether to clear on first launch |
+| D8 | App Store Connect count mismatch (sheet says 11 existing types, earlier note said 13) and three recommended types not applied | OPEN, read App Store Connect |
+
+## Remaining before submission (current)
+
+Nothing has been submitted to App Review, and this session made no production changes (no database, Vercel, flag, cron or App Store Connect writes).
+
+**1. Build and re-verify (you run the build; I cannot sign)**
+- Make a new Release build from the branch head. Then retest D1 (App lock on, Face ID off for the app, unlock with the passcode) and confirm the camera string in the generated `Info.plist`.
+- Make the App Store archive. Check `aps-environment` is `production` and `get-task-allow` is false. Generate the Xcode privacy report (M5).
+
+**2. Rows still NOT RUN or without evidence**
+- Face ID: passcode-only retest (D1).
+- Permissions: P0 Settings toggle list, P4 camera re-enable without relaunch, P5 revoke while Scan is open, picking and cancelling in the contact and photo pickers.
+- Push: all N rows. Real delivery needs the APNs key, the server flag and a real event, which are production changes.
+- Shortcut: all S rows. A real MoMo message needs an MTN SIM; without one, state "not verified with a real message".
+- Deep links: all L rows, including L11 and L12.
+- Keychain: K1 to K7, especially K4 (reinstall).
+- Offline: O8, O12 and O14. O12 is recommended as not run on a daily phone.
+- Privacy manifest: M1 to M4 on the built app.
+
+**3. Results with weak evidence (recorded as reported, not observed)**
+- O0 to O6 and O13: user-reported done.
+- O7, O9, O10, O11: PASS reported by another agent, relayed by the user, with no per-row evidence. Add screenshots or notes if they exist.
+
+**4. Owner decisions**
+- Keep or remove the `exp+oneledger` scheme in the store build (D2).
+- Manifest and App Store Connect data answers: align them, and decide on the three recommended additions (D4, D8).
+- Deploy the website policy change (D3).
+- Production use for push delivery testing and any further test-account writes.
+- Clear Keychain on first launch, if K4 shows items survive reinstall (D7).
+
+**5. Accuracy checks before anyone relies on this report**
+- Statements marked "code read" were not observed on a device.
+- The iPhone was tested on a development-signed Release build from `b8a43eec`; the D1 fix and policy copy are in later commits.
