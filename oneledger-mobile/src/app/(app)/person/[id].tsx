@@ -1,3 +1,4 @@
+import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
@@ -116,6 +117,7 @@ function Detail({
   return (
     <>
       <ScreenHeader title={p.displayName} subtitle={confidenceLabel(p.confidence)} />
+      <View style={{ alignItems: "center" }}><ContactAvatar name={p.displayName} kind={p.kind === "merchant" ? "merchant" : "person"} size={72} /></View>
       <View style={{ flexDirection: "row", gap: space[2] }}>
         <Badge variant={KIND_VARIANT[p.kind]}>{KIND_LABEL[p.kind]}</Badge>
       </View>

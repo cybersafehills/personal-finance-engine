@@ -24,6 +24,7 @@ import {
   transactionTypeLabel,
 } from "@/features/transactions/display";
 import { loadDetailExtras } from "@/features/transactions/detail";
+import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import { SenderAvatar } from "@/features/transfer-photos/SenderAvatar";
 import { candidateIds, useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { AttributionPanel } from "@/features/transactions/AttributionPanel";
@@ -136,7 +137,7 @@ export default function TransactionDetail() {
           {transactionTypeLabel(transaction.transaction_type)}
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2], maxWidth: "100%" }}>
-          {sender || senderPossible ? <SenderAvatar slot={sender ?? { name: null, photoUri: null }} fallbackName={displayName(transaction)} size={44} /> : null}
+          {sender || senderPossible ? <SenderAvatar slot={sender ?? { name: null, photoUri: null }} fallbackName={displayName(transaction)} size={44} /> : <ContactAvatar name={displayName(transaction)} kind={transaction.transaction_type === "merchant_payment" ? "merchant" : "person"} size={44} />}
           <Text variant="heading" style={{ textAlign: "center", flexShrink: 1 }}>
             {displayName(transaction)}
           </Text>
