@@ -69,5 +69,5 @@ Offline-first rows O0-O6 and O13: **user-reported as done and tested fully on th
 | Failed Face ID (not recognised) | Lock screen stays up, "Try again" offered (user screenshot) |
 | Cancel Face ID prompt | iOS passcode prompt shown (user screenshot) |
 | Background 30 seconds, return | Relocks (user-reported) |
-| Force-quit and reopen | NOT CONFIRMED |
+| Force-quit and reopen | Stays locked (user-reported) |
 | Face ID off for the app in iOS Settings | App lock toggle disabled: defect D1 |
