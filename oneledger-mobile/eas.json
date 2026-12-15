@@ -27,6 +27,15 @@
       "android": { "buildType": "apk" },
       "env": { "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me" }
     },
+    "journey-preview": {
+      "extends": "preview",
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me",
+        "EXPO_PUBLIC_JOURNEY_ONBOARDING": "true",
+        "EXPO_PUBLIC_GROWTH_ONBOARDING": "true"
+      }
+    },
     "production": {
       "autoIncrement": false,
       "android": { "buildType": "app-bundle" },

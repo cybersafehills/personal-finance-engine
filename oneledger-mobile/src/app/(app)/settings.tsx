@@ -47,6 +47,7 @@ export default function Settings() {
           ))}
         </MenuGroup>
       ))}
+      {config.journeyOnboarding ? <MenuGroup title="Test build"><MenuRow role="link" icon="map" label="Preview the new welcome journey" onPress={() => router.push("/journey-preview")} /></MenuGroup> : null}
       <MenuGroup title="Support">
         <MenuRow role="link" icon="help-circle" label="Guides & help" onPress={() => router.push("/guides")} />
         <MenuRow role="link" icon="mail" label="Contact us" hint={CONTACT_EMAIL} external onPress={() => void contact()} />

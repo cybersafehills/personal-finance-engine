@@ -59,6 +59,16 @@ export function saveProfile(input: { firstName: string; lastName: string; countr
   return call("save_onboarding_profile", { p_first_name: firstName, p_last_name: lastName || null, p_country_code: input.countryCode.toUpperCase(), p_locale: input.locale.toLowerCase() }, "Could not save your profile. Try again.");
 }
 
+/** The optional contact number. The person can only write their own profile row. */
+export async function saveContactPhone(phone: string): Promise<SaveResult> {
+  const failed: SaveResult = { ok: false, message: "Could not save your number. Try again, or add it later." };
+  if (!supabase) return NOT_CONNECTED;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return failed;
+  const { data, error } = await supabase.from("profiles").update({ contact_phone: phone }).eq("id", user.id).select("id");
+  return error || !data?.length ? failed : { ok: true };
+}
+
 export const savePreferences = (input: { currency: string; timezone: string; locale: string }): Promise<SaveResult> =>
   call("save_onboarding_preferences", { p_preferred_currency: input.currency.toUpperCase(), p_timezone: input.timezone, p_locale: input.locale.toLowerCase() }, "Could not save your preferences. Try again.");
 
