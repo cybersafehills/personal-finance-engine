@@ -102,3 +102,20 @@ Compared `oneledger-mobile/app.json` usage strings with the Phone permissions se
 Privacy notes from the review: contacts and photos use the system pickers, which on the tested iPhone showed no permission prompt, so the app receives only what the person picks. No microphone access is requested. Nothing here widens data collection.
 
 Verification: mobile typecheck clean; legal, policy and config test suites pass (6 suites, 19 tests). Web tests were not run (web dependencies not installed here). Policy text on the website changes only when the web app is deployed; that is a production change and was not done.
+
+## Privacy manifest (code and dependency review; Mac steps M1-M6 not yet run)
+
+What was checked from the repository and installed dependencies, not from a built app:
+- `app.json` has no `privacyManifests` block. The app-level manifest is generated at prebuild from the native modules, as found earlier: tracking false, accessed-API reasons UserDefaults CA92.1, FileTimestamp C617.1, SystemBootTime 35F9.1, collected data types empty.
+- Manifests exist in the packages for expo-application, expo-constants, expo-device, expo-file-system, expo-notifications, expo-system-ui and React Native. None exist in the packages for expo-camera, expo-contacts, expo-crypto, expo-haptics, expo-image-manipulator, expo-image-picker, expo-local-authentication, expo-secure-store, expo-sqlite or expo-router.
+- A source search of those manifest-less Expo packages' iOS code found none of the common required-reason APIs (UserDefaults, file timestamps, system uptime, disk space, `stat`). Partial: it covers JS-package iOS sources only; CocoaPods such as SDWebImage, ZXingObjC and hermes are not installed here, so they were not searched.
+- Nothing was changed: the manifest is generated, and no edits were made to silence a warning.
+
+Findings:
+| # | Finding | Status |
+| --- | --- | --- |
+| PM1 | App manifest lists no collected data types, but the App Store Connect sheet (`app-store-connect-review.md`) says the app collects name, email, phone, financial info, contacts, photos, user ID, device ID, purchase history and product interaction, all linked to the user and none for tracking. The two should tell the same story. Apple does not require the manifest list to match, but a reviewer reading the Xcode privacy report will see the difference. | OPEN, owner decision |
+| PM2 | The sheet says "11 existing types" while the earlier note says App Store Connect lists 13. Which is current was not read from App Store Connect. | OPEN, read ASC |
+| PM3 | Frameworks without a manifest (SDWebImage, SDWebImageWebPCoder, ZXingObjC, hermes). Check each against Apple's current list of third-party SDKs that must ship a manifest and signature before treating as a gap or not. | OPEN, M1-M3 and Apple's list |
+| PM4 | Three data types recommended in the sheet (message text from the Shortcut, payment info, free-text user content) are not yet applied in App Store Connect. | OPEN, owner decision |
+| PM5 | Tracking: none declared, none found (no advertising SDK, no tracking domains). | PASS on code read |

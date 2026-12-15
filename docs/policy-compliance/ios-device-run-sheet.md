@@ -131,3 +131,16 @@ Real MoMo messages come from a real MTN SIM and contain real money details. Do N
 | S10 | Real MoMo message end to end. | NOT RUN unless a real MTN SIM and a disposable wallet are available. Without one, state "not verified with a real message" in the report |
 
 I cannot inspect the Shortcut contents from here. If you share a screenshot of the shortcut's actions, blur anything personal first.
+
+## Privacy manifest (M rows): done on the Mac, no phone or account needed
+
+Run these against the Release build you installed (`DerivedData/.../Release-iphoneos/OneLedger.app`) and, later, the App Store archive. Read only; change nothing.
+
+| Row | Command or step | What to record |
+| --- | --- | --- |
+| M1 | `find OneLedger.app -name PrivacyInfo.xcprivacy` | Every manifest path in the built app |
+| M2 | `ls OneLedger.app/Frameworks` | Every embedded framework |
+| M3 | Frameworks in M2 with no manifest in M1 | Names (earlier run: SDWebImage, SDWebImageWebPCoder, ZXingObjC, hermes and other Expo frameworks) |
+| M4 | `plutil -p` on the app-level `PrivacyInfo.xcprivacy` | NSPrivacyTracking, NSPrivacyTrackingDomains, NSPrivacyAccessedAPITypes, NSPrivacyCollectedDataTypes |
+| M5 | In Xcode, Organizer > the archive > right-click > Generate Privacy Report | The PDF Xcode produces. Keep it out of the repo if it names data you consider private |
+| M6 | Compare M4 and M5 with the App Privacy answers in App Store Connect | Every difference, with the ASC type and the manifest entry |
