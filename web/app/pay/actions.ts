@@ -15,6 +15,8 @@ export type LauncherEntry = {
   name: string;
   ussd_template: string;
   provider: string;
+  provider_slug: string;
+  category: string;
 };
 
 export type LauncherSnapshot = {
@@ -38,12 +40,15 @@ export async function getLauncherSnapshot(): Promise<LauncherSnapshot> {
     slug: string;
     display_name_en: string;
     ussd_template: string;
-    provider: { display_name: string };
+    category: string;
+    provider: { slug: string; display_name: string };
   }): LauncherEntry => ({
     slug: c.slug,
     name: c.display_name_en,
     ussd_template: c.ussd_template,
     provider: c.provider.display_name,
+    provider_slug: c.provider.slug,
+    category: c.category,
   });
   return {
     favourites: favourites.slice(0, 1).map(toEntry),

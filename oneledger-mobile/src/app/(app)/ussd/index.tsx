@@ -3,8 +3,10 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
+import { ProviderLogo } from "@/components/brand/ProviderLogo";
 import { Button, Card, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { DirectoryPreferences } from "@/features/ussd/DirectoryPreferences";
+import { ChosenProvider, ProviderPicker } from "@/features/ussd/ProviderPicker";
 import { filterDirectory } from "@/features/ussd/directory";
 import { pinFeatured } from "@/features/ussd/featured";
 import { getFavouriteIds, getFavourites, getDirectorySnapshot, getUsedServices, toggleFavourite } from "@/features/ussd/queries";
@@ -12,6 +14,8 @@ import { CATEGORY_LABELS, DIRECTORY_CATEGORIES, type DirectoryCategory, type Ser
 import { useQuery } from "@/hooks/useQuery";
 import { MIN_TOUCH_TARGET, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+
+import { serviceLogo } from "../../../../../web/shared/institutions";
 
 // The USSD directory, as on the web's /pay/ussd: codes for Mobile
 // Money, banking and government services, searchable, with starred favourites.
@@ -54,7 +58,11 @@ export default function UssdDirectory() {
 
   const favouriteIds = data?.favouriteIds ?? new Set<string>();
   const codes = filterDirectory(data?.codes ?? [], { query, category: category ?? undefined, providerSlug: providerSlug ?? undefined });
-  const providers = [...new Map((data?.codes ?? []).filter(c => c.providerSlug).map(c => [c.providerSlug!, c.provider])).entries()];
+  const providersOf = (list: ServiceCodeListItem[]) =>
+    [...new Map(list.filter((c) => c.providerSlug).map((c) => [c.providerSlug!, c.provider])).entries()].map(([slug, name]) => ({ slug, name }));
+  const chosen = providersOf(data?.codes ?? []).find((p) => p.slug === providerSlug);
+  // Only providers with something to show in the chosen category.
+  const providers = providersOf(filterDirectory(data?.codes ?? [], { category: category ?? undefined }));
   const offline = data?.cachedAt != null;
 
   return (
@@ -63,6 +71,10 @@ export default function UssdDirectory() {
 
       <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Name, service or code" autoCapitalize="none" returnKeyType="search" />
 
+      {chosen
+        ? <ChosenProvider provider={chosen} count={codes.length} onClear={() => setProviderSlug(null)} />
+        : <ProviderPicker providers={providers} onPick={setProviderSlug} />}
+
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }}>
         <Chip label="All" selected={category === null} onPress={() => setCategory(null)} />
         {DIRECTORY_CATEGORIES.map((c) => (
@@ -70,13 +82,6 @@ export default function UssdDirectory() {
         ))}
       </ScrollView>
 
-      {providers.length > 0 ? <View style={{ gap: space[2] }}>
-        <Text variant="label">Provider</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-          <Chip label="All providers" selected={providerSlug === null} onPress={() => setProviderSlug(null)} />
-          {providers.map(([slug, name]) => <Chip key={slug} label={name} selected={providerSlug === slug} onPress={() => setProviderSlug(providerSlug === slug ? null : slug)} />)}
-        </View>
-      </View> : null}
       {offline ? <Card><Text accessibilityRole="alert">{data?.codes.length ? `Offline directory · saved ${new Date(data.cachedAt!).toLocaleTimeString()}. Connect to recheck availability and open a service. This copy expires after 15 minutes.` : "No unexpired offline directory is saved on this device. Reconnect to load services."}</Text><Button label="Reconnect" variant="secondary" onPress={refresh} /></Card> : null}
       {!offline ? <DirectoryPreferences favourites={data?.favourites ?? []} refresh={refresh} /> : null}
 
@@ -153,8 +158,10 @@ function Section({
                 disabled={readOnly}
                 accessibilityState={{ disabled: readOnly }}
                 onPress={() => router.push({ pathname: "/ussd/[slug]", params: { slug: code.slug } })}
-                style={{ flex: 1, minHeight: 56, justifyContent: "center", paddingVertical: space[3], gap: 2 }}
+                style={{ flex: 1, minHeight: 56, flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3] }}
               >
+                <ProviderLogo logo={serviceLogo(code.providerSlug, code.category)} name={code.provider} />
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
                   <Text variant="bodyStrong" style={{ flexShrink: 1 }}>
                     {code.name}
@@ -163,6 +170,7 @@ function Section({
                 <Text variant="caption" color="textMuted">
                   {`${code.template} · ${code.provider} · ${CATEGORY_LABELS[code.category] ?? ""}`}
                 </Text>
+                </View>
               </Pressable>
               {!readOnly ? <Pressable
                 accessibilityRole="button"
