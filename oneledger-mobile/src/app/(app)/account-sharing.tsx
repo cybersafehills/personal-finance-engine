@@ -2,7 +2,7 @@ import { router, Stack } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
-import { Badge, Button, Card, Chip, EmptyState, Screen, Text } from "@/components/ds";
+import { Badge, Button, Card, EmptyState, Screen, SegmentedControl, SelectField, Text } from "@/components/ds";
 import { useMoreFlags } from "@/features/more/flags-cache";
 import {
   loadSharedSources,
@@ -159,10 +159,9 @@ function SourceCard({ source, households, canWiden, busy, onShare, onPause, onRe
 
       {adding && canWiden && targets.length ? (
         <View style={styles.gap}>
-          <Text variant="label" color="textSecondary">Household</Text>
-          <View style={styles.row}>{targets.map((h) => <Chip key={h.id} label={h.name} selected={chosen?.id === h.id} onPress={() => setTarget(h.id)} />)}</View>
+          <SelectField label="Household" value={chosen?.id ?? null} placeholder="Choose a household" onChange={(id) => id && setTarget(id)} options={targets.map((h) => ({ value: h.id, label: h.name }))} />
           <Text variant="label" color="textSecondary">What can this household see?</Text>
-          <View style={styles.row}>{(Object.keys(MODE_LABELS) as ShareMode[]).map((m) => <Chip key={m} label={MODE_LABELS[m]} selected={mode === m} onPress={() => setMode(m)} />)}</View>
+          <SegmentedControl label="What can this household see?" value={mode} onChange={setMode} options={(Object.keys(MODE_LABELS) as ShareMode[]).map((m) => ({ value: m, label: MODE_LABELS[m] }))} />
           <Text variant="caption" color="textMuted">{MODE_MEANING[mode]}</Text>
           <MenuGroup>
             <MenuRow label="Send new transactions here" toggle={isDefault} onToggle={setIsDefault} />

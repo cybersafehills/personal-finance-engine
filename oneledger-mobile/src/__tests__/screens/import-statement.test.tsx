@@ -38,7 +38,8 @@ describe("Import a statement screen", () => {
   it("previews, then imports only after confirmation", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     await render(<ImportStatement />);
-    await fireEvent.press(await screen.findByRole("button", { name: "Bank B · Bank" }));
+    await fireEvent.press(await screen.findByRole("button", { name: /^Import into/ }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Bank B · Bank" }));
     await fireEvent.press(screen.getByRole("button", { name: "Choose a CSV file" }));
     expect(await screen.findByText("2 transactions can be imported · 1 can't be read")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Import 2 transactions" }));

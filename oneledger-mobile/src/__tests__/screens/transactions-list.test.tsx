@@ -195,9 +195,11 @@ describe("Transactions screen", () => {
     }
     expect(screen.queryByRole("button", { name: "7 days" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Filters" }));
-    for (const label of ["All", "Money in", "Money out", "All time", "7 days", "30 days", "This month", "To review"]) {
+    for (const label of ["All", "Money in", "Money out", "To review"]) {
       expect(screen.getAllByRole("button", { name: new RegExp(`^${label}(, selected)?$`) }).length).toBeGreaterThan(0);
     }
+    // The period is one switch, not a wrapping cloud of chips.
+    for (const label of ["All time", "7 days", "30 days", "This month"]) expect(screen.getByRole("radio", { name: label })).toBeTruthy();
   });
 });
 
@@ -253,7 +255,7 @@ it("keeps an active period filter in view after the panel is closed", async () =
  mockGetTransactions.mockResolvedValue([row("1","Merchant")]);
  await render(<Transactions />);await screen.findByText("Merchant");
  await fireEvent.press(screen.getByRole("button",{name:"Filters"}));
- await fireEvent.press(screen.getByRole("button",{name:"7 days"}));
+ await fireEvent.press(screen.getByRole("radio",{name:"7 days"}));
  await fireEvent.press(screen.getByRole("button",{name:"Filters, 1 on"}));
  expect(screen.getByRole("button",{name:"7 days, selected"})).toBeTruthy();
  expect(screen.queryByRole("button",{name:"30 days"})).toBeNull();
