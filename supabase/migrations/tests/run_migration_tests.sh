@@ -3068,6 +3068,19 @@ else
   fail "Phase M: seed migration is not idempotent ($M_SEED_BEFORE -> $M_SEED_AFTER service codes)"
 fi
 
+# Bank main menu codes (20270308000000): the four sourced codes are visible to
+# users, stay unverified until staff confirm them, and re-running adds nothing.
+BM_Q="select string_agg(p.slug || '=' || c.ussd_template || ':' || (c.verified_at is null), ',' order by c.ussd_template collate \"C\") from public.service_codes c join public.service_providers p on p.id = c.provider_id where c.slug in ('bpr-menu', 'im-menu', 'equity-menu', 'access-menu') and c.intent = 'open_menu';"
+BM_WANT="bpr-bank=*150#:true,im-bank-rwanda=*227#:true,equity-bank-rwanda=*555#:true,access-bank-rwanda=*903#:true"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -f "$MIGRATIONS_DIR/20270308000000_bank_main_menu_codes.sql" >/dev/null 2>&1 || fail "Bank menus: re-running the migration failed"
+BM_GOT="$(as_user "$USER_A" "$BM_Q")"
+BM_STEPS="$(psql -d pfe_rls -t -A -c "select count(*) from public.service_code_steps s join public.service_codes c on c.id = s.service_code_id where c.slug in ('bpr-menu', 'im-menu', 'equity-menu', 'access-menu');")"
+if [ "$BM_GOT" = "$BM_WANT" ] && [ "$BM_STEPS" = "8" ]; then
+  pass "Bank menus: four unverified main menu codes are visible, and re-running adds nothing"
+else
+  fail "Bank menus: got '$BM_GOT' with $BM_STEPS steps"
+fi
+
 # ===========================================================================
 # Phase N: payment-intent orchestration. Idempotency-key dedupe, the
 # server-enforced state machine, manual-confirm != verified, lazy expiry,

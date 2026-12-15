@@ -20,7 +20,7 @@ export default function PayButtonSettings() {
             key={a.id}
             role="radio"
             label={a.label}
-            icon={a.id === "scan" ? "maximize" : a.id === "ussd" ? "hash" : "send"}
+            icon={a.id === "scan" ? "maximize" : a.id === "ussd" ? "hash" : a.id === "my_banks" ? "credit-card" : "send"}
             selected={prefs.action === a.id}
             a11yLabel={`${a.label}${prefs.action === a.id ? ", selected" : ""}`}
             onPress={() => void setHoldPrefs({ action: a.id })}

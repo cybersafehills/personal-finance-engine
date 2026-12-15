@@ -4,10 +4,10 @@ import type { PayConfig } from "./types";
 // hold (after a delay the user picks) jumps straight to one action. The default
 // is Scan to pay. Pure: the screen, the button and the tests all use this.
 
-export type HoldActionId = "scan" | "request" | "person" | "merchant" | "ussd" | "sheet";
+export type HoldActionId = "scan" | "request" | "person" | "merchant" | "ussd" | "my_banks" | "sheet";
 
 export type HoldTarget =
-  | { pathname: "/scan" | "/request-new" | "/ussd" }
+  | { pathname: "/scan" | "/request-new" | "/ussd" | "/my-banks" }
   | { pathname: "/pay-new"; params: { type: "pay_person" | "pay_merchant" } };
 
 type HoldActionDef = {
@@ -25,6 +25,7 @@ export const HOLD_ACTIONS: readonly HoldActionDef[] = [
   { id: "request", label: "Request payment", description: "Ask someone to pay you with a link.", target: { pathname: "/request-new" }, needs: "paymentRequests" },
   { id: "person", label: "Pay a person", description: "Start a payment to a phone number.", target: { pathname: "/pay-new", params: { type: "pay_person" } }, needs: "assistedPay" },
   { id: "merchant", label: "Pay a merchant", description: "Start a payment to a merchant code.", target: { pathname: "/pay-new", params: { type: "pay_merchant" } }, needs: "assistedPay" },
+  { id: "my_banks", label: "My Banks", description: "Open your bank's USSD menu.", target: { pathname: "/my-banks" }, needs: "ussdDirectory" },
   { id: "ussd", label: "USSD directory", description: "Browse and dial USSD codes.", target: { pathname: "/ussd" }, needs: "ussdDirectory" },
   { id: "sheet", label: "Nothing extra", description: "Holding does the same as a tap: it opens the Pay menu.", target: null, needs: null },
 ];

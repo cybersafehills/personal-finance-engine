@@ -5,8 +5,9 @@ import { useCallback, useMemo, useState } from "react";
 import { Pressable, Share, View } from "react-native";
 
 import { Button, Card, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
-import { buildTelHref, fillUssdTemplate, type ParamSpec } from "@/features/ussd/capability";
-import { getFavouriteIds, getServiceCodeBySlug, recordDialerUsage, reportServiceCode, REPORT_TYPES, toggleFavourite, type ReportType } from "@/features/ussd/queries";
+import { fillUssdTemplate, type ParamSpec } from "@/features/ussd/capability";
+import { openDialer } from "@/features/ussd/dial";
+import { getFavouriteIds, getServiceCodeBySlug, reportServiceCode, REPORT_TYPES, toggleFavourite, type ReportType } from "@/features/ussd/queries";
 import { firstSentence } from "@/features/ussd/text";
 import { CATEGORY_LABELS } from "@/features/ussd/types";
 import { useQuery } from "@/hooks/useQuery";
@@ -81,10 +82,7 @@ export default function UssdCode() {
   async function onDial() {
     if (!dialString) return;
     setNote(null);
-    try {
-      await Linking.openURL(buildTelHref(dialString));
-      void recordDialerUsage(code.id).catch(() => undefined);
-    } catch {
+    if (!(await openDialer(dialString, code.id))) {
       setNote("Couldn't open the dialer. Share or copy the code and dial it yourself.");
     }
   }

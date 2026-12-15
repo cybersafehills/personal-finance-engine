@@ -628,6 +628,8 @@ export default function PayNew() {
               // Tapped again while typing a new number, it must not wipe what was typed.
               onPress: () => (chosenContact ? startAgain() : setActive("number")),
             }}
+            // Paying from a bank's own USSD menu instead; what was typed here stays.
+            shortcut={getPayConfigCache()?.ussdDirectory ? { label: "My Banks", icon: "credit-card", onPress: () => router.push("/my-banks") } : undefined}
           />
 
 
