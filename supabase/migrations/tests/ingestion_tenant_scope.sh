@@ -1,6 +1,6 @@
 # Sourced by run_migration_tests.sh, after the Phase U sections (reuses pfe_rls:
 # USER_A / WORKSPACE_A / U_SRC / U_ACCT, and WORKSPACE_B with account ...c1).
-# Covers 20270307000000_ingestion_dedupe_tenant_scope.sql.
+# Covers 20270311000000_ingestion_dedupe_tenant_scope.sql.
 echo "=== Financial integrity: duplicate-candidate tenant scope + statement repeat lines ==="
 
 FI_FP='fi-xt-fp-1'
@@ -43,7 +43,7 @@ else
   fail "Financial integrity: statement repeat handling wrong (first=$FI_IMP_1 reimport=$FI_IMP_2 longer=$FI_IMP_3 rows=$FI_IMP_ROWS; expected 2,1,0 / 0,2 / 1,2 / 3)"
 fi
 
-# Invites only ever add access (20270307000100_invite_no_role_downgrade.sql).
+# Invites only ever add access (20270311000100_invite_no_role_downgrade.sql).
 echo "=== Financial integrity: invite redemption never downgrades or un-suspends ==="
 fi_invite() {
   psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; insert into public.workspace_invites (workspace_id, email, role, token_hash, token_prefix, invited_by) values ('$WORKSPACE_A', 'fi-invitee@example.com', '$2', '$1', 'fi', '$USER_A');" >/dev/null
