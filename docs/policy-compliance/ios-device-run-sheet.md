@@ -144,3 +144,19 @@ Run these against the Release build you installed (`DerivedData/.../Release-ipho
 | M4 | `plutil -p` on the app-level `PrivacyInfo.xcprivacy` | NSPrivacyTracking, NSPrivacyTrackingDomains, NSPrivacyAccessedAPITypes, NSPrivacyCollectedDataTypes |
 | M5 | In Xcode, Organizer > the archive > right-click > Generate Privacy Report | The PDF Xcode produces. Keep it out of the repo if it names data you consider private |
 | M6 | Compare M4 and M5 with the App Privacy answers in App Store Connect | Every difference, with the ASC type and the manifest entry |
+
+## Offline-first, remaining rows (O7-O12, O14)
+
+O0-O6 and O13 are recorded as user-reported done. Full expectations are in `docs/ios-device-test-checklist.md`. Order below is least to most disruptive. Test account only, invented entries named "QA test ...". Say yes to each row before you start it; the data-losing ones are marked.
+
+| Row | Steps | Expect | Cost |
+| --- | --- | --- | --- |
+| O7 | Airplane on. Edit the category of "QA test 1" in the app. On web, change the same entry's category to a different one. Airplane off. | Conflict shown with "Keep mine" and "Use OneLedger's". Try both on two different entries. Nothing silently overwritten | Edits test-account data on production. Needs yes |
+| O9 | Airplane on, add "QA test 9". Sign out (read any warning text). Airplane off, sign in as the same user. | Entry syncs once. Record the warning wording on sign-out | Sign-out with a pending entry. Needs yes |
+| O11 | Add an entry offline, let the session expire (or ask me to shorten it if your backend allows; otherwise NOT RUN). Reopen offline, then go online. | "Sign in to sync" shown; entry kept; syncs after sign-in | Needs yes; may need a backend setting I will not change |
+| O10 | Sign in as a second disposable account. | None of the first account's data is visible; the first account's pending entries stay out of view | Needs a second test account and a yes |
+| O8 | Settings > General > Date & Time: turn off Set Automatically, set +1 day. Add "QA test 8" offline, reconnect. | Entry held with a plain-language reason, not lost. THEN turn Set Automatically back on and confirm the held entry resolves | Changes the phone clock. Needs yes. Restore the clock right after |
+| O12 | Simulate a failed write only if you can do it safely. Filling the iPhone's storage is NOT recommended on a daily phone. | Error shown; nothing half-saved | Recommend NOT RUN on device. Native evidence was reported by Codex for the storage layer and was not re-run by me |
+| O14 | Add "QA test 14" offline. Delete the app. Reinstall the same Release build. Sign in. | Entry is gone (known limit: the key is device-only). Check whether the user was told this could happen, and where | Loses local data. Needs yes. Also answers Keychain K4 |
+
+Record per row: PASS, FAIL or what you saw in one line, the exact wording of any message, and the iOS version (iOS 27.2.1 per the header above). Never use real transactions.

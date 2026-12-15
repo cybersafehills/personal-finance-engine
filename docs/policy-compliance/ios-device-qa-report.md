@@ -51,6 +51,8 @@ Signed-in device run of O0-O14, Face ID/lock, push, Shortcut, permissions; Keych
 ## Update: physical iPhone 13 (iOS 27.2.1), Release build
 
 Build: Release, Apple Development signed, production backend config, commit `b8a43eec`, installed over the Debug build; launched from the embedded bundle with no Metro requests (observed in launch logs).
+Device: iPhone 13, iOS 27.2.1 (from the run sheet header), Release build from `b8a43eec`.
+
 Offline-first rows O0-O6 and O13: **user-reported as done and tested fully on this build; individual observations were not given to Claude, so per-row evidence is not recorded here.** Rows O7-O12 and O14 (data-losing or not reported) remain NOT RUN.
 `aps-environment` on this development-signed build is `development`; production value still needs the App Store archive. Correction: the built Info.plist still contains the `exp+oneledger` URL scheme (the local-network string is absent).
 
