@@ -53,3 +53,10 @@ Signed-in device run of O0-O14, Face ID/lock, push, Shortcut, permissions; Keych
 Build: Release, Apple Development signed, production backend config, commit `b8a43eec`, installed over the Debug build; launched from the embedded bundle with no Metro requests (observed in launch logs).
 Offline-first rows O0-O6 and O13: **user-reported as done and tested fully on this build; individual observations were not given to Claude, so per-row evidence is not recorded here.** Rows O7-O12 and O14 (data-losing or not reported) remain NOT RUN.
 `aps-environment` on this development-signed build is `development`; production value still needs the App Store archive. Correction: the built Info.plist still contains the `exp+oneledger` URL scheme (the local-network string is absent).
+
+## Defect D1: app lock unavailable when Face ID is off for the app (found on iPhone 13, fixed in code, not re-verified on device)
+
+- Observed (user-run, Release build from `b8a43eec`): with Face ID access switched off for OneLedger in iOS Settings, the App lock toggle was disabled with "needs a fingerprint, face or passcode set up", although a device passcode is set. Cancel and failed-Face-ID prompts fell back to the passcode as expected while the lock was on.
+- Cause: availability used `isEnrolledAsync`, which on iOS counts biometrics only.
+- Fix: availability now uses `getEnrolledLevelAsync() >= SECRET`, so a device passcode is enough. Unit tests added; typecheck clean.
+- Still to verify on the phone with a new build: toggle App lock on and unlock via passcode while Face ID is off for the app.
