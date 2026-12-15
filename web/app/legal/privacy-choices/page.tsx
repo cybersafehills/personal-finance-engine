@@ -73,7 +73,7 @@ export default function PrivacyChoicesPage() {
       <LegalSection title="Other requests">
         <p className={legalBody}>
           To correct or restrict information, object to a use of it, or ask a
-          question, write to <PrivacyEmail />. We respond within 30 days. See the{" "}
+          question, write to <PrivacyEmail /> or contact us on +250 781 064 017. We respond within 30 days. See the{" "}
           <Link className={legalLink} href="/legal/privacy">Privacy Policy</Link>.
         </p>
         <p className={legalBody}>{COMPANY_LINE}</p>

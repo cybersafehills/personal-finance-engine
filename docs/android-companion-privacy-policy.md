@@ -73,4 +73,4 @@ where appropriate, in the app.
 
 ## Contact
 
-Questions: privacy@cybersafehills.com
+Questions: privacy@cybersafehills.com or +250 781 064 017
