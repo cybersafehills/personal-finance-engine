@@ -5,6 +5,7 @@ import { Text } from "@/components/ds";
 import { AVATAR_COLORS, radii } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
+import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import { payeeImage } from "./payee-images";
 import type { QuickContact } from "./quick-contacts";
 
@@ -52,6 +53,8 @@ export function QuickRow({ contacts, selectedKey, onSelect, first, appearance = 
             <View style={[styles.circle, { backgroundColor: t.bg }, selected && !chips && styles.ringed, chips && styles.chipCircle]}>
               {c.isCode ? (
                 <Text variant={chips ? "caption" : "bodyStrong"} style={{ color: t.ink }}>{initialsOf(c.name)}</Text>
+              ) : c.kind === "pay_person" ? (
+                <ContactAvatar name={c.name} size={chips ? 28 : 52} />
               ) : (
                 <Image source={payeeImage(c)} style={styles.picture} accessibilityIgnoresInvertColors />
               )}

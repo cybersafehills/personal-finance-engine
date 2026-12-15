@@ -76,7 +76,7 @@ export function DeleteAccountRow({ onConfirm }: { onConfirm(): void }) {
 }
 
 /** The same confirmation works on native and in the web preview. */
-export function SignOutRow() {
+export function SignOutRow({ title = "Account" }: { title?: string | null } = {}) {
   const { signOut } = useSession();
   const styles = useStyles();
   const [visible, setVisible] = useState(false);
@@ -91,7 +91,7 @@ export function SignOutRow() {
     finally { setBusy(false); }
   }
   return <>
-    <MenuGroup title="Account"><MenuRow icon="log-out" label="Sign out" onPress={() => { setError(null); setVisible(true); }} /></MenuGroup>
+    <MenuGroup title={title ?? undefined}><MenuRow icon="log-out" label="Sign out" onPress={() => { setError(null); setVisible(true); }} /></MenuGroup>
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => { if (!busy) setVisible(false); }}>
       <View style={styles.scrim}>
         <View accessibilityViewIsModal style={styles.dialog}>

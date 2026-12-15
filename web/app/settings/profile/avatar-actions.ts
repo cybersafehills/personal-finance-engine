@@ -45,7 +45,7 @@ export async function saveAvatarAction(formData: FormData): Promise<AvatarResult
   let next: Avatar;
   let uploaded: string | null = null;
   if (kind === "initials") {
-    next = { kind, color: color as Avatar["color"], sticker: null, path: null };
+    next = { kind, color: color as Avatar["color"], sticker: null, path: null, chosen: true };
   } else if (kind === "sticker") {
     if (typeof sticker !== "string" || !STICKERS.some((s) => s.id === sticker)) {
       return { ok: false, error: "Choose a sticker." };
