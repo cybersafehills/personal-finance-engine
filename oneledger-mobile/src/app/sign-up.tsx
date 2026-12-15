@@ -88,6 +88,12 @@ export default function SignUp() {
       {problem ? <Text variant="label" color="attention" accessibilityRole="alert">{problem}</Text> : null}
 
       <Button label="Create account" fullWidth loading={busy} onPress={submit} />
+      <Button
+        label="Read our Privacy Policy"
+        variant="ghost"
+        fullWidth
+        onPress={() => router.push("/privacy-policy")}
+      />
 
       <View style={styles.grow} />
 

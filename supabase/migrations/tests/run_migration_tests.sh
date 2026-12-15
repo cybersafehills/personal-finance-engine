@@ -746,9 +746,10 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Partner brand creatives (20270215000000) adds partner_offer_assets (RLS on, service_role only). 192 + 1 = 193.
 # Recovery codes (20270224000000) adds mfa_recovery_codes and mfa_recovery_attempts
 # (RLS on, no grants). 193 + 2 = 195. Support reset (20270225000000) adds
-# mfa_reset_requests (RLS on, no grants): 196.
-# support_in_app_messages (RLS on, no grants): 197.
-if [ "$TABLE_COUNT" = "197" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# mfa_reset_requests (RLS on, no grants): 196. Erasure files (20270304000000)
+# adds storage_purge_queue (RLS on, service_role only): 197.
+# support_in_app_messages (RLS on, no grants): 198.
+if [ "$TABLE_COUNT" = "198" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -8095,6 +8096,57 @@ else
   fail "Account erasure: pending queue wrong (pending='$ERZ_PEND' want '$ERZ_Q1', acl='$ERZ_PEND_ACL')"
 fi
 
+
+# Erasure files (20270304000000): erase_account queues the user's stored
+# files with the erasure, and queues nothing when the erasure is refused.
+ERF_U="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('erf@example.com') returning id;" | head -1)"
+ERF_WS="$(psql -d pfe_rls -t -A -c "select w.id from public.workspaces w join public.workspace_memberships m on m.workspace_id=w.id where m.user_id='$ERF_U' and w.kind='personal';" | head -1)"
+psql -d pfe_rls -v ON_ERROR_STOP=1 >/dev/null <<SQL
+insert into storage.objects (bucket_id, name) values
+  ('profile-avatars', '$ERF_U/photo.jpg'),
+  ('integration-exports', '$ERF_WS/job/export.csv'),
+  ('provider-statements', 'ws/$ERF_WS/file.pdf'),
+  ('integration-exports', '00000000-0000-0000-0000-000000000000/job/other.csv'),
+  ('partner-creatives', '$ERF_U/banner.png');
+SQL
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; select public.erase_account('$ERF_U');" >/dev/null
+ERF_Q="$(psql -d pfe_rls -t -A -c "select count(*) || '|' || count(*) filter (where object_path like '%$ERF_U%' or object_path like '%$ERF_WS%') || '|' || (select count(*) from auth.users where id='$ERF_U') from public.storage_purge_queue;")"
+if [ "$ERF_Q" = "3|3|0" ]; then
+  pass "Erasure files: erase_account queues only the erased user's files and erases the account"
+else
+  fail "Erasure files: wrong post-state ('$ERF_Q', want '3|3|0')"
+fi
+psql -d pfe_rls -c "delete from public.storage_purge_queue;" >/dev/null
+psql -d pfe_rls -c "insert into storage.objects (bucket_id, name) values ('profile-avatars', '$ERZ_P4_A/photo.jpg');" >/dev/null
+psql -d pfe_rls -c "set role service_role; select public.erase_account('$ERZ_P4_A');" >/dev/null 2>&1 || true
+ERF_REFUSED="$(psql -d pfe_rls -t -A -c "select (select count(*) from public.storage_purge_queue) || '|' || (select count(*) from auth.users where id='$ERZ_P4_A');")"
+ERF_ACL="$(as_user "$ERZ_OTHER" "select has_function_privilege('authenticated','public.erase_account(uuid)','execute') or has_table_privilege('authenticated','public.storage_purge_queue','select');")"
+if [ "$ERF_REFUSED" = "0|1" ] && { [ "$ERF_ACL" = "f" ] || [ "$ERF_ACL" = "false" ]; }; then
+  pass "Erasure files: a refused erasure queues nothing; function and queue are service-role only"
+else
+  fail "Erasure files: refused='$ERF_REFUSED' (want '0|1') acl='$ERF_ACL' (want 'f')"
+fi
+
+# A member erased from a Space that others still use takes only their own
+# files: nothing filed under the surviving Space is queued.
+ERF_M="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('erf-member@example.com') returning id;" | head -1)"
+ERF_HH="$(as_user "$ERZ_OTHER" "select public.create_household_workspace('Erasure Household');" | grep -Eo '[0-9a-f-]{36}' | head -1)"
+psql -d pfe_rls -v ON_ERROR_STOP=1 >/dev/null <<SQL
+delete from public.storage_purge_queue;
+insert into public.workspace_memberships (workspace_id, user_id, role, status, joined_at)
+  values ('$ERF_HH', '$ERF_M', 'member', 'active', now());
+insert into storage.objects (bucket_id, name) values
+  ('profile-avatars', '$ERF_M/photo.jpg'),
+  ('integration-exports', '$ERF_HH/job/shared.csv'),
+  ('provider-statements', 'ws/$ERF_HH/shared.pdf');
+SQL
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; select public.erase_account('$ERF_M');" >/dev/null
+ERF_SHARED="$(psql -d pfe_rls -t -A -c "select count(*) || '|' || count(*) filter (where object_path like '%$ERF_HH%') || '|' || (select count(*) from public.workspaces where id='$ERF_HH') || '|' || (select count(*) from auth.users where id='$ERF_M') from public.storage_purge_queue;")"
+if [ "$ERF_SHARED" = "1|0|1|0" ]; then
+  pass "Erasure files: erasing a member queues none of a surviving shared Space's files"
+else
+  fail "Erasure files: shared Space files at risk ('$ERF_SHARED', want '1|0|1|0')"
+fi
 
 # ---------------------------------------------------------------------------
 # Manual transactions (20261222000000): create_manual_transaction is the only

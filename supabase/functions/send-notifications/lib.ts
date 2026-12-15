@@ -8,7 +8,7 @@ export type DeliveryConfig =
 
 import { type Block, esc, renderEmail } from "../_shared/email-layout.ts";
 
-const DEFAULT_FROM = "OneLedger <notifications@oneledger.app>";
+const DEFAULT_FROM = "OneLedger <notifications@cybersafehills.com>";
 
 export function secretsEqual(
   presented: string | null,

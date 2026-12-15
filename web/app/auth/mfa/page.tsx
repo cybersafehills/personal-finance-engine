@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { CONTACT_EMAIL } from "../../../shared/company";
 import { AUTH_LINK, AuthStage } from "../../../components/auth/AuthStage";
 import { MfaChallenge } from "../../../components/MfaChallenge";
 import { SupportResetNotice } from "../../../components/SupportResetNotice";
@@ -44,7 +45,7 @@ export default async function MfaPage(
     >
       {resetApproved && <SupportResetNotice />}
       <MfaChallenge factors={totp} next={safeNext} />
-      <RecoveryCodeForm supportEmail={process.env.SUPPORT_EMAIL || null} />
+      <RecoveryCodeForm supportEmail={process.env.SUPPORT_EMAIL || CONTACT_EMAIL} />
       <div className="flex flex-wrap items-center justify-center gap-x-6">
         <form action={signOut}>
           <button type="submit" className={`min-h-11 text-sm ${AUTH_LINK}`}>Sign out</button>

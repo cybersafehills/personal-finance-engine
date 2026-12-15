@@ -4,6 +4,7 @@ import { config } from "@/lib/config";
 import { loadGrowthProfile } from "@/features/growth/profile";
 import { supabase } from "@/api/supabase";
 import { loadPlan } from "@/features/plan/queries";
+import { plansVisible } from "@/features/plan/visibility";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 
 import { takeAfterSetupRoute } from "./after-setup";
@@ -18,7 +19,7 @@ export function AfterSetupRoute() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     void (async () => {
       let destination = path;
-      if (config.growthOnboarding && activeId && supabase) {
+      if (plansVisible() && config.growthOnboarding && activeId && supabase) {
         const [profile, plan] = await Promise.all([loadGrowthProfile(), loadPlan(activeId)]);
         if (profile?.selection && !profile.paywallSeen && plan.plan === "free") {
           const activation = path === "/connect" ? "&activation=android_tracking" : path === "/shortcuts" ? "&activation=ios_tracking" : "";

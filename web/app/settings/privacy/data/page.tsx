@@ -21,7 +21,7 @@ export default async function DataAndAccountPage() {
       <PageHeader
         backHref="/settings/privacy"
         title="Your data & account"
-        subtitle="Export everything OneLedger holds for you, or close your account."
+        subtitle="Export your data, or close your account."
       />
 
       <section className="mb-6 flex flex-col gap-2 rounded-card border border-border-subtle bg-surface p-4">
@@ -30,7 +30,8 @@ export default async function DataAndAccountPage() {
         </h2>
         <p className="text-sm text-text-muted">
           A JSON file with your profile, financial sources, accounts,
-          transactions, rules, budgets, and goals. Free, always.
+          transactions, rules, budgets, goals, people and payment requests.
+          Uploaded documents are not included. Free, always.
         </p>
         <DataExportButton />
       </section>
