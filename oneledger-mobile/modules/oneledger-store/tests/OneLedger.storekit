@@ -1,0 +1,221 @@
+{
+  "identifier": "0B2D1E64-0000-4000-8000-000000000001",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_askToBuyEnabled": false,
+    "_timeRate": 0
+  },
+  "subscriptionGroups": [
+    {
+      "id": "F0A1C3E2-0000-4000-8000-00000000AA01",
+      "localizations": [],
+      "name": "OneLedger Membership",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "0.69",
+          "familyShareable": false,
+          "groupNumber": 3,
+          "internalID": "00001001-0000-4000-8000-000000000001",
+          "localizations": [
+            {
+              "description": "OneLedger Personal, billed weekly.",
+              "displayName": "OneLedger Personal Weekly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "me.oneledger.personal.weekly",
+          "recurringSubscriptionPeriod": "P1W",
+          "referenceName": "Personal Weekly",
+          "subscriptionGroupID": "F0A1C3E2-0000-4000-8000-00000000AA01",
+          "type": "RecurringSubscription",
+          "introductoryOffer": {
+            "internalID": "00001065-0000-4000-8000-000000000065",
+            "numberOfPeriods": 1,
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          }
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "2.69",
+          "familyShareable": false,
+          "groupNumber": 3,
+          "internalID": "00001002-0000-4000-8000-000000000002",
+          "localizations": [
+            {
+              "description": "OneLedger Personal, billed monthly.",
+              "displayName": "OneLedger Personal Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "me.oneledger.personal.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Personal Monthly",
+          "subscriptionGroupID": "F0A1C3E2-0000-4000-8000-00000000AA01",
+          "type": "RecurringSubscription",
+          "introductoryOffer": {
+            "internalID": "00001066-0000-4000-8000-000000000066",
+            "numberOfPeriods": 1,
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          }
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "26.99",
+          "familyShareable": false,
+          "groupNumber": 3,
+          "internalID": "00001003-0000-4000-8000-000000000003",
+          "localizations": [
+            {
+              "description": "OneLedger Personal, billed yearly.",
+              "displayName": "OneLedger Personal Yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "me.oneledger.personal.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Personal Yearly",
+          "subscriptionGroupID": "F0A1C3E2-0000-4000-8000-00000000AA01",
+          "type": "RecurringSubscription",
+          "introductoryOffer": {
+            "internalID": "00001067-0000-4000-8000-000000000067",
+            "numberOfPeriods": 1,
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          }
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "0.99",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "00001004-0000-4000-8000-000000000004",
+          "localizations": [
+            {
+              "description": "OneLedger VIP, billed weekly.",
+              "displayName": "OneLedger VIP Weekly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "me.oneledger.vip.weekly",
+          "recurringSubscriptionPeriod": "P1W",
+          "referenceName": "VIP Weekly",
+          "subscriptionGroupID": "F0A1C3E2-0000-4000-8000-00000000AA01",
+          "type": "RecurringSubscription",
+          "introductoryOffer": {
+            "internalID": "00001068-0000-4000-8000-000000000068",
+            "numberOfPeriods": 1,
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          }
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "3.99",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "00001005-0000-4000-8000-000000000005",
+          "localizations": [
+            {
+              "description": "OneLedger VIP, billed monthly.",
+              "displayName": "OneLedger VIP Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "me.oneledger.vip.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "VIP Monthly",
+          "subscriptionGroupID": "F0A1C3E2-0000-4000-8000-00000000AA01",
+          "type": "RecurringSubscription",
+          "introductoryOffer": {
+            "internalID": "00001069-0000-4000-8000-000000000069",
+            "numberOfPeriods": 1,
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          }
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "39.99",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "00001006-0000-4000-8000-000000000006",
+          "localizations": [
+            {
+              "description": "OneLedger VIP, billed yearly.",
+              "displayName": "OneLedger VIP Yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "me.oneledger.vip.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "VIP Yearly",
+          "subscriptionGroupID": "F0A1C3E2-0000-4000-8000-00000000AA01",
+          "type": "RecurringSubscription",
+          "introductoryOffer": {
+            "internalID": "0000106A-0000-4000-8000-00000000006A",
+            "numberOfPeriods": 1,
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          }
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "9.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "00001007-0000-4000-8000-000000000007",
+          "localizations": [
+            {
+              "description": "OneLedger Business, billed monthly.",
+              "displayName": "OneLedger Business Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "me.oneledger.business.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Business Monthly",
+          "subscriptionGroupID": "F0A1C3E2-0000-4000-8000-00000000AA01",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "99.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "00001008-0000-4000-8000-000000000008",
+          "localizations": [
+            {
+              "description": "OneLedger Business, billed yearly.",
+              "displayName": "OneLedger Business Yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "me.oneledger.business.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Business Yearly",
+          "subscriptionGroupID": "F0A1C3E2-0000-4000-8000-00000000AA01",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}
