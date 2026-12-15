@@ -1,0 +1,55 @@
+# iOS 1.0 device QA report (partial: artifact and simulator checks only)
+
+Date: 2026-12-15. Commit `b8a43eec` (branch `claude/ios-device-testing-dfe8cd`), me.oneledger.app 1.0.0 (1).
+Build: Release, iOS Simulator (iPhone 17 Pro, iOS 27.2), unsigned/ad-hoc, **no** `EXPO_PUBLIC_*` backend config, local `xcodebuild` from `expo prebuild`.
+Screenshots are kept outside the repo (scratchpad). Nothing was installed on or run against the physical iPhone 13: another session owns that device. No production system was touched.
+
+Statuses: PASS = observed. NOT RUN = not observed (a guess is not a result).
+
+## Artifact checks (built `.app`, `plutil` / `codesign`)
+
+| Item | Result | Evidence |
+|---|---|---|
+| NSFaceIDUsageDescription present | PASS | "Allow OneLedger to use Face ID to unlock the app." |
+| Camera / Contacts / Photos strings | PASS | Present and match app.json; contacts string says picker only, not read or kept; camera string says poster photos deleted after reading. **Not yet compared with the published privacy policy text.** |
+| Microphone string absent | PASS | Not in plist |
+| Dev-only strings absent in Release | PASS | No NSLocalNetworkUsageDescription, no dev launcher scheme (`exp+oneledger`) |
+| URL schemes | PASS | `oneledger`, `me.oneledger.app` |
+| Associated domains / universal links | PASS (none) | None in app.json or plist; universal links are not offered |
+| ATS | PASS | ArbitraryLoads false; AllowsLocalNetworking true (harmless, review) |
+| ITSAppUsesNonExemptEncryption | PASS | false |
+| aps-environment | NOT RUN | Simulator build has no entitlements. Generated entitlements file says `development`; production value needs the signed App Store archive |
+| Privacy manifest, app level | PASS with gap | Declares UserDefaults CA92.1, FileTimestamp C617.1, SystemBootTime 35F9.1; tracking false; **NSPrivacyCollectedDataTypes is empty** |
+| Third-party manifests | Gap | 14 manifests found (React, RN deps, Expo modules; ExpoFileSystem adds DiskSpace). **No manifest in SDWebImage, SDWebImageWebPCoder, ZXingObjC, hermes, other Expo frameworks** |
+| Compare with App Store Connect's 13 data types | NOT RUN | Requires reading App Store Connect |
+
+## Keychain (code review only, not run on a device)
+
+All secret writes (Supabase session chunks, offline DB key, lock preference, pairing and growth stores) go through `src/lib/device-store.ts` with `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`. Not observed on a device: reboot survival, sign-out clearing, backup restore, and whether Keychain items survive delete and reinstall.
+
+## Behaviour rows
+
+| Row | Result | Note |
+|---|---|---|
+| App launch, signed out | PASS (simulator) | Welcome screen shown, no crash |
+| `oneledger://actions/pay` signed out | PARTIAL | iOS "Open in OneLedger?" prompt, app stays on welcome. Action is not in this commit (not on main) so no further routing expected; queries rejection not exercised |
+| O0-O14 offline-first | NOT RUN | Needs sign-in and a backend; no backend/account agreed |
+| Face ID/app lock, push, Shortcut, permissions allow/deny/revoke, deep links needing sign-in | NOT RUN | Need a signed-in session and/or the physical iPhone |
+| Push delivery | NOT RUN | APNs key, flag and schedule are open in docs/mobile-push.md; enabling is a production change |
+| Restore to new phone, real MTN message | NOT RUN | Needs hardware/SIM |
+
+## Defects / open issues
+
+1. Privacy manifest declares no collected data types while App Store Connect declares 13. Confirm intended; do not edit to silence warnings. (open)
+2. SDWebImage and ZXingObjC ship no manifest in the built app; Apple's SDK list includes SDWebImage. Check the upload report. (open)
+3. Production `aps-environment` unverified. (open)
+
+## Before submission
+
+Signed-in device run of O0-O14, Face ID/lock, push, Shortcut, permissions; Keychain reinstall/restore behaviour; App Store-signed archive entitlement check; compare usage strings and manifest with the privacy policy and App Privacy answers. Nothing was submitted to App Review.
+
+## Update: physical iPhone 13 (iOS 27.2.1), Release build
+
+Build: Release, Apple Development signed, production backend config, commit `b8a43eec`, installed over the Debug build; launched from the embedded bundle with no Metro requests (observed in launch logs).
+Offline-first rows O0-O6 and O13: **user-reported as done and tested fully on this build; individual observations were not given to Claude, so per-row evidence is not recorded here.** Rows O7-O12 and O14 (data-losing or not reported) remain NOT RUN.
+`aps-environment` on this development-signed build is `development`; production value still needs the App Store archive. Correction: the built Info.plist still contains the `exp+oneledger` URL scheme (the local-network string is absent).
