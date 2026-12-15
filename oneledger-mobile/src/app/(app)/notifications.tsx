@@ -14,6 +14,7 @@ import {
 } from "@/components/ds";
 import {
   getNotifications,
+  MARK_READ_FAILED,
   markAllNotificationsRead,
   markNotificationRead,
   type NotificationRow,
@@ -35,8 +36,12 @@ export default function NotificationsScreen() {
   const hasUnread = unreadCount > 0;
   const groups = useMemo(() => groupByTitle(data ?? []), [data]);
 
+  const [notice, setNotice] = useState<string | null>(null);
+
   async function open(row: NotificationRow) {
-    if (row.readAt === null) await markNotificationRead(row.id);
+    setNotice(null);
+    // A failed write must not stop the person reaching what the notification is about.
+    if (row.readAt === null) await markNotificationRead(row.id).catch(() => setNotice(MARK_READ_FAILED));
     const target = pushTarget({
       resourceType: row.resourceType,
       resourceId: row.resourceId,
@@ -47,7 +52,8 @@ export default function NotificationsScreen() {
   }
 
   async function markRead(row: NotificationRow) {
-    await markNotificationRead(row.id);
+    setNotice(null);
+    try { await markNotificationRead(row.id); } catch { setNotice(MARK_READ_FAILED); }
     refresh();
   }
 
@@ -80,10 +86,14 @@ export default function NotificationsScreen() {
                 variant="secondary"
                 fullWidth
                 onPress={async () => {
-                  await markAllNotificationsRead();
+                  setNotice(null);
+                  try { await markAllNotificationsRead(); } catch { setNotice(MARK_READ_FAILED); }
                   refresh();
                 }}
               />
+            ) : null}
+            {notice ? (
+              <Text variant="label" color="danger" accessibilityRole="alert" style={{ marginTop: space[2] }}>{notice}</Text>
             ) : null}
           </View>
         }

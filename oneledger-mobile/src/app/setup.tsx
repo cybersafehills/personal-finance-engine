@@ -11,6 +11,7 @@ import { COUNTRIES, CURRENCIES, INTENTS, LOCALES, TIMEZONES, currencyForCountry,
 import { OptionRow, OptionTile, Segmented } from "@/features/onboarding/OptionRow";
 import { ACCOUNT_PROVIDERS, completeSetup, createFirstAccount, hasAccount, saveIntent, savePreferences, saveProfile } from "@/features/onboarding/service";
 import { useSetupGate } from "@/features/onboarding/SetupGate";
+import { useSession } from "@/features/auth/SessionProvider";
 import { initialSetupStep, type SetupFormStep as Step } from "@/features/onboarding/progress";
 import { captureSupported } from "@/features/capture/capture";
 import { journey as sky } from "@/theme/journey-art";
@@ -28,12 +29,17 @@ export default function Setup() {
   const { colors } = useTheme();
   const gate = useSetupGate();
   const journey = journeyFlow();
+  const { signOut } = useSession();
   if (gate.loading) {
     // The journey keeps its morning sky while the account is read, instead of a white page.
     if (journey) return <View style={[styles.safe, styles.center, { backgroundColor: SKIES[JOURNEY_STEPS.indexOf("name")][1] }]}><ActivityIndicator color={sky.dayInk} accessibilityLabel="Loading" /></View>;
     return (
       <SafeAreaView style={styles.safe} edges={["top", "left", "right", "bottom"]}>
-        <View style={styles.center}><ActivityIndicator color={colors.textPrimary} accessibilityLabel="Loading" /></View>
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.textPrimary} accessibilityLabel="Loading" />
+          {/* A slow connection must never leave someone with no way out. */}
+          <Button label="Sign out" variant="ghost" onPress={() => void signOut()} />
+        </View>
       </SafeAreaView>
     );
   }
@@ -43,6 +49,7 @@ export default function Setup() {
 function SetupForm() {
   const styles = useStyles();
   const gate = useSetupGate();
+  const { signOut } = useSession();
   const saved = gate.state;
   const hasTracking = Platform.OS === "ios" || (Platform.OS === "android" && captureSupported);
   const trackingRoute = Platform.OS === "android" ? "/connect" : "/shortcuts";
@@ -127,7 +134,7 @@ function SetupForm() {
             {progress.map((s, i) => <View key={s} style={[styles.seg, i <= index && (s === "tracking" ? styles.segUrgent : styles.segOn)]} />)}
           </View>
           <View style={styles.top}>
-            {backTo && !accountCreated ? <Button label="Back" variant="ghost" size="sm" disabled={busy} onPress={() => go(backTo)} /> : <View />}
+            {backTo && !accountCreated ? <Button label="Back" variant="ghost" size="sm" disabled={busy} onPress={() => go(backTo)} /> : step === "profile" ? <Button label="Sign out" variant="ghost" size="sm" disabled={busy} onPress={() => void signOut()} /> : <View />}
             <Text variant="caption" color="textMuted">Step {index + 1} of {progress.length}{step === "tracking" || step === "account" ? " · optional" : ""}</Text>
           </View>
         </View>

@@ -5,6 +5,7 @@ import { SteadyLockup } from "@/components/brand/SteadyLockup";
 import { Button, Screen, Text, TextField } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useLock } from "@/features/lock/LockProvider";
+import { withTimeout } from "@/lib/with-timeout";
 import { space } from "@/theme/tokens";
 
 // Second step for accounts with an authenticator app enrolled (same rule as
@@ -26,8 +27,15 @@ export default function Mfa() {
     }
     setBusy(true);
     setError(null);
-    const result = await verifyMfa(digits);
-    setBusy(false);
+    let result: Awaited<ReturnType<typeof verifyMfa>>;
+    try {
+      // Bounded: a stalled connection must not leave the button spinning forever.
+      result = await withTimeout(() => verifyMfa(digits));
+    } catch {
+      result = { ok: false, message: "Couldn't verify the code. Check your connection and try again." };
+    } finally {
+      setBusy(false);
+    }
     if (!result.ok) {
       setError(result.message);
       setCode("");

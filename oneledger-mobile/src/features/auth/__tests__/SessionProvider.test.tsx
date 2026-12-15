@@ -34,7 +34,7 @@ jest.mock("@/api/mobile-api", () => ({
 }));
 jest.mock("@/lib/device-store", () => { const m = new Map<string, string>(); return { deviceStore: { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, remove: async (k: string) => { m.delete(k); } } }; });
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://app.example.test" }, isConfigured: true }));
-jest.mock("@/features/push/push", () => ({ disablePush: () => mockDisablePush() }));
+jest.mock("@/features/push/push", () => ({ disablePush: () => mockDisablePush(), forgetLocalPushToken: async () => undefined }));
 
 const auth = (supabase as any).auth;
 const SESSION = { access_token: "a", refresh_token: "r", user: { id: "u1", email: "me@example.com" } };
@@ -293,8 +293,11 @@ describe("SessionProvider: verifyMfa", () => {
     auth.mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: "f1" }, { id: "f2" }] }, error: null });
     auth.mfa.challengeAndVerify.mockResolvedValue({ error: { code: "over_request_rate_limit", message: "x" } });
     await mountSession();
-    await act(async () => { await ctx.verifyMfa("123456"); });
+    let result: Awaited<ReturnType<typeof ctx.verifyMfa>> | undefined;
+    await act(async () => { result = await ctx.verifyMfa("123456"); });
     expect(auth.mfa.challengeAndVerify).toHaveBeenCalledTimes(1);
+    // A rate limit is not a wrong code.
+    expect(result).toEqual({ ok: false, message: "Couldn't verify the code right now. Wait a moment and try again." });
   });
 
   it("asks to sign in again when no authenticator can be found", async () => {
@@ -447,5 +450,42 @@ describe("SessionProvider: creating an account", () => {
     await mountSession();
     await act(async () => { await ctx.resendSignupCode("a@b.co"); });
     expect(auth.resend).toHaveBeenCalledWith({ type: "signup", email: "a@b.co", options: { emailRedirectTo: "https://app.example.test/auth/confirm" } });
+  });
+});
+
+describe("SessionProvider: signOut never strands the person", () => {
+  it("still ends the local session when stopping pushes fails", async () => {
+    auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+    await mountSession();
+    mockDisablePush.mockRejectedValueOnce(new Error("offline"));
+    await act(async () => { await ctx.signOut(); });
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(ctx.session).toBeNull();
+  });
+
+  it("still signs out locally when the server call throws", async () => {
+    auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+    await mountSession();
+    auth.signOut.mockRejectedValueOnce(new Error("boom"));
+    await act(async () => { await ctx.signOut(); });
+    expect(ctx.session).toBeNull();
+  });
+
+  it("does not hang when the push cleanup never answers", async () => {
+    jest.useFakeTimers();
+    try {
+      auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+      await mountSession();
+      mockDisablePush.mockImplementationOnce(() => new Promise(() => undefined));
+      let done = false;
+      const pending = ctx.signOut().then(() => { done = true; });
+      await act(async () => { await jest.advanceTimersByTimeAsync(9_000); });
+      await pending;
+      expect(done).toBe(true);
+      expect(auth.signOut).toHaveBeenCalled();
+      expect(ctx.session).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

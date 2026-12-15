@@ -4,11 +4,13 @@ import SignUp from "@/app/sign-up";
 import { router } from "@/test/router-mock";
 
 const mockSignUp = jest.fn();
+const mockRelease = jest.fn();
+jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ releaseAfterSignIn: () => mockRelease() }) }));
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ signUp: (e: string, p: string) => mockSignUp(e, p) }) }));
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://app.example.test" }, isConfigured: true }));
 
-beforeEach(() => { mockSignUp.mockReset(); router.push.mockReset(); });
+beforeEach(() => { mockSignUp.mockReset(); mockRelease.mockReset(); router.push.mockReset(); });
 
 const fill = async (email: string, password: string) => {
   await fireEvent.changeText(screen.getByLabelText("Email"), email);
@@ -32,6 +34,15 @@ describe("Create account screen", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
     await waitFor(() => expect(mockSignUp).toHaveBeenCalledWith("me@example.com", "abcd1234"));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/verify-email", params: { email: "me@example.com" } });
+  });
+
+  it("releases the app lock when the account is ready at once (no email code needed)", async () => {
+    mockSignUp.mockResolvedValue({ ok: true, needsCode: false });
+    await render(<SignUp />);
+    await fill("me@example.com", "abcd1234");
+    await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("shows what is wrong with the email and password and sends nothing", async () => {
