@@ -16,7 +16,7 @@ jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://www.example.te
 const mockSignOut = jest.fn();
 const lockState = { loading: false, available: true, enabled: false };
 jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => lockState }));
-jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: { email: "me@example.com" } }, signOut: () => mockSignOut() }) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ session: { user: { email: "me@example.com" } }, signOut: () => mockSignOut() }) }));
 
 beforeEach(() => {
   resetRouterMock();

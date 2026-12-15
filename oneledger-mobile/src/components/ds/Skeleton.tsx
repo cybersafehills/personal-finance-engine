@@ -41,8 +41,28 @@ export function SkeletonMenu({ groups, testID }: { groups: readonly number[]; te
 
 export const SKELETON_ROW_HEIGHT = 66;
 
+/** List stand-in: `count` rows of avatar + two text lines, `rowHeight` tall (64 matches a compact transaction row). */
+export function SkeletonRows({ count, rowHeight = 64, testID, label = "Loading" }: { count: number; rowHeight?: number; testID?: string; label?: string }) {
+  const styles = useStyles();
+  return (
+    <View testID={testID} accessible accessibilityLabel={label} accessibilityRole="progressbar" accessibilityState={{ busy: true }}>
+      {Array.from({ length: count }, (_, index) => (
+        <View key={index} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.row, { height: rowHeight }]}>
+          <SkeletonBlock height={40} width={40} radius={20} />
+          <View style={styles.lines}>
+            <SkeletonBlock height={12} width="55%" radius={4} />
+            <SkeletonBlock height={10} width="30%" radius={4} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const useStyles = makeStyles((c) => StyleSheet.create({
   block: { backgroundColor: c.borderSubtle, opacity: 0.55 },
   menu: { gap: 16 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  lines: { flex: 1, gap: 8 },
 }));
 

@@ -11,7 +11,7 @@ const mockFlags = jest.fn();
 const flags = { captureSupported: true };
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/api/mobile-api", () => ({ fetchMoreFlags: () => mockFlags() }));
-jest.mock("@/features/auth/SessionProvider", () => ({
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1",
   useSession: () => ({ session: { user: { email: "me@example.com" } }, signOut: () => mockSignOut() }),
 }));
 jest.mock("@/features/capture/capture", () => ({
