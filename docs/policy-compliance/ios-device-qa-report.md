@@ -143,7 +143,7 @@ Still NOT RUN: O8 (clock +1 day), O12 (failed write), O14 (delete and reinstall)
 | D4 | App privacy manifest lists no collected data types while App Store Connect lists collected data | OPEN, owner decision. Do not edit to silence a warning |
 | D5 | SDWebImage, SDWebImageWebPCoder, ZXingObjC and hermes ship no manifest in the built app | OPEN, check against Apple's current SDK list and the upload report |
 | D6 | Production `aps-environment` unverified (the dev-signed build shows `development`) | OPEN, needs the App Store archive |
-| D7 | Keychain items may survive delete and reinstall (no clearing code found) | UNKNOWN until K4 is run. If confirmed, decide whether to clear on first launch |
+| D7 | Keychain items may survive delete and reinstall (no clearing code found) | NOT REPRODUCED: K4 came back signed out on this phone and build. Reason unknown, so do not assume it holds for every reinstall path (for example an App Store install over a restored backup). Keep as a watch item |
 | D8 | App Store Connect count mismatch (sheet says 11 existing types, earlier note said 13) and three recommended types not applied | OPEN, read App Store Connect |
 
 ## Remaining before submission (current)
@@ -185,4 +185,11 @@ Nothing has been submitted to App Review, and this session made no production ch
 | --- | --- |
 | K1 reboot, unlock once, open app | Still signed in; app lock asked first (user-reported). No crash reported |
 | K3 sign out, force-quit, reopen | Signed out; sign-in screen shown; no stale account details; the welcome, sign-in and sign-up pages shown are the normal signed-out screens (user-reported) |
-| K2, K4-K7 | NOT RUN |
+| K4 delete app (not signed out first), reinstall same Release build | Signed out after reinstall (user-reported). Reason not determined: I found no code that clears the Keychain, so this is an observation, not an explanation |
+| K2, K5-K7 | NOT RUN |
+
+## Offline-first: O14 (user-reported)
+
+| Row | Result |
+| --- | --- |
+| O14 delete app with a pending entry, reinstall | Entry gone after reinstall (user-reported), as the known limit says. Whether the app tells the person this can happen, and where: NOT ANSWERED |
