@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Keyboard, StyleSheet, View } from "react-native";
 
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Text } from "@/components/ds";
@@ -16,10 +16,13 @@ import { makeStyles } from "@/theme/ThemeProvider";
  */
 export function LockScreen({ mode }: { mode: "locked" | "cover" }) {
   const styles = useStyles();
-  const { unlock } = useLock();
+  const { unlock, available } = useLock();
   const { signOut } = useSession();
   const [failed, setFailed] = useState(false);
   const prompted = useRef(false);
+
+  // The keyboard has a window of its own, above this one.
+  useEffect(() => Keyboard.dismiss(), []);
 
   useEffect(() => {
     if (mode !== "locked" || prompted.current) return;
@@ -37,7 +40,9 @@ export function LockScreen({ mode }: { mode: "locked" | "cover" }) {
               OneLedger is locked
             </Text>
             <Text color="onSolid" style={styles.hint} accessibilityRole={failed ? "alert" : undefined}>
-              {failed
+              {!available
+                ? "This phone has no passcode, so it can't unlock OneLedger. Set one in your phone's settings, or sign out and sign in with your password."
+                : failed
                 ? "Couldn't confirm it's you. Try again."
                 : "Locked to keep your money private."}
             </Text>

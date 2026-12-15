@@ -25,6 +25,7 @@ describe("clearLocalUserState", () => {
     await saveCode("Airtime", "*182*1#");
     await deviceStore.set("push.token", "ExponentPushToken[abc]");
     await deviceStore.set("push.owner", "user-a");
+    await deviceStore.set("push.secret", "s");
     await deviceStore.set("growth.onboarding.draft", JSON.stringify({ v: 1, userId: "user-a" }));
     setAfterSetupRoute("/connect");
     receiveNativeAction("/wallets");
@@ -35,6 +36,8 @@ describe("clearLocalUserState", () => {
     expect(await loadSavedCodes()).toEqual([]);
     expect(await deviceStore.get("push.token")).toBeNull();
     expect(await deviceStore.get("push.owner")).toBeNull();
+    // Reached when the server ends the session, too: the removal is kept for later.
+    expect(JSON.parse((await deviceStore.get("push.revoke"))!)).toEqual([{ token: "ExponentPushToken[abc]", secret: "s" }]);
     expect(await loadDraft()).toBeNull();
     expect(takeAfterSetupRoute()).toBeNull();
     expect(pendingNativeAction()).toBeNull();

@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import * as Crypto from "expo-crypto";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
@@ -7,6 +8,7 @@ import { supabase } from "@/api/supabase";
 import { deviceStore } from "@/lib/device-store";
 
 import { isExpoPushToken } from "./push-routing";
+import { flushPushRevocations, queuePushRevocation, withUnconfirmedRegistration } from "./push-revocation";
 import { pushFailureMessage } from "./push-errors";
 
 // Push notifications (ADR 0019 section 8). The phone registers an Expo push
@@ -18,6 +20,9 @@ const TOKEN_KEY = "push.token";
 // Which account turned alerts on for this install. A token left behind by a
 // forced sign-out must never switch alerts on for the next person.
 const OWNER_KEY = "push.owner";
+// Made on this phone at registration; the server keeps only its hash. It lets the phone
+// remove its own registration later, with no session (see push-revocation.ts).
+const SECRET_KEY = "push.secret";
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
@@ -53,15 +58,15 @@ export async function isPushEnabled(): Promise<boolean> {
   }
 }
 
-/** Forgets this install's token locally (server rows are removed by disablePush while signed in). */
-export async function forgetLocalPushToken(): Promise<void> {
-  await Promise.allSettled([deviceStore.remove(TOKEN_KEY), deviceStore.remove(OWNER_KEY)]);
-}
-
-async function remember(token: string): Promise<void> {
+async function remember(token: string, secret: string): Promise<void> {
   await deviceStore.set(TOKEN_KEY, token);
+  await deviceStore.set(SECRET_KEY, secret);
   const owner = await currentUserId();
   if (owner) await deviceStore.set(OWNER_KEY, owner);
+}
+
+function newSecret(): string {
+  return Array.from(Crypto.getRandomBytes(32), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function projectId(): string | null {
@@ -70,13 +75,21 @@ function projectId(): string | null {
   return typeof id === "string" && id ? id : null;
 }
 
-async function register(token: string): Promise<boolean> {
-  if (!supabase) return false;
-  const { error } = await supabase.rpc("register_push_device", {
-    p_token: token,
-    p_platform: Platform.OS === "ios" ? "ios" : "android",
+async function register(token: string, secret: string): Promise<boolean> {
+  const client = supabase;
+  if (!client) return false;
+  // Noted first: if the answer is lost, or the app dies before remembering the token,
+  // the registration is removed again instead of outliving this account's session.
+  return withUnconfirmedRegistration({ token, secret }, async () => {
+    const { error } = await client.rpc("register_push_device", {
+      p_token: token,
+      p_platform: Platform.OS === "ios" ? "ios" : "android",
+      p_revoke_secret: secret,
+    });
+    if (error) return false;
+    await remember(token, secret);
+    return true;
   });
-  return !error;
 }
 
 /** Asks for permission, gets this install's token and registers it. */
@@ -120,10 +133,9 @@ export async function enablePush(): Promise<ActionResult> {
     const { data: token } = await Notifications.getExpoPushTokenAsync({
       projectId: id,
     });
-    if (!isExpoPushToken(token) || !(await register(token))) {
+    if (!isExpoPushToken(token) || !(await register(token, newSecret()))) {
       return { ok: false, message: "Couldn't turn notifications on. Try again." };
     }
-    await remember(token);
     return { ok: true };
   } catch (error) {
     return { ok: false, message: pushFailureMessage(error) };
@@ -131,21 +143,39 @@ export async function enablePush(): Promise<ActionResult> {
 }
 
 /**
- * Removes this install's token from the server and forgets it locally.
- * Must run while still signed in (the server only deletes the caller's own
- * rows); best-effort, never throws.
+ * Stops alerts on this install. Works offline and after the session is gone:
+ *   1. the phone stops accepting remote notifications (iOS does this without a network);
+ *   2. the server registration is queued for removal, which needs no session;
+ *   3. the local record is dropped, so the next person never inherits it.
+ * Never throws. Does not wait for the server: `flushPushRevocations` does that part and is
+ * retried at launch, on return to the app and when the connection comes back.
  */
-export async function disablePush(): Promise<void> {
-  try {
-    const token = await deviceStore.get(TOKEN_KEY);
-    if (token && supabase) {
-      await supabase.rpc("unregister_push_device", { p_token: token });
-    }
-  } catch {
-    // The server disables a dead token itself when a push bounces.
-  } finally {
-    await forgetLocalPushToken();
+export async function releasePushToken(): Promise<void> {
+  if (pushSupported) {
+    try { await Notifications.unregisterForNotificationsAsync(); } catch { /* the server removal below still happens */ }
   }
+  const [token, secret] = await Promise.all([
+    deviceStore.get(TOKEN_KEY).catch(() => null),
+    deviceStore.get(SECRET_KEY).catch(() => null),
+  ]);
+  if (token && secret) await queuePushRevocation({ token, secret });
+  else if (token && supabase) {
+    // Registered by an earlier version, which kept no secret: only the session can remove it.
+    await Promise.allSettled([supabase.rpc("unregister_push_device", { p_token: token })]);
+  }
+  await Promise.allSettled([TOKEN_KEY, OWNER_KEY, SECRET_KEY].map((key) => deviceStore.remove(key)));
+}
+
+/** On sign-out: alerts already on the lock screen belong to the person who left. */
+export async function clearShownNotifications(): Promise<void> {
+  if (!pushSupported) return;
+  try { await Notifications.dismissAllNotificationsAsync(); } catch { /* best effort */ }
+}
+
+/** Turns alerts off here and tries to tell the server now. Never throws. */
+export async function disablePush(): Promise<void> {
+  await releasePushToken();
+  await flushPushRevocations();
 }
 
 /**
@@ -168,12 +198,15 @@ export async function refreshPushRegistration(): Promise<void> {
     const { data: token } = await Notifications.getExpoPushTokenAsync({
       projectId: id,
     });
-    if (isExpoPushToken(token) && (await register(token))) {
-      // The token rotated: drop the old one so the server stops sending to it.
-      if (stored !== token && supabase) {
-        await supabase.rpc("unregister_push_device", { p_token: stored });
-      }
-      await remember(token);
+    if (!isExpoPushToken(token)) return;
+    const oldSecret = await deviceStore.get(SECRET_KEY).catch(() => null);
+    if (!(await register(token, newSecret()))) return;
+    // The token rotated: drop the old one so the server stops sending to it.
+    if (stored !== token) {
+      if (oldSecret) {
+        await queuePushRevocation({ token: stored, secret: oldSecret });
+        await flushPushRevocations();
+      } else if (supabase) await supabase.rpc("unregister_push_device", { p_token: stored });
     }
   } catch {
     // Try again next launch.

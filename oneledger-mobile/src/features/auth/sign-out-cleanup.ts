@@ -3,7 +3,8 @@ import { clearDraft } from "@/features/growth/draft";
 import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
 import { takePendingNativeAction } from "@/features/native-actions/routes";
 import { clearSavedCodes } from "@/features/pay/saved-codes";
-import { forgetLocalPushToken } from "@/features/push/push";
+import { clearShownNotifications, releasePushToken } from "@/features/push/push";
+import { flushPushRevocations } from "@/features/push/push-revocation";
 import { clearSenderPhotos } from "@/features/transfer-photos/cache";
 
 /**
@@ -22,5 +23,7 @@ export async function clearLocalUserState(): Promise<void> {
   clearSenderPhotos();
   takeAfterSetupRoute();
   takePendingNativeAction();
-  await Promise.allSettled([clearDraft(), clearSavedCodes(), forgetLocalPushToken()]);
+  await Promise.allSettled([clearDraft(), clearSavedCodes(), releasePushToken(), clearShownNotifications()]);
+  // Not awaited: a dead connection must not hold up sign-out. Retried until it works.
+  void flushPushRevocations();
 }

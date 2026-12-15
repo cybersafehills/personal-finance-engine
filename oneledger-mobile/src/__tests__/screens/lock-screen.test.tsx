@@ -4,8 +4,9 @@ import { LockScreen } from "@/features/lock/LockScreen";
 
 const mockUnlock = jest.fn();
 const mockSignOut = jest.fn();
+let mockAvailable = true;
 
-jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ unlock: () => mockUnlock() }) }));
+jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ unlock: () => mockUnlock(), available: mockAvailable }) }));
 jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ signOut: () => mockSignOut() }) }));
 
 beforeEach(() => [mockUnlock, mockSignOut].forEach((m) => m.mockReset()));
@@ -28,6 +29,15 @@ describe("Lock screen", () => {
     await fireEvent.press(screen.getByText("Unlock"));
     await waitFor(() => expect(mockUnlock).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByText("Couldn't confirm it's you. Try again.")).toBeNull());
+  });
+
+  it("explains the way in when the phone has no passcode left", async () => {
+    mockAvailable = false;
+    mockUnlock.mockResolvedValue(false);
+    await render(<LockScreen mode="locked" />);
+    expect(await screen.findByText(/no passcode.*sign out and sign in with your password/)).toBeTruthy();
+    expect(screen.getByText("Sign out")).toBeTruthy();
+    mockAvailable = true;
   });
 
   it("lets the person sign out instead", async () => {

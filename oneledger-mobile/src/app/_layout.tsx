@@ -15,7 +15,8 @@ import { SessionProvider, useSession } from "@/features/auth/SessionProvider";
 import { SessionStartupScreen } from "@/features/auth/SessionStartupScreen";
 import { ActiveSpaceProvider } from "@/features/spaces/ActiveSpaceProvider";
 import { LockProvider, useLock } from "@/features/lock/LockProvider";
-import { LockScreen } from "@/features/lock/LockScreen";
+import { LockOverlay } from "@/features/lock/LockOverlay";
+import { PushRevocationRetry } from "@/features/push/PushRevocationRetry";
 import { OfflineProvider } from "@/offline/OfflineProvider";
 import { useWelcomeSeen } from "@/features/welcome/welcome-seen";
 import { WelcomeContext } from "@/features/welcome/WelcomeContext";
@@ -112,9 +113,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         </Stack.Protected>
       </Stack>
       {signedIn && lock.locked ? (
-        <LockScreen mode="locked" />
+        <LockOverlay mode="locked" />
       ) : signedIn && lock.obscured ? (
-        <LockScreen mode="cover" />
+        <LockOverlay mode="cover" />
       ) : null}
       </AccountScreens.Provider>
     </WelcomeContext.Provider>
@@ -152,6 +153,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <NavigationTheme>
+        <PushRevocationRetry />
         <SessionProvider>
           <LockProvider>
             <PrivacyProvider>

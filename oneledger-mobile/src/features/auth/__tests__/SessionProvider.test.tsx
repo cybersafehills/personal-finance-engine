@@ -34,7 +34,7 @@ jest.mock("@/api/mobile-api", () => ({
 }));
 jest.mock("@/lib/device-store", () => { const m = new Map<string, string>(); return { deviceStore: { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, remove: async (k: string) => { m.delete(k); } } }; });
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://app.example.test" }, isConfigured: true }));
-jest.mock("@/features/push/push", () => ({ disablePush: () => mockDisablePush(), forgetLocalPushToken: async () => undefined }));
+jest.mock("@/features/push/push", () => ({ disablePush: () => mockDisablePush(), releasePushToken: async () => undefined, clearShownNotifications: async () => undefined }));
 
 const auth = (supabase as any).auth;
 const SESSION = { access_token: "a", refresh_token: "r", user: { id: "u1", email: "me@example.com" } };

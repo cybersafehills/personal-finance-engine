@@ -306,6 +306,11 @@ create table if not exists auth.mfa_factors (
   status text not null check (status in ('unverified', 'verified')),
   created_at timestamptz not null default now()
 );
+create table if not exists auth.sessions (
+  id uuid primary key default extensions.gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  not_after timestamptz
+);
 create or replace function auth.uid()
 returns uuid
 language sql
@@ -953,10 +958,11 @@ ANON_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p joi
 # returns the minimum a payer needs. A second, deliberate anon function.
 # Database MFA enforcement (20270312000000): require_second_factor_for_api is the data
 # API's pre-request hook and runs as the caller's role, so every API role needs it. 3 + 1 = 4.
-if [ "$ANON_FN_EXEC_COUNT" = "4" ]; then
+# Push revocation (20270313000000): revoke_push_device, for a phone that has signed out. 4 + 1 = 5.
+if [ "$ANON_FN_EXEC_COUNT" = "5" ]; then
   pass "anon holds EXECUTE on exactly four functions (invite_preview, both payment-request resolvers and the pre-request hook) after the full chain"
 else
-  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 4 (invite_preview, resolve_payment_request, resolve_payment_request_with_details, require_second_factor_for_api)"
+  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 5 (invite_preview, resolve_payment_request, resolve_payment_request_with_details, require_second_factor_for_api, revoke_push_device)"
 fi
 
 # authenticated gains EXECUTE on is_workspace_member() in Phase B (the RLS
@@ -1174,10 +1180,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Plan limits part 2 (20270307000000): plan_limit_status = 275.
 # Database MFA enforcement (20270312000000): session_assurance_ok (row policies) and
 # require_second_factor_for_api (data API pre-request hook) = 277.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "277" ]; then
-  pass "authenticated holds EXECUTE on exactly the 277 functions expected, no more"
+# Push revocation (20270313000000): revoke_push_device = 278.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "278" ]; then
+  pass "authenticated holds EXECUTE on exactly the 278 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 277 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 278 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11816,6 +11823,7 @@ source "$SCRIPT_DIR/mfa_support_reset.sh"
 source "$SCRIPT_DIR/in_app_support.sh"
 source "$SCRIPT_DIR/statement_household_access.sh"
 source "$SCRIPT_DIR/ingestion_tenant_scope.sh"
+source "$SCRIPT_DIR/push_revocation.sh"
 source "$SCRIPT_DIR/mfa_database_enforcement.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
