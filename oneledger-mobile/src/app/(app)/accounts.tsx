@@ -2,7 +2,7 @@ import { router, Stack } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
-import { Badge, Button, Card, Chip, EmptyState, Screen, Text, TextField } from "@/components/ds";
+import { Badge, Button, Card, EmptyState, Screen, SegmentedControl, SelectField, Text, TextField } from "@/components/ds";
 import { loadAccounts, type FinancialAccount } from "@/features/accounts/queries";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { addWallet, makeDefaultWallet, manageWallet } from "@/features/wallets/actions";
@@ -171,10 +171,9 @@ function AddAccount({ busy, onAdd }: { busy: boolean; onAdd(input: { name: strin
     <Card style={styles.gap}>
       <Text variant="title" accessibilityRole="header">New account</Text>
       <TextField label="Account name" value={name} onChangeText={setName} maxLength={120} placeholder="For example, My MoMo" />
-      <Text variant="label" color="textSecondary">Type</Text>
-      <View style={styles.row}>{PROVIDERS.map((p) => <Chip key={p} label={PROVIDER_LABEL[p]} selected={provider === p} onPress={() => setProvider(p)} />)}</View>
+      <SelectField label="Type" value={provider} searchable={false} onChange={(p) => p && setProvider(p as typeof provider)} options={PROVIDERS.map((p) => ({ value: p, label: PROVIDER_LABEL[p] }))} />
       <Text variant="label" color="textSecondary">Currency</Text>
-      <View style={styles.row}>{CURRENCIES.map((c) => <Chip key={c} label={c} selected={currency === c} onPress={() => setCurrency(c)} />)}</View>
+      <SegmentedControl label="Currency" value={currency} onChange={setCurrency} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
       <Button
         label="Create account"
         fullWidth

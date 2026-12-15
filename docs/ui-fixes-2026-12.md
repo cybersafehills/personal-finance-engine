@@ -60,7 +60,7 @@ Fixed: provider logos (P0 for the owner), USSD row layout and raw placeholders, 
 
 Reviewed, no change needed: secondary text contrast (`textMuted` #484850 on #faf7ef is above 8:1, dark mode also high); the shared `Chip` is already 44pt through hit slop.
 
-Not done (follow-ups): `FilterChips` on Transactions (already a segmented switch plus a panel; its period chips still wrap), `import-statement` column-mapping chips, `accounts`/`account-sharing`/`BudgetDrafts` type/currency chips, `pay-new` provider display, RTL audit, font-scale tests with real text measurement (jest cannot measure layout; only structural checks were added: two-line names, wrapping meta row, 44pt targets).
+Follow-up done (2026-12-15): Transactions period is one switch inside the Filters panel (active filters show as one short line when it is closed); import-statement account and column pickers are selectors, short choices are switches; accounts Type is a selector and Currency a switch; account-sharing Household is a selector and access mode a switch; budget Currency is a switch and Income frequency a selector. Rule everywhere: two or three short choices = SegmentedControl, anything longer = SelectField, never a wrapping chip cloud. Still open: `pay-new` provider display, RTL audit, font-scale tests with real text measurement.
 
 ## 7. Not verifiable without a device
 

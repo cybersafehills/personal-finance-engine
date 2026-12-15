@@ -2,7 +2,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { Chip, Text } from "@/components/ds";
+import { Chip, SegmentedControl, Text } from "@/components/ds";
 import { radii, space } from "@/theme/tokens";
 
 import {
@@ -65,14 +65,21 @@ export function FilterChips({
           <Feather name="sliders" size={19} color={open || hiddenCount > 0 ? colors.onSolid : colors.textPrimary} />
         </Pressable>
       </View>
-      {/* A filter that is on stays visible, even with the panel closed. */}
-      {open || hiddenCount > 0 ? (
-        <View style={styles.wrap}>
-          {PERIOD_OPTIONS.filter((o) => open || value.period === o.value).filter((o) => open || o.value !== "all").map((o) => (
-            <Chip key={o.value} label={o.label} selected={value.period === o.value} onPress={() => onChange({ ...value, period: o.value })} />
-          ))}
-          {open || value.needsReview ? <Chip label="To review" selected={value.needsReview} onPress={() => onChange({ ...value, needsReview: !value.needsReview })} /> : null}
-          {activeFilterCount(value) > 0 ? <Chip label="Clear" selected={false} onPress={() => onChange(NO_FILTERS)} /> : null}
+      {open ? (
+        // The panel: one period switch, then "To review" and Clear on one line. Nothing wraps.
+        <View style={{ gap: space[2] }}>
+          <SegmentedControl label="Period" value={value.period} onChange={(period) => onChange({ ...value, period })} options={PERIOD_OPTIONS} />
+          <View style={styles.line}>
+            <Chip compact label="To review" selected={value.needsReview} onPress={() => onChange({ ...value, needsReview: !value.needsReview })} />
+            {activeFilterCount(value) > 0 ? <Chip compact label="Clear" selected={false} onPress={() => onChange(NO_FILTERS)} /> : null}
+          </View>
+        </View>
+      ) : hiddenCount > 0 ? (
+        // A filter that is on stays visible with the panel closed, as one short line.
+        <View style={styles.line}>
+          {value.period !== "all" ? <Chip compact label={PERIOD_OPTIONS.find((o) => o.value === value.period)?.label ?? ""} selected onPress={() => onChange({ ...value, period: "all" })} /> : null}
+          {value.needsReview ? <Chip compact label="To review" selected onPress={() => onChange({ ...value, needsReview: false })} /> : null}
+          <Chip compact label="Clear" selected={false} onPress={() => onChange(NO_FILTERS)} />
         </View>
       ) : null}
       {open ? extra : null}
@@ -87,5 +94,5 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   segmentOn: { backgroundColor: colors.surface, boxShadow: "0 1px 4px rgba(0, 0, 0, 0.10)" },
   more: { width: 52, height: 52, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
   moreOn: { backgroundColor: colors.accentSolid },
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
+  line: { flexDirection: "row", alignItems: "center", gap: space[2] },
 }));

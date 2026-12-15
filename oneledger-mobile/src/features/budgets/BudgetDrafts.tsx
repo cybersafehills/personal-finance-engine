@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { formatAmount, type Currency } from "../../../../web/shared/financial";
-import { Button, Card, Chip, Text, TextField } from "@/components/ds";
+import { Button, Card, SegmentedControl, SelectField, Text, TextField } from "@/components/ds";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useQuery } from "@/hooks/useQuery";
 import { getNewId } from "@/offline/ids";
@@ -152,21 +152,14 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
           <TextField label="Start date (YYYY-MM-DD)" value={input.start} maxLength={10} editable={editable} onChangeText={(value) => update("start", value)} />
           <TextField label="End date (YYYY-MM-DD)" value={input.end} maxLength={10} editable={editable} onChangeText={(value) => update("end", value)} />
           <Text variant="label">Currency</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[1] }}>
-            {(["RWF", "USD", "EUR"] as Currency[]).map((currency) => (
-              <Chip key={currency} label={currency} selected={input.currency === currency}
-                onPress={() => { if (editable) setInput((current) => ({ ...current, currency, income: "" })); }} />
-            ))}
-          </View>
+          <SegmentedControl label="Currency" value={input.currency} disabled={!editable}
+            onChange={(currency) => { if (editable) setInput((current) => ({ ...current, currency, income: "" })); }}
+            options={(["RWF", "USD", "EUR"] as Currency[]).map((c) => ({ value: c, label: c }))} />
           <TextField label={`Income (${input.currency})`} value={input.income} keyboardType="decimal-pad"
             editable={editable} maxLength={19} secureTextEntry={fullPrivacy} onChangeText={(value) => update("income", value)} />
-          <Text variant="label">Income frequency</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[1] }}>
-            {(Object.keys(FREQUENCIES) as BudgetInput["frequency"][]).map((frequency) => (
-              <Chip key={frequency} label={FREQUENCIES[frequency]} selected={input.frequency === frequency}
-                onPress={() => { if (editable) update("frequency", frequency); }} />
-            ))}
-          </View>
+          <SelectField label="Income frequency" value={input.frequency} searchable={false} disabled={!editable}
+            onChange={(frequency) => { if (editable && frequency) update("frequency", frequency as BudgetInput["frequency"]); }}
+            options={(Object.keys(FREQUENCIES) as BudgetInput["frequency"][]).map((f) => ({ value: f, label: FREQUENCIES[f] }))} />
           <Text variant="label">Allocation percentages</Text>
           {ALLOCATION_TYPES.map((type) => (
             <TextField key={type} label={`${LABELS[type]} (%)`} value={input.allocation[type]}
