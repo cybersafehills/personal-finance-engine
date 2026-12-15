@@ -1,7 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { applyDraftAfterSignIn } from "@/features/growth/apply";
+import { withTimeout } from "@/lib/with-timeout";
 import { loadSetupState, needsSetup, type SetupState } from "./service";
+
+/** Longest the first screen waits to learn where the person is; after that they are let in, never locked out. */
+export const SETUP_READ_TIMEOUT_MS = 15_000;
+const readSetup = (userId: string): Promise<SetupState | null> =>
+  withTimeout(() => loadSetupState(userId), SETUP_READ_TIMEOUT_MS).catch(() => null);
 
 type Gate = {
   /** True until we know whether the questions are still open. */
@@ -25,7 +31,7 @@ export function SetupGateProvider({ userId, children }: { userId: string | null;
 
   const refresh = useCallback(async () => {
     if (!userId) return;
-    setState(await loadSetupState(userId).catch(() => null));
+    setState(await readSetup(userId));
     setLoading(false);
   }, [userId]);
 
@@ -38,10 +44,10 @@ export function SetupGateProvider({ userId, children }: { userId: string | null;
         return;
       }
       if (active) setLoading(true);
-      let next = await loadSetupState(userId).catch(() => null);
+      let next = await readSetup(userId);
       if (active) {
         await applyDraftAfterSignIn(next, userId);
-        if (next && next.step !== "completed") next = await loadSetupState(userId).catch(() => next);
+        if (next && next.step !== "completed") next = (await readSetup(userId)) ?? next;
       }
       if (active) { setState(next); setLoading(false); }
     });

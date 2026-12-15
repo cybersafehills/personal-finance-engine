@@ -19,6 +19,21 @@ if (Platform.OS !== "web") {
   });
 }
 
+// A tap is handled once per process. getLastNotificationResponse() keeps
+// returning the same tap, so without this every later mount of the signed-in
+// area (sign out, sign in as someone else) would replay it.
+let handledResponseKey: string | null = null;
+
+/** The identity of one tap: which notification, and which action. */
+export function responseKey(response: Notifications.NotificationResponse): string {
+  return `${response.notification.request.identifier}:${response.actionIdentifier}`;
+}
+
+/** For tests. */
+export function resetHandledPushResponse(): void {
+  handledResponseKey = null;
+}
+
 /**
  * Mounted once inside the signed-in area. Keeps the token registration
  * fresh and opens the right screen when a notification is tapped, including
@@ -32,6 +47,10 @@ export function PushBridge() {
 
     const open = (response: Notifications.NotificationResponse | null) => {
       if (!response) return;
+      const key = responseKey(response);
+      if (key === handledResponseKey) return;
+      handledResponseKey = key;
+      Notifications.clearLastNotificationResponse?.();
       router.push(pushTarget(response.notification.request.content.data));
     };
 

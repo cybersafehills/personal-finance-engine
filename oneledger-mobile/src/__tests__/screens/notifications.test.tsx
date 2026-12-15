@@ -10,6 +10,7 @@ const mockMarkAll = jest.fn();
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/notifications/queries", () => ({
+  MARK_READ_FAILED: "Couldn't update this notification. Check your connection and try again.",
   getNotifications: () => mockGet(),
   markNotificationRead: (id: string) => mockMarkRead(id),
   markAllNotificationsRead: () => mockMarkAll(),
@@ -69,6 +70,23 @@ describe("Notifications screen", () => {
     await waitFor(() => expect(mockMarkRead).toHaveBeenCalledWith("n1"));
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("still opens the screen, and says so, when marking read fails", async () => {
+    mockGet.mockResolvedValue([note({ id: "n9", title: "Payment recorded", resourceType: "transaction", resourceId: TX })]);
+    mockMarkRead.mockRejectedValue(new Error("offline"));
+    await render(<NotificationsScreen />);
+    await fireEvent.press(await screen.findByText("Payment recorded"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: "/transaction/[id]", params: { id: TX } }));
+    expect(await screen.findByText(/Couldn't update this notification/)).toBeTruthy();
+  });
+
+  it("reports a failed mark-all-read instead of pretending it worked", async () => {
+    mockGet.mockResolvedValue([note()]);
+    mockMarkAll.mockRejectedValue(new Error("offline"));
+    await render(<NotificationsScreen />);
+    await fireEvent.press(await screen.findByText("Mark all as read"));
+    expect(await screen.findByText(/Couldn't update this notification/)).toBeTruthy();
   });
 
   it("does not mark an already-read notification again", async () => {

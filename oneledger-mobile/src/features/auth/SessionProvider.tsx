@@ -1,4 +1,3 @@
-import { clearDraft } from "@/features/growth/draft";
 import type { Session } from "@supabase/supabase-js";
 import {
   createContext,
@@ -16,9 +15,12 @@ import { clearPendingSignup, savePendingSignup } from "./pending-signup";
 import { cleanCode, registrationErrorMessage, SIGNUP_CODE_LENGTH, validateRegistration } from "./registration";
 import { supabase } from "@/api/supabase";
 import { armGreeting, endGreeting } from "@/features/brand/signin-greeting";
+import { clearLocalUserState } from "./sign-out-cleanup";
 import { disablePush } from "@/features/push/push";
-import { clearSenderPhotos } from "@/features/transfer-photos/cache";
 import { withTimeout } from "@/lib/with-timeout";
+
+/** Each remote step of signing out is given this long, then skipped. */
+const SIGN_OUT_STEP_TIMEOUT_MS = 8_000;
 
 export type ActionResult = { ok: true } | { ok: false; message: string; code?: string };
 /** `needsCode`: the address must be confirmed with the emailed code before the account can be used. */
@@ -107,9 +109,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!active || !restored) return;
         setSession(next);
         if (event === "SIGNED_OUT") {
-          clearSenderPhotos();
           setMfaRequired(false);
-          endGreeting();
+          // Also reached when the server ends the session (no sign-out tap).
+          void clearLocalUserState();
         }
       },
     );
@@ -209,16 +211,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // With a backup authenticator, the code may come from any of them. Only a
     // wrong code moves on to the next; other errors (rate limit, network) stop.
     let verified = false;
+    let stopped = false;
     for (const factor of enrolled) {
       const { error } = await supabase.auth.mfa.challengeAndVerify({
         factorId: factor.id,
         code,
       });
       if (!error) { verified = true; break; }
-      if (error.code !== "mfa_verification_failed") break;
+      if (error.code !== "mfa_verification_failed") {
+        const e = error as { code?: string; status?: number; name?: string };
+        stopped = e.code === "over_request_rate_limit" || e.status === 429 || e.name === "AuthRetryableFetchError";
+        break;
+      }
     }
     if (!verified) {
-      return { ok: false, message: "That code didn't match. Try again." };
+      // A rate limit or a lost connection is not a wrong code; say which.
+      return {
+        ok: false,
+        message: stopped ? "Couldn't verify the code right now. Wait a moment and try again." : "That code didn't match. Try again.",
+      };
     }
     try {
       setMfaRequired(await withTimeout(() => readMfaRequired()));
@@ -229,16 +240,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    // While still signed in: stop pushes to this phone for this account.
-    await disablePush();
-    // Local scope: ends this device's session only, like the web's sign out.
-    await supabase?.auth.signOut({ scope: "local" });
-    clearSenderPhotos();
-    endGreeting();
-    // A shared phone must not carry one person's first-run answers to the next.
-    void clearDraft();
-    setSession(null);
-    setMfaRequired(false);
+    try {
+      // While still signed in: stop pushes to this phone for this account.
+      // Bounded, so a dead connection can never make sign-out hang.
+      await withTimeout(() => disablePush(), SIGN_OUT_STEP_TIMEOUT_MS).catch(() => undefined);
+      // Local scope: ends this device's session only, like the web's sign out.
+      await withTimeout(async () => { await supabase?.auth.signOut({ scope: "local" }); }, SIGN_OUT_STEP_TIMEOUT_MS).catch(() => undefined);
+    } finally {
+      // Whatever happened above, this phone stops showing the account.
+      await clearLocalUserState();
+      setSession(null);
+      setMfaRequired(false);
+    }
   }, []);
 
   const value = useMemo(
