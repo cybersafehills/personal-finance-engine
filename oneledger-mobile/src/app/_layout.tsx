@@ -69,7 +69,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
   return (
     <WelcomeContext.Provider value={welcome.markSeen}>
-      {config.growthOnboarding && !setup.loading ? <GrowthSession userId={session?.user.id ?? null} /> : null}
+      {config.growthOnboarding && !setup.loading ? <GrowthSession /> : null}
       <Stack
         screenOptions={{
           headerShown: false,
