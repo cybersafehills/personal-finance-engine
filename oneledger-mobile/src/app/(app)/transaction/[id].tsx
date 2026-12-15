@@ -55,7 +55,7 @@ export default function TransactionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { active } = useActiveSpace();
   const load = useCallback(() => getTransactionById(id), [id]);
-  const { data: transaction, loading, error, refresh } = useQuery(load);
+  const { data: transaction, loading, error, refresh } = useQuery(load, { cacheKey: `txn:${id}` });
   const senders = useSenderSlots([transaction], transaction);
 
   // "Pay X again": only when it can honestly work (see features/pay/context.ts).
@@ -75,7 +75,7 @@ export default function TransactionDetail() {
   // Where it came from, category history and tags. Each part may be missing on
   // its own; the screen shows whatever loaded.
   const loadExtras = useCallback(() => loadDetailExtras(id), [id]);
-  const { data: extras, loading: extrasLoading, refresh: refreshExtras } = useQuery(loadExtras);
+  const { data: extras, loading: extrasLoading, refresh: refreshExtras } = useQuery(loadExtras, { cacheKey: `txn-extras:${id}` });
 
   if (!transaction) {
     return (

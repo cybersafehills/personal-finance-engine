@@ -68,6 +68,7 @@
   "jest": {
     "preset": "jest-expo",
     "resolver": "react-native-reanimated/jest/resolver",
+    "setupFilesAfterEnv": ["<rootDir>/src/test/setup.ts"],
     "moduleNameMapper": {
       "^@expo/vector-icons/(Feather|MaterialCommunityIcons)$": "<rootDir>/src/test/feather-mock.tsx",
       "^@/(.*)$": "<rootDir>/src/$1"

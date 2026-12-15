@@ -6,7 +6,7 @@ const mockLoad = jest.fn();
 const mockUpdate = jest.fn();
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
-jest.mock("@/features/auth/SessionProvider", () => ({
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1",
   useSession: () => ({ session: { user: { id: "user-a" } } }),
 }));
 jest.mock("./source-sharing", () => ({

@@ -16,7 +16,7 @@ jest.mock("@/lib/device-store", () => ({ deviceStore: { get: () => mockStoreGet(
 jest.mock("@/features/budgets/budget-lifecycle", () => ({ loadDraftBudgets: async () => [] }));
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/api/mobile-api", () => ({ fetchBudgets: () => mockFetchBudgets() }));
-jest.mock("@/features/auth/SessionProvider", () => ({
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1",
   useSession: () => ({ session: { user: { id: "user-a" } } }),
 }));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({

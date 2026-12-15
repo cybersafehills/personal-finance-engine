@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Switch, View } from "react-native";
 
-import { Button, Card, EmptyState, Screen, Text, TextField } from "@/components/ds";
+import { Button, Card, EmptyState, Screen, SkeletonBlock, SkeletonRows, Text, TextField } from "@/components/ds";
 import {
   filterCategoryOptions,
   newCategoryCandidate,
@@ -27,8 +27,8 @@ export default function CategoryPicker() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const loadTransaction = useCallback(() => getTransactionById(id), [id]);
   const loadOptions = useCallback(() => getCategoryOptions(), []);
-  const { data: transaction, loading, error, refresh } = useQuery(loadTransaction);
-  const { data: options } = useQuery(loadOptions);
+  const { data: transaction, loading, error, refresh } = useQuery(loadTransaction, { cacheKey: `txn:${id}` });
+  const { data: options } = useQuery(loadOptions, { cacheKey: "category-options" });
 
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
@@ -42,9 +42,10 @@ export default function CategoryPicker() {
     return (
       <Screen>
         {loading ? (
-          <Text variant="label" color="textMuted">
-            Loading…
-          </Text>
+          <View testID="category-skeleton" style={{ gap: space[3] }}>
+            <SkeletonBlock height={96} radius={radii.card} />
+            <SkeletonRows count={6} rowHeight={52} label="Loading" />
+          </View>
         ) : (
           <EmptyState
             variant="setup"
