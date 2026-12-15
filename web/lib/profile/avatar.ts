@@ -29,20 +29,6 @@ export const STICKERS: readonly { id: string; glyph: string; label: string }[] =
   ...PEOPLE_STICKERS,
 ];
 
-export type AvatarColor = keyof typeof AVATAR_COLORS;
-export const AVATAR_COLOR_KEYS = Object.keys(AVATAR_COLORS) as AvatarColor[];
-
-export const STICKERS = [
-  { id: "sparkles", glyph: "✨", label: "Sparkles" },
-  { id: "sun", glyph: "☀️", label: "Sun" },
-  { id: "leaf", glyph: "🌿", label: "Leaf" },
-  { id: "mountain", glyph: "🏔️", label: "Mountain" },
-  { id: "rocket", glyph: "🚀", label: "Rocket" },
-  { id: "coffee", glyph: "☕", label: "Coffee" },
-  { id: "cat", glyph: "🐱", label: "Cat" },
-  { id: "wave", glyph: "🌊", label: "Wave" },
-] as const;
-
 export type Avatar = {
   kind: "initials" | "sticker" | "photo";
   color: AvatarColor;
