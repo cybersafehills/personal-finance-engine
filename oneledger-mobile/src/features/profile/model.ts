@@ -1,6 +1,6 @@
 import { AVATAR_COLORS } from "@/theme/tokens";
-export { AVATAR_COLORS } from "@/theme/tokens";
 import { LEGACY_STICKERS, PEOPLE_STICKERS, hashKey, isStickerId, stickerForKey } from "./stickers";
+export { AVATAR_COLORS } from "@/theme/tokens";
 export { SKIN_TONES, STICKER_CATEGORIES, stickerById, stickerForKey, stickersFor } from "./stickers";
 /** Every valid sticker: the original eight plus the people catalogue. */
 export const STICKERS: readonly { id: string; glyph: string; label: string }[] = [...LEGACY_STICKERS, ...PEOPLE_STICKERS];

@@ -6,7 +6,7 @@ jest.mock('expo-router',()=>jest.requireActual('@/test/router-mock'));
 jest.mock('@/features/profile/service',()=>({saveProfile:(...a:unknown[])=>mockSave(...a)}));
 jest.mock('@/features/profile/photo-picker',()=>({pickProfilePhoto:()=>mockPick()}));
 const mockSignOut=jest.fn();
-jest.mock('@/features/auth/SessionProvider',()=>({useSession:()=>({signOut:mockSignOut,session:{user:{id:'own-user',email:'test@example.com'}}})}));
+jest.mock('@/features/auth/SessionProvider',()=>({useSessionUserId:()=>'own-user',useSession:()=>({signOut:mockSignOut,session:{user:{id:'own-user',email:'test@example.com'}}})}));
 const profile:Profile={id:'own-user',firstName:'Yves',lastName:'Niyoyo',name:'Yves Niyoyo',email:'test@example.com',country:'RW',currency:'RWF',timezone:'Africa/Kigali',locale:'en',avatar:DEFAULT_AVATAR,photoUrl:null};
 beforeEach(()=>{jest.clearAllMocks();mockSave.mockResolvedValue(DEFAULT_AVATAR);mockRefresh.mockResolvedValue(undefined);});
 it('previews a sticker and name locally, saving only on an explicit tap',async()=>{
