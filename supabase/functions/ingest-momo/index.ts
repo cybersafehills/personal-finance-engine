@@ -3,7 +3,13 @@ import { evaluatePolicies } from "./policy-engine.ts";
 import { parseMomoMessage } from "./parser.ts";
 import { type Keyring, parseKeyring } from "../_shared/sensitive-crypto.ts";
 import { storeUtilityToken } from "./sensitive-store.ts";
-import { normalizeMessage, sha256 } from "./parser-utils.ts";
+import {
+  isStaleProcessing,
+  normalizeDeviceReceivedAt,
+  normalizeMessage,
+  safeDbError,
+  sha256,
+} from "./parser-utils.ts";
 import { jsonResponse } from "./responses.ts";
 import { computeAccountingEffect } from "../_shared/accounting.ts";
 import { readTextWithLimit, withBodyDrained } from "../_shared/read-body.ts";
@@ -223,7 +229,10 @@ Deno.serve(withBodyDrained(async (req: Request) => {
           .maybeSingle();
 
         if (error) {
-          console.error("Ingestion connection lookup error:", error);
+          console.error(
+            "Ingestion connection lookup error:",
+            safeDbError(error),
+          );
         }
 
         return (data as IngestionConnectionRow | null) ?? null;
@@ -416,9 +425,9 @@ Deno.serve(withBodyDrained(async (req: Request) => {
 
     const fingerprint = await sha256(normalizedMessage);
 
-    const deviceReceivedAt = typeof payload.received_at === "string"
-      ? payload.received_at
-      : null;
+    // Client-controlled and written to timestamptz columns: an unparseable
+    // value must not turn a valid message into a permanent 500/retry loop.
+    const deviceReceivedAt = normalizeDeviceReceivedAt(payload.received_at);
 
     let adapterEnvelope: ReturnType<typeof buildMtnMomoEventEnvelope> | null =
       null;
@@ -508,13 +517,18 @@ Deno.serve(withBodyDrained(async (req: Request) => {
     const { data: existingMessage, error: duplicateLookupError } =
       await supabase
         .from("momo_messages")
-        .select("id, processing_status, parse_attempts")
+        .select(
+          "id, processing_status, parse_attempts, last_parse_attempt_at",
+        )
         .eq("ingestion_connection_id", connection.id)
         .eq("message_fingerprint", fingerprint)
         .maybeSingle();
 
     if (duplicateLookupError) {
-      console.error("Duplicate lookup error:", duplicateLookupError);
+      console.error(
+        "Duplicate lookup error:",
+        safeDbError(duplicateLookupError),
+      );
 
       return jsonResponse(
         {
@@ -533,13 +547,43 @@ Deno.serve(withBodyDrained(async (req: Request) => {
     // (processed, needs_review, rejected, processing) represents either a
     // successful outcome or an in-flight/needs-human-input state and stays
     // a hard duplicate.
-    const isRetryableFailure = existingMessage?.processing_status === "failed";
+    //
+    // "processing" is only an in-flight marker. If the worker died after
+    // storing the raw message (timeout, cold-start kill, crash) the row
+    // stays "processing" forever, and treating that as a hard duplicate
+    // would silently lose a real transaction. After STALE_PROCESSING_MS it
+    // is retryable like "failed"; within the window it is a genuine
+    // concurrent delivery and stays a duplicate.
+    const isRetryableFailure =
+      existingMessage?.processing_status === "failed" ||
+      (existingMessage?.processing_status === "processing" &&
+        isStaleProcessing(existingMessage.last_parse_attempt_at, Date.now()));
 
     if (existingMessage && !isRetryableFailure) {
       return jsonResponse({
         ok: true,
         status: "duplicate",
       });
+    }
+
+    // A retry must never mint a second transaction for a message whose
+    // transaction was already saved (the crash can land between the ledger
+    // insert and the "processed" update, and not every message carries a
+    // provider transaction id for the check further down).
+    if (existingMessage) {
+      const { data: alreadyBooked } = await supabase
+        .from("transactions")
+        .select("id")
+        .eq("momo_message_id", existingMessage.id)
+        .limit(1)
+        .maybeSingle();
+      if (alreadyBooked) {
+        await supabase
+          .from("momo_messages")
+          .update({ processing_status: "processed" })
+          .eq("id", existingMessage.id);
+        return jsonResponse({ ok: true, status: "duplicate" });
+      }
     }
 
     // ========================================================
@@ -559,7 +603,10 @@ Deno.serve(withBodyDrained(async (req: Request) => {
         .eq("id", existingMessage.id);
 
       if (retryUpdateError) {
-        console.error("Retry message update error:", retryUpdateError);
+        console.error(
+          "Retry message update error:",
+          safeDbError(retryUpdateError),
+        );
 
         return jsonResponse(
           {
@@ -609,7 +656,10 @@ Deno.serve(withBodyDrained(async (req: Request) => {
       }
 
       if (messageInsertError || !insertedMessage) {
-        console.error("Raw message insert error:", messageInsertError);
+        console.error(
+          "Raw message insert error:",
+          safeDbError(messageInsertError),
+        );
 
         return jsonResponse(
           {
@@ -677,13 +727,13 @@ Deno.serve(withBodyDrained(async (req: Request) => {
         } else if (existingEventError) {
           console.error(
             "Raw financial event re-lookup error (non-fatal):",
-            existingEventError,
+            safeDbError(existingEventError),
           );
         }
       } else if (rawEventInsertError) {
         console.error(
           "Raw financial event insert error (non-fatal):",
-          rawEventInsertError,
+          safeDbError(rawEventInsertError),
         );
       }
     }
@@ -756,7 +806,7 @@ Deno.serve(withBodyDrained(async (req: Request) => {
       if (transactionLookupError) {
         console.error(
           "Transaction duplicate lookup error:",
-          transactionLookupError,
+          safeDbError(transactionLookupError),
         );
 
         return jsonResponse(
@@ -812,7 +862,10 @@ Deno.serve(withBodyDrained(async (req: Request) => {
         fee_rwf: parsed.fee_rwf,
       });
     } catch (accountingError) {
-      console.error("Accounting computation error:", accountingError);
+      console.error(
+        "Accounting computation error:",
+        safeDbError(accountingError),
+      );
 
       await supabase
         .from("momo_messages")
@@ -869,7 +922,7 @@ Deno.serve(withBodyDrained(async (req: Request) => {
           .maybeSingle();
 
         if (error) {
-          console.error("Account lookup error:", error);
+          console.error("Account lookup error:", safeDbError(error));
         }
 
         if (!data) {
@@ -995,19 +1048,27 @@ Deno.serve(withBodyDrained(async (req: Request) => {
       );
 
       if (fpError) {
-        console.error("Fingerprint computation error (non-fatal):", fpError);
+        console.error(
+          "Fingerprint computation error (non-fatal):",
+          safeDbError(fpError),
+        );
       } else if (typeof fp === "string" && fp.length > 0) {
         dedupeFingerprint = fp;
 
         const { data: candidates, error: candidatesError } = await supabase.rpc(
           "transaction_duplicate_candidates",
-          { p_fingerprint: fp, p_exclude_id: null },
+          {
+            p_fingerprint: fp,
+            p_exclude_id: null,
+            // Tenant scope: only this workspace's transactions may flag it.
+            p_workspace_id: resolvedWorkspaceId,
+          },
         );
 
         if (candidatesError) {
           console.error(
             "Duplicate-candidate lookup error (non-fatal):",
-            candidatesError,
+            safeDbError(candidatesError),
           );
         } else {
           dedupeState = deriveDedupeState(
@@ -1018,7 +1079,7 @@ Deno.serve(withBodyDrained(async (req: Request) => {
     } catch (fingerprintException) {
       console.error(
         "Duplicate detection threw (non-fatal):",
-        fingerprintException,
+        safeDbError(fingerprintException),
       );
     }
 
@@ -1095,7 +1156,10 @@ Deno.serve(withBodyDrained(async (req: Request) => {
         .single();
 
     if (transactionInsertError || !insertedTransaction) {
-      console.error("Transaction insert error:", transactionInsertError);
+      console.error(
+        "Transaction insert error:",
+        safeDbError(transactionInsertError),
+      );
 
       await supabase
         .from("momo_messages")
@@ -1148,7 +1212,7 @@ Deno.serve(withBodyDrained(async (req: Request) => {
       if (rawEventFinalizeError) {
         console.error(
           "Raw financial event finalize error (non-fatal):",
-          rawEventFinalizeError,
+          safeDbError(rawEventFinalizeError),
         );
       }
     }
@@ -1195,7 +1259,7 @@ Deno.serve(withBodyDrained(async (req: Request) => {
     if (historyInsertError) {
       console.error(
         "Category history insert error (non-fatal):",
-        historyInsertError,
+        safeDbError(historyInsertError),
       );
     }
 
@@ -1213,7 +1277,7 @@ Deno.serve(withBodyDrained(async (req: Request) => {
     if (processedUpdateError) {
       console.error(
         "Processing-status update error:",
-        processedUpdateError,
+        safeDbError(processedUpdateError),
       );
     }
 
@@ -1244,7 +1308,7 @@ Deno.serve(withBodyDrained(async (req: Request) => {
         if (reconError) {
           console.error(
             "Payment reconciliation error (non-fatal):",
-            reconError,
+            safeDbError(reconError),
           );
         } else {
           console.log(JSON.stringify({
@@ -1257,7 +1321,7 @@ Deno.serve(withBodyDrained(async (req: Request) => {
       } catch (reconException) {
         console.error(
           "Payment reconciliation threw (non-fatal):",
-          reconException,
+          safeDbError(reconException),
         );
       }
     }
@@ -1279,12 +1343,15 @@ Deno.serve(withBodyDrained(async (req: Request) => {
         { p_workspace_id: resolvedWorkspaceId },
       );
       if (sweepError) {
-        console.error("Budget threshold sweep error (non-fatal):", sweepError);
+        console.error(
+          "Budget threshold sweep error (non-fatal):",
+          safeDbError(sweepError),
+        );
       }
     } catch (sweepException) {
       console.error(
         "Budget threshold sweep threw (non-fatal):",
-        sweepException,
+        safeDbError(sweepException),
       );
     }
 
@@ -1305,7 +1372,7 @@ Deno.serve(withBodyDrained(async (req: Request) => {
     if (lastUsedUpdateError) {
       console.error(
         "last_used_at update error (non-fatal):",
-        lastUsedUpdateError,
+        safeDbError(lastUsedUpdateError),
       );
     }
 
@@ -1318,7 +1385,7 @@ Deno.serve(withBodyDrained(async (req: Request) => {
       status: "processed",
     });
   } catch (error) {
-    console.error("Unhandled ingest-momo error:", error);
+    console.error("Unhandled ingest-momo error:", safeDbError(error));
 
     return jsonResponse(
       {
