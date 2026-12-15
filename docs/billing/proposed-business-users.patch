@@ -1,0 +1,51 @@
+diff --git a/marketing/src/data/plans.ts b/marketing/src/data/plans.ts
+index d3641a4d..faf384d0 100644
+--- a/marketing/src/data/plans.ts
++++ b/marketing/src/data/plans.ts
+@@ -92,7 +92,7 @@ export const CATEGORIES: Category[] = [
+   ]},
+   { title: "Team collaboration", rows: [
+     { name: "Shared Space with a partner or family", help: "Share goals, an inbox and selected accounts with people you trust.", personal: false, vip: true, business: true },
+-    { name: "Authorised users", personal: false, vip: false, business: "Up to 3" },
++    { name: "Authorised users", personal: false, vip: false, business: "Owner plus up to 3 additional users" },
+     { name: "Role-based access", personal: false, vip: false, business: true },
+   ]},
+ ];
+diff --git a/oneledger-mobile/src/features/plan/__tests__/policy.test.ts b/oneledger-mobile/src/features/plan/__tests__/policy.test.ts
+index 3130f050..972ff96d 100644
+--- a/oneledger-mobile/src/features/plan/__tests__/policy.test.ts
++++ b/oneledger-mobile/src/features/plan/__tests__/policy.test.ts
+@@ -17,11 +17,11 @@ it("stops only the creation past the Personal allowance", () => {
+   // Someone already over the limit simply cannot add more; nothing is removed.
+   expect(canCreate("personal_plus", "wallets", 9)).toBe(false);
+ });
+-it("leaves VIP unlimited and caps Business at three people, owner included", () => {
++it("leaves VIP unlimited and caps Business at the owner plus three additional users", () => {
+   expect(canCreate("household", "wallets", 500)).toBe(true);
+-  expect(LIMITS.business.members).toBe(3);
+-  expect(canCreate("business", "members", 3)).toBe(false);
+-  expect(canCreate("business", "members", 2)).toBe(true);
++  expect(LIMITS.business.members).toBe(4);
++  expect(canCreate("business", "members", 4)).toBe(false);
++  expect(canCreate("business", "members", 3)).toBe(true);
+ });
+ it("offers no trial on Business", () => {
+   expect(TRIAL_PLANS).toEqual(["personal", "vip"]);
+diff --git a/oneledger-mobile/src/features/plan/policy.ts b/oneledger-mobile/src/features/plan/policy.ts
+index 409fc53f..eef717e9 100644
+--- a/oneledger-mobile/src/features/plan/policy.ts
++++ b/oneledger-mobile/src/features/plan/policy.ts
+@@ -18,11 +18,11 @@ export const COMMERCIAL_READING: Record<StoredTier, PlanId | null> = {
+   business: "business",
+ };
+ 
+-/** The catalogue's allowances. null means unlimited. Members counts everyone on the Space, owner included. */
++/** The catalogue's allowances. null means unlimited. Members counts everyone on the Space, owner included: Business is the owner plus three additional users, so 4. */
+ export const LIMITS: Record<PlanId, Record<Creatable, number | null>> = {
+   personal: { wallets: 5, budgets: 5, goals: 3, members: 1 },
+   vip: { wallets: null, budgets: null, goals: null, members: null },
+-  business: { wallets: null, budgets: null, goals: null, members: 3 },
++  business: { wallets: null, budgets: null, goals: null, members: 4 },
+ };
+ 
+ /** The stored free tier: below Personal, so upgrading never reduces an allowance. */

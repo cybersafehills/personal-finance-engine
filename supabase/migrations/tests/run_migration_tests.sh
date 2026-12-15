@@ -763,7 +763,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # adds storage_purge_queue (RLS on, service_role only): 197.
 # support_in_app_messages (RLS on, no grants): 198.
 # security_enforcement_controls (20270312000000; RLS on, service_role only): 199.
-if [ "$TABLE_COUNT" = "199" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Apple billing (20270315000000 on): billing_transactions, billing_audit_log, billing_parked_events,
+# billing_sandbox_spaces (RLS on, service_role only): 203.
+if [ "$TABLE_COUNT" = "203" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1181,10 +1183,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Database MFA enforcement (20270312000000): session_assurance_ok (row policies) and
 # require_second_factor_for_api (data API pre-request hook) = 277.
 # Push revocation (20270313000000): revoke_push_device = 278.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "278" ]; then
-  pass "authenticated holds EXECUTE on exactly the 278 functions expected, no more"
+# Billing console reads (20270315000100, 000400): overview, review queue, activity, sandbox spaces = 282.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "282" ]; then
+  pass "authenticated holds EXECUTE on exactly the 282 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 278 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 282 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11282,6 +11285,7 @@ check_console "whatsapp: audit rows never hold message text" "$(psql -d pfe_rls 
 # Financial experience adds four RLS tables, three SELECT grants, six RPCs.
 source "$SCRIPT_DIR/financial_experience.sh"
 source "$SCRIPT_DIR/pricing_catalogue.sh"
+source "$SCRIPT_DIR/billing_engine.sh"
 source "$SCRIPT_DIR/notification_engagement.sh"
 
 # ===========================================================================
