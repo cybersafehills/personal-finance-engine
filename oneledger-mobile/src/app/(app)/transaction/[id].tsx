@@ -1,7 +1,7 @@
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { View } from "react-native";
 
 import {
@@ -11,6 +11,7 @@ import {
   EmptyState,
   MoneyAmount,
   Screen,
+  SkeletonBlock,
   Text,
 } from "@/components/ds";
 import {
@@ -25,7 +26,7 @@ import {
 import { loadDetailExtras } from "@/features/transactions/detail";
 import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import { SenderAvatar } from "@/features/transfer-photos/SenderAvatar";
-import { useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
+import { candidateIds, useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { AttributionPanel } from "@/features/transactions/AttributionPanel";
 import { DuplicatesCard } from "@/features/transactions/DuplicatesCard";
 import { TransactionTags } from "@/features/transactions/TransactionTags";
@@ -37,7 +38,8 @@ import {
   whereFromRows,
 } from "@/features/transactions/detailDisplay";
 import { explainError } from "@/offline/status";
-import { loadPayAgainOffer } from "@/features/pay/context";
+import { preparePayAgain, resolvePayAgainOffer } from "@/features/pay/context";
+import { payAgainTarget } from "@/features/pay/target";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { isInRequestedSpace, requestedWorkspaceId } from "@/features/spaces/spaces";
 import { getTransactionById } from "@/features/transactions/queries";
@@ -45,7 +47,7 @@ import { ReceiptCard } from "@/features/receipts/ReceiptCard";
 import { useQuery } from "@/hooks/useQuery";
 import { config } from "@/lib/config";
 import { formatFullDateTime } from "@/lib/kigali-time";
-import { space } from "@/theme/tokens";
+import { radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
 export default function TransactionDetail() {
@@ -58,17 +60,22 @@ export default function TransactionDetail() {
 
   // "Pay X again": only when it can honestly work (see features/pay/context.ts).
   // Any doubt - config off, shared Space, odd reference - and the button is absent.
-  const loadOffer = useCallback(
-    () => (transaction ? loadPayAgainOffer(transaction) : Promise.resolve(null)),
-    [transaction],
+  // Whether it is *worth reserving* is known the moment the transaction is (the target
+  // is pure), and everything slow is keyed by id alone, so it starts together with the
+  // transaction instead of after it.
+  const loadPrep = useCallback(() => preparePayAgain(id), [id]);
+  const { data: payPrep, loading: payPrepLoading } = useQuery(loadPrep);
+  const payTarget = useMemo(() => (transaction ? payAgainTarget(transaction) : null), [transaction]);
+  const payOffer = useMemo(
+    () => (transaction && payTarget ? resolvePayAgainOffer(transaction, payPrep) : null),
+    [transaction, payTarget, payPrep],
   );
-  const { data: payOffer } = useQuery(loadOffer);
+  const payDeciding = !!payTarget && payPrepLoading && !payPrep;
 
   // Where it came from, category history and tags. Each part may be missing on
   // its own; the screen shows whatever loaded.
   const loadExtras = useCallback(() => loadDetailExtras(id), [id]);
-  const { data: extras, refresh: refreshExtras } = useQuery(loadExtras);
-
+  const { data: extras, loading: extrasLoading, refresh: refreshExtras } = useQuery(loadExtras);
 
   if (!transaction) {
     return (
@@ -93,7 +100,10 @@ export default function TransactionDetail() {
     );
   }
 
+  // A sender photo is only ever possible on a synced incoming row: reserve its avatar
+  // (initials) straight away so the name never shifts when the photo request answers.
   const sender = senders.get(transaction.id);
+  const senderPossible = candidateIds([transaction]).length > 0;
   const failed = isFailed(transaction);
   const unsettled = settlementLabel(transaction);
   // 0 means there is no direction to show; the amount itself is never replaced by 0.
@@ -127,7 +137,7 @@ export default function TransactionDetail() {
           {transactionTypeLabel(transaction.transaction_type)}
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2], maxWidth: "100%" }}>
-          {sender ? <SenderAvatar slot={sender} fallbackName={displayName(transaction)} size={44} /> : <ContactAvatar name={displayName(transaction)} kind={transaction.transaction_type === "merchant_payment" ? "merchant" : "person"} size={44} />}
+          {sender || senderPossible ? <SenderAvatar slot={sender ?? { name: null, photoUri: null }} fallbackName={displayName(transaction)} size={44} /> : <ContactAvatar name={displayName(transaction)} kind={transaction.transaction_type === "merchant_payment" ? "merchant" : "person"} size={44} />}
           <Text variant="heading" style={{ textAlign: "center", flexShrink: 1 }}>
             {displayName(transaction)}
           </Text>
@@ -167,16 +177,24 @@ export default function TransactionDetail() {
         </Card>
       ) : null}
 
-      {payOffer ? (
-        <Button
-          label={`Pay ${payOffer.target.name ?? "this recipient"} again`}
-          fullWidth
-          // Only the id travels: the form rebuilds the recipient from the
-          // transaction itself, so a crafted deep link can't choose one.
-          onPress={() =>
-            router.push({ pathname: "/pay-again", params: { txn: transaction.id } })
-          }
-        />
+      {payTarget && (payDeciding || payOffer) ? (
+        <View style={{ gap: space[1] }}>
+          <Button
+            label={`Pay ${payTarget.name ?? "this recipient"} again`}
+            fullWidth
+            // Until the checks answer the button holds its place, not yet pressable.
+            disabled={!payOffer}
+            // Only the id travels: the form rebuilds the recipient from the
+            // transaction itself, so a crafted deep link can't choose one.
+            onPress={() =>
+              router.push({ pathname: "/pay-again", params: { txn: transaction.id } })
+            }
+          />
+          {/* The paying account, kept apart from the label (which names who is paid). */}
+          <Text variant="caption" color="textMuted" style={{ textAlign: "center", minHeight: 18 }}>
+            {payOffer?.account ? `Paid from ${payOffer.account.name}` : " "}
+          </Text>
+        </View>
       ) : null}
 
       {attention ? (
@@ -193,6 +211,7 @@ export default function TransactionDetail() {
         onOpen={(txnId) => router.push({ pathname: "/transaction/[id]", params: { id: txnId } })}
       />
 
+      {extrasLoading && !extras ? <SkeletonBlock testID="detail-skeleton-where" height={104} radius={radii.card} /> : null}
       {where.length > 0 ? (
         <Card style={{ gap: space[3] }}>
           <Text variant="caption" color="textMuted" accessibilityRole="header">
@@ -263,6 +282,7 @@ export default function TransactionDetail() {
       </Card>
 
       </GuideAnchor>
+      {extrasLoading && !extras ? <SkeletonBlock testID="detail-skeleton-notes" height={120} radius={radii.card} /> : null}
       {context || (extras?.tags.length ?? 0) > 0 ? (
         <TransactionTags
           // A fresh editor per transaction (and per load), so edits never leak across.

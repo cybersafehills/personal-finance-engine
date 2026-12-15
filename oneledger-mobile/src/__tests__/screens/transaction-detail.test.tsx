@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import TransactionDetail from "@/app/(app)/transaction/[id]";
 import type { TransactionRow } from "@/features/transactions/queries";
@@ -13,7 +13,10 @@ const mockSetAttribution = jest.fn();
 const mockSenders = jest.fn((): Map<string, unknown> => new Map());
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
-jest.mock("@/features/transfer-photos/useSenderSlots", () => ({ useSenderSlots: () => mockSenders() }));
+jest.mock("@/features/transfer-photos/useSenderSlots", () => ({
+  ...jest.requireActual("@/features/transfer-photos/useSenderSlots"),
+  useSenderSlots: () => mockSenders(),
+}));
 jest.mock("@/features/transactions/queries", () => ({
   getTransactionById: (id: string) => mockGetTransaction(id),
 }));
@@ -33,7 +36,11 @@ jest.mock("@/features/transactions/tags", () => {
   const actual = jest.requireActual("@/features/transactions/tags");
   return { ...actual, addTag: jest.fn(), removeTag: jest.fn() };
 });
-jest.mock("@/features/pay/context", () => ({ loadPayAgainOffer: (t: unknown) => mockOffer(t) }));
+// The prep is keyed by id and starts with the screen; here it resolves straight to the offer under test.
+jest.mock("@/features/pay/context", () => ({
+  preparePayAgain: (id: string) => mockOffer(id),
+  resolvePayAgainOffer: (_t: unknown, prep: unknown) => prep,
+}));
 jest.mock("expo-linking", () => ({ openURL: (url: string) => mockOpenUrl(url) }));
 
 const txn = (over: Partial<TransactionRow> = {}): TransactionRow => ({
@@ -191,6 +198,45 @@ describe("Transaction detail screen", () => {
   });
 
 
+  describe("layout stays put while things load", () => {
+    const deferred = <T,>() => { let resolve!: (v: T) => void; const promise = new Promise<T>((r) => { resolve = r; }); return { promise, resolve }; };
+    const person = { type: "pay_person", msisdn: "250788123456", name: "Jean" } as const;
+    const personTxn = () => txn({ transaction_type: "send_money", counterparty_reference: "0788123456", counterparty_name: "Jean" });
+
+    it("starts the pay-again checks and the extras together with the transaction, not after it", async () => {
+      const t = deferred<TransactionRow>();
+      mockGetTransaction.mockReturnValue(t.promise);
+      mockOffer.mockReturnValue(new Promise(() => {}));
+      mockExtras.mockReturnValue(new Promise(() => {}));
+      await render(<TransactionDetail />);
+      await waitFor(() => expect(mockOffer).toHaveBeenCalledWith("t1"));
+      expect(mockExtras).toHaveBeenCalledWith("t1");
+      expect(mockGetTransaction).toHaveBeenCalledWith("t1");
+    });
+
+    it("draws 'Pay <person> again' with the transaction, held (not pressable) until the checks answer", async () => {
+      const prep = deferred<unknown>();
+      mockGetTransaction.mockResolvedValue(personTxn());
+      mockOffer.mockReturnValue(prep.promise);
+      await render(<TransactionDetail />);
+      const button = await screen.findByRole("button", { name: "Pay Jean again" });
+      expect(button.props.accessibilityState).toMatchObject({ disabled: true });
+      await act(async () => { prep.resolve({ target: person, account: { id: "a1", name: "MTN MoMo" } }); });
+      await waitFor(() => expect(screen.getByRole("button", { name: "Pay Jean again" }).props.accessibilityState).toMatchObject({ disabled: false }));
+      // The paying account is shown apart from the label, which keeps naming who is paid.
+      expect(screen.getByText("Paid from MTN MoMo")).toBeTruthy();
+    });
+
+    it("reserves the where-from and tags space while the extras load", async () => {
+      mockGetTransaction.mockResolvedValue(txn());
+      mockExtras.mockReturnValue(new Promise(() => {}));
+      await render(<TransactionDetail />);
+      await screen.findByText("Kigali Fresh");
+      expect(screen.getByTestId("detail-skeleton-where", { includeHiddenElements: true })).toBeTruthy();
+      expect(screen.getByTestId("detail-skeleton-notes", { includeHiddenElements: true })).toBeTruthy();
+    });
+  });
+
   describe("Pay again", () => {
     const person = { type: "pay_person", msisdn: "250788123456", name: "Jean" } as const;
 
@@ -205,14 +251,14 @@ describe("Transaction detail screen", () => {
     });
 
     it("opens the same form for a business payment", async () => {
-      mockGetTransaction.mockResolvedValue(txn());
+      mockGetTransaction.mockResolvedValue(txn({ counterparty_reference: "123456" }));
       mockOffer.mockResolvedValue({
-        target: { type: "pay_merchant", merchantCode: "123456", name: null },
+        target: { type: "pay_merchant", merchantCode: "123456", name: "Kigali Fresh" },
         account: { id: "acct-1", name: "MTN MoMo" },
       });
       await render(<TransactionDetail />);
 
-      await fireEvent.press(await screen.findByText("Pay this recipient again"));
+      await fireEvent.press(await screen.findByText("Pay Kigali Fresh again"));
       expect(router.push).toHaveBeenCalledWith({ pathname: "/pay-again", params: { txn: "t1" } });
     });
 

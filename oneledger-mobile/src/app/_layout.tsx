@@ -20,6 +20,7 @@ import { OfflineProvider } from "@/offline/OfflineProvider";
 import { useWelcomeSeen } from "@/features/welcome/welcome-seen";
 import { WelcomeContext } from "@/features/welcome/WelcomeContext";
 import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
+import { hydrateMoreFlags } from "@/features/more/flags-cache";
 import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate";
 
 // Which screens exist depends on the session:
@@ -124,6 +125,10 @@ export default function RootLayout() {
     Geist_600SemiBold,
     Geist_700Bold,
   });
+
+  // Read the remembered More/Settings flags while fonts and the session start, so those
+  // screens have their full shape on first paint rather than rows arriving one by one.
+  useEffect(() => { void hydrateMoreFlags(); }, []);
 
   // Render nothing until Geist is ready so text never flashes in a fallback
   // face. On a font error, carry on with the system font rather than block.
