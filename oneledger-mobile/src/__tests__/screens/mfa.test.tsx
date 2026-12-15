@@ -56,6 +56,18 @@ describe("Two-step verification screen", () => {
     expect(mockRelease).not.toHaveBeenCalled();
   });
 
+  it("recovers when verification throws, instead of spinning forever", async () => {
+    mockVerify.mockRejectedValueOnce(new Error("network"));
+    await render(<Mfa />);
+    await fireEvent.changeText(screen.getByLabelText("Code"), "123456");
+    await fireEvent.press(screen.getByRole("button", { name: "Verify" }));
+    expect(await screen.findByText(/Check your connection and try again/)).toBeTruthy();
+    mockVerify.mockResolvedValue({ ok: true });
+    await fireEvent.changeText(screen.getByLabelText("Code"), "123456");
+    await fireEvent.press(screen.getByRole("button", { name: "Verify" }));
+    await waitFor(() => expect(mockRelease).toHaveBeenCalled());
+  });
+
   it("lets the person give up and sign out", async () => {
     await render(<Mfa />);
     await fireEvent.press(screen.getByText("Sign out"));

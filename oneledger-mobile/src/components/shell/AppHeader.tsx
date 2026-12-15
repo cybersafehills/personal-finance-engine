@@ -39,7 +39,8 @@ async function loadBadge() {
 export function AppHeader() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { data: count } = useQuery(loadBadge);
+  // Polled while the screen is showing: a push that arrives in the foreground changes the count without any navigation.
+  const { data: count } = useQuery(loadBadge, { refreshIntervalMs: 60_000 });
   const [menuOpen, setMenuOpen] = useState(false);
   const badge = badgeText(count ?? 0);
   const { spaces, active } = useActiveSpace();

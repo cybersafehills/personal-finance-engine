@@ -15,15 +15,53 @@ import { pushFailureMessage } from "./push-errors";
 // user turns notifications on, never at launch.
 
 const TOKEN_KEY = "push.token";
+// Which account turned alerts on for this install. A token left behind by a
+// forced sign-out must never switch alerts on for the next person.
+const OWNER_KEY = "push.owner";
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
 /** Real phones only: simulators, emulators and the web preview can't receive pushes. */
 export const pushSupported = Platform.OS !== "web" && Device.isDevice;
 
-/** Whether this install currently has a registered token. */
+async function currentUserId(): Promise<string | null> {
+  if (!supabase) return null;
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.user.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether alerts are on for the signed-in person on this install: a token is
+ * registered for them AND the phone still allows notifications (turning them
+ * off in the phone's settings must not leave the switch showing "on").
+ */
 export async function isPushEnabled(): Promise<boolean> {
-  return (await deviceStore.get(TOKEN_KEY)) !== null;
+  const token = await deviceStore.get(TOKEN_KEY);
+  if (token === null) return false;
+  const owner = await deviceStore.get(OWNER_KEY);
+  // No owner recorded: a token saved by an earlier version, adopted by whoever is signed in.
+  if (owner !== null && owner !== (await currentUserId())) return false;
+  if (!pushSupported) return true;
+  try {
+    return (await Notifications.getPermissionsAsync()).status === "granted";
+  } catch {
+    return true;
+  }
+}
+
+/** Forgets this install's token locally (server rows are removed by disablePush while signed in). */
+export async function forgetLocalPushToken(): Promise<void> {
+  await Promise.allSettled([deviceStore.remove(TOKEN_KEY), deviceStore.remove(OWNER_KEY)]);
+}
+
+async function remember(token: string): Promise<void> {
+  await deviceStore.set(TOKEN_KEY, token);
+  const owner = await currentUserId();
+  if (owner) await deviceStore.set(OWNER_KEY, owner);
 }
 
 function projectId(): string | null {
@@ -85,7 +123,7 @@ export async function enablePush(): Promise<ActionResult> {
     if (!isExpoPushToken(token) || !(await register(token))) {
       return { ok: false, message: "Couldn't turn notifications on. Try again." };
     }
-    await deviceStore.set(TOKEN_KEY, token);
+    await remember(token);
     return { ok: true };
   } catch (error) {
     return { ok: false, message: pushFailureMessage(error) };
@@ -106,7 +144,7 @@ export async function disablePush(): Promise<void> {
   } catch {
     // The server disables a dead token itself when a push bounces.
   } finally {
-    await deviceStore.remove(TOKEN_KEY);
+    await forgetLocalPushToken();
   }
 }
 
@@ -115,7 +153,13 @@ export async function disablePush(): Promise<void> {
  * token is alive (and to pick up a rotated token). Silent; never prompts.
  */
 export async function refreshPushRegistration(): Promise<void> {
-  if (!pushSupported || !(await isPushEnabled())) return;
+  if (!pushSupported) return;
+  const stored = await deviceStore.get(TOKEN_KEY).catch(() => null);
+  if (stored === null) return;
+  const userId = await currentUserId();
+  const owner = await deviceStore.get(OWNER_KEY).catch(() => null);
+  // Left over from someone else's session: do not register it for this account.
+  if (!userId || (owner !== null && owner !== userId)) return;
   const id = projectId();
   if (!id) return;
   try {
@@ -125,7 +169,11 @@ export async function refreshPushRegistration(): Promise<void> {
       projectId: id,
     });
     if (isExpoPushToken(token) && (await register(token))) {
-      await deviceStore.set(TOKEN_KEY, token);
+      // The token rotated: drop the old one so the server stops sending to it.
+      if (stored !== token && supabase) {
+        await supabase.rpc("unregister_push_device", { p_token: stored });
+      }
+      await remember(token);
     }
   } catch {
     // Try again next launch.

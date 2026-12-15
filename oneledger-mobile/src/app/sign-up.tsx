@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { SteadyLockup } from "@/components/brand/SteadyLockup";
 import { Button, Card, Screen, Text, TextField } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
+import { useLock } from "@/features/lock/LockProvider";
 import { PASSWORD_REQUIREMENT_HINT, validateRegistration } from "@/features/auth/registration";
 import { isConfigured } from "@/lib/config";
 import { makeStyles } from "@/theme/ThemeProvider";
@@ -17,6 +18,7 @@ import { COMPANY_LINE } from "../../../web/shared/company";
 export default function SignUp() {
   const styles = useStyles();
   const { signUp } = useSession();
+  const { releaseAfterSignIn } = useLock();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -38,6 +40,7 @@ export default function SignUp() {
       setPassword("");
       // With confirmations off the session is already here and the navigator moves on by itself.
       if (result.needsCode) router.push({ pathname: "/verify-email", params: { email: checked.email } });
+      else releaseAfterSignIn();
     } catch {
       setProblem("Couldn't finish creating your account. Check your email before trying again, in case a code was sent.");
     } finally { setBusy(false); }

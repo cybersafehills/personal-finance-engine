@@ -60,6 +60,14 @@ producer or add a generic-body option here.
   "Turn on phone alerts" (More tab), gets the Expo token, calls
   `register_push_device`. Re-registers silently on launch. Unregisters on
   sign-out and when alerts are turned off.
+- The token is stored with the id of the account that turned alerts on
+  (`push.owner`). A token left behind by a forced sign-out is never
+  registered for the next account, and the Phone alerts switch reads "off"
+  whenever the phone's own notification permission is off. A rotated token
+  replaces the old one on the server at launch. Sign-out is bounded (8 s per
+  remote step) and always clears local state; every sign-out path, including
+  a server-ended session, runs `clearLocalUserState`
+  (`src/features/auth/sign-out-cleanup.ts`).
 - `PushBridge`: opens the right screen when a notification is tapped
   (`pushTarget`: a transaction opens its detail; everything else opens the
   notifications list). The payload is validated before it is used as a route.
