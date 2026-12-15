@@ -1,5 +1,7 @@
 import "server-only";
 
+import { allRows } from "./all-rows";
+
 import { getUserForRequest } from "./mobile-api";
 import { mobileAccessToken } from "./mobile-session-context";
 import { supabaseSession } from "./supabase-session-server";
@@ -100,17 +102,30 @@ export async function assembleAccountDataExport(): Promise<
       .select("*")
       .eq("owner_user_id", user.id),
     supabase.from("accounts").select("*"),
-    supabase
-      .from("transactions")
-      .select("*")
-      .order("occurred_at", { ascending: false })
-      .limit(TRANSACTION_CAP),
-    supabase.from("categorization_policies").select("*"),
+    allRows(
+      (from, to) =>
+        supabase
+          .from("transactions")
+          .select("*")
+          .order("occurred_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      TRANSACTION_CAP,
+    ),
+    allRows((from, to) =>
+      supabase.from("categorization_policies").select("*").order("id").range(from, to)
+    ),
     supabase.from("budgets").select("*"),
     supabase.from("financial_goals").select("*"),
-    supabase.from("counterparties").select("*"),
-    supabase.from("counterparty_identifiers").select("*"),
-    supabase.from("balance_observations").select("*"),
+    allRows((from, to) =>
+      supabase.from("counterparties").select("*").order("id").range(from, to)
+    ),
+    allRows((from, to) =>
+      supabase.from("counterparty_identifiers").select("*").order("id").range(from, to)
+    ),
+    allRows((from, to) =>
+      supabase.from("balance_observations").select("*").order("id").range(from, to)
+    ),
     supabase
       .from("payment_requests")
       .select(PAYMENT_REQUEST_COLUMNS)
@@ -136,7 +151,7 @@ export async function assembleAccountDataExport(): Promise<
     .select("id, payment_request_id, event_type, created_at, metadata")
     .in("payment_request_id", requestIds);
 
-  const txnRows = transactions.data ?? [];
+  const txnRows = transactions;
 
   return {
     onboardingPersonalization: onboardingPersonalization.data,
@@ -150,12 +165,12 @@ export async function assembleAccountDataExport(): Promise<
     transactionsTruncatedAt: txnRows.length === TRANSACTION_CAP
       ? TRANSACTION_CAP
       : null,
-    categorizationRules: rules.data ?? [],
+    categorizationRules: rules,
     budgets: budgets.data ?? [],
     goals: goals.data ?? [],
-    counterparties: counterparties.data ?? [],
-    counterpartyIdentifiers: counterpartyIdentifiers.data ?? [],
-    balanceObservations: balanceObservations.data ?? [],
+    counterparties: counterparties,
+    counterpartyIdentifiers: counterpartyIdentifiers,
+    balanceObservations: balanceObservations,
     paymentRequests: paymentRequests.data ?? [],
     paymentRequestEvents: requestEvents.data ?? [],
     paymentRequestPayments: paymentRequestPayments.data ?? [],
