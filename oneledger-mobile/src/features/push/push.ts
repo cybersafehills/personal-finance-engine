@@ -26,6 +26,13 @@ const SECRET_KEY = "push.secret";
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
+/**
+ * Whether this build offers phone alerts. Off until the whole chain works (APNs / FCM
+ * credentials, the sender switched on and scheduled: docs/mobile-push.md), so the app never
+ * shows a switch that cannot deliver. Set EXPO_PUBLIC_PUSH_ENABLED=true in the build then.
+ */
+export const pushOffered = process.env.EXPO_PUBLIC_PUSH_ENABLED === "true";
+
 /** Real phones only: simulators, emulators and the web preview can't receive pushes. */
 export const pushSupported = Platform.OS !== "web" && Device.isDevice;
 

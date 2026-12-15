@@ -38,6 +38,13 @@ beforeEach(() => {
 });
 
 describe("Notifications screen", () => {
+  it("offers no push control while push cannot be delivered (docs/mobile-push.md)", async () => {
+    mockGet.mockResolvedValue([]);
+    await render(<NotificationsScreen />);
+    expect(await screen.findByText("Tips and reminders", { exact: true }).catch(() => screen.findAllByText("Tips and reminders"))).toBeTruthy();
+    for (const label of ["Phone alerts", "Send tips to this phone", "Lock-screen detail"]) expect(screen.queryByText(label)).toBeNull();
+  });
+
   it("lists notifications, marking the unread ones", async () => {
     mockGet.mockResolvedValue([note(), note({ id: "n2", title: "Welcome", body: null, readAt: "2026-11-13T00:00:00Z" })]);
     await render(<NotificationsScreen />);

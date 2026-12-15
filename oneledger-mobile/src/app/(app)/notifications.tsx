@@ -26,6 +26,7 @@ import { formatDateTime } from "@/lib/kigali-time";
 import { radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 import { PhoneAlerts } from "@/features/push/PhoneAlerts";
+import { pushOffered } from "@/features/push/push";
 import { EngagementSettings } from "@/features/notifications/EngagementSettings";
 
 export default function NotificationsScreen() {
@@ -72,7 +73,7 @@ export default function NotificationsScreen() {
             <ScreenHeader
               title="Notifications"
             />
-            <View style={{ marginBottom: space[5] }}><PhoneAlerts /></View>
+            {pushOffered ? <View style={{ marginBottom: space[5] }}><PhoneAlerts /></View> : null}
             <View style={{ marginBottom: space[5] }}><EngagementSettings /></View>
             <Text variant="heading" style={{ marginBottom: space[2] }}>Inbox</Text>
             {hasUnread ? (

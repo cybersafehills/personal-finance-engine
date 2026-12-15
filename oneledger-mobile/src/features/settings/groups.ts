@@ -32,7 +32,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     { label: "Goals & preferences", icon: "target", description: "Review your onboarding choices and measurement consent.", route: "/growth-preferences", growthOnly: true },
     { label: "Profile & region", icon: "globe", description: "Your personal details and regional defaults.", route: "/profile" },
     { label: "Appearance", icon: "sun", description: "Light, dark, or automatic.", route: "/appearance" },
-    { label: "Notifications", icon: "bell", description: "Phone alerts and your in-app inbox.", route: "/notifications" },
+    { label: "Notifications", icon: "bell", description: "Your in-app inbox.", route: "/notifications" },
     { label: "Pay button", icon: "send", description: "Choose what holding the Pay button does.", showDescription: true, route: "/pay-button" },
   ] },
   { title: "Accounts & data", description: "Accounts and connections.", rows: [

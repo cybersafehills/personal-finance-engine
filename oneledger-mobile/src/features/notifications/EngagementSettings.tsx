@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { MenuGroup, MenuRow } from "@/features/settings/MenuUI";
+import { pushOffered } from "@/features/push/push";
 import { useQuery } from "@/hooks/useQuery";
 
 import {
@@ -43,9 +44,9 @@ export function EngagementSettings() {
       >
         <MenuRow icon="bell" label="Tips and reminders" toggle={!!s?.engagementEnabled} toggleDisabled={disabled}
           onToggle={(next) => save({ engagementEnabled: next })} />
-        <MenuRow icon="bell" label="Send tips to this phone" toggle={!!s?.engagementPushEnabled}
+        {pushOffered ? <MenuRow icon="bell" label="Send tips to this phone" toggle={!!s?.engagementPushEnabled}
           toggleDisabled={disabled || !s?.engagementEnabled}
-          onToggle={(next) => save({ engagementPushEnabled: next })} />
+          onToggle={(next) => save({ engagementPushEnabled: next })} /> : null}
         <MenuRow icon="bell" label="Fold's friendly notes" toggle={!!s?.foldEnabled} toggleDisabled={disabled}
           onToggle={(next) => save({ foldEnabled: next })} />
         <MenuRow icon="bell" label="Quiet hours" toggle={!!s?.quietHoursEnabled} toggleDisabled={disabled}
@@ -59,10 +60,10 @@ export function EngagementSettings() {
           </>
         ) : null}
       </MenuGroup>
-      <MenuGroup title="Lock screen" footer={s ? PRIVACY_HINT[s.pushPrivacy] : undefined}>
+      {pushOffered ? <MenuGroup title="Lock screen" footer={s ? PRIVACY_HINT[s.pushPrivacy] : undefined}>
         <MenuRow icon="bell" label="Lock-screen detail" value={s ? PRIVACY_LABEL[s.pushPrivacy] : "…"}
           onPress={s && !busy ? () => save({ pushPrivacy: nextPrivacy(s.pushPrivacy) }) : undefined} />
-      </MenuGroup>
+      </MenuGroup> : null}
     </>
   );
 }
