@@ -5,9 +5,9 @@ const current = Object.fromEntries(
   PLANS.flatMap((p) => offeredIntervals(p.id).map((i) => [`${p.id}_${i}`, priceRwf(p.id, i)])),
 );
 assert.deepEqual(current, {
-  personal_weekly: 1000, personal_monthly: 4000, personal_yearly: 48000,
-  vip_weekly: 1500, vip_monthly: 6000, vip_yearly: 72000,
-  business_monthly: 15000, business_yearly: 180000,
+  personal_weekly: 1000, personal_monthly: 4000, personal_yearly: 40000,
+  vip_weekly: 1500, vip_monthly: 6000, vip_yearly: 60000,
+  business_monthly: 15000, business_yearly: 150000,
 });
 assert.equal(Object.keys(PRICE_HISTORY_RWF).length, 8);
 assert.ok(Object.values(PRICE_HISTORY_RWF).flat().every(Number.isInteger));
@@ -20,8 +20,12 @@ assert.equal(intervalFor("business", "yearly"), "yearly");
 assert.equal(intervalFor("vip", "weekly"), "weekly");
 assert.deepEqual([...INTERVAL_ORDER], ["weekly", "monthly", "yearly"]);
 
-// Annual is twelve months, so no discount may be advertised.
-for (const p of PLANS) assert.equal(priceRwf(p.id, "yearly"), priceRwf(p.id, "monthly")! * 12);
+// Annual is ten monthly payments (two months saved), approved 15 December 2026.
+for (const p of PLANS) assert.equal(priceRwf(p.id, "yearly"), priceRwf(p.id, "monthly")! * 10);
+// Earlier yearly prices stay on record.
+assert.deepEqual(PRICE_HISTORY_RWF.personal_yearly, [30000, 48000, 40000]);
+assert.deepEqual(PRICE_HISTORY_RWF.vip_yearly, [60000, 72000, 60000]);
+assert.deepEqual(PRICE_HISTORY_RWF.business_yearly, [120000, 180000, 150000]);
 
 // Earlier prices stay on record.
 assert.deepEqual(PRICE_HISTORY_RWF.personal_monthly, [2500, 4000]);

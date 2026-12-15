@@ -44,15 +44,14 @@ Deno.test("policy: nothing is purchasable until the owner registers it in App St
   assert(PRODUCTS.every((p) => !appleProductPurchasable(p)));
 });
 
-Deno.test("policy: the live yearly prices are still twelve monthly payments; the proposed annual prices are not published", () => {
+Deno.test("policy: yearly is ten monthly payments, as the owner approved on 15 December 2026", () => {
   for (const plan of ["personal", "vip", "business"] as const) {
     const monthly = priceRwf(plan, "monthly");
     const yearly = priceRwf(plan, "yearly");
     assert(monthly !== null && yearly !== null);
-    // Changing this is a three-part owner decision (see docs/billing/annual-pricing-activation.md).
-    assertEquals(yearly, monthly * 12, `${plan} yearly must stay 12 x monthly until annual pricing is approved`);
+    assertEquals(yearly, monthly * 10, `${plan} yearly must be 10 x monthly`);
   }
-  // The proposed annual list stays prepared, never published, until the owner approves it.
-  assertEquals(PREPARED_2027_ANNUAL.approval, null);
-  assertEquals(isPublishable(PREPARED_2027_ANNUAL), false);
+  assertEquals([priceRwf("personal", "yearly"), priceRwf("vip", "yearly"), priceRwf("business", "yearly")], [40000, 60000, 150000]);
+  // The prepared version is approved, and the live catalogue matches it exactly.
+  assert(isPublishable(PREPARED_2027_ANNUAL));
 });

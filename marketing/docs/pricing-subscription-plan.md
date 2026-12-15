@@ -2,7 +2,9 @@
 
 Scope of this branch: **marketing UI only** (`marketing/`). No shared backend, migration, or app change was made, to avoid colliding with Codex's work. Everything below marked *Proposed* is not implemented.
 
-## 0. Revised prices (2026-12-08)
+## 0. Revised prices (2026-12-08; yearly 2026-12-15)
+
+Yearly prices were lowered on 15 December 2026 to ten monthly payments: 40,000 / 60,000 / 150,000 (migration `20270315000600`). The table shows the 8 December list; yearly now reads 40,000 / 60,000 / 150,000 and the earlier values are kept in `PRICE_HISTORY_RWF`.
 
 | Product | Price (RWF) | Previous |
 |---|---|---|

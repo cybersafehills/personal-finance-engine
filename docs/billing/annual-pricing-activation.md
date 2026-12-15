@@ -1,15 +1,21 @@
-# Annual price activation checklist
+# Annual price activation
 
-Status: **prepared, not authorised.** Live yearly prices are still twelve monthly payments (48,000 / 72,000 / 180,000 RWF). The intended prices are Personal 40,000, VIP 60,000, Business 150,000 RWF per year (ten months; two months saved). Weekly (1,000 / 1,500) and monthly (4,000 / 6,000 / 15,000) are unchanged; Business has no weekly plan.
+Status: **owner-approved on 15 December 2026 (iOS 1.0 subscription brief); done in code, not yet live.** Yearly is ten monthly payments: Personal 40,000, VIP 60,000, Business 150,000 RWF (the earlier 48,000 / 72,000 / 180,000 stay on record). Weekly (1,000 / 1,500) and monthly (4,000 / 6,000 / 15,000) are unchanged; Business has no weekly plan.
 
-Do all of this in one reviewed change, only after the owner records approval:
+## What was changed (one commit)
 
-1. `web/shared/billing/pricing.ts`: set `approval` (who, when) and `effectiveFrom`.
-2. `marketing/src/data/plans.ts`: append 40000 / 60000 / 150000 to the three `*_yearly` histories (append, never edit).
-3. New migration appending `subscription_price_versions` v3 for the three yearly products, `publication_status = 'published'`, with the same `effective_from`. History is append-only; a draft row cannot be removed, so add it only at activation.
-4. Update tests that currently assert twelve months: `oneledger-mobile/src/features/growth/__tests__/catalog-invariants.test.ts` ("states yearly as twelve months, with no discount") and `billing-registry.test.ts` (the live-versus-prepared check then requires equality).
-5. Disclosures (owner to approve wording): on the pricing page FAQ "Does paying weekly cost more?" and any copy that says yearly has no discount; the paywall yearly card should state the price per year and, from StoreKit, the localized price. Do not hard-code a price in the app: **Apple storefront prices come from StoreKit**.
-6. Create the RWF price points in App Store Connect for the yearly products. Apple sells at fixed price points, so confirm 40,000 / 60,000 / 150,000 RWF exist or choose the nearest.
-7. Existing subscribers keep the price they bought at; Apple's price-change consent flow applies to any change. Nothing in OneLedger rewrites an existing subscription's price.
+1. `web/shared/billing/pricing.ts`: `approval` and `effectiveFrom` set (15 December 2026).
+2. `marketing/src/data/plans.ts`: 40000 / 60000 / 150000 appended to the three yearly histories.
+3. `supabase/migrations/20270315000600_annual_prices_v3.sql`: version 3 for the three yearly products, effective 15 December 2026.
+4. Tests that asserted twelve months now assert ten (`catalog-invariants`, `billing-registry`, `commercial_policy_test`, `billing_test`, `marketing/scripts/pricing-test.ts`, `pricing_catalogue.sh`).
+5. Pricing-page FAQ no longer says yearly equals monthly.
 
-`oneledger-mobile/src/features/growth/__tests__/billing-registry.test.ts` fails if the live catalogue and an approved prepared version disagree.
+## What merging does (owner action)
+
+Merging this branch to main applies the migration to production Supabase (Deploy Supabase) and republishes the website, so the console catalogue and www.oneledger.me/pricing show the new yearly prices. **No money moves and no subscription changes**: nothing can be bought until the App Store products exist and the owner flips `appleRegistration`.
+
+## Still to do outside the code
+
+- App Store Connect: create the three yearly products at the USD price points in `docs/billing/app-store-connect-setup.md`. Apple sells in USD for Rwanda, so the RWF figures are the owner's reference prices and the storefront price comes from StoreKit.
+- Existing subscribers keep the price they bought at; Apple's price-change consent flow applies to any later change.
+- Web (IremboPay) prices follow the catalogue.

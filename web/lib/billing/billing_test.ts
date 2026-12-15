@@ -24,9 +24,9 @@ Deno.test("registry: eight products, approved ids, none registered, no Business 
   assertEquals([APPLE_GROUP_LEVEL.business, APPLE_GROUP_LEVEL.vip, APPLE_GROUP_LEVEL.personal], [1, 2, 3]);
 });
 
-Deno.test("pricing: prepared version is unapproved, annual is ten months, weekly/monthly unchanged", () => {
+Deno.test("pricing: prepared version is approved, annual is ten months, weekly/monthly unchanged", () => {
   const p = PREPARED_2027_ANNUAL.pricesRwf;
-  assertEquals(isPublishable(PREPARED_2027_ANNUAL), false);
+  assertEquals(isPublishable(PREPARED_2027_ANNUAL), true);
   for (const plan of ["personal", "vip", "business"] as const) {
     assertEquals(p[`${plan}_yearly`], 10 * p[`${plan}_monthly`]);
   }

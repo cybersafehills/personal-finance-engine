@@ -153,7 +153,7 @@ Yearly was never missing from the code. The section 2 text above listed it, but 
 | --- | --- |
 | Catalogue (`marketing/src/data/plans.ts`) | All eight products exist: Personal and VIP weekly, monthly and yearly; Business monthly and yearly (no Business weekly). |
 | Database (`subscription_products`, `subscription_price_versions`) | The same eight products, constrained so Business weekly cannot exist. |
-| Live yearly prices | 48,000 / 72,000 / 180,000 RWF, which is twelve monthly payments with no discount. |
+| Live yearly prices | 48,000 / 72,000 / 180,000 RWF, which is twelve monthly payments with no discount. **Superseded 15 December 2026**: the owner approved 40,000 / 60,000 / 150,000; see `docs/billing/annual-pricing-activation.md`. |
 | Website and app | Pricing page, paywall and growth selection handle yearly. A marketing link choosing VIP yearly survives into the app. Analytics events carry `interval` including yearly. |
 | Tests | `catalog-invariants.test.ts` asserts eight products and that yearly equals twelve months. |
 | Billing engine, entitlements, renewals, providers, admin console billing views | **Do not exist for any interval.** Yearly is therefore not "unsupported", it is simply covered by the same missing work as weekly and monthly. |
