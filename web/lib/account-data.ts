@@ -20,8 +20,10 @@ const TRANSACTION_CAP = 10_000;
 
 export type AccountDataExport = {
   exportedAt: string;
-  /** 3 adds private referral history, service favourites and directory suggestions. */
-  schemaVersion: 3;
+  /** 3 adds private referral history, service favourites and directory suggestions.
+   *  4 adds the person's own support requests and the customer-visible thread
+   *  (never staff-internal notes). */
+  schemaVersion: 4;
   profile: Record<string, unknown> | null;
   onboardingPersonalization: unknown;
   workspaces: unknown[];
@@ -49,6 +51,8 @@ export type AccountDataExport = {
   referralEvents: unknown[];
   serviceFavourites: unknown[];
   serviceRequests: unknown[];
+  supportRequests: unknown[];
+  supportMessages: unknown[];
 };
 
 // Explicit columns, never "*": the payment_requests table holds a token digest
@@ -85,6 +89,7 @@ export async function assembleAccountDataExport(): Promise<
     referralEvents,
     serviceFavourites,
     serviceRequests,
+    supportExport,
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase.from("onboarding_personalization").select("*").eq("user_id", user.id).maybeSingle(),
@@ -133,7 +138,11 @@ export async function assembleAccountDataExport(): Promise<
     supabase.from("referral_events").select("id, attribution_id, event_type, created_at"),
     supabase.from("service_favourites").select("service_code_id, sort_position, created_at").eq("user_id", user.id),
     supabase.from("directory_suggestions").select("id, suggestion_type, body, status, created_at").eq("suggester_user_id", user.id),
+    // The database function returns only this person's requests and the
+    // customer-visible messages. Missing (not yet migrated) reads as empty.
+    supabase.rpc("support_export_my_data"),
   ]);
+  const support = (supportExport.data ?? {}) as { requests?: unknown[]; messages?: unknown[] };
 
   // In groups: every id at once would overflow the request URL.
   const requestEvents: unknown[] = [];
@@ -159,7 +168,7 @@ export async function assembleAccountDataExport(): Promise<
   return {
     onboardingPersonalization: onboardingPersonalization.data,
     exportedAt: new Date().toISOString(),
-    schemaVersion: 3,
+    schemaVersion: 4,
     profile: (profile.data as Record<string, unknown> | null) ?? null,
     workspaces: memberships.data ?? [],
     financialSources: sources.data ?? [],
@@ -182,5 +191,7 @@ export async function assembleAccountDataExport(): Promise<
     referralEvents: referralEvents.data ?? [],
     serviceFavourites: serviceFavourites.data ?? [],
     serviceRequests: serviceRequests.data ?? [],
+    supportRequests: support.requests ?? [],
+    supportMessages: support.messages ?? [],
   };
 }

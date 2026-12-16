@@ -3,15 +3,15 @@ import { classifyEmailEnv } from "./email-health-rules.ts";
 
 const GOOD = {
   RESEND_API_KEY: "re_abc123",
-  RESEND_FROM_EMAIL: "notifications@oneledger.me",
+  RESEND_FROM_EMAIL: "notifications@cybersafehills.com",
   SITE_URL: "https://www.oneledger.me",
 };
 
 Deno.test("classifyEmailEnv: a fully-configured env has no issues", () => {
   const { issues, fromAddress, fromDomain } = classifyEmailEnv(GOOD);
   assertEquals(issues, []);
-  assertEquals(fromAddress, "notifications@oneledger.me");
-  assertEquals(fromDomain, "oneledger.me");
+  assertEquals(fromAddress, "notifications@cybersafehills.com");
+  assertEquals(fromDomain, "cybersafehills.com");
 });
 
 Deno.test("classifyEmailEnv: missing key / from / site url are all errors", () => {

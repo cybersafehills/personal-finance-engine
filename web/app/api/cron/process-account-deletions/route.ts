@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "../../../../lib/cron-auth";
 import { supabaseServer } from "../../../../lib/supabase-server";
 import { isAccountDeletionExecuteEnabled } from "../../../../lib/account-deletion";
+import { purgeQueuedFiles } from "../../../../lib/account/storage-purge";
 
 // Account erasure tick (ADR 0016 §3, audit F12). Drains
 // account_deletion_requests whose 30-day grace window has closed:
 // `pending_account_deletions()` returns the due user ids,
-// `execute_account_deletion()` erases each. Both RPCs are service-role
-// only.
+// `erase_account()` erases each and queues its stored files, which are then
+// removed through the Storage API. Both RPCs are service-role only.
 //
 // DARK by default: does nothing unless ACCOUNT_DELETION_EXECUTE_ENABLED
 // is exactly "true". This is the deliberate second switch - a user can
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
     const failed: string[] = [];
 
     for (const userId of userIds) {
-      const { error } = await db.rpc("execute_account_deletion", {
+      const { error } = await db.rpc("erase_account", {
         p_user_id: userId,
       });
       if (error) {
@@ -56,10 +57,36 @@ export async function POST(request: NextRequest) {
       erased += 1;
     }
 
+    // Also drains files left over from an earlier tick.
+    const files = await purgeQueuedFiles({
+      async next(limit) {
+        const { data, error } = await db
+          .from("storage_purge_queue")
+          .select("bucket_id, object_path")
+          .order("queued_at")
+          .limit(limit);
+        if (error) throw new Error(error.message);
+        return data ?? [];
+      },
+      async remove(bucket, paths) {
+        const { error } = await db.storage.from(bucket).remove(paths);
+        return { error: error?.message ?? null };
+      },
+      async forget(bucket, paths) {
+        const { error } = await db
+          .from("storage_purge_queue")
+          .delete()
+          .eq("bucket_id", bucket)
+          .in("object_path", paths);
+        return { error: error?.message ?? null };
+      },
+    });
+
     return NextResponse.json({
       due: userIds.length,
       erased,
       failed: failed.length,
+      files,
     });
   } catch (err) {
     console.error("process-account-deletions: tick failed", err);

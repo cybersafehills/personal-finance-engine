@@ -15,7 +15,8 @@ export type NewGoal = {
   targetMinor: bigint;
   targetDate: string | null;
 };
-type Outcome = "saved" | "denied" | "unconfirmed";
+import { planLimitOutcome, type PlanLimitOutcome } from "../plan/limit-message";
+type Outcome = "saved" | "denied" | "unconfirmed" | PlanLimitOutcome;
 
 export async function canManageGoals(workspaceId: string): Promise<boolean> {
   const response = await supabase?.rpc("has_space_capability", {
@@ -61,6 +62,8 @@ export async function createManagedGoal(scope: GoalScope, draft: NewGoal): Promi
         .eq("created_by", scope.userId).maybeSingle();
       if (existing.data?.id === draft.id) return "saved";
     }
+    const limited = planLimitOutcome(error);
+    if (limited) return limited;
     return error?.code === "42501" ? "denied" : "unconfirmed";
   } catch {
     return "unconfirmed";

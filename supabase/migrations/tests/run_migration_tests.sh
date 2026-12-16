@@ -756,9 +756,11 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Partner brand creatives (20270215000000) adds partner_offer_assets (RLS on, service_role only). 192 + 1 = 193.
 # Recovery codes (20270224000000) adds mfa_recovery_codes and mfa_recovery_attempts
 # (RLS on, no grants). 193 + 2 = 195. Support reset (20270225000000) adds
-# mfa_reset_requests (RLS on, no grants): 196. Recovery hardening (20270228000000)
-# adds mfa_security_notices and mfa_recovery_gates (RLS on, no grants): 198.
-if [ "$TABLE_COUNT" = "198" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# mfa_reset_requests (RLS on, no grants): 196. Erasure files (20270304000000)
+# adds storage_purge_queue (RLS on, service_role only): 197.
+# support_in_app_messages (RLS on, no grants): 198. Recovery hardening (20270228000000)
+# adds mfa_security_notices and mfa_recovery_gates (RLS on, no grants): 200.
+if [ "$TABLE_COUNT" = "200" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1173,11 +1175,14 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # complete_mfa_reenrollment, recovery_gate_ok and the API hook (the grant keeps
 # its one slot under a new signature). 259 + 4 = 263.
 # Household statement isolation (20270220000000) adds can_read_statement_record
-# and can_read_statement_pack_items (RLS helpers). 263 + 2 = 265.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "265" ]; then
-  pass "authenticated holds EXECUTE on exactly the 265 functions expected, no more"
+# and can_read_statement_pack_items (RLS helpers). 259 + 2 = 261.
+# In-app support: 7 customer functions + 5 console functions + the hold function = 274.
+# Plan limits part 2 (20270307000000): plan_limit_status = 275.
+# Recovery hardening (20270228000000) adds 4: 279.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "279" ]; then
+  pass "authenticated holds EXECUTE on exactly the 279 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 265 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 279 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -3079,6 +3084,19 @@ if [ "$M_SEED_BEFORE" = "$M_SEED_AFTER" ]; then
   pass "Phase M: re-running the USSD seed migration inserts nothing new (idempotent)"
 else
   fail "Phase M: seed migration is not idempotent ($M_SEED_BEFORE -> $M_SEED_AFTER service codes)"
+fi
+
+# Bank main menu codes (20270308000000): the four sourced codes are visible to
+# users, stay unverified until staff confirm them, and re-running adds nothing.
+BM_Q="select string_agg(p.slug || '=' || c.ussd_template || ':' || (c.verified_at is null), ',' order by c.ussd_template collate \"C\") from public.service_codes c join public.service_providers p on p.id = c.provider_id where c.slug in ('bpr-menu', 'im-menu', 'equity-menu', 'access-menu') and c.intent = 'open_menu';"
+BM_WANT="bpr-bank=*150#:true,im-bank-rwanda=*227#:true,equity-bank-rwanda=*555#:true,access-bank-rwanda=*903#:true"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -f "$MIGRATIONS_DIR/20270308000000_bank_main_menu_codes.sql" >/dev/null 2>&1 || fail "Bank menus: re-running the migration failed"
+BM_GOT="$(as_user "$USER_A" "$BM_Q")"
+BM_STEPS="$(psql -d pfe_rls -t -A -c "select count(*) from public.service_code_steps s join public.service_codes c on c.id = s.service_code_id where c.slug in ('bpr-menu', 'im-menu', 'equity-menu', 'access-menu');")"
+if [ "$BM_GOT" = "$BM_WANT" ] && [ "$BM_STEPS" = "8" ]; then
+  pass "Bank menus: four unverified main menu codes are visible, and re-running adds nothing"
+else
+  fail "Bank menus: got '$BM_GOT' with $BM_STEPS steps"
 fi
 
 # ===========================================================================
@@ -6181,12 +6199,131 @@ fi
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan = 'free' where workspace_id = '$PL_WS';" >/dev/null
 if pl_add_wallet 9; then fail "Plan limits: a Free workspace over its allowance could add a wallet"; else pass "Plan limits: Free is refused past its allowance"; fi
 PL_FREE="$(psql -d pfe_rls -t -A -c "select string_agg(kind || ':' || max_count, ',' order by kind collate \"C\") from public.plan_limit_rules where plan = 'free';")"
-if [ "$PL_FREE" = "budgets:2,goals:1,wallets:2" ]; then pass "Plan limits: Free allowances are 2 wallets, 2 budgets, 1 goal"; else fail "Plan limits: Free rules are '$PL_FREE'"; fi
+if [ "$PL_FREE" = "budgets:2,goals:1,members:1,wallets:2" ]; then pass "Plan limits: Free allowances are 2 wallets, 2 budgets, 1 goal, 1 person"; else fail "Plan limits: Free rules are '$PL_FREE'"; fi
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan = 'personal_plus' where workspace_id = '$PL_WS';" >/dev/null
 PL_SYS="$(psql -d pfe_rls -v ON_ERROR_STOP=1 -t -A -c "insert into public.accounts (workspace_id, name, provider, currency) values ('$PL_WS', 'System', 'other', 'RWF') returning 'ok';" | head -1)"
 if [ "$PL_SYS" = "ok" ]; then pass "Plan limits: system writes (no signed-in user) are not refused"; else fail "Plan limits: a system write was refused"; fi
 # Leave shared state as found: enforcement off and the workspace back on its default plan.
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.plan_enforcement_controls set enforce = false; update public.workspace_plans set plan = 'free' where workspace_id = '$PL_WS';" >/dev/null
+
+# ===========================================================================
+# Plan limits, part 2 (20270307000000): typed refusal + hint, one counting helper, status,
+# concurrency, downgrade, members (pending invites count), role/plan matrix. All dark by default.
+# ===========================================================================
+echo "=== Plan limits: typed refusal, concurrency, downgrade, members ==="
+
+pl2_raw() { psql -d pfe_rls -t -A -c "set role authenticated; select set_config('request.jwt.claim.sub', '$1', false); select set_config('request.jwt.claims', '{\"sub\":\"$1\",\"aal\":\"aal1\"}', false); $2" 2>&1 || true; }
+pl2_sql() { psql -d pfe_rls -v ON_ERROR_STOP=1 -t -A -c "$1" >/dev/null; }
+pl2_val() { psql -d pfe_rls -t -A -c "$1" | head -1; }
+pl2_check() { if [ "$2" = "$3" ]; then pass "Plan limits: $1"; else fail "Plan limits: $1 (got '$3', expected '$2')"; fi; }
+
+PL2_U="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('planlimit2@example.com') returning id;" | head -1)"
+PL2_WS="$(pl2_val "select id from public.workspaces where created_by = '$PL2_U' and kind = 'personal' limit 1;")"
+pl2_sql "delete from public.accounts where workspace_id = '$PL2_WS'; update public.workspace_plans set plan = 'free' where workspace_id = '$PL2_WS'; update public.plan_enforcement_controls set enforce = true;"
+
+pl2_wallet() { pl2_raw "$PL2_U" "insert into public.accounts (workspace_id, name, provider, currency) values ('$PL2_WS', '$1', 'other', 'RWF');"; }
+pl2_wallet W1 >/dev/null; pl2_wallet W2 >/dev/null
+PL2_ERR="$(pl2_wallet W3)"
+case "$PL2_ERR" in *"plan_limit_reached:wallets"*) pass "Plan limits: a third Free wallet is refused with the typed error";; *) fail "Plan limits: third wallet not refused as plan_limit_reached:wallets ($PL2_ERR)";; esac
+case "$PL2_ERR" in *"limit=2;plan=free"*) pass "Plan limits: the refusal carries limit and plan for the apps to show";; *) fail "Plan limits: refusal hint missing ($PL2_ERR)";; esac
+pl2_check "status reports the allowance, usage and that nothing more can be created" "2|2|false" "$(pl2_raw "$PL2_U" "select (public.plan_limit_status('$PL2_WS')->'limits'->'wallets'->>'limit') || '|' || (public.plan_limit_status('$PL2_WS')->'limits'->'wallets'->>'used') || '|' || (public.plan_limit_status('$PL2_WS')->'limits'->'wallets'->>'can_create');" | tail -1)"
+PL2_OTHER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('planlimit2-other@example.com') returning id;" | head -1)"
+case "$(pl2_raw "$PL2_OTHER" "select public.plan_limit_status('$PL2_WS');")" in *"not a member"*) pass "Plan limits: status is members-only";; *) fail "Plan limits: a non-member could read the status";; esac
+if [ "$(psql -d pfe_rls -t -A -c "select has_function_privilege('anon', 'public.plan_limit_status(uuid)', 'execute') or has_function_privilege('authenticated', 'public.plan_limit_used(uuid,text,uuid)', 'execute') or has_function_privilege('authenticated', 'public.check_plan_limit(uuid,text)', 'execute');")" = "f" ]; then pass "Plan limits: the helpers are not callable by clients, status is not callable by anon"; else fail "Plan limits: a helper is callable by a client role"; fi
+
+# --- concurrency: exactly the allowance gets through, however many creates race ---
+pl2_sql "update public.accounts set is_active = false, archived_at = now() where workspace_id = '$PL2_WS' and name = 'W2';"
+for i in 1 2 3 4 5 6 7 8; do ( pl2_wallet "C$i" >/dev/null 2>&1 || true ) & done; wait
+pl2_check "8 simultaneous wallet creates against room for one more leave exactly the allowance" "2" "$(pl2_val "select count(*) from public.accounts where workspace_id = '$PL2_WS' and is_active and archived_at is null;")"
+
+pl2_goal() { pl2_raw "$PL2_U" "insert into public.financial_goals (workspace_id, goal_type, name, currency, target_amount_minor) values ('$PL2_WS', 'general_savings', '$1', 'RWF', 1000);"; }
+for i in 1 2 3 4 5 6 7 8; do ( pl2_goal "G$i" >/dev/null 2>&1 || true ) & done; wait
+pl2_check "8 simultaneous goal creates leave exactly the Free allowance of 1" "1" "$(pl2_val "select count(*) from public.financial_goals where workspace_id = '$PL2_WS' and status = 'active';")"
+
+pl2_budget_draft() { pl2_sql "with b as (insert into public.budgets (workspace_id, name, currency, period_start, period_end, income_amount_minor, normalized_monthly_income_minor, normalized_annual_income_minor, income_frequency) values ('$PL2_WS', 'B$1', '$1', '2026-12-01', '2026-12-31', 100000, 100000, 1200000, 'monthly') returning id, workspace_id) insert into public.budget_allocations (budget_id, workspace_id, allocation_type, percentage, target_amount_minor) select id, workspace_id, 'ESSENTIALS', 100, 100000 from b;"; }
+pl2_budget() { pl2_budget_draft "$1"; pl2_raw "$PL2_U" "update public.budgets set status = 'active' where workspace_id = '$PL2_WS' and currency = '$1';"; }
+for c in RWF USD EUR GBP KES UGX; do pl2_budget_draft "$c"; done
+for c in RWF USD EUR GBP KES UGX; do ( pl2_raw "$PL2_U" "update public.budgets set status = 'active' where workspace_id = '$PL2_WS' and currency = '$c';" >/dev/null 2>&1 || true ) & done; wait
+pl2_check "6 simultaneous budget activations leave exactly the Free allowance of 2" "2" "$(pl2_val "select count(*) from public.budgets where workspace_id = '$PL2_WS' and status = 'active';")"
+pl2_budget_draft TZS
+case "$(pl2_raw "$PL2_U" "update public.budgets set status = 'active' where workspace_id = '$PL2_WS' and currency = 'TZS';")" in *"plan_limit_reached:budgets"*) pass "Plan limits: a further budget is refused with the typed error";; *) fail "Plan limits: a third active budget was not refused as plan_limit_reached:budgets";; esac
+pl2_check "a draft budget does not count until it is activated" "2" "$(pl2_val "select public.plan_limit_used('$PL2_WS', 'budgets');")"
+
+# --- downgrade: a Space over its new allowance keeps everything and only cannot add ---
+pl2_sql "update public.workspace_plans set plan = 'personal_plus' where workspace_id = '$PL2_WS'; update public.accounts set is_active = true, archived_at = null where workspace_id = '$PL2_WS';"
+for i in 1 2 3 4; do pl2_wallet "P$i" >/dev/null 2>&1; done
+PL2_BEFORE="$(pl2_val "select count(*) from public.accounts where workspace_id = '$PL2_WS';")"
+pl2_sql "update public.workspace_plans set plan = 'free' where workspace_id = '$PL2_WS';"
+pl2_check "downgrading deletes and hides nothing" "$PL2_BEFORE" "$(pl2_val "select count(*) from public.accounts where workspace_id = '$PL2_WS';")"
+pl2_check "an over-limit Space reports over=true and can_create=false" "true|false" "$(pl2_raw "$PL2_U" "select (public.plan_limit_status('$PL2_WS')->'limits'->'wallets'->>'over') || '|' || (public.plan_limit_status('$PL2_WS')->'limits'->'wallets'->>'can_create');" | tail -1)"
+case "$(pl2_wallet Over1)" in *"plan_limit_reached:wallets"*) pass "Plan limits: an over-limit Space cannot add a wallet";; *) fail "Plan limits: an over-limit Space could add a wallet";; esac
+if pl2_raw "$PL2_U" "update public.accounts set name = 'Renamed after downgrade' where workspace_id = '$PL2_WS' and name = 'W1';" | grep -q "plan_limit"; then fail "Plan limits: renaming was refused after a downgrade"; else pass "Plan limits: editing existing wallets still works after a downgrade"; fi
+pl2_sql "update public.accounts set is_active = false, archived_at = now() where workspace_id = '$PL2_WS' and id in (select id from public.accounts where workspace_id = '$PL2_WS' and is_active order by created_at limit 100 offset 1);"
+if pl2_wallet Back1 | grep -q "plan_limit"; then fail "Plan limits: room freed by archiving was not usable"; else pass "Plan limits: archiving frees room, creation resumes"; fi
+
+# --- members: pending invites count; accepting re-checks; a role change takes no seat ---
+PL2_OWNER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('planlimit2-owner@example.com') returning id;" | head -1)"
+PL2_B="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('planlimit2-b@example.com') returning id;" | head -1)"
+PL2_C="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('planlimit2-c@example.com') returning id;" | head -1)"
+PL2_ORG="$(as_user "$PL2_OWNER" "select public.create_organization_workspace('PL2 Business');")"
+pl2_sql "update public.workspace_plans set plan = 'business' where workspace_id = '$PL2_ORG';"
+pl2_invite() { pl2_raw "$PL2_OWNER" "insert into public.workspace_invites (workspace_id, email, role, token_hash, token_prefix, invited_by) values ('$PL2_ORG', '$1@example.com', 'member', 'pl2-$1', 'pl2', '$PL2_OWNER');"; }
+pl2_invite inv1 >/dev/null; pl2_invite inv2 >/dev/null
+PL2_ERR="$(pl2_invite inv3)"
+case "$PL2_ERR" in *"plan_limit_reached:members"*"limit=3;plan=business"*) pass "Plan limits: Business holds three people including the owner - pending invites count";; *) fail "Plan limits: third invite not refused with limit=3 ($PL2_ERR)";; esac
+pl2_check "owner plus two pending invites is 3 of 3" "3" "$(pl2_val "select public.plan_limit_used('$PL2_ORG', 'members');")"
+pl2_check "accepting a held invite takes no extra seat" "$PL2_ORG" "$(as_user "$PL2_B" "select public.accept_workspace_invite('pl2-inv1');")"
+pl2_check "...and the Space is still 3 of 3" "3" "$(pl2_val "select public.plan_limit_used('$PL2_ORG', 'members');")"
+case "$(pl2_invite inv4)" in *"plan_limit_reached:members"*) pass "Plan limits: no seat appears after an accept";; *) fail "Plan limits: a fourth person was invited";; esac
+if pl2_raw "$PL2_OWNER" "update public.workspace_invites set expires_at = now() + interval '7 days' where token_hash = 'pl2-inv2';" | grep -q "plan_limit"; then fail "Plan limits: re-sending an invite was refused"; else pass "Plan limits: re-sending a held invite is not refused"; fi
+as_user "$PL2_OWNER" "select public.set_member_role((select id from public.workspace_memberships where workspace_id = '$PL2_ORG' and user_id = '$PL2_B'), 'viewer');" >/dev/null 2>&1
+pl2_check "a role change on a full Space is not refused and takes no seat" "viewer|3" "$(pl2_val "select (select role from public.workspace_memberships where workspace_id = '$PL2_ORG' and user_id = '$PL2_B') || '|' || public.plan_limit_used('$PL2_ORG', 'members');")"
+# Removing someone frees the seat; re-adding them takes one back.
+pl2_sql "update public.workspace_memberships set status = 'removed', removed_at = now() where workspace_id = '$PL2_ORG' and user_id = '$PL2_B';"
+pl2_check "removing a member frees a seat" "2" "$(pl2_val "select public.plan_limit_used('$PL2_ORG', 'members');")"
+pl2_invite inv5 >/dev/null
+pl2_check "...and a new invite takes it" "3" "$(pl2_val "select public.plan_limit_used('$PL2_ORG', 'members');")"
+pl2_sql "update public.workspace_invites set status = 'revoked' where token_hash = 'pl2-inv5';"
+pl2_check "a revoked invite frees its seat" "2" "$(pl2_val "select public.plan_limit_used('$PL2_ORG', 'members');")"
+# Concurrency: many invites racing for the last seat.
+for i in 1 2 3 4 5 6; do ( pl2_invite "race$i" >/dev/null 2>&1 || true ) & done; wait
+pl2_check "6 simultaneous invites for one free seat leave the Space at exactly 3" "3" "$(pl2_val "select public.plan_limit_used('$PL2_ORG', 'members');")"
+# Grandfathering: invites issued before enforcement can exceed the cap; accepting re-checks active capacity.
+pl2_sql "update public.plan_enforcement_controls set enforce = false; delete from public.workspace_invites where workspace_id = '$PL2_ORG' and status = 'pending';"
+for k in a b c d; do pl2_invite "gf$k" >/dev/null; done
+pl2_sql "update public.plan_enforcement_controls set enforce = true;"
+pl2_check "invites issued while enforcement was off are all kept (4 pending + 1 active)" "5" "$(pl2_val "select public.plan_limit_used('$PL2_ORG', 'members');")"
+as_user "$PL2_B" "select public.accept_workspace_invite('pl2-gfa');" >/dev/null 2>&1
+as_user "$PL2_C" "select public.accept_workspace_invite('pl2-gfb');" >/dev/null 2>&1
+pl2_check "accepting fills the Space to its three people" "3" "$(pl2_val "select count(*) from public.workspace_memberships where workspace_id = '$PL2_ORG' and status = 'active';")"
+PL2_D="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('planlimit2-d@example.com') returning id;" | head -1)"
+case "$(pl2_raw "$PL2_D" "select public.accept_workspace_invite('pl2-gfc');")" in *"plan_limit_reached:members"*) pass "Plan limits: a further accept into a full Space is refused";; *) fail "Plan limits: a fourth person joined a full Space";; esac
+pl2_check "...and the refused invite stays pending, not destroyed" "pending" "$(pl2_val "select status from public.workspace_invites where token_hash = 'pl2-gfc';")"
+
+# --- Free / Personal Plus Spaces hold one person; Household (read as VIP) and Business do not run out of wallets ---
+pl2_check "Free and Personal Plus hold one person (the owner)" "personal_plus:1,free:1" "$(pl2_val "select string_agg(plan || ':' || max_count, ',' order by plan collate \"C\" desc) from public.plan_limit_rules where kind = 'members' and plan in ('free','personal_plus');")"
+PL2_HH="$(as_user "$PL2_OWNER" "select public.create_household_workspace('PL2 Household');")"
+pl2_sql "update public.workspace_plans set plan = 'free' where workspace_id = '$PL2_HH';"
+case "$(pl2_raw "$PL2_OWNER" "insert into public.workspace_invites (workspace_id, email, role, token_hash, token_prefix, invited_by) values ('$PL2_HH', 'hh1@example.com', 'member', 'pl2-hh1', 'pl2', '$PL2_OWNER');")" in *"plan_limit_reached:members"*"limit=1;plan=free"*) pass "Plan limits: a Free household cannot invite anyone";; *) fail "Plan limits: a Free household accepted an invite";; esac
+pl2_sql "update public.workspace_plans set plan = 'household' where workspace_id = '$PL2_HH';"
+if pl2_raw "$PL2_OWNER" "insert into public.workspace_invites (workspace_id, email, role, token_hash, token_prefix, invited_by) values ('$PL2_HH', 'hh2@example.com', 'member', 'pl2-hh2', 'pl2', '$PL2_OWNER');" | grep -q "plan_limit"; then fail "Plan limits: a VIP household was refused an invite"; else pass "Plan limits: a VIP (household) Space can invite"; fi
+for plan in business household; do
+  pl2_sql "update public.workspace_plans set plan = '$plan' where workspace_id = '$PL2_ORG';"
+  for i in 1 2 3 4 5 6; do pl2_raw "$PL2_OWNER" "insert into public.accounts (workspace_id, name, provider, currency) values ('$PL2_ORG', '${plan}M$i', 'other', 'RWF');" >/dev/null 2>&1; done
+done
+pl2_check "VIP and Business Spaces are not wallet-limited" "6|6" "$(pl2_val "select (select count(*) from public.accounts where workspace_id = '$PL2_ORG' and name like 'businessM%') || '|' || (select count(*) from public.accounts where workspace_id = '$PL2_ORG' and name like 'householdM%');")"
+# Role matrix: a viewer can never create, whatever the plan.
+pl2_sql "update public.workspace_memberships set role = 'viewer', status = 'active' where workspace_id = '$PL2_ORG' and user_id = '$PL2_B';"
+pl2_raw "$PL2_B" "insert into public.accounts (workspace_id, name, provider, currency) values ('$PL2_ORG', 'ViewerWallet', 'other', 'RWF');" >/dev/null 2>&1
+pl2_check "a viewer cannot create a wallet in a VIP Space" "0" "$(pl2_val "select count(*) from public.accounts where workspace_id = '$PL2_ORG' and name = 'ViewerWallet';")"
+
+# --- the system is never the one refused, and switching off restores today's behaviour ---
+pl2_sql "update public.workspace_plans set plan = 'free' where workspace_id = '$PL2_WS';"
+pl2_check "a system (service-role) write is not refused even over the limit" "ok" "$(psql -d pfe_rls -t -A -c "insert into public.accounts (workspace_id, name, provider, currency) values ('$PL2_WS', 'SystemWallet', 'other', 'RWF') returning 'ok';" | head -1)"
+pl2_sql "update public.plan_enforcement_controls set enforce = false;"
+if pl2_wallet OffSwitch | grep -q "plan_limit"; then fail "Plan limits: still refusing with enforcement off"; else pass "Plan limits: with enforcement off nothing is refused"; fi
+# Leave shared state as found: every workspace back on its default plan (the Entitlements backfill check reads them).
+pl2_sql "update public.workspace_plans set plan = 'free' where workspace_id in ('$PL2_WS', '$PL2_ORG', '$PL2_HH');"
 
 # ===========================================================================
 # Device pairing v2 (20261104000000): one-time pairing handshake.
@@ -8110,6 +8247,57 @@ else
   fail "Account erasure: pending queue wrong (pending='$ERZ_PEND' want '$ERZ_Q1', acl='$ERZ_PEND_ACL')"
 fi
 
+
+# Erasure files (20270304000000): erase_account queues the user's stored
+# files with the erasure, and queues nothing when the erasure is refused.
+ERF_U="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('erf@example.com') returning id;" | head -1)"
+ERF_WS="$(psql -d pfe_rls -t -A -c "select w.id from public.workspaces w join public.workspace_memberships m on m.workspace_id=w.id where m.user_id='$ERF_U' and w.kind='personal';" | head -1)"
+psql -d pfe_rls -v ON_ERROR_STOP=1 >/dev/null <<SQL
+insert into storage.objects (bucket_id, name) values
+  ('profile-avatars', '$ERF_U/photo.jpg'),
+  ('integration-exports', '$ERF_WS/job/export.csv'),
+  ('provider-statements', 'ws/$ERF_WS/file.pdf'),
+  ('integration-exports', '00000000-0000-0000-0000-000000000000/job/other.csv'),
+  ('partner-creatives', '$ERF_U/banner.png');
+SQL
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; select public.erase_account('$ERF_U');" >/dev/null
+ERF_Q="$(psql -d pfe_rls -t -A -c "select count(*) || '|' || count(*) filter (where object_path like '%$ERF_U%' or object_path like '%$ERF_WS%') || '|' || (select count(*) from auth.users where id='$ERF_U') from public.storage_purge_queue;")"
+if [ "$ERF_Q" = "3|3|0" ]; then
+  pass "Erasure files: erase_account queues only the erased user's files and erases the account"
+else
+  fail "Erasure files: wrong post-state ('$ERF_Q', want '3|3|0')"
+fi
+psql -d pfe_rls -c "delete from public.storage_purge_queue;" >/dev/null
+psql -d pfe_rls -c "insert into storage.objects (bucket_id, name) values ('profile-avatars', '$ERZ_P4_A/photo.jpg');" >/dev/null
+psql -d pfe_rls -c "set role service_role; select public.erase_account('$ERZ_P4_A');" >/dev/null 2>&1 || true
+ERF_REFUSED="$(psql -d pfe_rls -t -A -c "select (select count(*) from public.storage_purge_queue) || '|' || (select count(*) from auth.users where id='$ERZ_P4_A');")"
+ERF_ACL="$(as_user "$ERZ_OTHER" "select has_function_privilege('authenticated','public.erase_account(uuid)','execute') or has_table_privilege('authenticated','public.storage_purge_queue','select');")"
+if [ "$ERF_REFUSED" = "0|1" ] && { [ "$ERF_ACL" = "f" ] || [ "$ERF_ACL" = "false" ]; }; then
+  pass "Erasure files: a refused erasure queues nothing; function and queue are service-role only"
+else
+  fail "Erasure files: refused='$ERF_REFUSED' (want '0|1') acl='$ERF_ACL' (want 'f')"
+fi
+
+# A member erased from a Space that others still use takes only their own
+# files: nothing filed under the surviving Space is queued.
+ERF_M="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('erf-member@example.com') returning id;" | head -1)"
+ERF_HH="$(as_user "$ERZ_OTHER" "select public.create_household_workspace('Erasure Household');" | grep -Eo '[0-9a-f-]{36}' | head -1)"
+psql -d pfe_rls -v ON_ERROR_STOP=1 >/dev/null <<SQL
+delete from public.storage_purge_queue;
+insert into public.workspace_memberships (workspace_id, user_id, role, status, joined_at)
+  values ('$ERF_HH', '$ERF_M', 'member', 'active', now());
+insert into storage.objects (bucket_id, name) values
+  ('profile-avatars', '$ERF_M/photo.jpg'),
+  ('integration-exports', '$ERF_HH/job/shared.csv'),
+  ('provider-statements', 'ws/$ERF_HH/shared.pdf');
+SQL
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "set role service_role; select public.erase_account('$ERF_M');" >/dev/null
+ERF_SHARED="$(psql -d pfe_rls -t -A -c "select count(*) || '|' || count(*) filter (where object_path like '%$ERF_HH%') || '|' || (select count(*) from public.workspaces where id='$ERF_HH') || '|' || (select count(*) from auth.users where id='$ERF_M') from public.storage_purge_queue;")"
+if [ "$ERF_SHARED" = "1|0|1|0" ]; then
+  pass "Erasure files: erasing a member queues none of a surviving shared Space's files"
+else
+  fail "Erasure files: shared Space files at risk ('$ERF_SHARED', want '1|0|1|0')"
+fi
 
 # ---------------------------------------------------------------------------
 # Manual transactions (20261222000000): create_manual_transaction is the only
@@ -10963,7 +11151,7 @@ check_console "controls: reads are audited" \
 # ---------------------------------------------------------------------------
 wa_svc() { psql -d pfe_rls -t -A -c "set role service_role; $1" 2>&1 | grep -v '^SET$' | tr '\n' ' '; }
 wa_ingest() { wa_svc "select public.support_whatsapp_ingest('$1', 'Test Name', '$2', 'text', \$b\$$3\$b\$);"; }
-check_console "whatsapp: every switch ships off" "$(psql -d pfe_rls -t -A -c "select count(*) filter (where enabled) || '/' || count(*) from public.support_channel_controls;")" "^0/3$"
+check_console "whatsapp: every switch ships off" "$(psql -d pfe_rls -t -A -c "select count(*) filter (where enabled) || '/' || count(*) from public.support_channel_controls where key like 'whatsapp\_%';")" "^0/3$"
 check_console "whatsapp: ingest while off writes nothing" "$(wa_ingest 250788123456 wamid-1 'hello')" "disabled"
 check_console "whatsapp: ...no contact, ticket or message exists" \
   "$(psql -d pfe_rls -t -A -c "select (select count(*) from public.support_contacts) + (select count(*) from public.support_messages) + (select count(*) from public.console_support_tickets where source = 'whatsapp');")" "^0$"
@@ -11042,8 +11230,8 @@ check_console "whatsapp: replies to a blocked number are refused" \
   "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_reply('$WA_CONV', 'hi', 'token-0005');")" "contact_blocked"
 check_console "whatsapp: only owners and admins change channel switches" "$(console_call "$CON_SUPPORT" aal2 "select public.console_support_channel_set('whatsapp_autoreply', true);")" "not_authorized"
 check_console "whatsapp: the owner can change a switch" "$(console_call "$CON_OWNER" aal2 "select public.console_support_channel_set('whatsapp_autoreply', true);")" "enabled"
-check_console "whatsapp: the registry shows the three switches" \
-  "$(console_call "$CON_OWNER" aal2 "select jsonb_array_length(public.console_platform_controls()->'support_channels');")" "3"
+check_console "whatsapp: the registry shows the three WhatsApp switches and the three in-app support switches" \
+  "$(console_call "$CON_OWNER" aal2 "select jsonb_array_length(public.console_platform_controls()->'support_channels');")" "6"
 check_console "whatsapp: views, replies and switches are audited, text is not" \
   "$(psql -d pfe_rls -t -A -c "select string_agg(distinct action, ',' order by action) from public.console_audit_events where action like 'support.%' and action not in ('support.ticket_escalated','support.status_changed');")" "support.channel.set.*support.whatsapp.reply.*support.whatsapp.sensitive_revealed.*support.whatsapp.viewed"
 check_console "whatsapp: audit rows never hold message text" "$(psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events where metadata::text like '%wallet%' or metadata::text like '%4821%';")" "^0$"
@@ -11622,6 +11810,7 @@ source "$SCRIPT_DIR/mfa_support_reset.sh"
 source "$SCRIPT_DIR/mfa_recovery_hardening.sh"
 source "$SCRIPT_DIR/two_step_membership.sh"
 source "$SCRIPT_DIR/statement_import_accuracy.sh"
+source "$SCRIPT_DIR/in_app_support.sh"
 source "$SCRIPT_DIR/statement_household_access.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="

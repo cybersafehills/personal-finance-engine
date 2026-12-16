@@ -4,7 +4,7 @@
 // answer (offline, older server) hides nothing, so nothing that worked
 // before disappears.
 
-export type MoreFlag = "fold" | "referrals" | "wallets" | "people" | "paymentRequests" | "insightsCenter" | "statements" | "insights" | "spaces" | "bills" | "integrations" | "developer" | "assistedPay" | "ussdDirectory" | "paySplits";
+export type MoreFlag = "fold" | "referrals" | "support" | "wallets" | "people" | "paymentRequests" | "insightsCenter" | "statements" | "insights" | "spaces" | "bills" | "integrations" | "developer" | "assistedPay" | "ussdDirectory" | "paySplits";
 
 export type MoreFlags = Partial<Record<MoreFlag, boolean>>;
 
@@ -21,12 +21,14 @@ export type MoreRoute =
   | "/payment-activity"
   | "/payment-templates"
   | "/ussd"
+  | "/my-banks"
   | "/save-on"
   | "/space-members"
   | "/notifications"
   | "/security"
   | "/settings"
-  | "/referrals";
+  | "/referrals"
+  | "/support";
 
 export type MoreLink = {
   route: MoreRoute;
@@ -68,12 +70,14 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
       { route: "/payment-activity", label: "Payment activity", hint: "Prepared payments and their status.", showHint: true, requires: "assistedPay", onlyWhenOn: true },
       { route: "/payment-templates", label: "Payment templates", hint: "Saved payments you can reuse.", requires: "assistedPay", onlyWhenOn: true },
       { route: "/save-on", label: "Save On", hint: "Find lower-cost ways to send.", showHint: true, requires: "paySplits", onlyWhenOn: true },
+      { route: "/my-banks", label: "My Banks", hint: "Open your bank's USSD menu from one place.", showHint: true, requires: "ussdDirectory", onlyWhenOn: true },
       { route: "/ussd", label: "USSD directory", hint: "Browse Mobile Money, banking and service codes.", showHint: true, requires: "ussdDirectory", onlyWhenOn: true },
     ],
   },
   {
     title: "Account",
     links: [
+      { route: "/support", label: "Help & support", hint: "Ask us anything about OneLedger and follow your requests.", requires: "support", onlyWhenOn: true },
       { route: "/settings", label: "Settings", hint: "Profile, accounts, Spaces, security and plan." },
     ],
   },
@@ -97,7 +101,7 @@ export function parseMoreFlags(status: number, body: unknown): MoreFlags | null 
   if (b.ok !== true || typeof b.config !== "object" || b.config === null) return null;
   const c = b.config as Record<string, unknown>;
   const flags: MoreFlags = {};
-  for (const key of ["fold", "referrals", "wallets", "people", "paymentRequests", "insightsCenter", "statements", "insights", "spaces", "bills", "integrations", "developer", "assistedPay", "ussdDirectory", "paySplits"] as const) {
+  for (const key of ["fold", "referrals", "support", "wallets", "people", "paymentRequests", "insightsCenter", "statements", "insights", "spaces", "bills", "integrations", "developer", "assistedPay", "ussdDirectory", "paySplits"] as const) {
     if (typeof c[key] === "boolean") flags[key] = c[key];
   }
   return flags;

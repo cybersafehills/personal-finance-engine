@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { getActiveWorkspaceId } from "../queries";
+import { workspaceHasFeature } from "../entitlements/gate";
 import { buildWalletForecast } from "./wallet-forecast";
 import { loadCashFlowForecast, loadForecastHistory, FORECAST_HISTORY_MONTHS } from "./forecast-data";
 import type { WalletForecastEntry } from "./forecast-api";
@@ -166,12 +167,19 @@ async function _getIntelligenceInsights(): Promise<IntelligenceInsights> {
     },
   );
 
+  // Plan-gated parts (FEATURE_GATING_ENABLED; a no-op until that switch is on). Only what is
+  // SHOWN is withheld - the ledger underneath is untouched.
+  const [canForecast, canTrends] = await Promise.all([
+    workspaceHasFeature(workspaceId, "cash_flow_forecast"),
+    workspaceHasFeature(workspaceId, "trend_insights"),
+  ]);
+
   return {
     enabled,
-    forecast,
-    walletForecasts,
+    forecast: canForecast ? forecast : null,
+    walletForecasts: canForecast ? walletForecasts : [],
     recurring,
-    baseline,
-    anomalies,
+    baseline: canTrends ? baseline : null,
+    anomalies: canTrends ? anomalies : [],
   };
 }

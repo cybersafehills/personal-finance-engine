@@ -28,7 +28,12 @@ export const ENTITLEMENTS = [
   "categorization_rules",
   "scheduled_reports",
   "extended_history",
+  // Sold as VIP and Business only (marketing/src/data/plans.ts).
   "cash_flow_forecast",
+  "multi_wallet_insights",
+  "trend_insights",
+  "custom_analysis_periods",
+  "advanced_automation",
   // Collaboration.
   "shared_space",
   "space_members",
@@ -52,11 +57,17 @@ const PERSONAL_PLUS: Entitlement[] = [
   "categorization_rules",
   "scheduled_reports",
   "extended_history",
-  "cash_flow_forecast",
 ];
 
+// Household is read as the commercial VIP plan (features/plan/policy.ts), so it also
+// carries the rows the website sells as VIP-only.
 const HOUSEHOLD: Entitlement[] = [
   ...PERSONAL_PLUS,
+  "cash_flow_forecast",
+  "multi_wallet_insights",
+  "trend_insights",
+  "custom_analysis_periods",
+  "advanced_automation",
   "shared_space",
   "space_members",
   "shared_goals",
@@ -134,7 +145,7 @@ export const PLAN_COPY: Record<
       "Automatic transaction capture",
       "Multiple connected sources",
       "Categorisation rules and scheduled reports",
-      "Extended history and cash-flow forecasting",
+      "Extended history",
     ],
   },
   household: {
@@ -143,6 +154,7 @@ export const PLAN_COPY: Record<
       "A shared Household Space",
       "Members, roles, and per-account sharing",
       "Shared goals and a shared Inbox",
+      "Cash-flow forecasting, trend and unusual-payment insights, custom analysis periods",
     ],
   },
   business: {

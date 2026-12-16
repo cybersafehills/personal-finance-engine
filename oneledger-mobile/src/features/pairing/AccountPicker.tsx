@@ -1,5 +1,6 @@
 import { Pressable, View } from "react-native";
 
+import { WalletLogo } from "@/components/brand/ProviderLogo";
 import { Text } from "@/components/ds";
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
 
@@ -31,7 +32,7 @@ export function AccountPicker({
               minHeight: MIN_TOUCH_TARGET,
               flexDirection: "row",
               alignItems: "center",
-              justifyContent: "space-between",
+              gap: space[3],
               paddingHorizontal: space[3],
               paddingVertical: space[2],
               borderRadius: radii.control,
@@ -39,7 +40,9 @@ export function AccountPicker({
               borderColor: selected ? colors.accent : colors.borderStrong,
             }}
           >
-            <Text variant="bodyStrong">{account.name}</Text>
+            {/* Only MTN MoMo accounts can be paired. */}
+            <WalletLogo provider="mtn_momo" name={account.name} size={32} />
+            <Text variant="bodyStrong" style={{ flex: 1 }}>{account.name}</Text>
             <Text variant="caption" color={selected ? "accent" : "textMuted"}>
               {selected ? "Selected" : "MTN MoMo"}
             </Text>

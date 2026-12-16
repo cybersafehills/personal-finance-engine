@@ -505,6 +505,23 @@ describe("layout around the dial pad", () => {
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
+  it("opens My Banks from the row, keeping what was typed and preparing nothing", async () => {
+    setPayConfigCache({ ussdDirectory: true });
+    await render(<PayNew />);
+    await fill("0781234567", "5000");
+    await fireEvent.press(screen.getByRole("button", { name: "My Banks" }));
+    expect(router.push).toHaveBeenLastCalledWith("/my-banks");
+    expect(screen.getByLabelText("Receiver").props.value).toBe("0781234567");
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it("has no My Banks chip where the USSD directory is off", async () => {
+    setPayConfigCache({ ussdDirectory: false });
+    await render(<PayNew />);
+    await screen.findByTestId("pay-keypad");
+    expect(screen.queryByRole("button", { name: "My Banks" })).toBeNull();
+  });
+
   it("has no scan bubble where Scan to pay is off", async () => {
     setPayConfigCache({ scanToPay: false });
     await render(<PayNew />);

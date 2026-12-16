@@ -161,7 +161,8 @@ export function ReportPreferencesForm({
           <span className="block font-medium text-text-primary">AI commentary</span>
           <span className="block text-text-muted">
             Add a short, AI-generated interpretation of your report (&ldquo;OneLedger Insights&rdquo;) grounded
-            only in the figures already in the report. Informational only, never financial advice - and if it&apos;s
+            only in the figures already in the report. Turning this on sends those figures and your category names
+            to an external AI provider. Informational only, never financial advice - and if it&apos;s
             ever unavailable, the rest of the report is unaffected.
           </span>
         </span>

@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 
-import { MobilePrivacyPolicy } from "../../../components/legal/MobilePrivacyPolicy";
+import { PrivacyPolicy } from "../../../components/legal/PrivacyPolicy";
 
-// Public, static, crawlable: the "Privacy policy" URL for the OneLedger
-// mobile app in both stores. `/legal` is in PUBLIC_PATHS (web/proxy.ts).
+// Public, static, crawlable: the "Privacy policy" URL in both stores.
+// `/legal` is in PUBLIC_PATHS (web/proxy.ts).
 export const metadata: Metadata = {
-  title: "OneLedger mobile app — Privacy Policy",
+  title: "OneLedger Privacy Policy",
   description:
-    "How the OneLedger mobile app handles your account, notification access, biometric lock and push alerts.",
+    "What OneLedger collects on the web and in the iPhone and Android apps, why, who can see it, and your choices.",
   robots: { index: true, follow: true },
 };
 
 export default function PrivacyPolicyPage() {
-  return <MobilePrivacyPolicy />;
+  return <PrivacyPolicy />;
 }

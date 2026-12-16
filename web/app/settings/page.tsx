@@ -8,7 +8,7 @@ import {
   resolveExperienceMode,
 } from "../../lib/experience-mode/gate";
 import { visibleSettingsGroups } from "../../lib/settings-navigation";
-import { COMPANY_LINE } from "../../shared/company";
+import { COMPANY_LINE, CONTACT_EMAIL } from "../../shared/company";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +38,9 @@ export default async function SettingsPage() {
         subtitle="Your profile, accounts, Spaces, and how OneLedger works for you."
       />
 
+      {process.env.SUPPORT_ENABLED === "true" ? (
+        <Link href="/settings/support" className="mb-2 block min-h-11 text-accent underline">Help &amp; support</Link>
+      ) : null}
       {process.env.REFERRALS_ENABLED === "true" ? (
         <Link href="/settings/referrals" className="mb-5 block min-h-11 text-accent underline">Invite friends</Link>
       ) : null}
@@ -70,7 +73,10 @@ export default async function SettingsPage() {
           </section>
         ))}
       </div>
-      <p className="mt-8 text-center text-xs text-text-muted">{COMPANY_LINE}</p>
+      <p className="mt-8 text-center text-sm text-text-muted">
+        Need help? <a className="text-text-primary underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+      </p>
+      <p className="mt-2 text-center text-xs text-text-muted">{COMPANY_LINE}</p>
     </div>
   );
 }

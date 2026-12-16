@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { BankPicker } from "./BankPicker";
 import { createAccount } from "../../app/settings/accounts/actions";
 
 const TYPES = [
@@ -62,18 +63,6 @@ export function AddWalletForm({ defaultOpen = false }: { defaultOpen?: boolean }
       }}
     >
       <h2 className="text-sm font-semibold text-text-primary">Add a wallet</h2>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={nameId} className="text-xs font-medium text-text-secondary">Name</label>
-        <input
-          id={nameId}
-          className={field}
-          value={name}
-          maxLength={60}
-          required
-          placeholder="e.g. Equity Bank, Savings, Cash"
-          onChange={(e) => setName(e.target.value)}
-        />
-      </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">
           <label htmlFor={typeId} className="text-xs font-medium text-text-secondary">Type</label>
@@ -97,6 +86,19 @@ export function AddWalletForm({ defaultOpen = false }: { defaultOpen?: boolean }
             {["RWF", "USD", "EUR"].map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
+      </div>
+      {type === "bank" && <BankPicker name={name} onPick={setName} />}
+      <div className="flex flex-col gap-1">
+        <label htmlFor={nameId} className="text-xs font-medium text-text-secondary">Name</label>
+        <input
+          id={nameId}
+          className={field}
+          value={name}
+          maxLength={60}
+          required
+          placeholder="e.g. Equity Bank, Savings, Cash"
+          onChange={(e) => setName(e.target.value)}
+        />
       </div>
       {error ? <p role="alert" className="text-sm text-attention">{error}</p> : null}
       <div className="flex gap-2">

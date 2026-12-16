@@ -39,6 +39,8 @@ export type MobileConfig = {
   trustedRecipients: boolean;
   paymentRequests: boolean;
   referrals: boolean;
+  /** In-app support (Help & support). Dark unless SUPPORT_ENABLED=true. */
+  support: boolean;
   statements: boolean;
   insights: boolean;
   bills: boolean;
@@ -68,6 +70,7 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
       workspaceId,
     ),
     referrals: process.env.REFERRALS_ENABLED === "true",
+    support: process.env.SUPPORT_ENABLED === "true",
     statements: isFinancialStatementsEnabled(),
     insights: isIntelligenceEnabled(workspaceId),
     bills: isBillsEnabled(workspaceId),

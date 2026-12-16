@@ -1,10 +1,11 @@
 import Feather from "@expo/vector-icons/Feather";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
 import { AVATAR_COLORS, radii } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
+import { payeeImage } from "./payee-images";
 import type { QuickContact } from "./quick-contacts";
 
 const TINTS = Object.values(AVATAR_COLORS);
@@ -22,13 +23,15 @@ function tint(key: string) {
 }
 
 /** A sideways row of people to pay, led by one extra tile. Home and Pay share it. */
-export function QuickRow({ contacts, selectedKey, onSelect, first, appearance = "default", disabled = false }: {
+export function QuickRow({ contacts, selectedKey, onSelect, first, shortcut, appearance = "default", disabled = false }: {
   appearance?: "default" | "chips";
   disabled?: boolean;
   contacts: readonly QuickContact[];
   selectedKey?: string | null;
   onSelect(contact: QuickContact): void;
   first: { label: string; accessibilityLabel: string; selected?: boolean; onPress(): void; wrap?: (tile: React.ReactElement) => React.ReactElement };
+  /** A chip straight after the first tile that opens another screen, so it stays in view however many people follow. */
+  shortcut?: { label: string; icon: React.ComponentProps<typeof Feather>["name"]; onPress(): void };
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -43,13 +46,23 @@ export function QuickRow({ contacts, selectedKey, onSelect, first, appearance = 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.row}>
       {first.wrap ? first.wrap(firstTile) : firstTile}
+      {shortcut ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={shortcut.label} disabled={disabled} onPress={shortcut.onPress} style={[styles.tile, chips && styles.chipTile]}>
+          <View style={[styles.circle, chips && styles.chipCircle]}><Feather name={shortcut.icon} size={20} color={colors.textPrimary} /></View>
+          <Text variant="caption" numberOfLines={1}>{shortcut.label}</Text>
+        </Pressable>
+      ) : null}
       {contacts.map((c) => {
         const t = tint(c.key);
         const selected = selectedKey === c.key;
         return (
           <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={c.trusted ? `${c.name} (trusted)` : c.name} accessibilityState={{ selected }} disabled={disabled} onPress={() => onSelect(c)} style={[styles.tile, chips && styles.chipTile, chips && selected && styles.chipSelected]}>
             <View style={[styles.circle, { backgroundColor: t.bg }, selected && !chips && styles.ringed, chips && styles.chipCircle]}>
-              <Text variant={chips ? "caption" : "bodyStrong"} style={{ color: t.ink }}>{initialsOf(c.name)}</Text>
+              {c.isCode ? (
+                <Text variant={chips ? "caption" : "bodyStrong"} style={{ color: t.ink }}>{initialsOf(c.name)}</Text>
+              ) : (
+                <Image source={payeeImage(c)} style={styles.picture} accessibilityIgnoresInvertColors />
+              )}
             </View>
             <Text variant="caption" numberOfLines={1} color={selected ? "textPrimary" : "textMuted"}>{c.name.split(/\s+/)[0]}</Text>
             {!chips ? <View style={[styles.mark, selected && styles.markOn]} /> : null}
@@ -67,6 +80,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   row: { gap: 10, paddingHorizontal: 2 },
   tile: { width: 62, alignItems: "center", gap: 4 },
   circle: { width: 52, height: 52, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },
+  picture: { width: "100%", height: "100%", borderRadius: radii.pill },
   dashed: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.borderStrong },
   ringed: { borderWidth: 2, borderColor: colors.textPrimary },
   mark: { height: 2, width: 44, borderRadius: 1, backgroundColor: "transparent" },

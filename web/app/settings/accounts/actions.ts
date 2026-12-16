@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { planLimitMessageFor } from "../../../shared/plan-limits.ts";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 import { getActiveWorkspaceId } from "../../../lib/queries";
 
@@ -56,7 +57,10 @@ export async function createAccount(
   });
 
   if (error) {
-    return { ok: false, error: "Could not create the account." };
+    return {
+      ok: false,
+      error: planLimitMessageFor(error, { plansVisible: true }) ?? "Could not create the account.",
+    };
   }
 
   revalidatePath("/settings/accounts");

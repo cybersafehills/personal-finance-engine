@@ -15,6 +15,7 @@ import {
 } from "./budget-lifecycle";
 import type { BudgetScope } from "./budget-session";
 import { periodLabel } from "./display";
+import { isPlanLimitOutcome, planLimitText } from "../plan/limit-message";
 
 const LABELS = { ESSENTIALS: "Essentials", INVESTING: "Investing", EMERGENCY: "Emergency savings", WANTS: "Wants" };
 const DEFAULT_INPUT: BudgetInput = {
@@ -221,7 +222,9 @@ function ActivateDraft({ scope, draft, onRefresh }: { scope: BudgetScope; draft:
     running.current = false;
     setBusy(false);
     setPlan(null);
-    if (result === "saved") {
+    if (isPlanLimitOutcome(result)) {
+      setMessage(planLimitText(result.error));
+    } else if (result === "saved") {
       onRefresh();
     } else if (result === "stale") {
       setMessage("The draft changed. Review its latest allocations before activating.");
