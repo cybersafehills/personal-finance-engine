@@ -16,9 +16,10 @@ This is the only readiness document. Copy, screenshots and review notes live in
 | `main` | `662eb39cb7ecfc7fff7c5b3f2728ebc5ca5c49b8` |
 | `release/ios-1.0-rc` | `7c3f14667a9408d2864d54e90759a99e509c716d` (#461 and #470 were merged by `cybersafehills` on 17 December, just after midnight, during this audit) |
 | Tested candidate | Local branch `claude/ios-1.0-rebaseline`, commit `fcf984bed930284804df7dbd82f11f4425500987` |
+| Added since | The statement import fix, `20270318000000`, in the same pull request (#471) |
 | What it is | That RC + that `main` + #456. No conflicts. Offered to the RC as a pull request |
 
-The later commit with this note changes documents only, so its code is the tested code.
+Mobile, website and database suites were run again after the import fix; functions and the console have no change.
 
 ### Main and the RC
 
@@ -44,13 +45,11 @@ The later commit with this note changes documents only, so its code is the teste
 
 ## Tests on the candidate tree
 
-Mobile ran on the final code. The rest ran just before #468, which changes only the mobile lock file.
-
 | Suite | Result |
 |---|---|
 | Mobile: types, lint, Expo Doctor, plugin tests | PASS |
-| Mobile Jest | PASS, 279 suites, 2,601 tests, 0 skipped |
-| Database harness, PostgreSQL 17, all 231 migrations | PASS, 2,441 checks |
+| Mobile Jest | PASS, 279 suites, 2,603 tests, 0 skipped |
+| Database harness, PostgreSQL 17, all 232 migrations | PASS, 2,447 checks |
 | Edge functions | PASS, 332 tests, plus format, lint and type checks |
 | Web | PASS, 1,472 unit tests, lint, build, types |
 | Console | PASS, 72 tests, lint, build, types |
@@ -87,7 +86,7 @@ Integrations have a Space allowlist in production, so the features below are not
 | Referral rewards | DARK | `REFERRALS_ENABLED` unset |
 | Account recovery | PARTIAL | Password reset and recovery codes open the website |
 | Offline | SHIPPING | Encrypted on the phone |
-| Statement import | PARTIAL | CSV, RWF. **A new user's first account is refused** ("No franc account yet") until they pair a phone |
+| Statement import | SHIPPING | CSV, RWF. Works for a new user's first account once `20270318000000` is live. Not tried on a phone |
 | Exports | SHIPPING | |
 | Household and shared Spaces | SHIPPING, server | `SPACES_ENABLED` set |
 | Sponsored offers | DARK | The only approved offer ended 14 December |
@@ -112,7 +111,7 @@ Known, not blocking:
 ## Database
 
 - Production has 214 migrations, latest `20270309000000`.
-- The candidate needs 17 more. None in production is missing from the candidate, and no number is duplicated.
+- The candidate needs 18 more. None in production is missing from the candidate, and no number is duplicated.
 
 | Migrations | What depends on them |
 |---|---|
@@ -124,6 +123,7 @@ Known, not blocking:
 | `20270315000800` | Unusual-payment alerts that could be lost |
 | `20270316000000` | Loading any plan in the app; free access given by staff |
 | `20270317000000` | Referral rewards. **Removes functions the live console's Referrals page uses**, so deploy the console straight after |
+| `20270318000000` | Importing a statement into the account made during setup, in the app and on the website |
 
 ## Production dependencies
 
@@ -132,7 +132,7 @@ console and marketing site do not deploy automatically.** Merge only with those 
 
 **Must be live before TestFlight is meaningful**
 
-1. The 17 migrations and the edge functions.
+1. The 18 migrations and the edge functions.
 2. The website: privacy policy of 16 December, Terms of Use (`/legal/terms` is 404 today), the Plan status fix, subscription and referral routes.
 3. The console, then the marketing site (its plan list changed in #461; which commit is live was not established).
 4. Subscriptions in the sandbox: `BILLING_APPLE_ENABLED`, `BILLING_APPLE_ALLOW_SANDBOX`, the Apple row in `subscription_provider_controls` (`enabled`, `reconcile_entitlements`, `allow_sandbox`), and the test Space in `billing_sandbox_spaces`. `APPLE_ROOT_CA_PEM` and `APPLE_APP_APPLE_ID` are already set.
@@ -154,7 +154,7 @@ signing out offline is retried; the lock screen shows no amounts or names by def
 Now in production: no registered phones, no schedule, and neither `NOTIFICATION_CRON_SECRET` nor
 `PUSH_NOTIFICATIONS_ENABLED`. **The sender stays off.** In this order, each with the owner's go-ahead:
 
-1. Migrations through `20270317000000`, functions deployed, sender still off.
+1. All pending migrations, functions deployed, sender still off.
 2. Owner creates the Apple push key while signing in for the iOS build.
 3. Owner sets `NOTIFICATION_CRON_SECRET`, 32 characters or more (also used by `send-notifications`).
 4. Call `send-push-notifications` by hand. It must answer 200 with `enabled: false`.
@@ -267,10 +267,9 @@ Nothing is valid on the current candidate: every earlier phone result was on `d7
 
 1. Land this candidate on the RC (#456 and `main`).
 2. Green CI on that commit, including the browser tests and Android.
-3. Owner decides whether statement import is fixed for new users now. It changes the app, and one of the nine store images advertises it. Cause: setup adds the account only, and import lists only accounts that also have a `financial_sources` row.
-4. Find out why the interrupted-purchase test fails, or prove it is the simulator. If it is our code, the app changes.
-5. Walk the new and changed screens on a simulator.
-6. No more merges to the RC except blockers. It moved three times during this audit.
+3. Find out why the interrupted-purchase test fails, or prove it is the simulator. If it is our code, the app changes.
+4. Walk the new and changed screens on a simulator.
+5. No more merges to the RC except blockers. It moved three times during this audit.
 
 Server switches, App Store Connect and TestFlight results do not block the freeze, but they block submission.
 
@@ -278,16 +277,16 @@ Server switches, App Store Connect and TestFlight results do not block the freez
 
 **Open**
 
-1. Statement import for new users: fix before the freeze (recommended), or drop `07-import` and its copy.
-2. Referrals during review: recommended off. Free paid-plan days from a code can be read as bypassing In-App Purchase (3.1.1). If off, do not turn them on straight after approval without telling Apple (2.3.1).
-3. Plan limits and feature gating before selling.
-4. Subscription countries: recommended the app's 5.
-5. Grace period.
-6. App sign-up bypasses the launch hold that applies to the website until 1 January 2027. Confirm.
-7. Lawyer's review of the policy and Terms.
+1. Referrals during review: recommended off. Free paid-plan days from a code can be read as bypassing In-App Purchase (3.1.1). If off, do not turn them on straight after approval without telling Apple (2.3.1).
+2. Plan limits and feature gating before selling.
+3. Subscription countries: recommended the app's 5.
+4. Grace period.
+5. App sign-up bypasses the launch hold that applies to the website until 1 January 2027. Confirm.
+6. Lawyer's review of the policy and Terms.
 
 **Settled**
 
+- Statement import is fixed for new users before the freeze (17 December).
 - Subscriptions and iOS alerts are in 1.0. Yearly 40,000 / 60,000 / 150,000 RWF.
 - Five countries for the app. China off. Manual release.
 - Deletion and support ship. Purchase History stays declared.
@@ -297,8 +296,8 @@ Server switches, App Store Connect and TestFlight results do not block the freez
 
 ## Order of work
 
-1. Open the candidate as a pull request into the RC; green CI; settle statement import; simulator walk; freeze.
-2. With approval, merge the RC to `main`. Confirm all 17 migrations, then deploy the website and console at once.
+1. Open the candidate as a pull request into the RC; green CI; settle the StoreKit failure; simulator walk; freeze.
+2. With approval, merge the RC to `main`. Confirm all 18 migrations, then deploy the website and console at once.
 3. Set up sandbox subscriptions and push through step 5. Run one real account deletion and one support request.
 4. Owner adds Analytics in App Privacy.
 5. Owner creates the demo account.

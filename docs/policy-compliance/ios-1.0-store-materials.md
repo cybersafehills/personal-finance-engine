@@ -139,7 +139,7 @@ values were not read; step 3 of the owner's list confirms them.
 One product issue found on the way: Import a statement only lists accounts that have a
 financial source. The "MTN MoMo (Primary)" account every new user starts with has none,
 so a self-registered user sees "No franc account yet". The seed script works around it
-for the demo account. It is not fixed here.
+for the demo account. Fixed on 17 December by `20270318000000`.
 
 ## Sponsored offers
 
