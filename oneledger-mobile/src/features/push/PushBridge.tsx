@@ -1,3 +1,4 @@
+import { markExplicitNavigation } from "@/features/native-actions/routes";
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import { useEffect } from "react";
@@ -32,6 +33,7 @@ export function PushBridge() {
 
     const open = (response: Notifications.NotificationResponse | null) => {
       if (!response) return;
+      markExplicitNavigation();
       router.push(pushTarget(response.notification.request.content.data));
     };
 

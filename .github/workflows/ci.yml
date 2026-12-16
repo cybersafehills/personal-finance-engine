@@ -371,7 +371,7 @@ jobs:
       # covers the app server Playwright's webServer builds/starts.
       - name: Run e2e/accessibility/visual-regression suite (chromium-desktop + unauthenticated)
         working-directory: web
-        run: npx playwright test --project=unauthenticated --project=chromium-desktop
+        run: npx playwright test --project=unauthenticated --project=chromium-desktop --project=app-experience
 
       # WebKit (desktop Safari) + Mobile Safari (iPhone) over the FUNCTIONAL
       # journeys only - login, signup, onboarding, shell nav, connections,
