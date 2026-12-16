@@ -2,6 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
+import { payButton } from "./fixtures";
+
 import { resolveLocalSupabaseCredentials } from "./local-supabase";
 import { assertNotProductionSupabaseUrl } from "./production-guard";
 import { E2E_USER } from "./test-users";
@@ -41,12 +43,12 @@ async function resetAccount() {
   if (cleared.error) throw cleared.error;
 }
 
-async function discoveryState(): Promise<string | null> {
+async function discoveryState(key = "app_experience"): Promise<string | null> {
   const { data } = await admin()
     .from("user_feature_discovery")
     .select("state")
     .eq("user_id", await userId())
-    .eq("feature_key", "app_experience")
+    .eq("feature_key", key)
     .maybeSingle();
   return (data as { state?: string } | null)?.state ?? null;
 }
@@ -176,4 +178,70 @@ test("App Experience settings and the Pay center have no detectable accessibilit
   await expect(page.getByRole("heading", { name: "Pay", exact: true })).toBeVisible();
   const pay = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(pay.violations).toEqual([]);
+});
+
+// The Pay suggestion: at the top of the Pay launcher, now and then.
+const PAY_PROMPT_KEY = "app_experience_pay_prompt";
+const PROMPT_TITLE = "Want OneLedger to open on Pay?";
+
+async function openPay(page: Page) {
+  await page.goto("/settings");
+  await payButton(page).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+}
+
+test("the Pay suggestion shows the animation and asks; No thanks ends it everywhere", async ({ page }) => {
+  await openPay(page);
+  const card = page.getByRole("region", { name: PROMPT_TITLE });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("img", { name: /Classic opens on your financial dashboard/ }).first()).toBeVisible();
+  await expect.poll(() => discoveryState(PAY_PROMPT_KEY)).toBe("presented");
+  const axe = await new AxeBuilder({ page }).include("[role=dialog]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations).toEqual([]);
+
+  await card.getByRole("button", { name: "No thanks, don't suggest this again" }).click();
+  await expect(card).toHaveCount(0);
+  await expect.poll(() => discoveryState(PAY_PROMPT_KEY)).toBe("dismissed");
+  await expect.poll(() => discoveryState()).toBe("dismissed");
+
+  await page.keyboard.press("Escape");
+  await openPay(page);
+  await expect(page.getByRole("region", { name: PROMPT_TITLE })).toHaveCount(0);
+});
+
+test("Close waits a week: opening Pay again soon does not ask again", async ({ page }) => {
+  await openPay(page);
+  const card = page.getByRole("region", { name: PROMPT_TITLE });
+  await card.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(card).toHaveCount(0);
+  await expect.poll(() => discoveryState(PAY_PROMPT_KEY)).toBe("deferred");
+
+  await page.keyboard.press("Escape");
+  await openPay(page);
+  // The launcher's own actions are there; the suggestion is not.
+  await expect(page.getByRole("dialog").getByRole("button").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: PROMPT_TITLE })).toHaveCount(0);
+});
+
+test("Try it switches to Express, and Switch back restores Classic", async ({ page, context }) => {
+  await openPay(page);
+  const card = page.getByRole("region", { name: PROMPT_TITLE });
+  await card.getByRole("button", { name: "Try it" }).click();
+  await expect(card.getByRole("status")).toContainText("OneLedger will open on Pay from now on");
+  await expect.poll(() => discoveryState(PAY_PROMPT_KEY)).toBe("completed");
+
+  await card.getByRole("button", { name: "Switch back to Classic" }).click();
+  await expect(card.getByRole("status")).toContainText("keep opening on your dashboard");
+  await freshLaunch(context);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("someone who already chose an experience is never asked", async ({ page }) => {
+  await chooseExperience(page, "Express");
+  const section = page.locator("#app-experience");
+  await section.getByRole("radio", { name: /^Classic/ }).check();
+  await expect(section.getByRole("status")).toContainText("OneLedger will open on Home");
+  await openPay(page);
+  await expect(page.getByRole("region", { name: PROMPT_TITLE })).toHaveCount(0);
 });

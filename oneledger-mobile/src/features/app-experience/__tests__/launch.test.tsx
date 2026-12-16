@@ -34,12 +34,18 @@ beforeEach(() => {
   resetExperienceStoreForTests();
 });
 
-it("opens Pay once on a fresh launch for an Express person", async () => {
+it("opens the keypad Pay (the Pay button's screen) once on a fresh launch for an Express person", async () => {
   mockStore.set(accountKey("u1"), "express");
   const view = await mount();
-  await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/pay"));
+  await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/pay-new"));
   view.rerender(<NavigationChromeContext.Provider value={chrome() as never}><ExperienceLaunch /></NavigationChromeContext.Provider>);
   expect(mockNavigate).toHaveBeenCalledTimes(1);
+});
+
+it("opens the Pay tab instead when assisted pay is off", async () => {
+  mockStore.set(accountKey("u1"), "express");
+  await mount({ assistedOn: false });
+  await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/pay"));
 });
 
 it("opens Pay again after signing in again, but not after a resume or unlock", async () => {

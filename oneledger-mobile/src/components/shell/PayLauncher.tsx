@@ -19,6 +19,7 @@ import {
 } from "@/features/pay/launcher";
 import type { PayConfig } from "@/features/pay/types";
 import { launchPayAction } from "@/features/pay/launch-action";
+import { PayPromptCard } from "@/features/app-experience/PayPromptCard";
 import { config as appConfig } from "@/lib/config";
 import { CONTROL_HEIGHT, hitSlopFor, radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -128,6 +129,8 @@ export function PayLauncher({
       </Animated.View>}
 
       <View style={[styles.body, embedded && styles.bodyEmbedded]}>
+        {/* Now and then, to someone on Classic: "Want OneLedger to open on Pay?" (never on Express's own Pay home). */}
+        {embedded ? null : <PayPromptCard config={config} />}
         {config.scanToPay ? (
           <Animated.View entering={rise(step++)}>
             <GuideAnchor id="pay-scan"><FeatureRow
