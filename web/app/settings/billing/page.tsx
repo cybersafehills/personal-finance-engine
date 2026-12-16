@@ -7,7 +7,7 @@ import { supabaseSession } from "../../../lib/supabase-session-server";
 import { parseGrowthProfile } from "../../../shared/growth-profile";
 import { dismissOnboardingPlan } from "./actions";
 
-function formatTrialEnd(iso: string): string {
+function formatEnd(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 // entitlement check (lib/entitlements/gate.ts).
 export default async function BillingSettingsPage() {
   const workspaceId = await getActiveWorkspaceId();
-  const { plan, trialEndsAt, onTrial } = await getWorkspacePlanState(workspaceId);
+  const { plan, trialEndsAt, onTrial, granted } = await getWorkspacePlanState(workspaceId);
 
   const client = await supabaseSession();
   const { data: { user } } = await client.auth.getUser();
@@ -42,12 +42,18 @@ export default async function BillingSettingsPage() {
       <div className="mb-4 rounded-card border border-border-subtle bg-surface p-4">
         <p className="text-sm font-medium text-text-primary">
           This Space is on the {planLabel(plan)} plan
-          {onTrial ? " (trial)" : ""}.
+          {onTrial && !granted ? " (trial)" : ""}.
         </p>
+        {granted ? (
+          <p className="mt-1 text-sm text-text-primary">
+            OneLedger has given this Space {planLabel(granted.plan)} free of charge
+            {granted.endsAt ? ` until ${formatEnd(granted.endsAt)}` : ""}. You won’t be charged for it.
+          </p>
+        ) : null}
         <p className="mt-1 text-sm text-text-muted">
           {onTrial && trialEndsAt
-            ? `Your trial runs until ${formatTrialEnd(trialEndsAt)}. `
-            : "Paid plans aren’t available to buy yet. "}
+            ? `Your trial runs until ${formatEnd(trialEndsAt)}. `
+            : granted ? "" : "Paid plans aren’t available to buy yet. "}
           Your own data, exports, deletion, and account security are never
           behind a plan.
         </p>
