@@ -39,6 +39,7 @@ export type BudgetAlertJson =
     severity: "info" | "warning";
     allocationType: AllocationType;
     percentConsumed: number;
+    paceOnly?: boolean;
   }
   | {
     id: string;
