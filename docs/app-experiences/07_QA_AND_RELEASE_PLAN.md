@@ -15,7 +15,13 @@
 | Web `next build` (dummy env values) | pass; `/pay` built as a dynamic route |
 | Migration harness | run on **PostgreSQL 16** (17 unavailable here, version check patched in a scratch copy only): 1954 passed, 0 failed, including 14 App Experience checks |
 
-Not run: device/simulator testing, e2e browser tests, VoiceOver/TalkBack,
+Browser e2e: `web/e2e/app-experience.spec.ts` (Playwright project
+`app-experience`, its own server with the flag on, run by CI's e2e job)
+automates the web side of rows 2, 3, 11, 13, 14 and 17 (on the Settings card), plus Undo and an axe WCAG 2.2 AA scan of
+settings and `/pay`. It could not be run in this container (the local
+Supabase images could not be downloaded); see CI for the result.
+
+Not run: device/simulator testing, VoiceOver/TalkBack,
 performance profiling on low-end Android, PG17.
 
 ## Manual test matrix (to execute before enabling)

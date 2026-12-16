@@ -17,10 +17,10 @@ No behavioural profiling, no new tracking, no third-party analytics.
 
 Copy (from `APP_EXPERIENCE_COPY.announcement`):
 
-> **New: Choose how OneLedger opens**
-> Start with your full financial dashboard, or open directly to payments and
-> quick actions with Express.
-> [Explore App Experience] [Maybe later] [✕]
+> **Your OneLedger, your way.**
+> Prefer making payments over viewing your financial dashboard? Choose how
+> OneLedger opens and switch whenever you want.
+> [Explore app experiences] [Maybe later] [✕]
 
 Shown on Home (Classic) when **all** hold:
 
@@ -38,8 +38,9 @@ anyone already using Express.
 ## Discovery — Settings card
 
 Same rules, surface `settings`, copy `APP_EXPERIENCE_COPY.settingsCard`:
-"Try Express — Open OneLedger directly to Pay…" with **Set up** (→ App
-Experience settings).
+**Make it yours** — "Choose whether OneLedger opens on your financial
+dashboard or directly on Pay." with **Show me how** (→ App Experience
+settings) and ✕.
 
 ## State model
 
