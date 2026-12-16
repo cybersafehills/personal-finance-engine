@@ -159,7 +159,8 @@ test("the Settings card leads to the choice, and choosing ends discovery", async
   await page.getByRole("region", { name: "Make it yours" }).getByRole("link", { name: "Show me how" }).click();
   await expect(page).toHaveURL(/\/settings\/appearance#app-experience$/);
 
-  await chooseExperience(page, "Classic");
+  // Classic is already selected by default (choosing it again saves nothing); pick Express.
+  await chooseExperience(page, "Express");
   await expect.poll(discoveryState).toBe("completed");
   await page.goto("/settings");
   await expect(page.getByRole("region", { name: "Make it yours" })).toHaveCount(0);
