@@ -18,7 +18,7 @@ let store: ReturnType<typeof connectFakeStore>;
 beforeEach(() => {
   resetRouterMock(); jest.clearAllMocks(); setWindow(IPHONE);
   store = connectFakeStore({ trialDays: 7 });
-  mockLoad.mockResolvedValue({ plan: "free", trialEndsAt: null, onTrial: false });
+  mockLoad.mockResolvedValue({ plan: "free", storedPlan: "free", granted: null, trialEndsAt: null, onTrial: false });
 });
 
 const openTimeline = async () => fireEvent.press(await screen.findByRole("button", { name: "Try VIP for free" }));
