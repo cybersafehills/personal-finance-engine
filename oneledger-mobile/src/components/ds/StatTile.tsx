@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+import { useWindowDimensions, View } from "react-native";
+
 import { space } from "@/theme/tokens";
 
 import { Card } from "./Card";
@@ -18,7 +21,8 @@ export function StatTile({
       <Text variant="caption" color="textMuted">
         {label}
       </Text>
-      <Text variant="title" tabular style={{ marginTop: space[1] }}>
+      {/* One line: an amount must never break in the middle of a number. */}
+      <Text variant="title" tabular adjustsFontSizeToFit numberOfLines={1} style={{ marginTop: space[1] }}>
         {value}
       </Text>
       {hint ? (
@@ -27,5 +31,18 @@ export function StatTile({
         </Text>
       ) : null}
     </Card>
+  );
+}
+
+/** Two amounts side by side, or one above the other when the person uses large text. */
+export function StatPair({ first, second }: { first: ReactNode; second: ReactNode }) {
+  const { fontScale } = useWindowDimensions();
+  const stacked = fontScale > 1.15;
+  const cell = stacked ? undefined : { flex: 1 };
+  return (
+    <View testID="stat-pair" style={{ flexDirection: stacked ? "column" : "row", gap: space[3] }}>
+      <View style={cell}>{first}</View>
+      <View style={cell}>{second}</View>
+    </View>
   );
 }

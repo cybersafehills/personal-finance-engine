@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import { Card, StatTile, Text } from "@/components/ds";
+import { Card, StatPair, StatTile, Text } from "@/components/ds";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { formatMoney, type SupportedCurrency } from "@/lib/money";
 import { space } from "@/theme/tokens";
@@ -31,10 +31,10 @@ export function FlowSummary({ currency, moneyIn, moneyOut, net, compare }: { cur
   const m = useMoney(currency);
   return (
     <>
-      <View style={{ flexDirection: "row", gap: space[3] }}>
-        <View style={{ flex: 1 }}><StatTile label="Money in" value={m.money(moneyIn)} /></View>
-        <View style={{ flex: 1 }}><StatTile label="Money out" value={m.money(moneyOut)} /></View>
-      </View>
+      <StatPair
+        first={<StatTile label="Money in" value={m.money(moneyIn)} />}
+        second={<StatTile label="Money out" value={m.money(moneyOut)} />}
+      />
       <Card style={{ gap: space[1] }}>
         <Text variant="caption" color="textMuted">Net (in minus out)</Text>
         <Text variant="title" tabular>{m.signed(net)}</Text>

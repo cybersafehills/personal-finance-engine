@@ -5,7 +5,7 @@ import { Pressable, View } from "react-native";
 import { fetchInsights, fetchWallets } from "@/api/mobile-api";
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { useFoldEnabled } from "@/components/brand/flags";
-import { Badge, Button, Card, EmptyState, FilterBar, ProgressBar, Screen, ScreenHeader, StatTile, Text, SkeletonRows } from "@/components/ds";
+import { Badge, Button, Card, EmptyState, FilterBar, ProgressBar, Screen, ScreenHeader, StatPair, StatTile, Text, SkeletonRows } from "@/components/ds";
 import {
   bpsFraction,
   categorySummary,
@@ -158,24 +158,28 @@ function CurrencySection({ c, multi }: { c: CurrencyOverview; multi: boolean }) 
     <View style={{ gap: space[3] }}>
       {multi ? <Text variant="heading">{c.currency}</Text> : null}
 
-      <View style={{ flexDirection: "row", gap: space[3] }}>
-        <Pressable
-          style={{ flex: 1 }}
-          accessibilityRole="button"
-          accessibilityLabel={`Money in ${m(c.moneyInMinor)}. See the transactions.`}
-          onPress={() => openDrilldown(c.drilldowns.moneyIn, "Money in")}
-        >
-          <StatTile label="Money in" value={m(c.moneyInMinor)} hint={`${c.countIn} ${c.countIn === 1 ? "transaction" : "transactions"}`} />
-        </Pressable>
-        <Pressable
-          style={{ flex: 1 }}
-          accessibilityRole="button"
-          accessibilityLabel={`Money out ${m(c.moneyOutMinor)}. See the transactions.`}
-          onPress={() => openDrilldown(c.drilldowns.moneyOut, "Money out")}
-        >
-          <StatTile label="Money out" value={m(c.moneyOutMinor)} hint={`${c.countOut} ${c.countOut === 1 ? "transaction" : "transactions"}`} />
-        </Pressable>
-      </View>
+      <StatPair
+        first={
+          <Pressable
+            style={{ flexGrow: 1 }}
+            accessibilityRole="button"
+            accessibilityLabel={`Money in ${m(c.moneyInMinor)}. See the transactions.`}
+            onPress={() => openDrilldown(c.drilldowns.moneyIn, "Money in")}
+          >
+            <StatTile label="Money in" value={m(c.moneyInMinor)} hint={`${c.countIn} ${c.countIn === 1 ? "transaction" : "transactions"}`} />
+          </Pressable>
+        }
+        second={
+          <Pressable
+            style={{ flexGrow: 1 }}
+            accessibilityRole="button"
+            accessibilityLabel={`Money out ${m(c.moneyOutMinor)}. See the transactions.`}
+            onPress={() => openDrilldown(c.drilldowns.moneyOut, "Money out")}
+          >
+            <StatTile label="Money out" value={m(c.moneyOutMinor)} hint={`${c.countOut} ${c.countOut === 1 ? "transaction" : "transactions"}`} />
+          </Pressable>
+        }
+      />
 
       <Card style={{ gap: space[1] }}>
         <Text variant="caption" color="textMuted">
