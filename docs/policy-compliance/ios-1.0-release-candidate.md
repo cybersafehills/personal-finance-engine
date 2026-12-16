@@ -227,10 +227,10 @@ code quickly: the simulator sometimes dropped typed characters, probably because
 | Main `158f635b` (#331, #438, #439) | Fixes already on main. Without them a server deploy from this branch would roll back `reconcile-balances` and the report access check, and the app would keep cutting totals at 1,000 rows. No migration |
 | Privacy wording for App Store subscriptions | `drafts/app-store-subscriptions-privacy.md` |
 
-**Migrations production lacks (15), in order:** `20270311000000`, `20270311000100`, `20270311000200`,
+**Migrations production lacks (17), in order:** `20270311000000`, `20270311000100`, `20270311000200`,
 `20270312000000`, `20270313000000`, `20270314000000`, `20270315000000`, `20270315000100`, `20270315000200`,
 `20270315000300`, `20270315000400`, `20270315000500`, `20270315000600`, `20270315000700`,
-`20270316000000`.
+`20270315000800`, `20270316000000`, `20270317000000`.
 
 **Migrations and functions go together.** `20270311000000` changes the arguments of
 `transaction_duplicate_candidates`, which the ingestion functions call. A build needs no merge to main:
@@ -283,4 +283,13 @@ the server has `APP_EXPERIENCE_ENABLED=true`, so this build behaves as before un
 
 Adds `20270317000000_referral_campaign_rewards`, which must come after `20270316000000`. Invite friends
 moves to its own row near the top of More and shows the running offer, the person's code, progress and
-free days. Hidden until the server has `REFERRALS_ENABLED=true`. Steps: [referral campaigns](../referral-campaigns.md).
+free days. Hidden until the server has `REFERRALS_ENABLED=true`. **Owner's decision, 17 December:**
+it stays off for 1.0, and no campaign is launched. Steps: [referral campaigns](../referral-campaigns.md).
+
+## #461, #464 and #467 (16 December 2026)
+
+| Merged | What |
+|---|---|
+| #464 | Redesigned Home, Pay button, top bar, More, Settings and Profile; company logos; the Automatic Tracking check. Not tried on a real iPhone |
+| #461 | Plan features: all wallets together, Business cash flow, custom dates, alert fixes. The plan lists no longer claim differences the product does not have. Migration `20270315000800` |
+| #467 | Expo SDK 58 patch versions. `expo-notifications` and `react-native-worklets` contain native code, so phone alerts and animations need checking on the TestFlight build |

@@ -77,7 +77,7 @@ Rows marked † must be re-checked on the chosen commit.
 | Associated domains | OPTIONAL FOR 1.0 | None. Links use the `oneledger` scheme | |
 | Analytics and crash SDKs | NOT APPLICABLE | No Sentry, PostHog, Firebase or attribution SDK. Do not declare | |
 | Sponsored offers | COMPLETE † | Delivery is on. No impression or tap is recorded, and the app adds no user identifier to the link it opens | |
-| Referral rewards (3.1.1) | NEEDS OWNER DECISION | Invite friends gives free days of a paid plan outside In-App Purchase. Apple bars codes that unlock paid features, and a reviewer may read an invitation code that way. The screen calls it a friend's code and it can't be bought. Hidden until `REFERRALS_ENABLED=true` | Decide whether it is on during review. If it is, send the note below and don't hide it. If it is off, do not turn it on straight after approval without telling Apple (2.3.1). See [referral campaigns](../referral-campaigns.md) |
+| Referral rewards (3.1.1) | DECIDED: off for 1.0 (owner, 17 December) | Invite friends gives free days of a paid plan outside In-App Purchase. Apple bars codes that unlock paid features, and a reviewer may read an invitation code that way. It can't be bought, and it is hidden until `REFERRALS_ENABLED=true` | Keep `REFERRALS_ENABLED` off and launch no campaign. Before turning it on: submit it to Apple with an update (2.3.1) and add it to the privacy policy, because rewards count the invited friend's transactions and active days. See [referral campaigns](../referral-campaigns.md) |
 | Push | INCOMPLETE | In 1.0 by the owner's decision of 16 December (iOS only). Not tested on a device; no APNs key; sender off | The steps in [the release candidate record](ios-1.0-release-candidate.md), "Push" |
 | Production data migration `20270305000000` (optional mobile number) | COMPLETE | Applied in production by 15 December, late evening | Deploy the web app so the live policy mentions it |
 | `retention_purge` | NEEDS OWNER DECISION | **On** in production, though an earlier document advised leaving it off | Confirm intended |
@@ -152,7 +152,9 @@ Notes:
 >
 > SUBSCRIPTIONS: Settings > Explore plans. Choose a plan and a period, then Continue. The screen shows the price, period, automatic renewal, Restore Purchases, Terms and Privacy. Personal and VIP offer a free 7-day trial to eligible Apple Accounts; Business has none. Our server applies the plan after it verifies the App Store transaction.
 
-> INVITE FRIENDS: More > Invite friends. A new customer can say who invited them, and both people then receive free days of a plan from us. It is a promotion, not a sale: the code is a friend's invitation, it cannot be bought, and it does not replace the subscriptions, which use In-App Purchase.
+> INVITE FRIENDS: The app contains an Invite friends feature that is switched off in this version and not visible to users. We will submit it for review with an update before turning it on.
+
+(Draft. The owner has not approved the Invite friends wording.)
 
 Enter the subscriptions note only once the server switches and the review Space's sandbox access are on. See `docs/billing/app-store-connect-setup.md`.
 
