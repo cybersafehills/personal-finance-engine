@@ -12,12 +12,16 @@ export const NATIVE_ACTIONS = {
   transactions: "/(tabs)/transactions",
   services: "/ussd",
   airtime: "/ussd?category=airtime_data",
+  // App Experience: open Pay (Express's start screen) or the dashboard explicitly,
+  // whatever the saved experience. "?open=home" only marks the request as explicit.
+  express: "/pay",
+  dashboard: "/?open=home",
   utilities: "/ussd?category=utilities",
 } as const;
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const DETAIL = new RegExp(`^/(transaction|wallet|request|person)/${UUID}$`, "i");
-const SIMPLE = new Set(["/", "/sign-in", "/mfa", "/wallets", "/pay-sheet", "/pay-new", "/request-new", "/scan", "/add-transaction", "/transactions", "/requests", "/referrals", "/ussd", "/notifications", "/shortcuts", "/capture"]);
+const SIMPLE = new Set(["/", "/sign-in", "/mfa", "/wallets", "/pay-sheet", "/pay-new", "/request-new", "/scan", "/add-transaction", "/transactions", "/requests", "/referrals", "/ussd", "/notifications", "/shortcuts", "/capture", "/pay"]);
 
 export function nativeActionPath(raw: string): string {
   try {
@@ -53,6 +57,14 @@ export function nativeActionPath(raw: string): string {
 // Hold only a validated navigation target in memory while signed out or doing
 // MFA. Never persist an external payload or execute a shortcut in the background.
 let pendingAction: string | null = null;
+// Whether an explicit destination (link, shortcut, widget, notification) has
+// arrived in this app process. It outlives the pending target, so the App
+// Experience launch never overrides it even after the target was opened.
+let explicitNavigation = false;
+export const explicitNavigationReceived = () => explicitNavigation;
+export function markExplicitNavigation(): void {
+  explicitNavigation = true;
+}
 const actionListeners = new Set<() => void>();
 export const pendingNativeAction = () => pendingAction;
 export function subscribeNativeActions(listener: () => void): () => void {
@@ -62,6 +74,7 @@ export function subscribeNativeActions(listener: () => void): () => void {
 export function receiveNativeAction(raw: string): string {
   const target = nativeActionPath(raw);
   pendingAction = target !== "/" && target !== "/sign-in" && target !== "/mfa" && target !== "/journey-preview" ? target : null;
+  if (pendingAction) explicitNavigation = true;
   actionListeners.forEach(listener => listener());
   return target;
 }

@@ -7,6 +7,7 @@ import { NavigationChromeProvider } from "@/components/shell/NavigationChrome";
 import { View,Platform } from "react-native";
 
 import { AfterSetupRoute } from "@/features/onboarding/AfterSetupRoute";
+import { ExperienceLaunch } from "@/features/app-experience/ExperienceLaunch";
 import { PushBridge } from "@/features/push/PushBridge";
 import { LiveUpdates } from "@/features/realtime/LiveUpdates";
 import { fonts } from "@/theme/typography";
@@ -21,6 +22,7 @@ export default function AppLayout() {
       <LiveUpdates />
       <GreetingScreenWatcher />
       <AfterSetupRoute />
+      <ExperienceLaunch />
       <Stack
         screenOptions={{
           // Pushed screens get a native navigation header: back arrow, title and
@@ -45,6 +47,8 @@ export default function AppLayout() {
         <Stack.Screen name="category/[id]" options={{ title: "Choose a category" }} />
         <Stack.Screen name="shortcuts" options={{ title: "Automatic Tracking" }} />
         <Stack.Screen name="delete-account" options={{ title: "Delete account" }} />
+        <Stack.Screen name="app-experience" options={{ title: "App Experience" }} />
+        <Stack.Screen name="express-favorites" options={{ title: "Favourite services" }} />
         <Stack.Screen name="accounts" options={{ title: "Financial accounts" }} />
         <Stack.Screen name="growth-preferences" options={{ title: "Goals & preferences" }} />
         <Stack.Screen name="privacy" options={{ title: "Balances & data" }} />

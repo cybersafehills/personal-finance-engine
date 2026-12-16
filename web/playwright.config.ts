@@ -24,6 +24,10 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 // countdown email's real content is captured without sending anything.
 const PRELAUNCH_PORT = 3418;
 const PRELAUNCH_URL = `http://127.0.0.1:${PRELAUNCH_PORT}`;
+// Third server for app-experience.spec.ts: same build, APP_EXPERIENCE_ENABLED=true.
+// Kept separate so the flag never changes Home/Settings for the visual baselines.
+const APP_EXPERIENCE_PORT = 3422;
+const APP_EXPERIENCE_URL = `http://127.0.0.1:${APP_EXPERIENCE_PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -145,6 +149,12 @@ export default defineConfig({
       RESEND_FROM_EMAIL: "e2e@oneledger.test",
       RESEND_BASE_URL: "http://127.0.0.1:3421",
     },
+  }, {
+    command: `npm run start -- -p ${APP_EXPERIENCE_PORT}`,
+    url: APP_EXPERIENCE_URL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    env: { PORT: String(APP_EXPERIENCE_PORT), APP_EXPERIENCE_ENABLED: "true" },
   }],
 
   projects: [
@@ -164,6 +174,20 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], baseURL: PRELAUNCH_URL, viewport: { width: 1280, height: 900 } },
     },
 
+    // App Experience (Classic / Express): its own server with the flag on,
+    // signed in as the shared e2e user.
+    {
+      name: "app-experience",
+      testMatch: /app-experience\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: APP_EXPERIENCE_URL,
+        viewport: { width: 1280, height: 900 },
+        storageState: AUTH_STORAGE_STATE_PATH,
+      },
+      dependencies: ["setup"],
+    },
+
     {
       name: "unauthenticated",
       testMatch: /(unauthenticated|brand-splash)\.spec\.ts/,
@@ -177,7 +201,7 @@ export default defineConfig({
     // not apply the saved session on its own.
     {
       name: "chromium-desktop",
-      testIgnore: /(unauthenticated|brand-splash|prelaunch)\.spec\.ts/,
+      testIgnore: /(unauthenticated|brand-splash|prelaunch|app-experience)\.spec\.ts/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 900 },
@@ -213,7 +237,7 @@ export default defineConfig({
     {
       name: "chrome-android",
       testIgnore:
-        /(unauthenticated|brand-splash|prelaunch|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch|app-experience|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: { ...devices["Pixel 7"], storageState: AUTH_STORAGE_STATE_PATH },
       dependencies: ["setup"],
     },
@@ -223,7 +247,7 @@ export default defineConfig({
     {
       name: "webkit-desktop",
       testIgnore:
-        /(unauthenticated|brand-splash|prelaunch|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch|app-experience|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: {
         ...devices["Desktop Safari"],
         viewport: { width: 1280, height: 900 },
@@ -238,7 +262,7 @@ export default defineConfig({
     {
       name: "mobile-safari",
       testIgnore:
-        /(unauthenticated|brand-splash|prelaunch|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch|app-experience|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: { ...devices["iPhone 14"], storageState: AUTH_STORAGE_STATE_PATH },
       dependencies: ["setup"],
     },

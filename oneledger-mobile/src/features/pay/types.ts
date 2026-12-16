@@ -37,4 +37,4 @@ export type PhotoShare = {
   requestedBy: string;
 };
 
-export type PayConfig = { pay: boolean; assistedPay: boolean; ussdDirectory: boolean; scanToPay: boolean; trustedRecipients: boolean; paymentRequests: boolean; paySplits: boolean };
+export type PayConfig = { pay: boolean; assistedPay: boolean; ussdDirectory: boolean; scanToPay: boolean; trustedRecipients: boolean; paymentRequests: boolean; paySplits: boolean; appExperience: boolean };

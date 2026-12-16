@@ -6,6 +6,7 @@ import { PartnerHomePlacement } from "@/features/partners/PartnerOfferCard";
 import { useDockClearance } from "@/components/shell/dockClearance";
 import { GuideScrollView } from "@/features/guides/GuideScrollView";
 import { GuidesHomeCard } from "@/features/guides/GuidesHomeCard";
+import { ExperienceDiscoveryCard } from "@/features/app-experience/ExperienceDiscoveryCard";
 import { TrialHomeCard } from "@/features/plan/TrialHomeCard";
 import { useBilling } from "@/features/plan/use-billing";
 import { plansVisible } from "@/features/plan/visibility";
@@ -119,6 +120,7 @@ export default function Home() {
       <HeroBalance key={`${session?.user.id}:${activeId}`} preferenceScope={`${session?.user.id ?? "unknown"}.${activeId}`} wallets={wallets} currency={currency} fallback={balanceQuery.data ?? null} loading={!wallets && balanceQuery.loading} hideAdd={quickOn} onWalletChange={setShownWallet} cornerCurrency={currency} corner={<BudgetRing result={budget.data} currency={currency} now={now} error={budget.error} />} />
       {/* New here: the tour comes straight after the setup step, above today's figures. */}
       {config.growthOnboarding ? <GrowthHomeCard /> : null}
+        <ExperienceDiscoveryCard surface="announcement" />
         <GuidesHomeCard loaded={!walletsQuery.loading && !recentQuery.loading && !walletsQuery.error && !recentQuery.error} />
       <TodayStats currency={currency} today={currencyBlock(insights?.today,currency)} available={insights?.today.ok === true} pending={merged.todayPending && !analytics.error} />
       {session ? <ReportBanner userId={session.user.id} spaceId={activeId} /> : null}
