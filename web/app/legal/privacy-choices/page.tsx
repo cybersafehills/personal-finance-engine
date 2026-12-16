@@ -41,6 +41,12 @@ export default function PrivacyChoicesPage() {
             from the email address on the account. We will check that the request
             is yours before acting.
           </li>
+          <li>
+            <strong>If you subscribed in the iPhone app:</strong> cancel first in
+            your iPhone&rsquo;s Settings, under your name, then Subscriptions.
+            Deleting your OneLedger account does not cancel it. We keep the
+            payment records described in the Privacy Policy.
+          </li>
         </ul>
         <p className={legalBody}>
           You have 30 days to cancel. After that the account, your personal
@@ -56,7 +62,8 @@ export default function PrivacyChoicesPage() {
           In the app or on the web, open Your data and choose Export. The file
           holds your profile, wallets, transactions, budgets, goals, rules,
           people and payment requests. For anything else we hold, such as
-          uploaded documents or support messages, write to <PrivacyEmail />.
+          uploaded documents, subscription records or support messages, write to{" "}
+          <PrivacyEmail />.
         </p>
       </LegalSection>
 
