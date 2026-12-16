@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { prepareAccount, resetAccount } from "./account";
-import { debugShot, payButton, relaunch, signInPhoneApp } from "./phone-app";
+import { debugShot, openPay, payButton, relaunch, signInPhoneApp } from "./phone-app";
 import { ClipRecorder } from "./recorder";
 
 // Storyboard for the "Want OneLedger to open on Pay?" suggestion clip,
@@ -9,7 +9,9 @@ import { ClipRecorder } from "./recorder";
 // tap on Pay to reach the keypad; Express opens straight on the keypad.
 // Under 5 seconds, so it plays once without a pause control (WCAG 2.2.2).
 
-test.setTimeout(180_000);
+test.setTimeout(150_000);
+// A recording either works or needs its storyboard fixed: no retry.
+test.describe.configure({ retries: 0 });
 
 test.afterAll(resetAccount);
 
@@ -17,7 +19,7 @@ test("app-experience-pay", async ({ page }) => {
   await prepareAccount("classic");
   await signInPhoneApp(page);
   // Warm the keypad screen once, off camera.
-  await payButton(page).click();
+  await openPay(page);
   await expect(page.getByText("Receiver").first()).toBeVisible({ timeout: 20_000 });
   await relaunch(page);
   await expect(payButton(page)).toBeVisible({ timeout: 30_000 });

@@ -59,6 +59,34 @@ export async function signInPhoneApp(page: Page) {
     throw error;
   }
   await page.waitForTimeout(1500);
+  await dismissFirstRunOffers(page);
+  await debugShot(page, "after-sign-in");
+}
+
+/**
+ * A first sign-in on a new device offers the welcome tour (and can offer a
+ * partner sheet); "Not now" closes either. A clip never shows them.
+ */
+export async function dismissFirstRunOffers(page: Page) {
+  for (let i = 0; i < 4; i++) {
+    const notNow = page.getByRole("button", { name: /^(Not now|Maybe later|No thanks)$/ }).first();
+    if (!(await notNow.isVisible().catch(() => false))) {
+      await page.waitForTimeout(800);
+      if (!(await notNow.isVisible().catch(() => false))) return;
+    }
+    await notNow.click({ timeout: 5_000 }).catch(() => undefined);
+    await page.waitForTimeout(700);
+  }
+}
+
+/** Taps the Pay button, with a screenshot if something covers it. */
+export async function openPay(page: Page) {
+  try {
+    await payButton(page).click({ timeout: 15_000 });
+  } catch (error) {
+    await debugShot(page, "pay-covered");
+    throw error;
+  }
 }
 
 /** The floating Pay button (oneledger-mobile/src/components/shell/PayTabButton.tsx). */
@@ -69,4 +97,5 @@ export function payButton(page: Page) {
 /** A fresh launch: a reload is a new app process, so the start screen is decided again. */
 export async function relaunch(page: Page) {
   await page.goto(PHONE_APP_URL);
+  await dismissFirstRunOffers(page);
 }
