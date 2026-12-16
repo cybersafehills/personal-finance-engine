@@ -21,7 +21,7 @@ That branch was not merged; each commit was ported or left out.
 | `e7ea1792` | Apple billing server, paywall, `subscription_intent_window` | Superseded by #455, merged 16 December (last section) |
 | `917356ed` | Listing gap analysis | Superseded by the ledger |
 
-Not included: #440 and the other open pull requests. #452 is in, through main: it changes test builds only.
+#440 came in through main on 16 December (last section). Not included: the other open pull requests. #452 is in, through main: it changes test builds only.
 
 ## Migrations
 
@@ -240,3 +240,21 @@ the app sends `register_push_device` three arguments and production accepts two.
 billing migrations, the web deployment and the switches in `docs/billing/owner-decisions.md`.
 
 The checks for this commit are recorded outside this file, because a commit cannot contain its own number.
+
+## #440 from main (16 December 2026)
+
+Main brought three migrations that sort before the candidate's own: `20270221000000`, `20270222000000`
+and `20270228000000`. Three functions clash without a Git conflict, so the candidate's files were
+changed:
+
+| Function | Kept |
+|---|---|
+| `require_second_factor_for_api()` | Both checks. The recovery check runs first and excuses only `unregister_push_device`; the kill switch does not affect it |
+| `_import_statement_rows()` | #440's version. `20270311000000` no longer redefines it: its only change there, counting identical lines, is in #440 |
+| `accept_workspace_invite()` | The candidate's, but it writes nothing for someone already a member with that role. Otherwise #440's membership guard refuses the invite. Raising a member's role by invite now needs the second factor |
+
+Covered after the full chain by `mfa_recovery_hardening.sh`, `statement_import_accuracy.sh` and
+`two_step_membership.sh`.
+
+#440 needs the website and console deployed right after its database changes. Until then staff cannot
+approve a Support reset and customers cannot finish one; recovery codes keep working.

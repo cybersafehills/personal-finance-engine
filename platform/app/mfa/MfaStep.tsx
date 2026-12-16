@@ -13,7 +13,7 @@ type Phase =
 
 // TOTP step-up. The database refuses every console RPC below aal2, so this is
 // not decorative: until it succeeds the staff member sees no data.
-export function MfaStep() {
+export function MfaStep({ returnTo = "/dashboard" }: { returnTo?: string }) {
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -70,7 +70,7 @@ export function MfaStep() {
     // Hard navigation on purpose: the session just stepped up to aal2 and the
     // server must re-read the refreshed cookies from scratch.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/dashboard");
+    window.location.assign(returnTo);
   }
 
   return (

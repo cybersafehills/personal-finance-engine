@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { test, expect } from "./fixtures";
+import { test, expect, prepareButton } from "./fixtures";
 import { adminClient, ensureWorkspaceAndAccount } from "./seed";
 
 // The Pay flow as the phone app has it: one tap prepares a payment and, on a
@@ -62,17 +62,18 @@ async function fill(page: Page, url = "/pay/new/pay_person") {
   await amount(page).fill("5000");
 }
 
-test("the button carries the amount, and a quick amount fills it", async ({ page }) => {
+test("the button carries the amount, and a quick amount fills it", async ({ page, isMobile }) => {
   await page.goto("/pay/new/pay_person");
   await page.getByRole("group", { name: "Quick amounts" }).getByRole("button", { name: "2,000" }).click();
   await expect(amount(page)).toHaveValue("2000");
-  await expect(page.getByRole("button", { name: "Prepare payment · 2,000 RWF" })).toBeVisible();
+  const label = isMobile ? "Prepare and dial" : "Prepare payment";
+  await expect(page.getByRole("button", { name: `${label} · 2,000 RWF` })).toBeVisible();
 });
 
 test("a computer prepares a draft and never dials", async ({ page, isMobile }) => {
   test.skip(isMobile, "desktop layout");
   await fill(page);
-  await page.getByRole("button", { name: /^Prepare payment/ }).click();
+  await prepareButton(page).click();
   await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}$/);
   await expect(page.getByText("Draft", { exact: true })).toBeVisible();
   expect(await dialAttempts(NUMBER)).toBe(0);
@@ -119,7 +120,7 @@ test.describe("on a phone", () => {
     await fill(page, `/pay/new/pay_person?msisdn=${NUMBER}&name=${encodeURIComponent(PAYEE)}`);
     await expect(page.getByText(/Filled in from a link/)).toBeVisible();
     await expect(page.getByRole("button", { name: /^Prepare payment/ })).toBeVisible();
-    await page.getByRole("button", { name: /^Prepare payment/ }).click();
+    await prepareButton(page).click();
     await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}$/);
     await expect(page.getByText("Draft", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Open phone dialer" })).toBeVisible();

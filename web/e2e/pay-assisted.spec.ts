@@ -1,4 +1,4 @@
-import { test, expect, grantClipboard, DESKTOP_LAYOUT, payButton, closeSuccessSheet } from "./fixtures";
+import { test, expect, grantClipboard, DESKTOP_LAYOUT, payButton, closeSuccessSheet, prepareButton } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Pay & Services - Phase 2a (Assisted Quick Pay). Non-custodial: the
@@ -13,7 +13,7 @@ async function prepareAPersonPayment(page: import("@playwright/test").Page) {
   await page.goto("/pay/new/pay_person");
   await page.getByLabel("Receiver", { exact: true }).fill("0781234567");
   await page.getByLabel(/^Amount/).fill("5000");
-  await page.getByRole("button", { name: "Prepare payment" }).click();
+  await prepareButton(page).click();
   await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}$/);
 }
 
@@ -45,13 +45,16 @@ test("the launcher's payment actions are live and route to a typed draft", async
 
 test("the review screen is honest: non-custodial notice, provider fee, no success styling", async ({
   page,
+  isMobile,
 }) => {
   await prepareAPersonPayment(page);
 
   await expect(page.getByText(/OneLedger never asks for your Mobile Money or banking PIN/)).toBeVisible();
   await expect(page.getByText(/provider will show the final fee/i)).toBeVisible();
-  // A brand-new intent is a Draft - never a check / success colour.
-  await expect(page.getByText("Draft", { exact: true })).toBeVisible();
+  // A new intent is a Draft. On a phone the preparing tap also hands it to the
+  // dialer, so it is awaiting verification. Neither is a check / success colour.
+  const status = isMobile ? "Awaiting verification" : "Draft";
+  await expect(page.getByText(status, { exact: true })).toBeVisible();
   await expect(page.getByText("Verified", { exact: true })).toHaveCount(0);
 });
 

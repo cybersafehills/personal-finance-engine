@@ -55,20 +55,26 @@ begin
     v_role := v_existing.role;
   end if;
 
-  insert into public.workspace_memberships
-    (workspace_id, user_id, role, status, invited_by, joined_at)
-  values
-    (v_invite.workspace_id, auth.uid(), v_role, 'active', v_invite.invited_by, now())
-  on conflict (workspace_id, user_id) do update
-    set role = excluded.role,
-        status = 'active',
-        invited_by = case when v_existing.status = 'active'
-                          then workspace_memberships.invited_by
-                          else excluded.invited_by end,
-        joined_at = case when v_existing.status = 'active'
-                         then workspace_memberships.joined_at
-                         else now() end,
-        removed_at = null;
+  -- Already a member with at least this role: nothing to write. Writing anyway would look
+  -- like a role change to guard_membership_change_assurance() (20270222000000), which
+  -- recognises an acceptance by joined_at moving. Raising an active member's role is a
+  -- role change, so it does need the second factor.
+  if v_existing.status is distinct from 'active' or v_role is distinct from v_existing.role then
+    insert into public.workspace_memberships
+      (workspace_id, user_id, role, status, invited_by, joined_at)
+    values
+      (v_invite.workspace_id, auth.uid(), v_role, 'active', v_invite.invited_by, now())
+    on conflict (workspace_id, user_id) do update
+      set role = excluded.role,
+          status = 'active',
+          invited_by = case when v_existing.status = 'active'
+                            then workspace_memberships.invited_by
+                            else excluded.invited_by end,
+          joined_at = case when v_existing.status = 'active'
+                           then workspace_memberships.joined_at
+                           else now() end,
+          removed_at = null;
+  end if;
 
   update public.workspace_invites
   set status = 'accepted', accepted_at = now(), accepted_by = auth.uid()

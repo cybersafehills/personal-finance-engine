@@ -17,7 +17,10 @@ type Enrollment = {
 };
 
 export function MfaManager(
-  { initialFactors }: { initialFactors: FactorSummary[] },
+  { initialFactors, onVerified }: {
+    initialFactors: FactorSummary[];
+    onVerified?: () => void | Promise<void>;
+  },
 ) {
   const [factors, setFactors] = useState(initialFactors);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
@@ -83,6 +86,7 @@ export function MfaManager(
     setMessage(
       "Authenticator verified. Sensitive actions now require a fresh MFA session.",
     );
+    await onVerified?.();
   }
 
   async function cancelEnrollment() {

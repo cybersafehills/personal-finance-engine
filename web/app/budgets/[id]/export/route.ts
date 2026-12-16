@@ -1,5 +1,6 @@
 import { getBudgetActuals, getBudgetById } from "../../../../lib/queries";
 import { isSupportedCurrency, toMajorUnits } from "../../../../lib/money";
+import { neutralizeTextCell } from "../../../../lib/integrations/export/csv-safe";
 
 /** Formats a plain SQL date ("2026-08-01") as "Aug 1, 2026" without any timezone shift - duplicated from components/BudgetStatusBadge.tsx rather than imported, so this route handler doesn't pull a React component tree into its server bundle for one date-formatting function. */
 function formatCalendarDate(isoDate: string): string {
@@ -29,8 +30,10 @@ const STATUS_LABELS: Record<string, string> = {
 
 /** Quotes a CSV field only when it contains a comma, quote, or newline - matches RFC 4180's minimal-quoting convention. */
 function csvField(value: string | number): string {
-  const text = String(value);
-  if (/[",\n]/.test(text)) {
+  // Budget, group and category names are typed by users, including other
+  // members of a shared Space: never let one run as a spreadsheet formula.
+  const text = neutralizeTextCell(String(value));
+  if (/[",\r\n]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`;
   }
   return text;

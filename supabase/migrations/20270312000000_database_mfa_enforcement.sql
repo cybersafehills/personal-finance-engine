@@ -189,11 +189,22 @@ create policy mfa_assurance_required on storage.objects
 --      console_my_access        the staff console asks who it is talking to before it
 --                               asks for the code (answers only "staff, code needed");
 --      invite_preview, resolve_payment_request(_with_details)   open to anyone anyway.
+--    This extends the hook from 20270228000000_mfa_recovery_hardening. Its recovery check
+--    stays first and keeps its own, narrower exception: after an account recovery only
+--    unregister_push_device is answered until two-step verification is set up again. The
+--    kill switch above turns off the second-factor check only, never the recovery check.
 create or replace function public.require_second_factor_for_api()
 returns void language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_path text := current_setting('request.path', true);
 begin
-  if current_setting('request.path', true) in (
-    '/rpc/unregister_push_device',
+  if v_path = '/rpc/unregister_push_device' then
+    return;
+  end if;
+  if not public.recovery_gate_ok() then
+    raise sqlstate 'PT401' using message = 'mfa_reenrollment_required';
+  end if;
+  if v_path in (
     '/rpc/console_my_access',
     '/rpc/invite_preview',
     '/rpc/resolve_payment_request',

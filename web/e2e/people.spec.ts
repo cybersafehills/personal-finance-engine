@@ -53,8 +53,8 @@ test("unsorted transactions are sorted automatically, then search finds them", a
   // Opening the page sorts automatically (members); the button is only the
   // retry, so click it if it happens to be showing. Sorting is idempotent.
   const sort = page.getByRole("button", { name: "Sort them now" });
-  // It can go away between the check and the click, when the automatic sort ends.
-  if (await sort.isVisible()) await sort.click({ timeout: 2000 }).catch(() => {});
+  // Sorting may remove the button between a check and a click.
+  await sort.click({ timeout: 1000 }).catch(() => {});
 
   // The backfill runs behind the click; poll until our rows exist rather than
   // asserting anything about the banner (it counts every unsorted row the
