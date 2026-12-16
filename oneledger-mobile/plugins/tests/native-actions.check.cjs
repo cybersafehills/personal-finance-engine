@@ -20,11 +20,11 @@ test('Android shortcuts encode only navigation, not a payment operation', async 
 test('iOS intents expose only fixed protected navigation and require an unlocked device', () => {
   const { swiftSource, ACTIONS } = require('../ios-native-actions.cjs');
   const source = swiftSource();
-  assert.equal(ACTIONS.length, 11);
-  assert.equal((source.match(/struct OneLedger\w+Intent: AppIntent/g) ?? []).length, 11);
+  assert.equal(ACTIONS.length, 12);
+  assert.equal((source.match(/struct OneLedger\w+Intent: AppIntent/g) ?? []).length, 12);
   assert.equal((source.match(/AppShortcut\(intent:/g) ?? []).length, 10);
-  assert.equal((source.match(/requiresLocalDeviceAuthentication/g) ?? []).length, 11);
-  assert.equal((source.match(/\.foreground\(\.immediate\)/g) ?? []).length, 11);
+  assert.equal((source.match(/requiresLocalDeviceAuthentication/g) ?? []).length, 12);
+  assert.equal((source.match(/\.foreground\(\.immediate\)/g) ?? []).length, 12);
   assert.equal((source.match(/\\\(\.applicationName\)/g) ?? []).length, 10);
   assert.doesNotMatch(source, /@Parameter|UserDefaults|balance|amount|destination|https?:|tel:/);
   for (const [, action] of ACTIONS) assert.ok(source.includes(`oneledger://actions/${action}`));

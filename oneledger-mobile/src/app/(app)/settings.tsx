@@ -13,6 +13,9 @@ import { visibleSettingsGroups, type SettingsRow } from "@/features/settings/gro
 import { config } from "@/lib/config";
 import { useTheme } from "@/theme/ThemeProvider";
 import { PlanPreviewCard } from "@/features/settings/PlanPreviewCard";
+import { ExperienceDiscoveryCard } from "@/features/app-experience/ExperienceDiscoveryCard";
+import { useAppExperience } from "@/features/app-experience/ExperienceLaunch";
+import { APP_EXPERIENCE_COPY } from "../../../../web/shared/app-experience";
 import { COMPANY_LINE, CONTACT_EMAIL } from "../../../../web/shared/company";
 
 export default function Settings() {
@@ -20,6 +23,7 @@ export default function Settings() {
   useBilling();
   const { enabled, available, loading } = useLock();
   const { flags, ready } = useMoreFlagsState();
+  const experience = useAppExperience();
   const [message, setMessage] = useState<string | null>(null);
   async function open(row: Pick<SettingsRow, "route" | "webPath">) {
     setMessage(null);
@@ -38,6 +42,7 @@ export default function Settings() {
     <MenuScreen title="Settings">
       <ProfileSummary subtitle="email" onPress={() => router.push("/profile")} />
       {plansVisible() ? <PlanPreviewCard /> : null}
+      <ExperienceDiscoveryCard surface="settings" />
       {message ? <Text color="attention" accessibilityRole="alert">{message}</Text> : null}
       {!ready ? <SkeletonMenu testID="settings-skeleton" groups={[5, 2, 2, 2, 5]} /> : null}
       {ready ? visibleSettingsGroups(flags ?? null).map((group) => (
@@ -45,7 +50,7 @@ export default function Settings() {
           {group.rows.map((row) => (
             <GuideAnchor key={row.label} id={row.route ? `setting-${row.route.slice(1)}` : `setting-${row.label.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><MenuRow role="link" icon={row.icon} label={row.label} hint={row.showDescription ? row.description : undefined}
               valueBelow
-              value={row.route === "/appearance" ? (preference === "system" ? "Automatic" : preference === "dark" ? "Dark" : "Light") : row.route === "/security" ? (loading ? "Checking…" : !available ? "Unavailable" : enabled ? "On" : "Off") : undefined}
+              value={row.route === "/appearance" ? `${preference === "system" ? "Automatic" : preference === "dark" ? "Dark" : "Light"}${experience.featureEnabled && experience.payAvailable ? ` · ${APP_EXPERIENCE_COPY.options[experience.selected].label}` : ""}` : row.route === "/security" ? (loading ? "Checking…" : !available ? "Unavailable" : enabled ? "On" : "Off") : undefined}
               external={!!row.webPath} onPress={() => void open(row)} /></GuideAnchor>
           ))}
         </MenuGroup>

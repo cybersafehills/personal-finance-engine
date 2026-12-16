@@ -7,6 +7,7 @@ import { TrackingHomeCard } from "@/features/ios-shortcuts/IosStatusCard";
 import { useDockClearance } from "@/components/shell/dockClearance";
 import { GuideScrollView } from "@/features/guides/GuideScrollView";
 import { GuidesHomeCard } from "@/features/guides/GuidesHomeCard";
+import { ExperienceDiscoveryCard } from "@/features/app-experience/ExperienceDiscoveryCard";
 import { TrialHomeCard } from "@/features/plan/TrialHomeCard";
 import { useBilling } from "@/features/plan/use-billing";
 import { plansVisible } from "@/features/plan/visibility";
@@ -128,6 +129,7 @@ export default function Home() {
       {Platform.OS === "ios" ? <TrackingHomeCard /> : null}
       {/* New here: the tour comes straight after the setup step, above today's figures. */}
       {config.growthOnboarding ? <GrowthHomeCard /> : null}
+        <ExperienceDiscoveryCard surface="announcement" />
         <GuidesHomeCard loaded={!walletsQuery.loading && !recentQuery.loading && !walletsQuery.error && !recentQuery.error} />
       <TodayStats currency={currency} today={currencyBlock(insights?.today,currency)} available={insights?.today.ok === true} pending={merged.todayPending && !analytics.error} />
       {session ? <ReportBanner userId={session.user.id} spaceId={activeId} /> : null}

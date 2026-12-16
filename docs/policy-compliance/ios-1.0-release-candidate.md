@@ -267,3 +267,14 @@ Adds `20270316000000_platform_access_grants`. The app and the website now read t
 
 - without it the app cannot load a Space's plan;
 - without it the website treats every Space as Free, and `ENTITLEMENTS_ENABLED` is on in production.
+
+## #458, Classic or Express, from main (16 December 2026)
+
+The owner chose to include it. People pick whether OneLedger opens on Home or Pay. It stays hidden until
+the server has `APP_EXPERIENCE_ENABLED=true`, so this build behaves as before until then.
+
+- Migration `20270309000000_app_experience` comes from main and sorts before the candidate's own. Its
+  table exists when `20270312000000` runs, so the second factor check covers it.
+- The launch choice runs after sign-in, the second factor and the app lock. A tapped alert, link or
+  shortcut still wins, and each alert is still opened only once.
+- Not the same as the dropped `20270309000000_service_provider_logos`, which shares its number.

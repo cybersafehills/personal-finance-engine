@@ -1,4 +1,4 @@
-import { nativeActionPath, NATIVE_ACTIONS, receiveNativeAction, takePendingNativeAction } from "../routes";
+import { explicitNavigationReceived, nativeActionPath, NATIVE_ACTIONS, receiveNativeAction, takePendingNativeAction } from "../routes";
 
 it("routes every advertised action to a protected application workflow", () => {
   for (const [action, target] of Object.entries(NATIVE_ACTIONS)) {
@@ -31,4 +31,14 @@ it("keeps a validated action through authentication, and consumes it only once",
   expect(takePendingNativeAction()).toBeNull();
   receiveNativeAction("https://evil.test/pay");
   expect(takePendingNativeAction()).toBeNull();
+});
+it("App Experience: dashboard and Express shortcuts are explicit and outrank the saved experience", () => {
+  const routes = { nativeActionPath, receiveNativeAction, takePendingNativeAction, explicitNavigationReceived };
+  expect(routes.nativeActionPath("oneledger://actions/dashboard")).toBe("/?open=home");
+  expect(routes.nativeActionPath("oneledger://actions/express")).toBe("/pay");
+  expect(routes.nativeActionPath("oneledger://pay")).toBe("/pay");
+  routes.receiveNativeAction("oneledger://actions/dashboard");
+  expect(routes.takePendingNativeAction()).toBe("/?open=home");
+  // Still known after the target was opened, so the launch never jumps away from it.
+  expect(routes.explicitNavigationReceived()).toBe(true);
 });
