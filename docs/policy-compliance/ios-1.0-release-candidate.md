@@ -178,4 +178,34 @@ page, their in-app copies and the manifest are updated on this branch. **Still a
 pages must go live and the App Privacy answer must be changed, in that order, before the App Store build.
 See `drafts/usage-sharing-privacy.md`.
 
-The new onboarding also needs checking on a phone, including sign-up, and stage 7 of `onboarding-option-b-plan.md`.
+## New onboarding checked on a simulator
+
+16 December, Release build, iPhone 17 simulator (iOS 27.2), real local server, two new accounts.
+
+| Check | Result |
+| --- | --- |
+| Questions, skip, back; answers kept after a restart | PASS |
+| Sign-up, emailed code, name, summary, Home | PASS |
+| Apple's suggested strong password at sign-up | PASS |
+| Setup resumes at the same step after the app is closed | PASS |
+| Nothing recorded on the server before the email is confirmed | PASS |
+| Sharing ticked: 15 events, all of kinds the policy describes, none from before the tick | PASS |
+| Sharing later turned off: all 16 events deleted, still 0 after a restart | PASS |
+| Sharing left unticked: 0 events from sign-up to Home and Settings | PASS |
+| Built app's manifest lists Product Interaction for App Functionality and Analytics | PASS |
+| Large accessibility text, from the phone number step to the summary | PASS |
+
+Two faults found, fixed and seen working in a rebuilt app:
+
+- A wrong code said "That code has expired". The server gives one answer for both cases, so the app now
+  says the code is wrong or has expired. The website has the same fix, checked by types and lint only.
+- The Goals & preferences page was headed "growth-preferences". A test now requires a title on every such page.
+
+Left alone, all minor: the counter says "of 15" but setup ends at 14, because the plans step is hidden. At
+large text, Home cuts off the "Transactions" tab label and the last line of the welcome card. The code
+screen has no direct way to correct a mistyped email.
+
+**Not run:** a real iPhone, Android, VoiceOver, dark mode, large text on the earlier steps, turning on app
+lock or saving a phone number during setup, and starting automatic recording from the summary. Stage 7 of
+`onboarding-option-b-plan.md` still needs a real iPhone and a real Android phone. There, type the email and
+code quickly: the simulator sometimes dropped typed characters, probably because of the test tool or a busy Mac.

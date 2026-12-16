@@ -452,15 +452,13 @@ describe("SessionProvider: creating an account", () => {
     expect(auth.verifyOtp).not.toHaveBeenCalled();
   });
 
-  it("tells a wrong code from an expired one", async () => {
+  it("says a refused code may be wrong, not only expired", async () => {
     await mountSession();
-    auth.verifyOtp.mockResolvedValueOnce({ error: { message: "Token has expired or is invalid" } });
+    // The server's one answer for both a wrong code and an old one.
+    auth.verifyOtp.mockResolvedValueOnce({ error: { code: "otp_expired", message: "Token has expired or is invalid" } });
     let result: any;
     await act(async () => { result = await ctx.verifySignupCode("a@b.co", "12345678"); });
-    expect(result.message).toMatch(/expired/);
-    auth.verifyOtp.mockResolvedValueOnce({ error: { message: "invalid token" } });
-    await act(async () => { result = await ctx.verifySignupCode("a@b.co", "12345678"); });
-    expect(result.message).toMatch(/didn't match/);
+    expect(result).toEqual({ ok: false, message: "That code is wrong or has expired. Check it, or ask for a new one." });
   });
 
   it("asks for a new code", async () => {

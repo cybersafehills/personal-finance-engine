@@ -13,7 +13,7 @@ Status values: COMPLETE, INCOMPLETE, BLOCKED, NEEDS OWNER DECISION, OPTIONAL FOR
 | Candidate | What it has | What it lacks |
 |---|---|---|
 | `origin/main` `d0b412df` | My Banks (#447), optional mobile number (#443) | App privacy manifest; `ascAppId` in `eas.json`; the phone-tested fixes |
-| Main plus #450 then #451 | The new onboarding in every build | As above, and needs an App Privacy update (see Privacy) |
+| Main plus #450 then #451 | The new onboarding in every build | As above, and needs an App Privacy update (see Privacy). Checked on a simulator 16 December; still needs a real phone |
 | `claude/gallant-newton-5j1x2m` (`1f0d1372` locally, `deea3399` on GitHub) | Privacy manifest, `ascAppId`, the build tested on the iPhone (`d7a7feb2`), Apple billing server code (off) | Everything merged to main since #444. No pull request. Seven commits exist only on this Mac |
 
 The phone-tested branch cannot be merged as it is:
