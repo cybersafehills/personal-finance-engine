@@ -134,9 +134,9 @@ describe("insightPeriods (Africa/Kigali days, `to` exclusive)", () => {
   // 2026-08-15T10:00Z is 12:00 in Kigali.
   const p = insightPeriods(new Date("2026-08-15T10:00:00Z"));
   const by = Object.fromEntries(p.map((x) => [x.id, x]));
-  it("this month runs from the Kigali 1st to the next month's 1st", () => {
+  it("this month runs from the Kigali 1st to the end of today, not of the month", () => {
     expect(by.this_month.from).toBe("2026-07-31T22:00:00.000Z");
-    expect(by.this_month.to).toBe("2026-08-31T22:00:00.000Z");
+    expect(by.this_month.to).toBe("2026-08-15T22:00:00.000Z");
   });
   it("last month ends exactly where this month starts", () => {
     expect(by.last_month.to).toBe(by.this_month.from);
@@ -155,7 +155,15 @@ describe("insightPeriods (Africa/Kigali days, `to` exclusive)", () => {
     const j = insightPeriods(new Date("2026-01-10T10:00:00Z"));
     expect(j.find((x) => x.id === "last_month")!.from).toBe("2025-11-30T22:00:00.000Z");
     const d = insightPeriods(new Date("2026-12-10T10:00:00Z"));
-    expect(d.find((x) => x.id === "this_month")!.to).toBe("2026-12-31T22:00:00.000Z");
+    expect(d.find((x) => x.id === "this_month")!.from).toBe("2026-11-30T22:00:00.000Z");
+  });
+  it("this month is one whole day on the 1st and the whole month on its last day", () => {
+    const days = (iso: string) => {
+      const x = insightPeriods(new Date(iso)).find((q) => q.id === "this_month")!;
+      return (Date.parse(x.to) - Date.parse(x.from)) / 86400000;
+    };
+    expect(days("2026-08-01T10:00:00Z")).toBe(1);
+    expect(days("2026-08-31T10:00:00Z")).toBe(31);
   });
 });
 
