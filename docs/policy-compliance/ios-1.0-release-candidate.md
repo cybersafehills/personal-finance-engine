@@ -278,3 +278,9 @@ the server has `APP_EXPERIENCE_ENABLED=true`, so this build behaves as before un
 - The launch choice runs after sign-in, the second factor and the app lock. A tapped alert, link or
   shortcut still wins, and each alert is still opened only once.
 - Not the same as the dropped `20270309000000_service_provider_logos`, which shares its number.
+
+## Referral campaigns (16 December 2026)
+
+Adds `20270317000000_referral_campaign_rewards`, which must come after `20270316000000`. Invite friends
+moves to its own row near the top of More and shows the running offer, the person's code, progress and
+free days. Hidden until the server has `REFERRALS_ENABLED=true`. Steps: [referral campaigns](../referral-campaigns.md).

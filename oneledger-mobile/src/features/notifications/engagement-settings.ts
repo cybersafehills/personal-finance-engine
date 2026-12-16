@@ -78,6 +78,12 @@ export async function getEngagementSettings(): Promise<EngagementSettings> {
   return parseEngagementSettings(data);
 }
 
+/** What the closed settings row says, so most people never need to open it. */
+export function settingsSummary(s: EngagementSettings | null): string {
+  if (!s) return "Tips, Fold's notes and quiet hours";
+  return `Tips ${s.engagementEnabled ? "on" : "off"} · ${s.quietHoursEnabled ? `Quiet ${s.quietStart} to ${s.quietEnd}` : "No quiet hours"}`;
+}
+
 /** "21:00" -> "22:00" (wraps at midnight). Quiet-hour times move in whole hours on mobile. */
 export function nextHour(value: string): string {
   const h = Number.parseInt(value.slice(0, 2), 10);

@@ -14,7 +14,7 @@ export { MoneyAmount } from "./MoneyAmount";
 export { ProgressBar, type ProgressTone } from "./ProgressBar";
 export { QrCode } from "./QrCode";
 export { ScreenHeader } from "./ScreenHeader";
-export { StatTile } from "./StatTile";
+export { StatPair, StatTile } from "./StatTile";
 export { Text, type TextProps } from "./Text";
 export { TextField, type TextFieldProps } from "./TextField";
 export { PressableScale } from "./PressableScale";

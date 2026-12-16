@@ -1,0 +1,92 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Share } from "react-native";
+import Referrals from "@/app/(app)/referrals";
+import { resetRouterMock, router } from "@/test/router-mock";
+import { clearQueryCache } from "@/hooks/query-cache";
+
+const mockLoad = jest.fn(), mockApply = jest.fn();
+let mockParams: { code?: string } = {};
+jest.mock("expo-router", () => ({ ...jest.requireActual("@/test/router-mock"), useLocalSearchParams: () => mockParams }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ session: null, signOut: () => {} }) }));
+jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "w1", active: null, spaces: [], setActive: () => {} }) }));
+jest.mock("@/features/referrals/actions", () => ({ loadReferrals: () => mockLoad(), applyReferral: (code: string) => mockApply(code) }));
+
+const offer = { headline: null, message: null, plan: "household", referrerDays: 30, friendDays: 14, milestones: [{ friends: 3, days: 30 }], qualifyTransactions: 5, qualifyActiveDays: 3, qualifyWithinDays: 30, claimWindowDays: 14, maxRewards: 10, reviewed: false, endsAt: null };
+const live = { available: true, campaign: "Launch", code: "K7MP2QXR", url: "https://oneledger.me/join/K7MP2QXR", offer, canApply: false, joined: 2, waiting: 1, counted: 1, rewards: [], invitation: null };
+const reward = { id: "r1", kind: "referrer", friends: null, plan: "household", days: 30, status: "running", startsAt: "2026-12-01T00:00:00Z", endsAt: "2026-12-31T00:00:00Z", earnedAt: "2026-12-01T00:00:00Z" };
+const show = async (summary: object) => { mockLoad.mockResolvedValue({ ...live, ...summary }); await render(<Referrals />); };
+
+beforeEach(() => { resetRouterMock(); clearQueryCache(); mockLoad.mockReset(); mockApply.mockReset(); mockParams = {}; });
+
+it("leads with the offer, the code and a ready-made message", async () => {
+  const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
+  await show({});
+  expect(await screen.findByText("Give 14 days, get 30 days of VIP")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+  expect(screen.getByText("K7MP 2QXR")).toBeTruthy();
+  expect(screen.getByLabelText("Joined: 2")).toBeTruthy();
+  expect(screen.getByLabelText("Bonus: 30 days more at 3 friends, 1 of 3")).toBeTruthy();
+  expect(screen.queryByText("Did someone invite you?")).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Share invitation" }));
+  expect(share.mock.calls[0][0]).toEqual({ message: expect.stringContaining("https://oneledger.me/join/K7MP2QXR") });
+  await fireEvent.press(screen.getByRole("button", { name: "Show a QR code" }));
+  expect(screen.getByLabelText("QR code for your OneLedger invitation")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "The rules" }));
+  expect(screen.getByText(/They count once they record 5 transactions on 3 different days/)).toBeTruthy();
+});
+
+it("with no offer running it is still useful, and earned days stay in sight", async () => {
+  const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
+  await show({ available: false, offer: null, code: null, url: null, rewards: [reward] });
+  await fireEvent.press(await screen.findByRole("button", { name: "Share OneLedger" }));
+  expect(share).toHaveBeenLastCalledWith({ message: expect.stringContaining("https://www.oneledger.me") });
+  expect(screen.getByText("Free days earned: 30")).toBeTruthy();
+  expect(screen.getByText("Running until 31 December 2026")).toBeTruthy();
+  for (const gone of ["How it works", "Your friends", "The rules"]) expect(screen.queryByText(gone)).toBeNull();
+});
+
+it("a new person adds a friend's code, and sees why a wrong one fails", async () => {
+  await show({ canApply: true });
+  const box = await screen.findByLabelText("Who invited you");
+  mockApply.mockResolvedValueOnce("refused");
+  await fireEvent.changeText(box, "zzzz zzzz");
+  await fireEvent.press(screen.getByRole("button", { name: "Use code" }));
+  expect(await screen.findByText(/That code can’t be used/)).toBeTruthy();
+  mockApply.mockResolvedValueOnce("recorded");
+  mockLoad.mockResolvedValue({ ...live, invitation: { status: "attributed", rewards: true, plan: "household", days: 14, transactions: 2, transactionsNeeded: 5, activeDays: 1, activeDaysNeeded: 3, until: "2027-01-15T00:00:00Z" } });
+  await fireEvent.changeText(box, "k7mp 2qxr");
+  await fireEvent.press(screen.getByRole("button", { name: "Use code" }));
+  expect(await screen.findByText("14 days of VIP waiting for you")).toBeTruthy();
+  expect(screen.getByLabelText("Transactions recorded, 2 of 5")).toBeTruthy();
+  expect(screen.getByText("You have until 15 January 2027.")).toBeTruthy();
+  expect(screen.queryByText("Did someone invite you?")).toBeNull();
+});
+
+it("an invitation link fills in the code but never applies it", async () => {
+  mockParams = { code: "K7MP2QXR" };
+  await show({ canApply: true });
+  expect((await screen.findByLabelText("Who invited you")).props.value).toBe("K7MP 2QXR");
+  expect(mockApply).not.toHaveBeenCalled();
+});
+
+it("a page opened from a link has its own way out", async () => {
+  router.canGoBack.mockReturnValue(false);
+  await show({});
+  await fireEvent.press(await screen.findByRole("button", { name: "Done" }));
+  expect(router.replace).toHaveBeenCalledWith("/");
+});
+
+it("explains a link opened by someone who is not new", async () => {
+  mockParams = { code: "K7MP2QXR" };
+  await show({});
+  expect(await screen.findByText(/Codes are for people who are new/)).toBeTruthy();
+});
+
+it("offers to try again when nothing can be loaded", async () => {
+  mockLoad.mockRejectedValue(new Error("offline"));
+  await render(<Referrals />);
+  expect(await screen.findByText("Invitations couldn’t load")).toBeTruthy();
+  mockLoad.mockResolvedValue(live);
+  await act(async () => { await fireEvent.press(screen.getByRole("button", { name: "Try again" })); });
+  await waitFor(() => expect(screen.getByText("K7MP 2QXR")).toBeTruthy());
+});

@@ -18,6 +18,8 @@ jest.mock("@/features/capture/capture", () => ({
   get captureSupported() { return flags.captureSupported; },
   getCaptureHealth: () => mockHealth(),
 }));
+const mockReferrals = jest.fn();
+jest.mock("@/features/referrals/actions", () => ({ loadReferrals: () => mockReferrals() }));
 const mockDevice = jest.fn();
 jest.mock("@/features/ios-shortcuts/IosStatusCard", () => ({ useTrackingDevice: () => mockDevice() }));
 jest.mock("expo-linking", () => ({ openURL: jest.fn() }));
@@ -99,6 +101,23 @@ describe("Option B More", () => {
     mockFlags.mockResolvedValue({ paymentRequests: true });
     await render(<More />);
     for (const label of ["Money", "Payments", "Documents", "Spaces & connections", "Help"]) expect(screen.getByRole("header", { name: label })).toBeTruthy();
+  });
+  it("puts Invite friends near the top only where it is on, with the running offer under it", async () => {
+    mockReferrals.mockResolvedValue({ offer: { headline: "Bring a friend" }, canApply: false, invitation: null });
+    mockFlags.mockResolvedValue({ referrals: true });
+    await render(<More />);
+    expect(await screen.findByText("Bring a friend")).toBeTruthy();
+    const order = screen.getAllByRole("link").map((node) => node.props.accessibilityLabel);
+    expect(order.indexOf("Invite friends")).toBe(order.indexOf("Settings") + 1);
+    await fireEvent.press(screen.getByRole("link", { name: "Invite friends" }));
+    expect(router.push).toHaveBeenLastCalledWith("/referrals");
+  });
+  it("keeps Invite friends out of sight, and asks nothing, where it is off", async () => {
+    mockReferrals.mockClear();
+    await render(<More />);
+    await screen.findByText("Categories");
+    expect(screen.queryByRole("link", { name: "Invite friends" })).toBeNull();
+    expect(mockReferrals).not.toHaveBeenCalled();
   });
   it("opens the profile editor from the profile card", async () => {
     await render(<More />);

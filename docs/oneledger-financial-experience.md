@@ -115,6 +115,8 @@ ledger semantics, and financial schedules were preserved.
   invitees read only their own attribution/events. Referrers get grouped counts,
   not invitee names, emails or identifiers. Staff see an ID/status queue through
   permission/MFA-checked RPCs. No financial transaction data is queried.
+- **Superseded on 16 December 2026 by [referral campaigns](referral-campaigns.md): campaigns can now give
+  free days. The next point describes the first version.**
 - New campaigns start paused even if a caller submits `enabled=true` at
   creation. Only an authorized console update can enable attribution. Database
   checks fix both campaign reward mode and attribution reward status to

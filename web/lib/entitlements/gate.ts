@@ -44,8 +44,8 @@ export type WorkspacePlanState = {
   onTrial: boolean;
   /** True when entitlement checks are live for this workspace right now. */
   enforced: boolean;
-  /** Free access given by OneLedger, separate from billing. endsAt null = no end date. */
-  granted: { plan: Plan; endsAt: string | null } | null;
+  /** Free access, separate from billing: given by OneLedger, or earned by inviting friends. endsAt null = no end date. */
+  granted: { plan: Plan; endsAt: string | null; earned: boolean } | null;
 };
 
 function computeOnTrial(trialEndsAt: string | null): boolean {
@@ -76,7 +76,7 @@ export async function getWorkspacePlanState(
       onTrial: computeOnTrial(trialEndsAt),
       enforced,
       granted: isPlan(data?.granted_plan)
-        ? { plan: data.granted_plan, endsAt: (data.grant_expires_at as string | null) ?? null }
+        ? { plan: data.granted_plan, endsAt: (data.grant_expires_at as string | null) ?? null, earned: data.grant_source === "referral" }
         : null,
     };
   } catch {

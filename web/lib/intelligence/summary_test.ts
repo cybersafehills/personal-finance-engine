@@ -141,3 +141,24 @@ Deno.test("summariseInsights: without checkpoints the warning stays general", ()
     "Heads up — your balance could go below zero within 30 days at your recent pace.",
   );
 });
+
+Deno.test("summariseInsights: a different unusual payment is a change, even when the count is the same", () => {
+  const at = (occurredAt: string) =>
+    summariseInsights(input({ anomalies: [{ counterpartyKey: "shop", timesTypical: 6, occurredAt }] }))!.signature;
+  assertEquals(at("2026-11-01T09:00:00Z") === at("2026-11-09T09:00:00Z"), false);
+  assertEquals(at("2026-11-01T09:00:00Z"), at("2026-11-01T09:00:00Z"));
+});
+
+Deno.test("summariseInsights: a low-balance warning still mentions the unusual payment", () => {
+  const g = summariseInsights(input({
+    forecast: {
+      horizonDays: 30,
+      projectedEnd: { knownBalanceMinor: 0, estimatedBalanceMinor: -100 },
+      projectedLow: { dayOffset: 30, estimatedBalanceMinor: -100 },
+      mayGoNegative: true,
+    },
+    anomalies: [{ counterpartyKey: "xtreme lounge", timesTypical: 6 }],
+  }))!;
+  assertEquals(g.headline.startsWith("Heads up"), true);
+  assertEquals(g.body.includes("Xtreme Lounge"), true);
+});

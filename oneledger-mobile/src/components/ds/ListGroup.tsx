@@ -78,6 +78,7 @@ export function ListRow({
   variant = "default",
   selected,
   valueBelow = false,
+  expanded,
 }: {
   icon?: FeatherName;
   label: string;
@@ -102,6 +103,8 @@ export function ListRow({
   selected?: boolean;
   /** Long account values belong under the label, rather than a narrow trailing column. */
   valueBelow?: boolean;
+  /** A row that opens more rows below it: an up or down chevron, and the state is spoken. */
+  expanded?: boolean;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -144,7 +147,7 @@ export function ListRow({
       ) : selected ? (
         <Feather name="check" size={20} color={colors.accent} />
       ) : onPress && !destructive && selected === undefined ? (
-        <Feather name={external ? "external-link" : "chevron-right"} size={menu ? 20 : external ? 14 : 16} color={menu ? colors.menuMuted : colors.textMuted} />
+        <Feather name={external ? "external-link" : expanded === undefined ? "chevron-right" : expanded ? "chevron-up" : "chevron-down"} size={menu ? 20 : external ? 14 : 16} color={menu ? colors.menuMuted : colors.textMuted} />
       ) : null}
       {divider && menu ? <View pointerEvents="none" style={[styles.insetDivider, { left: icon ? 66 : 18 }]} /> : null}
     </>
@@ -158,7 +161,7 @@ export function ListRow({
         accessibilityLabel={a11yLabel ?? label}
         accessibilityHint={menu && external ? "Opens in your browser" : hint}
         accessibilityValue={typeof value === "string" ? { text: value } : undefined}
-        accessibilityState={selected !== undefined ? { selected, checked: selected } : undefined}
+        accessibilityState={selected !== undefined ? { selected, checked: selected } : expanded !== undefined ? { expanded } : undefined}
         onPress={onPress}
         style={({ pressed }) => [...frame, pressed && styles.pressed]}
       >

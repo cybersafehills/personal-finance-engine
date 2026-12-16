@@ -51,10 +51,16 @@ export type MoreGroup = { title: string; links: MoreLink[] };
 
 /** Drawn on its own, so help is there even before the server has answered. */
 export const HELP_TITLE = "Help";
+/** One row of its own near the top, without a heading. */
+export const INVITE_TITLE = "Invite";
 
 // More holds the things you open and use. How the app itself behaves lives in
 // Settings (features/settings/groups.ts). Nothing is listed in both.
 export const MORE_GROUPS: readonly MoreGroup[] = [
+  {
+    title: INVITE_TITLE,
+    links: [{ route: "/referrals", label: "Invite friends", hint: "Share OneLedger with someone you know.", showHint: true, requires: "referrals", onlyWhenOn: true }],
+  },
   {
     title: "Money",
     links: [
@@ -99,7 +105,6 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
     title: "Discover",
     links: [
       { route: "/partner-offers", label: "Offers & partners", hint: "Explore clearly labelled partner benefits", showHint: true },
-      { route: "/referrals", label: "Invite friends", hint: "Your invitations and referral history.", requires: "referrals", onlyWhenOn: true },
     ],
   },
   {

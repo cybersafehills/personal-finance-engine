@@ -107,3 +107,15 @@ Deno.test("at most one anomaly per counterparty, largest multiple first across c
   assertEquals(found[1].amountMinor, 9_000);
   assert(found[0].timesTypical > found[1].timesTypical);
 });
+
+Deno.test("a first big payment is not flagged because later ones were small", () => {
+  const rows = [
+    c("landlord", 100_000, "09-01"), // the deposit, paid first
+    c("landlord", 2_000, "09-03"),
+    c("landlord", 2_000, "09-05"),
+    c("landlord", 2_000, "09-07"),
+    c("landlord", 2_000, "09-09"),
+    c("landlord", 2_000, "09-11"),
+  ];
+  assertEquals(detectAmountAnomalies(rows, OPTS).length, 0);
+});

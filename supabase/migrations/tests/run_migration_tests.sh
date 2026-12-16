@@ -774,7 +774,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # billing_sandbox_spaces (RLS on, service_role only): 205.
 # Access grants (20270316000000): platform_access_grants (RLS on, service_role read only): 206.
 # App Experience (20270309000000) adds user_feature_discovery (RLS on, own rows): 207.
-if [ "$TABLE_COUNT" = "207" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Referral rewards (20270317000000): referral_rewards (RLS on, own rows readable): 208.
+if [ "$TABLE_COUNT" = "208" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -939,10 +940,12 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # Onboarding personalization (20270209000000): SELECT on onboarding_personalization. 187 + 1 = 188.
 # App Experience (20270309000000): SELECT, INSERT, UPDATE on user_feature_discovery
 # (own rows by RLS). 188 + 3 = 191.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "191" ]; then
-  pass "authenticated holds exactly the 191 table grants expected, no more"
+# Referral rewards (20270317000000): people read their own referral_rewards (+1); attributions and
+# events move to column grants, so staff notes stay private (-2). 191 - 1 = 190.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "190" ]; then
+  pass "authenticated holds exactly the 190 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 191 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 190 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -973,10 +976,11 @@ ANON_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p joi
 # require_second_factor_for_api, the data API's pre-request hook. PostgREST runs it as the
 # request's role, so anon needs it; it returns nothing and only raises. 3 + 1 = 4.
 # Push revocation (20270313000000): revoke_push_device, for a phone that has signed out. 4 + 1 = 5.
-if [ "$ANON_FN_EXEC_COUNT" = "5" ]; then
-  pass "anon holds EXECUTE on exactly five functions (invite_preview, both payment-request resolvers, the API pre-request hook and revoke_push_device) after the full chain"
+# Referral rewards (20270317000000): referral_public_offer, the running campaign's terms for a visitor. 5 + 1 = 6.
+if [ "$ANON_FN_EXEC_COUNT" = "6" ]; then
+  pass "anon holds EXECUTE on exactly six functions (invite_preview, both payment-request resolvers, the API pre-request hook, revoke_push_device and referral_public_offer) after the full chain"
 else
-  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 5 (invite_preview, resolve_payment_request, resolve_payment_request_with_details, require_second_factor_for_api, revoke_push_device)"
+  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 6 (invite_preview, resolve_payment_request, resolve_payment_request_with_details, require_second_factor_for_api, revoke_push_device, referral_public_offer)"
 fi
 
 # authenticated gains EXECUTE on is_workspace_member() in Phase B (the RLS
@@ -1201,10 +1205,12 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Billing console reads (20270315000100, 000400): overview, review queue, activity, sandbox spaces = 285.
 # Access grants (20270316000000): get_space_plan + 3 console_access_* functions = 289.
 # App Experience (20270309000000): set_app_experience (own profile only) = 290.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "290" ]; then
-  pass "authenticated holds EXECUTE on exactly the 290 functions expected, no more"
+# Referral rewards (20270317000000): console_set_referral_campaign goes; campaign, save, action, check and
+# referral_public_offer arrive = 294.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "294" ]; then
+  pass "authenticated holds EXECUTE on exactly the 294 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 290 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 294 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -4266,6 +4272,16 @@ if [ "$T_INSIGHT_FIRST" = "t" ] && [ "$T_INSIGHT_SECOND" = "f" ] && [ "$T_INSIGH
   pass "Insight notifications: note_insight_change enqueues once, then rate-limits within the 12h window"
 else
   fail "Insight notifications: note_insight_change wrong (first=$T_INSIGHT_FIRST second=$T_INSIGHT_SECOND same=$T_INSIGHT_SAME notif_rows=$T_INSIGHT_NOTIFS)"
+fi
+
+# The change held back by the window (sig-2) is not lost: it is sent once the window ends (20270315000800).
+psql -d pfe_rls -q -c "update public.user_insight_state set last_notified_at = now() - interval '13 hours' where user_id = '$USER_E' and workspace_id = '$Q_HH';"
+T_INSIGHT_LATER="$(as_user "$USER_E" "select public.note_insight_change('$Q_HH', 'sig-2', 'Different test', 'body');")"
+T_INSIGHT_AGAIN="$(as_user "$USER_E" "select public.note_insight_change('$Q_HH', 'sig-2', 'Different test', 'body');")"
+if [ "$T_INSIGHT_LATER" = "t" ] && [ "$T_INSIGHT_AGAIN" = "f" ]; then
+  pass "Insight notifications: a change inside the 12h window is sent after it, once"
+else
+  fail "Insight notifications: a change inside the 12h window was lost (later=$T_INSIGHT_LATER again=$T_INSIGHT_AGAIN)"
 fi
 
 # A non-member is refused.
@@ -11304,6 +11320,7 @@ source "$SCRIPT_DIR/financial_experience.sh"
 source "$SCRIPT_DIR/pricing_catalogue.sh"
 source "$SCRIPT_DIR/billing_engine.sh"
 source "$SCRIPT_DIR/platform_access.sh"
+source "$SCRIPT_DIR/referral_rewards.sh"
 source "$SCRIPT_DIR/notification_engagement.sh"
 
 # ===========================================================================

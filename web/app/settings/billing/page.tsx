@@ -46,8 +46,8 @@ export default async function BillingSettingsPage() {
         </p>
         {granted ? (
           <p className="mt-1 text-sm text-text-primary">
-            OneLedger has given this Space {planLabel(granted.plan)} free of charge
-            {granted.endsAt ? ` until ${formatEnd(granted.endsAt)}` : ""}. You won’t be charged for it.
+            {granted.earned ? "You earned" : "OneLedger has given this Space"} {planLabel(granted.plan)} free of charge
+            {granted.earned ? " through an invitation" : ""}{granted.endsAt ? ` until ${formatEnd(granted.endsAt)}` : ""}. You won’t be charged for it.
           </p>
         ) : null}
         <p className="mt-1 text-sm text-text-muted">

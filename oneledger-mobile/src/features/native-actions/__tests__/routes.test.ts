@@ -20,6 +20,11 @@ it("preserves validated resource IDs, with no injected destination", () => {
   expect(nativeActionPath(`oneledger://${path}?destination=evil`)).toBe(path);
   expect(nativeActionPath("oneledger://request/not-an-id")).toBe("/");
 });
+it("an invitation link carries only a tidy code", () => {
+  expect(nativeActionPath("oneledger://referrals?code=k7mp2qxr&next=https://evil.test")).toBe("/referrals?code=K7MP2QXR");
+  expect(nativeActionPath("oneledger://referrals?code=../pay")).toBe("/referrals");
+  expect(nativeActionPath("oneledger://referrals")).toBe("/referrals");
+});
 it("retains only valid legacy pairing links", () => {
   const code = "olp_abcdefghijklmnopqrst";
   expect(nativeActionPath(`oneledger://pair?c=${code}`)).toBe(`/pair?c=${code}`);

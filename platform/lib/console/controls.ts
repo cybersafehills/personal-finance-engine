@@ -68,8 +68,8 @@ export function buildFeatures(c: Controls): Feature[] {
     const [label, detail] = SUPPORT[s.key] ?? [humanizeAction(s.key), ""];
     out.push({ key: `support:${s.key}`, area: "Support", label, on: s.enabled, detail, managedBy: "console", manageHref: "/customers/support" });
   }
-  out.push({ key: "referrals", area: "Growth", label: "Referral attribution", on: c.referral_campaigns.enabled > 0,
-    detail: `${c.referral_campaigns.enabled} of ${c.referral_campaigns.total} campaigns running. Rewards are disabled.`, managedBy: "console", manageHref: "/platform/referrals" });
+  out.push({ key: "referrals", area: "Growth", label: "Referral campaign", on: c.referral_campaigns.enabled > 0,
+    detail: `${c.referral_campaigns.enabled} of ${c.referral_campaigns.total} campaigns running. The Platform Owner starts one.`, managedBy: "console", manageHref: "/platform/referrals" });
   const active = c.growth_presentations.active ?? 0;
   out.push({ key: "growth", area: "Growth", label: "Onboarding presentation experiment", on: active > 0,
     detail: active ? "One approved presentation is live" : `No live experiment (${c.growth_presentations.draft ?? 0} drafts)`, managedBy: "console", manageHref: "/overview/growth" });

@@ -2,6 +2,7 @@ import {
   DEFAULT_ENGAGEMENT_SETTINGS,
   nextHour,
   nextPrivacy,
+  settingsSummary,
   steppedQuietTime,
   parseEngagementSettings,
 } from "../engagement-settings";
@@ -60,4 +61,10 @@ describe("quiet hour stepping", () => {
     expect(steppedQuietTime("20:00", "21:00")).toBe("22:00");
     expect(steppedQuietTime("21:00", "07:00")).toBe("22:00");
   });
+});
+
+test("the closed settings row says what is on", () => {
+  expect(settingsSummary(DEFAULT_ENGAGEMENT_SETTINGS)).toBe("Tips on · Quiet 21:00 to 07:00");
+  expect(settingsSummary({ ...DEFAULT_ENGAGEMENT_SETTINGS, engagementEnabled: false, quietHoursEnabled: false })).toBe("Tips off · No quiet hours");
+  expect(settingsSummary(null)).toBe("Tips, Fold's notes and quiet hours");
 });
