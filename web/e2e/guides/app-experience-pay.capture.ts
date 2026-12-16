@@ -30,10 +30,15 @@ test("app-experience-pay", async ({ page }) => {
   const clip = new ClipRecorder(page, "app-experience-pay");
   await clip.start();
   clip.mark("Classic opens on your dashboard");
-  await clip.hold(1100);
-  await clip.tap(payButton(page));
+  await clip.hold(900);
+  await clip.point(payButton(page));
+  // Off camera while the keypad screen loads (on the web build its route name flashes as a title).
+  await clip.pause();
+  await payButton(page).click();
   await expect(page.getByRole("textbox", { name: /Receiver/ }).first()).toBeVisible({ timeout: 20_000 });
-  await clip.hold(1200);
+  await page.waitForTimeout(700);
+  await clip.resume();
+  await clip.hold(1000);
 
   await clip.pause();
   await prepareAccount("express");
@@ -48,7 +53,7 @@ test("app-experience-pay", async ({ page }) => {
   await page.waitForTimeout(800);
   await clip.resume();
   clip.mark("Express opens on Pay");
-  await clip.hold(2000);
+  await clip.hold(1700);
 
   await clip.finish();
 });

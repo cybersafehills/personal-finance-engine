@@ -13,9 +13,9 @@
   "pay-merchant-code": {
     "crop": {
       "x": 0,
-      "y": 120,
+      "y": 100,
       "width": 390,
-      "height": 694
+      "height": 744
     },
     "width": 100,
     "posterAtMs": -300
