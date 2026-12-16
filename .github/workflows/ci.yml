@@ -188,6 +188,42 @@ jobs:
           SITE_URL: "http://127.0.0.1:3417"
         run: npm run build
 
+  # The staff console deploys on its own and was not checked by any job.
+  platform-quality:
+    name: Console lint, types, tests + build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: platform/package-lock.json
+
+      - name: Install console dependencies
+        working-directory: platform
+        run: npm ci
+
+      - name: lint
+        working-directory: platform
+        run: npm run lint
+
+      - name: test
+        working-directory: platform
+        run: npm test
+
+      # The build writes the route types the type check reads.
+      - name: next build
+        working-directory: platform
+        run: npm run build
+
+      - name: typecheck
+        working-directory: platform
+        run: npm run typecheck
+
   migration-tests:
     name: Migration chain tests (disposable PostgreSQL 17)
     runs-on: ubuntu-24.04

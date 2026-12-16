@@ -53,6 +53,7 @@ export async function importRows(sourceId: string, rows: NormalizedStatementRow[
     const { data, error } = await supabase.rpc("import_statement_transactions", { p_financial_source_id: sourceId, p_rows: rows });
     if (error) {
       if (/your own accounts/i.test(error.message)) return { ok: false, message: "You can only import statements for your own accounts." };
+      if (/franc accounts/i.test(error.message)) return { ok: false, message: "Statement import supports franc (RWF) accounts only." };
       if (/not linked to an account/i.test(error.message)) return { ok: false, message: "That account isn't ready for imports yet." };
       return { ok: false, message: UNSURE };
     }

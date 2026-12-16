@@ -21,17 +21,34 @@ Deno.test("parseCsv: quoted fields, embedded commas, CRLF, BOM", () => {
 });
 
 Deno.test("parseAmount: strips symbols, thousands, parens = negative", () => {
-  assertEquals(parseAmount("1,250,000"), { minor: 1_250_000, negative: false });
-  assertEquals(parseAmount("(4 500)"), { minor: 4500, negative: true });
-  assertEquals(parseAmount("-10.00"), { minor: 10, negative: true });
-  assertEquals(parseAmount("RWF 2000"), { minor: 2000, negative: false });
+  assertEquals(parseAmount("1,250,000"), {
+    minor: 1_250_000,
+    negative: false,
+    signed: false,
+  });
+  assertEquals(parseAmount("(4 500)"), {
+    minor: 4500,
+    negative: true,
+    signed: true,
+  });
+  assertEquals(parseAmount("-10.00"), {
+    minor: 10,
+    negative: true,
+    signed: true,
+  });
+  assertEquals(parseAmount("RWF 2000"), {
+    minor: 2000,
+    negative: false,
+    signed: false,
+  });
   assertEquals(parseAmount("n/a"), null);
 });
 
 Deno.test("parseStatementDate: iso + dmy/mdy + rollover reject", () => {
+  // A time with no zone is Kigali wall-clock time.
   assertEquals(
     parseStatementDate("2026-01-02 09:30", "iso"),
-    "2026-01-02T09:30:00.000Z",
+    "2026-01-02T07:30:00.000Z",
   );
   assertEquals(
     parseStatementDate("02/01/2026", "dmy"),
