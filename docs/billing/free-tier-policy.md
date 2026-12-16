@@ -27,7 +27,7 @@ Mechanics that make "safe access" true:
 ## Unresolved commercial decisions (not decided here)
 
 1. ~~Confirm the Free allowances and seed them~~ **Done**: 2/2/1 are seeded (`20270210000000`); members (1) has no database rule. Database enforcement remains off until the owner turns it on.
-2. Is the owner counted toward Business's 3 "authorised users"?
+2. ~~Is the owner counted toward Business's 3 "authorised users"?~~ **Yes** (owner decision, 16 December 2026).
 3. What happens to an over-limit Space after expiry (current rule: keep everything, refuse new creations)?
 4. What a Free user sees when trial ends: reminder cadence and copy.
 5. The "insight glimpse" (see entitlement-audit.md): basic or advanced.

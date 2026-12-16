@@ -18,4 +18,4 @@ State on 16 December 2026, on branch `claude/oneledger-ios-subscriptions-80aab1`
 1. **Apple's price is in USD, the list price is in RWF.** Apple's Rwanda storefront sells in USD. The app shows whatever StoreKit returns. The owner approved all eight USD points on 16 December 2026; the RWF weekly prices follow the weekly points, rounded to the nearest 500.
 2. **Production and the live website still show yearly 48,000 / 72,000 / 180,000.** The branch carries weekly 1,500 / 3,000 and yearly 40,000 / 60,000 / 150,000 (migrations `20270315000600` and `20270315000700`); they change when it is merged.
 3. **All eight are `registered` in `web/shared/billing/products.ts`**, approved by the owner on 16 December 2026 after the App Store Connect check. Nothing can be bought yet: the server switches, the Apple key and the provider setting are still off (`owner-decisions.md`).
-4. **Business member count** is unresolved (3 including the owner, or owner plus 3). It does not affect the products or prices; see `commercial-policy-matrix.md`.
+4. **Business member count**: three people, including the owner (owner decision, 16 December 2026).

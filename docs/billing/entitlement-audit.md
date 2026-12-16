@@ -41,7 +41,7 @@ Rule applied: **do not create an artificial restriction to differentiate plans.*
 | 5 | Business wallets and categorisation (Business) | n/a | Organisation Spaces with their own categories | Yes | **Yes**: `multi_account_workspace` (Business) | None. Already consistent. |
 | 6 | Business cash-flow analysis and summaries (Business) | n/a | Cash-flow summaries for an organisation Space | **No** | None | Implementation spec: `business-cash-flow-spec.md`. |
 | 7 | Customer and merchant intelligence (Personal "Basic", VIP "Advanced", Business) | The counterparty / merchant directory (all plans, preserved) | A deeper customer and merchant analysis | Directory yes. No tiered "advanced" split. | None | Spec only; directory stays basic. |
-| 8 | Authorised users (Business, "up to 3") | n/a | Space members on a Business Space | Members and roles yes | `space_members` (VIP and Business) enforces who can have members. **The count limit is client policy only**, and the count meaning conflicts with the proposed policy. | Owner decision first. See `commercial-policy-matrix.md`. |
+| 8 | Authorised users (Business, "up to 3") | n/a | Space members on a Business Space | Members and roles yes | `space_members` (VIP and Business) enforces who can have members. The count is three including the owner, in client policy and in the database rule (enforcement off). | Decided 16 December 2026. See `commercial-policy-matrix.md`. |
 
 Result: **no new server-side enforcement was added in Phase 4.** The only allocation that was both unambiguous and not yet enforced, advanced forecasting, was enforced in Phase 3. Row 2 is the next candidate once the basic/advanced split is approved. Rows 1, 3, 4, 6 and 7 cannot be gated because the feature does not exist yet, and gating a feature that does not exist changes nothing.
 
@@ -56,5 +56,5 @@ Each new entitlement needs: an entry in `web/shared/plans.ts`, a row in `entitle
 
 ## Limits
 
-Free 2 wallets / 2 budgets / 1 goal / 1 member, Personal 5 / 5 / 3 / 1, VIP unlimited, Business unlimited with 3 members (owner included; see the conflict in `commercial-policy-matrix.md`): `oneledger-mobile/src/features/plan/policy.ts`.
+Free 2 wallets / 2 budgets / 1 goal / 1 member, Personal 5 / 5 / 3 / 1, VIP unlimited, Business unlimited with 3 members (owner included): `oneledger-mobile/src/features/plan/policy.ts`.
 Database rules in `plan_limit_rules`: Personal 5/5/3 and, since migration `20270210000000`, Free 2/2/1 (wallets, budgets, goals). There is no database rule for members on any plan. Database enforcement is off (`plan_enforcement_controls.enforce = false`). See `free-tier-policy.md`.
