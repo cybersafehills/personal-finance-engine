@@ -9,7 +9,8 @@ import { ClipRecorder } from "./recorder";
 
 // Storyboard for the "Want OneLedger to open on Pay?" suggestion clip:
 // Classic opens on the dashboard and needs a tap to reach Pay; Express
-// opens straight on Pay. Runs only in the guide-clips Playwright project
+// opens straight on Pay. Kept under 5 seconds so it can play once
+// without needing a pause control (WCAG 2.2.2). Runs only in the guide-clips Playwright project
 // (never in the normal e2e run), against the disposable local stack.
 
 test.setTimeout(120_000);
@@ -81,10 +82,10 @@ test("app-experience-pay", async ({ page, context }) => {
   const clip = new ClipRecorder(page, "app-experience-pay");
   await clip.start();
   clip.mark("Classic opens on your dashboard");
-  await clip.hold(1500);
+  await clip.hold(1200);
   await clip.tap(payButton(page));
   await expect(page.getByRole("dialog")).toBeVisible();
-  await clip.hold(1300);
+  await clip.hold(1100);
 
   await clip.pause();
   await prepare("express");
@@ -94,7 +95,7 @@ test("app-experience-pay", async ({ page, context }) => {
   await page.waitForLoadState("networkidle");
   await clip.resume();
   clip.mark("Express opens on Pay");
-  await clip.hold(2400);
+  await clip.hold(2000);
 
   await clip.finish();
 });

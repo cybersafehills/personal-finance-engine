@@ -2,8 +2,9 @@
 // Turns a recorded guide capture (e2e/guides/*.capture.ts → test-results/
 // guide-captures/<key>/) into the small files the app serves from
 // public/guides/<key>/:
-//   clip.webm   VP9, for Chrome/Firefox/Android web
-//   clip.mp4    H.264, for Safari/iOS and the mobile app
+//   clip.webp   animated WebP that plays once and rests on its last frame:
+//               the web card shows it as a plain image, no video player
+//   clip.mp4    H.264, for native video players (the mobile app)
 //   poster.webp the still shown before playing and with Reduce Motion on
 //   still-<n>.webp one still per chapter (the side-by-side Reduce Motion view)
 //   clip.json   size, length and chapter captions for the player
@@ -62,8 +63,9 @@ for (const key of keys) {
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
 
-  ffmpeg([...input, "-vf", vf, "-an", "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "36", "-row-mt", "1", "-deadline", "good", "-cpu-used", "2", path.join(out, "clip.webm")]);
   ffmpeg([...input, "-vf", vf, "-an", "-c:v", "libx264", "-profile:v", "main", "-preset", "slow", "-crf", "26", "-movflags", "+faststart", path.join(out, "clip.mp4")]);
+  // -loop 1: play once, then stay on the last frame.
+  ffmpeg(["-i", path.join(out, "clip.mp4"), "-vf", "fps=20", "-an", "-c:v", "libwebp", "-lossless", "0", "-quality", "72", "-compression_level", "6", "-loop", "1", path.join(out, "clip.webp")]);
 
   const still = (atMs, file) => {
     const t = Math.min(Math.max(0, atMs), durationMs - 40) / 1000;
