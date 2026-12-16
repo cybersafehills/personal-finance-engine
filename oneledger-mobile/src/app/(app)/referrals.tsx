@@ -1,10 +1,12 @@
 import Feather from "@expo/vector-icons/Feather";
-import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState, type ReactNode } from "react";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Pressable, Share, StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { Button, Card, EmptyState, ListGroup, ListRow, ProgressBar, QrCode, Screen, ScreenHeader, SkeletonBlock, Text, TextField } from "@/components/ds";
+import { fetchMoreFlags } from "@/api/mobile-api";
+import { useMoreFlags } from "@/features/more/flags-cache";
 import { applyReferral, loadReferrals, type ApplyResult } from "@/features/referrals/actions";
 import { REFERRALS_KEY } from "@/features/referrals/InviteRow";
 import { useQuery } from "@/hooks/useQuery";
@@ -31,7 +33,7 @@ const PROBLEMS: Record<Exclude<ApplyResult, "recorded">, string> = {
  * Invite friends: what you can earn, your code, how your friends are doing (numbers only, never who)
  * and the free days you have. A new person also enters a friend's code here.
  */
-export default function Referrals() {
+function InviteFriends() {
   const { code } = useLocalSearchParams<{ code?: string }>();
   const load = useCallback(() => loadReferrals(), []);
   const { data, loading, error, refresh } = useQuery(load, { cacheKey: REFERRALS_KEY });
@@ -63,6 +65,22 @@ export default function Referrals() {
       </>}
     </Screen>
   );
+}
+
+/**
+ * More hides Invite friends while the server has it off, but a link can still open this page: then it
+ * goes Home and shows nothing. A remembered "on" opens at once; a remembered "off" may be old, so ask.
+ */
+export default function Referrals() {
+  const remembered = useMoreFlags()?.referrals === true;
+  const [server, setServer] = useState<"asking" | "on" | "off" | "unreachable">("asking");
+  useEffect(() => {
+    let live = true;
+    void fetchMoreFlags().catch(() => null).then((flags) => { if (live) setServer(!flags ? "unreachable" : flags.referrals === true ? "on" : "off"); });
+    return () => { live = false; };
+  }, []);
+  if (server === "on" || (remembered && server !== "off")) return <InviteFriends />;
+  return server === "asking" ? <Screen>{null}</Screen> : <Redirect href="/" />;
 }
 
 /** The offer, the code and the ways to pass it on. */
