@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useSheetClose } from "./motion/useSheetClose";
 import {
   type ExperienceMode,
   isSurfaceVisible,
@@ -158,6 +159,7 @@ function MorePanel({
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  const { closing, requestClose } = useSheetClose(onClose);
 
   useEffect(() => {
     previouslyFocused.current = document.activeElement as HTMLElement | null;
@@ -185,12 +187,12 @@ function MorePanel({
     function onDocKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         e.stopPropagation();
-        onClose();
+        requestClose();
       }
     }
     document.addEventListener("keydown", onDocKeyDown);
     return () => document.removeEventListener("keydown", onDocKeyDown);
-  }, [onClose]);
+  }, [requestClose]);
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key !== "Tab" || !panelRef.current) return;
@@ -243,15 +245,16 @@ function MorePanel({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center sm:items-center"
+      className="sheet-root fixed inset-0 z-40 flex items-end justify-center sm:items-center"
+      data-closing={closing || undefined}
       role="presentation"
     >
       <button
         type="button"
         aria-hidden="true"
         tabIndex={-1}
-        onClick={onClose}
-        className="absolute inset-0 cursor-default bg-black/40"
+        onClick={requestClose}
+        className="sheet-backdrop absolute inset-0 cursor-default bg-black/40"
       />
       <div
         ref={panelRef}
@@ -260,7 +263,7 @@ function MorePanel({
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="relative z-10 max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-card border border-border-subtle bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lg outline-none sm:rounded-card sm:pb-5"
+        className="sheet-panel relative z-10 max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-card border border-border-subtle bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lg outline-none sm:rounded-card sm:pb-5"
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 id={titleId} className="text-base font-semibold text-text-primary">
@@ -268,7 +271,7 @@ function MorePanel({
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close"
             className="rounded-control px-2 py-1 text-sm font-medium text-text-secondary hover:bg-background"
           >
