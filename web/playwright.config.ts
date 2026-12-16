@@ -188,6 +188,24 @@ export default defineConfig({
       dependencies: ["setup"],
     },
 
+    // Guide clips (e2e/guides/*.capture.ts): records the short real-app
+    // clips that in-app suggestions and how-to guides play. Never part of
+    // the normal e2e run (the default testMatch skips *.capture.ts); only
+    // .github/workflows/record-guide-clips.yml asks for this project. A
+    // phone-sized screen at 2x so the clips stay sharp when scaled down.
+    {
+      name: "guide-clips",
+      testMatch: /\.capture\.ts$/,
+      use: {
+        ...devices["Pixel 7"],
+        baseURL: APP_EXPERIENCE_URL,
+        viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 2,
+        storageState: AUTH_STORAGE_STATE_PATH,
+      },
+      dependencies: ["setup"],
+    },
+
     {
       name: "unauthenticated",
       testMatch: /(unauthenticated|brand-splash)\.spec\.ts/,

@@ -1,0 +1,125 @@
+name: Record guide clips
+
+# Records the short real-app clips that in-app suggestions and how-to guides
+# play (web/e2e/guides/*.capture.ts), encodes them small
+# (web/scripts/guides/encode-clips.mjs) and commits them to the branch the
+# run is for, under web/public/guides/, for review in that branch's PR.
+#
+# Same rule as every job here that touches Supabase: only the disposable
+# local stack this run starts, never the linked production project.
+# e2e/production-guard.ts refuses to run otherwise. Nothing is deployed.
+#
+# Steady state is workflow_dispatch on a feature branch. The push trigger
+# below is temporary, so the first clips can be recorded before this file
+# is on the default branch (the same bootstrap generate-e2e-baselines.yml
+# used); remove it before the branch is merged.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/app-experience-pay-prompt-1797446056
+    paths:
+      - web/e2e/guides/**
+      - web/scripts/guides/**
+      - .github/workflows/record-guide-clips.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: record-guide-clips-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    name: Record and encode guide clips
+    runs-on: ubuntu-24.04
+    # Never commit clips straight onto the default branch.
+    if: github.ref != 'refs/heads/main'
+    permissions:
+      contents: write # commit the encoded clips back to this branch
+      actions: write # upload the raw capture for debugging
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Install Playwright Chromium and ffmpeg
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@46f7f98c7f948ad727d22c1e67fab04c223a0520 # v3.0.0
+        with:
+          version: "2.115.0"
+
+      - name: supabase start (disposable local stack)
+        run: supabase start
+
+      - name: Export local Supabase connection details for the app build
+        run: |
+          set -euo pipefail
+          STATUS_JSON="$(supabase status --output json)"
+          {
+            echo "SUPABASE_URL=$(echo "$STATUS_JSON" | jq -r '.API_URL')"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$(echo "$STATUS_JSON" | jq -r '.SERVICE_ROLE_KEY')"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS_JSON" | jq -r '.API_URL')"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS_JSON" | jq -r '.ANON_KEY')"
+            echo "SITE_URL=http://127.0.0.1:3417"
+            echo "SPACES_ENABLED=true"
+          } >> "$GITHUB_ENV"
+
+      - name: Record
+        working-directory: web
+        run: npx playwright test --project=guide-clips
+
+      - name: Encode
+        working-directory: web
+        run: node scripts/guides/encode-clips.mjs
+
+      - name: Commit the clips to this branch
+        run: |
+          set -euo pipefail
+          mkdir -p web/e2e/guides/references
+          for d in web/test-results/guide-captures/*/; do
+            k="$(basename "$d")"
+            cp "$d/reference.mp4" "web/e2e/guides/references/$k.mp4"
+          done
+          git add web/public/guides web/e2e/guides/references
+          if git diff --cached --quiet; then
+            echo "Clips unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Record guide clips"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Upload raw capture (for a failed or surprising run)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: guide-captures
+          path: |
+            web/test-results/guide-captures/
+            web/playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: supabase stop
+        if: always()
+        run: supabase stop --no-backup
