@@ -1,5 +1,9 @@
 # Commercial policy matrix (Phase 4)
 
+> **Update 2026-12-16:** multi-wallet intelligence, Business cash flow and custom analysis periods are now built on web and in the app.
+> Customer and merchant intelligence and advanced financial automation are no longer listed: see `docs/future-work/plan-features-later.md`.
+> Rows below that say otherwise record the position before that date.
+
 Status: **proposed policy, verified against the code. Not owner-approved. Nothing here is customer-facing or enforced.**
 Phase 4 changes no switch and no price. Verified state of production: **`ENTITLEMENTS_ENABLED` is already `true`** (see `phase4-handover.md`), `INTELLIGENCE_ENABLED` is off, and no `BILLING_*` or `APPLE_*` variable exists. The provider switches and `plan_enforcement_controls.enforce` could not be read (database access is not available from this session).
 

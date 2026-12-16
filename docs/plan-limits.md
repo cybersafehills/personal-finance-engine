@@ -63,7 +63,9 @@ Moved to match the website: forecasting is VIP and Business only (it was in Pers
 | --- | --- | --- |
 | Cash-flow forecasting | `cash_flow_forecast` | Home/Inbox/forecast page and glimpse (via `getIntelligenceInsights`), `GET /api/mobile/insights/forecast` (403 `plan_feature_unavailable`) |
 | Trend analysis and unusual-transaction insights | `trend_insights` | `getIntelligenceInsights` (web Home, `/api/mobile/insights/intelligence`) |
-| Custom analysis periods | `custom_analysis_periods` | `/insights` (custom dates fall back to this month) |
+| Custom analysis periods | `custom_analysis_periods` | Web `/insights` pages (custom dates fall back to this month); the app's Insights routes when it sends `period=custom` (403 `plan_custom_period_unavailable`) |
+| Multi-wallet intelligence | `multi_wallet_insights` | `/insights/wallets`, `GET /api/mobile/insights/wallets` |
+| Business cash-flow analysis | `business_cash_flow` | `/insights/business`, `GET /api/mobile/insights/business` (organisation Spaces only; the CSV export is never gated) |
 | Shared Space | people limit above | database |
 
 These hide an analysis, never the ledger beneath it.
@@ -76,9 +78,8 @@ analysis periods and Shared Space as VIP and Business only.
 
 **Still not enforced (listing text is ahead of the product):**
 
-- *Multi-wallet intelligence*: no such view exists yet, so there is nothing to gate (`multi_wallet_insights`).
-- *Advanced financial automation*: undefined; `advanced_automation` is reserved, no call site.
-- *Dedicated business workspace, business wallets, customer and merchant intelligence*: not built, or
+- *Advanced financial automation* and *Customer and merchant intelligence*: no longer listed (2026-12-16). See `docs/future-work/plan-features-later.md`.
+- *Dedicated business workspace, business wallets*: not built, or
   creating an organization Space has no plan (a plan belongs to a Space, not a person).
 - *Role-based access* is sold as Business only, yet Household/VIP Spaces already have owner, admin,
   member and viewer roles. Either change the listing or accept it.

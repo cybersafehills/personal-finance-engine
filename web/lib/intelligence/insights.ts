@@ -162,7 +162,7 @@ async function _getIntelligenceInsights(): Promise<IntelligenceInsights> {
     {
       ...DEFAULT_ANOMALY_OPTIONS,
       since: new Date(
-        Date.now() - ANOMALY_RECENCY_DAYS * 24 * 60 * 60 * 1000,
+        now.getTime() - ANOMALY_RECENCY_DAYS * 24 * 60 * 60 * 1000,
       ).toISOString(),
     },
   );

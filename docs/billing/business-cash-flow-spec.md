@@ -1,6 +1,10 @@
 # Business cash-flow analysis and summaries: implementation specification
 
-Status: **not built.** The catalogue lists "Business cash-flow analysis and summaries" for Business. No distinct feature exists. Do not describe it as available in pricing or marketing until it is built.
+Status: **built 2026-12-16**, web `/insights/business` (with CSV) and the app's Business cash flow screen. Differences from the outline below:
+- No new database function. It uses the Insights calculation (`computeOverview`), so its totals always match Insights.
+- Periods go up to 400 days, not 24 months, the same cap as the rest of Insights.
+- "Days of cash" uses the chosen period's average spending and needs at least 14 days of history.
+- Only the CSV export was added, not the report format.
 
 ## What exists and is reused
 - Advanced per-wallet forecasting (`/inbox/forecast`, `GET /api/mobile/insights/forecast`), gated by `cash_flow_forecast` for VIP and Business.

@@ -85,7 +85,9 @@ export async function fetchInsightFacts(
       accountId: r.account_id,
       currency: r.currency,
       settlement: settlement(r.settlement_state),
-      occurredAt: r.occurred_at,
+      // One canonical form: the core compares instants as strings, and "…+00:00" sorts before
+      // "….000Z", which put a payment made exactly at midnight in the wrong period.
+      occurredAt: new Date(r.occurred_at).toISOString(),
     })),
     linked: new Set([
       ...linkedTransferIdSet(links ?? []),

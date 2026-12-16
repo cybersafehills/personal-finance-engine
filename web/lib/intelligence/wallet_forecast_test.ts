@@ -60,3 +60,23 @@ Deno.test("a windfall is reported in the basis", () => {
   assertEquals(r.rates.windfallCount, 1);
   assertEquals(r.forecast!.basis.some((l) => l.includes("left out")), true);
 });
+
+// Rent of 100,000 on about the 20th of the last three months. Today is 17 November.
+const rent = (id: string, day: string): ForecastTxn => ({
+  id, direction: "out", settled: true, counterpartyName: "Landlord", category: "Rent",
+  amountMinor: 100_000, occurredAt: `2026-${day}T09:00:00Z`,
+});
+const pastRent = [rent("a", "08-20"), rent("b", "09-20"), rent("c", "10-20")];
+
+Deno.test("a repeating payment still to come this month is taken out once", () => {
+  const { forecast } = buildWalletForecast({ ...base, balanceMinor: 300_000, txns: pastRent });
+  assertEquals(forecast!.projectedEnd.knownBalanceMinor, 200_000);
+  assertEquals(forecast!.points[1].dayOffset, 3);
+});
+
+Deno.test("a repeating payment already made early this month is not taken out again", () => {
+  const txns = [...pastRent, rent("d", "11-15")];
+  const { forecast } = buildWalletForecast({ ...base, balanceMinor: 300_000, txns });
+  // Next due 20 December, 33 days away: outside the 30-day horizon.
+  assertEquals(forecast!.projectedEnd.knownBalanceMinor, 300_000);
+});

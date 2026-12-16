@@ -1,5 +1,9 @@
 # Entitlements versus the commercial catalogue (Phase 3)
 
+> **Update 2026-12-16:** multi-wallet intelligence, Business cash flow and custom analysis periods are now built on web and in the app.
+> Customer and merchant intelligence and advanced financial automation are no longer listed: see `docs/future-work/plan-features-later.md`.
+> Rows below that say otherwise record the position before that date.
+
 Authority: `marketing/src/data/plans.ts` (the approved commercial catalogue). Locked by
 `web/lib/billing/entitlement_catalogue_test.ts`, so any change is deliberate.
 

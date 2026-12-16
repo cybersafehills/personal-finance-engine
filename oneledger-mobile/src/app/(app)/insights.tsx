@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { fetchInsights, fetchWallets } from "@/api/mobile-api";
@@ -13,10 +13,11 @@ import {
   formatBps,
   netTone,
 } from "@/features/insights/display";
-import { insightPeriods, type PeriodId } from "@/features/insights/period";
+import { PeriodPicker, usePeriodChoice } from "@/features/insights/PeriodPicker";
 import { useForecastEnabled } from "@/features/insights/useForecastEnabled";
 import { personIdFromKey } from "@/features/people/display";
 import type { CurrencyOverview, Drilldown } from "@/features/insights/types";
+import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
 import { SaveOnSavingsCard } from "@/features/save-on/SaveOnSavingsCard";
@@ -44,10 +45,10 @@ function openDrilldown(d: Drilldown, title: string) {
 }
 
 export default function Insights() {
-  const periods = useMemo(() => insightPeriods(new Date()), []);
-  const [periodId, setPeriodId] = useState<PeriodId>("this_month");
+  const choice = usePeriodChoice();
+  const { period } = choice;
+  const { active } = useActiveSpace();
   const [walletId, setWalletId] = useState<string | null>(null);
-  const period = periods.find((p) => p.id === periodId) ?? periods[0];
 
   const loadWallets = useCallback(() => fetchWallets(), []);
   const { data: wallets } = useQuery(loadWallets);
@@ -64,9 +65,10 @@ export default function Insights() {
         to: period.to,
         accountIds: walletId ? [walletId] : undefined,
         compare: true,
+        ...(period.custom ? { custom: true } : {}),
       }),
     }),
-    [key, period.from, period.to, walletId],
+    [key, period.from, period.to, period.custom, walletId],
   );
   const { data, loading, refresh } = useQuery(load);
   // The previous answer stays on screen while a new one loads, so say so.
@@ -82,7 +84,16 @@ export default function Insights() {
           onPress={() => router.push("/forecast")} />
       ) : null}
 
-      <FilterBar label="Period" allLabel={null} showLabel={false} options={periods.map((p) => ({ value: p.id, label: p.label }))} value={periodId} onChange={(v) => v && setPeriodId(v as typeof periodId)} />
+      {walletList.length > 1 ? (
+        <Button label="All wallets together" variant="secondary" accessibilityHint="Every wallet's balance, activity and outlook in one place"
+          onPress={() => router.push("/all-wallets")} />
+      ) : null}
+      {active?.kind === "organization" ? (
+        <Button label="Business cash flow" variant="secondary" accessibilityHint="Where this business's money came from, where it went, and how long it would last"
+          onPress={() => router.push("/business-cash-flow")} />
+      ) : null}
+
+      <PeriodPicker choice={choice} />
 
       {walletList.length > 1 ? (
         <FilterBar label="Wallet" allLabel="All wallets" showLabel={false} options={walletList.map((w) => ({ value: w.id, label: w.name }))} value={walletId} onChange={setWalletId} />

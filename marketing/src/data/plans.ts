@@ -81,14 +81,10 @@ export const CATEGORIES: Category[] = [
   { title: "Payments and utilities", rows: [
     { name: "Core payment utilities", help: "Availability depends on supported providers.", personal: "Where available", vip: "Advanced, where supported", business: "Advanced, where supported" },
   ]},
-  { title: "Automation", rows: [
-    { name: "Advanced financial automation", personal: false, vip: true, business: true },
-  ]},
   { title: "Business management", rows: [
     { name: "Dedicated business workspace", help: "Keeps business money separate from personal money.", personal: false, vip: false, business: true },
     { name: "Business wallets and categorisation", personal: false, vip: false, business: true },
     { name: "Business cash-flow analysis and summaries", personal: false, vip: false, business: true },
-    { name: "Customer and merchant intelligence", personal: false, vip: false, business: true },
   ]},
   { title: "Team collaboration", rows: [
     { name: "Shared Space with a partner or family", help: "Share goals, an inbox and selected accounts with people you trust.", personal: false, vip: true, business: true },
