@@ -1,0 +1,18 @@
+{
+  "key": "app-experience-pay",
+  "width": 120,
+  "height": 197,
+  "durationMs": 4865,
+  "chapters": [
+    {
+      "atMs": 117,
+      "label": "Classic opens on your dashboard",
+      "still": "still-1.webp"
+    },
+    {
+      "atMs": 2862,
+      "label": "Express opens on Pay",
+      "still": "still-2.webp"
+    }
+  ]
+}
