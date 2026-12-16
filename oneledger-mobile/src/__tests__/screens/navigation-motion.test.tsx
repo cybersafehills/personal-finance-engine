@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Dimensions,ScrollView,StyleSheet } from "react-native";
-import { NavigationChromeProvider } from "@/components/shell/NavigationChrome";
+import { NavigationChromeProvider,payBelongs } from "@/components/shell/NavigationChrome";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 import { isHomePath,isTabPath,scrollChromeMode,useChromeScroll } from "@/components/shell/useChromeScroll";
 import { MotionTabBar } from "@/components/shell/MotionTabBar";
@@ -24,7 +24,7 @@ it("compacts on downward travel, restores on upward travel and resets on pushed 
  expect(screen.getByText("true:true:true")).toBeTruthy();
  await fireEvent(screen.getByTestId("scroll"),"scroll",{nativeEvent:{contentOffset:{y:80}}});
  expect(screen.getByText("true:true:false")).toBeTruthy();
- mockPath="/settings";await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
+ mockPath="/wallets";await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
  expect(screen.getByText("false:false:false")).toBeTruthy();
  await fireEvent.press(screen.getByRole("button",{name:"Pay"}));expect(router.push).toHaveBeenLastCalledWith("/pay-new");
  await fireEvent(screen.getByRole("button",{name:"Pay"}),"longPress");expect(router.push).toHaveBeenLastCalledWith({pathname:"/scan"});
@@ -47,7 +47,7 @@ it("keeps Pay centred on every tab and shows its caption only while centred in t
   mockPath=path;await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
   expect(left()).toBe((width-48)/2);expect(screen.getByText("Pay",{includeHiddenElements:true})).toBeTruthy();
  }
- for(const path of ["/settings","/wallet/a"]){
+ for(const path of ["/bills","/wallet/a"]){
   mockPath=path;await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
   expect(left()).toBe(width-16-48);expect(screen.queryByText("Pay",{includeHiddenElements:true})).toBeNull();
   expect(screen.getByRole("button",{name:"Pay"})).toBeTruthy();
@@ -62,14 +62,15 @@ it("respects payment gates and hides the redundant launcher inside a payment she
  mockPath="/pay-sheet";await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
  expect(screen.queryByRole("button",{name:"Pay"})).toBeNull();
 });
-it("hides the floating Pay button on data-entry forms so it never covers a field",async()=>{
+it("shows Pay off the tabs only where paying is the natural next step",async()=>{
  const tree=await render(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
  await screen.findByRole("button",{name:"Pay"});
- for(const path of ["/add-transaction","/request-new","/support/new"]){
+ for(const path of ["/shortcuts","/settings","/profile","/security","/add-transaction","/support/new","/person/a","/transaction/a","/insights","/a-page-added-later"]){
   mockPath=path;await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
   expect(screen.queryByRole("button",{name:"Pay"})).toBeNull();
  }
- mockPath="/ussd";await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
+ expect(["/wallets","/wallet/a","/people","/bills","/bill/a","/payment-activity","/payment-templates"].every(payBelongs)).toBe(true);
+ mockPath="/wallets";await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
  expect(screen.getByRole("button",{name:"Pay"})).toBeTruthy();
 });
 it("emits preventable tab events and navigates with the SDK tab key",async()=>{
@@ -92,7 +93,7 @@ it("shows only Pay on detail pages and restores the full centred dock on return"
  const left = () => StyleSheet.flatten(screen.getByTestId("global-pay-position").props.style).left;
  expect(screen.getAllByRole("tab")).toHaveLength(4);
  expect(left()).toBe((width - 48) / 2);
- for (const path of ["/insights", "/profile", "/wallet/a"]) {
+ for (const path of ["/people", "/bills", "/wallet/a"]) {
    mockPath = path;
    await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
    expect(screen.queryAllByRole("tab")).toHaveLength(0);
