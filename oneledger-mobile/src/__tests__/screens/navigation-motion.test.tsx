@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Dimensions,ScrollView,StyleSheet } from "react-native";
-import { NavigationChromeProvider,payBelongs } from "@/components/shell/NavigationChrome";
+import { NavigationChromeProvider } from "@/components/shell/NavigationChrome";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 import { isHomePath,isTabPath,scrollChromeMode,useChromeScroll } from "@/components/shell/useChromeScroll";
 import { MotionTabBar } from "@/components/shell/MotionTabBar";
@@ -62,16 +62,17 @@ it("respects payment gates and hides the redundant launcher inside a payment she
  mockPath="/pay-sheet";await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
  expect(screen.queryByRole("button",{name:"Pay"})).toBeNull();
 });
-it("shows Pay off the tabs only where paying is the natural next step",async()=>{
+it("keeps Pay within reach everywhere except setup, settings and forms",async()=>{
  const tree=await render(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
  await screen.findByRole("button",{name:"Pay"});
- for(const path of ["/shortcuts","/settings","/profile","/security","/add-transaction","/support/new","/person/a","/transaction/a","/insights","/a-page-added-later"]){
+ for(const path of ["/shortcuts","/settings","/profile","/security","/integrations","/add-transaction","/request-new","/support/new","/category/a"]){
   mockPath=path;await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
   expect(screen.queryByRole("button",{name:"Pay"})).toBeNull();
  }
- expect(["/wallets","/wallet/a","/people","/bills","/bill/a","/payment-activity","/payment-templates"].every(payBelongs)).toBe(true);
- mockPath="/wallets";await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
- expect(screen.getByRole("button",{name:"Pay"})).toBeTruthy();
+ for(const path of ["/support","/support/a","/guides","/partner-offers","/partner-offer/a","/referrals","/requests","/request/a","/my-banks","/my-banks/bk","/ussd","/ussd/a","/transaction/a","/person/a","/people","/wallets","/bills","/insights","/forecast","/cash-flow","/reports","/report/a","/statements","/categories","/budgets","/goals"]){
+  mockPath=path;await tree.rerender(<NavigationChromeProvider><Probe/></NavigationChromeProvider>);
+  expect(screen.getByRole("button",{name:"Pay"})).toBeTruthy();
+ }
 });
 it("emits preventable tab events and navigates with the SDK tab key",async()=>{
  const emit=jest.fn(()=>({defaultPrevented:false})),navigateToTab=jest.fn();

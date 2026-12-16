@@ -19,11 +19,19 @@ import { MotionTabBar } from "./MotionTabBar";
 import { PayTabButton } from "./PayTabButton";
 
 /**
- * The pages off the tabs where Pay floats: the ones where paying is the natural next step. Everywhere else
- * (setup, settings, forms, reading, pages with their own pay button) it stays away, and so it does on a new page.
+ * The pages where Pay stays away. Everywhere else it floats, because someone reading a report or a guide
+ * may want to pay right then. A new setup, settings or form page belongs on this list.
  */
-const PAY_PATHS=["/wallets","/people","/bills","/payment-activity","/payment-templates"];
-export const payBelongs=(path:string)=>isTabPath(path)||PAY_PATHS.includes(path)||/^\/(wallet|bill)\/[^/]+$/.test(path);
+const NO_PAY_PATHS=[
+ // Setup and settings
+ "/shortcuts","/capture","/pair","/sync","/integrations","/settings","/profile","/appearance","/app-experience","/express-favorites",
+ "/pay-button","/security","/sign-in-security","/privacy","/delete-account","/notifications","/growth-preferences","/partner-preferences",
+ "/report-settings","/categorization-rules","/space-members","/create-space","/account-sharing",
+ // Forms: Pay would sit on their fields, and their own button is the action
+ "/add-transaction","/request-new","/request-pay","/import-statement","/statement-create","/support/new","/ekash",
+];
+/** Choosing a transaction's category is a step inside another task. */
+export const payBelongs=(path:string)=>!NO_PAY_PATHS.includes(path)&&!path.startsWith("/category/");
 
 /** Screens (and the open keyboard) where neither the dock nor the Pay button shows. */
 function chromeHidden(path:string,keyboardHeight:number){
