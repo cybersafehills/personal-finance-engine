@@ -48,6 +48,12 @@ performance profiling on low-end Android, PG17.
 | 18 | Privacy mode on | Recent amounts masked |
 | 19 | Screen reader on settings | Radios announced with state; confirmation announced |
 | 20 | Large text | Layouts wrap, nothing clipped |
+| 21 | Pay suggestion: first open of Pay on Classic | Card with the animation at the top of Pay; Pay actions still usable |
+| 22 | Pay suggestion: Close, then open Pay again the same week | Not shown |
+| 23 | Pay suggestion: a week later (within the month) | Shown again; after 30 days from the first showing, never |
+| 24 | Pay suggestion: No thanks | Never again on any device; Home/Settings cards gone too |
+| 25 | Pay suggestion: Try it, then Switch back | Express saved, then Classic restored; never suggested again |
+| 26 | Pay suggestion with Reduce Motion on | Still side-by-side picture, no movement |
 
 ## Platform capability matrix
 

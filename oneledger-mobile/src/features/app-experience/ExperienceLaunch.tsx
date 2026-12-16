@@ -9,6 +9,7 @@ import { explicitNavigationReceived, pendingNativeAction } from "@/features/nati
 import { resolveExperience, startDestination, type ResolvedExperience } from "../../../../web/shared/app-experience";
 import { loadDiscovery } from "./discovery";
 import { loadFavorites } from "./favorites";
+import { loadPayPrompt } from "./payPrompt";
 import { loadExperience, useExperienceSnapshot } from "./store";
 
 /** The Express destination: the Pay tab (features/app-experience/ExpressHome.tsx). */
@@ -60,6 +61,7 @@ export function ExperienceLaunch() {
     void loadExperience(userId);
     void loadFavorites(userId);
     void loadDiscovery(userId);
+    void loadPayPrompt(userId);
   }, [userId]);
 
   useEffect(() => {
