@@ -1,5 +1,6 @@
 # Builds OneLedgerStoreCheck.xcodeproj: an empty host app + a unit-test bundle that compiles the
 # real ../ios/StoreCore.swift and runs it against Apple's StoreKit test session.
+# Use run.sh, which also builds, warms the simulator up and runs the tests.
 # Needs the xcodeproj gem that CocoaPods installs:
 #   GEM_HOME=$(brew --prefix cocoapods)/libexec ruby generate_project.rb
 require "xcodeproj"
