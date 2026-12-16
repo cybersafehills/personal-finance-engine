@@ -13,14 +13,14 @@ export const PAYWALL_BENEFITS = {
   vip: [
     { icon: "layers", label: "Unlimited wallets, budgets & goals" },
     { icon: "users", label: "A Shared Space for your household" },
-    { icon: "pie-chart", label: "Advanced spending insights" },
+    { icon: "pie-chart", label: "Unusual-payment insights" },
     { icon: "trending-up", label: "Cash-flow forecasting" },
   ],
   business: [
-    { icon: "briefcase", label: "A dedicated business workspace" },
-    { icon: "credit-card", label: "Business wallets & categories" },
-    { icon: "bar-chart-2", label: "Business financial reports" },
-    { icon: "users", label: "Team roles & access" },
+    { icon: "layers", label: "Everything in VIP" },
+    { icon: "bar-chart-2", label: "Business cash-flow analysis" },
+    { icon: "users", label: "Up to 3 people, including you" },
+    { icon: "briefcase", label: "Team roles & access" },
   ],
 } as const;
 

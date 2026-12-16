@@ -1,11 +1,11 @@
 import { router } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { fetchInsights, fetchWallets } from "@/api/mobile-api";
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { useFoldEnabled } from "@/components/brand/flags";
-import { Badge, Button, Card, EmptyState, FilterBar, ProgressBar, Screen, ScreenHeader, StatTile, Text, SkeletonRows } from "@/components/ds";
+import { Badge, Button, Card, EmptyState, FilterBar, ProgressBar, Screen, ScreenHeader, StatPair, StatTile, Text, SkeletonRows } from "@/components/ds";
 import {
   bpsFraction,
   categorySummary,
@@ -13,10 +13,11 @@ import {
   formatBps,
   netTone,
 } from "@/features/insights/display";
-import { insightPeriods, type PeriodId } from "@/features/insights/period";
+import { PeriodPicker, usePeriodChoice } from "@/features/insights/PeriodPicker";
 import { useForecastEnabled } from "@/features/insights/useForecastEnabled";
 import { personIdFromKey } from "@/features/people/display";
 import type { CurrencyOverview, Drilldown } from "@/features/insights/types";
+import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
 import { SaveOnSavingsCard } from "@/features/save-on/SaveOnSavingsCard";
@@ -44,10 +45,10 @@ function openDrilldown(d: Drilldown, title: string) {
 }
 
 export default function Insights() {
-  const periods = useMemo(() => insightPeriods(new Date()), []);
-  const [periodId, setPeriodId] = useState<PeriodId>("this_month");
+  const choice = usePeriodChoice();
+  const { period } = choice;
+  const { active } = useActiveSpace();
   const [walletId, setWalletId] = useState<string | null>(null);
-  const period = periods.find((p) => p.id === periodId) ?? periods[0];
 
   const loadWallets = useCallback(() => fetchWallets(), []);
   const { data: wallets } = useQuery(loadWallets);
@@ -64,9 +65,10 @@ export default function Insights() {
         to: period.to,
         accountIds: walletId ? [walletId] : undefined,
         compare: true,
+        ...(period.custom ? { custom: true } : {}),
       }),
     }),
-    [key, period.from, period.to, walletId],
+    [key, period.from, period.to, period.custom, walletId],
   );
   const { data, loading, refresh } = useQuery(load);
   // The previous answer stays on screen while a new one loads, so say so.
@@ -82,7 +84,16 @@ export default function Insights() {
           onPress={() => router.push("/forecast")} />
       ) : null}
 
-      <FilterBar label="Period" allLabel={null} showLabel={false} options={periods.map((p) => ({ value: p.id, label: p.label }))} value={periodId} onChange={(v) => v && setPeriodId(v as typeof periodId)} />
+      {walletList.length > 1 ? (
+        <Button label="All wallets together" variant="secondary" accessibilityHint="Every wallet's balance, activity and outlook in one place"
+          onPress={() => router.push("/all-wallets")} />
+      ) : null}
+      {active?.kind === "organization" ? (
+        <Button label="Business cash flow" variant="secondary" accessibilityHint="Where this business's money came from, where it went, and how long it would last"
+          onPress={() => router.push("/business-cash-flow")} />
+      ) : null}
+
+      <PeriodPicker choice={choice} />
 
       {walletList.length > 1 ? (
         <FilterBar label="Wallet" allLabel="All wallets" showLabel={false} options={walletList.map((w) => ({ value: w.id, label: w.name }))} value={walletId} onChange={setWalletId} />
@@ -147,24 +158,28 @@ function CurrencySection({ c, multi }: { c: CurrencyOverview; multi: boolean }) 
     <View style={{ gap: space[3] }}>
       {multi ? <Text variant="heading">{c.currency}</Text> : null}
 
-      <View style={{ flexDirection: "row", gap: space[3] }}>
-        <Pressable
-          style={{ flex: 1 }}
-          accessibilityRole="button"
-          accessibilityLabel={`Money in ${m(c.moneyInMinor)}. See the transactions.`}
-          onPress={() => openDrilldown(c.drilldowns.moneyIn, "Money in")}
-        >
-          <StatTile label="Money in" value={m(c.moneyInMinor)} hint={`${c.countIn} ${c.countIn === 1 ? "transaction" : "transactions"}`} />
-        </Pressable>
-        <Pressable
-          style={{ flex: 1 }}
-          accessibilityRole="button"
-          accessibilityLabel={`Money out ${m(c.moneyOutMinor)}. See the transactions.`}
-          onPress={() => openDrilldown(c.drilldowns.moneyOut, "Money out")}
-        >
-          <StatTile label="Money out" value={m(c.moneyOutMinor)} hint={`${c.countOut} ${c.countOut === 1 ? "transaction" : "transactions"}`} />
-        </Pressable>
-      </View>
+      <StatPair
+        first={
+          <Pressable
+            style={{ flexGrow: 1 }}
+            accessibilityRole="button"
+            accessibilityLabel={`Money in ${m(c.moneyInMinor)}. See the transactions.`}
+            onPress={() => openDrilldown(c.drilldowns.moneyIn, "Money in")}
+          >
+            <StatTile label="Money in" value={m(c.moneyInMinor)} hint={`${c.countIn} ${c.countIn === 1 ? "transaction" : "transactions"}`} />
+          </Pressable>
+        }
+        second={
+          <Pressable
+            style={{ flexGrow: 1 }}
+            accessibilityRole="button"
+            accessibilityLabel={`Money out ${m(c.moneyOutMinor)}. See the transactions.`}
+            onPress={() => openDrilldown(c.drilldowns.moneyOut, "Money out")}
+          >
+            <StatTile label="Money out" value={m(c.moneyOutMinor)} hint={`${c.countOut} ${c.countOut === 1 ? "transaction" : "transactions"}`} />
+          </Pressable>
+        }
+      />
 
       <Card style={{ gap: space[1] }}>
         <Text variant="caption" color="textMuted">

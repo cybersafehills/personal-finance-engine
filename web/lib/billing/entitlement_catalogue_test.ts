@@ -8,9 +8,12 @@ import { planHasEntitlement, type Entitlement } from "../../shared/plans.ts";
 // promise with no gate behind it. Both lists are locked here so a change is deliberate.
 const MAPPED: Record<string, Entitlement> = {
   "Cash-flow forecasting": "cash_flow_forecast",
+  "Multi-wallet intelligence": "multi_wallet_insights",
+  "Trend analysis and unusual-transaction insights": "trend_insights",
+  "Custom analysis periods": "custom_analysis_periods",
+  "Business cash-flow analysis and summaries": "business_cash_flow",
   "Shared Space with a partner or family": "shared_space",
   "Role-based access": "finance_roles",
-  "Dedicated business workspace": "multi_account_workspace",
 };
 const rows = CATEGORIES.flatMap((c) => c.rows);
 const offered = (v: string | boolean) => v !== false;
@@ -35,9 +38,11 @@ Deno.test("mapped catalogue rows agree with the entitlements", () => {
 Deno.test("catalogue rows that no entitlement gates are listed, so they are not mistaken for enforced features", () => {
   const gated = new Set(Object.keys(MAPPED));
   const exclusive = rows.filter((r) => !gated.has(r.name) && [r.personal, r.vip, r.business].some((v) => v === false));
-  assertEquals(exclusive.map((r) => r.name), [
-    "Multi-wallet intelligence", "Trend analysis and unusual-transaction insights", "Custom analysis periods",
-    "Advanced financial automation", "Business wallets and categorisation", "Business cash-flow analysis and summaries",
-    "Customer and merchant intelligence", "Authorised users",
-  ]);
+  assertEquals(exclusive.map((r) => r.name), ["Authorised users"]);
+});
+
+Deno.test("features put off to a later version are not sold", () => {
+  for (const later of ["Advanced financial automation", "Customer and merchant intelligence", "Dedicated business workspace", "Business wallets and categorisation"]) {
+    assertEquals(rows.some((r) => r.name === later), false, later);
+  }
 });

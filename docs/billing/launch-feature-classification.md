@@ -1,5 +1,10 @@
 # Advertised features: launch classification and specifications
 
+> **Update 2026-12-16:** multi-wallet intelligence, Business cash flow and custom analysis periods are now built on web and in the app.
+> Customer and merchant intelligence and advanced financial automation are no longer listed: see `docs/future-work/plan-features-later.md`.
+> The Basic/Advanced wording and the business workspace rows were also corrected on 2026-12-16 (same file).
+> Rows below that say otherwise record the position before that date.
+
 Status: **proposed, pending owner confirmation.** Nothing here changes code, copy or prices. Source of the claims: `marketing/src/data/plans.ts`. Truth about what exists: `entitlement-audit.md`.
 
 ## 1. Existing functionality that needs correct entitlement allocation (no new build)

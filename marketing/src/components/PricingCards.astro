@@ -2,9 +2,9 @@
 import { PLANS, INTERVALS, INTERVAL_ORDER, priceRwf, intervalFor, formatRwf, planUrl, type PlanId, type Interval } from "../data/plans";
 import { APP_URL } from "../config";
 const highlights: Record<string, string[]> = {
-  personal: ["Full dashboard and unlimited history", "Up to 5 wallets, 5 budgets, 3 savings goals", "Basic reports, PDF and CSV exports"],
-  vip: ["Everything in Personal", "Unlimited wallets, budgets and goals", "Advanced insights, cash-flow forecasting"],
-  business: ["Everything in VIP", "Separate business workspace", "Team access and roles"],
+  personal: ["Full dashboard and unlimited history", "Up to 5 wallets, 5 budgets, 3 savings goals", "Reports, PDF and CSV exports"],
+  vip: ["Everything in Personal", "Unlimited wallets, budgets and goals", "Cash-flow forecasting and unusual-payment insights"],
+  business: ["Everything in VIP", "Business cash-flow analysis", "Up to 3 people, including the owner"],
 };
 // Weekly has no tab here; the monthly card mentions it instead.
 const tabs = INTERVAL_ORDER.filter((i) => i !== "weekly");

@@ -33,6 +33,7 @@ export const ENTITLEMENTS = [
   "multi_wallet_insights",
   "trend_insights",
   "custom_analysis_periods",
+  // Reserved, nothing uses it: not sold in version 1 (docs/future-work/plan-features-later.md).
   "advanced_automation",
   // Collaboration.
   "shared_space",
@@ -41,6 +42,7 @@ export const ENTITLEMENTS = [
   "shared_inbox",
   "source_sharing",
   // Operational control.
+  "business_cash_flow",
   "multi_account_workspace",
   "finance_roles",
   "approvals",
@@ -73,12 +75,14 @@ const HOUSEHOLD: Entitlement[] = [
   "shared_goals",
   "shared_inbox",
   "source_sharing",
+  // Shared Spaces already have owner, admin, member and viewer roles.
+  "finance_roles",
 ];
 
 const BUSINESS: Entitlement[] = [
   ...HOUSEHOLD,
+  "business_cash_flow",
   "multi_account_workspace",
-  "finance_roles",
   "approvals",
   "bills",
   "reconciliation",
