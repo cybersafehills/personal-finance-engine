@@ -1,6 +1,6 @@
 # OneLedger iOS 1.0: release ledger
 
-Re-baselined 17 December 2026, 00:50 Kigali, against live GitHub, App Store Connect, the production
+Re-baselined 17 December 2026, about 00:45 Kigali, against live GitHub, App Store Connect, the production
 database (read-only) and Vercel (variable names only, never values). **Nothing was changed in any of them.**
 
 This is the only readiness document. Copy, screenshots and review notes live in
@@ -13,12 +13,12 @@ This is the only readiness document. Copy, screenshots and review notes live in
 
 | Item | Value |
 |---|---|
-| `main` | `f9ab5a757604d9f5ef04ce661f684625d9d38ecd` |
+| `main` | `662eb39cb7ecfc7fff7c5b3f2728ebc5ca5c49b8` |
 | `release/ios-1.0-rc` | `7c3f14667a9408d2864d54e90759a99e509c716d` (#461 and #470 were merged by `cybersafehills` on 17 December, just after midnight, during this audit) |
-| Tested candidate | Local branch `claude/ios-1.0-rebaseline`, commit `a66249a5c1e72e1f6841beec907309d9ea91b364`, tree `04312841f66bf24e0f13f2cec5890077e690fdd5` |
+| Tested candidate | Local branch `claude/ios-1.0-rebaseline`, commit `fcf984bed930284804df7dbd82f11f4425500987` |
 | What it is | That RC + that `main` + #456. No conflicts. **Not pushed** |
 
-The commit that carries this file changes only two documents, so its code is the tested code.
+The later commit with this note changes documents only, so its code is the tested code.
 
 ### Main and the RC
 
@@ -32,7 +32,7 @@ The commit that carries this file changes only two documents, so its code is the
 | #461: plan features, and a plan list that no longer sells features that do not exist | In the RC |
 | #470: referral campaigns | In the RC. Hidden until `REFERRALS_ENABLED=true`. REQUIRES OWNER DECISION for review (below) |
 | #466: suggest Express on Pay | POST-1.0. Targets main, conflicts |
-| #468: Expo patches for main | ALREADY REPRESENTED DIFFERENTLY (#467) |
+| #468 (main only): Expo patches | MUST JOIN RC (already in the candidate). The same as #467 except for small indirect patches in the lock file |
 | #428: database two-step check | ALREADY REPRESENTED DIFFERENTLY |
 | #422, #423, #425: statement amounts, two-step check on membership changes, spreadsheet formulas | ALREADY REPRESENTED. The same code is in the candidate |
 | #426: 1,000-row cap | ALREADY REPRESENTED DIFFERENTLY. A later version is in the candidate |
@@ -44,6 +44,8 @@ The commit that carries this file changes only two documents, so its code is the
 
 ## Tests on the candidate tree
 
+Mobile ran on the final code. The rest ran just before #468, which changes only the mobile lock file.
+
 | Suite | Result |
 |---|---|
 | Mobile: types, lint, Expo Doctor, plugin tests | PASS |
@@ -52,12 +54,12 @@ The commit that carries this file changes only two documents, so its code is the
 | Edge functions | PASS, 332 tests, plus format, lint and type checks |
 | Web | PASS, 1,472 unit tests, lint, build, types |
 | Console | PASS, 72 tests, lint, build, types |
-| Native StoreKit (Apple's test session, iOS 27.2) | **NOT PASSED.** Full run: 16 of 18. The expiry test failed, then passed twice when run alone. The interrupted-purchase test never passed: it hung in three runs and failed in one, because something was owned while the purchase was interrupted. Apple's sign-in prompt was on screen in the first run. **Cause not established**; the tests were recorded as passing on 16 December and this code has not changed since |
+| Native StoreKit (Apple's test session, iOS 27.2) | **NOT PASSED.** Last full run, on an idle computer: 17 of 18. The interrupted-purchase test has never passed here: four runs hung and one failed because something was owned while the purchase was interrupted. Apple's sign-in prompt was on screen during the first. The expiry test failed once on a busy computer and passed in every run after. **Cause not established**; the tests were recorded as passing on 16 December and this code has not changed since |
 | Browser tests (Playwright) | **NOT RUN** on this tree. CI for the RC `7c3f1466` was still running them |
-| Android build | **NOT RUN** on this tree. CI for the RC was still running it |
+| Android build | **NOT RUN** on this tree. It passed in CI on the RC `7c3f1466` |
 | Simulator or iPhone, on this tree | **NOT RUN**, including the new All wallets, Business cash flow and Invite friends screens |
 
-CI for `7c3f1466` when read: web, console, database, functions, mobile check and security passed.
+CI for `7c3f1466` when last read: everything passed except the browser tests, which were still running.
 
 ## What 1.0 contains
 
@@ -264,7 +266,7 @@ Nothing is valid on the current candidate: every earlier phone result was on `d7
 ## Before the SHA can be frozen
 
 1. Land this candidate on the RC (#456 and `main`).
-2. Green CI on that commit, including browser tests and Android.
+2. Green CI on that commit, including the browser tests and Android.
 3. Owner decides whether statement import is fixed for new users now. It changes the app, and one of the nine store images advertises it. Cause: setup adds the account only, and import lists only accounts that also have a `financial_sources` row.
 4. Find out why the interrupted-purchase test fails, or prove it is the simulator. If it is our code, the app changes.
 5. Walk the new and changed screens on a simulator.
