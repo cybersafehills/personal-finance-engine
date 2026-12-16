@@ -9,6 +9,7 @@ const mockLoad = jest.fn();
 jest.mock("../queries", () => ({ loadPlan: (...a: unknown[]) => mockLoad(...a) }));
 
 const registered = PRODUCTS.map(p => ({ ...p, appleRegistration: "registered" as const }));
+const unregistered = PRODUCTS.map(p => ({ ...p, appleRegistration: "unregistered" as const }));
 const tx = (o: Partial<StoreTransaction> = {}): StoreTransaction => ({ transactionId: "t1", productId: "me.oneledger.vip.monthly", signedTransaction: "jws-1", ...o });
 const reply = (status: number, body: object) => ({ kind: "response", status, body });
 const VIP = { plan: "vip", interval: "monthly" } as const;
@@ -25,7 +26,7 @@ function phone(o: Partial<Record<keyof NativeStore, unknown>> = {}) {
 }
 /** What the server answers for each route. */
 let intent: object, submit: object;
-const open = async (native = phone(), products = registered) => {
+const open = async (native = phone(), products: typeof PRODUCTS = registered) => {
   const store = createAppleStore(native, { products, wait: async () => {} });
   await store.refresh();
   return { store, native };
@@ -42,7 +43,7 @@ beforeEach(() => {
 
 describe("selling", () => {
   it("sells nothing until the owner has registered the products", async () => {
-    const { store, native } = await open(phone(), PRODUCTS as typeof registered);
+    const { store, native } = await open(phone(), unregistered);
     expect(store.ready()).toBe(false);
     expect(native.products).not.toHaveBeenCalled();
   });
