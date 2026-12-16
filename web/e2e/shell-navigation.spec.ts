@@ -129,8 +129,9 @@ test.describe("phone bottom bar", () => {
     await expect(page).toHaveURL(/\/categories$/);
     await expect(sheet).toBeHidden();
 
-    // Reopen, Esc closes and focus returns to the trigger.
-    await moreBtn.click();
+    // Reopen from the keyboard (Safari does not focus a button on click); Esc
+    // closes and focus returns to the trigger.
+    await moreBtn.press("Enter");
     await expect(page.getByRole("dialog", { name: "More" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "More" })).toBeHidden();

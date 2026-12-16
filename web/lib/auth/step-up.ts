@@ -10,6 +10,18 @@ export function owesSecondFactor(
   return !mfaSatisfied(accessToken ? tokenAal(accessToken) : null, factors);
 }
 
+/**
+ * True after a recovery until a new authenticator is set up and used in this
+ * session. The flag is in app_metadata, which only the server can write; the
+ * database enforces the same rule itself.
+ */
+export function owesReenrollment(
+  accessToken: string | null | undefined,
+  appMetadata: Record<string, unknown> | null | undefined,
+): boolean {
+  return appMetadata?.mfa_reenroll === true && (!accessToken || tokenAal(accessToken) !== "aal2");
+}
+
 // Sign-in, sign-out and recovery pages, plus pages anyone can open anyway.
 // "/invite" is deliberately absent: accepting one changes who sees what.
 const OPEN_PATHS = [
