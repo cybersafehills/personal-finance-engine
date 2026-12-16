@@ -47,6 +47,9 @@ export function POST(request: NextRequest) {
     });
     if (error?.code === "42501") throw new MobileApiError(403, "forbidden", "Only the owner of this Space can subscribe for it.");
     if (error?.message === "already_subscribed") throw new MobileApiError(409, "already_subscribed", "This Space already has that plan.");
+    if (error?.message === "access_already_granted") {
+      throw new MobileApiError(409, "access_already_granted", "This Space already has this plan free of charge, so there is nothing to buy. Nothing was charged.");
+    }
     if (error?.message === "space_already_subscribed_elsewhere") {
       throw new MobileApiError(409, "subscribed_elsewhere", "This Space already has a subscription through another payment method. Manage it there, or wait for it to end.");
     }

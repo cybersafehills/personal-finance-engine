@@ -64,6 +64,10 @@ const MESSAGES: Record<string, string> = {
   verification_required: "Record at least two identity checks, including a call back, video or in-person check.",
   email_unverified: "This account has no confirmed email address, so it cannot be reset here.",
   rate_limited: "The reset limit has been reached. Raise it with the platform owner.",
+  invalid_plan: "Choose Personal, VIP or Business.",
+  invalid_access_end: "Choose an end date from today up to 10 years ahead, or choose no end date.",
+  not_space_owner: "This customer does not own that Space.",
+  access_not_active: "That free access has already ended.",
   not_open: "That reset has already been used or withdrawn.",
 };
 

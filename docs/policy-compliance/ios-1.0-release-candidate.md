@@ -227,9 +227,10 @@ code quickly: the simulator sometimes dropped typed characters, probably because
 | Main `158f635b` (#331, #438, #439) | Fixes already on main. Without them a server deploy from this branch would roll back `reconcile-balances` and the report access check, and the app would keep cutting totals at 1,000 rows. No migration |
 | Privacy wording for App Store subscriptions | `drafts/app-store-subscriptions-privacy.md` |
 
-**Migrations production lacks (14), in order:** `20270311000000`, `20270311000100`, `20270311000200`,
+**Migrations production lacks (15), in order:** `20270311000000`, `20270311000100`, `20270311000200`,
 `20270312000000`, `20270313000000`, `20270314000000`, `20270315000000`, `20270315000100`, `20270315000200`,
-`20270315000300`, `20270315000400`, `20270315000500`, `20270315000600`, `20270315000700`.
+`20270315000300`, `20270315000400`, `20270315000500`, `20270315000600`, `20270315000700`,
+`20270316000000`.
 
 **Migrations and functions go together.** `20270311000000` changes the arguments of
 `transaction_duplicate_candidates`, which the ingestion functions call. A build needs no merge to main:
@@ -258,3 +259,11 @@ Covered after the full chain by `mfa_recovery_hardening.sh`, `statement_import_a
 
 #440 needs the website and console deployed right after its database changes. Until then staff cannot
 approve a Support reset and customers cannot finish one; recovery codes keep working.
+
+## #460, free access from the console (16 December 2026)
+
+Adds `20270316000000_platform_access_grants`. The app and the website now read the plan with its
+`get_space_plan()`, so it must be in production before either:
+
+- without it the app cannot load a Space's plan;
+- without it the website treats every Space as Free, and `ENTITLEMENTS_ENABLED` is on in production.
