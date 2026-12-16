@@ -16,7 +16,7 @@ This is the only readiness document. Copy, screenshots and review notes live in
 | `main` | `662eb39cb7ecfc7fff7c5b3f2728ebc5ca5c49b8` |
 | `release/ios-1.0-rc` | `7c3f14667a9408d2864d54e90759a99e509c716d` (#461 and #470 were merged by `cybersafehills` on 17 December, just after midnight, during this audit) |
 | Tested candidate | Local branch `claude/ios-1.0-rebaseline`, commit `fcf984bed930284804df7dbd82f11f4425500987` |
-| What it is | That RC + that `main` + #456. No conflicts. **Not pushed** |
+| What it is | That RC + that `main` + #456. No conflicts. Offered to the RC as a pull request |
 
 The later commit with this note changes documents only, so its code is the tested code.
 
@@ -55,11 +55,11 @@ Mobile ran on the final code. The rest ran just before #468, which changes only 
 | Web | PASS, 1,472 unit tests, lint, build, types |
 | Console | PASS, 72 tests, lint, build, types |
 | Native StoreKit (Apple's test session, iOS 27.2) | **NOT PASSED.** Last full run, on an idle computer: 17 of 18. The interrupted-purchase test has never passed here: four runs hung and one failed because something was owned while the purchase was interrupted. Apple's sign-in prompt was on screen during the first. The expiry test failed once on a busy computer and passed in every run after. **Cause not established**; the tests were recorded as passing on 16 December and this code has not changed since |
-| Browser tests (Playwright) | **NOT RUN** on this tree. CI for the RC `7c3f1466` was still running them |
+| Browser tests (Playwright) | **NOT RUN** on this tree. They passed in CI on the RC `7c3f1466` |
 | Android build | **NOT RUN** on this tree. It passed in CI on the RC `7c3f1466` |
 | Simulator or iPhone, on this tree | **NOT RUN**, including the new All wallets, Business cash flow and Invite friends screens |
 
-CI for `7c3f1466` when last read: everything passed except the browser tests, which were still running.
+CI for `7c3f1466`: everything passed, including the browser tests and Android.
 
 ## What 1.0 contains
 
