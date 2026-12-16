@@ -4251,7 +4251,7 @@ else
   fail "Insight notifications: note_insight_change wrong (first=$T_INSIGHT_FIRST second=$T_INSIGHT_SECOND same=$T_INSIGHT_SAME notif_rows=$T_INSIGHT_NOTIFS)"
 fi
 
-# The change held back by the window (sig-2) is not lost: it is sent once the window ends (20270316000000).
+# The change held back by the window (sig-2) is not lost: it is sent once the window ends (20270315000800).
 psql -d pfe_rls -q -c "update public.user_insight_state set last_notified_at = now() - interval '13 hours' where user_id = '$USER_E' and workspace_id = '$Q_HH';"
 T_INSIGHT_LATER="$(as_user "$USER_E" "select public.note_insight_change('$Q_HH', 'sig-2', 'Different test', 'body');")"
 T_INSIGHT_AGAIN="$(as_user "$USER_E" "select public.note_insight_change('$Q_HH', 'sig-2', 'Different test', 'body');")"
