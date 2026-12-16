@@ -25,7 +25,7 @@ let store: ReturnType<typeof connectFakeStore>;
 beforeEach(() => {
   store = connectFakeStore();
   resetRouterMock(); jest.clearAllMocks(); setWindow(IPHONE); mockOpen.mockResolvedValue(undefined);
-  mockLoad.mockResolvedValue({ plan: "free", trialEndsAt: null, onTrial: false });
+  mockLoad.mockResolvedValue({ plan: "free", storedPlan: "free", granted: null, trialEndsAt: null, onTrial: false });
 });
 
 describe("Native plan paywall", () => {
@@ -63,7 +63,7 @@ describe("Native plan paywall", () => {
   });
 
   it("shows an existing legacy tier and trial truthfully, separate from commercial plan selection", async () => {
-    mockLoad.mockResolvedValue({ plan: "personal_plus", trialEndsAt: "2026-12-10T08:00:00Z", onTrial: true });
+    mockLoad.mockResolvedValue({ plan: "personal_plus", storedPlan: "personal_plus", granted: null, trialEndsAt: "2026-12-10T08:00:00Z", onTrial: true });
     await render(<PlanAndBilling />);
     await fireEvent.press(screen.getByRole("button", { name: "View your current plan" }));
     expect(await screen.findByText("Personal · Trial")).toBeTruthy();

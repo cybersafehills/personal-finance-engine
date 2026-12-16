@@ -38,7 +38,7 @@ beforeEach(() => {
   submit = reply(200, { ok: true, status: "applied", detail: "purchase" });
   mockGet.mockResolvedValue(reply(200, { ok: true, config: { subscriptions: true } }));
   mockPost.mockImplementation(async (path: string) => { order.push(path.split("/").at(-1)!); return path.endsWith("intents") ? intent : submit; });
-  mockLoad.mockResolvedValue({ plan: "household", trialEndsAt: null, onTrial: false });
+  mockLoad.mockResolvedValue({ plan: "household", storedPlan: "household", granted: null, trialEndsAt: null, onTrial: false });
 });
 
 describe("selling", () => {
@@ -84,7 +84,7 @@ describe("buying", () => {
     expect(mockPost).toHaveBeenLastCalledWith("/api/mobile/billing/apple/transaction", { signedTransaction: "jws-1" });
   });
   it("reports a trial only when the server says the Space is on one", async () => {
-    mockLoad.mockResolvedValue({ plan: "household", trialEndsAt: "2027-01-08T00:00:00Z", onTrial: true });
+    mockLoad.mockResolvedValue({ plan: "household", storedPlan: "household", granted: null, trialEndsAt: "2027-01-08T00:00:00Z", onTrial: true });
     expect(await (await open()).store.purchase(VIP, "s")).toEqual({ status: "confirmed", trialEndsAt: "2027-01-08T00:00:00Z" });
   });
   it.each([["cancelled"], ["pending"]] as const)("sends nothing when Apple says %s", async status => {
@@ -124,11 +124,15 @@ describe("buying", () => {
     expect(await (await open()).store.purchase(VIP, "s")).toMatchObject({ status: "processing", message: expect.stringMatching(/Contact support/) });
   });
   it("does not claim access the server has not given", async () => {
-    mockLoad.mockResolvedValue({ plan: "free", trialEndsAt: null, onTrial: false });
+    mockLoad.mockResolvedValue({ plan: "free", storedPlan: "free", granted: null, trialEndsAt: null, onTrial: false });
     expect(await (await open()).store.purchase(VIP, "s")).toMatchObject({ status: "processing" });
   });
   it("does not call an upgrade done while the Space is still on the old paid plan", async () => {
-    mockLoad.mockResolvedValue({ plan: "personal_plus", trialEndsAt: null, onTrial: false });
+    mockLoad.mockResolvedValue({ plan: "personal_plus", storedPlan: "personal_plus", granted: null, trialEndsAt: null, onTrial: false });
+    expect(await (await open()).store.purchase(VIP, "s")).toMatchObject({ status: "processing" });
+  });
+  it("does not mistake free access given by OneLedger for the purchase", async () => {
+    mockLoad.mockResolvedValue({ plan: "household", storedPlan: "free", granted: { plan: "household", endsAt: null }, trialEndsAt: null, onTrial: false });
     expect(await (await open()).store.purchase(VIP, "s")).toMatchObject({ status: "processing" });
   });
   it("ignores a second tap while one purchase is open", async () => {

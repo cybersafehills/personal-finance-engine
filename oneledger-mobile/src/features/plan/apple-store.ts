@@ -108,11 +108,12 @@ export function createAppleStore(native: NativeStore, opts: {
   /** The server applied it; wait briefly for the Space's plan to show it. */
   async function confirmed(spaceId: string, selection: PlanSelection): Promise<PurchaseResult> {
     // The tier this purchase gives. "Not free" is not enough: an upgrade starts from a paid tier.
+    // Read what billing stored, so free access given by OneLedger never looks like the purchase.
     const expected = TIER_BY_COMMERCIAL_PLAN[selection.plan];
     for (const pause of [0, 1000, 2500]) {
       if (pause) await wait(pause);
       const plan = await loadPlan(spaceId).catch(() => null);
-      if (plan?.plan === expected) return { status: "confirmed", trialEndsAt: plan.onTrial ? plan.trialEndsAt : null };
+      if (plan?.storedPlan === expected) return { status: "confirmed", trialEndsAt: plan.onTrial ? plan.trialEndsAt : null };
     }
     return { status: "processing", message: PROCESSING };
   }

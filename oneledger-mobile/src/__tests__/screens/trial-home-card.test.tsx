@@ -18,7 +18,7 @@ beforeEach(() => { resetRouterMock(); jest.clearAllMocks(); mockStore.clear(); }
 
 describe("Home trial card", () => {
   it("shows the days left, opens plans, and stays dismissed for that trial", async () => {
-    mockLoad.mockResolvedValue({ plan: "household", trialEndsAt: inDays(5), onTrial: true });
+    mockLoad.mockResolvedValue({ plan: "household", storedPlan: "household", granted: null, trialEndsAt: inDays(5), onTrial: true });
     const first = await render(<TrialHomeCard userId="u1" spaceId="s1" />);
     expect(await screen.findByText("5 days remaining")).toBeTruthy();
     expect(screen.getByText(/2 of 7 days used · ends /)).toBeTruthy();
@@ -34,7 +34,7 @@ describe("Home trial card", () => {
   });
 
   it("shows nothing without a running trial", async () => {
-    mockLoad.mockResolvedValue({ plan: "free", trialEndsAt: null, onTrial: false });
+    mockLoad.mockResolvedValue({ plan: "free", storedPlan: "free", granted: null, trialEndsAt: null, onTrial: false });
     await render(<TrialHomeCard userId="u1" spaceId="s1" />);
     await waitFor(() => expect(mockLoad).toHaveBeenCalled());
     expect(screen.queryByRole("button", { name: "Manage my trial" })).toBeNull();

@@ -1,7 +1,7 @@
 // Shapes of console_billing_overview(), console_billing_review_queue(), console_billing_activity()
 // and console_billing_sandbox_spaces() (view_billing, MFA, aggregate and masked; no payloads).
-// There is deliberately NO write path here: the console can read billing, never edit an
-// entitlement. Corrections go through verified provider events or the parked-event reprocessor.
+// There is deliberately NO write path here: the console can read billing, never edit a
+// billed plan. (Free access is a separate override: access-grants.ts.) Corrections go through verified provider events or the parked-event reprocessor.
 
 export type BillingOverview = {
   by_status: { provider: string; status: string; subscriptions: number }[];

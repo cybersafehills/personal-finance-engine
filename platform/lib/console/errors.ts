@@ -61,6 +61,10 @@ const MESSAGES: Record<string, string> = {
   mfa_not_enrolled: "This customer does not have two-step verification on.",
   ticket_required: "Choose a support ticket that belongs to this customer.",
   already_approved: "This customer already has an approved reset waiting.",
+  invalid_plan: "Choose Personal, VIP or Business.",
+  invalid_access_end: "Choose an end date from today up to 10 years ahead, or choose no end date.",
+  not_space_owner: "This customer does not own that Space.",
+  access_not_active: "That free access has already ended.",
   not_open: "That reset has already been used or withdrawn.",
 };
 
