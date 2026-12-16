@@ -4,7 +4,8 @@
 --    date-only statement) shared one payload hash, so the second was dropped
 --    as "already imported". Each repeat now has its own hash.
 -- 2. Parsers now convert Kigali wall-clock times to UTC and mark those rows
---    local_time. A line imported before that change is still recognised.
+--    local_time. The same line is recognised whichever side of that change
+--    imported it first (older mobile builds keep sending unconverted times).
 -- 3. Parsers send whole units, so a non-franc account is refused instead of
 --    being saved 100 times too small.
 --
@@ -110,14 +111,28 @@ begin
       select 1 from public.raw_financial_events where payload_hash = v_payload_hash
     ) or (
       -- Before Kigali times were converted, 14:30 was stored as 14:30 UTC.
-      v_local and v_nth = 1 and exists (
+      v_local and exists (
         select 1 from public.raw_financial_events
         where parser_version = 'statement-import-v1'
           and payload_hash = md5(
             'statement|' || p_financial_source_id::text || '|'
             || to_char((v_occurred_at + interval '2 hours') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS') || '|'
             || v_amount::text || '|' || v_direction || '|'
-            || coalesce(v_counterparty, '') || '|' || coalesce(v_external_ref, ''))
+            || coalesce(v_counterparty, '') || '|' || coalesce(v_external_ref, '')
+            || case when v_nth > 1 then '|#' || v_nth::text else '' end)
+      )
+    ) or (
+      -- And the reverse: an app from before the change sends 14:30 as 14:30 UTC
+      -- for a line already saved at 12:30 UTC.
+      not v_local and exists (
+        select 1 from public.raw_financial_events
+        where parser_version = 'statement-import-v2'
+          and payload_hash = md5(
+            'statement|' || p_financial_source_id::text || '|'
+            || to_char((v_occurred_at - interval '2 hours') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS') || '|'
+            || v_amount::text || '|' || v_direction || '|'
+            || coalesce(v_counterparty, '') || '|' || coalesce(v_external_ref, '')
+            || case when v_nth > 1 then '|#' || v_nth::text else '' end)
       )
     ) then
       v_skipped := v_skipped + 1;

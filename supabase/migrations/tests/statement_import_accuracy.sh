@@ -40,6 +40,20 @@ si_check "a timed line imported the new way is saved once" \
 si_check "and recognised when read again" \
   "$(si_import '[{"occurred_at":"2026-08-03T12:30:00Z","amount_minor":900,"direction":"out","counterparty":"Fuel","local_time":true}]')" "0,1"
 
+# And the other way round: phone apps from before the change keep sending
+# 14:30 as 14:30Z after the website has saved the same line at 12:30Z.
+si_check "a timed line saved the new way is recognised from an older app" \
+  "$(si_import '[{"occurred_at":"2026-08-03T14:30:00Z","amount_minor":900,"direction":"out","counterparty":"Fuel"}]')" "0,1"
+SI_PAIR_NEW='[{"occurred_at":"2026-08-04T12:30:00Z","amount_minor":300,"direction":"out","counterparty":"Bus","local_time":true},{"occurred_at":"2026-08-04T12:30:00Z","amount_minor":300,"direction":"out","counterparty":"Bus","local_time":true}]'
+SI_PAIR_OLD='[{"occurred_at":"2026-08-04T14:30:00Z","amount_minor":300,"direction":"out","counterparty":"Bus"},{"occurred_at":"2026-08-04T14:30:00Z","amount_minor":300,"direction":"out","counterparty":"Bus"}]'
+si_check "two identical timed lines are both saved" "$(si_import "$SI_PAIR_NEW")" "2,0"
+si_check "and neither comes back from an older app" "$(si_import "$SI_PAIR_OLD")" "0,2"
+
+SI_PAIR2_OLD='[{"occurred_at":"2026-08-05T14:30:00Z","amount_minor":300,"direction":"out","counterparty":"Bus"},{"occurred_at":"2026-08-05T14:30:00Z","amount_minor":300,"direction":"out","counterparty":"Bus"}]'
+SI_PAIR2_NEW='[{"occurred_at":"2026-08-05T12:30:00Z","amount_minor":300,"direction":"out","counterparty":"Bus","local_time":true},{"occurred_at":"2026-08-05T12:30:00Z","amount_minor":300,"direction":"out","counterparty":"Bus","local_time":true}]'
+si_check "two identical timed lines from an older app are both saved" "$(si_import "$SI_PAIR2_OLD")" "2,0"
+si_check "and neither comes back when read the new way" "$(si_import "$SI_PAIR2_NEW")" "0,2"
+
 if as_user "$SI_U" "select public.import_statement_transactions('$SI_USD', '$SI_TWICE'::jsonb);" >/dev/null 2>&1; then
   fail "Statement import: a dollar account accepted whole-unit amounts"
 else
