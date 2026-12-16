@@ -1,8 +1,13 @@
 {
   "$comment": "One entry per guide clip. crop is in CSS pixels of the capture viewport (390x844). width is the clip's display width in CSS pixels; files are encoded at twice that for sharp screens. posterAtMs: which moment the still picture shows (negative counts back from the end).",
   "app-experience-pay": {
-    "crop": { "x": 0, "y": 0, "width": 390, "height": 640 },
-    "width": 120,
+    "crop": {
+      "x": 0,
+      "y": 150,
+      "width": 390,
+      "height": 694
+    },
+    "width": 100,
     "posterAtMs": -300
   }
 }

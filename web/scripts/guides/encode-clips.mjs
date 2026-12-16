@@ -2,9 +2,9 @@
 // Turns a recorded guide capture (e2e/guides/*.capture.ts → test-results/
 // guide-captures/<key>/) into the small files the app serves from
 // public/guides/<key>/:
-//   clip.webp   animated WebP that plays once and rests on its last frame:
-//               the web card shows it as a plain image, no video player
-//   clip.mp4    H.264, for native video players (the mobile app)
+//   clip.mp4    H.264, no audio, ~30 KB for a 5-second clip. Played muted,
+//               inline and once (web <video>, the mobile app's player).
+//               Animated WebP was tried: ~20x larger for the same clip.
 //   poster.webp the still shown before playing and with Reduce Motion on
 //   still-<n>.webp one still per chapter (the side-by-side Reduce Motion view)
 //   clip.json   size, length and chapter captions for the player
@@ -64,8 +64,6 @@ for (const key of keys) {
   fs.mkdirSync(out, { recursive: true });
 
   ffmpeg([...input, "-vf", vf, "-an", "-c:v", "libx264", "-profile:v", "main", "-preset", "slow", "-crf", "26", "-movflags", "+faststart", path.join(out, "clip.mp4")]);
-  // -loop 1: play once, then stay on the last frame.
-  ffmpeg(["-i", path.join(out, "clip.mp4"), "-vf", "fps=20", "-an", "-c:v", "libwebp", "-lossless", "0", "-quality", "72", "-compression_level", "6", "-loop", "1", path.join(out, "clip.webp")]);
 
   const still = (atMs, file) => {
     const t = Math.min(Math.max(0, atMs), durationMs - 40) / 1000;
