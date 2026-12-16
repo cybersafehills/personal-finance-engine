@@ -25,8 +25,6 @@ import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
 import { radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
-import { PhoneAlerts } from "@/features/push/PhoneAlerts";
-import { pushOffered } from "@/features/push/push";
 import { EngagementSettings } from "@/features/notifications/EngagementSettings";
 
 export default function NotificationsScreen() {
@@ -74,26 +72,25 @@ export default function NotificationsScreen() {
             <ScreenHeader
               title="Notifications"
             />
-            {pushOffered ? <View style={{ marginBottom: space[5] }}><PhoneAlerts /></View> : null}
-            <View style={{ marginBottom: space[5] }}><EngagementSettings /></View>
-            <Text variant="heading" style={{ marginBottom: space[2] }}>Inbox</Text>
-            {hasUnread ? (
-              <Text variant="label" color="textMuted" style={{ marginBottom: space[2] }}>
-                {unreadCount} unread
-              </Text>
-            ) : null}
-            {hasUnread ? (
-              <Button
-                label="Mark all as read"
-                variant="secondary"
-                fullWidth
-                onPress={async () => {
-                  setNotice(null);
-                  try { await markAllNotificationsRead(); } catch { setNotice(MARK_READ_FAILED); }
-                  refresh();
-                }}
-              />
-            ) : null}
+            <View style={{ marginBottom: space[5], gap: space[4] }}><EngagementSettings /></View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space[2], minHeight: 44 }}>
+              <View style={{ flexDirection: "row", alignItems: "baseline", gap: space[2] }}>
+                <Text variant="heading" accessibilityRole="header">Inbox</Text>
+                {hasUnread ? <Text variant="label" color="textMuted">{unreadCount} unread</Text> : null}
+              </View>
+              {hasUnread ? (
+                <Button
+                  label="Mark all as read"
+                  variant="ghost"
+                  size="sm"
+                  onPress={async () => {
+                    setNotice(null);
+                    try { await markAllNotificationsRead(); } catch { setNotice(MARK_READ_FAILED); }
+                    refresh();
+                  }}
+                />
+              ) : null}
+            </View>
             {notice ? (
               <Text variant="label" color="danger" accessibilityRole="alert" style={{ marginTop: space[2] }}>{notice}</Text>
             ) : null}
@@ -192,19 +189,22 @@ function Row({
             {row.body}
           </Text>
         ) : null}
+      </Pressable>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space[2] }}>
         <Text variant="caption" color="textMuted">
           {unread ? "New · " : ""}
           {formatDateTime(row.createdAt)}
         </Text>
-      </Pressable>
-      {unread ? (
-        <Button
-          label="Mark read"
-          variant="ghost"
-          accessibilityLabel={`Mark read: ${row.title}`}
-          onPress={() => onMarkRead(row)}
-        />
-      ) : null}
+        {unread ? (
+          <Button
+            label="Mark read"
+            variant="ghost"
+            size="sm"
+            accessibilityLabel={`Mark read: ${row.title}`}
+            onPress={() => onMarkRead(row)}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
