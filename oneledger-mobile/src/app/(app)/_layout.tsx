@@ -43,6 +43,7 @@ export default function AppLayout() {
         <Stack.Screen name="shortcuts" options={{ title: "Automatic Tracking" }} />
         <Stack.Screen name="delete-account" options={{ title: "Delete account" }} />
         <Stack.Screen name="accounts" options={{ title: "Financial accounts" }} />
+        <Stack.Screen name="growth-preferences" options={{ title: "Goals & preferences" }} />
         <Stack.Screen name="privacy" options={{ title: "Privacy" }} />
         <Stack.Screen name="sign-in-security" options={{ title: "Sign-in & security" }} />
         <Stack.Screen name="account-sharing" options={{ title: "Account sharing" }} />

@@ -102,6 +102,8 @@ describe("privacy manifest", () => {
       expect(row.NSPrivacyCollectedDataTypePurposes).toEqual([
         "NSPrivacyCollectedDataTypePurposeAppFunctionality",
         ...(personal ? ["NSPrivacyCollectedDataTypePurposeProductPersonalization"] : []),
+        // Optional usage sharing.
+        ...(row.NSPrivacyCollectedDataType === "NSPrivacyCollectedDataTypeProductInteraction" ? ["NSPrivacyCollectedDataTypePurposeAnalytics"] : []),
       ]);
     }
   });

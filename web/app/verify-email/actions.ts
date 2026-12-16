@@ -63,9 +63,10 @@ export async function verifySignupCode(
   if (error) {
     return {
       ok: false,
-      error: /expired/i.test(error.message)
-        ? "That code has expired. Send a fresh one below."
-        : "That code didn't match. Check the email and try again.",
+      error: /expired|invalid/i.test(error.message)
+        ? // The server gives one answer for a wrong code and an old one.
+          "That code is wrong or has expired. Check it, or send a fresh one below."
+        : "We couldn't check that code. Try again.",
     };
   }
 

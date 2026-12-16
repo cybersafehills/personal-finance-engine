@@ -13,7 +13,7 @@ Status values: COMPLETE, INCOMPLETE, BLOCKED, NEEDS OWNER DECISION, OPTIONAL FOR
 | Candidate | What it has | What it lacks |
 |---|---|---|
 | `origin/main` `d0b412df` | My Banks (#447), optional mobile number (#443) | App privacy manifest; `ascAppId` in `eas.json`; the phone-tested fixes |
-| Main plus #450 then #451 | The new onboarding in every build | As above, and needs an App Privacy update (see Privacy) |
+| Main plus #450 then #451 | The new onboarding in every build | As above, and needs an App Privacy update (see Privacy). Checked on a simulator 16 December; still needs a real phone |
 | `claude/gallant-newton-5j1x2m` (`1f0d1372` locally, `deea3399` on GitHub) | Privacy manifest, `ascAppId`, the build tested on the iPhone (`d7a7feb2`), Apple billing server code (off) | Everything merged to main since #444. No pull request. Seven commits exist only on this Mac |
 
 The phone-tested branch cannot be merged as it is:
@@ -104,7 +104,7 @@ Defects D2, D3, D5 to D13 and a new one, D14, are fixed on the release candidate
 | App Store answers and policy | Consistent for the features live today. **The live policy is behind main**: main's text covers the optional mobile number (#443) and the live page does not. Deploy the web app before a build that asks for the number |
 | App Store answers and manifest | On the release candidate both list the same 13 data types. Tracking is "no" in both |
 | Policy and permissions | Consistent |
-| Answers and behaviour | **Not consistent since #451** (on main and the release candidate from 16 December): it turns on optional, consent-based usage sharing in store builds. Product Interaction would then need the Analytics purpose, and the policy has no wording for it (it says only that there is no third-party analytics) |
+| Answers and behaviour | **Not consistent since #451**, which turns on optional, consent-based usage sharing in store builds. The policy and manifest are updated on the release candidate. Still to do, in this order: put the web pages live, then add the Analytics purpose to Product Interaction in App Privacy |
 | Not verified | The final store archive |
 
 ## Subscription consistency

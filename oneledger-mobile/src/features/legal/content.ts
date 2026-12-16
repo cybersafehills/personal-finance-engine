@@ -5,7 +5,7 @@ export type LegalDocument = { title: string; updated: string; sections: { title:
 export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
 export const PRIVACY_POLICY = {
   "title": "OneLedger Privacy Policy",
-  "updated": "14 December 2026",
+  "updated": "16 December 2026",
   "sections": [
     {
       "title": null,
@@ -56,7 +56,17 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "Use of the service:",
-          "text": " notifications you have read, services you recently used, referrals and suggestions you send us, and technical logs needed to run and protect the service. If you agree during setup, we also record which setup and plan screens you view."
+          "text": " notifications you have read, services you recently used, referrals and suggestions you send us, and technical logs needed to run and protect the service."
+        },
+        {
+          "kind": "bullet",
+          "term": "Setup answers:",
+          "text": " what you choose when you set up the app, such as what you want to use OneLedger for, your goals, how you keep track of money now, the kinds of account you use and the plan you prefer. If you came from one of our links, we may record which one."
+        },
+        {
+          "kind": "bullet",
+          "term": "Usage sharing (optional):",
+          "text": " if you agree during setup or in Settings, we record when you open the app, when you create and confirm your account, which setup and plan screens you see, finish, skip or close, which version of a screen you were shown, and which plan options you choose. This is linked to your account. It does not include your transactions, balances, messages or contacts."
         },
         {
           "kind": "bullet",
@@ -95,6 +105,16 @@ export const PRIVACY_POLICY = {
           "kind": "bullet",
           "term": "",
           "text": "To keep the service secure, prevent abuse and fix problems."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "To suggest where to start and which plan may suit you, from your setup answers."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "If you agree to usage sharing, to learn how people use setup and come back to the app, and to improve it."
         },
         {
           "kind": "bullet",
@@ -227,7 +247,7 @@ export const PRIVACY_POLICY = {
       "blocks": [
         {
           "kind": "paragraph",
-          "text": "We keep your account and records, including captured message text, until you delete them or your account. When you ask to delete your account, there is a 30-day period in which you can cancel. After that we erase the account, your personal records and your uploaded files. Records that belong to a shared Space used by others can remain without your name on them. We may keep a record that an account was deleted, the reason you gave, support correspondence, and anything the law requires us to keep. Copies can remain in our providers’ backups until they are overwritten."
+          "text": "We keep your account and records, including captured message text, until you delete them or your account. Usage sharing records are kept until you turn usage sharing off or your account is erased; turning it off deletes them. When you ask to delete your account, there is a 30-day period in which you can cancel. After that we erase the account, your personal records and your uploaded files. Records that belong to a shared Space used by others can remain without your name on them. We may keep a record that an account was deleted, the reason you gave, support correspondence, and anything the law requires us to keep. Copies can remain in our providers’ backups until they are overwritten."
         }
       ]
     },
@@ -270,7 +290,7 @@ export const PRIVACY_POLICY = {
 } as LegalDocument;
 export const PRIVACY_CHOICES = {
   "title": "Privacy choices and account deletion",
-  "updated": "14 December 2026",
+  "updated": "16 December 2026",
   "sections": [
     {
       "title": "Delete your OneLedger account",
@@ -322,6 +342,11 @@ export const PRIVACY_CHOICES = {
           "kind": "bullet",
           "term": "",
           "text": "iPhone message capture: delete the automation in Apple’s Shortcuts app."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "Usage sharing: in the app, open Settings, then Goals & preferences. Turn it off and save. This also deletes what was recorded."
         },
         {
           "kind": "bullet",

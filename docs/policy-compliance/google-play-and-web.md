@@ -22,7 +22,7 @@ register D1 is closed.**
 | SMS or MMS / Other in-app messages | Yes (captured notification text) | No | Optional | App functionality |
 | Contacts | Yes (one chosen contact) | No | Optional | App functionality |
 | Photos | Yes (profile photo) | No | Optional | App functionality |
-| App interactions | Yes | No | Optional | App functionality |
+| App interactions | Yes | No | Optional | App functionality, Analytics |
 | Device or other IDs | Yes | No | Optional | App functionality |
 
 **Open before filing:** the app bundles Google ML Kit (text recognition in

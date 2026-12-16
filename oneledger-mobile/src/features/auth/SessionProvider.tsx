@@ -12,7 +12,7 @@ import {
 import { signInWithPassword } from "@/api/mobile-api";
 import { config } from "@/lib/config";
 import { clearPendingSignup, savePendingSignup } from "./pending-signup";
-import { cleanCode, registrationErrorMessage, SIGNUP_CODE_LENGTH, validateRegistration } from "./registration";
+import { cleanCode, codeErrorMessage, registrationErrorMessage, SIGNUP_CODE_LENGTH, validateRegistration } from "./registration";
 import { supabase } from "@/api/supabase";
 import { armGreeting, endGreeting } from "@/features/brand/signin-greeting";
 import { clearLocalUserState } from "./sign-out-cleanup";
@@ -176,10 +176,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (token.length !== SIGNUP_CODE_LENGTH) return { ok: false, message: `Enter the ${SIGNUP_CODE_LENGTH}-digit code from the email.` };
     const { error } = await supabase.auth.verifyOtp({ type: "email", email, token });
     if (error) {
-      return {
-        ok: false,
-        message: /expired/i.test(error.message) ? "That code has expired. Ask for a new one." : "That code didn't match. Check the email and try again.",
-      };
+      return { ok: false, message: codeErrorMessage(error) };
     }
     await clearPendingSignup();
     // The session arrives through onAuthStateChange, exactly as after a sign-in.

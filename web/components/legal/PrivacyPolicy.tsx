@@ -9,7 +9,7 @@ import { LegalPage, LegalSection, legalList, legalBody, legalLink, PrivacyEmail 
 // source of truth for the wording; docs/policy-compliance/ maps it to the
 // store forms. Change what is collected => change this text in the same PR.
 
-export const PRIVACY_LAST_UPDATED = "14 December 2026";
+export const PRIVACY_LAST_UPDATED = "16 December 2026";
 
 export function PrivacyPolicy() {
   return (
@@ -64,9 +64,22 @@ export function PrivacyPolicy() {
           <li>
             <strong>Use of the service:</strong> notifications you have read,
             services you recently used, referrals and suggestions you send us,
-            and technical logs needed to run and protect the service. If you
-            agree during setup, we also record which setup and plan screens you
-            view.
+            and technical logs needed to run and protect the service.
+          </li>
+          <li>
+            <strong>Setup answers:</strong> what you choose when you set up the
+            app, such as what you want to use OneLedger for, your goals, how you
+            keep track of money now, the kinds of account you use and the plan
+            you prefer. If you came from one of our links, we may record which
+            one.
+          </li>
+          <li>
+            <strong>Usage sharing (optional):</strong> if you agree during setup
+            or in Settings, we record when you open the app, when you create and
+            confirm your account, which setup and plan screens you see, finish,
+            skip or close, which version of a screen you were shown, and which
+            plan options you choose. This is linked to your account. It does not
+            include your transactions, balances, messages or contacts.
           </li>
           <li>
             <strong>Support and waitlist:</strong> what you send us when you ask
@@ -92,6 +105,14 @@ export function PrivacyPolicy() {
           <li>To recognise, categorise and match transactions.</li>
           <li>To send the alerts and emails you ask for, and account notices.</li>
           <li>To keep the service secure, prevent abuse and fix problems.</li>
+          <li>
+            To suggest where to start and which plan may suit you, from your
+            setup answers.
+          </li>
+          <li>
+            If you agree to usage sharing, to learn how people use setup and
+            come back to the app, and to improve it.
+          </li>
           <li>To answer you, and to meet legal obligations.</li>
         </ul>
         <p className={legalBody}>
@@ -231,7 +252,9 @@ export function PrivacyPolicy() {
       <LegalSection title="How long we keep it">
         <p className={legalBody}>
           We keep your account and records, including captured message text,
-          until you delete them or your account. When you ask to delete your
+          until you delete them or your account. Usage sharing records are kept
+          until you turn usage sharing off or your account is erased; turning it
+          off deletes them. When you ask to delete your
           account, there is a 30-day period in which you can cancel. After that
           we erase the account, your personal records and your uploaded files.
           Records that belong to a shared Space used by others can remain without
