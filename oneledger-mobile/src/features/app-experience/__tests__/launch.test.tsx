@@ -7,7 +7,8 @@ import { accountKey, resetExperienceStoreForTests } from "../store";
 const mockNavigate = jest.fn();
 let mockPath = "/";
 jest.mock("expo-router", () => ({ router: { navigate: (p: string) => mockNavigate(p) }, usePathname: () => mockPath }));
-jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }) }));
+const mockSession = { signedInAt: "2026-12-16T08:00:00Z" };
+jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: { id: "u1", last_sign_in_at: mockSession.signedInAt } } }) }));
 const mockStore = new Map<string, string>();
 jest.mock("@/lib/device-store", () => ({
   deviceStore: {
@@ -17,8 +18,6 @@ jest.mock("@/lib/device-store", () => ({
   },
 }));
 jest.mock("@/api/supabase", () => ({ supabase: null }));
-
-
 
 const chrome = (over: Record<string, unknown> = {}) => ({
   compact: false, home: true, onTabs: true, payOn: true, requestsOn: false, assistedOn: true, payConfig: { pay: true },
@@ -41,6 +40,21 @@ it("opens Pay once on a fresh launch for an Express person", async () => {
   await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/pay"));
   view.rerender(<NavigationChromeContext.Provider value={chrome() as never}><ExperienceLaunch /></NavigationChromeContext.Provider>);
   expect(mockNavigate).toHaveBeenCalledTimes(1);
+});
+
+it("opens Pay again after signing in again, but not after a resume or unlock", async () => {
+  mockStore.set(accountKey("u1"), "express");
+  const view = await mount();
+  await waitFor(() => expect(mockNavigate).toHaveBeenCalledTimes(1));
+  const again = () => view.rerender(<NavigationChromeContext.Provider value={chrome() as never}><ExperienceLaunch /></NavigationChromeContext.Provider>);
+  // Resumed or unlocked: the same sign-in, so no second jump.
+  await again();
+  await new Promise((r) => setTimeout(r, 30));
+  expect(mockNavigate).toHaveBeenCalledTimes(1);
+  // Signed out and in again: a new launch.
+  mockSession.signedInAt = "2026-12-16T09:00:00Z";
+  await again();
+  await waitFor(() => expect(mockNavigate).toHaveBeenCalledTimes(2));
 });
 
 it("leaves a Classic person (or someone who never chose) on Home", async () => {

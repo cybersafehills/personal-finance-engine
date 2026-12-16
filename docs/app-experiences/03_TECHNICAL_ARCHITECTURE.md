@@ -70,7 +70,7 @@ saved choices kept.
 **Launch algorithm.** The signed-in `(app)` group only mounts after session,
 MFA, app lock and account setup (root `_layout.tsx` `Stack.Protected`
 guards), so security always precedes the experience. `ExperienceLaunch`
-decides once per person per app process (cold start, or a new sign-in):
+decides once per sign-in per app process (a cold start, or signing in again; keyed by the session's `last_sign_in_at`, so a resume or app-lock unlock never re-decides):
 it waits for the cached preference and the Pay config, at most 2.5 s, then
 calls `startDestination` with the current path and whether any deep link,
 shortcut or notification arrived. Express + still on Home ⇒

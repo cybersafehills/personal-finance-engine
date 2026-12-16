@@ -16,10 +16,11 @@ export const EXPRESS_PATH = "/pay";
 /** After this long without an answer, the launch stays where it is (Classic): never a late, surprising jump. */
 export const LAUNCH_DECISION_TIMEOUT_MS = 2500;
 
-// One decision per signed-in person per app process. A cold start is a new
-// process; signing in as someone else is a new person. Returning from the
-// background keeps this, so a resumed app never jumps away from what the
-// person was doing.
+// One decision per sign-in per app process. A cold start is a new process;
+// signing in again (as anyone) is a new sign-in, keyed by the session's
+// last_sign_in_at, which token refreshes and app-lock unlocks don't change.
+// Returning from the background keeps this, so a resumed app never jumps away
+// from what the person was doing.
 let decidedFor: string | null = null;
 export const resetLaunchDecisionForTests = () => {
   decidedFor = null;
@@ -44,6 +45,7 @@ export function useAppExperience(): ResolvedExperience & { featureEnabled: boole
 export function ExperienceLaunch() {
   const { session } = useSession();
   const userId = session?.user.id ?? null;
+  const launchKey = userId ? `${userId}:${session?.user.last_sign_in_at ?? ""}` : null;
   const path = usePathname();
   const pathRef = useRef(path);
   useEffect(() => {
@@ -52,7 +54,7 @@ export function ExperienceLaunch() {
   const snap = useExperienceSnapshot();
   const { configLoaded } = useNavigationChrome();
   const experience = useAppExperience();
-  const startedAt = useRef(0);
+  const startedAt = useRef<{ key: string; at: number } | null>(null);
 
   useEffect(() => {
     void loadExperience(userId);
@@ -61,19 +63,19 @@ export function ExperienceLaunch() {
   }, [userId]);
 
   useEffect(() => {
-    if (!userId || decidedFor === userId) return;
+    if (!userId || !launchKey || decidedFor === launchKey) return;
     // Wait for this person's saved choice and the server's answer on Pay, but not for long.
-    if (!startedAt.current) startedAt.current = Date.now();
-    const started = startedAt.current;
+    if (startedAt.current?.key !== launchKey) startedAt.current = { key: launchKey, at: Date.now() };
+    const started = startedAt.current.at;
     const timedOut = Date.now() - started > LAUNCH_DECISION_TIMEOUT_MS;
     if (!timedOut && (!(snap.loaded && snap.userId === userId) || !configLoaded)) {
       const timer = setTimeout(() => {
         // Re-render is not guaranteed; mark the decision so nothing jumps late.
-        if (decidedFor !== userId && Date.now() - started > LAUNCH_DECISION_TIMEOUT_MS) decidedFor = userId;
+        if (decidedFor !== launchKey && Date.now() - started > LAUNCH_DECISION_TIMEOUT_MS) decidedFor = launchKey;
       }, LAUNCH_DECISION_TIMEOUT_MS + 50);
       return () => clearTimeout(timer);
     }
-    decidedFor = userId;
+    decidedFor = launchKey;
     if (timedOut) return;
     const target = startDestination(
       experience.effective,
@@ -87,7 +89,7 @@ export function ExperienceLaunch() {
       EXPRESS_PATH,
     );
     if (target) router.navigate(target as never);
-  }, [userId, snap.loaded, snap.userId, configLoaded, experience.effective]);
+  }, [userId, launchKey, snap.loaded, snap.userId, configLoaded, experience.effective]);
 
   return null;
 }
