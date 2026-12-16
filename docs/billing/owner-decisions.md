@@ -30,7 +30,7 @@ In the order it blocks the next thing.
 2. Create the In-App Purchase key and put it, the Apple root certificate and `APPLE_APP_APPLE_ID` into Vercel.
 3. Merge and deploy (migrations `20270315000000` to `20270315000700`, then the web app).
 4. Set the notification URLs.
-5. Flip the eight products to `registered` in a reviewed PR.
+5. ~~Flip the eight products to `registered`.~~ **Approved and done 16 December 2026** in PR 455. Nothing can be bought until the switches in step 7 are on.
 6. Make a signed build and upload it to TestFlight.
 7. Turn on the switches, sandbox first: `BILLING_APPLE_ENABLED`, the apple row in `subscription_provider_controls` (`enabled`, `allow_sandbox` and `reconcile_entitlements` **together**: the purchase route refuses while `reconcile_entitlements` is off, because Apple would charge and no plan would be granted), `BILLING_APPLE_ALLOW_SANDBOX`, and put a test Space on `billing_sandbox_spaces`.
 8. Run the sandbox pass: purchase, renewal, cancel, refund, restore, interrupted purchase (`handover.md`), and run `web/scripts/verify-apple-payload.mts` on the first real payload.

@@ -10,7 +10,7 @@ This work adds the provider side the boundary was waiting for:
 
 | Piece | File | Notes |
 | --- | --- | --- |
-| Product registry (authoritative) | `web/shared/billing/products.ts` | Eight products, Apple ids `me.oneledger.<plan>.<interval>`, all `unregistered` until the owner confirms them in App Store Connect. Same keys as `subscription_products.id`. Read by web, mobile (Metro watches `web/shared`) and tests. |
+| Product registry (authoritative) | `web/shared/billing/products.ts` | Eight products, Apple ids `me.oneledger.<plan>.<interval>`, all `registered` since 16 December 2026 (owner approved). Same keys as `subscription_products.id`. Read by web, mobile (Metro watches `web/shared`) and tests. |
 | Prepared price version | `web/shared/billing/pricing.ts` | Annual = ten months. `approval: null`, so not publishable. Live prices unchanged. |
 | Event translation | `web/shared/billing/lifecycle.ts` | Provider fact to `apply_verified_subscription_event` arguments (grace, retry, cancel, refund, revoke). Pure. |
 | Apple mapping | `web/shared/billing/apple.ts` | ASSN V2 notification type and subtype to events. |

@@ -44,7 +44,8 @@ const make = (plan: BillingPlan, interval: BillingInterval): BillingProduct => (
   plan,
   interval,
   appleProductId: `me.oneledger.${plan}.${interval}`,
-  appleRegistration: "unregistered",
+  // All eight checked in App Store Connect and approved by the owner on 16 December 2026.
+  appleRegistration: "registered",
   googleProductId: null,
 });
 

@@ -2,11 +2,11 @@ import { PRICE_HISTORY_RWF, priceRwf } from "../../../../../marketing/src/data/p
 import { PREPARED_2027_ANNUAL, isPublishable } from "../../../../../web/shared/billing/pricing";
 import { PRODUCTS } from "../../../../../web/shared/billing/products";
 
-it("registers exactly the eight catalogue products, each with its approved Apple id, none confirmed", () => {
+it("registers exactly the eight catalogue products, each with its approved Apple id, all confirmed", () => {
   expect(PRODUCTS.map((p) => p.key).sort()).toEqual(Object.keys(PRICE_HISTORY_RWF).sort());
   for (const p of PRODUCTS) {
     expect(p.appleProductId).toBe(`me.oneledger.${p.plan}.${p.interval}`);
-    expect(p.appleRegistration).toBe("unregistered");
+    expect(p.appleRegistration).toBe("registered");
   }
 });
 

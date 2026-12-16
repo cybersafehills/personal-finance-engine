@@ -8,9 +8,9 @@ Server and native client are both built and **dark**. The client is `oneledger-m
 
 | Key | Apple product id | In App Store Connect |
 | --- | --- | --- |
-| personal_weekly / monthly / yearly | `me.oneledger.personal.weekly` / `.monthly` / `.yearly` | Created and checked 16 December 2026; still `unregistered` in code |
-| vip_weekly / monthly / yearly | `me.oneledger.vip.weekly` / `.monthly` / `.yearly` | Created and checked 16 December 2026; still `unregistered` in code |
-| business_monthly / yearly | `me.oneledger.business.monthly` / `.yearly` | Created and checked 16 December 2026; still `unregistered` in code |
+| personal_weekly / monthly / yearly | `me.oneledger.personal.weekly` / `.monthly` / `.yearly` | Created and checked 16 December 2026; `registered` in code |
+| vip_weekly / monthly / yearly | `me.oneledger.vip.weekly` / `.monthly` / `.yearly` | Created and checked 16 December 2026; `registered` in code |
+| business_monthly / yearly | `me.oneledger.business.monthly` / `.yearly` | Created and checked 16 December 2026; `registered` in code |
 
 Subscription group: **OneLedger Membership**, levels Business 1, VIP 2, Personal 3. Do not display or purchase a product whose `appleRegistration` is `unregistered`. The owner flips a product to `registered` only after checking App Store Connect, in a reviewed PR.
 

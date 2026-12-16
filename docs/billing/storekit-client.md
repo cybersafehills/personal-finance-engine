@@ -1,7 +1,7 @@
 # StoreKit 2 client
 
-Built 15 December 2026. Dark: nothing is sold until the owner registers the products
-(`appleRegistration: "registered"` in `web/shared/billing/products.ts`) and the server reports
+Built 15 December 2026. Dark: the products are registered
+(`appleRegistration: "registered"` in `web/shared/billing/products.ts`), but nothing is sold until the server reports
 `subscriptions: true` in `GET /api/mobile/config`.
 
 ## Parts

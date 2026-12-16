@@ -13,13 +13,13 @@ const ev = (o: Partial<BillingEvent>): BillingEvent => ({
   graceEnd: null, isTrial: false, autoRenew: true, environment: "production", ...o,
 });
 
-Deno.test("registry: eight products, approved ids, none registered, no Business weekly", () => {
+Deno.test("registry: eight products, approved ids, all registered, no Business weekly", () => {
   assertEquals(PRODUCTS.map((p) => p.appleProductId).sort(), [
     "me.oneledger.business.monthly", "me.oneledger.business.yearly",
     "me.oneledger.personal.monthly", "me.oneledger.personal.weekly", "me.oneledger.personal.yearly",
     "me.oneledger.vip.monthly", "me.oneledger.vip.weekly", "me.oneledger.vip.yearly",
   ]);
-  assert(PRODUCTS.every((p) => p.appleRegistration === "unregistered" && !appleProductPurchasable(p)));
+  assert(PRODUCTS.every((p) => p.appleRegistration === "registered" && appleProductPurchasable(p)));
   assertEquals(productByAppleId("me.oneledger.business.weekly"), undefined);
   assertEquals([APPLE_GROUP_LEVEL.business, APPLE_GROUP_LEVEL.vip, APPLE_GROUP_LEVEL.personal], [1, 2, 3]);
 });

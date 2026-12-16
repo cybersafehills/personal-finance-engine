@@ -40,8 +40,9 @@ Deno.test("policy: the seven-day introductory trial is for Personal and VIP only
   assert(planHasTrial("personal") && planHasTrial("vip") && !planHasTrial("business"));
 });
 
-Deno.test("policy: nothing is purchasable until the owner registers it in App Store Connect", () => {
-  assert(PRODUCTS.every((p) => !appleProductPurchasable(p)));
+Deno.test("policy: only a product registered in App Store Connect is purchasable, and the owner registered all eight", () => {
+  assert(PRODUCTS.every((p) => appleProductPurchasable(p)));
+  assert(PRODUCTS.every((p) => !appleProductPurchasable({ ...p, appleRegistration: "unregistered" })));
 });
 
 Deno.test("policy: yearly is ten monthly payments, as the owner approved on 15 December 2026", () => {
