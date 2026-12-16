@@ -77,7 +77,7 @@ Rows marked † must be re-checked on the chosen commit.
 | Associated domains | OPTIONAL FOR 1.0 | None. Links use the `oneledger` scheme | |
 | Analytics and crash SDKs | NOT APPLICABLE | No Sentry, PostHog, Firebase or attribution SDK. Do not declare | |
 | Sponsored offers | COMPLETE † | Delivery is on. No impression or tap is recorded, and the app adds no user identifier to the link it opens | |
-| Push | INCOMPLETE | Not tested on a device; APNs key still open in the project docs | Can ship without it if no screen promises it |
+| Push | INCOMPLETE | In 1.0 by the owner's decision of 16 December (iOS only). Not tested on a device; no APNs key; sender off | The steps in [the release candidate record](ios-1.0-release-candidate.md), "Push" |
 | Production data migration `20270305000000` (optional mobile number) | COMPLETE | Applied in production by 15 December, late evening | Deploy the web app so the live policy mentions it |
 | `retention_purge` | NEEDS OWNER DECISION | **On** in production, though an earlier document advised leaving it off | Confirm intended |
 
