@@ -102,9 +102,9 @@ Defects D2, D3, D5 to D13 and a new one, D14, are fixed on the release candidate
 | Compared | Result |
 |---|---|
 | App Store answers and policy | Consistent for the features live today. **The live policy is behind main**: main's text covers the optional mobile number (#443) and the live page does not. Deploy the web app before a build that asks for the number |
-| App Store answers and manifest | The manifest lists no collected data types; the App Store answers list 13. Tracking is "no" in both |
+| App Store answers and manifest | On the release candidate both list the same 13 data types. Tracking is "no" in both |
 | Policy and permissions | Consistent |
-| Answers and behaviour | Consistent for main. **#451 breaks this**: it turns on optional, consent-based usage sharing in store builds. Product Interaction would then need the Analytics purpose, and the policy has no wording for it (it says only that there is no third-party analytics) |
+| Answers and behaviour | **Not consistent since #451** (on main and the release candidate from 16 December): it turns on optional, consent-based usage sharing in store builds. Product Interaction would then need the Analytics purpose, and the policy has no wording for it (it says only that there is no third-party analytics) |
 | Not verified | The final store archive |
 
 ## Subscription consistency
