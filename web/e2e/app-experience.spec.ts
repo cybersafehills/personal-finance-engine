@@ -109,7 +109,10 @@ test("Undo restores the previous choice", async ({ page, context }) => {
   await chooseExperience(page, "Express");
   const section = page.locator("#app-experience");
   await section.getByRole("button", { name: "Undo" }).click();
+  // The radio flips at once; the save is done when the controls are enabled again and the confirmation is gone.
   await expect(section.getByRole("radio", { name: /^Classic/ })).toBeChecked();
+  await expect(section.getByRole("radio", { name: /^Classic/ })).toBeEnabled();
+  await expect(section.getByRole("button", { name: "Undo" })).toHaveCount(0);
 
   await freshLaunch(context);
   await page.goto("/");
