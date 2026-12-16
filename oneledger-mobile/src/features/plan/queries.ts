@@ -9,8 +9,8 @@ export type PlanState = {
   trialEndsAt: string | null;
   /** The trial end is set and still ahead. */
   onTrial: boolean;
-  /** Free access given by OneLedger. endsAt null means no end date. */
-  granted: { plan: Plan; endsAt: string | null } | null;
+  /** Free access, given by OneLedger or earned by inviting. endsAt null means no end date. */
+  granted: { plan: Plan; endsAt: string | null; earned: boolean } | null;
 };
 
 /**
@@ -29,6 +29,6 @@ export async function loadPlan(workspaceId: string, now: number = Date.now()): P
     storedPlan: data.stored_plan,
     trialEndsAt,
     onTrial: trialEndsAt !== null && Date.parse(trialEndsAt) > now,
-    granted: isPlan(data.granted_plan) ? { plan: data.granted_plan, endsAt: (data.grant_expires_at as string | null) ?? null } : null,
+    granted: isPlan(data.granted_plan) ? { plan: data.granted_plan, endsAt: (data.grant_expires_at as string | null) ?? null, earned: data.grant_source === "referral" } : null,
   };
 }

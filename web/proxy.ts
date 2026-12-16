@@ -108,7 +108,7 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   // Validate before rendering/streaming, so malformed invitation URLs get a
   // real 404 rather than a streamed notFound() response with HTTP 200.
-  if (pathname.startsWith("/join/") && (process.env.REFERRALS_ENABLED !== "true" || !/^\/join\/[0-9a-f]{32}$/.test(pathname))) {
+  if (pathname.startsWith("/join/") && (process.env.REFERRALS_ENABLED !== "true" || !/^\/join\/([0-9a-f]{32}|[2-9a-hj-np-zA-HJ-NP-Z]{8})$/.test(pathname))) {
     return new NextResponse("Invitation unavailable", { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" } });
   }
 

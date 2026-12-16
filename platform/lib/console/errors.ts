@@ -68,6 +68,11 @@ const MESSAGES: Record<string, string> = {
   invalid_access_end: "Choose an end date from today up to 10 years ahead, or choose no end date.",
   not_space_owner: "This customer does not own that Space.",
   access_not_active: "That free access has already ended.",
+  invalid_campaign: "One of the campaign's settings is not valid. Check the dates, days and limits.",
+  invalid_milestones: "List bonuses from the fewest friends to the most, with 1 to 365 days each.",
+  terms_locked: "This campaign has started, so its reward and rules cannot change. End it and start a new one instead.",
+  campaign_ended: "This campaign has ended, so it can no longer be changed.",
+  campaign_already_live: "Another campaign is running. Pause or end it first.",
   not_open: "That reset has already been used or withdrawn.",
 };
 

@@ -10,6 +10,8 @@ export const router = {
   push: jest.fn(),
   replace: jest.fn(),
   back: jest.fn(),
+  /** True unless a test opens the screen from a link, with nothing behind it. */
+  canGoBack: jest.fn(() => true),
   dismissTo: jest.fn(),
   /** Go to a route (a tab, say) rather than stacking another copy of it. */
   navigate: jest.fn(),
@@ -26,6 +28,7 @@ export function resetRouterMock() {
   router.push.mockReset();
   router.replace.mockReset();
   router.back.mockReset();
+  router.canGoBack.mockReset().mockReturnValue(true);
   router.dismissTo.mockReset();
   router.navigate.mockReset();
   router.setParams.mockReset();

@@ -7,7 +7,7 @@ psql -d pfe_rls -v ON_ERROR_STOP=1 -c "insert into auth.users(id,email,email_con
  ('$REF_USER','referrer@example.test',now()), ('$REF_INVITEE','invitee@example.test',now()), ('$REF_OTHER','ref-other@example.test',now());" >/dev/null
 check_console "referrals: non-staff cannot view operations" "$(console_call "$REF_USER" aal2 "select public.console_referrals();")" "not_authorized"
 check_console "referrals: staff require MFA" "$(console_call "$CON_OWNER" aal1 "select public.console_referrals();")" "mfa_required"
-check_console "referrals: support cannot manage campaigns" "$(console_call "$CON_SUPPORT" aal2 "select public.console_set_referral_campaign(null,'Test',false,10);")" "not_authorized"
+check_console "referrals: support cannot manage campaigns" "$(console_call "$CON_SUPPORT" aal2 "select public.console_referral_campaign_save(null,'{\"name\":\"Test\"}');")" "not_authorized"
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "insert into public.referral_campaigns(id,name,enabled,max_referrals) values('00000000-0000-4000-8000-000000007010','Test campaign',true,10);" >/dev/null
 REF_CODE="$(as_user "$REF_USER" "select public.my_referral_summary()->>'code';")"
 REF_ID="$(as_user "$REF_INVITEE" "select public.claim_referral('$REF_CODE');")"
@@ -65,7 +65,7 @@ as_user "$REF_INVITEE" "insert into public.service_favourites(user_id,service_co
 check_console_ok "services: owned favourites can be reordered" "$(console_call "$REF_INVITEE" aal1 "select public.reorder_service_favourites(array['$FX_SECOND','$FX_FIRST']::uuid[]);")"
 if [ "$(as_user "$REF_INVITEE" "select service_code_id from public.service_favourites where user_id='$REF_INVITEE' order by sort_position limit 1;")" = "$FX_SECOND" ]; then pass "services: custom order persists across sessions"; else fail "services: custom order lost"; fi
 check_console "services: another user cannot reorder these favourites" "$(console_call "$REF_OTHER" aal1 "select public.reorder_service_favourites(array['$FX_FIRST','$FX_SECOND']::uuid[]);")" "invalid_favourites"
-check_console_ok "referrals: console can create a paused campaign" "$(console_call "$CON_OWNER" aal2 "select public.console_set_referral_campaign(null,'Paused from console',true,10);")"
+check_console_ok "referrals: console can create a paused campaign" "$(console_call "$CON_OWNER" aal2 "select public.console_referral_campaign_save(null,'{\"name\":\"Paused from console\",\"enabled\":true}');")"
 if [ "$(psql -d pfe_rls -t -A -c "select enabled from public.referral_campaigns where name='Paused from console';")" = "f" ]; then pass "referrals: new campaign cannot start active"; else fail "referrals: campaign unexpectedly activated"; fi
 
 # Open amounts remain one-time, non-custodial requests, never a zero-value payment.
