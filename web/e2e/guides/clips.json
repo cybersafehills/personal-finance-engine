@@ -9,5 +9,15 @@
     },
     "width": 100,
     "posterAtMs": -300
+  },
+  "find-ussd-code": {
+    "crop": {
+      "x": 0,
+      "y": 60,
+      "width": 390,
+      "height": 694
+    },
+    "width": 100,
+    "posterAtMs": -300
   }
 }
