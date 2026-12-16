@@ -1,10 +1,10 @@
-# Draft: privacy updates for usage sharing
+# Privacy updates for usage sharing
 
-**Draft for the owner's approval, 16 December 2026. Nothing here is live, and App Store Connect has not
-been changed.** It is not legal advice.
+**Wording approved by the owner and applied to `release/ios-1.0-rc`, 16 December 2026. Nothing here is
+live, and App Store Connect has not been changed.** It is not legal advice.
 
 #451 turns the new onboarding on in App Store builds. It includes a tick box, off by default: "Help
-improve onboarding by sharing product usage". The exact change is in `usage-sharing-privacy.patch`.
+improve onboarding by sharing product usage".
 
 ## What the app really does
 
@@ -21,7 +21,7 @@ improve onboarding by sharing product usage". The exact change is in `usage-shar
 
 ## 1. Privacy policy
 
-Today it says: "If you agree during setup, we also record which setup and plan screens you view." That
+The live policy says: "If you agree during setup, we also record which setup and plan screens you view." That
 leaves out app opens, choices and account steps, the purpose, and how long it is kept. It does not name
 the setup answers.
 
@@ -76,8 +76,9 @@ App interactions: add the **Analytics** purpose. Collected, optional, not shared
 
 ## Order
 
-1. Approve the wording. Set the date on both pages to the day they go live (the patch says 16 December).
-2. Apply the patch and put the web pages live.
+1. Done: wording approved and applied to the branch.
+2. Put the web pages live, with the date on both set to that day (they say 16 December). Then rerun
+   `node scripts/legal-content.js` in `oneledger-mobile`.
 3. Change the App Privacy answer and publish it.
 4. Build the app.
 

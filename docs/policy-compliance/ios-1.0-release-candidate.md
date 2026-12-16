@@ -166,14 +166,16 @@ Main's browser tests failed on #448: its new test expected one Equity Bank servi
 `20270308000000_bank_main_menu_codes` had added a second. The test is corrected here, and a race in the
 People test (a button that disappears before the click) is handled.
 
-## #451 merged in: a privacy decision is open
+## #451 merged in: privacy updates
 
 #451 (`363dbc32`) turns the new onboarding on in every build, including the App Store build. It was merged
 into the candidate on 16 December. It shows a tick box, off by default, to share product usage. The
-published App Privacy answers and the app's privacy manifest give Product Interaction the App
-Functionality purpose only, and the privacy policy has no wording for this sharing.
+published App Privacy answers give Product Interaction the App Functionality purpose only, and the live
+privacy policy describes only part of what is recorded.
 
-**Release blocker, owner's decision:** either remove the usage sharing from 1.0, build 1.0 with the new
-onboarding off (`EXPO_PUBLIC_JOURNEY_ONBOARDING=false` and `EXPO_PUBLIC_GROWTH_ONBOARDING=false`), or
-update the policy, App Privacy and the manifest. Nothing published has been changed. The new onboarding
-also needs checking on a phone, including sign-up, and stage 7 of `onboarding-option-b-plan.md`.
+**Owner's decision, 16 December:** keep it and update the privacy texts. The policy, the privacy choices
+page, their in-app copies and the manifest are updated on this branch. **Still a release blocker:** the web
+pages must go live and the App Privacy answer must be changed, in that order, before the App Store build.
+See `drafts/usage-sharing-privacy.md`.
+
+The new onboarding also needs checking on a phone, including sign-up, and stage 7 of `onboarding-option-b-plan.md`.
