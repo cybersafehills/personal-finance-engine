@@ -138,8 +138,8 @@ jobs:
             [ "$k" = "_debug" ] && continue
             cp "$d/reference.mp4" "web/e2e/guides/references/$k.mp4"
           done
-          rm -rf web/e2e/guides/debug
-          git add -A web/public/guides web/e2e/guides/references web/e2e/guides/debug
+          git add -A web/public/guides web/e2e/guides/references
+          if [ -d web/e2e/guides/debug ]; then git rm -rq web/e2e/guides/debug; fi
           if git diff --cached --quiet; then
             echo "Clips unchanged."
             exit 0
