@@ -4,6 +4,7 @@ import { serviceLogo } from "../../shared/institutions";
 import { ProviderLogo } from "../brand/ProviderLogo";
 import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSheetClose } from "../motion/useSheetClose";
 import { messages } from "../../lib/ussd/messages";
 import type { LauncherSnapshot } from "../../app/pay/actions";
 import { trackScanEvent } from "../../lib/pay/scan-analytics";
@@ -104,11 +105,13 @@ function LauncherPanel({
   // camera scanner. Returning to "menu" unmounts it (releases the camera).
   const [view, setView] = useState<"menu" | "scan">("menu");
 
-  function requestClose() {
+  function closeNow() {
     if (closingRef.current) return;
     closingRef.current = true;
     onClose();
   }
+
+  const { closing, requestClose } = useSheetClose(closeNow);
 
   function openScanner() {
     trackScanEvent("scan_to_pay_opened");
@@ -151,15 +154,22 @@ function LauncherPanel({
     return () => cancelAnimationFrame(raf);
   }, [view]);
 
-  function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Escape") {
+  // On the document, not the panel: while the view is being swapped, focus is
+  // briefly on <body> and a panel handler would miss the key. In the scanner,
+  // Esc steps back to the menu first (predictable nested-flow behaviour); from
+  // the menu it closes the sheet.
+  useEffect(() => {
+    function onEscape(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
       e.stopPropagation();
-      // In the scanner, Esc steps back to the menu first (predictable
-      // nested-flow behaviour); from the menu it closes the sheet.
-      if (view === "scan") closeScanner();
+      if (view === "scan") setView("menu");
       else requestClose();
-      return;
     }
+    document.addEventListener("keydown", onEscape);
+    return () => document.removeEventListener("keydown", onEscape);
+  }, [view, requestClose]);
+
+  function onKeyDown(e: React.KeyboardEvent) {
     if (e.key !== "Tab" || !panelRef.current) return;
     const nodes = focusable(panelRef.current);
     if (nodes.length === 0) return;
@@ -175,18 +185,19 @@ function LauncherPanel({
   }
 
   function go(href: string) {
-    if (closingRef.current) return;
+    if (closing || closingRef.current) return;
     // Navigate first, then close - closing unmounts this panel; doing it
     // the other way round briefly races the router.
     router.push(href);
-    requestClose();
+    closeNow();
   }
 
   const scanning = view === "scan";
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center sm:items-center"
+      className="sheet-root fixed inset-0 z-40 flex items-end justify-center sm:items-center"
+      data-closing={closing || undefined}
       role="presentation"
     >
       <button
@@ -194,7 +205,7 @@ function LauncherPanel({
         aria-hidden="true"
         tabIndex={-1}
         onClick={requestClose}
-        className="absolute inset-0 cursor-default bg-black/40"
+        className="sheet-backdrop absolute inset-0 cursor-default bg-black/40"
       />
       <div
         ref={panelRef}
@@ -203,7 +214,7 @@ function LauncherPanel({
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="relative z-10 flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-card border border-border-subtle bg-surface shadow-lg outline-none sm:max-h-[85vh] sm:rounded-card"
+        className="sheet-panel relative z-10 flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-card border border-border-subtle bg-surface shadow-lg outline-none sm:max-h-[85vh] sm:rounded-card"
       >
         {/* Header - static. The former top-right "Close" is gone; the
             closing control lives in the pinned footer. In the scanner a

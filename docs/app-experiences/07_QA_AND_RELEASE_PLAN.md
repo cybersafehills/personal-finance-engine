@@ -69,15 +69,29 @@ performance profiling on low-end Android, PG17.
 would run on Android, but no Android release exists; nothing Android-specific
 was built or tested.
 
-## Release sequence
+## Release sequence: available to everyone
 
-1. Merge to a non-auto-deploying branch; review.
-2. Apply migration `20270309000000` to staging; run harness on PG17.
-3. Ship the mobile build (contains code, dark behind flag).
-4. Internal: `APP_EXPERIENCE_ENABLED=true` + `APP_EXPERIENCE_WORKSPACE_ALLOWLIST=<internal>`
-   (note: web launch redirect is skipped while an allowlist is set).
-5. Beta cohort, then general availability (remove allowlist).
-6. Watch support tickets about "app opens to payments" and Pay errors.
+App Experience is a personal setting, so it is released to everyone at once.
+Each person decides: Classic stays the default, nobody's start screen changes
+unless they choose Express, and they can switch back to Classic at any time.
+
+1. Done: merged in #458 (PG17 migration tests and browser e2e green in CI).
+2. Confirm migration `20270309000000` was applied by `deploy-supabase.yml`
+   after the merge.
+3. In the web app's Vercel project, Production: set
+   `APP_EXPERIENCE_ENABLED=true`, leave `APP_EXPERIENCE_WORKSPACE_ALLOWLIST`
+   **unset**, then redeploy. Everyone sees Settings → Appearance → App
+   Experience on the web, and the once-per-session Express launch works on
+   the web.
+4. Ship an iOS build from `main` (TestFlight, then App Store; needs its own
+   approval). The installed app shows the option only once a person has a
+   build that contains this code; older builds ignore the flag.
+5. Watch support tickets about "app opens to payments" and Pay errors.
+
+The allowlist stays available but is not part of this plan. Use it only to
+limit the option to named workspaces, for example to pull back to a small
+group while investigating a problem. While it is set, the web never opens on
+Pay automatically; only the app does.
 
 ## Rollback
 

@@ -79,7 +79,7 @@ export function PaymentSuccessSheet({
     <Sheet
       title={copy.title}
       onClose={close}
-      footer={
+      footer={(requestClose) => (
         <div className="flex gap-3">
           <button
             type="button"
@@ -90,13 +90,13 @@ export function PaymentSuccessSheet({
           </button>
           <button
             type="button"
-            onClick={close}
+            onClick={requestClose}
             className="min-h-11 flex-1 rounded-control bg-accent px-4 text-sm font-semibold text-accent-foreground"
           >
             Done
           </button>
         </div>
-      }
+      )}
     >
       <div className="flex flex-col items-center gap-4" data-testid="success-sheet" data-verified={verified}>
         <svg

@@ -1,9 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { ActionRequiredItem } from "./ds/ActionRequiredItem";
 import { EmptyState } from "./EmptyState";
+import { SavedTick } from "./motion/SavedTick";
+import { useReducedMotion } from "./motion/useReducedMotion";
+import { keepHeldItems } from "../lib/inbox-settle";
+import { curve, duration } from "../lib/motion/tokens";
 import { formatDateTime } from "../lib/format";
 import type {
   FinancialInboxItem,
@@ -124,30 +128,105 @@ async function runInlineAction(
   }
 }
 
+/** How long "Saved" stays readable before the item leaves. */
+const SAVED_HOLD_MS = 600;
+
 function InlineActions({
   item,
   currentUserId,
+  onHold,
+  onRelease,
   onResolved,
 }: {
   item: FinancialInboxItem;
   currentUserId: string | null;
+  /** Keep this item on screen even if the server's list no longer has it. */
+  onHold: (id: string) => void;
+  onRelease: (id: string) => void;
   onResolved: (id: string) => void;
 }) {
+  const reduced = useReducedMotion();
+  const [saved, setSaved] = useState(false);
+  const savedRef = useRef<HTMLDivElement>(null);
   const [pending, startTransition] = useTransition();
   const [runningType, setRunningType] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Saved: say so where the buttons were, then let the item go and hand focus
+  // to the one after it, so a keyboard user is not dropped at the page's top.
+  useEffect(() => {
+    if (!saved) return;
+    const row = savedRef.current?.closest("li") ?? null;
+    // Only if focus was here (removing the button drops it to <body>): someone
+    // who has already moved on to another item is left where they are.
+    const at = document.activeElement;
+    if (!at || at === document.body || row?.contains(at)) {
+      savedRef.current?.focus({ preventScroll: true });
+    }
+    let leaving: Animation | undefined;
+    const leave = () => {
+      const hadFocus = row?.contains(document.activeElement) ?? false;
+      const rows = Array.from(
+        row?.closest("[data-inbox]")?.querySelectorAll("li") ?? [],
+      );
+      const at = row ? rows.indexOf(row) : -1;
+      const next = rows[at + 1] ?? rows[at - 1];
+      onResolved(item.id);
+      if (hadFocus) next?.querySelector<HTMLElement>("a, button:not(:disabled)")?.focus();
+    };
+    const timer = setTimeout(() => {
+      if (!row || reduced) {
+        leave();
+        return;
+      }
+      row.style.overflow = "hidden";
+      leaving = row.animate(
+        [
+          { height: `${row.offsetHeight}px`, opacity: 1 },
+          // -8px also closes the list's gap, so the next item doesn't jump.
+          { height: "0px", paddingBlock: "0px", borderBlockWidth: "0px", marginBottom: "-8px", opacity: 0 },
+        ],
+        { duration: duration.standard, easing: curve.standard, fill: "forwards" },
+      );
+      leaving.onfinish = leave;
+    }, SAVED_HOLD_MS);
+    return () => {
+      clearTimeout(timer);
+      if (leaving) leaving.onfinish = null;
+    };
+    // Runs once per save; later renders must not restart the exit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved]);
 
   if (!item.actions || item.actions.length === 0) return null;
 
   function run(action: InboxInlineAction) {
     setError(null);
     setRunningType(action.type);
+    onHold(item.id);
     startTransition(async () => {
-      const result = await runInlineAction(action, currentUserId);
+      // A lost connection rejects instead of returning a result; we then don't
+      // know whether it was saved, so say that and keep the item.
+      const result = await runInlineAction(action, currentUserId).catch((): ActionResult => ({
+        ok: false,
+        error: "Couldn't confirm this was saved. Check your connection and try again.",
+      }));
       setRunningType(null);
-      if (result.ok) onResolved(item.id);
-      else setError(result.error);
+      if (result.ok) {
+        setSaved(true);
+      } else {
+        setError(result.error);
+        onRelease(item.id);
+      }
     });
+  }
+
+  if (saved) {
+    return (
+      <div ref={savedRef} tabIndex={-1} className="flex min-h-9 items-center outline-none">
+        <SavedTick>Saved</SavedTick>
+      </div>
+    );
   }
 
   return (
@@ -225,7 +304,20 @@ export function InboxList({
   const onResolved = (id: string) =>
     setResolved((prev) => new Set(prev).add(id));
 
-  const visible = items.filter((item) => !resolved.has(item.id));
+  // Items whose action is running or has just been saved. They stay put until
+  // they have shown "Saved", even though the server's fresh list drops them.
+  const [held, setHeld] = useState<ReadonlySet<string>>(new Set());
+  const [latest, setLatest] = useState(items);
+  const [shown, setShown] = useState(items);
+  if (items !== latest) {
+    setLatest(items);
+    setShown(keepHeldItems(shown, items, held));
+  }
+  const onHold = (id: string) => setHeld((prev) => new Set(prev).add(id));
+  const onRelease = (id: string) =>
+    setHeld((prev) => new Set([...prev].filter((other) => other !== id)));
+
+  const visible = shown.filter((item) => !resolved.has(item.id));
 
   if (visible.length === 0) {
     return (
@@ -242,7 +334,7 @@ export function InboxList({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6" data-inbox>
       <p aria-live="polite" className="sr-only">
         {resolved.size > 0
           ? `${resolved.size} item${resolved.size === 1 ? "" : "s"} resolved.`
@@ -291,6 +383,8 @@ export function InboxList({
                       <InlineActions
                         item={item}
                         currentUserId={currentUserId}
+                        onHold={onHold}
+                        onRelease={onRelease}
                         onResolved={onResolved}
                       />
                     }

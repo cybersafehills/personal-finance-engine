@@ -21,6 +21,9 @@ import { useReducedMotion } from "../motion/useReducedMotion";
 // This is UX friction only - the server action it calls remains the
 // authority and must do its own capability + MFA-assurance check.
 
+const DEFAULT_TRIGGER =
+  "min-h-11 rounded-control border border-border-strong px-3 text-sm font-medium text-attention hover:bg-attention-bg disabled:opacity-50";
+
 export function DestructiveConfirm({
   triggerLabel,
   title,
@@ -32,6 +35,7 @@ export function DestructiveConfirm({
   disabled = false,
   holdToConfirm = false,
   holdMs,
+  triggerClassName = DEFAULT_TRIGGER,
 }: {
   triggerLabel: string;
   title: string;
@@ -46,11 +50,17 @@ export function DestructiveConfirm({
   /** Require press-and-hold on Confirm (opt-in). */
   holdToConfirm?: boolean;
   holdMs?: number;
+  /** Replaces the trigger's look, to match the buttons beside it. */
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const wasOpen = useRef(false);
 
   const canConfirm = !busy && (!confirmWord || typed === confirmWord);
 
@@ -69,6 +79,24 @@ export function DestructiveConfirm({
   }, []);
 
   useEffect(() => stopHold, [stopHold]);
+
+  // Focus follows the panel in and back out. It lands on a control that one
+  // stray key press cannot use to confirm: the field to type in, the hold
+  // button (a press alone does nothing), or else Cancel.
+  useEffect(() => {
+    if (open) {
+      (inputRef.current ?? (holdToConfirm ? confirmRef.current : cancelRef.current))?.focus();
+    } else if (wasOpen.current) {
+      triggerRef.current?.focus();
+    }
+    wasOpen.current = open;
+  }, [open, holdToConfirm]);
+
+  function cancel() {
+    stopHold();
+    setOpen(false);
+    setTyped("");
+  }
 
   async function run() {
     if (!canConfirm) return;
@@ -106,10 +134,11 @@ export function DestructiveConfirm({
   if (!open) {
     return (
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
         onClick={() => setOpen(true)}
-        className="min-h-11 rounded-control border border-border-strong px-3 text-sm font-medium text-attention hover:bg-attention-bg disabled:opacity-50"
+        className={triggerClassName}
       >
         {triggerLabel}
       </button>
@@ -121,7 +150,14 @@ export function DestructiveConfirm({
       role="alertdialog"
       aria-modal="false"
       aria-label={title}
-      className="flex flex-col gap-2 rounded-card border border-attention bg-attention-bg p-4"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !busy) {
+          e.stopPropagation();
+          cancel();
+        }
+      }}
+      // basis-full: in a wrapping row of buttons the panel takes its own line.
+      className="settle-in flex w-full basis-full flex-col gap-2 rounded-card border border-attention bg-attention-bg p-4 text-left"
     >
       <p className="text-sm font-semibold text-text-primary">{title}</p>
       <p className="text-sm text-text-secondary">{body}</p>
@@ -133,6 +169,7 @@ export function DestructiveConfirm({
           Type <span className="font-mono text-text-primary">{confirmWord}</span>
           {" "}to confirm
           <input
+            ref={inputRef}
             type="text"
             autoComplete="off"
             value={typed}
@@ -141,7 +178,7 @@ export function DestructiveConfirm({
           />
         </label>
       )}
-      <div className="mt-1 flex items-center gap-2">
+      <div className="mt-1 flex flex-wrap items-center gap-2">
         {holdToConfirm ? (
           <>
             <button
@@ -168,7 +205,7 @@ export function DestructiveConfirm({
               {!reduced && (
                 <span
                   aria-hidden="true"
-                  className="hold-fill absolute inset-y-0 left-0 bg-surface/30"
+                  className="hold-fill absolute inset-y-0 left-0 bg-black/30"
                   style={{ width: `${progress * 100}%` }}
                 />
               )}
@@ -201,12 +238,10 @@ export function DestructiveConfirm({
           </button>
         )}
         <button
+          ref={cancelRef}
           type="button"
           disabled={busy}
-          onClick={() => {
-            setOpen(false);
-            setTyped("");
-          }}
+          onClick={cancel}
           className="min-h-11 rounded-control px-3 text-sm font-medium text-text-secondary hover:text-text-primary"
         >
           Cancel

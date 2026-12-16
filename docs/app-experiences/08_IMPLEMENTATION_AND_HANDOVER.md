@@ -60,11 +60,13 @@ check patched in a scratch copy only. One earlier run stopped early with exit
 `pricing_catalogue` failure in the first run came from the scratch copy's
 directory layout, not from the code.
 
+After this table was written, CI on the merged branch (#458) also passed:
+the migration tests on PostgreSQL 17, and the browser e2e suite including
+`web/e2e/app-experience.spec.ts`.
+
 **Not verified:**
 - No iOS device or simulator run.
-- No browser e2e tests.
 - No screen reader testing.
-- No PG17 run.
 - No staging run.
 
 ## Approvals needed before release
@@ -79,8 +81,8 @@ directory layout, not from the code.
 
 ## Next steps
 
-1. Review the branch, then run the harness on PG17 in CI.
+1. Done: reviewed and merged; PG17 harness green in CI.
 2. Run the manual matrix in 07 on device, with VoiceOver and large text.
-3. Enable for internal testers through the allowlist (mobile only; the web launch
-   redirect is skipped while an allowlist is set).
-4. Expand rollout; then consider widgets, the onboarding step and suggestions.
+3. Turn it on for everyone: `APP_EXPERIENCE_ENABLED=true` with no allowlist
+   (see the release sequence in 07), and ship an iOS build from `main`.
+4. Then consider widgets, the onboarding step and suggestions.
