@@ -1,4 +1,4 @@
-import { completePages } from "../shared/financial";
+import { completeRows } from "./all-rows";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseServer } from "./supabase-server";
@@ -153,20 +153,20 @@ async function fetchSettledTransactions(
   const sourceIds = transactionSourceLimit(scope);
   if (sourceIds?.length === 0) return [];
   // RWF-only report contract; never fold another currency into RWF.
-  const data = await completePages<SettledTransactionRow>(async (offset, size) => {
+  const data = await completeRows<SettledTransactionRow>((after) => {
     let query = supabase.from("transactions").select(SETTLED_TRANSACTION_COLUMNS)
       .eq("workspace_id", workspaceId).eq("currency", "RWF").eq("settlement_state", "settled")
       .neq("dedupe_state", "merged").gte("occurred_at", startUtc.toISOString()).lt("occurred_at", endUtc.toISOString());
     if (sourceIds) query = query.in("financial_source_id", sourceIds);
-    const { data, error } = await query.order("id").range(offset, offset + size - 1);
-    if (error) throw new Error("Report transactions are unavailable.");
-    return data ?? [];
+    return query.gt("id", after).order("id").limit(1000);
+  }).catch(() => {
+    throw new Error("Report transactions are unavailable.");
   });
-  const links = await completePages<{ out_transaction_id: string; in_transaction_id: string }>(async (offset, size) => {
-    const { data, error } = await supabase.from("transfer_links").select("out_transaction_id,in_transaction_id")
-      .eq("workspace_id", workspaceId).eq("status", "linked").order("id").range(offset, offset + size - 1);
-    if (error) throw new Error("Report transfer classification is unavailable.");
-    return data ?? [];
+  const links = await completeRows((after) =>
+    supabase.from("transfer_links").select("id,out_transaction_id,in_transaction_id")
+      .eq("workspace_id", workspaceId).eq("status", "linked").gt("id", after).order("id").limit(1000)
+  ).catch(() => {
+    throw new Error("Report transfer classification is unavailable.");
   });
   // Strict, like the lookups above: a delivered report must not be inflated by a
   // silently failed "my own account" lookup.
@@ -394,7 +394,7 @@ function worstAllocationStatus(statuses: AllocationStatus[]): AllocationStatus {
   return "insufficient_data";
 }
 
-async function computeBudgetSection(
+export async function computeBudgetSection(
   supabase: ServiceClient,
   workspaceId: string,
   transactions: SettledTransactionRow[],
@@ -415,19 +415,17 @@ async function computeBudgetSection(
     );
   }
 
-  const transactionIds = transactions.map((t) => t.id);
-  const splitsData = transactionIds.length > 0
-    ? await (async () => {
-      const { data, error } = await supabase
-        .from("transaction_splits")
-        .select("transaction_id, allocation_type, amount_minor")
-        .in("transaction_id", transactionIds);
-      if (error) {
-        throw new Error(`computeBudgetSection splits failed: ${error.message}`);
-      }
-      return data;
-    })()
-    : [];
+  const splitsData = await completeRows((after) =>
+    supabase
+      .from("transaction_splits")
+      .select("id, transaction_id, allocation_type, amount_minor")
+      .eq("workspace_id", workspaceId)
+      .gt("id", after)
+      .order("id")
+      .limit(1000)
+  ).catch((error: Error) => {
+    throw new Error(`computeBudgetSection splits failed: ${error.message}`);
+  });
 
   const outflows = transactions
     .filter((t) => t.direction === "out")
@@ -442,7 +440,7 @@ async function computeBudgetSection(
 
   const aggregation = aggregateOutflowsByAllocation(
     outflows,
-    (splitsData ?? []).map((row) => ({
+    splitsData.map((row) => ({
       transactionId: row.transaction_id,
       allocationType: row.allocation_type as AllocationType,
       amountMinor: BigInt(row.amount_minor),

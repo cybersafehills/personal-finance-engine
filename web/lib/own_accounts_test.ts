@@ -7,7 +7,6 @@ function fakeClient(tables: Rows, failOn?: string) {
   return {
     from(table: string) {
       const filters: ((r: Record<string, unknown>) => boolean)[] = [];
-      let from = 0, to = Infinity;
       const q = {
         select: () => q,
         eq: (k: string, v: unknown) => (filters.push((r) => r[k] === v), q),
@@ -19,20 +18,17 @@ function fakeClient(tables: Rows, failOn?: string) {
           k: string,
           vs: unknown[],
         ) => (filters.push((r) => vs.includes(r[k])), q),
+        gt: (k: string, v: string) => (filters.push((r) => (r[k] as string) > v), q),
         order: () => q,
         limit: () => q,
-        range: (a: number, b: number) => ((from = a), (to = b), q),
         then: (resolve: (v: unknown) => void) => {
           if (failOn === table) {
             return resolve({ data: null, error: { message: "boom" } });
           }
-          const rows = (tables[table] ?? []).filter((r) =>
-            filters.every((f) => f(r))
-          );
-          resolve({
-            data: rows.slice(from, to === Infinity ? undefined : to + 1),
-            error: null,
-          });
+          const rows = (tables[table] ?? [])
+            .filter((r) => filters.every((f) => f(r)))
+            .sort((a, b) => (a.id as string).localeCompare(b.id as string));
+          resolve({ data: rows, error: null });
         },
       };
       return q;

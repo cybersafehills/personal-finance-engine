@@ -14,22 +14,21 @@
 // deno-lint-ignore no-explicit-any
 type Client = { from(table: string): any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-import { completePages } from "../shared/financial.ts";
+import { completeRows } from "./all-rows.ts";
 export async function ownAccountTransactionIds(
   supabase: Client,
   workspaceId: string | null,
   opts: { strict?: boolean } = {},
 ): Promise<Set<string>> {
   void opts; // retained call signature; financial read failures always propagate.
-  const people = await completePages<
+  const people = await completeRows<
     { id: string; kind: string; merged_into_id: string | null }
-  >(async (offset, size) => {
-    let query = supabase.from("counterparties").select("id,kind,merged_into_id")
-      .order("id");
+  >((after) => {
+    let query = supabase.from("counterparties").select("id,kind,merged_into_id");
     if (workspaceId) query = query.eq("workspace_id", workspaceId);
-    const { data, error } = await query.range(offset, offset + size - 1);
-    if (error) throw new Error("Own-account classification is unavailable.");
-    return data ?? [];
+    return query.gt("id", after).order("id").limit(1000);
+  }).catch(() => {
+    throw new Error("Own-account classification is unavailable.");
   });
   const byId = new Map(people.map((p) => [p.id, p]));
   const selfIds = people.filter((p) => {
@@ -48,15 +47,15 @@ export async function ownAccountTransactionIds(
   const ids = new Set<string>();
   for (let start = 0; start < selfIds.length; start += 200) {
     const group = selfIds.slice(start, start + 200);
-    const rows = await completePages<{ id: string }>(async (offset, size) => {
+    const rows = await completeRows<{ id: string }>((after) => {
       let query = supabase.from("transactions").select("id").in(
         "counterparty_id",
         group,
-      ).order("id");
+      );
       if (workspaceId) query = query.eq("workspace_id", workspaceId);
-      const { data, error } = await query.range(offset, offset + size - 1);
-      if (error) throw new Error("Own-account history is unavailable.");
-      return data ?? [];
+      return query.gt("id", after).order("id").limit(1000);
+    }).catch(() => {
+      throw new Error("Own-account history is unavailable.");
     });
     rows.forEach((r) => ids.add(r.id));
   }
