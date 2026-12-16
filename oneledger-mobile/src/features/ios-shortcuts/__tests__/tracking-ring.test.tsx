@@ -1,6 +1,7 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react-native";
 import { router } from "@/test/router-mock";
-import { TrackingHomeCard, useTrackingDevice } from "../IosStatusCard";
+import { useTrackingDevice } from "../IosStatusCard";
+import { TrackingRing } from "../TrackingRing";
 
 const mockId = jest.fn();
 const mockDevice = jest.fn();
@@ -39,21 +40,21 @@ it("uses real accepted messages to confirm setup, and refreshes evidence while f
 });
 it("invites an unconnected iPhone from Home, and disappears once set up", async () => {
   mockId.mockResolvedValue(null);
-  const view = await render(<TrackingHomeCard />);
-  await fireEvent.press(await screen.findByText("Set up Automatic Tracking"));
+  const view = await render(<TrackingRing />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Set up Automatic Tracking" }));
   expect(router.push).toHaveBeenCalledWith("/shortcuts");
   await view.unmount();
   mockId.mockResolvedValue("device-id");
   mockDone.mockResolvedValue("device-id");
   mockDevice.mockResolvedValue({ status: "active", createdAtIso: new Date().toISOString(), lastUsedAtIso: null });
-  await render(<TrackingHomeCard />);
+  await render(<TrackingRing />);
   await Promise.resolve();
-  expect(screen.queryByText("Set up Automatic Tracking")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Set up Automatic Tracking" })).toBeNull();
 });
 it("keeps inviting until the last step is done, even after the setup test was heard", async () => {
   mockId.mockResolvedValue("device-id");
   mockDone.mockResolvedValue(null);
   mockDevice.mockResolvedValue({ status: "active", createdAtIso: new Date().toISOString(), lastUsedAtIso: new Date().toISOString() });
-  await render(<TrackingHomeCard />);
-  expect(await screen.findByText("Set up Automatic Tracking")).toBeTruthy();
+  await render(<TrackingRing />);
+  expect(await screen.findByRole("button", { name: "Set up Automatic Tracking" })).toBeTruthy();
 });

@@ -14,7 +14,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 // Signed-in area: the tab shell, with detail and setup screens pushed on top.
 export default function AppLayout() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   return (
     <ProfileProvider><PartnerPreviewProvider><GuidesProvider><NavigationChromeProvider><View style={{flex:1}}>
       <PushBridge />
@@ -27,6 +27,9 @@ export default function AppLayout() {
           // the platform's own back gesture. The tab shell and the sheets/modals
           // below opt out. A screen's title comes from its ScreenHeader.
           headerShown: true,
+          // iOS colours the status bar from the screen, not from <StatusBar>. Without
+          // this the time and battery are white on our light pages.
+          statusBarStyle: isDark ? "light" : "dark",
           headerStyle: { backgroundColor: colors.background },
           headerShadowVisible: false,
           headerTintColor: colors.accent,
@@ -44,7 +47,7 @@ export default function AppLayout() {
         <Stack.Screen name="delete-account" options={{ title: "Delete account" }} />
         <Stack.Screen name="accounts" options={{ title: "Financial accounts" }} />
         <Stack.Screen name="growth-preferences" options={{ title: "Goals & preferences" }} />
-        <Stack.Screen name="privacy" options={{ title: "Privacy" }} />
+        <Stack.Screen name="privacy" options={{ title: "Balances & data" }} />
         <Stack.Screen name="sign-in-security" options={{ title: "Sign-in & security" }} />
         <Stack.Screen name="account-sharing" options={{ title: "Account sharing" }} />
         <Stack.Screen name="import-statement" options={{ title: "Import a statement" }} />

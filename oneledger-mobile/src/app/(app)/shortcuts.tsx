@@ -24,12 +24,17 @@ import {
   SHORTCUTS_APP_URL,
   type IosGuideStep,
 } from "@/features/ios-shortcuts/shortcuts";
+import { onShortcutReturn, SHORTCUT_RETURN_PATHS } from "@/features/ios-shortcuts/shortcut-return";
 import {
   clearIosDeviceCredentialId,
+  clearPendingCheck,
   loadIosDeviceCredentialId,
   loadIosSetupDone,
+  loadPendingCheck,
   saveIosDeviceCredentialId,
   saveIosSetupDone,
+  savePendingCheck,
+  type PendingCheck,
 } from "@/features/ios-shortcuts/store";
 import { AccountPicker } from "@/features/pairing/AccountPicker";
 import {
@@ -40,7 +45,6 @@ import {
   startPairingSession,
   type PairableAccount,
   type ShortcutDeliveryStatus,
-  type StartedPairing,
 } from "@/features/pairing/pairing";
 import { config } from "@/lib/config";
 import { formatDateTime } from "@/lib/kigali-time";
@@ -70,6 +74,33 @@ async function open(url: string): Promise<boolean> {
   }
 }
 
+/** Where Shortcuts comes back to. `+native-intent` reads these and tells this screen. */
+const returnUrls = () => ({
+  done: ExpoLinking.createURL(SHORTCUT_RETURN_PATHS.done),
+  cancelled: ExpoLinking.createURL(SHORTCUT_RETURN_PATHS.cancelled),
+  failed: ExpoLinking.createURL(SHORTCUT_RETURN_PATHS.failed),
+});
+
+/**
+ * The connection this iPhone has, or the check it was in the middle of when
+ * iOS closed OneLedger. A pairing that finished meanwhile is kept, not lost.
+ */
+async function findSetup(): Promise<{ id: string | null; check: PendingCheck | null }> {
+  const pending = await loadPendingCheck();
+  if (pending) {
+    const session = await getPairingSessionStatus(pending.sessionId).catch(() => null);
+    const phase = connectPhase(session?.status ?? null, pending.expiresAtIso, Date.now());
+    if (phase === "waiting") return { id: null, check: pending };
+    if (phase === "connected" && session?.deviceCredentialId) {
+      await saveIosDeviceCredentialId(session.deviceCredentialId);
+      await clearPendingCheck();
+      return { id: session.deviceCredentialId, check: null };
+    }
+    await clearPendingCheck();
+  }
+  return { id: await loadIosDeviceCredentialId(true), check: null };
+}
+
 type Step = IosGuideStep | "done";
 
 // Automatic Tracking on iPhone (ADR 0019 §9) in three steps: add the
@@ -77,6 +108,7 @@ type Step = IosGuideStep | "done";
 export default function AutomaticTracking() {
   const [step, setStep] = useState<Step>("add");
   const [credentialId, setCredentialId] = useState<string | null>(null);
+  const [pendingCheck, setPendingCheck] = useState<PendingCheck | null>(null);
   const [restoring, setRestoring] = useState(true);
   const [restoreError, setRestoreError] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
@@ -89,7 +121,8 @@ export default function AutomaticTracking() {
     void (async () => {
       try {
         const resumed = await withTimeout(async () => {
-          const id = await loadIosDeviceCredentialId(true);
+          const { id, check } = await findSetup();
+          if (check) return { id: null, check, next: "check" as Step };
           if (!id) return;
           const status = await getDeviceStatus(id);
           if (status?.status !== "active") return;
@@ -97,11 +130,12 @@ export default function AutomaticTracking() {
           const evidence = confirmed ? null : await getShortcutDeliveryStatus(id);
           if (!confirmed && !evidence) throw new Error("Tracking status unavailable");
           const next: Step = confirmed || evidence?.captureAt ? "done" : evidence?.testAt ? "turnOn" : "check";
-          return { id, next };
+          return { id, check: null, next };
         });
         if (!active) return;
         if (resumed) {
           setCredentialId(resumed.id);
+          setPendingCheck(resumed.check);
           setStep((current) => (current === "add" ? resumed.next : current));
         }
       } catch {
@@ -115,16 +149,23 @@ export default function AutomaticTracking() {
     };
   }, [restoreAttempt]);
 
+  // While this screen is open a return from Shortcuts never rebuilds it, even
+  // when no check is running.
+  useEffect(() => onShortcutReturn(() => {}), []);
+
   // Stable identities: the check step's polling effect depends on them.
   const handlePaired = useCallback((id: string) => {
     setCredentialId(id);
-    void saveIosDeviceCredentialId(id);
+    setPendingCheck(null);
+    void saveIosDeviceCredentialId(id).then(clearPendingCheck);
   }, []);
   const handleChecked = useCallback(() => setStep("turnOn"), []);
 
   function restart() {
     void clearIosDeviceCredentialId();
+    void clearPendingCheck();
     setCredentialId(null);
+    setPendingCheck(null);
     setStep("add");
   }
 
@@ -136,7 +177,7 @@ export default function AutomaticTracking() {
 
   if (step === "add") return <AddStep onNext={() => setStep("check")} />;
   if (step === "check") {
-    return <CheckStep pairedId={credentialId} onPaired={handlePaired} onPassed={handleChecked} onAddAgain={restart} />;
+    return <CheckStep pairedId={credentialId} pending={pendingCheck} onPaired={handlePaired} onPassed={handleChecked} onAddAgain={restart} />;
   }
   if (step === "turnOn") {
     return (
@@ -220,17 +261,29 @@ function AddStep({ onNext }: { onNext: () => void }) {
 }
 
 type Attempt =
-  | { kind: "pairing"; pairing: StartedPairing; startedAt: number }
+  | { kind: "pairing"; pairing: PendingCheck; startedAt: number }
   | { kind: "testing"; credentialId: string; startedAt: number };
+
+/** Why a check stopped, in words that say what to do next. */
+const FAILURE_TEXT = {
+  open: "Shortcuts didn’t open. Make sure the Shortcuts app is on this iPhone, then try again.",
+  expired: "The check took too long and ran out. Try again.",
+  rejected: "The check was turned away. Add the shortcut again to get the latest one.",
+  cancelled: "The shortcut was stopped before it finished. Try again, and choose Allow if Shortcuts asks.",
+  failed: "Shortcuts couldn’t run OneLedger Capture. Make sure it’s added, then try again and choose Allow if it asks.",
+} as const;
 
 function CheckStep({
   pairedId,
+  pending,
   onPaired,
   onPassed,
   onAddAgain,
 }: {
   /** A connection made earlier whose test never passed: only test it. */
   pairedId: string | null;
+  /** A check that was under way when iOS closed the app: go on waiting for it. */
+  pending: PendingCheck | null;
   onPaired: (credentialId: string) => void;
   onPassed: () => void;
   onAddAgain: () => void;
@@ -238,11 +291,11 @@ function CheckStep({
   const [accounts, setAccounts] = useState<PairableAccount[] | null>(null);
   const [accountsError, setAccountsError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [attempt, setAttempt] = useState<Attempt | null>(() => pending ? { kind: "pairing", pairing: pending, startedAt: Date.now() } : null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   /** Why the running attempt cannot pass as it stands. */
-  const [failure, setFailure] = useState<"open" | "expired" | "rejected" | null>(null);
+  const [failure, setFailure] = useState<keyof typeof FAILURE_TEXT | null>(null);
   const [now, setNow] = useState(() => Date.now());
   /** When the person last came back: time spent in Shortcuts is not a stall. */
   const [returnedAt, setReturnedAt] = useState(0);
@@ -275,7 +328,7 @@ function CheckStep({
   }, []);
 
   const run = useCallback(async (input: string) => {
-    if (!(await open(runShortcutUrl(input, ExpoLinking.createURL("shortcuts"))))) setFailure("open");
+    if (!(await open(runShortcutUrl(input, returnUrls())))) setFailure("open");
   }, []);
 
   const test = useCallback(
@@ -322,6 +375,14 @@ function CheckStep({
       }
     };
     const timer = setInterval(check, POLL_MS);
+    // Shortcuts says how the run ended. Ask the server first: the message may
+    // have arrived even so. Only then say what went wrong.
+    const stopListening = onShortcutReturn((outcome) => {
+      setReturnedAt(Date.now());
+      void check().then(() => {
+        if (active && outcome !== "done") setFailure((current) => current ?? outcome);
+      });
+    });
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") return;
       setReturnedAt(Date.now());
@@ -330,6 +391,7 @@ function CheckStep({
     return () => {
       active = false;
       clearInterval(timer);
+      stopListening();
       subscription.remove();
     };
   }, [attempt, onPaired, onPassed, test]);
@@ -360,7 +422,10 @@ function CheckStep({
     }
     setFailure(null);
     setNow(Date.now());
-    setAttempt({ kind: "pairing", pairing: started, startedAt: Date.now() });
+    const check: PendingCheck = { sessionId: started.sessionId, expiresAtIso: started.expiresAtIso };
+    // Saved before leaving the app, in case iOS closes it meanwhile.
+    await savePendingCheck(check);
+    setAttempt({ kind: "pairing", pairing: check, startedAt: Date.now() });
     await run(started.token);
   }
 
@@ -386,6 +451,13 @@ function CheckStep({
         <Text variant="bodyStrong">OK</Text> or <Text variant="bodyStrong">Allow</Text>.
       </Text>
       <PermissionPreview />
+      {checking ? (
+        <Text variant="label" color="textSecondary" accessibilityLiveRegion="polite">
+          {attempt.kind === "pairing" ? "Connecting this iPhone…" : "Connected. Checking that messages get through…"}
+        </Text>
+      ) : pairedId && !attempt ? (
+        <Text variant="label" color="textSecondary">This iPhone is connected. One last check that messages get through.</Text>
+      ) : null}
       {accounts && accounts.length > 1 && !attempt ? (
         <Card style={{ gap: space[3] }}>
           <Text variant="label" color="textSecondary">Which account are these messages for?</Text>
@@ -400,9 +472,7 @@ function CheckStep({
         <Card style={{ gap: space[2] }}>
           <Text variant="bodyStrong" accessibilityRole="alert">OneLedger couldn’t check the shortcut</Text>
           <Text variant="label" color="textSecondary">
-            {failure === "rejected"
-              ? "The check was turned away. Add the shortcut again to get the latest one."
-              : "Make sure it’s added in Shortcuts, then try again."}
+            {failure ? FAILURE_TEXT[failure] : "OneLedger heard nothing from it. Make sure it’s added in Shortcuts, then try again."}
           </Text>
           <Button label="Add the shortcut again" variant="ghost" onPress={onAddAgain} />
         </Card>

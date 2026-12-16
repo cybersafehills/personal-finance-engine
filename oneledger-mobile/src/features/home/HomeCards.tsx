@@ -1,5 +1,6 @@
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { AccountAvatar } from "@/features/profile/Avatar";
+import { TrackingRing } from "@/features/ios-shortcuts/TrackingRing";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
@@ -24,7 +25,7 @@ export function HomeHeader({ name, unread }: { name: string; unread: number }) {
   return <View testID="home-header">
     <View style={styles.header}>
       <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push("/profile")} style={styles.avatar}><AccountAvatar fallbackName={name} size={48}/></Pressable>
-      <View style={styles.identity} />
+      <View style={styles.identity}><TrackingRing /></View>
       <Pressable accessibilityRole="button" accessibilityLabel="Search transactions" onPress={() => { const request=String(Date.now()); router.navigate({pathname:"/transactions",params:{focusSearch:request,reset:request,accountId:"",walletName:"",category:"",period:"all"}}); }} style={styles.iconButton}><Feather name="search" size={20} color={colors.textPrimary} /></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`Notifications, ${unread} unread`} onPress={() => router.push("/notifications")} style={styles.iconButton}><Feather name="bell" size={20} color={colors.textPrimary} />{unread > 0 ? <View style={styles.notificationDot} /> : null}</Pressable>
     </View>

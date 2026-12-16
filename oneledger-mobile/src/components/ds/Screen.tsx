@@ -1,5 +1,6 @@
 import { GuideScrollView } from "@/features/guides/GuideScrollView";
-import type { ReactNode } from "react";
+import { HeaderHeightContext } from "expo-router/react-navigation";
+import { useContext, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -48,11 +49,15 @@ export function Screen({
   const {onTabs}=useNavigationChrome();
   const dock=useDockClearance();
   const payClearance=usePayFooterClearance();
+  const header=useContext(HeaderHeightContext) ?? 0;
   return (
     <SafeAreaView style={[styles.safe, backgroundColor ? { backgroundColor } : undefined]} edges={onTabs ? edges.filter(edge => edge !== "bottom") : edges}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
+        // The frame starts below the native header, which the padding does not know about:
+        // without this the keyboard covers that much of a pinned action.
+        keyboardVerticalOffset={footer ? header : 0}
       >
         <GuideScrollView
           onScroll={onScroll}

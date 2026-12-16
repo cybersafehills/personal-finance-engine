@@ -1,3 +1,4 @@
+import * as Linking from "expo-linking";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import More from "@/app/(app)/(tabs)/more";
 import { rememberMoreFlags, resetMoreFlagsCache } from "@/features/more/flags-cache";
@@ -18,9 +19,9 @@ jest.mock("@/features/capture/capture", () => ({
   get captureSupported() { return flags.captureSupported; },
   getCaptureHealth: () => mockHealth(),
 }));
-jest.mock("@/features/ios-shortcuts/IosStatusCard", () => ({
-  useTrackingDevice: () => ({ data: null, error: null, loading: true }),
-}));
+const mockDevice = jest.fn();
+jest.mock("@/features/ios-shortcuts/IosStatusCard", () => ({ useTrackingDevice: () => mockDevice() }));
+jest.mock("expo-linking", () => ({ openURL: jest.fn() }));
 jest.mock("@/features/notifications/queries", () => ({ getUnreadNotificationCount: () => mockUnread() }));
 beforeEach(() => {
   resetRouterMock();
@@ -31,20 +32,41 @@ beforeEach(() => {
   mockFlags.mockResolvedValue(null);
   mockHealth.mockResolvedValue({ state: "active" });
   mockUnread.mockResolvedValue(0);
+  mockDevice.mockReturnValue({ data: null, error: null, loading: true });
+  (Linking.openURL as jest.Mock).mockReset().mockResolvedValue(true);
 });
 describe("Option B More", () => {
-  it("puts Automatic Tracking right below the profile, as a single row with the live status", async () => {
+  it("invites setup right below the profile while tracking is not set up", async () => {
+    mockHealth.mockResolvedValue({ state: "setup_required" });
     await render(<More />);
     expect(screen.getByText("me@example.com")).toBeTruthy();
-    expect(await screen.findByText("Working")).toBeTruthy();
+    expect(await screen.findByText("Set up")).toBeTruthy();
     const order = screen.getAllByRole("link").map((node) => node.props.accessibilityLabel);
-    expect(order.indexOf("Your profile")).toBeGreaterThanOrEqual(0);
-    expect(order.indexOf("Automatic Tracking")).toBe(order.indexOf("Your profile") + 1);
-    expect(order.indexOf("Automatic Tracking")).toBeLessThan(order.indexOf("Settings"));
+    expect(order.slice(order.indexOf("Your profile"), order.indexOf("Your profile") + 2)).toEqual(["Your profile", "Automatic Tracking"]);
+  });
+  it("drops the tracking banner once setup is finished, but search still finds it", async () => {
+    await render(<More />);
+    await screen.findByText("Categories");
+    expect(screen.queryByRole("link", { name: "Automatic Tracking" })).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText("Search tools"), "tracking");
+    await fireEvent.press(await screen.findByRole("link", { name: "Automatic Tracking" }));
+    expect(router.push).toHaveBeenLastCalledWith("/capture");
+  });
+  it.each([
+    ["finished and waiting", { device: { status: "active", createdAtIso: new Date().toISOString(), lastUsedAtIso: null }, finished: true, delivery: { testAt: null, captureAt: null, rejection: null }, now: Date.now() }, false],
+    ["not set up", { device: null, finished: false, delivery: null, now: Date.now() }, true],
+    ["disconnected", { device: { status: "revoked", createdAtIso: new Date().toISOString(), lastUsedAtIso: null }, finished: true, delivery: null, now: Date.now() }, true],
+    ["still checking", null, false],
+  ] as const)("iPhone, %s", async (_name, data, shown) => {
+    flags.captureSupported = false;
+    mockDevice.mockReturnValue({ data, error: null, loading: !data });
+    await render(<More />);
+    await screen.findByText("Categories");
+    expect(!!screen.queryByRole("link", { name: "Automatic Tracking" })).toBe(shown);
   });
   it("has a Sign out entry at the bottom, behind a confirmation", async () => {
     await render(<More />);
-    await screen.findByText("Working");
+    await screen.findByText("Categories");
     const links = screen.getAllByRole("link").map((n) => n.props.accessibilityLabel ?? "");
     expect(links.indexOf("Settings")).toBeGreaterThanOrEqual(0);
     await fireEvent.press(screen.getByText("Sign out"));
@@ -69,10 +91,8 @@ describe("Option B More", () => {
   it("keeps tools directly accessible without a category hub", async () => {
     mockFlags.mockResolvedValue({ wallets: true, paymentRequests: true });
     await render(<More />);
-    await screen.findByText("Working");
-    await fireEvent.press(screen.getByRole("link", { name: "Automatic Tracking" }));
-    expect(router.push).toHaveBeenLastCalledWith("/capture");
-    for (const [label, path] of [["Wallets", "/wallets"], ["Categories", "/categories"], ["Statements", "/statements"], ["Goals", "/goals"], ["Payment requests", "/requests"], ["Settings", "/settings"]] as const) {
+    await screen.findByText("Categories");
+    for (const [label, path] of [["Wallets", "/wallets"], ["Financial accounts", "/accounts"], ["Import a statement", "/import-statement"], ["Spaces & members", "/space-members"], ["Categories", "/categories"], ["Statements", "/statements"], ["Goals", "/goals"], ["Payment requests", "/requests"], ["Settings", "/settings"]] as const) {
       await fireEvent.press(screen.getByRole("link", { name: label }));
       expect(router.push).toHaveBeenLastCalledWith(path);
     }
@@ -81,7 +101,7 @@ describe("Option B More", () => {
   it("uses mobile group names", async () => {
     mockFlags.mockResolvedValue({ paymentRequests: true });
     await render(<More />);
-    for (const label of ["Money", "Documents", "Payments", "Account"]) expect(screen.getByRole("header", { name: label })).toBeTruthy();
+    for (const label of ["Money", "Payments", "Documents", "Spaces & connections", "Help"]) expect(screen.getByRole("header", { name: label })).toBeTruthy();
   });
   it("opens the profile editor from the profile card", async () => {
     await render(<More />);
@@ -111,7 +131,7 @@ describe("Option B More", () => {
   });
   it("hides Wallets, People, Payment requests and Insights until the server turns them on", async () => {
     await render(<More />);
-    await screen.findByText("Working");
+    await screen.findByText("Categories");
     for (const label of ["Wallets", "People & merchants", "Payment requests", "Insights"]) expect(screen.queryByRole("link", { name: label })).toBeNull();
   });
   it("searches existing tools and restores the list when cleared", async () => {
@@ -133,17 +153,33 @@ describe("Option B More", () => {
     await fireEvent.press(screen.getByRole("link", { name: "Automatic Tracking" }));
     expect(router.push).toHaveBeenCalledWith("/connect");
   });
-  it("shows the console on iPhone from the server's record of the connection", async () => {
-    flags.captureSupported = false;
+  it("shows Integrations, Account sharing and the Developer platform only when the server turns them on", async () => {
     await render(<More />);
-    expect(screen.getByText("Automatic Tracking")).toBeTruthy();
-    expect(screen.getByText("Checking…")).toBeTruthy();
+    await screen.findByText("Categories");
+    for (const name of ["Integrations", "Account sharing", "Developer platform"]) expect(screen.queryByRole("link", { name })).toBeNull();
+    await screen.unmount();
+    resetMoreFlagsCache();
+    mockFlags.mockResolvedValue({ integrations: true, developer: true, spaces: true });
+    await render(<More />);
+    await fireEvent.press(await screen.findByRole("link", { name: "Integrations" }));
+    expect(router.push).toHaveBeenLastCalledWith("/integrations");
+    router.push.mockClear();
+    await fireEvent.press(screen.getByRole("link", { name: "Developer platform" }));
+    expect(Linking.openURL).toHaveBeenCalledWith(expect.stringMatching(/\/integrations\/developer$/));
+    expect(router.push).not.toHaveBeenCalled();
   });
-  it("keeps the recording entry reachable when status cannot load", async () => {
-    mockHealth.mockRejectedValue(new Error("offline"));
+  it("puts every way to get help together, and says so when no mail app is set up", async () => {
+    (Linking.openURL as jest.Mock).mockRejectedValue(new Error("no mail app"));
     await render(<More />);
-    expect(await screen.findByText("Can’t check")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("link", { name: "Automatic Tracking" }));
-    expect(router.push).toHaveBeenCalledWith("/capture");
+    await fireEvent.press(screen.getByRole("link", { name: "Guides & help" }));
+    expect(router.push).toHaveBeenLastCalledWith("/guides");
+    await fireEvent.press(screen.getByRole("link", { name: "Contact us" }));
+    expect(await screen.findByText(/No mail app is set up/)).toBeTruthy();
+  });
+  it("finds Settings by what is inside it", async () => {
+    await render(<More />);
+    await fireEvent.changeText(screen.getByLabelText("Search tools"), "app lock");
+    expect(screen.getByRole("link", { name: "Settings" })).toBeTruthy();
+    expect(screen.queryByText("Design preview")).toBeNull();
   });
 });

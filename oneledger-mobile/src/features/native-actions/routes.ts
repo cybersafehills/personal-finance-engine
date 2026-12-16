@@ -41,8 +41,8 @@ export function nativeActionPath(raw: string): string {
     }
     // Existing detail links keep only the resource ID; the destination screen
     // fetches it under RLS. Other query parameters are discarded.
-    // The drawn-journey preview, only where that screen exists.
-    if (path === "/journey-preview" && __DEV__) return path;
+    // Design previews have no button in the app: development builds open them by link.
+    if ((path === "/journey-preview" || path === "/partner-preview") && __DEV__) return path;
     if (DETAIL.test(path) || SIMPLE.has(path)) return path;
     return "/";
   } catch {
