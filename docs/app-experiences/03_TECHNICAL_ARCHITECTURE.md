@@ -47,8 +47,10 @@ app_experience, drop column app_experience_updated_at;` (no dependants).
 
 ## Feature flag
 
-`APP_EXPERIENCE_ENABLED=true` (server env, web) turns it on; optional
-`APP_EXPERIENCE_WORKSPACE_ALLOWLIST`. Gate: `web/lib/app-experience/gate.ts`.
+`APP_EXPERIENCE_ENABLED=true` (server env, web) turns it on for everyone; it
+is also the off switch. `APP_EXPERIENCE_WORKSPACE_ALLOWLIST` is optional and
+left unset for the general release; set, it limits the option to those
+workspaces. Gate: `web/lib/app-experience/gate.ts`.
 Mobile receives it as `config.appExperience` from `GET /api/mobile/config`
 (`web/lib/mobile-config.ts`), parsed strictly (`=== true`) in
 `oneledger-mobile/src/features/pay/parse.ts`. Off ⇒ everyone Classic, no UI,
