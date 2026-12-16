@@ -29,12 +29,23 @@ beforeEach(() => {
 });
 
 describe("tab header", () => {
-  it.each(PAGES)("%s always has Inbox and Notifications", async (page) => {
+  it.each(PAGES)("%s always has Notifications", async (page) => {
+    await render(<TabHeader page={page} />);
+    await fireEvent.press(screen.getByRole("link", { name: "Notifications" }));
+    expect(router.push).toHaveBeenLastCalledWith("/notifications");
+  });
+
+  it.each<TabPage>(["index", "more"])("%s has no Inbox button, and does not ask for its count", async (page) => {
+    await render(<TabHeader page={page} />);
+    await screen.findByRole("link", { name: "Notifications" });
+    expect(screen.queryByRole("button", { name: /^Inbox/ })).toBeNull();
+    expect(mockReview).not.toHaveBeenCalled();
+  });
+
+  it.each<TabPage>(["transactions", "plan", "inbox"])("%s has Inbox beside Notifications", async (page) => {
     await render(<TabHeader page={page} />);
     await fireEvent.press(screen.getByRole("button", { name: "Inbox" }));
     expect(router.navigate).toHaveBeenLastCalledWith("/inbox");
-    await fireEvent.press(screen.getByRole("link", { name: "Notifications" }));
-    expect(router.push).toHaveBeenLastCalledWith("/notifications");
   });
 
   it("each page adds at most one action of its own", async () => {
@@ -66,7 +77,7 @@ describe("tab header", () => {
   it("counts what waits for a decision on Inbox and unread notifications on the bell", async () => {
     mockUnread.mockResolvedValue(3);
     mockReview.mockResolvedValue(120);
-    await render(<TabHeader page="more" />);
+    await render(<TabHeader page="plan" />);
     expect(await screen.findByRole("link", { name: "Notifications, 3 unread" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Inbox, 120 items need your attention" })).toBeTruthy();
     expect(screen.getByText("99+")).toBeTruthy();
@@ -88,5 +99,12 @@ describe("tab header", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Space: Personal. Change Space" }));
     await fireEvent.press(screen.getByRole("radio", { name: /^Household/ }));
     expect(mockSpace.setActive).toHaveBeenCalledWith("w2");
+  });
+
+  it("keeps the Space menu off More, however many Spaces there are", async () => {
+    mockSpace.spaces = [{ id: "w1", name: "Personal", kind: "personal" }, { id: "w2", name: "Household", kind: "household" }];
+    await render(<TabHeader page="more" />);
+    expect(screen.getByRole("header", { name: "More" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Change Space/ })).toBeNull();
   });
 });
