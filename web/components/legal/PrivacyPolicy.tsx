@@ -53,6 +53,14 @@ export function PrivacyPolicy() {
             requests you create.
           </li>
           <li>
+            <strong>App Store subscriptions:</strong> if you subscribe in the
+            iPhone app, Apple takes the payment and we do not receive your card
+            details. Apple and the app send us a record of the purchase: the
+            plan, price, dates, App Store country, Apple&rsquo;s transaction
+            numbers, whether you used a free trial, and any renewal,
+            cancellation or refund.
+          </li>
+          <li>
             <strong>Messages:</strong> the full text of mobile-money and similar
             transaction messages sent to OneLedger by Android capture, by your
             iPhone Shortcut or by email to your private import address.
@@ -112,6 +120,10 @@ export function PrivacyPolicy() {
           <li>
             If you agree to usage sharing, to learn how people use setup and
             come back to the app, and to improve it.
+          </li>
+          <li>
+            To confirm a subscription with Apple, give the right Space its plan,
+            and handle renewals, refunds and payment problems.
           </li>
           <li>To answer you, and to meet legal obligations.</li>
         </ul>
@@ -177,7 +189,8 @@ export function PrivacyPolicy() {
         <ul className={legalList}>
           <li>
             <strong>People you share with.</strong> Members of a shared Space can
-            see what you share into it, according to their role.
+            see what you share into it, according to their role. They can also
+            see the Space&rsquo;s plan, its status and when it ends.
           </li>
           <li>
             <strong>People you send links to.</strong> Anyone with a payment
@@ -194,6 +207,11 @@ export function PrivacyPolicy() {
             <strong>Service providers</strong> who process data for us: Supabase
             (database, sign-in and files), Vercel (web hosting), Resend (email),
             and Expo, Apple and Google (alerts).
+          </li>
+          <li>
+            <strong>Apple</strong>, if you subscribe in the iPhone app. Apple
+            handles the payment under its own privacy policy. We give Apple a
+            random reference so that we can match the purchase to your Space.
           </li>
           <li>
             <strong>An external AI provider</strong> (Anthropic or OpenAI), only
@@ -258,7 +276,14 @@ export function PrivacyPolicy() {
           account, there is a 30-day period in which you can cancel. After that
           we erase the account, your personal records and your uploaded files.
           Records that belong to a shared Space used by others can remain without
-          your name on them. We may keep a record that an account was deleted,
+          your name on them. If you subscribed through the App Store, we keep
+          the payment records after your account is erased, for our accounts and
+          to deal with refunds and payment problems. They hold Apple&rsquo;s
+          transaction numbers, the plan and dates, but not your name or email
+          address. If we could not match a payment, we also keep the record
+          Apple sent us. Deleting your account does not cancel the subscription:
+          cancel it with Apple, or Apple will keep charging you and sending us
+          records of it. We may keep a record that an account was deleted,
           the reason you gave, support correspondence, and anything the law
           requires us to keep. Copies can remain in our providers&rsquo; backups
           until they are overwritten.

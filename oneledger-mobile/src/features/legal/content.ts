@@ -45,6 +45,11 @@ export const PRIVACY_POLICY = {
         },
         {
           "kind": "bullet",
+          "term": "App Store subscriptions:",
+          "text": " if you subscribe in the iPhone app, Apple takes the payment and we do not receive your card details. Apple and the app send us a record of the purchase: the plan, price, dates, App Store country, Apple’s transaction numbers, whether you used a free trial, and any renewal, cancellation or refund."
+        },
+        {
+          "kind": "bullet",
           "term": "Messages:",
           "text": " the full text of mobile-money and similar transaction messages sent to OneLedger by Android capture, by your iPhone Shortcut or by email to your private import address."
         },
@@ -119,6 +124,11 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "",
+          "text": "To confirm a subscription with Apple, give the right Space its plan, and handle renewals, refunds and payment problems."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
           "text": "To answer you, and to meet legal obligations."
         },
         {
@@ -177,7 +187,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "People you share with.",
-          "text": " Members of a shared Space can see what you share into it, according to their role."
+          "text": " Members of a shared Space can see what you share into it, according to their role. They can also see the Space’s plan, its status and when it ends."
         },
         {
           "kind": "bullet",
@@ -193,6 +203,11 @@ export const PRIVACY_POLICY = {
           "kind": "bullet",
           "term": "Service providers",
           "text": " who process data for us: Supabase (database, sign-in and files), Vercel (web hosting), Resend (email), and Expo, Apple and Google (alerts)."
+        },
+        {
+          "kind": "bullet",
+          "term": "Apple",
+          "text": ", if you subscribe in the iPhone app. Apple handles the payment under its own privacy policy. We give Apple a random reference so that we can match the purchase to your Space."
         },
         {
           "kind": "bullet",
@@ -247,7 +262,7 @@ export const PRIVACY_POLICY = {
       "blocks": [
         {
           "kind": "paragraph",
-          "text": "We keep your account and records, including captured message text, until you delete them or your account. Usage sharing records are kept until you turn usage sharing off or your account is erased; turning it off deletes them. When you ask to delete your account, there is a 30-day period in which you can cancel. After that we erase the account, your personal records and your uploaded files. Records that belong to a shared Space used by others can remain without your name on them. We may keep a record that an account was deleted, the reason you gave, support correspondence, and anything the law requires us to keep. Copies can remain in our providers’ backups until they are overwritten."
+          "text": "We keep your account and records, including captured message text, until you delete them or your account. Usage sharing records are kept until you turn usage sharing off or your account is erased; turning it off deletes them. When you ask to delete your account, there is a 30-day period in which you can cancel. After that we erase the account, your personal records and your uploaded files. Records that belong to a shared Space used by others can remain without your name on them. If you subscribed through the App Store, we keep the payment records after your account is erased, for our accounts and to deal with refunds and payment problems. They hold Apple’s transaction numbers, the plan and dates, but not your name or email address. If we could not match a payment, we also keep the record Apple sent us. Deleting your account does not cancel the subscription: cancel it with Apple, or Apple will keep charging you and sending us records of it. We may keep a record that an account was deleted, the reason you gave, support correspondence, and anything the law requires us to keep. Copies can remain in our providers’ backups until they are overwritten."
         }
       ]
     },
@@ -311,6 +326,11 @@ export const PRIVACY_CHOICES = {
           "text": " write to privacy@cybersafehills.com from the email address on the account. We will check that the request is yours before acting."
         },
         {
+          "kind": "bullet",
+          "term": "If you subscribed in the iPhone app:",
+          "text": " cancel first in your iPhone’s Settings, under your name, then Subscriptions. Deleting your OneLedger account does not cancel it. We keep the payment records described in the Privacy Policy."
+        },
+        {
           "kind": "paragraph",
           "text": "You have 30 days to cancel. After that the account, your personal records and your uploaded files are erased. If you are the only owner of a shared Space with other members, or you share an account into one, first transfer ownership or stop sharing. Records in a shared Space that others use can remain without your name on them."
         }
@@ -321,7 +341,7 @@ export const PRIVACY_CHOICES = {
       "blocks": [
         {
           "kind": "paragraph",
-          "text": "In the app or on the web, open Your data and choose Export. The file holds your profile, wallets, transactions, budgets, goals, rules, people and payment requests. For anything else we hold, such as uploaded documents or support messages, write to privacy@cybersafehills.com."
+          "text": "In the app or on the web, open Your data and choose Export. The file holds your profile, wallets, transactions, budgets, goals, rules, people and payment requests. For anything else we hold, such as uploaded documents, subscription records or support messages, write to privacy@cybersafehills.com."
         }
       ]
     },
