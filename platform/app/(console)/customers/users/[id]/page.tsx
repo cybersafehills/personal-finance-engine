@@ -4,10 +4,12 @@ import { buttonCls, ghostButtonCls, inputCls, Card, ErrorState, KpiCard, PageHea
 import { Flash } from "../../../../../components/ui/Flash";
 import { Icon } from "../../../../../components/ui/Icon";
 import { auditView, consoleRpc, requireSession } from "../../../../../lib/console/access";
+import type { AccessGrants } from "../../../../../lib/console/access-grants";
 import { can } from "../../../../../lib/console/permissions";
 import { customerSignals, type TicketRow } from "../../../../../lib/console/support";
 import { formatDate, formatDateTime, PLAN_LABELS, timeAgo } from "../../../../../lib/format";
 
+import { AccessGrantsCard } from "./AccessGrantsCard";
 import { grantMfaReset } from "./actions";
 import { MfaResetTable, type MfaResetList } from "./MfaResetList";
 
@@ -34,6 +36,9 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   const mine = tickets?.ok ? tickets.data.rows.filter((t) => t.customer_ref === id.slice(0, 8)) : [];
   const resets = can(session.access, "reset_customer_mfa")
     ? await consoleRpc<MfaResetList>(session, "console_mfa_reset_list", { p_customer_id: id })
+    : null;
+  const access = can(session.access, "grant_platform_access")
+    ? await consoleRpc<AccessGrants>(session, "console_access_grants", { p_customer_id: id })
     : null;
   const openReset = resets?.ok && resets.data.rows.some((r) => r.status === "approved");
   const totalAccounts = c.workspaces.reduce((a, w) => a + w.accounts, 0);
@@ -87,6 +92,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           )}
         </Card>
       </div>
+      {access ? <AccessGrantsCard data={access.ok ? access.data : null} customer={id} /> : null}
       {resets ? (
         <Card title="Two-step reset" subtitle="For a customer with no authenticator and no recovery codes. Confirm who they are first; your approval is enough, and the customer completes it after signing in." className="mt-4">
           {!resets.ok ? <ErrorState message="Resets could not be loaded." /> : resets.data.rows.length > 0

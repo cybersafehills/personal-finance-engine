@@ -102,3 +102,16 @@ Production on 2026-12-15 (counts only): 31 workspaces, all `free`; 17 active wal
 active wallets in one workspace is 2, the most active budgets 1, no active goals. Nobody is over a
 Free limit today. One Space has two people (the existing two-member test household) and no invites are pending, so the
 one-person rule would grandfather exactly that Space and refuse nothing today.
+
+## Free access from the Platform Console
+
+The Platform Owner can give a Space a paid plan at no charge: Console, Customers, a customer, "Free
+premium access" (`platform_access_grants`, migration `20270316000000`). It is an override, not billing:
+
+- The stored plan is never changed. `workspace_effective_plan()` returns the higher of the stored plan
+  and the grant, and limits, web and app read that (`get_space_plan`). Read new plan checks from there,
+  never from `workspace_plans` directly.
+- Store renewals, refunds and expiry cannot end a grant, and a grant cannot stop a store charging.
+- A Space is not sold a plan it already has for free (trigger on `subscription_purchase_intents`).
+- Plan and revenue counts read the stored plan, so granted Spaces are never counted as paying.
+- Access ends by itself at the end date. Customers are not sent a reminder before that.
