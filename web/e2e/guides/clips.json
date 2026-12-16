@@ -3,17 +3,17 @@
   "app-experience-pay": {
     "crop": {
       "x": 0,
-      "y": 150,
+      "y": 0,
       "width": 390,
       "height": 694
     },
     "width": 100,
     "posterAtMs": -300
   },
-  "find-ussd-code": {
+  "pay-merchant-code": {
     "crop": {
       "x": 0,
-      "y": 60,
+      "y": 120,
       "width": 390,
       "height": 694
     },

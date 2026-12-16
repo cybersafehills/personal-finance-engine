@@ -6,7 +6,7 @@ import { PayPromptCard } from "../PayPromptCard";
 import { loadPayPrompt, payPromptCacheKey, resetPayPromptForTests, usePayPrompt } from "../payPrompt";
 import { accountKey, loadExperience, resetExperienceStoreForTests } from "../store";
 
-jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }), useSessionUserId: () => "u1" }));
 const mockStore = new Map<string, string>();
 jest.mock("@/lib/device-store", () => ({
   deviceStore: {

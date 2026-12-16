@@ -102,6 +102,12 @@ export class ClipRecorder {
 
   /** Shows a soft touch mark on the target, then taps it, so a how-to clip shows where to press. */
   async tap(target: Locator): Promise<void> {
+    await this.point(target);
+    await target.click();
+  }
+
+  /** Shows the touch mark on the target without pressing it (for a step the clip must not take, like Pay). */
+  async point(target: Locator): Promise<void> {
     const box = await target.boundingBox();
     if (box) {
       await this.page.evaluate(
@@ -120,7 +126,6 @@ export class ClipRecorder {
       );
       await this.page.waitForTimeout(260);
     }
-    await target.click();
   }
 
   async finish(): Promise<void> {

@@ -1,7 +1,8 @@
 name: Record guide clips
 
 # Records the short real-app clips that in-app suggestions and how-to guides
-# play (web/e2e/guides/*.capture.ts), encodes them small
+# play (web/e2e/guides/*.capture.ts), in the phone app running in a browser
+# (Expo's web export of oneledger-mobile, a development preview only), encodes them small
 # (web/scripts/guides/encode-clips.mjs) and commits them to the branch the
 # run is for, under web/public/guides/, for review in that branch's PR.
 #
@@ -50,7 +51,9 @@ jobs:
         with:
           node-version: "22"
           cache: "npm"
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            oneledger-mobile/package-lock.json
 
       - name: Install web dependencies
         working-directory: web
@@ -83,9 +86,44 @@ jobs:
             echo "SPACES_ENABLED=true"
           } >> "$GITHUB_ENV"
 
+      - name: Install phone app dependencies
+        working-directory: oneledger-mobile
+        run: npm ci
+
+      # The phone app, built for the browser and pointed at the disposable
+      # local stack and the local web server (port 3422), nothing else.
+      - name: Build the phone app for the browser
+        working-directory: oneledger-mobile
+        run: |
+          set -euo pipefail
+          EXPO_PUBLIC_SUPABASE_URL="$SUPABASE_URL" \
+          EXPO_PUBLIC_SUPABASE_ANON_KEY="$NEXT_PUBLIC_SUPABASE_ANON_KEY" \
+          EXPO_PUBLIC_API_BASE_URL="http://127.0.0.1:3422" \
+            npx expo export --platform web --output-dir dist-guide-web
+
       - name: Record
         working-directory: web
+        env:
+          GUIDE_PHONE_APP_DIR: ../oneledger-mobile/dist-guide-web
         run: npx playwright test --project=guide-clips
+
+      # A failed recording leaves screenshots of where it stopped; they are
+      # committed (web/e2e/guides/debug/) because this run's artifacts may
+      # not be reachable from where the storyboard is being written. Remove
+      # the folder before merging.
+      - name: Commit debug screenshots of a failed recording
+        if: failure()
+        run: |
+          set -euo pipefail
+          [ -d web/test-results/guide-captures/_debug ] || exit 0
+          mkdir -p web/e2e/guides/debug
+          cp web/test-results/guide-captures/_debug/*.png web/e2e/guides/debug/ || true
+          git add web/e2e/guides/debug
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Guide clips: debug screenshots from a failed recording"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Encode
         working-directory: web
@@ -97,9 +135,11 @@ jobs:
           mkdir -p web/e2e/guides/references
           for d in web/test-results/guide-captures/*/; do
             k="$(basename "$d")"
+            [ "$k" = "_debug" ] && continue
             cp "$d/reference.mp4" "web/e2e/guides/references/$k.mp4"
           done
-          git add web/public/guides web/e2e/guides/references
+          rm -rf web/e2e/guides/debug
+          git add -A web/public/guides web/e2e/guides/references web/e2e/guides/debug
           if git diff --cached --quiet; then
             echo "Clips unchanged."
             exit 0

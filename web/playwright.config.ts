@@ -154,8 +154,19 @@ export default defineConfig({
     url: APP_EXPERIENCE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { PORT: String(APP_EXPERIENCE_PORT), APP_EXPERIENCE_ENABLED: "true" },
-  }],
+    // MOBILE_API_ENABLED: the phone app (guide clips) talks to this server too.
+    env: { PORT: String(APP_EXPERIENCE_PORT), APP_EXPERIENCE_ENABLED: "true", MOBILE_API_ENABLED: "true" },
+  },
+  // The phone app's web export, only when recording guide clips
+  // (.github/workflows/record-guide-clips.yml sets GUIDE_PHONE_APP_DIR).
+  ...(process.env.GUIDE_PHONE_APP_DIR
+    ? [{
+        command: `node scripts/guides/serve-static.mjs ${process.env.GUIDE_PHONE_APP_DIR} 3430`,
+        url: "http://127.0.0.1:3430",
+        reuseExistingServer: !process.env.CI,
+        timeout: 60_000,
+      }]
+    : [])],
 
   projects: [
     {

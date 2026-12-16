@@ -12,8 +12,15 @@ import { loadFavorites } from "./favorites";
 import { loadPayPrompt } from "./payPrompt";
 import { loadExperience, useExperienceSnapshot } from "./store";
 
-/** The Express destination: the Pay tab (features/app-experience/ExpressHome.tsx). */
+/** The Express destination when assisted pay is off: the Pay tab (features/app-experience/ExpressHome.tsx). */
 export const EXPRESS_PATH = "/pay";
+/** The keypad Pay screen: what the Pay button opens when assisted pay is on. */
+export const KEYPAD_PAY_PATH = "/pay-new";
+
+/** Express opens the same Pay the Pay button does, so "opens on Pay" means one screen, not two. */
+export function expressDestination(assistedOn: boolean | undefined): string {
+  return assistedOn ? KEYPAD_PAY_PATH : EXPRESS_PATH;
+}
 /** After this long without an answer, the launch stays where it is (Classic): never a late, surprising jump. */
 export const LAUNCH_DECISION_TIMEOUT_MS = 2500;
 
@@ -53,7 +60,7 @@ export function ExperienceLaunch() {
     pathRef.current = path;
   }, [path]);
   const snap = useExperienceSnapshot();
-  const { configLoaded } = useNavigationChrome();
+  const { configLoaded, assistedOn } = useNavigationChrome();
   const experience = useAppExperience();
   const startedAt = useRef<{ key: string; at: number } | null>(null);
 
@@ -88,10 +95,10 @@ export function ExperienceLaunch() {
         currentPath: isHomePath(pathRef.current) ? "/" : pathRef.current,
         homePath: "/",
       },
-      EXPRESS_PATH,
+      expressDestination(assistedOn),
     );
     if (target) router.navigate(target as never);
-  }, [userId, launchKey, snap.loaded, snap.userId, configLoaded, experience.effective]);
+  }, [userId, launchKey, snap.loaded, snap.userId, configLoaded, assistedOn, experience.effective]);
 
   return null;
 }

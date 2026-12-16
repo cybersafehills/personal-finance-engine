@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 
 import { Button, Card, Text } from "@/components/ds";
-import { useSession } from "@/features/auth/SessionProvider";
+import { useSessionUserId } from "@/features/auth/SessionProvider";
 import type { PayConfig } from "@/features/pay/types";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { hitSlopFor, CONTROL_HEIGHT, space } from "@/theme/tokens";
@@ -31,8 +31,7 @@ type Phase = "ask" | "tried" | "switchedBack";
  */
 export function PayPromptCard({ config }: { config: Partial<PayConfig> }) {
   const styles = useStyles();
-  const { session } = useSession();
-  const userId = session?.user.id ?? null;
+  const userId = useSessionUserId();
   const prompt = usePayPrompt();
   const snap = useExperienceSnapshot();
   const [phase, setPhase] = useState<Phase>("ask");
