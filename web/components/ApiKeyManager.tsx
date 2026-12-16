@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "./Badge";
+import { DestructiveConfirm } from "./ds/DestructiveConfirm";
 import { RevealedSecret } from "./RevealedSecret";
 import {
   createApiKey,
@@ -26,14 +27,20 @@ export function ApiKeyManager({ keys }: { keys: ApiKeySummary[] }) {
     onOk?: () => void,
   ) {
     setError(null);
-    start(async () => {
-      const result = await fn();
-      if (result.ok) {
-        onOk?.();
-        router.refresh();
-      } else {
-        setError(result.error ?? "Something went wrong.");
-      }
+    return new Promise<void>((done) => {
+      start(async () => {
+        try {
+          const result = await fn();
+          if (result.ok) {
+            onOk?.();
+            router.refresh();
+          } else {
+            setError(result.error ?? "Something went wrong.");
+          }
+        } finally {
+          done();
+        }
+      });
     });
   }
 
@@ -129,18 +136,16 @@ export function ApiKeyManager({ keys }: { keys: ApiKeySummary[] }) {
                 >
                   Rename
                 </button>
-                <button
-                  type="button"
+                <DestructiveConfirm
+                  triggerLabel="Revoke"
+                  triggerClassName="font-medium text-attention hover:underline disabled:opacity-50"
+                  title={`Revoke "${k.name}"?`}
+                  body="Anything using this key stops working. This can't be undone."
+                  confirmLabel="Revoke"
+                  holdToConfirm
                   disabled={isPending}
-                  onClick={() => {
-                    if (window.confirm(`Revoke "${k.name}"? This cannot be undone.`)) {
-                      run(() => revokeApiKey(k.id));
-                    }
-                  }}
-                  className="font-medium text-attention hover:underline disabled:opacity-50"
-                >
-                  Revoke
-                </button>
+                  onConfirm={() => run(() => revokeApiKey(k.id))}
+                />
               </div>
             )}
           </li>

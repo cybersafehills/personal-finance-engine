@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "./Badge";
+import { DestructiveConfirm } from "./ds/DestructiveConfirm";
 import { RevealedSecret } from "./RevealedSecret";
 import {
   createWebhook,
@@ -50,15 +51,21 @@ export function WebhookManager({
   ) {
     setError(null);
     setNotice(null);
-    start(async () => {
-      const result = await fn();
-      if (result.ok) {
-        if ("secret" in result && result.secret) setSecret(result.secret);
-        else if (ok) setNotice(ok);
-        router.refresh();
-      } else {
-        setError(result.error ?? "Something went wrong.");
-      }
+    return new Promise<void>((done) => {
+      start(async () => {
+        try {
+          const result = await fn();
+          if (result.ok) {
+            if ("secret" in result && result.secret) setSecret(result.secret);
+            else if (ok) setNotice(ok);
+            router.refresh();
+          } else {
+            setError(result.error ?? "Something went wrong.");
+          }
+        } finally {
+          done();
+        }
+      });
     });
   }
 
@@ -180,18 +187,16 @@ export function WebhookManager({
               >
                 Rotate secret
               </button>
-              <button
-                type="button"
+              <DestructiveConfirm
+                triggerLabel="Delete"
+                triggerClassName="font-medium text-attention hover:underline disabled:opacity-50"
+                title="Delete this webhook endpoint?"
+                body="OneLedger stops sending events to this address. This can't be undone."
+                confirmLabel="Delete"
+                holdToConfirm
                 disabled={isPending}
-                onClick={() => {
-                  if (window.confirm("Delete this webhook endpoint?")) {
-                    run(() => deleteWebhook(s.id), "Webhook deleted.");
-                  }
-                }}
-                className="font-medium text-attention hover:underline disabled:opacity-50"
-              >
-                Delete
-              </button>
+                onConfirm={() => run(() => deleteWebhook(s.id), "Webhook deleted.")}
+              />
             </div>
           </li>
         ))}
