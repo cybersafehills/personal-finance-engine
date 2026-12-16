@@ -35,9 +35,9 @@ export function NavigationChromeProvider({children}:{children:ReactNode}){
  const load=useCallback(async()=>{const result=await fetchPayConfig();setPayConfigCache(result.ok?result:null);return result;},[]);
  useWarmMoreFlags();
  const {data}=useQuery(load,{refreshIntervalMs:60000});const payOn=data?showPayButton(data):false;const requestsOn=Boolean(data?.ok&&data.paymentRequests);const assistedOn=Boolean(data?.ok&&data.assistedPay);
- const payConfig=payOn&&data?.ok?data:null;
+ const payConfig=payOn&&data?.ok?data:null;const configLoaded=data!==null&&data!==undefined;const appExperienceOn=Boolean(data?.ok&&data.appExperience);
  const payFloating=payOn&&!onTabs&&!chromeHidden(path,keyboardHeight);
- const value=useMemo(()=>({payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,keyboardHeight,compactProgress,awayProgress,setCompact}),[payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,keyboardHeight,compactProgress,awayProgress,setCompact]);
+ const value=useMemo(()=>({payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,keyboardHeight,compactProgress,awayProgress,setCompact}),[payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,keyboardHeight,compactProgress,awayProgress,setCompact]);
  return <NavigationChromeContext.Provider value={value}>{children}<GlobalNavigation/><GlobalPayButton config={data}/></NavigationChromeContext.Provider>;
 }
 function GlobalPayButton({config}:{config:Awaited<ReturnType<typeof fetchPayConfig>>|null}){

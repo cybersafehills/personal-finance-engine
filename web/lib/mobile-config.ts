@@ -15,6 +15,7 @@ import {
   isUssdDirectoryEnabled,
 } from "./pay/gate";
 import { isSpacesEnabled } from "./spaces/gate";
+import { isAppExperienceEnabled } from "./app-experience/gate";
 import { isPaymentRequestsEnabledForWorkspace } from "./payment-requests/owner";
 
 // Which optional surfaces are switched on for the caller's workspace, so the
@@ -48,6 +49,8 @@ export type MobileConfig = {
   integrations: boolean;
   developer: boolean;
   businessSurfaces: boolean;
+  /** App Experience (Classic / Express). Dark unless APP_EXPERIENCE_ENABLED=true. */
+  appExperience: boolean;
 };
 
 export function mobileConfig(workspaceId: string | null): MobileConfig {
@@ -78,5 +81,6 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
     integrations: isIntegrationsEnabled(workspaceId),
     developer: isDeveloperApiEnabled(workspaceId),
     businessSurfaces: isBusinessSurfacesEnabled(workspaceId),
+    appExperience: isAppExperienceEnabled(workspaceId),
   };
 }

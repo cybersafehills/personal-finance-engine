@@ -58,6 +58,8 @@ export function parseConfigResponse(status: number, body: unknown): PayConfigRes
       paymentRequests: body.config.paymentRequests === true,
       // Save On is opt-in on the server: anything but an explicit true hides it.
       paySplits: body.config.paySplits === true,
+      // App Experience is dark on the server unless switched on: anything but true is off.
+      appExperience: body.config.appExperience === true,
     };
   }
   return { ok: false, ...failureForStatus(status, "Payments") };

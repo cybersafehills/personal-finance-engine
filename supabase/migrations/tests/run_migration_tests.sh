@@ -749,7 +749,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # mfa_reset_requests (RLS on, no grants): 196. Erasure files (20270304000000)
 # adds storage_purge_queue (RLS on, service_role only): 197.
 # support_in_app_messages (RLS on, no grants): 198.
-if [ "$TABLE_COUNT" = "198" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# App Experience (20270309000000) adds user_feature_discovery (RLS on, own rows): 199.
+if [ "$TABLE_COUNT" = "199" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -912,10 +913,12 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # Notification engagement (20270207000000): SELECT on user_notification_settings
 # (own row by RLS). 186 + 1 = 187.
 # Onboarding personalization (20270209000000): SELECT on onboarding_personalization. 187 + 1 = 188.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "188" ]; then
-  pass "authenticated holds exactly the 187 table grants expected, no more"
+# App Experience (20270309000000): SELECT, INSERT, UPDATE on user_feature_discovery
+# (own rows by RLS). 188 + 3 = 191.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "191" ]; then
+  pass "authenticated holds exactly the 191 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 188 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 191 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -1161,10 +1164,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # and can_read_statement_pack_items (RLS helpers). 259 + 2 = 261.
 # In-app support: 7 customer functions + 5 console functions + the hold function = 274.
 # Plan limits part 2 (20270307000000): plan_limit_status = 275.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "275" ]; then
-  pass "authenticated holds EXECUTE on exactly the 275 functions expected, no more"
+# App Experience (20270309000000): set_app_experience (own profile only) = 276.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "276" ]; then
+  pass "authenticated holds EXECUTE on exactly the 276 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 275 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 276 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11791,6 +11795,7 @@ source "$SCRIPT_DIR/mfa_recovery.sh"
 source "$SCRIPT_DIR/mfa_support_reset.sh"
 source "$SCRIPT_DIR/in_app_support.sh"
 source "$SCRIPT_DIR/statement_household_access.sh"
+source "$SCRIPT_DIR/app_experience.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

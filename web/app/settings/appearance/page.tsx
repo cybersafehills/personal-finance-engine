@@ -1,17 +1,41 @@
 import Link from "next/link";
 import { PageHeader } from "../../../components/PageHeader";
 import { PRIMARY_NAV } from "../../../lib/navigation";
+import { AppExperienceForm } from "../../../components/app-experience/AppExperienceForm";
+import { getAppExperienceState } from "../../../lib/app-experience/state";
+import { APP_EXPERIENCE_COPY } from "../../../shared/app-experience";
 
 export const dynamic = "force-dynamic";
 
-export default function AppearanceSettingsPage() {
+export default async function AppearanceSettingsPage() {
+  const experience = await getAppExperienceState();
   return (
     <div>
       <PageHeader
         backHref="/settings"
         title="Appearance and navigation"
-        subtitle="How OneLedger's shell is laid out"
+        subtitle="Where OneLedger opens and how its shell is laid out"
       />
+
+      {experience.featureEnabled && experience.payAvailable ? (
+        <section
+          id="app-experience"
+          aria-labelledby="app-experience-title"
+          className="mb-4 scroll-mt-20 rounded-card border border-border-subtle bg-surface p-4"
+        >
+          <h2 id="app-experience-title" className="text-sm font-medium text-text-primary">
+            {APP_EXPERIENCE_COPY.settingTitle}
+          </h2>
+          <div className="mt-3">
+            <AppExperienceForm
+              selected={experience.selected}
+              scope={experience.source === "device" ? "device" : "account"}
+              fallbackReason={experience.fallbackReason}
+            />
+          </div>
+          <p className="mt-3 text-xs text-text-muted">{APP_EXPERIENCE_COPY.handoff}</p>
+        </section>
+      ) : null}
 
       <section className="rounded-card border border-border-subtle bg-surface p-4">
         <h2 className="text-sm font-medium text-text-primary">Navigation</h2>
