@@ -107,7 +107,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         setOfflineRuntime({ db: handle.db, userId, bootstrapped: complete });
         setAvailable(true);
         await refreshCounts();
-        void syncNow(true);
+        // The first sync waits for the Space too: see FirstSync.
       } catch (error) {
         // No encryption / unreadable store: stay online-only, never fall back to plaintext.
         if (cancelled) return;
@@ -137,7 +137,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       const flight = syncFlight.current?.handle === handle ? syncFlight.current.task : null;
       void Promise.resolve(flight).catch(() => undefined).then(() => handle?.close()).catch(() => undefined);
     };
-  }, [userId, refreshCounts, syncNow]);
+  }, [userId, refreshCounts]);
 
   // Triggers: foreground, connectivity, and a poll while something is waiting.
   useEffect(() => {

@@ -18,6 +18,7 @@ import { ActiveSpaceProvider } from "@/features/spaces/ActiveSpaceProvider";
 import { LockProvider, useLock } from "@/features/lock/LockProvider";
 import { LockOverlay } from "@/features/lock/LockOverlay";
 import { PushRevocationRetry } from "@/features/push/PushRevocationRetry";
+import { FirstSync } from "@/offline/FirstSync";
 import { OfflineProvider } from "@/offline/OfflineProvider";
 import { useWelcomeSeen } from "@/features/welcome/welcome-seen";
 import { WelcomeContext } from "@/features/welcome/WelcomeContext";
@@ -164,6 +165,7 @@ export default function RootLayout() {
             <PrivacyProvider>
               <OfflineFromSession>
                 <ActiveSpaceProvider>
+                  <FirstSync />
                   <SetupGateFromSession>
                     <RootNavigator fontsReady={fontsLoaded || !!fontError} />
                   </SetupGateFromSession>

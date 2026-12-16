@@ -11,12 +11,16 @@ jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "w1", active: null, spaces: [], setActive: () => {} }) }));
 jest.mock("@/features/referrals/actions", () => ({ loadReferrals: () => mockLoad(), applyReferral: (code: string) => mockApply(code) }));
 
+const mockFlags = jest.fn(), mockRemembered = jest.fn();
+jest.mock("@/api/mobile-api", () => ({ fetchMoreFlags: () => mockFlags() }));
+jest.mock("@/features/more/flags-cache", () => ({ useMoreFlags: () => mockRemembered() }));
+
 const offer = { headline: null, message: null, plan: "household", referrerDays: 30, friendDays: 14, milestones: [{ friends: 3, days: 30 }], qualifyTransactions: 5, qualifyActiveDays: 3, qualifyWithinDays: 30, claimWindowDays: 14, maxRewards: 10, reviewed: false, endsAt: null };
 const live = { available: true, campaign: "Launch", code: "K7MP2QXR", url: "https://oneledger.me/join/K7MP2QXR", offer, canApply: false, joined: 2, waiting: 1, counted: 1, rewards: [], invitation: null };
 const reward = { id: "r1", kind: "referrer", friends: null, plan: "household", days: 30, status: "running", startsAt: "2026-12-01T00:00:00Z", endsAt: "2026-12-31T00:00:00Z", earnedAt: "2026-12-01T00:00:00Z" };
 const show = async (summary: object) => { mockLoad.mockResolvedValue({ ...live, ...summary }); await render(<Referrals />); };
 
-beforeEach(() => { resetRouterMock(); clearQueryCache(); mockLoad.mockReset(); mockApply.mockReset(); mockParams = {}; });
+beforeEach(() => { resetRouterMock(); clearQueryCache(); mockLoad.mockReset(); mockApply.mockReset(); mockParams = {}; mockFlags.mockReset().mockResolvedValue({ referrals: true }); mockRemembered.mockReset().mockReturnValue(null); });
 
 it("leads with the offer, the code and a ready-made message", async () => {
   const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
@@ -89,4 +93,34 @@ it("offers to try again when nothing can be loaded", async () => {
   mockLoad.mockResolvedValue(live);
   await act(async () => { await fireEvent.press(screen.getByRole("button", { name: "Try again" })); });
   await waitFor(() => expect(screen.getByText("K7MP 2QXR")).toBeTruthy());
+});
+
+it.each([["off", { referrals: false }], ["unknown", null]])("a link goes Home and shows nothing while invitations are %s", async (_, flags) => {
+  mockFlags.mockResolvedValue(flags);
+  mockParams = { code: "K7MP2QXR" };
+  await show({});
+  expect(await screen.findByText("Redirect to /")).toBeTruthy();
+  expect(screen.queryByText("Invite friends")).toBeNull();
+  expect(mockLoad).not.toHaveBeenCalled();
+});
+
+it("opens at once when the phone remembers invitations are on", async () => {
+  mockFlags.mockReturnValue(new Promise(() => {}));
+  mockRemembered.mockReturnValue({ referrals: true });
+  await show({});
+  expect(await screen.findByText("K7MP 2QXR")).toBeTruthy();
+});
+
+it("stays open offline when the phone remembers invitations are on", async () => {
+  mockFlags.mockResolvedValue(null);
+  mockRemembered.mockReturnValue({ referrals: true });
+  await show({});
+  expect(await screen.findByText("K7MP 2QXR")).toBeTruthy();
+  expect(screen.queryByText("Redirect to /")).toBeNull();
+});
+
+it("a remembered off does not shut out someone once invitations are on", async () => {
+  mockRemembered.mockReturnValue({ referrals: false });
+  await show({});
+  expect(await screen.findByText("K7MP 2QXR")).toBeTruthy();
 });

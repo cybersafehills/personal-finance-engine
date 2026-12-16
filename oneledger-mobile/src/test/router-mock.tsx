@@ -38,6 +38,11 @@ export function useLocalSearchParams() {
   return params;
 }
 
+/** Shows where a page would send the person, so a test can assert it. */
+export function Redirect({ href }: { href: string }) {
+  return <Text>{`Redirect to ${href}`}</Text>;
+}
+
 /**
  * Runs the effect when the screen mounts and whenever the callback changes,
  * like expo-router (callers must memoise it with useCallback).
