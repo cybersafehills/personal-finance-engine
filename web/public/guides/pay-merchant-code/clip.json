@@ -1,21 +1,21 @@
 {
   "key": "pay-merchant-code",
   "width": 100,
-  "height": 178,
-  "durationMs": 4425,
+  "height": 191,
+  "durationMs": 4366,
   "chapters": [
     {
-      "atMs": 116,
+      "atMs": 117,
       "label": "Type the merchant code",
       "still": "still-1.webp"
     },
     {
-      "atMs": 1618,
+      "atMs": 1574,
       "label": "Enter the amount",
       "still": "still-2.webp"
     },
     {
-      "atMs": 2876,
+      "atMs": 2833,
       "label": "Check, then tap Pay",
       "still": "still-3.webp"
     }
