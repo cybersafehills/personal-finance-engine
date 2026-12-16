@@ -92,7 +92,7 @@ export const CATEGORIES: Category[] = [
   ]},
   { title: "Team collaboration", rows: [
     { name: "Shared Space with a partner or family", help: "Share goals, an inbox and selected accounts with people you trust.", personal: false, vip: true, business: true },
-    { name: "Authorised users", personal: false, vip: false, business: "Up to 3" },
+    { name: "Authorised users", personal: false, vip: false, business: "Up to 3, including the owner" },
     { name: "Role-based access", personal: false, vip: false, business: true },
   ]},
 ];

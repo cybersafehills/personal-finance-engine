@@ -9,7 +9,7 @@ Status: **proposed, pending owner confirmation.** Nothing here changes code, cop
 | Trend analysis (VIP/Business "advanced patterns") | `/insights` spending trend, used by every plan | Keep basic on every plan. Do not gate. | none |
 | Unusual-transaction insights | anomaly detection, behind `INTELLIGENCE_ALLOWLIST` only | One new entitlement `anomaly_insights` (VIP, Business), two call sites | none today: nobody outside the allowlist sees it |
 | Business wallets and categorisation | organisation Spaces; `multi_account_workspace` gate | Already correct | none |
-| Authorised users (Business) | members and roles exist; `space_members` gates who may have members | Member **count** is client policy only; add the database `members` rule when enforcement is turned on (see `proposed-business-users.patch`) | none while `plan_enforcement_controls.enforce` is false |
+| Authorised users (Business) | members and roles exist; `space_members` gates who may have members | Three people including the owner, in client policy and in the database rule; the database rule is switched off | none while `plan_enforcement_controls.enforce` is false |
 | Customer and merchant directory (basic) | counterparty directory, all plans | Keep basic | none |
 
 ## 2. Needs implementation before commercial launch
@@ -40,11 +40,9 @@ Removing rows is a live change to the marketing project; it is not made here.
 - Gate: new entitlement in `web/shared/plans.ts`, a row in `entitlement_catalogue_test.ts`, `workspaceHasEntitlement` at the route and page. Dark until `ENTITLEMENTS_ENABLED`.
 - Tests: aggregate equals the sum of visible wallets; hidden wallets excluded; Free and Personal get `403 plan_required`; mixed currencies are not added together.
 
-**B. Business member limit in the database**
-- Done when: `plan_limit_rules` has a `members` rule for Business (owner plus 3 additional = 4 active memberships) and Free/Personal (1), and the existing enforcement trigger refuses an invitation or accept that would exceed it. Counts `workspace_memberships` with `status in ('invited','active')`.
-- Never removes or suspends existing members; only refuses new ones. Off while `plan_enforcement_controls.enforce` is false.
-- Needs the owner's answer on 3 versus owner plus 3 first.
-- Tests: the fourth additional invite refused, the removal of a member frees a slot, enforcement off allows everything, a downgrade keeps existing members.
+**B. Business member limit in the database: built, switched off**
+- `20270211000000_growth_v2_continuity.sql` holds the rule: three people including the owner, pending invitations counted. It refuses only new invitations and joins, and never removes a member.
+- Off while `plan_enforcement_controls.enforce` is false. Turning it on is an owner action.
 
 **C. Custom analysis periods** (`custom_periods`, VIP and Business)
 - Done when: `/insights` and its API accept `from` and `to` (max 24 months, `from <= to`), server-side paginated, using the existing aggregate queries. Fixed periods and export ranges stay available to all plans.

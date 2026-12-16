@@ -158,7 +158,7 @@ Basis: `ENTITLEMENTS_ENABLED=true` in production (read-only, section 1). Missing
 | Deploy mechanics | **Yes, operationally** | merge to `main` auto-applies five migrations via `db push --include-all` and deploys Edge Functions |
 
 ### 9.3 Commercial policy
-Business owner plus three additional users is prepared as a proposal only: `proposed-business-users.patch` (verified to apply cleanly, **not applied**). All eight products, the approved prices and intervals, and the inactive annual pricing version are unchanged (locked by `commercial_policy_test.ts`). Advertised-but-unbuilt features are classified, with specifications for the genuine gaps, in `launch-feature-classification.md`.
+The proposal for a Business owner plus three additional users was withdrawn: the owner decided on three people including the owner (16 December 2026). All eight products, the approved prices and intervals, and the inactive annual pricing version are unchanged (locked by `commercial_policy_test.ts`). Advertised-but-unbuilt features are classified, with specifications for the genuine gaps, in `launch-feature-classification.md`.
 
 ### 9.4 Test instability
 - **Mobile Jest timeouts (6 suites, 7 tests):** `Exceeded timeout of 20000 ms` only when the migration harness ran concurrently on the same machine; the same suites pass in 9 s alone. Cause is CPU contention, not a defect. Not seen on CI where jobs are isolated.
