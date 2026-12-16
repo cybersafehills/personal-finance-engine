@@ -16,18 +16,20 @@ import { withAlpha } from "@/theme/alpha";
 export const MenuGroup = (props: ComponentProps<typeof ListGroup>) => <ListGroup {...props} variant="menu" />;
 export const MenuRow = (props: ComponentProps<typeof ListRow>) => <ListRow {...props} variant="menu" />;
 
-/** Native back navigation above a readable title; More owns its top safe area. */
+/** Native back navigation above a readable title. `root` is the More tab, whose name is in the tab bar's header. */
 export function MenuScreen({ title, subtitle, root = false, action, children }: {
   title: string; subtitle?: string; root?: boolean; action?: ReactNode; children: ReactNode;
 }) {
   const { colors } = useTheme();
   return (
-    <Screen backgroundColor={colors.menuCanvas} edges={root ? ["top", "left", "right"] : ["left", "right", "bottom"]} contentStyle={layout.content}>
-      {root ? null : <Stack.Screen options={{ title, headerTitle: "", headerStyle: { backgroundColor: colors.menuCanvas } }} />}
+    <Screen backgroundColor={colors.menuCanvas} edges={root ? ["left", "right"] : ["left", "right", "bottom"]} contentStyle={layout.content}>
+      {root ? null : <>
+      <Stack.Screen options={{ title, headerTitle: "", headerStyle: { backgroundColor: colors.menuCanvas } }} />
       <GuideAnchor id={`page-${title.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><View style={layout.heading}>
         <Text variant="display" color="menuText" accessibilityRole="header" style={layout.headingText}>{title}</Text>
         {action}
       </View></GuideAnchor>
+      </>}
       {subtitle ? <Text color="menuMuted" style={layout.subtitle}>{subtitle}</Text> : null}
       {children}
     </Screen>

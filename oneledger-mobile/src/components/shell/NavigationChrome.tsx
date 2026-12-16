@@ -12,18 +12,30 @@ import { useHoldPrefs } from "@/features/pay/hold-store";
 import { showPayButton } from "@/features/pay/launcher";
 import { useWarmMoreFlags } from "@/features/more/flags-cache";
 import { NavigationChromeContext,useNavigationChrome } from "./NavigationChromeContext";
-import { dockBottomGap,PAY_CENTRE_SCALE } from "./dockClearance";
+import { payBottom,PAY_CENTRE_SCALE,PAY_EDGE,PAY_SIZE } from "./dockClearance";
 import { isHomePath,isTabPath } from "./useChromeScroll";
 import { Text } from "@/components/ds/Text";
 import { MotionTabBar } from "./MotionTabBar";
 import { PayTabButton } from "./PayTabButton";
 
-/** Data-entry forms: the floating Pay button would sit on top of their fields, and their own button is the action. */
-export const FORM_PATHS=["/add-transaction","/request-new","/import-statement","/support/new"];
+/**
+ * The pages where Pay stays away. Everywhere else it floats, because someone reading a report or a guide
+ * may want to pay right then. A new setup, settings or form page belongs on this list.
+ */
+const NO_PAY_PATHS=[
+ // Setup and settings
+ "/shortcuts","/capture","/pair","/sync","/integrations","/settings","/profile","/appearance","/app-experience","/express-favorites",
+ "/pay-button","/security","/sign-in-security","/privacy","/delete-account","/notifications","/growth-preferences","/partner-preferences",
+ "/report-settings","/categorization-rules","/space-members","/create-space","/account-sharing",
+ // Forms: Pay would sit on their fields, and their own button is the action
+ "/add-transaction","/request-new","/request-pay","/import-statement","/statement-create","/support/new","/ekash",
+];
+/** Choosing a transaction's category is a step inside another task. */
+export const payBelongs=(path:string)=>!NO_PAY_PATHS.includes(path)&&!path.startsWith("/category/");
 
 /** Screens (and the open keyboard) where neither the dock nor the Pay button shows. */
 function chromeHidden(path:string,keyboardHeight:number){
- return keyboardHeight>0||["/pay-sheet","/scan","/connect","/plan-billing",...FORM_PATHS].includes(path)||path.startsWith("/pay-new")||path.startsWith("/pay-again");
+ return keyboardHeight>0||["/pay-sheet","/scan","/connect","/plan-billing"].includes(path)||path.startsWith("/pay-new")||path.startsWith("/pay-again");
 }
 
 export function NavigationChromeProvider({children}:{children:ReactNode}){
@@ -38,22 +50,26 @@ export function NavigationChromeProvider({children}:{children:ReactNode}){
  const load=useCallback(async()=>{const result=await fetchPayConfig();setPayConfigCache(result.ok?result:null);return result;},[]);
  useWarmMoreFlags();
  const {data}=useQuery(load,{refreshIntervalMs:60000});const payOn=data?showPayButton(data):false;const requestsOn=Boolean(data?.ok&&data.paymentRequests);const assistedOn=Boolean(data?.ok&&data.assistedPay);
- const payConfig=payOn&&data?.ok?data:null;
- const payFloating=payOn&&!onTabs&&!chromeHidden(path,keyboardHeight);
- const value=useMemo(()=>({payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,keyboardHeight,compactProgress,awayProgress,setCompact}),[payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,keyboardHeight,compactProgress,awayProgress,setCompact]);
+ const payConfig=payOn&&data?.ok?data:null;const configLoaded=data!==null&&data!==undefined;const appExperienceOn=Boolean(data?.ok&&data.appExperience);
+ const payFloating=payOn&&!onTabs&&payBelongs(path)&&!chromeHidden(path,keyboardHeight);
+ const value=useMemo(()=>({payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,keyboardHeight,compactProgress,awayProgress,setCompact}),[payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,keyboardHeight,compactProgress,awayProgress,setCompact]);
  return <NavigationChromeContext.Provider value={value}>{children}<GlobalNavigation/><GlobalPayButton config={data}/></NavigationChromeContext.Provider>;
 }
 function GlobalPayButton({config}:{config:Awaited<ReturnType<typeof fetchPayConfig>>|null}){
  const path=usePathname();const {width}=useWindowDimensions();const insets=useSafeAreaInsets();
- const {payOn,onTabs,keyboardHeight,compactProgress,awayProgress}=useNavigationChrome();
+ const {payOn,onTabs,keyboardHeight,compactProgress}=useNavigationChrome();
+ const belongs=payBelongs(path);
  const prefs=useHoldPrefs();const ready=config?.ok?config:null;const target=resolveHoldTarget(prefs,ready);
  const keyboard=useSharedValue(0);
- const gap=dockBottomGap(insets.bottom);
  useEffect(()=>{keyboard.set(withTiming(keyboardHeight,{duration:180,reduceMotion:ReduceMotion.System}));},[keyboard,keyboardHeight]);
- const animated=useAnimatedStyle(()=>{const away=awayProgress?.get()??0,c=compactProgress?.get()??0;return {left:(width-48)/2+(width-insets.right-16-48-(width-48)/2)*away,bottom:Math.max(keyboard.get()+18,gap+28-8*c),transform:[{scale:(1+(PAY_CENTRE_SCALE-1)*(1-away))*(1-0.06*c)}]};});
- const labelStyle=useAnimatedStyle(()=>({opacity:(1-(compactProgress?.get()??0))*(1-(awayProgress?.get()??0))}));
+ const corner=useSharedValue(onTabs?0:1),shown=useSharedValue(belongs?1:0);
+ // Where Pay doesn't belong it fades where it stands, so coming back to a tab doesn't slide it in from the corner.
+ useEffect(()=>{if(belongs)corner.set(withTiming(onTabs?0:1,{duration:280,reduceMotion:ReduceMotion.System}));},[belongs,onTabs,corner]);
+ useEffect(()=>{shown.set(withTiming(belongs?1:0,{duration:180,reduceMotion:ReduceMotion.System}));},[belongs,shown]);
+ const animated=useAnimatedStyle(()=>{const away=corner.get(),c=compactProgress?.get()??0;return {opacity:shown.get(),display:shown.get()<=0?"none":"flex",left:(width-PAY_SIZE)/2+(width-insets.right-PAY_EDGE-PAY_SIZE-(width-PAY_SIZE)/2)*away,bottom:Math.max(keyboard.get()+18,payBottom(insets.bottom,c)),transform:[{scale:(1+(PAY_CENTRE_SCALE-1)*(1-away))*(1-0.06*c)}]};});
+ const labelStyle=useAnimatedStyle(()=>({opacity:(1-(compactProgress?.get()??0))*(1-corner.get())}));
  if(!payOn||chromeHidden(path,keyboardHeight))return null;
- return <View pointerEvents="box-none" style={StyleSheet.absoluteFill}><Animated.View testID="global-pay-position" style={[styles.floating,animated]}><GuideAnchor persistent id="pay-launcher"><PayTabButton floating onPress={()=>{Keyboard.dismiss();router.push(ready?.assistedPay?"/pay-new":"/pay-sheet");}} onHold={target?()=>{Keyboard.dismiss();router.push(target);}:undefined} holdMs={prefs.durationMs} hint={holdHint(prefs,ready)}/></GuideAnchor>{onTabs?<Animated.View accessibilityElementsHidden style={[{position:"absolute",top:54,width:48,alignItems:"center"},labelStyle]}><Text variant="caption" color="textPrimary" style={{fontSize:11,lineHeight:14}}>Pay</Text></Animated.View>:null}</Animated.View></View>;
+ return <View pointerEvents={belongs?"box-none":"none"} accessibilityElementsHidden={!belongs} importantForAccessibility={belongs?"auto":"no-hide-descendants"} style={StyleSheet.absoluteFill}><Animated.View testID="global-pay-position" style={[styles.floating,animated]}><GuideAnchor persistent id="pay-launcher"><PayTabButton floating onPress={()=>{Keyboard.dismiss();router.push(ready?.assistedPay?"/pay-new":"/pay-sheet");}} onHold={target?()=>{Keyboard.dismiss();router.push(target);}:undefined} holdMs={prefs.durationMs} hint={holdHint(prefs,ready)}/></GuideAnchor>{onTabs?<Animated.View accessibilityElementsHidden style={[{position:"absolute",top:54,width:48,alignItems:"center"},labelStyle]}><Text variant="caption" color="textPrimary" style={{fontSize:11,lineHeight:14}}>Pay</Text></Animated.View>:null}</Animated.View></View>;
 }
 const styles=StyleSheet.create({floating:{position:"absolute",width:48,height:48,zIndex:100,elevation:20}});
 

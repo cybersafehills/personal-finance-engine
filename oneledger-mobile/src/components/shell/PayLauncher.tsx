@@ -18,6 +18,7 @@ import {
   type LauncherAction,
 } from "@/features/pay/launcher";
 import type { PayConfig } from "@/features/pay/types";
+import { launchPayAction } from "@/features/pay/launch-action";
 import { config as appConfig } from "@/lib/config";
 import { CONTROL_HEIGHT, hitSlopFor, radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -86,10 +87,13 @@ const INFO: Record<Info, { title: string; paragraphs: string[] }> = {
 export function PayLauncher({
   config,
   onClose,
+  embedded = false,
 }: {
   config: Partial<PayConfig>;
   /** Called before navigating, so the sheet can be dismissed first. */
   onClose: () => void;
+  /** Drawn inside a screen (Express's Pay home) rather than the sheet: no header or Close button. */
+  embedded?: boolean;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -98,15 +102,7 @@ export function PayLauncher({
   function pick(action: LauncherAction) {
     if (!actionAvailableHere(action, config)) return;
     onClose();
-    if (action.kind === "native") {
-      router.push({ pathname: "/pay-new", params: { type: action.id } });
-    } else if (action.kind === "ekash") {
-      router.push("/ekash");
-    } else if (opensInApp(config)) {
-      router.push({ pathname: "/ussd", params: { category: action.category, title: action.label } });
-    } else {
-      Linking.openURL(`${appConfig.apiBaseUrl}${action.webPath}`);
-    }
+    launchPayAction(action, config);
   }
 
   function openDirectory() {
@@ -119,8 +115,8 @@ export function PayLauncher({
   let step = 0;
 
   return (
-    <View style={styles.root}>
-      <Animated.View entering={rise(step++)} style={styles.header}>
+    <View style={[styles.root, embedded && styles.rootEmbedded]}>
+      {embedded ? null : <Animated.View entering={rise(step++)} style={styles.header}>
         <GuideAnchor id="pay-overview" style={styles.headerText}>
           <Text variant="heading" accessibilityRole="header">
             Pay & Services
@@ -129,9 +125,9 @@ export function PayLauncher({
             Prepare a payment or find a USSD code.
           </Text>
         </GuideAnchor>
-      </Animated.View>
+      </Animated.View>}
 
-      <View style={styles.body}>
+      <View style={[styles.body, embedded && styles.bodyEmbedded]}>
         {config.scanToPay ? (
           <Animated.View entering={rise(step++)}>
             <GuideAnchor id="pay-scan"><FeatureRow
@@ -240,6 +236,7 @@ export function PayLauncher({
           </PressableScale>
         </Animated.View>
 
+{embedded ? null : (
         <Animated.View entering={rise(step++)} style={styles.footer}>
 
           <Pressable
@@ -254,6 +251,7 @@ export function PayLauncher({
             </Text>
           </Pressable>
         </Animated.View>
+        )}
       </View>
 
       {info ? (
@@ -341,6 +339,7 @@ function FeatureRow({
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   root: { backgroundColor: colors.surface },
+  rootEmbedded: { backgroundColor: "transparent" },
   flex: { flex: 1 },
   header: {
     flexDirection: "row",
@@ -352,6 +351,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   },
   headerText: { flex: 1 },
   body: { paddingHorizontal: space[4], paddingBottom: space[6], gap: space[3] },
+  bodyEmbedded: { paddingHorizontal: 0, paddingBottom: 0 },
   feature: {
     flexDirection: "row",
     alignItems: "center",

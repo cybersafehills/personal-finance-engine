@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { test, expect, grantClipboard, DESKTOP_LAYOUT } from "./fixtures";
+import { test, expect, grantClipboard, DESKTOP_LAYOUT, prepareButton } from "./fixtures";
 import { adminClient, ensureWorkspaceAndAccount } from "./seed";
 
 // One receiver box for people, banks and merchants. What is in it decides the
@@ -106,7 +106,7 @@ test("an unclear number is asked about before anything is prepared", async ({ pa
   await open(page);
   await box(page).fill("781234567");
   await amount(page).fill("1000");
-  await page.getByRole("button", { name: "Prepare payment" }).click();
+  await prepareButton(page).click();
   await expect(page.getByText("Say whether this is a phone number or a bank account.")).toBeVisible();
   expect(await drafts()).toBe(before);
   await page.getByRole("button", { name: "Bank account" }).click();
@@ -120,10 +120,10 @@ test("a short phone-like merchant code needs a second press", async ({ page }) =
   await expect(page.getByText("If this is a phone number, 4 digits are missing.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Pay a merchant" })).toBeVisible();
   await amount(page).fill("1000");
-  await page.getByRole("button", { name: "Prepare payment" }).click();
+  await prepareButton(page).click();
   await expect(page.getByText(/Press again to pay merchant code 078053/)).toBeVisible();
   expect(await drafts()).toBe(before);
-  await page.getByRole("button", { name: "Prepare payment" }).click();
+  await prepareButton(page).click();
   await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}$/);
   await expect(page.getByText("*182*8*1*078053*1000#")).toBeVisible();
 });
@@ -132,7 +132,7 @@ test("from Airtel, a merchant code is blocked and other networks open the Airtel
   await open(page, AIRTEL);
   await box(page).fill("445566");
   await expect(page.getByText(/Merchant codes are paid with MTN MoMo/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Prepare payment" })).toBeDisabled();
+  await expect(prepareButton(page)).toBeDisabled();
   await box(page).fill("0781234567");
   await amount(page).fill("2000");
   await page.getByRole("button", { name: "Show Airtel steps" }).click();
@@ -166,13 +166,13 @@ test("airtime, bills and the other forms still prepare a draft", async ({ page }
   await expect(page.getByPlaceholder("Phone number, e.g. 0781234567")).toHaveValue("0781234567");
   await expect(page.getByPlaceholder("Name (optional)")).toHaveValue("Airtime Test");
   await amount(page).fill("1000");
-  await page.getByRole("button", { name: "Prepare payment" }).click();
+  await prepareButton(page).click();
   await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}$/);
 
   await page.goto("/pay/new/pay_bill?ref=ABC123");
   await expect(page.getByLabel("Biller / account reference")).toHaveValue("ABC123");
   await amount(page).fill("2000");
-  await page.getByRole("button", { name: "Prepare payment" }).click();
+  await prepareButton(page).click();
   await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}$/);
 });
 

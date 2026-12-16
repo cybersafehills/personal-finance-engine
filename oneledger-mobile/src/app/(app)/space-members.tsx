@@ -136,6 +136,7 @@ function SpaceMembersFor({ space: sp }: { space: Space }) {
               <InviteForm spaceName={sp.name} workspaceId={sp.id} onSent={refresh} />
             </>
           ) : null}
+          <Button label="Create another Space" variant="secondary" fullWidth onPress={() => router.push("/create-space")} />
         </>
       ) : null}
     </Screen>

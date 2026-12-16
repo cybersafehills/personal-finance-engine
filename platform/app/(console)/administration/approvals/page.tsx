@@ -5,6 +5,7 @@ import { FAILURE_REASONS } from "../../../../lib/console/errors";
 import { can, isRole, ROLE_LABELS, ROLES } from "../../../../lib/console/permissions";
 import { formatDateTime } from "../../../../lib/format";
 import { cancelRequest, decide, requestChange } from "./actions";
+import { MfaResetTable, type MfaResetList } from "../../customers/users/[id]/MfaResetList";
 import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Approvals" };
@@ -19,6 +20,10 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const res = await consoleRpc<Res>(session, "console_approval_list", { p_status: null, p_limit: 100 });
   const canRequest = can(session.access, "request_staff_change");
+  const canApproveResets = can(session.access, "approve_escalated_mfa_reset");
+  const resets = canApproveResets
+    ? await consoleRpc<MfaResetList>(session, "console_mfa_reset_list", { p_customer_id: null })
+    : null;
   if (!res.ok) return (<><PageHeader title="Approvals" /><ErrorState message="Approvals could not be loaded." /></>);
   const { rows, counts, viewer_id, viewer_can_decide } = res.data;
   const pending = rows.filter((r) => r.status === "pending");
@@ -67,6 +72,14 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           </DataTable></div>
         )}
       </Card>
+
+      {resets ? (
+        <Card title="Two-step resets waiting for a second approver" subtitle="Privileged or flagged accounts only. Check the identity checks yourself before approving." padded={false} className="mb-4">
+          {!resets.ok ? <div className="p-4"><ErrorState message="Resets could not be loaded." /></div>
+            : resets.data.rows.length === 0 ? <EmptyState message="No resets are waiting." />
+            : <div className="p-1"><MfaResetTable list={resets.data} canApprove canRevoke={can(session.access, "revoke_mfa_reset")} from="approvals" /></div>}
+        </Card>
+      ) : null}
 
       {canRequest ? (
         <Card title="Request an access change" subtitle="The person must already have an account in the customer app. You cannot request changes to your own access." className="mb-4">

@@ -2,7 +2,7 @@ import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { BrandNavIcon } from "@/components/ds/BrandIcon";
 import { router, Tabs, usePathname } from "expo-router";
 import type { ComponentProps } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { haptic } from "@/motion/haptics";
@@ -25,7 +25,7 @@ const routes = [
   { name: "more", label: "More", icon: "grid", home: 4 },
 ] as const;
 
-/** An inset dock reserves space in the navigator, so content stays above it. */
+/** A floating dock. Only the pill is solid: the page shows around it, with no band behind. */
 export function MotionTabBar(props: Partial<TabProps> = {}) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
@@ -53,7 +53,6 @@ export function MotionTabBar(props: Partial<TabProps> = {}) {
   });
   return (
     <Animated.View pointerEvents={keyboardHeight > 0 ? "none" : "box-none"} accessibilityLabel="Main navigation" style={frameStyle}>
-      <View pointerEvents="none" style={[styles.backdrop, { backgroundColor: colors.surface }]} />
       <Animated.View style={[styles.dock, {
         // Solid: content passing behind must not read through as clutter.
         backgroundColor: colors.surface,
@@ -130,7 +129,6 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation }: {
   );
 }
 const styles = StyleSheet.create({
-  backdrop: { position: "absolute", left: 0, right: 0, top: 36, bottom: 0 },
   dock: { position: "absolute", top: 8, borderRadius: 22, borderCurve: "continuous", borderWidth: StyleSheet.hairlineWidth },
 });
 

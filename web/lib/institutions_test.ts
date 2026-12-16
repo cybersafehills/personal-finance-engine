@@ -1,6 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   BANK_CHOICES,
+  companyLogo,
   groupProviders,
   institutionInitials,
   providerLogo,
@@ -61,4 +62,18 @@ Deno.test("providers are grouped in a fixed order and unknown ones are kept, und
     ["government", ["rra"]],
     ["other", ["kcb"]],
   ]);
+});
+
+Deno.test("a company that was paid gets its logo from its whole name, however it is written", () => {
+  assertEquals(companyLogo("MTN RWANDACELL LIMITED"), "mtn-rwanda");
+  assertEquals(companyLogo("MTN Airtime"), "mtn-rwanda");
+  assertEquals(companyLogo("Airtel Rwanda Ltd"), "airtel-rwanda");
+  assertEquals(companyLogo("Airtel Money"), "airtel_money");
+  assertEquals(companyLogo("I&M Bank (Rwanda) PLC"), "im-bank-rwanda");
+  assertEquals(companyLogo("IREMBO LTD"), "irembo");
+  assertEquals(companyLogo("Rwanda Revenue Authority"), "rra");
+  // Only part of the name, or no logo for it.
+  for (const n of ["BK TecHouse", "Access Pharmacy", "Irembo Coffee", "MTN Agent Claudine", "Unguka", "Airtime", "EUCL", "Ltd", "", null, undefined]) {
+    assertEquals(companyLogo(n), null, String(n));
+  }
 });

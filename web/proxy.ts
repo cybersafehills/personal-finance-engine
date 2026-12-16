@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
-import { openBeforeSecondFactor, owesSecondFactor } from "./lib/auth/step-up";
+import { openBeforeSecondFactor, owesReenrollment, owesSecondFactor } from "./lib/auth/step-up";
 import { mustStayOnCountdown, PRELAUNCH_PATH } from "./lib/prelaunch";
+import { parseAppExperience } from "./shared/app-experience";
 
 // The domain-wide HTTP Basic Auth gate that used to sit here (Layer 1)
 // is retired as of the auth-hardening work in commits 9acd6fd, 0286505,
@@ -125,14 +126,23 @@ export async function proxy(request: NextRequest) {
 
   // With two-step verification on, a password alone reaches nothing but the
   // code prompt. The access token was just checked by getUser() above.
-  if (user?.factors?.length && !openBeforeSecondFactor(pathname)) {
+  // After a recovery, the same applies until two-step set-up is done again.
+  if (
+    user && (user.factors?.length || user.app_metadata?.mfa_reenroll === true) &&
+    !openBeforeSecondFactor(pathname)
+  ) {
     const { data: { session } } = await supabase.auth.getSession();
-    if (owesSecondFactor(session?.access_token, user.factors)) {
+    const reenroll = owesReenrollment(session?.access_token, user.app_metadata) &&
+      !user.factors?.some((f) => f.status === "verified");
+    if (
+      reenroll || owesSecondFactor(session?.access_token, user.factors) ||
+      owesReenrollment(session?.access_token, user.app_metadata)
+    ) {
       let refusal: NextResponse;
       if (pathname.startsWith("/api/")) {
         refusal = NextResponse.json({ error: "mfa_required" }, { status: 403 });
       } else {
-        const mfaUrl = new URL("/auth/mfa", request.url);
+        const mfaUrl = new URL(reenroll ? "/auth/mfa/setup" : "/auth/mfa", request.url);
         mfaUrl.searchParams.set("next", pathname + request.nextUrl.search);
         refusal = NextResponse.redirect(mfaUrl);
       }
@@ -155,7 +165,68 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
+  // Signed out on the sign-in page: the next sign-in is a fresh launch again.
+  if (!user && pathname === "/login" && request.cookies.has(LAUNCH_COOKIE)) {
+    response.cookies.delete(LAUNCH_COOKIE);
+  }
+
+  // App Experience launch (docs/app-experiences/03_TECHNICAL_ARCHITECTURE.md).
+  // Only the first full page load of "/" in a browser session counts as a
+  // launch; every other route, a bookmark, a link with parameters, in-app
+  // navigation (RSC requests), prefetches and later visits to Home are left
+  // alone. Security, MFA and pre-launch checks above always run first.
+  if (user && isLaunchRequest(request)) {
+    response.cookies.set(LAUNCH_COOKIE, "1", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    });
+    if (await opensOnPay(request, supabase, user.id)) {
+      const redirect = NextResponse.redirect(new URL("/pay", request.url));
+      for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+      return redirect;
+    }
+  }
+
   return response;
+}
+
+const LAUNCH_COOKIE = "ol_launched";
+const DEVICE_COOKIE = "ol_app_exp_device";
+
+function isLaunchRequest(request: NextRequest): boolean {
+  return (
+    request.method === "GET" &&
+    request.nextUrl.pathname === "/" &&
+    request.nextUrl.search === "" &&
+    !request.cookies.has(LAUNCH_COOKIE) &&
+    request.headers.get("sec-fetch-dest") === "document" &&
+    !request.headers.has("rsc") &&
+    !request.headers.has("next-router-prefetch")
+  );
+}
+
+// Cheap environment checks only; /pay itself applies the full Pay gate (and
+// sends anyone without Pay back to Home - it cannot loop, the launch cookie
+// is already set). Any doubt or error means Classic.
+async function opensOnPay(
+  request: NextRequest,
+  supabase: ReturnType<typeof createServerClient>,
+  userId: string,
+): Promise<boolean> {
+  if (process.env.APP_EXPERIENCE_ENABLED !== "true") return false;
+  if (process.env.PAY_SERVICES_ENABLED === "false") return false;
+  // A per-Space rollout is resolved where the Space is known (Settings, /pay); the launch stays Classic.
+  if (process.env.APP_EXPERIENCE_WORKSPACE_ALLOWLIST?.trim()) return false;
+  const device = parseAppExperience(request.cookies.get(DEVICE_COOKIE)?.value);
+  if (device) return device === "express";
+  try {
+    const { data } = await supabase.from("profiles").select("app_experience").eq("id", userId).maybeSingle();
+    return parseAppExperience((data as { app_experience?: unknown } | null)?.app_experience) === "express";
+  } catch {
+    return false;
+  }
 }
 
 export const config = {

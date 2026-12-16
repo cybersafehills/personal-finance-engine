@@ -1,15 +1,12 @@
-import { router } from "expo-router";
 import { useCallback } from "react";
 
-import { Button, Card, Text } from "@/components/ds";
 import { getDeviceStatus, getShortcutDeliveryStatus } from "@/features/pairing/pairing";
 import { useQuery } from "@/hooks/useQuery";
-import { space } from "@/theme/tokens";
 import { withTimeout } from "@/lib/with-timeout";
 
 import { loadIosDeviceCredentialId, loadIosSetupDone } from "./store";
 
-// The app cannot see the Shortcut, so both views read the server's record of
+// The app cannot see the Shortcut, so every view of it reads the server's record of
 // the connection remembered from setup (when it last sent anything). They
 // refresh whenever the screen comes back into focus.
 export function useTrackingDevice() {
@@ -26,20 +23,6 @@ export function useTrackingDevice() {
     }
     return { device, finished, delivery, now: Date.now() };
   }), []);
-  return useQuery(load, { refreshIntervalMs: 30_000 });
-}
-
-/** Home's invitation to set up tracking; gone once setup is finished. */
-export function TrackingHomeCard() {
-  const { data, loading, error } = useTrackingDevice();
-  if (loading || error || !data || (data.device?.status === "active" && data.finished)) return null;
-  return (
-    <Card style={{ gap: space[3] }}>
-      <Text variant="bodyStrong">Track your mobile money automatically</Text>
-      <Text variant="label" color="textSecondary">
-        See what you send and receive without adding each transaction yourself.
-      </Text>
-      <Button label="Set up Automatic Tracking" variant="urgent" fullWidth onPress={() => router.push("/shortcuts")} />
-    </Card>
-  );
+  // Remembered, so the ring, More and Settings agree and nothing flashes while re-checking.
+  return useQuery(load, { refreshIntervalMs: 30_000, cacheKey: "ios-tracking-device" });
 }

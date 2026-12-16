@@ -1,19 +1,9 @@
 import { fetchInsights } from "@/api/mobile-api";
-import { supabase } from "@/api/supabase";
 import { kigaliDateKey } from "@/lib/kigali-time";
 import { formatMoney, type SupportedCurrency } from "@/lib/money";
 import type { InsightsResult } from "@/features/insights/parse";
 import type { CurrencyOverview } from "@/features/insights/types";
 import type { Wallet } from "@/features/wallets/types";
-
-export async function profileName(): Promise<string | null> {
-  if (!supabase) return null;
-  const { data } = await supabase.auth.getSession();
-  if (!data.session) return null;
-  const { data: profile, error } = await supabase.from("profiles").select("display_name").eq("id", data.session.user.id).maybeSingle();
-  if (error) throw error;
-  return typeof profile?.display_name === "string" && profile.display_name.trim() ? profile.display_name.trim() : null;
-}
 
 export function homePeriods(now: Date) {
   const d = new Date(now.getTime() + 7200000), y = d.getUTCFullYear(), m = d.getUTCMonth();

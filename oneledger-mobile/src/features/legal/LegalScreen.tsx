@@ -1,20 +1,18 @@
-import { router } from "expo-router";
+import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
 
 import { Button, Screen, Text } from "@/components/ds";
 import { PRIVACY_EMAIL, type LegalDocument } from "./content";
 
-/** A legal page read inside the app, with a way to write to us and to the companion page. */
-export function LegalScreen({ document, other }: {
-  document: LegalDocument;
-  other: { label: string; route: "/privacy-policy" | "/privacy-choices" };
-}) {
+/** A legal page read inside the app, with a way to write to us. `children` sits right under the title. */
+export function LegalScreen({ document, children }: { document: LegalDocument; children?: ReactNode }) {
   return (
     <Screen contentStyle={{ gap: 24 }}>
       <View style={{ gap: 4 }}>
         <Text variant="title" accessibilityRole="header">{document.title}</Text>
         <Text variant="label" color="textMuted">Last updated: {document.updated}</Text>
       </View>
+      {children}
       {document.sections.map((section) => (
         <View key={section.title ?? "intro"} style={{ gap: 8 }}>
           {section.title ? <Text variant="heading" accessibilityRole="header">{section.title}</Text> : null}
@@ -36,7 +34,6 @@ export function LegalScreen({ document, other }: {
       <View style={{ gap: 8 }}>
         <Button label={`Email ${PRIVACY_EMAIL}`} variant="secondary" fullWidth
           onPress={() => void Linking.openURL(`mailto:${PRIVACY_EMAIL}`).catch(() => undefined)} />
-        <Button label={other.label} variant="ghost" fullWidth onPress={() => router.push(other.route)} />
       </View>
     </Screen>
   );

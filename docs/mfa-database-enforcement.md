@@ -78,6 +78,10 @@ update public.security_enforcement_controls
  where control = 'database_mfa_enforcement';
 ```
 
+The switch does not touch the recovery check from `20270228000000_mfa_recovery_hardening`: after an
+account recovery the data API answers `mfa_reenrollment_required` until two-step verification is set up
+again, whatever this row says. Any later change to `require_second_factor_for_api()` must keep both checks.
+
 A missing row counts as ENFORCING. Switching off restores exactly the old behaviour (proxy and API
 layers still check). Full removal, only if ever needed:
 

@@ -21,7 +21,8 @@ test("the global Pay action opens the launcher and is fully keyboard-dismissable
   const pay = payButton(page);
   await expect(pay).toBeVisible();
 
-  await pay.click();
+  // Opened from the keyboard: Safari does not focus a button on a mouse click.
+  await pay.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Pay & Services" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Open USSD directory" })).toBeVisible();
@@ -37,7 +38,7 @@ test("the launcher closes from the pinned bottom control, not a header action", 
 }) => {
   await page.goto("/");
   const pay = payButton(page);
-  await pay.click();
+  await pay.press("Enter");
 
   const dialog = page.getByRole("dialog", { name: "Pay & Services" });
   await expect(dialog).toBeVisible();

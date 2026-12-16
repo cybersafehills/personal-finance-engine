@@ -8,7 +8,7 @@ import {
   Button,
   EmptyState,
   ListScreen,
-  listContentStyle,
+  useListContentStyle,
   ScreenHeader,
   Text,
 } from "@/components/ds";
@@ -31,6 +31,7 @@ import { EngagementSettings } from "@/features/notifications/EngagementSettings"
 
 export default function NotificationsScreen() {
   const { colors } = useTheme();
+  const listContent = useListContentStyle();
   const load = useCallback(() => getNotifications(), []);
   const { data, loading, refreshing, error, refresh } = useQuery(load);
   const unreadCount = (data ?? []).filter((row) => row.readAt === null).length;
@@ -63,7 +64,7 @@ export default function NotificationsScreen() {
       <FlatList
         data={groups}
         keyExtractor={(group) => group.first.id}
-        contentContainerStyle={listContentStyle}
+        contentContainerStyle={listContent}
         ItemSeparatorComponent={() => <View style={{ height: space[2] }} />}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />

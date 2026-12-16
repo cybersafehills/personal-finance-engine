@@ -3,6 +3,7 @@ import { deviceStore } from "@/lib/device-store";
 import { saveCode, loadSavedCodes } from "@/features/pay/saved-codes";
 import { setAfterSetupRoute, takeAfterSetupRoute } from "@/features/onboarding/after-setup";
 import { receiveNativeAction, pendingNativeAction } from "@/features/native-actions/routes";
+import { loadPendingCheck, savePendingCheck } from "@/features/ios-shortcuts/store";
 import { loadDraft } from "@/features/growth/draft";
 
 jest.mock("@/lib/device-store", () => {
@@ -27,6 +28,7 @@ describe("clearLocalUserState", () => {
     await deviceStore.set("push.owner", "user-a");
     await deviceStore.set("push.secret", "s");
     await deviceStore.set("growth.onboarding.draft", JSON.stringify({ v: 1, userId: "user-a" }));
+    await savePendingCheck({ sessionId: "session-a", expiresAtIso: "2030-01-01T00:00:00Z" });
     setAfterSetupRoute("/connect");
     receiveNativeAction("/wallets");
     expect(pendingNativeAction()).toBe("/wallets");
@@ -39,6 +41,7 @@ describe("clearLocalUserState", () => {
     // Reached when the server ends the session, too: the removal is kept for later.
     expect(JSON.parse((await deviceStore.get("push.revoke"))!)).toEqual([{ token: "ExponentPushToken[abc]", secret: "s" }]);
     expect(await loadDraft()).toBeNull();
+    expect(await loadPendingCheck()).toBeNull();
     expect(takeAfterSetupRoute()).toBeNull();
     expect(pendingNativeAction()).toBeNull();
   });
