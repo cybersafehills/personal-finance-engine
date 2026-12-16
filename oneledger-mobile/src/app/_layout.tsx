@@ -36,7 +36,7 @@ import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate
 // The lock screen is an overlay rather than a route so the navigation
 // state underneath survives a lock/unlock.
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { loading, startupError, retrySession, session, mfaRequired } = useSession();
   const lock = useLock();
   const welcome = useWelcomeSeen();
@@ -89,6 +89,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       <Stack
         screenOptions={{
           headerShown: false,
+          // iOS colours the status bar from the screen, not from <StatusBar>. Without
+          // this the time and battery are white on our light pages.
+          statusBarStyle: isDark ? "light" : "dark",
           contentStyle: { backgroundColor: colors.background },
         }}
       >

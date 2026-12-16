@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
+import { FLOATING_SHADOW } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 // The raised, tracking-orange, round Pay button in the middle of the bottom bar (the web's
@@ -55,7 +56,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     backgroundColor: colors.payStart,
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: "0 3px 8px rgba(0, 0, 0, 0.16)",
+    boxShadow: FLOATING_SHADOW,
   },
   label: { marginTop: 2, fontSize: 11, lineHeight: 14 },
 }));

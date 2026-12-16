@@ -1,0 +1,95 @@
+import { router, usePathname } from "expo-router";
+import { useEffect, useRef } from "react";
+
+import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
+import { isHomePath } from "@/components/shell/useChromeScroll";
+import { useSession } from "@/features/auth/SessionProvider";
+import { explicitNavigationReceived, pendingNativeAction } from "@/features/native-actions/routes";
+
+import { resolveExperience, startDestination, type ResolvedExperience } from "../../../../web/shared/app-experience";
+import { loadDiscovery } from "./discovery";
+import { loadFavorites } from "./favorites";
+import { loadExperience, useExperienceSnapshot } from "./store";
+
+/** The Express destination: the Pay tab (features/app-experience/ExpressHome.tsx). */
+export const EXPRESS_PATH = "/pay";
+/** After this long without an answer, the launch stays where it is (Classic): never a late, surprising jump. */
+export const LAUNCH_DECISION_TIMEOUT_MS = 2500;
+
+// One decision per sign-in per app process. A cold start is a new process;
+// signing in again (as anyone) is a new sign-in, keyed by the session's
+// last_sign_in_at, which token refreshes and app-lock unlocks don't change.
+// Returning from the background keeps this, so a resumed app never jumps away
+// from what the person was doing.
+let decidedFor: string | null = null;
+export const resetLaunchDecisionForTests = () => {
+  decidedFor = null;
+};
+
+/** The effective experience for the signed-in person, with the live feature flag and Pay availability. */
+export function useAppExperience(): ResolvedExperience & { featureEnabled: boolean; payAvailable: boolean } {
+  const snap = useExperienceSnapshot();
+  const { appExperienceOn, payOn } = useNavigationChrome();
+  const featureEnabled = Boolean(appExperienceOn);
+  const payAvailable = Boolean(payOn);
+  return { ...resolveExperience({ account: snap.account, device: snap.device, featureEnabled, payAvailable }), featureEnabled, payAvailable };
+}
+
+/**
+ * Mounted once in the signed-in area, which only exists after sign-in, MFA,
+ * the app lock and account setup (see app/_layout.tsx): those always come first.
+ * On an ordinary fresh launch it opens Pay for an Express person - unless a
+ * deep link, notification or shortcut already chose a screen, or the person
+ * has already moved off Home.
+ */
+export function ExperienceLaunch() {
+  const { session } = useSession();
+  const userId = session?.user.id ?? null;
+  const launchKey = userId ? `${userId}:${session?.user.last_sign_in_at ?? ""}` : null;
+  const path = usePathname();
+  const pathRef = useRef(path);
+  useEffect(() => {
+    pathRef.current = path;
+  }, [path]);
+  const snap = useExperienceSnapshot();
+  const { configLoaded } = useNavigationChrome();
+  const experience = useAppExperience();
+  const startedAt = useRef<{ key: string; at: number } | null>(null);
+
+  useEffect(() => {
+    void loadExperience(userId);
+    void loadFavorites(userId);
+    void loadDiscovery(userId);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || !launchKey || decidedFor === launchKey) return;
+    // Wait for this person's saved choice and the server's answer on Pay, but not for long.
+    if (startedAt.current?.key !== launchKey) startedAt.current = { key: launchKey, at: Date.now() };
+    const started = startedAt.current.at;
+    const timedOut = Date.now() - started > LAUNCH_DECISION_TIMEOUT_MS;
+    if (!timedOut && (!(snap.loaded && snap.userId === userId) || !configLoaded)) {
+      const timer = setTimeout(() => {
+        // Re-render is not guaranteed; mark the decision so nothing jumps late.
+        if (decidedFor !== launchKey && Date.now() - started > LAUNCH_DECISION_TIMEOUT_MS) decidedFor = launchKey;
+      }, LAUNCH_DECISION_TIMEOUT_MS + 50);
+      return () => clearTimeout(timer);
+    }
+    decidedFor = launchKey;
+    if (timedOut) return;
+    const target = startDestination(
+      experience.effective,
+      {
+        ready: true,
+        explicitTarget: pendingNativeAction() ?? (explicitNavigationReceived() ? "explicit" : null),
+        freshLaunch: true,
+        currentPath: isHomePath(pathRef.current) ? "/" : pathRef.current,
+        homePath: "/",
+      },
+      EXPRESS_PATH,
+    );
+    if (target) router.navigate(target as never);
+  }, [userId, launchKey, snap.loaded, snap.userId, configLoaded, experience.effective]);
+
+  return null;
+}

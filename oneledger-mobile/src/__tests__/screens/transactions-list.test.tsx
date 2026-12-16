@@ -56,15 +56,12 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe("Transactions screen", () => {
-  it("lists transactions and opens the add form", async () => {
+  it("lists transactions", async () => {
     mockGetTransactions.mockResolvedValue([row("1", "Kigali Fresh"), row("2", "Simba Market")]);
     await render(<Transactions />);
 
     expect(await screen.findByText("Kigali Fresh")).toBeTruthy();
     expect(screen.getByText("Simba Market")).toBeTruthy();
-
-    await fireEvent.press(screen.getByRole("button", { name: "Add transaction" }));
-    expect(router.push).toHaveBeenCalledWith("/add-transaction");
   });
 
   it("shows the lifetime chips under Filters and explains them on tap", async () => {

@@ -52,6 +52,8 @@ import { ReportBanner } from "../components/home/ReportBanner";
 import { getHomeMonthlyReport } from "../lib/home/monthly-report-data";
 import { getHomeQuickContacts } from "../lib/home/quick-contacts-data";
 import { isHomeCashFlowEnabled } from "../lib/home/home-insights";
+import { ExperienceDiscoveryCard } from "../components/app-experience/ExperienceDiscoveryCard";
+import { experienceDiscoveryVisible, getAppExperienceState } from "../lib/app-experience/state";
 
 // Always read live from the database - this is a live balance/transaction
 // view, not cacheable content.
@@ -132,8 +134,13 @@ export default async function HomePage() {
   // setup.
   const greetingToken = (await cookies()).get(SIGNIN_GREETING_COOKIE)?.value ?? null;
 
+  // The App Experience announcement: once, never over first-run setup.
+  const experience = await getAppExperienceState();
+  const showExperienceIntro = experienceDiscoveryVisible(experience, "announcement", firstRun.kind !== "none" || onboarding.showNudge);
+
   return (
     <div className="flex flex-col gap-5">
+      {showExperienceIntro ? <ExperienceDiscoveryCard surface="announcement" /> : null}
       <div className="empty:hidden">
         <SignInGreeting
           token={greetingToken}

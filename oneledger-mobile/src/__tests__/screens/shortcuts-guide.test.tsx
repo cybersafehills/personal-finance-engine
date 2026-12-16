@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AppState, Linking, Platform } from "react-native";
 
 import AutomaticTracking from "@/app/(app)/shortcuts";
+import { redirectSystemPath } from "@/app/+native-intent";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 const mockListAccounts = jest.fn();
@@ -14,6 +15,7 @@ const mockSaveId = jest.fn();
 const mockClearId = jest.fn();
 const mockLoadDone = jest.fn();
 const mockSaveDone = jest.fn();
+const mockPending = { current: null as null | { sessionId: string; expiresAtIso: string } };
 let iosVersion: jest.SpyInstance;
 const mockSettings = { url: "https://www.icloud.com/shortcuts/combined", bundled: false };
 
@@ -39,12 +41,15 @@ jest.mock("@/features/ios-shortcuts/store", () => ({
   clearIosDeviceCredentialId: () => mockClearId(),
   loadIosSetupDone: () => mockLoadDone(),
   saveIosSetupDone: (id: string) => mockSaveDone(id),
+  loadPendingCheck: async () => mockPending.current,
+  savePendingCheck: async (check: typeof mockPending.current) => { mockPending.current = check; },
+  clearPendingCheck: async () => { mockPending.current = null; },
 }));
 
 const account = { id: "a1", name: "MTN MoMo", provider: "mtn_momo", workspaceId: "w1" };
 const active = { status: "active", createdAtIso: new Date().toISOString(), lastUsedAtIso: null };
 const evidence = (over: Record<string, unknown> = {}) => ({ testAt: null, captureAt: null, rejection: null, ...over });
-const back = "&x-success=oneledger%3A%2F%2Fshortcuts&x-cancel=oneledger%3A%2F%2Fshortcuts&x-error=oneledger%3A%2F%2Fshortcuts";
+const back = "&x-success=oneledger%3A%2F%2Fshortcuts%2Fdone&x-cancel=oneledger%3A%2F%2Fshortcuts%2Fcancelled&x-error=oneledger%3A%2F%2Fshortcuts%2Ffailed";
 const runUrl = (input: string) =>
   `shortcuts://x-callback-url/run-shortcut?name=OneLedger%20Capture&input=text&text=${input}${back}`;
 
@@ -54,6 +59,8 @@ beforeEach(() => {
   [mockListAccounts, mockStartPairing, mockPairingStatus, mockDeviceStatus, mockDeliveryStatus, mockLoadId, mockSaveId, mockClearId, mockLoadDone, mockSaveDone].forEach((m) => m.mockReset());
   mockSettings.url = "https://www.icloud.com/shortcuts/combined";
   mockSettings.bundled = false;
+  mockPending.current = null;
+  mockSaveId.mockResolvedValue(undefined);
   iosVersion = jest.spyOn(Platform, "Version", "get");
   iosVersion.mockReturnValue("27.0");
   mockListAccounts.mockResolvedValue({ ok: true, accounts: [account] });
@@ -231,6 +238,65 @@ describe("step 2: check the shortcut", () => {
     await toCheck();
     expect(await screen.findByText(/Add your MTN MoMo account/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Verify shortcut" }).props.accessibilityState.disabled).toBe(true);
+  });
+});
+
+describe("coming back from Shortcuts", () => {
+  const comeBack = (outcome: string) => act(async () => {
+    expect(redirectSystemPath({ path: `oneledger://shortcuts/${outcome}`, initial: false })).toBeNull();
+  });
+
+  it("stays on the check, says it is working, and finishes", async () => {
+    await toCheck();
+    await press("Verify shortcut");
+    mockPairingStatus.mockResolvedValue({ status: "consumed", deviceCredentialId: "cred-9" });
+    await comeBack("done");
+    expect(screen.getByText("Check your shortcut")).toBeTruthy();
+    expect(screen.getByText(/Checking that messages get through/)).toBeTruthy();
+    expect(Linking.openURL).toHaveBeenLastCalledWith(runUrl("oneledger%3Atest"));
+    mockDeliveryStatus.mockResolvedValue(evidence({ testAt: new Date().toISOString() }));
+    await comeBack("done");
+    expect(await screen.findByText("Turn on automatic tracking")).toBeTruthy();
+    expect(mockPending.current).toBeNull();
+  });
+
+  it.each([["cancelled", /stopped before it finished/], ["failed", /couldn’t run OneLedger Capture/]])("says so straight away when the run %s", async (outcome, text) => {
+    await toCheck();
+    await press("Verify shortcut");
+    await comeBack(outcome);
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("believes the server over a failed run", async () => {
+    mockLoadId.mockResolvedValue("cred-9");
+    await render(<AutomaticTracking />);
+    await press("Verify shortcut");
+    mockDeliveryStatus.mockResolvedValue(evidence({ testAt: new Date().toISOString() }));
+    await comeBack("failed");
+    expect(await screen.findByText("Turn on automatic tracking")).toBeTruthy();
+  });
+
+  it("picks the check up again when iOS closed the app in between", async () => {
+    mockPending.current = { sessionId: "s1", expiresAtIso: new Date(Date.now() + 300_000).toISOString() };
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText("Check your shortcut")).toBeTruthy();
+    expect(screen.getByText("Connecting this iPhone…")).toBeTruthy();
+    mockPairingStatus.mockResolvedValue({ status: "consumed", deviceCredentialId: "cred-9" });
+    await tick(3_100);
+    expect(mockSaveId).toHaveBeenCalledWith("cred-9");
+    expect(mockStartPairing).not.toHaveBeenCalled();
+  });
+
+  it("keeps a connection that finished while the app was closed", async () => {
+    mockPending.current = { sessionId: "s1", expiresAtIso: new Date(Date.now() + 300_000).toISOString() };
+    mockPairingStatus.mockResolvedValue({ status: "consumed", deviceCredentialId: "cred-9" });
+    await render(<AutomaticTracking />);
+    expect(await screen.findByText(/This iPhone is connected/)).toBeTruthy();
+    expect(mockSaveId).toHaveBeenCalledWith("cred-9");
+    expect(mockPending.current).toBeNull();
+    await press("Verify shortcut");
+    expect(mockStartPairing).not.toHaveBeenCalled();
   });
 });
 

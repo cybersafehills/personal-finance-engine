@@ -21,7 +21,7 @@ export { PressableScale } from "./PressableScale";
 export { Screen } from "./Screen";
 export { StepWizard } from "./StepWizard";
 export { SkeletonBlock, SkeletonMenu, SkeletonRows, SKELETON_ROW_HEIGHT } from "./Skeleton";
-export { ListScreen, listContentStyle, useListContentStyle } from "./ListScreen";
+export { ListScreen, useListContentStyle } from "./ListScreen";
 export { ListGroup, ListRow } from "./ListGroup";
 export { SegmentedControl, type SegmentOption } from "./SegmentedControl";
 export { SelectField, PICKER_SEARCH_THRESHOLD, type SelectOption } from "./SelectField";

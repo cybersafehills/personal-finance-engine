@@ -131,14 +131,16 @@ export function ListRow({
         value
       )}
       {onToggle ? (
-        <Switch
-          value={!!toggle}
-          onValueChange={onToggle}
-          disabled={toggleDisabled}
-          accessibilityLabel={a11yLabel ?? label}
-          trackColor={{ true: colors.accentSolid }}
-          style={menu ? styles.switch : undefined}
-        />
+        // The height is on a wrapper: given to the switch itself, iOS draws it at the top of the box.
+        <View style={menu ? styles.switch : undefined}>
+          <Switch
+            value={!!toggle}
+            onValueChange={onToggle}
+            disabled={toggleDisabled}
+            accessibilityLabel={a11yLabel ?? label}
+            trackColor={{ true: colors.accentSolid }}
+          />
+        </View>
       ) : selected ? (
         <Feather name="check" size={20} color={colors.accent} />
       ) : onPress && !destructive && selected === undefined ? (
@@ -198,5 +200,5 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   menuHint: { color: colors.menuMuted, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, paddingTop: 2 },
   insetDivider: { position: "absolute", right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.menuSeparator },
   value: { flexShrink: 1, maxWidth: 110 },
-  switch: { minHeight: 44 },
+  switch: { minHeight: 44, justifyContent: "center" },
 }));

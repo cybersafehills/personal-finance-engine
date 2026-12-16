@@ -100,6 +100,47 @@ export function walletLogo(provider: string | null | undefined, name: string | n
   return hits.length === 1 ? hits[0] : null;
 }
 
+// Names a company is paid under, as provider messages and receipts write them.
+// Compared with the payee's WHOLE name (legal endings aside), so a shop called
+// "Access Pharmacy" or a person called Unguka never gets a bank's logo.
+const COMPANY_NAMES: Partial<Record<InstitutionKey, readonly string[]>> = {
+  mtn_momo: ["mtn momo", "mtn mobile money", "momo"],
+  airtel_money: ["airtel money"],
+  "mtn-rwanda": ["mtn", "mtn rwandacell", "rwandacell", "mtn airtime", "mtn data", "mtn bundle", "mtn bundles", "mtn internet"],
+  "airtel-rwanda": ["airtel", "airtel airtime", "airtel data", "airtel bundle", "airtel bundles", "airtel networks"],
+  "bank-of-kigali": ["bank of kigali", "bk"],
+  "bpr-bank": ["bpr", "bpr bank"],
+  "equity-bank-rwanda": ["equity bank"],
+  "im-bank-rwanda": ["i m bank", "im bank"],
+  "ecobank-rwanda": ["ecobank"],
+  "access-bank-rwanda": ["access bank"],
+  "gt-bank-rwanda": ["gt bank", "gtbank", "guaranty trust bank"],
+  "bank-of-africa-rwanda": ["bank of africa"],
+  "ncba-bank-rwanda": ["ncba", "ncba bank"],
+  "ab-bank-rwanda": ["ab bank"],
+  "umwalimu-sacco": ["umwalimu sacco"],
+  "zigama-css": ["zigama css"],
+  "copedu-trust": ["copedu", "copedu trust"],
+  "lolc-unguka": ["lolc", "lolc unguka", "unguka bank"],
+  "letshego-rwanda": ["letshego"],
+  "chipper-cash": ["chipper cash", "chipper"],
+  mvend: ["mvend"],
+  "jali-finance": ["jali finance"],
+  irembo: ["irembo", "irembogov", "irembo gov", "irembopay", "irembo pay"],
+  rra: ["rra", "revenue authority"],
+};
+const COMPANY_ENDINGS = /\b(rwanda|ltd|limited|plc|company|co|sa|group)\b/g;
+
+/**
+ * The logo for a company that was paid, from its name. For business payees only:
+ * a person can share a name with a bank, so never ask about a transfer to someone.
+ */
+export function companyLogo(name: string | null | undefined): InstitutionKey | null {
+  const words = (name ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").replace(COMPANY_ENDINGS, " ").replace(/\s+/g, " ").trim();
+  if (!words) return null;
+  return INSTITUTION_KEYS.find((key) => COMPANY_NAMES[key]?.includes(words)) ?? null;
+}
+
 /** Banks, microfinance institutions and SACCOs to choose from when adding a bank wallet. */
 export const BANK_CHOICES: readonly { key: InstitutionKey; name: string }[] = INSTITUTION_KEYS
   .filter((key) => entry(key).group === "bank" || entry(key).group === "savings")

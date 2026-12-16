@@ -133,7 +133,6 @@ export default function SignIn() {
 
       <View style={styles.grow} />
 
-      {__DEV__ ? <Button label="Preview the new welcome journey" variant="secondary" fullWidth onPress={() => router.push("/journey-preview")} /> : null}
       <Button
         label="New here? Create an account"
         variant="ghost"

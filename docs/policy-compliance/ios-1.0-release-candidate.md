@@ -21,7 +21,7 @@ That branch was not merged; each commit was ported or left out.
 | `e7ea1792` | Apple billing server, paywall, `subscription_intent_window` | Superseded by #455, merged 16 December (last section) |
 | `917356ed` | Listing gap analysis | Superseded by the ledger |
 
-Not included: #440 and the other open pull requests. #452 is in, through main: it changes test builds only.
+#440 came in through main on 16 December (last section). Not included: the other open pull requests. #452 is in, through main: it changes test builds only.
 
 ## Migrations
 
@@ -227,9 +227,10 @@ code quickly: the simulator sometimes dropped typed characters, probably because
 | Main `158f635b` (#331, #438, #439) | Fixes already on main. Without them a server deploy from this branch would roll back `reconcile-balances` and the report access check, and the app would keep cutting totals at 1,000 rows. No migration |
 | Privacy wording for App Store subscriptions | `drafts/app-store-subscriptions-privacy.md` |
 
-**Migrations production lacks (14), in order:** `20270311000000`, `20270311000100`, `20270311000200`,
+**Migrations production lacks (15), in order:** `20270311000000`, `20270311000100`, `20270311000200`,
 `20270312000000`, `20270313000000`, `20270314000000`, `20270315000000`, `20270315000100`, `20270315000200`,
-`20270315000300`, `20270315000400`, `20270315000500`, `20270315000600`, `20270315000700`.
+`20270315000300`, `20270315000400`, `20270315000500`, `20270315000600`, `20270315000700`,
+`20270316000000`.
 
 **Migrations and functions go together.** `20270311000000` changes the arguments of
 `transaction_duplicate_candidates`, which the ingestion functions call. A build needs no merge to main:
@@ -240,3 +241,40 @@ the app sends `register_push_device` three arguments and production accepts two.
 billing migrations, the web deployment and the switches in `docs/billing/owner-decisions.md`.
 
 The checks for this commit are recorded outside this file, because a commit cannot contain its own number.
+
+## #440 from main (16 December 2026)
+
+Main brought three migrations that sort before the candidate's own: `20270221000000`, `20270222000000`
+and `20270228000000`. Three functions clash without a Git conflict, so the candidate's files were
+changed:
+
+| Function | Kept |
+|---|---|
+| `require_second_factor_for_api()` | Both checks. The recovery check runs first and excuses only `unregister_push_device`; the kill switch does not affect it |
+| `_import_statement_rows()` | #440's version. `20270311000000` no longer redefines it: its only change there, counting identical lines, is in #440 |
+| `accept_workspace_invite()` | The candidate's, but it writes nothing for someone already a member with that role. Otherwise #440's membership guard refuses the invite. Raising a member's role by invite now needs the second factor |
+
+Covered after the full chain by `mfa_recovery_hardening.sh`, `statement_import_accuracy.sh` and
+`two_step_membership.sh`.
+
+#440 needs the website and console deployed right after its database changes. Until then staff cannot
+approve a Support reset and customers cannot finish one; recovery codes keep working.
+
+## #460, free access from the console (16 December 2026)
+
+Adds `20270316000000_platform_access_grants`. The app and the website now read the plan with its
+`get_space_plan()`, so it must be in production before either:
+
+- without it the app cannot load a Space's plan;
+- without it the website treats every Space as Free, and `ENTITLEMENTS_ENABLED` is on in production.
+
+## #458, Classic or Express, from main (16 December 2026)
+
+The owner chose to include it. People pick whether OneLedger opens on Home or Pay. It stays hidden until
+the server has `APP_EXPERIENCE_ENABLED=true`, so this build behaves as before until then.
+
+- Migration `20270309000000_app_experience` comes from main and sorts before the candidate's own. Its
+  table exists when `20270312000000` runs, so the second factor check covers it.
+- The launch choice runs after sign-in, the second factor and the app lock. A tapped alert, link or
+  shortcut still wins, and each alert is still opened only once.
+- Not the same as the dropped `20270309000000_service_provider_logos`, which shares its number.

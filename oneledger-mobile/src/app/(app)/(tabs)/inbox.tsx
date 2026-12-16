@@ -11,7 +11,6 @@ import {
   EmptyState,
   ListScreen,
   useListContentStyle,
-  ScreenHeader,
   SkeletonRows,
   StatTile,
   Text,
@@ -115,7 +114,6 @@ export default function Inbox() {
         }
         ListHeaderComponent={
           <View style={{ paddingTop: space[4], gap: space[3], marginBottom: space[3] }}>
-            <ScreenHeader title="Inbox" subtitle="Everything that needs a decision" inline />
             {forecastEnabled ? (
               <Card style={{ gap: space[1] }}>
                 <Text variant="bodyStrong">Your money outlook</Text>

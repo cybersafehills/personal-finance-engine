@@ -1,5 +1,4 @@
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
-import { AccountAvatar } from "@/features/profile/Avatar";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
@@ -17,19 +16,6 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { compactMoney, retainedPercent } from "./live-data";
 import { usePinnedSection } from "./usePinnedSection";
 import { Donut } from "./Charts";
-
-export function HomeHeader({ name, unread }: { name: string; unread: number }) {
-  const { colors } = useTheme();
-  const styles = useStyles();
-  return <View testID="home-header">
-    <View style={styles.header}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push("/profile")} style={styles.avatar}><AccountAvatar fallbackName={name} size={48}/></Pressable>
-      <View style={styles.identity} />
-      <Pressable accessibilityRole="button" accessibilityLabel="Search transactions" onPress={() => { const request=String(Date.now()); router.navigate({pathname:"/transactions",params:{focusSearch:request,reset:request,accountId:"",walletName:"",category:"",period:"all"}}); }} style={styles.iconButton}><Feather name="search" size={20} color={colors.textPrimary} /></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Notifications, ${unread} unread`} onPress={() => router.push("/notifications")} style={styles.iconButton}><Feather name="bell" size={20} color={colors.textPrimary} />{unread > 0 ? <View style={styles.notificationDot} /> : null}</Pressable>
-    </View>
-  </View>;
-}
 
 export function HomeSection({ title, subtitle, action, children, collapsible = false, dense = false, plain = false, pinScope, sectionId, guideId }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; collapsible?: boolean; dense?: boolean; /** No card around it: a plain section on the page. */ plain?: boolean; pinScope?:string; sectionId?:string; guideId?:string }) {
   const styles=useStyles();const {colors}=useTheme();
@@ -133,11 +119,6 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   walletTop: { flexDirection:"row", flexWrap:"wrap", alignItems:"baseline", gap:6 },
   walletName: { flexGrow:1, flexBasis:110 },
   walletAmount: { flexShrink:1 },
-  header: { flexDirection: "row", alignItems: "center", gap: 8 },
-  identity: { flex: 1, minWidth: 0, marginLeft: 4 },
-  iconButton: { height: 44, width: 44, justifyContent: "center", alignItems: "center", borderRadius: 22, backgroundColor: c.surface },
-  avatar: { minWidth: 48, minHeight: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  notificationDot: { position: "absolute", width: 8, height: 8, right: 12, top: 11, backgroundColor: c.notificationBadge, borderRadius: 4 },
   section: { padding: 16, gap: 12 },
   sectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 2 },
   linkText: { textDecorationLine: "underline" },

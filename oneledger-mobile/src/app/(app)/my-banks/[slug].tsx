@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, Share, View } from "react-native";
 
+import { ProviderLogo } from "@/components/brand/ProviderLogo";
 import { Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
 import { PinButton } from "@/features/my-banks/PinButton";
 import { usePins } from "@/features/my-banks/pins";
@@ -14,6 +15,8 @@ import type { ServiceCodeListItem } from "@/features/ussd/types";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+
+import { providerLogo } from "../../../../../web/shared/institutions";
 
 // One bank's USSD functions. A tap opens the phone's dialer with the code; the
 // user presses call and the bank's own menu takes over. Nothing dials by itself,
@@ -57,7 +60,8 @@ export default function MyBank() {
   return (
     <Screen>
       <ScreenHeader title="My Banks" />
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+        <ProviderLogo logo={providerLogo(provider.slug)} name={provider.name} size={56} />
         <Text variant="title" accessibilityRole="header" style={{ flex: 1 }}>{provider.name}</Text>
         <PinButton name={provider.name} pinned={pins.some((p) => p.slug === provider.slug)} onPress={() => toggle(provider)} />
       </View>

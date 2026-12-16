@@ -306,9 +306,15 @@ create table if not exists auth.mfa_factors (
   status text not null check (status in ('unverified', 'verified')),
   created_at timestamptz not null default now()
 );
+-- What the recovery rules read from GoTrue: live sessions and when a password
+-- reset or email change was last asked for.
+alter table auth.users
+  add column if not exists recovery_sent_at timestamptz,
+  add column if not exists email_change_sent_at timestamptz;
 create table if not exists auth.sessions (
   id uuid primary key default extensions.gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
   not_after timestamptz
 );
 create or replace function auth.uid()
@@ -761,12 +767,14 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # (RLS on, no grants). 193 + 2 = 195. Support reset (20270225000000) adds
 # mfa_reset_requests (RLS on, no grants): 196. Erasure files (20270304000000)
 # adds storage_purge_queue (RLS on, service_role only): 197.
-# support_in_app_messages (RLS on, no grants): 198.
-# security_enforcement_controls (20270312000000; RLS on, service_role only): 199.
+# support_in_app_messages (RLS on, no grants): 198. Recovery hardening (20270228000000)
+# adds mfa_security_notices and mfa_recovery_gates (RLS on, no grants): 200.
+# security_enforcement_controls (20270312000000; RLS on, service_role only): 201.
 # Apple billing (20270315000000 on): billing_transactions, billing_audit_log, billing_parked_events,
-# billing_sandbox_spaces (RLS on, service_role only): 203.
-# Access grants (20270316000000): platform_access_grants (RLS on, service_role read only): 204.
-if [ "$TABLE_COUNT" = "204" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# billing_sandbox_spaces (RLS on, service_role only): 205.
+# Access grants (20270316000000): platform_access_grants (RLS on, service_role read only): 206.
+# App Experience (20270309000000) adds user_feature_discovery (RLS on, own rows): 207.
+if [ "$TABLE_COUNT" = "207" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -929,10 +937,12 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # Notification engagement (20270207000000): SELECT on user_notification_settings
 # (own row by RLS). 186 + 1 = 187.
 # Onboarding personalization (20270209000000): SELECT on onboarding_personalization. 187 + 1 = 188.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "188" ]; then
-  pass "authenticated holds exactly the 187 table grants expected, no more"
+# App Experience (20270309000000): SELECT, INSERT, UPDATE on user_feature_discovery
+# (own rows by RLS). 188 + 3 = 191.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "191" ]; then
+  pass "authenticated holds exactly the 191 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 188 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 191 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -959,11 +969,12 @@ ANON_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p joi
 # OneLedger 3.0 S5 (20261226000000) adds resolve_payment_request: the public
 # resolver for a shared payment-request link. It takes only a SHA-256 digest and
 # returns the minimum a payer needs. A second, deliberate anon function.
-# Database MFA enforcement (20270312000000): require_second_factor_for_api is the data
-# API's pre-request hook and runs as the caller's role, so every API role needs it. 3 + 1 = 4.
+# Recovery hardening (20270228000000), extended by database MFA enforcement (20270312000000):
+# require_second_factor_for_api, the data API's pre-request hook. PostgREST runs it as the
+# request's role, so anon needs it; it returns nothing and only raises. 3 + 1 = 4.
 # Push revocation (20270313000000): revoke_push_device, for a phone that has signed out. 4 + 1 = 5.
 if [ "$ANON_FN_EXEC_COUNT" = "5" ]; then
-  pass "anon holds EXECUTE on exactly four functions (invite_preview, both payment-request resolvers and the pre-request hook) after the full chain"
+  pass "anon holds EXECUTE on exactly five functions (invite_preview, both payment-request resolvers, the API pre-request hook and revoke_push_device) after the full chain"
 else
   fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 5 (invite_preview, resolve_payment_request, resolve_payment_request_with_details, require_second_factor_for_api, revoke_push_device)"
 fi
@@ -1177,19 +1188,23 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Support reset (20270225000000, one-person since 20270226000000): grant, cancel
 # and list console_mfa_reset_* RPCs, each console_assert-gated; available/claim/
 # release are service-role only. 256 + 3 = 259.
+# Recovery hardening (20270228000000): console_mfa_reset_approve,
+# complete_mfa_reenrollment, recovery_gate_ok and the API hook (the grant keeps
+# its one slot under a new signature). 259 + 4 = 263.
 # Household statement isolation (20270220000000) adds can_read_statement_record
 # and can_read_statement_pack_items (RLS helpers). 259 + 2 = 261.
 # In-app support: 7 customer functions + 5 console functions + the hold function = 274.
 # Plan limits part 2 (20270307000000): plan_limit_status = 275.
-# Database MFA enforcement (20270312000000): session_assurance_ok (row policies) and
-# require_second_factor_for_api (data API pre-request hook) = 277.
-# Push revocation (20270313000000): revoke_push_device = 278.
-# Billing console reads (20270315000100, 000400): overview, review queue, activity, sandbox spaces = 282.
-# Access grants (20270316000000): get_space_plan + 3 console_access_* functions = 286.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "286" ]; then
-  pass "authenticated holds EXECUTE on exactly the 286 functions expected, no more"
+# Recovery hardening (20270228000000) adds 4, the data API pre-request hook among them: 279.
+# Database MFA enforcement (20270312000000): session_assurance_ok (row policies) = 280.
+# Push revocation (20270313000000): revoke_push_device = 281.
+# Billing console reads (20270315000100, 000400): overview, review queue, activity, sandbox spaces = 285.
+# Access grants (20270316000000): get_space_plan + 3 console_access_* functions = 289.
+# App Experience (20270309000000): set_app_experience (own profile only) = 290.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "290" ]; then
+  pass "authenticated holds EXECUTE on exactly the 290 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 286 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 290 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11857,11 +11872,15 @@ rm -f $ARTIFACT_DIR/pfe_dw.log
 source "$SCRIPT_DIR/growth_v2.sh"
 source "$SCRIPT_DIR/mfa_recovery.sh"
 source "$SCRIPT_DIR/mfa_support_reset.sh"
+source "$SCRIPT_DIR/mfa_recovery_hardening.sh"
+source "$SCRIPT_DIR/two_step_membership.sh"
+source "$SCRIPT_DIR/statement_import_accuracy.sh"
 source "$SCRIPT_DIR/in_app_support.sh"
 source "$SCRIPT_DIR/statement_household_access.sh"
 source "$SCRIPT_DIR/ingestion_tenant_scope.sh"
 source "$SCRIPT_DIR/push_revocation.sh"
 source "$SCRIPT_DIR/mfa_database_enforcement.sh"
+source "$SCRIPT_DIR/app_experience.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

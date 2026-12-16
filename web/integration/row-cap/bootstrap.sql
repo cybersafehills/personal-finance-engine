@@ -19,6 +19,7 @@ grant usage on schema auth to anon, authenticated, service_role;
 create table auth.users (
   id uuid primary key default extensions.gen_random_uuid(),
   email text, email_confirmed_at timestamptz, last_sign_in_at timestamptz,
+  recovery_sent_at timestamptz, email_change_sent_at timestamptz,
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
 create table auth.mfa_factors (
