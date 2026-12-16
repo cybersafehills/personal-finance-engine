@@ -125,6 +125,30 @@ export async function getCurrentBalance(workspaceId?: string | null): Promise<Cu
   return pickPlausibleBalance(data ?? []);
 }
 
+const PAGE_ROWS = 1000;
+// A runaway guard, not a limit anyone should reach.
+const MAX_TOTAL_ROWS = 50_000;
+
+/**
+ * Every row of a query the API would otherwise cut at 1,000, without saying so.
+ * Keyed on id (not an offset), so a change made while reading cannot make one
+ * row count twice or another be skipped.
+ */
+async function readAllById<T>(
+  page: (after: string) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>,
+): Promise<T[]> {
+  const rows: (T & { id: string })[] = [];
+  let after = "00000000-0000-0000-0000-000000000000";
+  for (;;) {
+    const { data, error } = await page(after);
+    if (error) throw new QueryError(error.message);
+    if (!data?.length) return rows;
+    rows.push(...(data as (T & { id: string })[]));
+    if (rows.length > MAX_TOTAL_ROWS) throw new QueryError("This Space has too many transactions to total on this device.");
+    after = rows[rows.length - 1].id;
+  }
+}
+
 export async function getTodayTotals(
   nowIso: string,
 ): Promise<{ spentRwf: number; receivedRwf: number }> {
@@ -133,20 +157,25 @@ export async function getTodayTotals(
   if (local) {
     // Includes entries saved on this device that are still syncing; failed ones are excluded.
     const rows = await local.all<{ direction: string; principal_effect_rwf: number | null; fee_effect_rwf: number | null }>(
-      "SELECT direction, principal_effect_rwf, fee_effect_rwf FROM transactions WHERE settlement_state = 'settled' AND dedupe_state <> 'merged' AND sync_state <> 'failed' AND occurred_at >= ? AND occurred_at <= ?",
+      "SELECT direction, principal_effect_rwf, fee_effect_rwf FROM transactions WHERE settlement_state = 'settled' AND currency = 'RWF' AND dedupe_state <> 'merged' AND sync_state <> 'failed' AND occurred_at >= ? AND occurred_at <= ?",
       [startUtc.toISOString(), endUtc.toISOString()],
     );
     return sumTodayTotals(rows);
   }
-  const { data, error } = await client()
-    .from("transactions")
-    .select("direction, principal_effect_rwf, fee_effect_rwf")
-    .eq("settlement_state", "settled")
-    .neq("dedupe_state", "merged")
-    .gte("occurred_at", startUtc.toISOString())
-    .lte("occurred_at", endUtc.toISOString());
-  if (error) throw new QueryError(error.message);
-  return sumTodayTotals(data ?? []);
+  const rows = await readAllById<Parameters<typeof sumTodayTotals>[0][number]>((after) =>
+    client()
+      .from("transactions")
+      .select("id, direction, principal_effect_rwf, fee_effect_rwf")
+      .eq("settlement_state", "settled")
+      .eq("currency", "RWF")
+      .neq("dedupe_state", "merged")
+      .gte("occurred_at", startUtc.toISOString())
+      .lte("occurred_at", endUtc.toISOString())
+      .gt("id", after)
+      .order("id", { ascending: true })
+      .limit(PAGE_ROWS)
+  );
+  return sumTodayTotals(rows);
 }
 
 export async function getTransactions({
@@ -276,10 +305,6 @@ export async function getReviewQueueCount(workspaceId?: string | null): Promise<
 
 export type LifetimeTotals = LifetimeFlow & { accountCreatedIso: string | null };
 
-const LIFETIME_PAGE = 1000;
-// A runaway guard (50,000 transactions), not a limit anyone should reach.
-const LIFETIME_MAX_PAGES = 50;
-
 /**
  * All-time totals sent and received (web `getLifetimeFlowTotals`): settled
  * transactions, merged duplicates excluded. Read a page at a time because the
@@ -289,24 +314,19 @@ const LIFETIME_MAX_PAGES = 50;
 export async function getLifetimeFlowTotals(workspaceId?: string | null): Promise<LifetimeTotals> {
   if (workspaceId === null) throw new QueryError("Select a Space to see its totals.");
   const db = client();
-  const rows: LifetimeRow[] = [];
-  for (let page = 0; page < LIFETIME_MAX_PAGES; page++) {
+  const rows = await readAllById<LifetimeRow>((after) => {
     let query = db
       .from("transactions")
-      .select("direction, principal_effect_rwf, fee_effect_rwf")
+      .select("id, direction, principal_effect_rwf, fee_effect_rwf")
       .eq("settlement_state", "settled")
       .eq("currency", "RWF")
       .neq("dedupe_state", "merged")
-      // A stable order, or pages can overlap or skip rows.
+      .gt("id", after)
       .order("id", { ascending: true })
-      .range(page * LIFETIME_PAGE, (page + 1) * LIFETIME_PAGE - 1);
+      .limit(PAGE_ROWS);
     if (workspaceId) query = query.eq("workspace_id", workspaceId);
-    const { data, error } = await query;
-    if (error) throw new QueryError(error.message);
-    rows.push(...((data ?? []) as LifetimeRow[]));
-    if (!data || data.length < LIFETIME_PAGE) break;
-    if (page === LIFETIME_MAX_PAGES - 1) throw new QueryError("This Space has too many transactions to total on this device.");
-  }
+    return query;
+  });
   const { data: userData } = await db.auth.getUser();
   return { ...sumLifetimeFlow(rows), accountCreatedIso: userData.user?.created_at ?? null };
 }

@@ -71,40 +71,69 @@ async function resolveAccountIds(
     return requested.filter((v): v is string => typeof v === "string");
   }
   // Accounts that actually have at least one transaction, most-recently
-  // active first.
-  const { data, error } = await supabase
-    .from("transactions")
-    .select("account_id, occurred_at")
-    .not("account_id", "is", null)
-    .order("occurred_at", { ascending: false })
-    .limit(5000);
-  if (error) throw new Error(`account discovery failed: ${error.message}`);
+  // active first. The API returns at most 1,000 rows per request, so read on
+  // until enough accounts are found or there is nothing left.
   const seen = new Set<string>();
-  for (const row of (data ?? []) as { account_id: string | null }[]) {
-    if (row.account_id) seen.add(row.account_id);
-    if (seen.size >= limit) break;
+  for (let from = 0; seen.size < limit;) {
+    const { data, error } = await supabase
+      .from("transactions")
+      .select("account_id")
+      .not("account_id", "is", null)
+      .order("occurred_at", { ascending: false })
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw new Error(`account discovery failed: ${error.message}`);
+    if (!data?.length) break;
+    from += data.length;
+    for (const row of data as { account_id: string }[]) {
+      seen.add(row.account_id);
+      if (seen.size >= limit) break;
+    }
   }
   return [...seen];
+}
+
+/** Every transaction of one account, keyed by id so no page overlaps another. */
+async function readAccountTransactions(accountId: string) {
+  const rows: (HeldBalanceTxnRow & {
+    id: string;
+    occurred_at: string;
+    created_at: string;
+  })[] = [];
+  let after = "00000000-0000-0000-0000-000000000000";
+  for (;;) {
+    const { data, error } = await supabase
+      .from("transactions")
+      .select(
+        "id, occurred_at, created_at, balance_after_rwf, direction, status, amount_rwf, fee_rwf, transaction_balances(balance_after_rwf)",
+      )
+      .eq("account_id", accountId)
+      .gt("id", after)
+      .order("id")
+      .limit(1000);
+    if (error) throw new Error(`txn read failed: ${error.message}`);
+    if (!data?.length) break;
+    rows.push(...(data as unknown as typeof rows));
+    after = rows[rows.length - 1].id;
+  }
+  return rows.sort((a, b) =>
+    Date.parse(a.occurred_at) - Date.parse(b.occurred_at) ||
+    Date.parse(a.created_at) - Date.parse(b.created_at)
+  );
 }
 
 async function reconcileAccount(
   accountId: string,
   calculatedAt: string,
 ): Promise<{ checkpoints: number }> {
-  const { data, error } = await supabase
-    .from("transactions")
-    .select(
-      "id, occurred_at, created_at, balance_after_rwf, direction, status, amount_rwf, fee_rwf, transaction_balances(balance_after_rwf)",
-    )
-    .eq("account_id", accountId)
-    .order("occurred_at", { ascending: true })
-    .order("created_at", { ascending: true })
-    .limit(MAX_TXNS_PER_ACCOUNT);
-  if (error) throw new Error(`txn read failed: ${error.message}`);
+  // The most recent window, oldest first.
+  const data = (await readAccountTransactions(accountId)).slice(
+    -MAX_TXNS_PER_ACCOUNT,
+  );
 
   const rows = buildBalanceReconciliationRows(
     accountId,
-    ((data ?? []) as unknown as HeldBalanceTxnRow[]).map(withHeldBalance),
+    data.map(withHeldBalance),
     calculatedAt,
   );
   if (rows.length === 0) return { checkpoints: 0 };

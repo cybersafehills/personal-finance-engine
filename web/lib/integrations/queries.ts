@@ -1,4 +1,5 @@
 import "server-only";
+import { completeRows } from "../all-rows";
 
 import { supabaseSession } from "../supabase-session-server.ts";
 import { getActiveWorkspaceId } from "../queries.ts";
@@ -441,22 +442,29 @@ export async function getMatchCandidateTransactions(
   const workspaceId = await getActiveWorkspaceId();
   if (!workspaceId) return [];
   const supabase = await supabaseSession();
-  const { data, error } = await supabase
-    .from("transactions")
-    .select(
-      "id, amount_rwf, currency, direction, occurred_at, counterparty_name, external_transaction_id, counterparty_reference",
-    )
-    .eq("workspace_id", workspaceId)
-    .neq("dedupe_state", "merged")
-    .gte("occurred_at", fromIso)
-    .lte("occurred_at", toIso)
-    .limit(2000);
-  if (error) {
-    console.error("getMatchCandidateTransactions failed:", error.message);
+  let data: unknown[];
+  try {
+    // Every candidate: a duplicate missed here is imported a second time.
+    data = await completeRows((after) =>
+      supabase
+        .from("transactions")
+        .select(
+          "id, amount_rwf, currency, direction, occurred_at, counterparty_name, external_transaction_id, counterparty_reference",
+        )
+        .eq("workspace_id", workspaceId)
+        .neq("dedupe_state", "merged")
+        .gte("occurred_at", fromIso)
+        .lte("occurred_at", toIso)
+        .gt("id", after)
+        .order("id")
+        .limit(1000)
+    );
+  } catch (error) {
+    console.error("getMatchCandidateTransactions failed:", (error as Error).message);
     return [];
   }
   /* eslint-disable @typescript-eslint/no-explicit-any */
-  return (data ?? []).map((t: any) => ({
+  return data.map((t: any) => ({
     id: t.id,
     amountMinor: t.amount_rwf,
     currency: t.currency,
