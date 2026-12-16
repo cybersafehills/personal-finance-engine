@@ -39,6 +39,11 @@ describe("ContactAvatar", () => {
     await render(row({ transaction_type: "money_sent", counterparty_name: "Chipper" }));
     expect(images()).toHaveLength(0);
   });
+  it("Airtel airtime is never labelled or pictured as MTN", async () => {
+    await render(<TransactionItem transaction={{ ...txn, transaction_type: "airtime", counterparty_name: "Airtel Airtime" } as TransactionRow} />);
+    expect(screen.getByText("Airtel Airtime")).toBeTruthy();
+    expect(images()).toHaveLength(1);
+  });
   it("a shop without artwork keeps the shop icon", async () => {
     await render(<ContactAvatar kind="merchant" name="Simba Supermarket" />);
     expect(images()).toHaveLength(0);

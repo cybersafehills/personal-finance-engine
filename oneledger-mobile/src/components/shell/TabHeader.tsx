@@ -31,8 +31,8 @@ import { HEADER_CONTROL, HeaderButton } from "./HeaderButton";
 // changes: search on Home, add on Transactions, theme on More. Pages opened from a
 // tab use the phone's own bar (back arrow and title) instead.
 
-export type TabPage = "index" | "transactions" | "plan" | "inbox" | "more";
-const TITLES: Record<Exclude<TabPage, "index">, string> = { transactions: "Transactions", plan: "Plan", inbox: "Inbox", more: "More" };
+export type TabPage = "index" | "pay" | "transactions" | "plan" | "inbox" | "more";
+const TITLES: Record<Exclude<TabPage, "index">, string> = { pay: "Pay", transactions: "Transactions", plan: "Plan", inbox: "Inbox", more: "More" };
 const REFRESH = { refreshIntervalMs: 60_000 };
 
 function searchTransactions() {

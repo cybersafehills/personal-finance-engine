@@ -106,7 +106,7 @@ export function walletLogo(provider: string | null | undefined, name: string | n
 const COMPANY_NAMES: Partial<Record<InstitutionKey, readonly string[]>> = {
   mtn_momo: ["mtn momo", "mtn mobile money", "momo"],
   airtel_money: ["airtel money"],
-  "mtn-rwanda": ["mtn", "mtn rwandacell", "rwandacell", "mtn airtime", "airtime", "mtn data", "mtn bundle", "mtn bundles", "mtn internet"],
+  "mtn-rwanda": ["mtn", "mtn rwandacell", "rwandacell", "mtn airtime", "mtn data", "mtn bundle", "mtn bundles", "mtn internet"],
   "airtel-rwanda": ["airtel", "airtel airtime", "airtel data", "airtel bundle", "airtel bundles", "airtel networks"],
   "bank-of-kigali": ["bank of kigali", "bk"],
   "bpr-bank": ["bpr", "bpr bank"],

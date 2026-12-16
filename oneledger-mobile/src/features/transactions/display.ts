@@ -18,8 +18,8 @@ export function displayName(
     return transaction.transaction_type === "airtime" ? "MTN Airtime" : "Unknown";
   }
   // MTN's airtime SMS sometimes renders the counterparty as "Airtime with
-  // token and ET Id: ..."; show one consistent label instead.
-  if (transaction.transaction_type === "airtime" || raw.startsWith("Airtime with token")) {
+  // token and ET Id: ..."; show one consistent label instead. Airtel's keeps its own name.
+  if ((transaction.transaction_type === "airtime" && !/\bairtel\b/i.test(raw)) || raw.startsWith("Airtime with token")) {
     return "MTN Airtime";
   }
   return raw;

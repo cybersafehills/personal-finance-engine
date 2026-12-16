@@ -73,7 +73,7 @@ Deno.test("a company that was paid gets its logo from its whole name, however it
   assertEquals(companyLogo("IREMBO LTD"), "irembo");
   assertEquals(companyLogo("Rwanda Revenue Authority"), "rra");
   // Only part of the name, or no logo for it.
-  for (const n of ["BK TecHouse", "Access Pharmacy", "Irembo Coffee", "MTN Agent Claudine", "Unguka", "EUCL", "Ltd", "", null, undefined]) {
+  for (const n of ["BK TecHouse", "Access Pharmacy", "Irembo Coffee", "MTN Agent Claudine", "Unguka", "Airtime", "EUCL", "Ltd", "", null, undefined]) {
     assertEquals(companyLogo(n), null, String(n));
   }
 });
