@@ -54,6 +54,27 @@ SI_PAIR2_NEW='[{"occurred_at":"2026-08-05T12:30:00Z","amount_minor":300,"directi
 si_check "two identical timed lines from an older app are both saved" "$(si_import "$SI_PAIR2_OLD")" "2,0"
 si_check "and neither comes back when read the new way" "$(si_import "$SI_PAIR2_NEW")" "0,2"
 
+# The account made during setup has no source (20270318000000).
+SI_NEW="$(psql -d pfe_rls -t -A -c "insert into public.accounts (workspace_id, name, provider, currency) values ('$SI_WS', 'SI First', 'mtn_momo', 'RWF') returning id;" | head -1)"
+SI_NEW_USD="$(psql -d pfe_rls -t -A -c "insert into public.accounts (workspace_id, name, provider, currency) values ('$SI_WS', 'SI First USD', 'bank', 'USD') returning id;" | head -1)"
+SI_ORG="$(psql -d pfe_rls -t -A -c "insert into public.workspaces (name, kind) values ('SI Org', 'organization') returning id;" | head -1)"
+SI_OTHER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('si-other@example.com') returning id;" | head -1)"
+SI_ORG_ACC="$(psql -d pfe_rls -t -A -c "insert into public.accounts (workspace_id, name, provider, currency) values ('$SI_ORG', 'SI Org First', 'bank', 'RWF') returning id;" | head -1)"
+psql -d pfe_rls -q -c "insert into public.workspace_memberships (workspace_id, user_id, role, status, joined_at) values ('$SI_ORG', '$SI_U', 'owner', 'active', now()), ('$SI_WS', '$SI_OTHER', 'viewer', 'active', now());" >/dev/null
+si_source_of() { psql -d pfe_rls -t -A -c "select coalesce((select s.owner_user_id || ',' || s.visibility_mode || ',' || s.source_type from public.financial_sources s where s.id = a.financial_source_id), 'none') from public.accounts a where a.id = '$1';"; }
+si_sources() { psql -d pfe_rls -t -A -c "select count(*) from public.financial_sources where owner_user_id in ('$SI_U', '$SI_OTHER');"; }
+as_user "$SI_OTHER" "select public.prepare_personal_import_accounts();" >/dev/null
+si_check "someone who is not the owner cannot claim the account" "$(si_source_of "$SI_NEW")" "none"
+as_user "$SI_U" "select public.prepare_personal_import_accounts();" >/dev/null
+si_check "the account made during setup can be imported into, and stays private" "$(si_source_of "$SI_NEW")" "$SI_U,personal_only,mobile_money"
+si_check "other currencies are left alone" "$(si_source_of "$SI_NEW_USD")" "none"
+si_check "an organisation's account is left alone" "$(si_source_of "$SI_ORG_ACC")" "none"
+SI_COUNT="$(si_sources)"
+as_user "$SI_U" "select public.prepare_personal_import_accounts();" >/dev/null
+si_check "doing it twice adds nothing" "$(si_sources)" "$SI_COUNT"
+SI_NEW_SRC="$(psql -d pfe_rls -t -A -c "select financial_source_id from public.accounts where id = '$SI_NEW';")"
+si_check "and the import then works" "$(as_user "$SI_U" "select (r->>'created') || ',' || (r->>'skipped') from public.import_statement_transactions('$SI_NEW_SRC', '$SI_TWICE'::jsonb) r;")" "2,0"
+
 if as_user "$SI_U" "select public.import_statement_transactions('$SI_USD', '$SI_TWICE'::jsonb);" >/dev/null 2>&1; then
   fail "Statement import: a dollar account accepted whole-unit amounts"
 else
