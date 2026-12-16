@@ -78,6 +78,16 @@ describe("Pay launcher", () => {
     expect(Linking.openURL).toHaveBeenCalledWith("https://www.example.test/pay/ussd");
   });
 
+  it("opens My Banks, only where the directory is on", async () => {
+    const view = await render(<PayLauncher onClose={onClose} config={ON} />);
+    await fireEvent.press(screen.getByRole("button", { name: "My Banks" }));
+    expect(router.push).toHaveBeenCalledWith("/my-banks");
+    expect(onClose).toHaveBeenCalled();
+    await view.unmount();
+    await render(<PayLauncher onClose={onClose} config={{ pay: true }} />);
+    expect(screen.queryByRole("button", { name: "My Banks" })).toBeNull();
+  });
+
   it("offers Scan to pay only where the server has it on", async () => {
     await render(<PayLauncher onClose={onClose} config={{ pay: true }} />);
     expect(screen.queryByRole("button", { name: "Scan to pay" })).toBeNull();

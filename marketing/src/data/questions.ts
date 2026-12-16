@@ -11,5 +11,5 @@ export const QUESTIONS = [
   { q: "Does a savings goal set money aside?", a: "A savings goal tracks the progress you record. It does not reserve funds or transfer money between accounts.", topic: "Your money" },
   { q: "Why can’t I see a feature in my account?", a: "Some features depend on your plan, your device or supported providers. Check what your plan includes and its limits before relying on a feature.", topic: "Plans" },
   { q: "How do I recover access to my account?", a: "Use the Forgot your password link on the customer app’s sign-in page. Follow the recovery instructions sent to the email address you use for your account.", topic: "Your account" },
-  { q: "Where can I review my account data?", a: "Sign in to the customer app to review your records and the controls under Settings → Privacy. The published mobile app privacy policy describes the mobile app’s data handling.", topic: "Your account" },
+  { q: "Where can I review my account data?", a: "Sign in to the customer app to review your records and the controls under Settings → Privacy. The published privacy policy describes how the website, web app and phone apps handle data.", topic: "Your account" },
 ];

@@ -4,6 +4,7 @@ import { completePages, CURRENCY_SCALE, isCurrency, type Currency } from "../../
 import { deviceStore } from "@/lib/device-store";
 import { allocationPercentages, type AllocationFields, type Percentages } from "./allocation-editor";
 import { budgetSession, type BudgetScope } from "./budget-session";
+import { planLimitOutcome } from "../plan/limit-message";
 
 export const FREQUENCIES = {
   monthly: "Monthly",
@@ -114,6 +115,8 @@ export async function activateDraftBudget(scope: BudgetScope, budgetId: string, 
       p_workspace_id: scope.workspaceId, p_budget_id: budgetId, p_expected_revision: revision,
     });
     if (!error && data === "active") return "saved";
+    const limited = planLimitOutcome(error);
+    if (limited) return limited;
     if (error?.code === "23505") return "conflict";
     if (error?.code === "40001") return "stale";
     if (error?.code === "42501" || error?.code === "P0002" || error?.code === "22023") return "denied";

@@ -1,5 +1,6 @@
 // External actions navigate only. No amount, destination, token or workspace
 // supplied by a shortcut can initiate or confirm a financial operation.
+
 export const NATIVE_ACTIONS = {
   wallets: "/wallets",
   pay: "/pay-sheet",
@@ -40,6 +41,8 @@ export function nativeActionPath(raw: string): string {
     }
     // Existing detail links keep only the resource ID; the destination screen
     // fetches it under RLS. Other query parameters are discarded.
+    // The drawn-journey preview, only where that screen exists.
+    if (path === "/journey-preview" && __DEV__) return path;
     if (DETAIL.test(path) || SIMPLE.has(path)) return path;
     return "/";
   } catch {
@@ -58,7 +61,7 @@ export function subscribeNativeActions(listener: () => void): () => void {
 }
 export function receiveNativeAction(raw: string): string {
   const target = nativeActionPath(raw);
-  pendingAction = target !== "/" && target !== "/sign-in" && target !== "/mfa" ? target : null;
+  pendingAction = target !== "/" && target !== "/sign-in" && target !== "/mfa" && target !== "/journey-preview" ? target : null;
   actionListeners.forEach(listener => listener());
   return target;
 }

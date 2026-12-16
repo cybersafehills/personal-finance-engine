@@ -8,7 +8,11 @@
       "developmentClient": true,
       "distribution": "internal",
       "environment": "development",
-      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me" }
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me",
+        "EXPO_PUBLIC_JOURNEY_ONBOARDING": "true",
+        "EXPO_PUBLIC_GROWTH_ONBOARDING": "true"
+      }
     },
     "development-simulator": {
       "extends": "development",
@@ -24,8 +28,22 @@
     },
     "preview": {
       "distribution": "internal",
+      "environment": "production",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me" }
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me",
+        "EXPO_PUBLIC_JOURNEY_ONBOARDING": "true",
+        "EXPO_PUBLIC_GROWTH_ONBOARDING": "true"
+      }
+    },
+    "journey-preview": {
+      "extends": "preview",
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me",
+        "EXPO_PUBLIC_JOURNEY_ONBOARDING": "true",
+        "EXPO_PUBLIC_GROWTH_ONBOARDING": "true"
+      }
     },
     "production": {
       "autoIncrement": false,

@@ -25,6 +25,9 @@ export async function readDirectoryCache(db: SqlDb, now = Date.now()): Promise<{
   const codes = parsed.filter((c): c is ServiceCodeListItem => c && typeof c === "object" &&
     [c.id, c.slug, c.name, c.template, c.provider].every(v => typeof v === "string") &&
     (c.providerSlug === undefined || typeof c.providerSlug === "string") &&
+    (c.providerKind === undefined || typeof c.providerKind === "string") &&
+    (c.intent == null || typeof c.intent === "string") &&
+    (c.cautionText == null || typeof c.cautionText === "string") &&
     (c.description == null || typeof c.description === "string") &&
     DIRECTORY_CATEGORIES.includes(c.category) && c.verified === true && c.state === "published" &&
     (c.effectiveTo == null || (typeof c.effectiveTo === "string" && Date.parse(c.effectiveTo) > now)));

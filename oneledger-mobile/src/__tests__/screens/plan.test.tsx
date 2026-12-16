@@ -6,6 +6,8 @@ import PlanAndBilling from "@/app/(app)/plan-billing";
 import { resetRouterMock, router } from "@/test/router-mock";
 import { lightColors } from "@/theme/colors";
 
+// The screens as they are once billing is connected; plans-hidden.test.tsx covers today.
+jest.mock("@/features/plan/visibility", () => ({ plansVisible: () => true }));
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "s1", active: { name: "Personal", kind: "personal" } }) }));
 const mockLoad = jest.fn();

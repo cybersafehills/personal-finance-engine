@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { ProviderLogo } from "../../../../../../components/brand/ProviderLogo";
+import { serviceLogo } from "../../../../../../shared/institutions";
 import { PageHeader } from "../../../../../../components/PageHeader";
 import { EmptyState } from "../../../../../../components/EmptyState";
 import { RouteResultPanel } from "../../../../../../components/directory/public/RouteResultPanel";
@@ -39,6 +41,7 @@ export default async function RouteResultPage({
       <PageHeader
         title={route.display_name_en}
         subtitle={`${route.provider_name}${route.network ? ` · ${route.network.canonical_name}` : ""}`}
+        icon={<ProviderLogo logo={serviceLogo(route.provider_slug, "mobile_money")} name={route.provider_name} size={56} />}
         backHref={`/pay/networks/${slug}`}
         backLabel={route.network?.canonical_name ?? messages().ussd.title}
       />

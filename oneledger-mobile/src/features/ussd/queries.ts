@@ -18,12 +18,15 @@ import {
 // their effective window, so there is no manual state filtering here.
 
 const LIST_COLUMNS =
-  "id, slug, category, display_name_en, ussd_template, accepts_parameters, state, verified_at, description_en, effective_to, provider:service_providers!inner(display_name, slug)";
+  "id, slug, category, intent, display_name_en, ussd_template, accepts_parameters, state, verified_at, description_en, caution_text, effective_to, provider:service_providers!inner(display_name, slug, kind)";
 
+type ProviderRow = { display_name: string; slug?: string; kind?: string };
 type ListRow = {
   id: string;
   slug: string;
   category: DirectoryCategory;
+  intent?: string | null;
+  caution_text?: string | null;
   display_name_en: string;
   ussd_template: string;
   accepts_parameters: boolean;
@@ -31,7 +34,7 @@ type ListRow = {
   verified_at: string | null;
   description_en?: string | null;
   effective_to?: string | null;
-  provider: { display_name: string; slug?: string } | { display_name: string; slug?: string }[];
+  provider: ProviderRow | ProviderRow[];
 };
 
 export function toListItem(row: ListRow): ServiceCodeListItem {
@@ -47,6 +50,9 @@ export function toListItem(row: ListRow): ServiceCodeListItem {
     verified: row.verified_at != null,
     provider: provider?.display_name ?? "",
     providerSlug: provider?.slug ?? "",
+    providerKind: provider?.kind,
+    intent: row.intent,
+    cautionText: row.caution_text,
     description: row.description_en,
     effectiveTo: row.effective_to,
   };
@@ -128,7 +134,7 @@ export async function getFavouriteIds(): Promise<Set<string>> {
   return new Set((data ?? []).map((r) => (r as { service_code_id: string }).service_code_id));
 }
 
-const DETAIL_SELECT = `${LIST_COLUMNS}, official_source_url, official_source_label, risk_text, caution_text, replacement_code_id,
+const DETAIL_SELECT = `${LIST_COLUMNS}, official_source_url, official_source_label, risk_text, replacement_code_id,
   parameters:service_code_parameters(key, label_en, kind, required, position, format_regex, format_hint_en, min_length, max_length),
   steps:service_code_steps(position, instruction_en)`;
 
@@ -142,7 +148,6 @@ export async function getServiceCodeBySlug(slug: string): Promise<ServiceCodeDet
     official_source_url: string | null;
     official_source_label: string | null;
     risk_text: string | null;
-    caution_text: string | null;
     replacement_code_id: string | null;
     parameters: {
       key: string;
@@ -171,7 +176,7 @@ export async function getServiceCodeBySlug(slug: string): Promise<ServiceCodeDet
     sourceLabel: row.official_source_label,
     sourceUrl: row.official_source_url,
     riskText: row.risk_text,
-    cautionText: row.caution_text,
+    cautionText: row.caution_text ?? null,
     replacementSlug,
     parameters: (row.parameters ?? [])
       .map((p) => ({

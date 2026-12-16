@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolvePeriod } from "../export/period.ts";
 import { buildExportDataset } from "../export/query.ts";
+import { resolveSourceScope } from "../source-scope.ts";
 import { nextAttemptState } from "../sync-engine.ts";
 import { fireWebhookEvent } from "../webhooks/dispatch.ts";
 import {
@@ -47,7 +48,7 @@ export async function runLedgerSync(
   const { data: ledger } = await admin
     .from("connected_ledgers")
     .select(
-      "id, workspace_id, destination_id, external_ref, account_map, status",
+      "id, workspace_id, destination_id, external_ref, account_map, status, created_by",
     )
     .eq("id", input.ledgerId)
     .eq("workspace_id", input.workspaceId)
@@ -147,6 +148,7 @@ export async function runLedgerSync(
       input.workspaceId,
       { from: period.from, to: period.to, accountIds: null, directions: null },
       period.label,
+      await resolveSourceScope(admin, input.workspaceId, ledger.created_by),
     );
 
     const entries: AccountingEntry[] = [];

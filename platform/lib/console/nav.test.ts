@@ -62,3 +62,14 @@ test("Pricing is a link only for roles holding view_pricing", () => {
   const without = flat({ role: "support_agent", permissions: ["view_aggregate_metrics"] });
   assert.equal(without.find((i) => i.label === "Pricing"), undefined);
 });
+
+test("in-app requests need their own permission: a ticket manager without it does not see the queue", () => {
+  const admin = { role: "platform_admin" as const, permissions: ["manage_support_tickets", "view_customer_metadata"] };
+  assert.equal(flat(admin).find((i) => i.label === "Customer Support")?.state, "link");
+  assert.equal(flat(admin).find((i) => i.label === "In-app requests"), undefined);
+  const agent = { role: "support_agent" as const, permissions: ["manage_support_tickets", "handle_in_app_support"] };
+  assert.equal(flat(agent).find((i) => i.label === "In-app requests")?.href, "/customers/support/requests");
+  const groups = resolveNav(agent);
+  assert.equal(activeHref("/customers/support/requests/abc", groups), "/customers/support/requests");
+  assert.equal(activeHref("/customers/support/abc", groups), "/customers/support");
+});

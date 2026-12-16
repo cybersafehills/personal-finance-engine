@@ -26,7 +26,7 @@ One bounded vertical scroller contains the cards, comparison, selected price, ac
 
 ## Gateway boundary
 
-Continue opens a native selection summary; Payments coming soon is disabled. No charge, API mutation, purchase restoration, subscription creation or entitlement grant occurs. Existing workspace entitlements (`free`, `personal_plus`, `household`, `business`) are displayed independently; the commercial catalog is not silently mapped to these older tiers. Records, export and security are unaffected.
+Continue opens a native selection summary; Payments coming soon is disabled. No charge, API mutation, purchase restoration, subscription creation or entitlement grant occurs. Existing workspace entitlements (`free`, `personal_plus`, `household`, `business`) are displayed independently; the commercial catalog is not silently mapped to these older tiers. The reading used for limits (Personal Plus = Personal, Household = VIP) lives in `features/plan/policy.ts`; allowances and the typed refusal are in `docs/plan-limits.md` and stay off until the owner switches them on. A refusal in the app shows its Plan & billing pointer only while `plansVisible()` is true. Records, export and security are unaffected.
 
 Once the gateway contract arrives, replace the local selection summary with a server-authoritative quote and checkout using the selected commercial plan and interval. Confirm taxes/fees, actual renewal/cancellation/refund terms, verified payment callbacks and entitlement mapping before enabling purchase. Do not infer success from opening checkout.
 

@@ -8,7 +8,7 @@ import { Geist_600SemiBold } from "@expo-google-fonts/geist/600SemiBold";
 import { Geist_700Bold } from "@expo-google-fonts/geist/700Bold";
 import { useFonts } from "expo-font";
 import { Stack, router, type Href } from "expo-router";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { pendingNativeAction, subscribeNativeActions, takePendingNativeAction } from "@/features/native-actions/routes";
 
 import { SessionProvider, useSession } from "@/features/auth/SessionProvider";
@@ -19,6 +19,8 @@ import { LockScreen } from "@/features/lock/LockScreen";
 import { OfflineProvider } from "@/offline/OfflineProvider";
 import { useWelcomeSeen } from "@/features/welcome/welcome-seen";
 import { WelcomeContext } from "@/features/welcome/WelcomeContext";
+import { journeyFlow } from "@/features/journey/enabled";
+import { AccountScreens } from "@/features/journey/AccountScreens";
 import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
 import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate";
 
@@ -45,6 +47,15 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     if (target) router.replace(target as Href);
   }, [fontsReady, loading, lock.loading, startupFailure, session, mfaRequired, setup.needed, setup.loading, lock.locked, lock.obscured, pending]);
 
+  // The journey keeps the welcome "unseen" while an account is being made, so it is marked
+  // here, the first time someone is signed in.
+  const journey = journeyFlow();
+  const { seen, markSeen } = welcome;
+  useEffect(() => {
+    if (journey && session && seen === false) markSeen();
+  }, [journey, session, seen, markSeen]);
+  const [accountAsked, setAccountAsked] = useState(false);
+
   function retryStartup() {
     if (startupError) retrySession();
     if (lock.startupError) lock.retryStartup();
@@ -57,9 +68,19 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   if (!session && welcome.seen === null) return null;
 
   const signedIn = !!session;
+  const accountOpen = welcome.seen !== false || accountAsked;
+  const legalHeader = {
+    headerShown: true,
+    title: "",
+    headerShadowVisible: false,
+    headerBackButtonDisplayMode: "minimal",
+    headerStyle: { backgroundColor: colors.background },
+    headerTintColor: colors.textPrimary,
+  } as const;
 
   return (
     <WelcomeContext.Provider value={welcome.markSeen}>
+      <AccountScreens.Provider value={{ open: accountOpen, ask: () => setAccountAsked(true) }}>
       {config.growthOnboarding && !setup.loading ? <GrowthSession userId={session?.user.id ?? null} /> : null}
       <Stack
         screenOptions={{
@@ -67,6 +88,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
+        {/* Legal text is readable in the app, signed in or not. */}
+        <Stack.Screen name="privacy-policy" options={legalHeader} />
+        <Stack.Screen name="privacy-choices" options={legalHeader} />
         <Stack.Protected guard={signedIn && !mfaRequired && !setup.needed && !setup.loading}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
@@ -79,7 +103,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Protected guard={!signedIn && welcome.seen === false}>
           <Stack.Screen name="welcome" />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn && welcome.seen !== false}>
+        <Stack.Protected guard={!signedIn && accountOpen}>
           <Stack.Screen name="sign-in" />
           <Stack.Screen name="get-started" />
           <Stack.Screen name="sign-up" />
@@ -91,6 +115,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       ) : signedIn && lock.obscured ? (
         <LockScreen mode="cover" />
       ) : null}
+      </AccountScreens.Provider>
     </WelcomeContext.Provider>
   );
 }

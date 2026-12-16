@@ -73,3 +73,13 @@ Deno.test("planLabel + isPlan", () => {
   assert(!isPlan("enterprise"));
   assert(!isPlan(null));
 });
+
+Deno.test("rows the website sells as VIP-only are not in Personal Plus (stored tier of Personal)", () => {
+  for (const e of ["cash_flow_forecast", "multi_wallet_insights", "trend_insights", "custom_analysis_periods", "advanced_automation"] as const) {
+    assert(!planHasEntitlement("free", e), `free must not grant ${e}`);
+    assert(!planHasEntitlement("personal_plus", e), `personal_plus must not grant ${e}`);
+    assert(planHasEntitlement("household", e), `household (VIP) grants ${e}`);
+    assert(planHasEntitlement("business", e), `business grants ${e}`);
+    assertEquals(lowestPlanFor(e), "household");
+  }
+});
