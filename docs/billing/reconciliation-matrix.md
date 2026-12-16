@@ -4,14 +4,14 @@ State on 16 December 2026, on branch `claude/oneledger-ios-subscriptions-80aab1`
 
 | Product | Apple ID | Internal ID | Duration | Owner-approved price (RWF) | Apple storefront price (USD) | Trial | Entitlement (Space tier) | Status |
 | --- | --- | --- | --- | ---: | --- | --- | --- | --- |
-| Personal weekly | `me.oneledger.personal.weekly` | `personal_weekly` | 1 week | 1,500 | not set; approved 0.99 | 7 days, if eligible | `personal_plus` | Code ready; product not created |
-| Personal monthly | `me.oneledger.personal.monthly` | `personal_monthly` | 1 month | 4,000 | not set; approved 2.69 | 7 days, if eligible | `personal_plus` | Code ready; product not created |
-| Personal yearly | `me.oneledger.personal.yearly` | `personal_yearly` | 1 year | 40,000 | not set; approved 26.99 | 7 days, if eligible | `personal_plus` | Code ready; product not created |
-| VIP weekly | `me.oneledger.vip.weekly` | `vip_weekly` | 1 week | 3,000 | not set; approved 1.99 | 7 days, if eligible | `household` | Code ready; product not created |
-| VIP monthly | `me.oneledger.vip.monthly` | `vip_monthly` | 1 month | 6,000 | not set; approved 3.99 | 7 days, if eligible | `household` | Code ready; product not created |
-| VIP yearly | `me.oneledger.vip.yearly` | `vip_yearly` | 1 year | 60,000 | not set; approved 39.99 | 7 days, if eligible | `household` | Code ready; product not created |
-| Business monthly | `me.oneledger.business.monthly` | `business_monthly` | 1 month | 15,000 | not set; approved 9.99 | none | `business` | Code ready; product not created |
-| Business yearly | `me.oneledger.business.yearly` | `business_yearly` | 1 year | 150,000 | not set; approved 99.99 | none | `business` | Code ready; product not created |
+| Personal weekly | `me.oneledger.personal.weekly` | `personal_weekly` | 1 week | 1,500 | 0.99 set | 7 days, if eligible | `personal_plus` | Code ready; product set up except review screenshot |
+| Personal monthly | `me.oneledger.personal.monthly` | `personal_monthly` | 1 month | 4,000 | not set; approved 2.69 | 7 days, if eligible | `personal_plus` | Code ready; product created, setup unfinished |
+| Personal yearly | `me.oneledger.personal.yearly` | `personal_yearly` | 1 year | 40,000 | not set; approved 26.99 | 7 days, if eligible | `personal_plus` | Code ready; product created, setup unfinished |
+| VIP weekly | `me.oneledger.vip.weekly` | `vip_weekly` | 1 week | 3,000 | not set; approved 1.99 | 7 days, if eligible | `household` | Code ready; product created, setup unfinished |
+| VIP monthly | `me.oneledger.vip.monthly` | `vip_monthly` | 1 month | 6,000 | not set; approved 3.99 | 7 days, if eligible | `household` | Code ready; product created, setup unfinished |
+| VIP yearly | `me.oneledger.vip.yearly` | `vip_yearly` | 1 year | 60,000 | not set; approved 39.99 | 7 days, if eligible | `household` | Code ready; product created, setup unfinished |
+| Business monthly | `me.oneledger.business.monthly` | `business_monthly` | 1 month | 15,000 | not set; approved 9.99 | none | `business` | Code ready; product created, setup unfinished |
+| Business yearly | `me.oneledger.business.yearly` | `business_yearly` | 1 year | 150,000 | not set; approved 99.99 | none | `business` | Code ready; product created, setup unfinished |
 
 ## Every remaining difference, explained
 
