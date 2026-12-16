@@ -75,13 +75,14 @@ const HOUSEHOLD: Entitlement[] = [
   "shared_goals",
   "shared_inbox",
   "source_sharing",
+  // Shared Spaces already have owner, admin, member and viewer roles.
+  "finance_roles",
 ];
 
 const BUSINESS: Entitlement[] = [
   ...HOUSEHOLD,
   "business_cash_flow",
   "multi_account_workspace",
-  "finance_roles",
   "approvals",
   "bills",
   "reconciliation",

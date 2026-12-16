@@ -29,8 +29,25 @@ categorisation rules and scheduled statements all stay as they were.
 Left in place on purpose:
 
 - `advanced_automation` in `web/shared/plans.ts`. It is reserved and nothing uses it.
-- The row "Merchant and contact intelligence" (Basic / Advanced / Advanced). It covers the directory
-  everyone has. No "Advanced" version exists in code, so build the feature below or reword the row.
+- The row "Merchant and contact intelligence", now included on every plan. It covers the directory
+  everyone has. No "Advanced" version exists in code.
+
+## Claims corrected on 2026-12-16
+
+These rows promised a difference between plans that the product does not have. The old wording, if a
+real difference is built later (Personal / VIP / Business):
+
+| Row | Old wording | Now |
+| --- | --- | --- |
+| Recurring transaction tracking | Basic / Advanced / Advanced | Every plan |
+| Spending analysis | Basic / Advanced patterns / Advanced patterns | Every plan |
+| Merchant and contact intelligence | Basic / Advanced / Advanced | Every plan |
+| Financial reports | Basic / More detailed / Business reports | Every plan |
+| PDF and CSV exports | Supported formats / Enhanced / Business exports | Every plan |
+| Core payment utilities | Where available / Advanced, where supported (both) | Where available, every plan |
+| Role-based access | Business only | VIP and Business |
+| Dedicated business workspace | Business only | Removed: anyone can create an organization Space |
+| Business wallets and categorisation | Business only | Removed, same reason |
 
 ## To list a feature again
 

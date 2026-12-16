@@ -2,6 +2,7 @@
 
 > **Update 2026-12-16:** multi-wallet intelligence, Business cash flow and custom analysis periods are now built on web and in the app.
 > Customer and merchant intelligence and advanced financial automation are no longer listed: see `docs/future-work/plan-features-later.md`.
+> The Basic/Advanced wording and the business workspace rows were also corrected on 2026-12-16 (same file).
 > Rows below that say otherwise record the position before that date.
 
 Authority: `marketing/src/data/plans.ts` (the approved commercial catalogue). Locked by

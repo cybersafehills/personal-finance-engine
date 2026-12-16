@@ -79,12 +79,10 @@ analysis periods and Shared Space as VIP and Business only.
 **Still not enforced (listing text is ahead of the product):**
 
 - *Advanced financial automation* and *Customer and merchant intelligence*: no longer listed (2026-12-16). See `docs/future-work/plan-features-later.md`.
-- *Dedicated business workspace, business wallets*: not built, or
-  creating an organization Space has no plan (a plan belongs to a Space, not a person).
-- *Role-based access* is sold as Business only, yet Household/VIP Spaces already have owner, admin,
-  member and viewer roles. Either change the listing or accept it.
-- *Basic vs advanced* recurring tracking, spending analysis, merchant intelligence, reports and
-  exports: no tier split exists in code.
+- *Corrected 2026-12-16:* the listing no longer claims a Basic/Advanced split for recurring tracking,
+  spending analysis, merchant intelligence, reports, exports or payments; role-based access is VIP and
+  Business; the business workspace and business wallets rows are gone, because anyone can create an
+  organization Space (a plan belongs to a Space, not a person). To sell any of these, build it first.
 - Wallets created by service-role connection setup bypass the wallet allowance by design.
 - Existing Free users keep forecasting and insights until `FEATURE_GATING_ENABLED` is turned on; that
   is an owner decision (it removes something Free users have today).
