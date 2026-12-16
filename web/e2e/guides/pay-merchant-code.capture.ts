@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { prepareAccount, resetAccount } from "./account";
+import { addMomoWallet, prepareAccount, resetAccount } from "./account";
 import { debugShot, openPay, signInPhoneApp } from "./phone-app";
 import { ClipRecorder } from "./recorder";
 
@@ -17,6 +17,7 @@ test.afterAll(resetAccount);
 
 test("pay-merchant-code", async ({ page }) => {
   await prepareAccount("classic");
+  await addMomoWallet();
   await signInPhoneApp(page);
   await openPay(page);
   const receiver = page.getByRole("textbox", { name: /Receiver/ }).first();
