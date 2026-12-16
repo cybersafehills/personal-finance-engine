@@ -9,6 +9,10 @@ This replaces the copy, screenshots and review notes in
 
 ## How this was checked
 
+Re-checked at `c84d1d99`, after #451 turned the new onboarding on in every build: a fresh
+install opens on "Your money has a story", and "I already have an account" leads to
+sign-in and then Home. The other results below are from `7e8aee8d`.
+
 - Unpatched Release simulator build of `7e8aee8d`, iPhone 18 Pro Max, iOS 27.2.
 - Local database built from the RC's migrations, local web server from the RC plus the
   Plan fix on this branch, feature switches `MOBILE_API_ENABLED`, `SUPPORT_ENABLED` and
@@ -162,7 +166,7 @@ Notes:
 > OneLedger is a budgeting and record-keeping app. It does not hold funds, process payments, or offer loans, trading or investment services.
 >
 > SIGN IN
-> Use the demo account in the sign-in fields. Tap "Skip" on the introduction, then sign in with email and password. No code is needed. If iOS offers to save the password or the app offers a short guide, tap "Not now". The account holds invented sample data.
+> Use the demo account in the sign-in fields. On the first screen, tap "I already have an account", then sign in with email and password. No code is needed. If iOS offers to save the password or the app offers a short guide, tap "Not now". The account holds invented sample data.
 >
 > WHERE THINGS ARE
 > - Home, Transactions and Plan are tabs. Add a record with "Add" at the top of Transactions.
