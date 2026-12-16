@@ -53,8 +53,8 @@ Rows marked † must be re-checked on the chosen commit.
 | App Compliance: EU trader status | NOT APPLICABLE while the EU is off | "Non-trader". All 27 EU countries are off | Declare as trader before any EU launch |
 | Price | COMPLETE | Free | |
 | Availability | NEEDS OWNER DECISION | 145 regions on, 30 off | Rwanda only, or the 14 December list (Rwanda, Kenya, Uganda, Tanzania, DR Congo) |
-| In-app purchases, subscriptions | OPTIONAL FOR 1.0 | None exist | See Subscriptions |
-| Server notification URLs, billing grace period | OPTIONAL FOR 1.0 | Unset | Only with subscriptions |
+| In-app purchases, subscriptions | INCOMPLETE | In 1.0 by the owner's decision of 16 December. Eight products set up in group `22711285`, all "Prepare for Submission" | A review screenshot for each, from a TestFlight build. See Subscriptions |
+| Server notification URLs, billing grace period | INCOMPLETE | Unset | Set the URLs after the web app is deployed; owner decides the grace period |
 | Agreements, tax, banking | COMPLETE | Free and Paid Apps agreements active; bank and tax forms active | |
 | TestFlight builds, groups, testers | BLOCKED | None | Build |
 | TestFlight Test Information | INCOMPLETE | Empty | Needed for external testers; a feedback email helps internal ones |
@@ -111,20 +111,21 @@ Defects D2, D3, D5 to D13 and a new one, D14, are fixed on the release candidate
 
 | Layer | State |
 |---|---|
-| App Store Connect | No groups or products |
-| App | No purchase library; the billing provider is never connected; plans hidden |
+| App Store Connect | One group, eight products, approved USD prices, 145 countries. Nothing submitted |
+| App | StoreKit 2 module and paywall (#455). Plans and prices stay hidden until the server reports `subscriptions: true` |
 | Server | Eight products in the catalogue: `personal_weekly`, `personal_monthly`, `personal_yearly`, `vip_weekly`, `vip_monthly`, `vip_yearly`, `business_monthly`, `business_yearly`. Apple and other billing providers off; limits not enforced |
-| Proposed Apple IDs (`me.oneledger.personal.yearly` and so on) | Not in code. The branch can map Apple IDs to catalogue IDs |
-| Weekly and monthly prices | All sources agree |
-| **Yearly prices** | Brief: 40,000 / 60,000 / 150,000. Code and website on the subscription branch now match; **production changes only when that branch merges** (migration `20270315000600`) |
-| Terms of Use | `/legal/terms` page built on the subscription branch (facts only); live site still 404 until merge. Legal items in `docs/billing/owner-decisions.md` |
+| Apple IDs (`me.oneledger.personal.yearly` and so on) | In code, mapped to the catalogue IDs, and the same as in App Store Connect |
+| Weekly prices | Candidate: 1,500 / 3,000 RWF. Production still has 1,000 / 1,500 until deployed |
+| Monthly prices | All sources agree: 4,000 / 6,000 / 15,000 RWF |
+| **Yearly prices** | Approved and in the candidate: **40,000 / 60,000 / 150,000** RWF. Production still has 48,000 / 72,000 / 180,000 until deployed |
+| Terms of Use | Page is in the candidate; live `/legal/terms` returns 404 until the web app is deployed. Legal points still open in `docs/billing/owner-decisions.md` |
 
-Recommendation: ship 1.0 without subscriptions.
+The earlier recommendation to ship 1.0 without subscriptions is superseded by the owner's decision of 16 December.
 
 ## Owner decisions on record
 
 - Keep China off. Manual release. Ship account deletion and in-app support. Keep Purchase History declared.
-- Prices follow the code (the later brief conflicts; see above).
+- Yearly prices are 40,000 / 60,000 / 150,000 RWF (confirmed 16 December).
 - Declare as trader, by industry standard (only matters once the EU is on).
 - Seller identity is settled: release as an Individual and convert later. Accepted review risk under 3.2.1(viii) and 5.1.1(ix).
 
@@ -148,7 +149,9 @@ Notes:
 >
 > OFFERS: some screens show offers labelled as sponsored. Views and taps are not recorded, and nothing is used for tracking.
 >
-> SUBSCRIPTIONS: none can be bought in this version.
+> SUBSCRIPTIONS: Settings > Explore plans. Choose a plan and a period, then Continue. The screen shows the price, period, automatic renewal, Restore Purchases, Terms and Privacy. Personal and VIP offer a free 7-day trial to eligible Apple Accounts; Business has none. Our server applies the plan after it verifies the App Store transaction.
+
+Enter the subscriptions note only once the server switches and the review Space's sandbox access are on. See `docs/billing/app-store-connect-setup.md`.
 
 The menu paths match both main and the phone-tested branch; re-check them if another commit ships. The demo account does not exist in production yet. Its script is on `claude/oneledger-policy-compliance-207d84` (commit `6f19ca32`), and the owner runs it.
 

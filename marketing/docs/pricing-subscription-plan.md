@@ -4,18 +4,18 @@ Scope of this branch: **marketing UI only** (`marketing/`). No shared backend, m
 
 ## 0. Revised prices (2026-12-08; yearly 2026-12-15)
 
-Yearly prices were lowered on 15 December 2026 to ten monthly payments: 40,000 / 60,000 / 150,000 (migration `20270315000600`). The table shows the 8 December list; yearly now reads 40,000 / 60,000 / 150,000 and the earlier values are kept in `PRICE_HISTORY_RWF`.
+Yearly prices were lowered on 15 December 2026 to ten monthly payments: 40,000 / 60,000 / 150,000 (migration `20270315000600`). The table shows current prices; every earlier value is kept in `PRICE_HISTORY_RWF`.
 
 | Product | Price (RWF) | Previous |
 |---|---|---|
 | personal_weekly | 1,500 | was 1,000 until 16 December 2026 |
 | personal_monthly | 4,000 | 2,500 |
-| personal_yearly | 48,000 | 30,000 |
+| personal_yearly | 40,000 | was 48,000 until 15 December 2026 |
 | vip_weekly | 3,000 | was 1,500 until 16 December 2026 |
 | vip_monthly | 6,000 | 5,000 |
-| vip_yearly | 72,000 | 60,000 |
+| vip_yearly | 60,000 | was 72,000 until 15 December 2026 |
 | business_monthly | 15,000 | 10,000 |
-| business_yearly | 180,000 | 120,000 |
+| business_yearly | 150,000 | was 180,000 until 15 December 2026 |
 
 Source: `src/data/plans.ts` (`PRICE_HISTORY_RWF` keeps earlier prices; append, never edit). This is a display catalogue only. Not done: a database catalogue with effective dates, a server-side quote, signup keeping `plan`/`interval`, web app plan selection, lifecycle states, limit enforcement, owner console pricing, subscription emails, payments.
 

@@ -1,7 +1,7 @@
 # Privacy updates for App Store subscriptions
 
-**Wording approved by the owner, 16 December 2026.** Applied on the branch
-`claude/app-store-subscriptions-privacy`. Nothing here is live, and App Store Connect is unchanged. This is not
+**Wording approved by the owner, 16 December 2026.** Applied to
+`release/ios-1.0-rc`. Nothing here is live, and App Store Connect is unchanged. This is not
 legal advice, and the decisions near the end are still open.
 
 Based on the subscription code in PR 455 at `f907ec28`. The wording must be live before anyone can subscribe.
@@ -84,7 +84,7 @@ privacy manifest lists it too.
 ## Order
 
 1. Done: wording approved, and applied to both web pages and the in-app copies.
-2. Merge it with the subscription work (PR 455).
+2. Done: merged into the release candidate with the subscription work (PR 455).
 3. Put the web pages live, dated that day, together with the usage sharing updates.
 4. Only then switch subscriptions on.
 

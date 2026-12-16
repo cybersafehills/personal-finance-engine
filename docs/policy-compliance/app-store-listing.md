@@ -93,7 +93,7 @@ user completes any payment with the operator, on the phone's own screen. The app
 never sends money and never asks for a mobile money PIN. These codes work only on
 a Rwandan mobile network.
 
-Subscriptions: none can be bought in this version and no prices are shown.
+Subscriptions: replace with the subscriptions note in `ios-1.0-readiness-ledger.md` (they are in 1.0 by the owner's decision of 16 December 2026).
 
 ## Demo account setup (owner action)
 
