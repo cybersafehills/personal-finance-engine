@@ -81,7 +81,7 @@ Results are from this branch on a local copy of the stack. Production was only r
 | D2 push after sign-out | `20270313000000_push_device_revocation`, retry queue in the app. Design: `docs/mobile-push.md`, Signing out | Harness, app tests, 36 live HTTP checks (shared with deletion) |
 | D3 app lock | Never switches itself off; phone passcode unlocks; drawn above open sheets | App tests |
 | Account deletion | `20270314000000_erase_paired_accounts`. **Erasure failed for every account with a paired phone** | Harness, live HTTP |
-| Phone alerts switch | Hidden unless the build sets `EXPO_PUBLIC_PUSH_ENABLED=true` | App tests |
+| Phone alerts switch | Hidden unless the build sets `EXPO_PUBLIC_PUSH_ENABLED=true` (now set for the iOS store build) | App tests |
 | iOS web cache (new, **D14**) | iOS saved database responses and sign-in tokens in an unencrypted `Cache.db` that outlived a sign-out. Switched off at launch, old files deleted (`plugins/with-no-http-cache.cjs`) | Simulator, before and after |
 | D8, D10, D12, D13 | See `ios-device-qa-report.md` | App tests |
 
@@ -107,14 +107,20 @@ create and confirm a new account. Someone already held from the website gets a c
 sign-in, but can get in by using Create account again and entering the emailed code; their next
 sign-in is refused until 1 January 2027.
 
-## Push: what is left if phone alerts are wanted
+## Push: in 1.0, on iOS only (owner's decision, 16 December)
 
-1. Owner: create the APNs key with `npx eas-cli credentials` (iOS, production).
-2. Set `PUSH_NOTIFICATIONS_ENABLED=true` on the Edge Functions and schedule `send-push-notifications`.
-3. Add `EXPO_PUBLIC_PUSH_ENABLED=true` to the `production` profile and make a new build.
-4. Check delivery, tap and sign-out on an iPhone.
+`EXPO_PUBLIC_PUSH_ENABLED=true` is set for iOS in the `production` profile. Android stays off until it has
+Firebase credentials. Left, in this order:
 
-Version 1.0 does not need push: the in-app inbox works without it.
+1. Apply `20270313000000_push_device_revocation` to production. **The sender must stay off until then.**
+2. Owner: create the APNs key during the iOS build sign-in, or with `npx eas-cli credentials` (iOS, production).
+3. Owner: set `NOTIFICATION_CRON_SECRET`. It was not among the production secrets on 16 December, and
+   `send-notifications` uses the same one.
+4. With the owner's go-ahead: set `PUSH_NOTIFICATIONS_ENABLED=true`, call `send-push-notifications` once by
+   hand, then schedule it.
+5. Check delivery, tap and sign-out (online and offline) on an iPhone.
+
+Do not ship this build with the sender off: it offers alerts that would never arrive.
 
 ## Simulator check (Release build, iPhone 17, iOS 27.2, 15 December 2026)
 
@@ -128,7 +134,7 @@ answers. These rows prove what the phone does, not the real server.
 | App lock: refuses to turn on without proof; locks after a minute; wrong face stays locked | Pass |
 | Face ID removed, app restarted: still locked, asks for the phone passcode; cancel stays locked | Pass |
 | Sign out from the lock screen with no server | Pass |
-| Phone alerts switch absent; Device sync in Settings | Pass |
+| Phone alerts switch absent (before push was switched on); Device sync in Settings | Pass |
 | `oneledger://security` (not on the approved list) does not open Security | Pass |
 | Privacy manifest in the app: 13 data types, tracking off; no `exp+` scheme | Pass |
 
@@ -152,7 +158,7 @@ email and the web cache.
 
 Real Face ID and passcode entry; a phone with no passcode; Face ID permission revoked; device restart;
 Keychain after a restart and on a new phone; dialling codes with `*` and `#`; the Shortcut end to end;
-push, if it is switched on. Offline rows O8 to O12 and O14 are also still to run on the phone.
+push. Offline rows O8 to O12 and O14 are also still to run on the phone.
 
 ## Main moved: #448 merged in
 

@@ -46,6 +46,7 @@
     },
     "production": {
       "autoIncrement": false,
+      "ios": { "env": { "EXPO_PUBLIC_PUSH_ENABLED": "true" } },
       "android": { "buildType": "app-bundle" },
       "env": { "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me" }
     }

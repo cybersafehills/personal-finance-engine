@@ -113,7 +113,7 @@ Status as of 2026-11-15. Pushes only start once steps 2/3 (credentials) and
 | 3 | iOS: APNs key | **you**, after the Apple fee | Blocked on Apple |
 | 5 | Turn the function on (`PUSH_NOTIFICATIONS_ENABLED`) | needs an explicit go-ahead | Open |
 | 6 | Schedule the function every minute | needs an explicit go-ahead | Open |
-| 6b | Build with `EXPO_PUBLIC_PUSH_ENABLED=true` (eas.json, production) | with step 3 | Open |
+| 6b | Build with `EXPO_PUBLIC_PUSH_ENABLED=true` (eas.json, production) | with step 3 | iOS: set on 16 December 2026 (owner decision: push is in 1.0). Android: waits for step 2 |
 | 7 | Verify on a real phone | you + me | Open |
 
 ### 2. Android: Firebase (about 15 minutes, your Google account)
@@ -153,10 +153,12 @@ Then `npx eas-cli credentials` -> iOS lets EAS create and store the APNs key.
 ```sh
 supabase secrets set PUSH_NOTIFICATIONS_ENABLED=true --project-ref zttxsaiywkfrbdxgzbjd
 ```
-`NOTIFICATION_CRON_SECRET` is already set (shared with `send-notifications`).
+`NOTIFICATION_CRON_SECRET` (shared with `send-notifications`) was **not** among the production
+secrets on 16 December 2026. Set it first. For version 1.0, turn the function on only after
+`20270313000000_push_device_revocation` is applied: before that, a phone signed out offline can
+still be sent the previous person's alerts.
 `EXPO_ACCESS_TOKEN` only if "enhanced push security" is enabled in the Expo
-project. Safe to do early: with no registered devices the function finds
-nothing to send.
+project. With no registered devices the function finds nothing to send.
 
 ### 6. Schedule (production change)
 
