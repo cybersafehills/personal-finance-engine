@@ -1,23 +1,44 @@
-import { parseSummary, applyReferral, loadReferrals } from "../actions";
+import { applyReferral, loadReferrals, shareUrl } from "../actions";
+import { inviteHint } from "../InviteRow";
 import { bearerGet, bearerPost } from "@/api/bearer";
-jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://oneledger.test" } }));
+import { parseReferralSummary } from "../../../../../web/shared/referrals";
+jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://api.oneledger.me" } }));
 jest.mock("@/api/bearer", () => ({ bearerGet: jest.fn(), bearerPost: jest.fn(), failureForOutcome: () => ({ message: "Unavailable" }) }));
-const code = "a".repeat(32);
-it("accepts only canonical invitation URLs and explicit availability", () => {
-  expect(parseSummary({ available: true, url: `https://oneledger.test/join/${code}` })).toMatchObject({ available: true, url: `https://oneledger.test/join/${code}` });
-  for (const url of [`https://evil.test/join/${code}`, `https://oneledger.test/join/${code}?next=evil`, `http://oneledger.test/join/${code}`, `https://user@oneledger.test/join/${code}`]) expect(parseSummary({ url }).url).toBeNull();
-  expect(parseSummary({ available: "yes", history: [{ status: "qualified", count: -1 }, { status: "paid", count: 3 }] })).toMatchObject({ available: false, history: [] });
+jest.mock("@/features/settings/MenuUI", () => ({ MenuRow: () => null }));
+jest.mock("@/hooks/useQuery", () => ({ useQuery: () => ({ data: null }) }));
+const post = bearerPost as jest.Mock, get = bearerGet as jest.Mock;
+beforeEach(() => { post.mockReset(); get.mockReset(); });
+
+it("shares links on any of OneLedger's own addresses, whichever one the API uses", () => {
+  for (const host of ["oneledger.me", "www.oneledger.me", "app.oneledger.me", "api.oneledger.me"]) expect(shareUrl(`https://${host}/join/K7MP2QXR`)).toBe(`https://${host}/join/K7MP2QXR`);
+  expect(shareUrl(`https://oneledger.me/join/${"a".repeat(32)}`)).not.toBeNull();
+  for (const url of [null, "", "https://evil.test/join/K7MP2QXR", "https://oneledger.me.evil.test/join/K7MP2QXR", "https://oneledger.me/join/K7MP2QXR?next=evil", "http://oneledger.me/join/K7MP2QXR", "https://user@oneledger.me/join/K7MP2QXR", "https://oneledger.me/join/K7MP2QX0", "https://oneledger.me/pay/K7MP2QXR"]) expect(shareUrl(url)).toBeNull();
 });
-it("does not send malformed claims", async () => {
-  (bearerPost as jest.Mock).mockClear();
-  expect(await applyReferral("../bad")).toBe(false);
-  expect(bearerPost).not.toHaveBeenCalled();
+it("sends a tidy code however it was typed, and never a malformed one", async () => {
+  post.mockResolvedValue({ kind: "response", status: 200, body: { recorded: true } });
+  for (const typed of [" k7mp 2qxr", "https://oneledger.me/join/K7MP2QXR"]) expect(await applyReferral(typed)).toBe("recorded");
+  expect(post.mock.calls.map((c) => c[1])).toEqual([{ code: "K7MP2QXR" }, { code: "K7MP2QXR" }]);
+  expect(await applyReferral("../bad")).toBe("unrecognised");
+  expect(post).toHaveBeenCalledTimes(2);
 });
-it("does not treat a rejected server claim as recorded", async () => {
-  (bearerPost as jest.Mock).mockResolvedValue({ kind: "response", status: 422, body: { ok: false } });
-  expect(await applyReferral(code)).toBe(false);
+it("tells a refused code from a failed connection", async () => {
+  post.mockResolvedValueOnce({ kind: "response", status: 422, body: { ok: false } });
+  expect(await applyReferral("K7MP2QXR")).toBe("refused");
+  post.mockResolvedValueOnce({ kind: "response", status: 503, body: {} });
+  expect(await applyReferral("K7MP2QXR")).toBe("offline");
+  post.mockResolvedValueOnce({ kind: "network" });
+  expect(await applyReferral("K7MP2QXR")).toBe("offline");
 });
 it("fails safely when the feature is unavailable", async () => {
-  (bearerGet as jest.Mock).mockResolvedValue({ kind: "response", status: 404, body: { ok: false } });
+  get.mockResolvedValue({ kind: "response", status: 404, body: { ok: false } });
   await expect(loadReferrals()).rejects.toThrow("unavailable");
+});
+it("says in More what is worth opening the page for", () => {
+  const offer = { plan: "household", referrer_days: 30, friend_days: 14 };
+  const hint = (raw: Record<string, unknown>) => inviteHint(parseReferralSummary(raw, null), "Share OneLedger");
+  expect(inviteHint(null, "Share OneLedger")).toBe("Share OneLedger");
+  expect(hint({ available: false })).toBe("Share OneLedger");
+  expect(hint({ offer })).toBe("Give 14 days, get 30 days of VIP");
+  expect(hint({ offer, can_apply: true })).toMatch(/Add their code/);
+  expect(hint({ offer, invitation: { status: "attributed", rewards: true } })).toMatch(/free days are waiting/);
 });

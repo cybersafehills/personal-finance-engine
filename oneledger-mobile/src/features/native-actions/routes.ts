@@ -1,3 +1,5 @@
+import { referralCodeFrom } from "../../../../web/shared/referrals";
+
 // External actions navigate only. No amount, destination, token or workspace
 // supplied by a shortcut can initiate or confirm a financial operation.
 
@@ -42,6 +44,11 @@ export function nativeActionPath(raw: string): string {
       const code = url.searchParams.get("c");
       return code && /^olp_[A-Za-z0-9]{4}[A-Za-z0-9_-]{16,196}$/.test(code) && [...url.searchParams.keys()].length === 1
         ? `/pair?c=${encodeURIComponent(code)}` : "/";
+    }
+    // An invitation fills in the code; the person still has to press Use code.
+    if (path === "/referrals" && url.searchParams.has("code")) {
+      const code = referralCodeFrom(url.searchParams.get("code") ?? "");
+      return code ? `/referrals?code=${code}` : path;
     }
     // Existing detail links keep only the resource ID; the destination screen
     // fetches it under RLS. Other query parameters are discarded.

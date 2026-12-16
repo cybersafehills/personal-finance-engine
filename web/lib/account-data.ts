@@ -22,8 +22,8 @@ export type AccountDataExport = {
   exportedAt: string;
   /** 3 adds private referral history, service favourites and directory suggestions.
    *  4 adds the person's own support requests and the customer-visible thread
-   *  (never staff-internal notes). */
-  schemaVersion: 4;
+   *  (never staff-internal notes). 5 adds free days earned by inviting. */
+  schemaVersion: 5;
   profile: Record<string, unknown> | null;
   onboardingPersonalization: unknown;
   workspaces: unknown[];
@@ -49,6 +49,7 @@ export type AccountDataExport = {
   referralCodes: unknown[];
   referralAttributions: unknown[];
   referralEvents: unknown[];
+  referralRewards: unknown[];
   serviceFavourites: unknown[];
   serviceRequests: unknown[];
   supportRequests: unknown[];
@@ -87,6 +88,7 @@ export async function assembleAccountDataExport(): Promise<
     referralCodes,
     referralAttributions,
     referralEvents,
+    referralRewards,
     serviceFavourites,
     serviceRequests,
     supportExport,
@@ -136,6 +138,7 @@ export async function assembleAccountDataExport(): Promise<
     supabase.from("referral_codes").select("id, campaign_id, code, created_at"),
     supabase.from("referral_attributions").select("id, campaign_id, status, reward_status, created_at, updated_at"),
     supabase.from("referral_events").select("id, attribution_id, event_type, created_at"),
+    supabase.from("referral_rewards").select("id, campaign_id, kind, milestone_friends, plan, days, status, starts_at, ends_at, created_at"),
     supabase.from("service_favourites").select("service_code_id, sort_position, created_at").eq("user_id", user.id),
     supabase.from("directory_suggestions").select("id, suggestion_type, body, status, created_at").eq("suggester_user_id", user.id),
     // The database function returns only this person's requests and the
@@ -168,7 +171,7 @@ export async function assembleAccountDataExport(): Promise<
   return {
     onboardingPersonalization: onboardingPersonalization.data,
     exportedAt: new Date().toISOString(),
-    schemaVersion: 4,
+    schemaVersion: 5,
     profile: (profile.data as Record<string, unknown> | null) ?? null,
     workspaces: memberships.data ?? [],
     financialSources: sources.data ?? [],
@@ -189,6 +192,7 @@ export async function assembleAccountDataExport(): Promise<
     referralCodes: referralCodes.data ?? [],
     referralAttributions: referralAttributions.data ?? [],
     referralEvents: referralEvents.data ?? [],
+    referralRewards: referralRewards.data ?? [],
     serviceFavourites: serviceFavourites.data ?? [],
     serviceRequests: serviceRequests.data ?? [],
     supportRequests: support.requests ?? [],

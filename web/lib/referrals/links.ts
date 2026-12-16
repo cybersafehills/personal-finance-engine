@@ -1,5 +1,6 @@
 // Referral codes are random capabilities, never email addresses or user IDs.
-export const REFERRAL_CODE = /^[0-9a-f]{32}$/;
+import { REFERRAL_CODE } from "../../shared/referrals.ts";
+export { REFERRAL_CODE };
 export function referralPath(code: string): string | null {
   return REFERRAL_CODE.test(code) ? `/join/${code}` : null;
 }

@@ -19,7 +19,9 @@ describe("loadPlan", () => {
     mockRead.mockResolvedValue(answer({ plan: "household", granted_plan: "household", grant_expires_at: "2027-02-28T21:59:59Z" }));
     expect(await loadPlan("w", NOW)).toMatchObject({ plan: "household", storedPlan: "free", onTrial: false, granted: { plan: "household", endsAt: "2027-02-28T21:59:59Z" } });
     mockRead.mockResolvedValue(answer({ plan: "household", granted_plan: "household" }));
-    expect((await loadPlan("w", NOW)).granted).toEqual({ plan: "household", endsAt: null });
+    expect((await loadPlan("w", NOW)).granted).toEqual({ plan: "household", endsAt: null, earned: false });
+    mockRead.mockResolvedValue(answer({ plan: "household", granted_plan: "household", grant_source: "referral" }));
+    expect((await loadPlan("w", NOW)).granted).toMatchObject({ earned: true });
   });
 
   it("never turns a failed or unknown answer into Free", async () => {
