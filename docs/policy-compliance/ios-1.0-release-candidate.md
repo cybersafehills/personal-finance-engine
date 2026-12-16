@@ -18,7 +18,7 @@ That branch was not merged; each commit was ported or left out.
 | `5e3ae952`, `35486c4f`, `514ae592` | Offline wording and estimated balance | Required |
 | `efe31633` | Two-step verification in the database | Required, combined with #428 (below) |
 | `94550596`, `45c9fb8a`, `1f0d1372` | Device QA report | Final version included |
-| `e7ea1792` | Apple billing server, paywall, `subscription_intent_window` | **Deferred to the subscription work.** Its migration number (`20270308000000`) is taken; give it a new one then |
+| `e7ea1792` | Apple billing server, paywall, `subscription_intent_window` | Superseded by #455, merged 16 December (last section) |
 | `917356ed` | Listing gap analysis | Superseded by the ledger |
 
 Not included: #440 and the other open pull requests. #452 is in, through main: it changes test builds only.
