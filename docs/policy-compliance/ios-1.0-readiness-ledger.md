@@ -1,3 +1,7 @@
+> **Superseded for copy, screenshots and App Review text (16 December 2026).** Use
+> [ios-1.0-store-materials.md](ios-1.0-store-materials.md). Do not enter the older text
+> from this file in App Store Connect.
+
 # OneLedger iOS 1.0: readiness ledger
 
 Audited 15 December 2026, evening (Kigali), against the live App Store Connect record, live public URLs, the production database (read-only), and `origin/main` at `d0b412df`.
