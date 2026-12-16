@@ -10,20 +10,11 @@ name: Record guide clips
 # local stack this run starts, never the linked production project.
 # e2e/production-guard.ts refuses to run otherwise. Nothing is deployed.
 #
-# Steady state is workflow_dispatch on a feature branch. The push trigger
-# below is temporary, so the first clips can be recorded before this file
-# is on the default branch (the same bootstrap generate-e2e-baselines.yml
-# used); remove it before the branch is merged.
+# Run it by hand (workflow_dispatch) on a feature branch whenever a recorded
+# screen changes, so the clips never show an old design.
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - claude/app-experience-pay-prompt-1797446056
-    paths:
-      - web/e2e/guides/**
-      - web/scripts/guides/**
-      - .github/workflows/record-guide-clips.yml
 
 permissions:
   contents: read
