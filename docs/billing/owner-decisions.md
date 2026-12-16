@@ -8,7 +8,7 @@ In the order it blocks the next thing.
 2. **Approve merging the new prices.** Merging applies migrations `20270315000600` (yearly) and `20270315000700` (weekly) to production and changes the website's prices.
 3. **Business users:** 3 including the owner, or the owner plus 3. The catalogue says "Up to 3".
 4. **Features advertised in paid plans that are not built or are switched off**, for example VIP forecasting while intelligence is off (`launch-feature-classification.md`). Build, switch on or stop advertising before selling them (App Review 2.3.1 and 3.1.2).
-5. ~~Territories~~ **Decided 16 December 2026**: the same 145 countries as the app. Still open: whether to turn on the 16-day billing grace period.
+5. ~~Territories~~ **Decided 16 December 2026**: the same 145 countries as the app. Still open: whether to turn on the 16-day billing grace period, and whether to keep purchases through Apple Business and Apple School Manager (Apple allows them by default).
 
 ## Terms of Use: needs you or a lawyer
 
@@ -26,7 +26,7 @@ In the order it blocks the next thing.
 
 ## Actions only you can take
 
-1. Sign in to App Store Connect; create the group, products and trial offers from the setup sheet.
+1. ~~Create the group, products and trial offers in App Store Connect.~~ **Done 16 December 2026.** Each product still needs its review screenshot, from the TestFlight build.
 2. Create the In-App Purchase key and put it, the Apple root certificate and `APPLE_APP_APPLE_ID` into Vercel.
 3. Merge and deploy (migrations `20270315000000` to `20270315000700`, then the web app).
 4. Set the notification URLs.

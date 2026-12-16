@@ -1,14 +1,24 @@
 # App Store Connect setup: the eight subscriptions
 
-Prepared 15 December 2026. **Creation is in progress**, started 16 December 2026:
+Prepared 15 December 2026. **All eight products were set up on 16 December 2026** in group `22711285`. Each page was reloaded afterwards and checked: 145 countries, the approved USD price in both the United States and Rwanda, name, description and review notes. The free week is on the six Personal and VIP products and not on Business. Family Sharing is off on all eight.
 
-- Done: group `22711285`, all eight products with their IDs, durations and levels.
-- Done: Personal Weekly (145 countries, 0.99, free week, name, description, review notes). Family Sharing is off.
-- Personal Monthly: countries set; price, free week, name and review notes still to do.
-- The other six: countries, price, name, review notes and (VIP and Personal) free week still to do.
-- Nothing has been submitted for review.
+Still missing on every product: the **review screenshot** (it needs a TestFlight build), which Apple requires before submission. All eight show "Prepare for Submission". Nothing has been submitted for review.
 
-When countries are confirmed, App Store Connect showed "An error has occurred" on both products tried, although the setting was saved. Reload the page to check.
+| Product | App Store Connect ID |
+| --- | --- |
+| Personal Weekly | 6847859995 |
+| Personal Monthly | 6847860806 |
+| Personal Yearly | 6847860951 |
+| VIP Weekly | 6847856589 |
+| VIP Monthly | 6847858619 |
+| VIP Yearly | 6847859850 |
+| Business Monthly | 6847850771 |
+| Business Yearly | 6847853768 |
+
+- Yearly products are set up as "1 Year Upfront" only. Apple's "Monthly with a 12-Month Commitment" option is not set up.
+- Apple allows purchases through Apple Business and Apple School Manager, with multiple seats, by default. This was left as it is; it is an owner decision.
+- The free week and the price are saved for all 175 countries, but the products are sold only in the 145.
+- App Store Connect can show "An error has occurred" although the setting was saved. Reload the page to check.
 
 Steps marked **STOP** are irreversible or commercial and need the owner's decision first.
 
@@ -73,7 +83,7 @@ Review account: see `app-review-test-account.md`. During review its Space must b
 
 ## Review screenshot (one per product)
 
-Required before a product can be submitted. Take them from the TestFlight build on an iPhone, at the paywall with that plan and period selected, so the price shown is Apple's: eight screenshots, `personal-weekly.png` through `business-yearly.png`. They cannot be produced before the products exist.
+Required before a product can be submitted. Take them from the TestFlight build on an iPhone, at the paywall with that plan and period selected, so the price shown is Apple's: eight screenshots, `personal-weekly.png` through `business-yearly.png`. They need a TestFlight build that loads the products.
 
 ## Submitting
 
