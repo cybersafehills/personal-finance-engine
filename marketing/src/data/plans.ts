@@ -9,14 +9,14 @@ export type ProductId = Exclude<`${PlanId}_${Interval}`, "business_weekly">;
 
 /** Every price each product has had, oldest first. The last one applies; append, never edit. */
 export const PRICE_HISTORY_RWF: Record<ProductId, readonly number[]> = {
-  personal_weekly: [1000],
+  personal_weekly: [1000, 1500],
   personal_monthly: [2500, 4000],
-  personal_yearly: [30000, 48000],
-  vip_weekly: [1500],
+  personal_yearly: [30000, 48000, 40000],
+  vip_weekly: [1500, 3000],
   vip_monthly: [5000, 6000],
-  vip_yearly: [60000, 72000],
+  vip_yearly: [60000, 72000, 60000],
   business_monthly: [10000, 15000],
-  business_yearly: [120000, 180000],
+  business_yearly: [120000, 180000, 150000],
 };
 
 export const INTERVALS: Record<Interval, { label: string; unit: string; note: string }> = {

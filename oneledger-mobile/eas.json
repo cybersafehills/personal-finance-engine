@@ -22,8 +22,7 @@
       "extends": "development-simulator",
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://api.oneledger.me",
-        "EXPO_PUBLIC_GROWTH_ONBOARDING": "true",
-        "EXPO_PUBLIC_TRIAL_PAYWALL": "false"
+        "EXPO_PUBLIC_GROWTH_ONBOARDING": "true"
       }
     },
     "preview": {

@@ -1,5 +1,4 @@
 import type { PlanId } from "./catalog";
-import type { PlanState } from "./queries";
 
 export const TRIAL_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -10,21 +9,8 @@ export const TRIAL_PITCH: Record<PlanId, { headline: string; pitch: string }> = 
   business: { headline: "Your business finances, in order.", pitch: "Organise business transactions and manage team access." },
 };
 
-/**
- * Only a Space known to be on Free that has never had a trial is offered one.
- * One trial per customer still has to be enforced by the server and the store.
- */
-export function trialEligible(state: PlanState | null): boolean {
-  return state !== null && state.plan === "free" && state.trialEndsAt === null;
-}
-
-/** The dates of a trial starting now: the reminder two days before the first payment. */
-export function trialSchedule(now: number) {
-  return {
-    remindOn: new Date(now + (TRIAL_DAYS - 2) * DAY_MS).toISOString(),
-    firstPaymentOn: new Date(now + TRIAL_DAYS * DAY_MS).toISOString(),
-  };
-}
+/** When a trial starting now turns into the first payment. */
+export const firstPaymentDate = (now: number, days: number): string => new Date(now + days * DAY_MS).toISOString();
 
 /** Whole days left, and days used when the end date fits a 7-day trial. */
 export function trialProgress(endsAt: string, now: number) {

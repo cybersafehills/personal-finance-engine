@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
+import { connectFakeStore } from "@/test/fake-store";
 import GetStarted from "@/app/get-started";
 
 const mockPush = jest.fn();
@@ -10,7 +11,6 @@ const mockStore = new Map<string, string>();
 // The screens as they are once billing is connected; plans-hidden.test.tsx covers today.
 // The earlier screens, which a build gets only with the journey turned off.
 jest.mock("@/features/journey/enabled", () => ({ journeyFlow: () => false }));
-jest.mock("@/features/plan/visibility", () => ({ plansVisible: () => true }));
 jest.mock("expo-router", () => ({ router: { push: (p: string) => mockPush(p), replace: (p: unknown) => mockReplace(p), back: () => mockBack() }, useLocalSearchParams: () => ({ plan: "vip", interval: "yearly", utm_source: "ig" }) }));
 jest.mock("@/lib/device-store", () => ({
   deviceStore: {
@@ -20,7 +20,7 @@ jest.mock("@/lib/device-store", () => ({
   },
 }));
 
-beforeEach(() => { mockStore.clear(); mockPush.mockReset(); mockReplace.mockReset(); mockBack.mockReset(); });
+beforeEach(() => { connectFakeStore(); mockStore.clear(); mockPush.mockReset(); mockReplace.mockReset(); mockBack.mockReset(); });
 
 describe("Get started", () => {
   it("needs an intent, saves answers on the phone only, and ends at sign-up with a no-charge summary", async () => {
@@ -39,8 +39,8 @@ describe("Get started", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => expect(screen.getByText("Your setup summary")).toBeTruthy());
     // The marketing link chose VIP yearly; it is kept, not replaced.
-    expect(screen.getByText(/RWF 72,000 per year/)).toBeTruthy();
-    expect(screen.getByText(/nothing is charged/)).toBeTruthy();
+    expect(screen.getByText(/\$39.99 per year/)).toBeTruthy();
+    expect(screen.getByText(/Nothing is charged/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Create my account" }));
     expect(mockPush).toHaveBeenCalledWith("/sign-up");
     const stored = JSON.parse(mockStore.get("growth.onboarding.draft")!);

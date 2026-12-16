@@ -8,6 +8,7 @@ import { useDockClearance } from "@/components/shell/dockClearance";
 import { GuideScrollView } from "@/features/guides/GuideScrollView";
 import { GuidesHomeCard } from "@/features/guides/GuidesHomeCard";
 import { TrialHomeCard } from "@/features/plan/TrialHomeCard";
+import { useBilling } from "@/features/plan/use-billing";
 import { plansVisible } from "@/features/plan/visibility";
 import { config } from "@/lib/config";
 import { router, useFocusEffect } from "expo-router";
@@ -43,6 +44,7 @@ import { kigaliDateKey } from "@/lib/kigali-time";
 
 export default function Home() {
   const styles = useStyles();
+  useBilling();
   const { payOn, assistedOn } = useNavigationChrome();
   const quickOn = payOn && assistedOn;
   const [shownWallet, setShownWallet] = useState<Wallet | null>(null);
@@ -129,7 +131,7 @@ export default function Home() {
         <GuidesHomeCard loaded={!walletsQuery.loading && !recentQuery.loading && !walletsQuery.error && !recentQuery.error} />
       <TodayStats currency={currency} today={currencyBlock(insights?.today,currency)} available={insights?.today.ok === true} pending={merged.todayPending && !analytics.error} />
       {session ? <ReportBanner userId={session.user.id} spaceId={activeId} /> : null}
-      {plansVisible() && config.trialPaywall && session ? <TrialHomeCard userId={session.user.id} spaceId={activeId} /> : null}
+      {plansVisible() && session ? <TrialHomeCard userId={session.user.id} spaceId={activeId} /> : null}
       {quickOn ? <QuickTransfer spaceId={activeId} accountId={wallets?.find((w) => w.id === shownWallet?.id)?.id} accountName={wallets?.find((w) => w.id === shownWallet?.id)?.name} /> : null}
       <HomeSection guideId="home-recent" title="Recent transactions" plain action={<HomeLink label="View all" onPress={() => router.navigate({ pathname: "/transactions", params: { focusSearch:"", category: "", accountId:"", walletName:"", period: "all", reset: String(Date.now()) } })} />}>
         {recentQuery.error ? <View style={{ gap: 8 }}><Text color="attention">Couldn&apos;t refresh transactions.</Text><Button label="Try again" variant="secondary" onPress={recentQuery.refresh} /></View> : null}

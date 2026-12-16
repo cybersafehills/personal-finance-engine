@@ -7,6 +7,7 @@ import { loadGrowthProfile, markPaywallSeen, saveGrowthProfile } from "@/feature
 import { resolveSelection } from "@/features/growth/recommendation";
 import { intervalFor, type Interval, type PlanId } from "@/features/plan/catalog";
 import { loadPlan } from "@/features/plan/queries";
+import { useBilling } from "@/features/plan/use-billing";
 import { plansVisible } from "@/features/plan/visibility";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { withTimeout } from "@/lib/with-timeout";
@@ -17,13 +18,16 @@ type Offer = { growth: GrowthProfile; reason: string } | null | undefined;
 
 export function usePlanStep() {
   const { activeId } = useActiveSpace();
+  // The store may finish loading after these questions began.
+  useBilling();
+  const visible = plansVisible();
   const [offer, setOffer] = useState<Offer>(() => (plansVisible() ? undefined : null));
   const [plan, setPlan] = useState<PlanId>("personal");
   const [interval, setInterval] = useState<Interval>("monthly");
 
   useEffect(() => {
     // No plans or prices until they can be bought (see plan/visibility).
-    if (!activeId || !plansVisible()) return;
+    if (!activeId || !visible) return;
     let active = true;
     void withTimeout(() => Promise.all([loadGrowthProfile(), loadPlan(activeId)]))
       .then(([growth, current]) => {
@@ -37,7 +41,7 @@ export function usePlanStep() {
       // Unread means unshown here; nothing is marked, so Home can still offer it later.
       .catch(() => { if (active) setOffer(null); });
     return () => { active = false; };
-  }, [activeId]);
+  }, [activeId, visible]);
 
   function choosePlan(id: PlanId) {
     setPlan(id);

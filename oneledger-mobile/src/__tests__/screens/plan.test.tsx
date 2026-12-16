@@ -4,10 +4,10 @@ import { Stack } from "expo-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import PlanAndBilling from "@/app/(app)/plan-billing";
 import { resetRouterMock, router } from "@/test/router-mock";
+import { connectFakeStore } from "@/test/fake-store";
 import { lightColors } from "@/theme/colors";
 
-// The screens as they are once billing is connected; plans-hidden.test.tsx covers today.
-jest.mock("@/features/plan/visibility", () => ({ plansVisible: () => true }));
+// A connected store with its own prices; plans-hidden.test.tsx covers having none.
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "s1", active: { name: "Personal", kind: "personal" } }) }));
 const mockLoad = jest.fn();
@@ -21,37 +21,41 @@ const setWindow = (window: typeof IPHONE) => Dimensions.set({ window, screen: wi
 const original = Dimensions.get("window");
 afterAll(() => Dimensions.set({ window: original, screen: original }));
 
+let store: ReturnType<typeof connectFakeStore>;
 beforeEach(() => {
+  store = connectFakeStore();
   resetRouterMock(); jest.clearAllMocks(); setWindow(IPHONE); mockOpen.mockResolvedValue(undefined);
   mockLoad.mockResolvedValue({ plan: "free", trialEndsAt: null, onTrial: false });
 });
 
 describe("Native plan paywall", () => {
-  it("compares published prices and previews a selection without charging or changing current access", async () => {
+  it("shows the store's prices and says what is bought before anything is charged", async () => {
     await render(<PlanAndBilling />);
     await waitFor(() => expect(mockLoad).toHaveBeenCalledWith("s1"));
     for (const plan of ["Personal", "VIP", "Business"]) expect(screen.getByRole("button", { name: `Show ${plan}` })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Monthly, RWF 6,000 per month" })).toBeTruthy();
-    await fireEvent.press(screen.getByRole("radio", { name: "Yearly, RWF 72,000 per year" }));
+    expect(screen.getByRole("radio", { name: "Monthly, $3.99 per month" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("radio", { name: "Yearly, $39.99 per year" }));
     await fireEvent.press(screen.getByRole("button", { name: "Continue with VIP" }));
-    expect(screen.getByText("RWF 72,000 / year")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Payments coming soon" })).toBeDisabled();
-    expect(screen.getByText(/Your current plan stays unchanged/)).toBeTruthy();
+    expect(screen.getByText("$39.99 / year")).toBeTruthy();
+    expect(screen.getByText("Payment is charged to your Apple Account when you confirm.")).toBeTruthy();
+    expect(screen.getByText(/renews by itself every year unless you cancel at least 24 hours before/)).toBeTruthy();
+    expect(screen.getByText(/Settings > your name > Subscriptions/)).toBeTruthy();
+    expect(store.purchase).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole("button", { name: "Back to plans" }));
     await fireEvent.press(screen.getByRole("button", { name: "View your current plan" }));
     expect(screen.getByText("Existing access")).toBeTruthy();
     expect(mockOpen).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: /Restore/ })).toBeNull();
+    expect(screen.queryByText(/RWF/)).toBeNull();
   });
 
   it("updates totals for every plan and shows no availability labels", async () => {
     await render(<PlanAndBilling />);
     await fireEvent.press(screen.getByRole("button", { name: "Show Personal" }));
-    expect(screen.getByRole("radio", { name: "Monthly, RWF 4,000 per month" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Yearly, RWF 48,000 per year" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Monthly, $2.69 per month" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Yearly, $26.99 per year" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
-    expect(screen.getByRole("radio", { name: "Monthly, RWF 15,000 per month" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Yearly, RWF 180,000 per year" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Monthly, $9.99 per month" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Yearly, $99.99 per year" })).toBeTruthy();
     expect(screen.queryByText("Limited rollout")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Compare all plan features" }));
     expect(screen.getByText("Business management")).toBeTruthy();
@@ -74,12 +78,14 @@ describe("Native plan paywall", () => {
     expect(await screen.findByText("Existing access")).toBeTruthy();
   });
 
-  it("can be dismissed and uses real published billing/privacy destinations", async () => {
+  it("can be dismissed and opens the Terms and the privacy notice", async () => {
     await render(<PlanAndBilling />);
-    await fireEvent.press(screen.getByRole("link", { name: "Billing details" }));
-    expect(mockOpen).toHaveBeenLastCalledWith("https://www.oneledger.me/pricing#pricing-questions");
+    // The web price list has other prices and another way to pay, so it is never linked here.
+    expect(screen.queryByRole("link", { name: "Billing details" })).toBeNull();
     await fireEvent.press(screen.getByRole("link", { name: "Privacy notice" }));
     expect(mockOpen.mock.calls.at(-1)?.[0]).toMatch(/\/legal\/privacy$/);
+    await fireEvent.press(screen.getByRole("link", { name: "Terms of Use" }));
+    expect(mockOpen.mock.calls.at(-1)?.[0]).toMatch(/\/legal\/terms$/);
     await fireEvent.press(screen.getByRole("button", { name: "Close plans" }));
     expect(router.back).toHaveBeenCalledTimes(1);
   });
@@ -87,16 +93,16 @@ describe("Native plan paywall", () => {
 
   it("keeps the selected card, billing amount and continuation summary synchronized", async () => {
     await render(<PlanAndBilling />);
-    await fireEvent.press(screen.getByRole("radio", { name: "Yearly, RWF 72,000 per year" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Yearly, $39.99 per year" }));
     await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
     expect(screen.getByRole("header", { name: "OneLedger Business" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Yearly, RWF 180,000 per year" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Yearly, $99.99 per year" })).toBeChecked();
     await fireEvent.press(screen.getByRole("button", { name: "Continue with Business" }));
-    expect(screen.getByText("RWF 180,000 / year")).toBeTruthy();
+    expect(screen.getByText("$99.99 / year")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Back to plans" }));
     await fireEvent.press(screen.getByRole("button", { name: "Show VIP" }));
     expect(screen.getByRole("header", { name: "OneLedger VIP" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Yearly, RWF 72,000 per year" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Yearly, $39.99 per year" })).toBeChecked();
   });
 
 it("pins the price choices and continuation outside the scroller without native status-bar overrides", async () => {
@@ -109,7 +115,7 @@ it("pins the price choices and continuation outside the scroller without native 
     expect(within(scroll).queryByRole("button", { name: "Continue with VIP" })).toBeNull();
     expect(within(screen.getByTestId("paywall-action-bar")).getByRole("button", { name: "Continue with VIP" })).toBeTruthy();
     const bar = within(screen.getByTestId("paywall-action-bar"));
-    expect(bar.getByRole("radio", { name: "Monthly, RWF 6,000 per month" })).toBeTruthy();
+    expect(bar.getByRole("radio", { name: "Monthly, $3.99 per month" })).toBeTruthy();
     expect(bar.getByRole("link", { name: "Privacy notice" })).toBeTruthy();
     expect(stack.mock.calls.at(-1)?.[0].options).not.toHaveProperty("statusBarStyle");
     expect(stack.mock.calls.at(-1)?.[0].options).not.toHaveProperty("statusBarHidden");
@@ -131,7 +137,7 @@ it.each([
   setWindow(window);
   await render(<PlanAndBilling />);
   const scroll = within(screen.getByTestId("paywall-details-scroll"));
-  expect(scroll.getByRole("radio", { name: "Monthly, RWF 6,000 per month" })).toBeTruthy();
+  expect(scroll.getByRole("radio", { name: "Monthly, $3.99 per month" })).toBeTruthy();
   expect(scroll.getByRole("link", { name: "Privacy notice" })).toBeTruthy();
   expect(within(screen.getByTestId("paywall-action-bar")).getByRole("button", { name: "Continue with VIP" })).toBeTruthy();
 });
@@ -144,20 +150,65 @@ it("sizes the mascot box from the space left between the notch and the home bar"
 
 it("offers weekly billing on Personal and VIP, with monthly selected first", async () => {
   await render(<PlanAndBilling />);
-  expect(screen.getByRole("radio", { name: "Monthly, RWF 6,000 per month" })).toBeChecked();
-  await fireEvent.press(screen.getByRole("radio", { name: "Weekly, RWF 1,500 per week" }));
+  expect(screen.getByRole("radio", { name: "Monthly, $3.99 per month" })).toBeChecked();
+  await fireEvent.press(screen.getByRole("radio", { name: "Weekly, $0.99 per week" }));
   await fireEvent.press(screen.getByRole("button", { name: "Show Personal" }));
-  expect(screen.getByRole("radio", { name: "Weekly, RWF 1,000 per week" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "Weekly, $0.69 per week" })).toBeChecked();
   await fireEvent.press(screen.getByRole("button", { name: "Continue with Personal" }));
-  expect(screen.getByText("RWF 1,000 / week")).toBeTruthy();
+  expect(screen.getByText("$0.69 / week")).toBeTruthy();
 });
 
 it("does not sell Business weekly, and moves a weekly choice to monthly", async () => {
   await render(<PlanAndBilling />);
-  await fireEvent.press(screen.getByRole("radio", { name: "Weekly, RWF 1,500 per week" }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Weekly, $0.99 per week" }));
   await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
   expect(screen.queryByRole("radio", { name: /^Weekly/ })).toBeNull();
-  expect(screen.getByRole("radio", { name: "Monthly, RWF 15,000 per month" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "Monthly, $9.99 per month" })).toBeChecked();
   await fireEvent.press(screen.getByRole("button", { name: "Show VIP" }));
-  expect(screen.getByRole("radio", { name: "Monthly, RWF 6,000 per month" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "Monthly, $3.99 per month" })).toBeChecked();
+});
+
+const subscribe = async () => {
+  await fireEvent.press(screen.getByRole("button", { name: "Continue with VIP" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Subscribe to VIP" }));
+};
+
+it.each([
+  ["confirmed", { status: "confirmed", trialEndsAt: null }, /You're on OneLedger VIP/],
+  ["waiting for approval", { status: "pending" }, /Waiting for approval.*Nothing is charged before that/],
+  ["a change at the next renewal", { status: "scheduled" }, /stays until it renews, then changes to VIP/],
+  ["paid but not confirmed yet", { status: "processing", message: "Your payment went through." }, /Your payment went through/],
+  ["refused", { status: "failed", message: "Only the owner of this Space can subscribe for it." }, /Only the owner/],
+] as const)("tells the person when a purchase is %s", async (_name, result, text) => {
+  store.purchase.mockResolvedValue(result);
+  await render(<PlanAndBilling />);
+  await subscribe();
+  expect(await screen.findByText(text)).toBeTruthy();
+  expect(store.purchase).toHaveBeenCalledWith({ plan: "vip", interval: "monthly" }, "s1");
+});
+
+it("says nothing and changes nothing when Apple's sheet is cancelled", async () => {
+  store.purchase.mockResolvedValue({ status: "cancelled" });
+  await render(<PlanAndBilling />);
+  await subscribe();
+  await waitFor(() => expect(store.purchase).toHaveBeenCalled());
+  expect(screen.getByRole("button", { name: "Subscribe to VIP" })).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("always offers Restore Purchases and a way to cancel", async () => {
+  await render(<PlanAndBilling />);
+  await fireEvent.press(screen.getByRole("button", { name: "Restore purchases" }));
+  expect(await screen.findByText("We found no active subscription for this Apple Account.")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "View your current plan" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Manage or cancel subscription" }));
+  expect(store.manage).toHaveBeenCalled();
+});
+
+it("shows no price and no working button for a product the App Store did not return", async () => {
+  connectFakeStore({ missing: ["vip_monthly"] });
+  await render(<PlanAndBilling />);
+  expect(screen.getByRole("radio", { name: "Monthly, not available right now" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Continue with VIP" })).toBeDisabled();
+  expect(screen.queryByText(/RWF/)).toBeNull();
 });

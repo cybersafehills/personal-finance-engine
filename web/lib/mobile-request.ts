@@ -165,12 +165,14 @@ export async function mobilePost(
     body: unknown,
     ctx: MobilePostContext,
   ) => Promise<Record<string, unknown>>,
+  /** Only for a body that is legitimately larger, e.g. an Apple-signed transaction. */
+  maxBytes: number = MAX_BODY_BYTES,
 ): Promise<NextResponse> {
   const auth = await authenticate(request, name, 20, POST_METHODS);
   if (!auth.ok) return auth.response;
 
   const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) {
+  if (text.length > maxBytes) {
     return json(request, { ok: false, error: "too_large" }, 413, POST_METHODS);
   }
   let body: unknown;

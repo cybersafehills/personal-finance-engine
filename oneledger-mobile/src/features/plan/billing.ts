@@ -1,18 +1,68 @@
 import type { PlanSelection } from "./catalog";
 
-// The one place in-app billing plugs in. Nothing is connected yet, so every
-// call says so: no trial starts, nothing is charged and no access changes.
+// The one place in-app billing plugs in. A store provider (App Store: apple-store.ts) connects at
+// start-up; until one is ready every call says so, and nothing is sold, charged or unlocked.
+//
+// Access is never decided here. A provider hands the store's signed transaction to the server,
+// the server verifies it and updates the Space's plan, and the app re-reads that plan.
 
-export type TrialResult = { ok: true; endsAt: string } | { ok: false; message: string };
+export type PurchaseResult =
+  /** The server confirmed it. `endsAt` is set when the plan is on its free trial. */
+  | { status: "confirmed"; trialEndsAt: string | null }
+  /** Waiting for a parent or the bank. Nothing is charged until it is approved. */
+  | { status: "pending" }
+  | { status: "cancelled" }
+  /** A move to a lower plan or another period. Apple applies it at the next renewal. */
+  | { status: "scheduled" }
+  /** The store took the payment, and the server has not confirmed access yet. */
+  | { status: "processing"; message: string }
+  | { status: "failed"; message: string };
 
-export async function startTrial(selection: PlanSelection): Promise<TrialResult> {
-  void selection;
-  return { ok: false, message: "Free trials aren't available yet. Nothing was started or charged." };
+export type StoreOffer = {
+  /** The store's own localized price, e.g. "$3.99". The only price the app may show for a purchase. */
+  price: string;
+  /** Length of the free trial the store will give THIS person, or null for none. */
+  trialDays: number | null;
+};
+
+export interface BillingProvider {
+  /** True only when products loaded and the server accepts this store's purchases. */
+  ready(): boolean;
+  offer(selection: PlanSelection): StoreOffer | null;
+  purchase(selection: PlanSelection, spaceId: string): Promise<PurchaseResult>;
+  restore(): Promise<{ message: string; restored: boolean }>;
+  /** Opens the store's own page for changing or cancelling a subscription. */
+  manage(): Promise<void>;
 }
 
-export async function restorePurchases(): Promise<{ message: string }> {
-  return { message: "Restoring purchases isn't available yet." };
+let provider: BillingProvider | null = null;
+const listeners = new Set<() => void>();
+let version = 0;
+
+export function connectBillingProvider(next: BillingProvider | null): void { provider = next; billingChanged(); }
+/** Providers call this when products, trial eligibility or availability change. */
+export function billingChanged(): void { version++; listeners.forEach(l => l()); }
+export const subscribeBilling = (l: () => void): (() => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+export const billingVersion = (): number => version;
+
+/** No provider, or one that cannot sell, means no plan screens. A UI flag can never enable payment. */
+export function billingAvailable(): boolean { return provider?.ready() ?? false; }
+
+/** Null when this plan and period can't be bought here; the app then shows no price and no button. */
+export function storeOffer(selection: PlanSelection): StoreOffer | null { return billingAvailable() ? provider!.offer(selection) : null; }
+
+export async function purchasePlan(selection: PlanSelection, spaceId: string | null): Promise<PurchaseResult> {
+  if (!provider || !billingAvailable()) return { status: "failed", message: "Subscriptions aren't available yet. Nothing was charged." };
+  if (!spaceId) return { status: "failed", message: "Choose a Space first. Nothing was charged." };
+  return provider.purchase(selection, spaceId);
 }
 
-/** No provider has been configured or verified; a UI flag can never enable payment. */
-export function billingAvailable(): boolean { return false; }
+export async function restorePurchases(): Promise<{ message: string; restored: boolean }> {
+  if (!provider || !billingAvailable()) return { message: "Restoring purchases isn't available yet.", restored: false };
+  return provider.restore();
+}
+
+export async function manageSubscription(): Promise<void> {
+  if (!provider) throw new Error("not connected");
+  await provider.manage();
+}

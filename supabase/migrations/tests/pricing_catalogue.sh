@@ -34,6 +34,20 @@ else
   fail "Pricing: prices on 8 December 2026 are '$PRICE_ASOF'"
 fi
 
+# Annual prices approved 15 December 2026 (migration 20270315000600): ten monthly payments.
+PRICE_NOW="$(psql -d pfe_rls -t -A -c "
+  select string_agg(product_id || '=' || amount_rwf, ',' order by product_id collate \"C\") from (
+    select distinct on (product_id) product_id, amount_rwf
+    from public.subscription_price_versions
+    where publication_status = 'published' and effective_from <= now()
+    order by product_id, effective_from desc, version desc) c;")"
+PRICE_NOW_WANT="business_monthly=15000,business_yearly=150000,personal_monthly=4000,personal_weekly=1500,personal_yearly=40000,vip_monthly=6000,vip_weekly=3000,vip_yearly=60000"
+if [ "$PRICE_NOW" = "$PRICE_NOW_WANT" ]; then
+  pass "Pricing: weekly is 1,500 / 3,000 and yearly 40,000 / 60,000 / 150,000 once migrations 20270315000600 and 000700 are applied"
+else
+  fail "Pricing: current prices are '$PRICE_NOW'"
+fi
+
 price_sql() { # price_sql <role> <sql>: stdout+stderr on one line
   psql -d pfe_rls -t -A -c "set role $1; $2" 2>&1 | tr '\n' ' '
 }
@@ -58,8 +72,8 @@ check_console "pricing: there is no Business weekly product" \
 
 # A scheduled change and a draft, appended by the server role.
 price_sql service_role "$PRICE_INSERT values
-  ('vip_weekly', 2, 1600, 'published', now() + interval '30 days'),
-  ('vip_weekly', 3, 1700, 'draft', now() - interval '1 day');" >/dev/null
+  ('vip_weekly', 3, 1600, 'published', now() + interval '30 days'),
+  ('vip_weekly', 4, 1700, 'draft', now() - interval '1 day');" >/dev/null
 PRICE_AUDIT="$(psql -d pfe_rls -t -A -c "
   select count(*) from public.console_audit_events
   where action = 'pricing.price_version_added' and target_id = 'vip_weekly'
@@ -80,4 +94,4 @@ PRICE_STATES="$(console_call "$CON_OWNER" aal2 "
        jsonb_array_elements(p -> 'versions') v
   where p ->> 'id' = 'vip_weekly';")"
 check_console "pricing: a scheduled price or a draft does not replace the current one" \
-  "$PRICE_STATES" "1:current,2:scheduled,3:draft"
+  "$PRICE_STATES" "1:superseded,2:current,3:scheduled,4:draft"

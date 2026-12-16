@@ -1,0 +1,38 @@
+import { NextRequest, NextResponse } from "next/server";
+
+import { appleBundleId, appleVerifierFromEnv, billingAppleEnabled } from "../../../../../lib/billing/config";
+import { processAppleNotification } from "../../../../../lib/billing/process-apple";
+import { supabaseBillingStore } from "../../../../../lib/billing/store-supabase";
+
+// POST /api/billing/apple/notifications - App Store Server Notifications V2.
+// Dark: 404 unless BILLING_APPLE_ENABLED=true. Authentication IS the Apple JWS
+// signature, verified by Apple's official library (chain pinned to APPLE_ROOT_CA_PEM, OIDs, OCSP, bundle, environment), checked before anything is parsed
+// or stored. A bad signature is a 401 and is never retried into a state change;
+// a failure after verification is a 500 so Apple retries; replays are idempotent.
+export const dynamic = "force-dynamic";
+
+export async function POST(request: NextRequest) {
+  if (!billingAppleEnabled()) return new NextResponse(null, { status: 404 });
+  const text = await request.text();
+  if (text.length > 64 * 1024) return NextResponse.json({ ok: false, error: "too_large" }, { status: 413 });
+  let signedPayload: unknown;
+  try { signedPayload = (JSON.parse(text) as { signedPayload?: unknown }).signedPayload; } catch { /* fallthrough */ }
+  if (typeof signedPayload !== "string") return NextResponse.json({ ok: false, error: "invalid_request" }, { status: 400 });
+
+  const verify = appleVerifierFromEnv();
+  if (!verify) return NextResponse.json({ ok: false, error: "not_configured" }, { status: 503 });
+  try {
+    const result = await processAppleNotification(signedPayload, {
+      verify,
+      store: supabaseBillingStore(),
+      expectedBundleId: appleBundleId(),
+    });
+    if (result.status === "rejected") {
+      // Details stay in the response code only; the payload is never logged.
+      return NextResponse.json({ ok: false, error: result.reason }, { status: 401 });
+    }
+    return NextResponse.json({ ok: true, status: result.status });
+  } catch {
+    return NextResponse.json({ ok: false, error: "temporary_failure" }, { status: 500 });
+  }
+}

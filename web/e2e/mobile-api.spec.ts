@@ -376,6 +376,7 @@ test.describe("mobile API", () => {
         "scanToPay",
         "spaces",
         "statements",
+        "subscriptions",
         "support",
         "trustedRecipients",
         "ussdDirectory",

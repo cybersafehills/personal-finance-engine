@@ -7,6 +7,7 @@ import { useMoreFlagsState } from "@/features/more/flags-cache";
 import { SkeletonMenu, Text } from "@/components/ds";
 import { useLock } from "@/features/lock/LockProvider";
 import { DeleteAccountRow, MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
+import { useBilling } from "@/features/plan/use-billing";
 import { plansVisible } from "@/features/plan/visibility";
 import { visibleSettingsGroups, type SettingsRow } from "@/features/settings/groups";
 import { config } from "@/lib/config";
@@ -16,6 +17,7 @@ import { COMPANY_LINE, CONTACT_EMAIL } from "../../../../web/shared/company";
 
 export default function Settings() {
   const { preference } = useTheme();
+  useBilling();
   const { enabled, available, loading } = useLock();
   const { flags, ready } = useMoreFlagsState();
   const [message, setMessage] = useState<string | null>(null);

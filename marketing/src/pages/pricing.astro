@@ -10,10 +10,10 @@ const cols = ["personal", "vip", "business"] as const;
 const names = { personal: "Personal", vip: "VIP", business: "Business" };
 const show = (v: string | boolean) => (v === true ? "Included" : v === false ? "Not included" : v);
 const faqs = [
-  { q: "How are plan prices shown?", a: "Prices are in Rwandan francs (RWF). Choose weekly, monthly or yearly to see the amount for that billing period." },
+  { q: "How are plan prices shown?", a: "Prices are in Rwandan francs (RWF). Choose monthly or yearly to see the amount for that billing period. Where a weekly plan is offered, its price is shown on the monthly card." },
   { q: "What do weekly, monthly and yearly mean?", a: "A weekly plan covers seven days, a monthly plan one calendar month and a yearly plan one calendar year. A plan includes the same features whichever you choose." },
   { q: "Which plans can be paid weekly?", a: "Personal and VIP. Business is offered monthly or yearly." },
-  { q: "Does paying weekly cost more?", a: `Over a full year, yes. 52 weekly payments come to ${yearOfWeeks("personal")} for Personal and ${yearOfWeeks("vip")} for VIP. Paying monthly or yearly comes to ${yearly("personal")} and ${yearly("vip")} a year.` },
+  { q: "Does paying weekly cost more?", a: `Over a full year, yes. 52 weekly payments come to ${yearOfWeeks("personal")} for Personal and ${yearOfWeeks("vip")} for VIP. Paying yearly comes to ${yearly("personal")} for Personal and ${yearly("vip")} for VIP, two months less than twelve monthly payments.` },
   { q: "Can I buy a plan online today?", a: "Not yet. Subscription checkout is being built and has not launched, so prices here are the approved plan prices but no payment is taken on this site. You can create an account and use OneLedger now." },
   { q: "What happens to my data if I change plan?", a: "Your existing financial records are kept. A lower plan only limits creating new items beyond its allowance, such as extra wallets or budgets." },
   { q: "Are taxes or payment charges included?", a: "This has not been confirmed yet. We will state any applicable taxes or processing charges before you pay." },
