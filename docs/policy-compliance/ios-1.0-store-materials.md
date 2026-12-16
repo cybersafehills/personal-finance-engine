@@ -1,7 +1,8 @@
 # iOS 1.0 store materials
 
-16 December 2026. Checked against `release/ios-1.0-rc` at `7e8aee8d` (PR #453),
-subscriptions (#455) not included. Nothing here has been entered in App Store Connect
+16 December 2026. Checked against `release/ios-1.0-rc` at `7e8aee8d` (PR #453), before
+subscriptions (#455) and the new top bar (#464). What is still valid, and which images to
+recapture: [the release ledger](ios-1.0-readiness-ledger.md). Nothing here has been entered in App Store Connect
 and nothing has been submitted.
 
 This replaces the copy, screenshots and review notes in
@@ -80,6 +81,10 @@ Description:
 >
 > GOOD TO KNOW
 > OneLedger is a record-keeping and budgeting app. It is not a bank or a mobile money provider. It does not hold your money and it does not send payments for you. Automatic recording currently covers MTN MoMo messages in RWF and needs a one-time Shortcut setup. You can use OneLedger without it. An account is required.
+>
+> Paid plans are optional auto-renewing subscriptions, billed by Apple. They renew until you cancel in your Apple Account settings.
+> Terms of Use: https://app.oneledger.me/legal/terms
+> Privacy Policy: https://app.oneledger.me/legal/privacy
 
 Removed: "All-in-one MoMo & wallet companion", "Money Companion for your daily MoMo
 needs", "MoMo + wallets + budgets", "Keep wallets … together", "Pay in a few taps".
@@ -126,7 +131,7 @@ if wanted.
 | More > Help & support | **Needs two switches.** With `SUPPORT_ENABLED=true` alone the row shows and the screen says "Couldn't load this". With `support_channel_controls.in_app_support` also on, it loads. No request was sent | both switches in production, or `SUPPORT_ENABLED` off so the row is hidden |
 | More > Automatic Tracking | Opens the three-step Shortcut setup. The iCloud Shortcut link in the build resolves | a real iPhone to go further |
 | Settings > App lock, Sign-in & security | Present (fingerprint, face or passcode lock; two-step verification) | nothing |
-| Plans, paywall, prices | None shown. `billingAvailable()` is false | nothing |
+| Plans, paywall, prices | Not checked. In 1.0 since #455 | subscriptions switched on, and the demo Space allowed in the sandbox |
 
 No screen above needs an administrator role or a per-user allowlist. Production switch
 values were not read; step 3 of the owner's list confirms them.
@@ -187,8 +192,17 @@ Notes:
 > OFFERS
 > Some screens can show offers labelled as sponsored. Views and taps are not recorded, links carry no user identifier, and nothing is used for tracking.
 >
+> HOME STYLE
+> The app opens in the Classic style. Express, which opens on Pay, is optional in More > Settings > Appearance.
+>
 > SUBSCRIPTIONS
-> None can be bought in this version and no prices are shown in the app.
+> More > Settings > Explore plans. Choose a plan and a period, then subscribe. The screen shows the price, period, automatic renewal, Restore Purchases, Terms and Privacy. Personal and VIP offer a free week to eligible Apple Accounts; Business has none. Our server applies the plan after it verifies the App Store transaction.
+
+Enter the subscriptions note only once the server sells and the demo Space can use the sandbox. Re-read
+every path on the final build. If `REFERRALS_ENABLED` is on during review, also add:
+
+> INVITE FRIENDS
+> More > Invite friends. A new customer can say who invited them, and both people then receive free days of a plan from us. It is a promotion, not a sale: the code is a friend's invitation, it cannot be bought, and it does not replace the subscriptions, which use In-App Purchase.
 
 ## Territories
 
