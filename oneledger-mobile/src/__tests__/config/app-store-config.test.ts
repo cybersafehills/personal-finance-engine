@@ -126,6 +126,12 @@ describe("EAS", () => {
     expect(env.EXPO_PUBLIC_TRIAL_PAYWALL).toBeUndefined();
   });
 
+  it("offers phone alerts on iOS only, because Android has no Firebase credentials yet", () => {
+    expect(eas.build.production.ios.env).toEqual({ EXPO_PUBLIC_PUSH_ENABLED: "true" });
+    expect(eas.build.production.env.EXPO_PUBLIC_PUSH_ENABLED).toBeUndefined();
+    expect(eas.build.production.android.env).toBeUndefined();
+  });
+
   it("keeps the build number under manual control (appVersionSource is local)", () => {
     expect(eas.cli.appVersionSource).toBe("local");
     expect(eas.build.production.autoIncrement).toBe(false);
