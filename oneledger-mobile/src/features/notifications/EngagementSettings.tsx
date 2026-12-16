@@ -51,14 +51,11 @@ export function EngagementSettings() {
           onToggle={(next) => save({ foldEnabled: next })} />
         <MenuRow icon="bell" label="Quiet hours" toggle={!!s?.quietHoursEnabled} toggleDisabled={disabled}
           onToggle={(next) => save({ quietHoursEnabled: next })} />
-        {s?.quietHoursEnabled ? (
-          <>
-            <MenuRow icon="bell" label="Quiet hours start" value={s.quietStart}
-              onPress={!busy ? () => save({ quietStart: steppedQuietTime(s.quietStart, s.quietEnd) }) : undefined} />
-            <MenuRow icon="bell" label="Quiet hours end" value={s.quietEnd}
-              onPress={!busy ? () => save({ quietEnd: steppedQuietTime(s.quietEnd, s.quietStart) }) : undefined} />
-          </>
-        ) : null}
+        {/* Rows directly in the group, not in a fragment, so each gets its divider. */}
+        {s?.quietHoursEnabled ? <MenuRow icon="bell" label="Quiet hours start" value={s.quietStart}
+          onPress={!busy ? () => save({ quietStart: steppedQuietTime(s.quietStart, s.quietEnd) }) : undefined} /> : null}
+        {s?.quietHoursEnabled ? <MenuRow icon="bell" label="Quiet hours end" value={s.quietEnd}
+          onPress={!busy ? () => save({ quietEnd: steppedQuietTime(s.quietEnd, s.quietStart) }) : undefined} /> : null}
       </MenuGroup>
       {pushOffered ? <MenuGroup title="Lock screen" footer={s ? PRIVACY_HINT[s.pushPrivacy] : undefined}>
         <MenuRow icon="bell" label="Lock-screen detail" value={s ? PRIVACY_LABEL[s.pushPrivacy] : "…"}

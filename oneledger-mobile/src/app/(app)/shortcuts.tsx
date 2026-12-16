@@ -230,20 +230,20 @@ function AddStep({ onNext }: { onNext: () => void }) {
   let footer: ReactNode;
   if (!url) {
     footer = (
-      <Button label="Set up on the web" fullWidth onPress={() => void open(`${config.apiBaseUrl}/integrations/connections/pair`)} />
+      <Button label="Set up on the web" size="pinned" fullWidth onPress={() => void open(`${config.apiBaseUrl}/integrations/connections/pair`)} />
     );
   } else if (opened) {
     footer = (
       <>
-        <Button label="I’ve added the shortcut" fullWidth onPress={onNext} />
-        <Button label="Open Shortcuts again" variant="ghost" fullWidth onPress={() => void add()} />
+        <Button label="Open Shortcuts again" variant="secondary" size="pinned" fullWidth onPress={() => void add()} />
+        <Button label="I’ve added the shortcut" size="pinned" fullWidth onPress={onNext} />
       </>
     );
   } else {
     footer = (
       <>
-        <Button label="Add the shortcut" fullWidth onPress={() => void add()} />
-        <Button label="I already have it" variant="ghost" fullWidth onPress={onNext} />
+        <Button label="I already have it" variant="secondary" size="pinned" fullWidth onPress={onNext} />
+        <Button label="Add the shortcut" size="pinned" fullWidth onPress={() => void add()} />
       </>
     );
   }
@@ -439,6 +439,7 @@ function CheckStep({
       footer={
         <Button
           label={failed ? "Try again" : "Verify shortcut"}
+          size="pinned"
           fullWidth
           loading={starting || checking}
           disabled={!selectedId && !testableId}
@@ -525,14 +526,14 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
       footer={
         opened ? (
           <>
-            <Button label="I’ve turned it on" fullWidth onPress={onDone} />
-            <Button label={bundled ? "Open the shortcut again" : "Open Shortcuts again"} variant="ghost" fullWidth onPress={() => void openShortcuts()} />
+            <Button label={bundled ? "Open the shortcut again" : "Open Shortcuts again"} variant="secondary" size="pinned" fullWidth onPress={() => void openShortcuts()} />
+            <Button label="I’ve turned it on" size="pinned" fullWidth onPress={onDone} />
           </>
         ) : (
           <>
-            <Button label={bundled ? "Open the shortcut" : "Open Shortcuts"} fullWidth onPress={() => void openShortcuts()} />
             {/* A new automation arrives switched off: don't invite a skip. */}
-            {bundled ? null : <Button label="It’s already on" variant="ghost" fullWidth onPress={onDone} />}
+            {bundled ? null : <Button label="It’s already on" variant="secondary" size="pinned" fullWidth onPress={onDone} />}
+            <Button label={bundled ? "Open the shortcut" : "Open Shortcuts"} size="pinned" fullWidth onPress={() => void openShortcuts()} />
           </>
         )
       }
@@ -617,8 +618,8 @@ function AllSet({
     <Screen
       footer={
         <>
-          <Button label={disconnected ? "Set up again" : "Done"} fullWidth onPress={disconnected ? onRestart : () => router.back()} />
-          {disconnected ? null : <Button label="Restart" variant="ghost" fullWidth onPress={onRestart} />}
+          {disconnected ? null : <Button label="Restart" variant="secondary" size="pinned" fullWidth onPress={onRestart} />}
+          <Button label={disconnected ? "Set up again" : "Done"} size="pinned" fullWidth onPress={disconnected ? onRestart : () => router.back()} />
         </>
       }
     >

@@ -9,7 +9,7 @@ import { radii, space } from "@/theme/tokens";
 import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import { SenderAvatar } from "@/features/transfer-photos/SenderAvatar";
 import type { SenderSlot } from "@/features/transfer-photos/service";
-import { displayName, isFailed, isPending, needsReview, rowName } from "./display";
+import { displayName, isBusinessPayment, isFailed, isPending, needsReview, rowName } from "./display";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { formatMoney, type SupportedCurrency } from "@/lib/money";
 import type { TransactionRow } from "./queries";
@@ -57,6 +57,7 @@ export function TransactionItem({
             ? { variant: "attention", label: "Review" }
             : null;
   const shown = rowName(name);
+  const business = isBusinessPayment(transaction);
   const letters = shown.split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
   const when = showDate ? formatDateTime(transaction.occurred_at) : formatTime(transaction.occurred_at);
   return (
@@ -70,8 +71,8 @@ export function TransactionItem({
     >
       {/* A payment received through your request shows the photo its sender shared. */}
       {sender ? <SenderAvatar slot={sender} fallbackName={name} size={44} /> : (
-        letters || transaction.transaction_type === "merchant_payment"
-          ? <ContactAvatar name={shown} kind={transaction.transaction_type === "merchant_payment" ? "merchant" : "person"} size={44} />
+        letters || business
+          ? <ContactAvatar name={shown} kind={business ? "merchant" : "person"} size={44} />
           : (
             // Decoration: the name beside it says who, so screen readers skip it (as with the photo).
             <View style={[styles.icon, transaction.direction === "in" && styles.iconIn]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

@@ -25,6 +25,11 @@ export function displayName(
   return raw;
 }
 
+/** Paid to a company rather than a person, so its logo may stand for it. */
+export function isBusinessPayment(transaction: Pick<TransactionRow, "transaction_type" | "counterparty_name">): boolean {
+  return ["airtime", "merchant_payment", "bill_payment"].includes(transaction.transaction_type) || displayName(transaction) === "MTN Airtime";
+}
+
 export function isFailed(transaction: Pick<TransactionRow, "status" | "settlement_state">): boolean {
   return ["failed", "reversed", "cancelled"].includes(transaction.settlement_state ?? transaction.status);
 }

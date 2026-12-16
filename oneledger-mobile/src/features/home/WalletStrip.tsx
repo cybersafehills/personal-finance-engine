@@ -2,7 +2,6 @@ import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { WalletLogo } from "@/components/brand/ProviderLogo";
 import { Text } from "@/components/ds";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
@@ -32,7 +31,7 @@ export function WalletStrip({ wallets }: { wallets: Wallet[] }) {
         onPress={() => router.push({ pathname: "/wallet/[id]", params: { id: w.id } })}
         style={styles.tile}
       >
-        <View style={styles.name}><WalletLogo provider={w.provider} name={w.name} size={24} /><Text variant="label" numberOfLines={1} style={styles.nameText}>{w.name}</Text></View>
+        <Text variant="label" numberOfLines={1}>{w.name}</Text>
         <Text variant="bodyStrong" tabular numberOfLines={1}>{amountsHidden ? "••••••" : amount}</Text>
         <Text variant="caption" color="textMuted" numberOfLines={1}>{STATUS_LABEL[w.balance.status]}</Text>
       </Pressable>;
@@ -48,8 +47,6 @@ export function WalletStrip({ wallets }: { wallets: Wallet[] }) {
 const useStyles = makeStyles((c) => StyleSheet.create({
   row: { gap: 8, paddingVertical: 2, paddingHorizontal: 1 },
   tile: { minWidth: 136, maxWidth: 200, minHeight: 76, padding: 12, gap: 3, borderRadius: 14, borderWidth: 1.5, borderColor: c.borderSubtle, backgroundColor: c.surface },
-  name: { flexDirection: "row", alignItems: "center", gap: 6 },
-  nameText: { flexShrink: 1 },
   anchor: { alignSelf: "stretch" },
   all: { flex: 1, minWidth: 112, justifyContent: "center", alignItems: "center" },
   allRow: { flexDirection: "row", alignItems: "center", gap: 4 },

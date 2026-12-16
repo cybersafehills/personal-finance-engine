@@ -11,7 +11,6 @@ import {
   EmptyState,
   ListScreen,
   useListContentStyle,
-  ScreenHeader,
   Text,
   TextField,
 } from "@/components/ds";
@@ -192,19 +191,6 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
         }
         ListHeaderComponent={
           <View style={{ gap: space[2] }}>
-            <ScreenHeader
-              inline
-              title="Transactions"
-              action={
-                <Button
-                  label="Add"
-                  size="sm"
-                  variant="secondary"
-                  accessibilityLabel="Add transaction"
-                  onPress={() => router.push("/add-transaction")}
-                />
-              }
-            />
             <GuideSuggestion id={stats && stats.reviewCount > 0 && !accountId ? "inbox" : "transaction"} enabled={!loading && !error && displayedRows.length > 0} />
             {error && displayedRows.length > 0 ? <View style={{ gap: 8 }}><Text color="attention">{error} Showing previously loaded transactions.</Text><Button label="Try again" onPress={() => void loadFirstPage(true)} variant="secondary" /></View> : null}
             <PartnerPlacement id="transactions" ready={!loading && !error && displayedRows.length > 0} />

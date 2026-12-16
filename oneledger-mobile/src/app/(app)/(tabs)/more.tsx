@@ -1,5 +1,4 @@
 import { usePartnerPreview } from "@/features/partners/PartnerPreviewProvider";
-import { ThemeCycleButton } from "@/features/settings/ThemeCycleButton";
 import { GuideSuggestion } from "@/features/guides/GuideSuggestion";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import Feather from "@expo/vector-icons/Feather";
@@ -7,15 +6,12 @@ import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { NotificationButton } from "@/components/shell/NotificationButton";
 import { useMoreFlagsState } from "@/features/more/flags-cache";
 import { SkeletonMenu, Text, TextField } from "@/components/ds";
 import { TrackingConsole } from "@/features/tracking/TrackingConsole";
 import { HELP_TITLE, visibleGroups, type MoreLink } from "@/features/more/groups";
 import { MORE_ICONS } from "@/features/more/icons";
-import { getUnreadNotificationCount } from "@/features/notifications/queries";
 import { MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
-import { useQuery } from "@/hooks/useQuery";
 import { config } from "@/lib/config";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { CONTACT_EMAIL } from "../../../../../web/shared/company";
@@ -25,7 +21,6 @@ export default function More() {
   const styles = useStyles();
   const { mode: partnerMode } = usePartnerPreview();
   const { flags, ready } = useMoreFlagsState();
-  const { data: unread } = useQuery(getUnreadNotificationCount);
   const [message, setMessage] = useState<string | null>(null);
   const { guideReset } = useLocalSearchParams<{ guideReset?: string }>();
   const [searchState, setSearchState] = useState({ reset: guideReset, value: "" });
@@ -52,9 +47,7 @@ export default function More() {
     </GuideAnchor>
   );
   return (
-    <MenuScreen title="More" root action={
-      <View style={{flexDirection:"row",alignItems:"center",gap:6}}><ThemeCycleButton/><NotificationButton unread={unread ?? 0} onPress={() => router.push("/notifications")} /></View>
-    }>
+    <MenuScreen title="More" root>
       <ProfileSummary onPress={() => router.push("/profile")} />
       {!query || searchedTracking ? <TrackingConsole always={searchedTracking} /> : null}
       <TextField compact appearance="menu" label="Search tools" placeholder="Search tools" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} returnKeyType="search" leading={<Feather name="search" size={19} color={colors.textMuted} />} />

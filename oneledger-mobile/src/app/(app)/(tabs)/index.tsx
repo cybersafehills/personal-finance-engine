@@ -17,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Chip, EmptyState, SkeletonRows, Text } from "@/components/ds";
 import { fetchWallets, fetchBudgets } from "@/api/mobile-api";
 import { useSession } from "@/features/auth/SessionProvider";
-import { HomeHeader, HeroBalance, TodayStats, Spending, WalletPanel, HomeSection, HomeLink } from "@/features/home/HomeCards";
+import { HeroBalance, TodayStats, Spending, WalletPanel, HomeSection, HomeLink } from "@/features/home/HomeCards";
 import { BudgetRing } from "@/features/home/BudgetRing";
 import { QuickTransfer } from "@/features/home/QuickTransfer";
 import { ReportBanner } from "@/features/home/ReportBanner";
@@ -29,11 +29,10 @@ import { useOutlookData } from "@/features/insights/useOutlookData";
 import { useChromeScroll } from "@/components/shell/useChromeScroll";
 import { WalletStrip } from "@/features/home/WalletStrip";
 import { HomeTrends } from "@/features/home/HomeTrends";
-import { currencyBlock, loadHomeInsights, profileName } from "@/features/home/live-data";
+import { currencyBlock, loadHomeInsights } from "@/features/home/live-data";
 import { getCurrentBalance, getTransactions } from "@/features/transactions/queries";
 import { TransactionItem } from "@/features/transactions/TransactionItem";
 import { useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
-import { getUnreadNotificationCount } from "@/features/notifications/queries";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useQuery } from "@/hooks/useQuery";
 import { useOffline } from "@/offline/offline-context";
@@ -89,12 +88,7 @@ export default function Home() {
   const insights = merged.data;
   const loadBudget = useCallback(() => { if (!activeId) throw new Error("Space is loading"); return fetchBudgets(); }, [activeId]);
   const budget = useQuery(loadBudget, { refreshIntervalMs: 60000, cacheKey: "home:budget" });
-  const profile = useQuery(profileName, "home:profile-name");
-  const unread = useQuery(getUnreadNotificationCount, "home:unread");
   const dock = useDockClearance();
-  const meta = session?.user.user_metadata;
-  const fallbackName = typeof meta?.full_name === "string" ? meta.full_name : typeof meta?.name === "string" ? meta.name : "there";
-  const name = profile.data ?? fallbackName;
   const wallets = walletsQuery.data?.ok ? walletsQuery.data.wallets : null;
   const currency = choice?.space === activeId ? choice.currency : wallets?.find((w) => w.isPrimary)?.currency ?? "RWF";
   // Loaded once for both the outlook card and the Cash flow block; RWF only (the server forecasts RWF).
@@ -112,11 +106,10 @@ export default function Home() {
     void offline.syncNow().catch(() => {});
     setNow(new Date());
     walletsQuery.refresh(); recentQuery.refresh(); balanceQuery.refresh();
-    analytics.refresh(); budget.refresh(); profile.refresh(); unread.refresh();
+    analytics.refresh(); budget.refresh();
   }
-  if (!activeId) return <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}><View style={styles.content}><Text color="textMuted">Loading your workspace. Connect to load your Spaces if this is your first launch.</Text></View></SafeAreaView>;
-  return <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
-    <View testID="home-fixed-toolbar" style={styles.toolbar}><HomeHeader name={name} unread={unread.data ?? 0} /></View>
+  if (!activeId) return <SafeAreaView style={styles.safe} edges={["left", "right"]}><View style={styles.content}><Text color="textMuted">Loading your workspace. Connect to load your Spaces if this is your first launch.</Text></View></SafeAreaView>;
+  return <SafeAreaView style={styles.safe} edges={["left", "right"]}>
     <GuideScrollView testID="home-content-scroll" style={{flex:1}} onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={[styles.content, { paddingBottom: 24 + dock }]} refreshControl={<RefreshControl refreshing={balanceQuery.refreshing || walletsQuery.refreshing || recentQuery.refreshing || analytics.refreshing} onRefresh={() => void refresh()} tintColor={colors.accent} />}>
       <SignInGreeting />
       {offline.status.kind === "offline" ? <Text variant="caption" color="attention">Offline · Showing saved transactions. Wallet and analytics updates need a connection.</Text> : null}
@@ -149,7 +142,6 @@ export default function Home() {
 }
 const useStyles = makeStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.background },
-  toolbar: { paddingHorizontal:20,paddingTop:8,paddingBottom:12,maxWidth:480,width:"100%",alignSelf:"center",backgroundColor:c.background },
   content: { paddingHorizontal: 20, paddingTop: 0, paddingBottom: 24, gap: 12, maxWidth: 480, width: "100%", alignSelf: "center" },
   currencies: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   period: { minHeight: 44, padding: 8, borderWidth: 1, borderColor: c.borderSubtle, borderRadius: 10, justifyContent: "center" },

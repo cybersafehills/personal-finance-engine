@@ -5,13 +5,14 @@ import Animated from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
 
 import { PressableScale } from "@/components/ds/PressableScale";
+import { HEADER_CONTROL } from "@/components/shell/HeaderButton";
 import { useMotionReduced } from "@/motion/preferences";
 import { withAlpha } from "@/theme/alpha";
 import { useTheme } from "@/theme/ThemeProvider";
 
 import { useTrackingDevice } from "./IosStatusCard";
 
-const SIZE = 48;
+const SIZE = HEADER_CONTROL;
 const STROKE = 3;
 const RADIUS = (SIZE - STROKE) / 2;
 const LENGTH = 2 * Math.PI * RADIUS;

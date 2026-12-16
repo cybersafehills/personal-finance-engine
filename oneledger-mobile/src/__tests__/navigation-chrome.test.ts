@@ -30,10 +30,10 @@ describe("navigation chrome", () => {
     expect(layout).toMatch(/name="connect" options=\{\{ presentation: "modal", headerShown: false \}\}/);
   });
 
-  it("tab screens draw their own title in the body", () => {
-    for (const name of ["more", "inbox", "transactions"]) {
-      const src = readFileSync(join(APP, "(tabs)", `${name}.tsx`), "utf8");
-      expect(src).toMatch(/<ScreenHeader[\s\S]*?inline|<MenuScreen[\s\S]*?root/);
+  it("every tab gets its name from the shared header, and none draws it again in the body", () => {
+    expect(readFileSync(join(APP, "(tabs)", "_layout.tsx"), "utf8")).toMatch(/header: \(\{ route \}\) => <TabHeader/);
+    for (const name of ["index", "more", "inbox", "transactions"]) {
+      expect(readFileSync(join(APP, "(tabs)", `${name}.tsx`), "utf8")).not.toMatch(/<ScreenHeader|headerShown: false/);
     }
   });
 });

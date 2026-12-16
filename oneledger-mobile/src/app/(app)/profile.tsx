@@ -15,7 +15,7 @@ import { saveProfile } from "@/features/profile/service";
 import { MenuGroup, MenuRow, SignOutRow } from "@/features/settings/MenuUI";
 import { StopSharingCard } from "@/features/transfer-photos/StopSharingCard";
 import { config } from "@/lib/config";
-import { radii, space } from "@/theme/tokens";
+import { FLOATING_SHADOW, radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 /** Side padding of a menu group's rows; the fields and the picker line up with them. */
@@ -108,18 +108,18 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
     }
   }
 
-  // Pinned while there is something to save or report, so Save is in reach from any part of
-  // the page and stays well away from Sign out.
+  // Floats beside Pay while there is something to save or report, so Save is in reach from any
+  // part of the page and stays well away from Sign out.
   const footer = changed || busy || message ? (
-    <View style={styles.footer}>
+    <>
       {message ? (
         <View style={styles.message}>
           <Feather name={succeeded ? "check-circle" : "alert-circle"} size={18} color={succeeded ? colors.moneyPositive : colors.attention} />
           <Text variant="label" accessibilityRole="alert" accessibilityLiveRegion="polite" color={succeeded ? "moneyPositive" : "attention"} style={styles.messageText}>{message}</Text>
         </View>
       ) : null}
-      {changed || busy ? <Button label="Save profile" fullWidth loading={busy} disabled={picking} onPress={() => void save()} /> : null}
-    </View>
+      {changed || busy ? <Button label="Save profile" size="pinned" fullWidth loading={busy} disabled={picking} onPress={() => void save()} /> : null}
+    </>
   ) : undefined;
 
   return (
@@ -214,16 +214,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   body: { paddingHorizontal: INSET, paddingTop: space[3], paddingBottom: INSET },
   fields: { gap: space[4] },
   signOut: { marginTop: space[2] },
-  // A full-width hairline marks where the page stops and the pinned action begins.
-  footer: {
-    gap: space[3],
-    marginHorizontal: -space[4],
-    marginTop: -space[3],
-    paddingHorizontal: space[4],
-    paddingTop: space[3],
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.borderStrong,
-  },
-  message: { flexDirection: "row", alignItems: "flex-start", gap: space[2] },
+  // The page runs behind it, so it carries its own surface.
+  message: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 48, paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: 24, borderCurve: "continuous", backgroundColor: colors.surface, boxShadow: FLOATING_SHADOW },
   messageText: { flex: 1 },
 }));

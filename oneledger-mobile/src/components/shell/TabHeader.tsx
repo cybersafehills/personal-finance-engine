@@ -1,0 +1,167 @@
+import Feather from "@expo/vector-icons/Feather";
+import { router } from "expo-router";
+import { useState, type ReactNode } from "react";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { ListGroup, ListRow, Text } from "@/components/ds";
+import { useSession } from "@/features/auth/SessionProvider";
+import { GuideAnchor } from "@/features/guides/GuideAnchor";
+import { TrackingRing } from "@/features/ios-shortcuts/TrackingRing";
+import { getUnreadNotificationCount } from "@/features/notifications/queries";
+import { AccountAvatar } from "@/features/profile/Avatar";
+import { ThemeCycleButton } from "@/features/settings/ThemeCycleButton";
+import { inboxAccessibilityLabel } from "@/features/shell/badge";
+import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
+import { kindLabel } from "@/features/spaces/spaces";
+import { getReviewQueueCount } from "@/features/transactions/queries";
+import { useQuery } from "@/hooks/useQuery";
+import { SyncStatusChip } from "@/offline/SyncStatusChip";
+import { radii, space } from "@/theme/tokens";
+import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+
+import { HEADER_CONTROL, HeaderButton } from "./HeaderButton";
+
+// The one bar at the top of every tab.
+//
+//   left   where you are: the page's name (Home shows you instead)
+//   right  [this page's own action]  Inbox  Notifications
+//
+// Inbox and Notifications never move. The slot before them is the only thing that
+// changes: search on Home, add on Transactions, theme on More. Pages opened from a
+// tab use the phone's own bar (back arrow and title) instead.
+
+export type TabPage = "index" | "transactions" | "plan" | "inbox" | "more";
+const TITLES: Record<Exclude<TabPage, "index">, string> = { transactions: "Transactions", plan: "Plan", inbox: "Inbox", more: "More" };
+const REFRESH = { refreshIntervalMs: 60_000 };
+
+function searchTransactions() {
+  const request = String(Date.now());
+  router.navigate({ pathname: "/transactions", params: { focusSearch: request, reset: request, accountId: "", walletName: "", category: "", period: "all" } });
+}
+
+const ACTIONS: Partial<Record<TabPage, ReactNode>> = {
+  index: <HeaderButton icon="search" label="Search transactions" onPress={searchTransactions} />,
+  transactions: <HeaderButton icon="plus" label="Add transaction" onPress={() => router.push("/add-transaction")} />,
+  more: <ThemeCycleButton />,
+};
+
+export function TabHeader({ page }: { page: TabPage }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  // Read again while the tab is showing: a notification that arrives in the app changes the count without any navigation.
+  const { data: unread } = useQuery(getUnreadNotificationCount, { ...REFRESH, cacheKey: "shell:unread" });
+  const { data: review } = useQuery(getReviewQueueCount, { ...REFRESH, cacheKey: "shell:review" });
+
+  return (
+    <View testID="tab-header" style={{ paddingTop: insets.top, backgroundColor: page === "more" ? colors.menuCanvas : colors.background }}>
+      <View style={styles.row}>
+        <View style={styles.start}>{page === "index" ? <You /> : <PageName page={page} />}</View>
+        {ACTIONS[page]}
+        <GuideAnchor id="review-queue">
+          <HeaderButton icon="inbox" label={inboxAccessibilityLabel(review ?? 0)} count={review ?? 0} selected={page === "inbox"} onPress={() => router.navigate("/inbox")} />
+        </GuideAnchor>
+        <HeaderButton
+          role="link"
+          icon="bell"
+          label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+          count={unread ?? 0}
+          onPress={() => router.push("/notifications")}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** Home: your picture, the tracking invitation while it is needed, and sync news. */
+function You() {
+  const styles = useStyles();
+  const { session } = useSession();
+  const meta = session?.user.user_metadata;
+  const name = [meta?.full_name, meta?.name].find((value): value is string => typeof value === "string") ?? "there";
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push("/profile")} style={styles.avatar}>
+        <AccountAvatar fallbackName={name} size={HEADER_CONTROL} />
+      </Pressable>
+      <TrackingRing />
+      <View style={styles.shrink}><SyncStatusChip /></View>
+    </>
+  );
+}
+
+function PageName({ page }: { page: Exclude<TabPage, "index"> }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const { spaces, active } = useActiveSpace();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <GuideAnchor id={`page-${page}`} style={styles.shrink}>
+        <Text variant="title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{TITLES[page]}</Text>
+        {/* Which Space this page is about, only when there is more than one. */}
+        {spaces.length > 1 && active ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Space: ${active.name}. Change Space`} hitSlop={{ top: 4, bottom: 10, left: 8, right: 8 }} onPress={() => setOpen(true)} style={styles.spaceLink}>
+            <Text variant="caption" color="accent" numberOfLines={1} style={styles.shrink}>{active.name}</Text>
+            <Feather name="chevron-down" size={14} color={colors.accent} />
+          </Pressable>
+        ) : null}
+      </GuideAnchor>
+      <View style={styles.shrink}><SyncStatusChip /></View>
+      <SpaceSheet visible={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+function SpaceSheet({ visible, onClose }: { visible: boolean; onClose(): void }) {
+  const styles = useStyles();
+  const { spaces, active, setActive } = useActiveSpace();
+  const go = (path: "/create-space" | "/space-members") => { onClose(); router.push(path); };
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close menu">
+        {/* Taps inside the sheet must not reach the scrim. */}
+        <Pressable style={styles.sheet} onPress={() => {}}>
+          <Text variant="heading" accessibilityRole="header">Choose a Space</Text>
+          <View style={styles.spaces} accessibilityRole="radiogroup">
+            {spaces.map((item) => {
+              const selected = item.id === active?.id;
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`${item.name}, ${kindLabel(item.kind)}`}
+                  onPress={() => { setActive(item.id); onClose(); }}
+                  style={[styles.spaceRow, selected && styles.spaceRowSelected]}
+                >
+                  <Text variant="bodyStrong" numberOfLines={1} style={styles.spaceName}>{item.name}</Text>
+                  <Text variant="caption" color="textMuted">{kindLabel(item.kind)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <ListGroup>
+            <ListRow icon="users" label="Space & members" onPress={() => go("/space-members")} />
+            <ListRow icon="plus-circle" label="Create a Space" onPress={() => go("/create-space")} />
+          </ListGroup>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const useStyles = makeStyles((colors) => StyleSheet.create({
+  row: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4], paddingVertical: space[2], width: "100%", maxWidth: 480, alignSelf: "center" },
+  start: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space[2] },
+  shrink: { flexShrink: 1, minWidth: 0 },
+  avatar: { width: HEADER_CONTROL, height: HEADER_CONTROL, borderRadius: HEADER_CONTROL / 2 },
+  spaceLink: { flexDirection: "row", alignItems: "center", gap: 2 },
+  scrim: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)", justifyContent: "flex-end" },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, padding: space[4], paddingBottom: space[8], gap: space[3] },
+  spaces: { gap: space[1] },
+  spaceRow: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3], paddingHorizontal: space[3], borderRadius: radii.control },
+  spaceRowSelected: { backgroundColor: colors.background },
+  spaceName: { flex: 1 },
+}));

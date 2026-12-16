@@ -7,7 +7,6 @@ const mockSignOut = jest.fn();
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "w1", active: null, spaces: [], setActive: () => {} }) }));
 jest.mock("@/lib/device-store", () => ({ deviceStore: { get: async () => null, set: async () => {} } }));
 const mockHealth = jest.fn();
-const mockUnread = jest.fn();
 const mockFlags = jest.fn();
 const flags = { captureSupported: true };
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
@@ -22,16 +21,14 @@ jest.mock("@/features/capture/capture", () => ({
 const mockDevice = jest.fn();
 jest.mock("@/features/ios-shortcuts/IosStatusCard", () => ({ useTrackingDevice: () => mockDevice() }));
 jest.mock("expo-linking", () => ({ openURL: jest.fn() }));
-jest.mock("@/features/notifications/queries", () => ({ getUnreadNotificationCount: () => mockUnread() }));
 beforeEach(() => {
   resetRouterMock();
   resetMoreFlagsCache();
   mockSignOut.mockReset();
-  [mockFlags, mockHealth, mockUnread].forEach((m) => m.mockReset());
+  [mockFlags, mockHealth].forEach((m) => m.mockReset());
   flags.captureSupported = true;
   mockFlags.mockResolvedValue(null);
   mockHealth.mockResolvedValue({ state: "active" });
-  mockUnread.mockResolvedValue(0);
   mockDevice.mockReturnValue({ data: null, error: null, loading: true });
   (Linking.openURL as jest.Mock).mockReset().mockResolvedValue(true);
 });
@@ -107,12 +104,6 @@ describe("Option B More", () => {
     await render(<More />);
     await fireEvent.press(screen.getByRole("link", { name: "Your profile" }));
     expect(router.push).toHaveBeenCalledWith("/profile");
-  });
-  it("announces unread notifications and opens the inbox", async () => {
-    mockUnread.mockResolvedValue(3);
-    await render(<More />);
-    await fireEvent.press(await screen.findByRole("link", { name: "Notifications, 3 unread" }));
-    expect(router.push).toHaveBeenCalledWith("/notifications");
   });
   it("does not reveal disabled features, including through search", async () => {
     mockFlags.mockResolvedValue({ bills: false, statements: false, insights: false });

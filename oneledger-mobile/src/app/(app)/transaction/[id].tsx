@@ -16,6 +16,7 @@ import {
 } from "@/components/ds";
 import {
   displayName,
+  isBusinessPayment,
   isFailed,
   needsReview,
   formatRowAmount,
@@ -137,7 +138,7 @@ export default function TransactionDetail() {
           {transactionTypeLabel(transaction.transaction_type)}
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2], maxWidth: "100%" }}>
-          {sender || senderPossible ? <SenderAvatar slot={sender ?? { name: null, photoUri: null }} fallbackName={displayName(transaction)} size={44} /> : <ContactAvatar name={displayName(transaction)} kind={transaction.transaction_type === "merchant_payment" ? "merchant" : "person"} size={44} />}
+          {sender || senderPossible ? <SenderAvatar slot={sender ?? { name: null, photoUri: null }} fallbackName={displayName(transaction)} size={44} /> : <ContactAvatar name={displayName(transaction)} kind={isBusinessPayment(transaction) ? "merchant" : "person"} size={44} />}
           <Text variant="heading" style={{ textAlign: "center", flexShrink: 1 }}>
             {displayName(transaction)}
           </Text>
