@@ -235,7 +235,9 @@ jobs:
     # (see supabase/config.toml major_version / `supabase projects list`).
     services:
       postgres:
-        image: postgres:17
+        # Docker's official postgres image, from its Amazon ECR Public copy so
+        # this job doesn't depend on Docker Hub's anonymous pull limits.
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
