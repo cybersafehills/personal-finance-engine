@@ -9,6 +9,8 @@ const mockRelease = jest.fn();
 let mockPending: { email: string; at: number } | null = null;
 let mockParams: { email?: string } = { email: "me@example.com" };
 
+// The earlier screens, which a build gets only with the journey turned off.
+jest.mock("@/features/journey/enabled", () => ({ journeyFlow: () => false }));
 jest.mock("expo-router", () => ({ ...jest.requireActual("@/test/router-mock"), useLocalSearchParams: () => mockParams }));
 jest.mock("@/features/auth/SessionProvider", () => ({
   useSession: () => ({ verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: (e: string) => mockResend(e) }),

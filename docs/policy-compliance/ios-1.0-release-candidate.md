@@ -21,7 +21,7 @@ That branch was not merged; each commit was ported or left out.
 | `e7ea1792` | Apple billing server, paywall, `subscription_intent_window` | **Deferred to the subscription work.** Its migration number (`20270308000000`) is taken; give it a new one then |
 | `917356ed` | Listing gap analysis | Superseded by the ledger |
 
-Not included: #451 (onboarding in store builds), #440, and the other open pull requests. #452 is in, through main: it changes test builds only.
+Not included: #440 and the other open pull requests. #452 is in, through main: it changes test builds only.
 
 ## Migrations
 
@@ -165,3 +165,15 @@ harness (2,051) pass after the merge. The simulator checks above were made befor
 Main's browser tests failed on #448: its new test expected one Equity Bank service, and
 `20270308000000_bank_main_menu_codes` had added a second. The test is corrected here, and a race in the
 People test (a button that disappears before the click) is handled.
+
+## #451 merged in: a privacy decision is open
+
+#451 (`363dbc32`) turns the new onboarding on in every build, including the App Store build. It was merged
+into the candidate on 16 December. It shows a tick box, off by default, to share product usage. The
+published App Privacy answers and the app's privacy manifest give Product Interaction the App
+Functionality purpose only, and the privacy policy has no wording for this sharing.
+
+**Release blocker, owner's decision:** either remove the usage sharing from 1.0, build 1.0 with the new
+onboarding off (`EXPO_PUBLIC_JOURNEY_ONBOARDING=false` and `EXPO_PUBLIC_GROWTH_ONBOARDING=false`), or
+update the policy, App Privacy and the manifest. Nothing published has been changed. The new onboarding
+also needs checking on a phone, including sign-up, and stage 7 of `onboarding-option-b-plan.md`.

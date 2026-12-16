@@ -9,6 +9,8 @@ const mockBack = jest.fn();
 const mockStore = new Map<string, string>();
 
 // The screens as they are once billing is connected; plans-hidden.test.tsx covers today.
+// The earlier screens, which a build gets only with the journey turned off.
+jest.mock("@/features/journey/enabled", () => ({ journeyFlow: () => false }));
 jest.mock("expo-router", () => ({ router: { push: (p: string) => mockPush(p), replace: (p: unknown) => mockReplace(p), back: () => mockBack() }, useLocalSearchParams: () => ({ plan: "vip", interval: "yearly", utm_source: "ig" }) }));
 jest.mock("@/lib/device-store", () => ({
   deviceStore: {

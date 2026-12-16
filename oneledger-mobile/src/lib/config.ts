@@ -20,17 +20,16 @@ export const config = {
   /** Build-time kill switch for on-device storage and sync: set to "true" to ship a build that is online-only, as before. */
   offlineDisabled: process.env.EXPO_PUBLIC_OFFLINE_DISABLED === "true",
   /**
-   * The guided first-run questions before sign-up (/get-started). Off unless a build sets
-   * "true"; with it off, Create account opens sign-up directly. A build-time convenience,
+   * The guided first-run questions before sign-up (/get-started). On unless a build sets
+   * "false"; with it off, Create account opens sign-up directly. A build-time convenience,
    * never an authorisation control.
    */
-  growthOnboarding: process.env.EXPO_PUBLIC_GROWTH_ONBOARDING === "true",
+  growthOnboarding: process.env.EXPO_PUBLIC_GROWTH_ONBOARDING !== "false",
   /**
-   * The drawn first-run journey (features/journey). Off unless a build sets "true". It opens
-   * the preview at /journey-preview, with links from sign-in and Settings. Together with
-   * growthOnboarding it also replaces the welcome pages and the questions (steps 1 to 7).
+   * The drawn first-run journey (features/journey). On unless a build sets "false", which
+   * brings back the earlier welcome, sign-up and setup screens. It needs growthOnboarding.
    */
-  journeyOnboarding: process.env.EXPO_PUBLIC_JOURNEY_ONBOARDING === "true",
+  journeyOnboarding: process.env.EXPO_PUBLIC_JOURNEY_ONBOARDING !== "false",
 } as const;
 
 export const isConfigured =
