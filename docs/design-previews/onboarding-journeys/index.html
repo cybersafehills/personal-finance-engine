@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneLedger onboarding: options A and B</title>
+<meta name="claude:search" content="Two clickable fifteen-step onboarding designs for the OneLedger mobile app: option A, the walking trail, and option B, the same journey polished in the brand orange. Play through a phone prototype or see every screen, at standard or small phone size.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="top">
+  <nav class="tabs" role="tablist" aria-label="Design direction">
+    <button type="button" role="tab" data-dir="summit">Option A</button>
+    <button type="button" role="tab" data-dir="ember">Option B</button>
+  </nav>
+  <div class="views">
+    <span id="sizes"><button type="button" data-size="standard">Standard phone</button><button type="button" data-size="small">Small phone</button></span>
+    <button type="button" data-view="play">Try it</button>
+    <button type="button" data-view="all">All 15 screens</button>
+    <button type="button" id="restart">Start over</button>
+  </div>
+  <p id="about"></p>
+</div>
+<div id="stage"></div>
+<script src="content.js"></script>
+<script src="engine.js"></script>
+<script src="trail.js"></script>
+<script src="summit.js"></script>
+<script src="option-b.js"></script>
+<script>start()</script>
+</body>
+</html>

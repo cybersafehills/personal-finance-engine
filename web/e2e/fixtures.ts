@@ -84,6 +84,15 @@ export async function closeSuccessSheet(page: Page): Promise<{ verified: boolean
   return { verified, title };
 }
 
+/**
+ * The submit button on a new payment. A computer reads "Prepare payment"; a
+ * phone, where the same tap also opens the dialer, reads "Prepare and dial".
+ * Either may carry the amount after it.
+ */
+export function prepareButton(page: Page) {
+  return page.getByRole("button", { name: /^Prepare (payment|and dial)/ });
+}
+
 export function payButton(page: Page) {
   return page.getByRole("button", { name: "Pay", exact: true }).filter({ visible: true });
 }

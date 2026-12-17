@@ -11,7 +11,13 @@ export type DataActionResult = { ok: true } | { ok: false; error: string };
 export async function exportMyData(): Promise<
   { ok: true; filename: string; json: string } | { ok: false; error: string }
 > {
-  const bundle = await assembleAccountDataExport();
+  let bundle;
+  try {
+    bundle = await assembleAccountDataExport();
+  } catch (error) {
+    console.error("exportMyData failed:", (error as Error).message);
+    return { ok: false, error: "We couldn't build the export. Please try again." };
+  }
   if (!bundle) return { ok: false, error: "Not signed in." };
   const stamp = new Date().toISOString().slice(0, 10);
   return {

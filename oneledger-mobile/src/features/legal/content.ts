@@ -30,6 +30,11 @@ export const PRIVACY_POLICY = {
         },
         {
           "kind": "bullet",
+          "term": "Mobile number (optional):",
+          "text": " if you add one while setting up your account, we store it on your profile. We do not verify it by text message, and we do not use it to sign in, to make payments or to read your messages. It is removed when your account is deleted."
+        },
+        {
+          "kind": "bullet",
           "term": "Financial records:",
           "text": " wallets and accounts, balances, transactions, fees, categories, budgets, goals, bills and statements that you enter, import or upload, or that are captured from messages as described below."
         },
@@ -257,7 +262,7 @@ export const PRIVACY_POLICY = {
         },
         {
           "kind": "paragraph",
-          "text": "Privacy questions: privacy@cybersafehills.com"
+          "text": "Privacy questions: privacy@cybersafehills.com or +250 780 573 077"
         }
       ]
     }
@@ -335,7 +340,7 @@ export const PRIVACY_CHOICES = {
       "blocks": [
         {
           "kind": "paragraph",
-          "text": "To correct or restrict information, object to a use of it, or ask a question, write to privacy@cybersafehills.com. We respond within 30 days. See the Privacy Policy."
+          "text": "To correct or restrict information, object to a use of it, or ask a question, write to privacy@cybersafehills.com or contact us on +250 780 573 077. We respond within 30 days. See the Privacy Policy."
         },
         {
           "kind": "paragraph",

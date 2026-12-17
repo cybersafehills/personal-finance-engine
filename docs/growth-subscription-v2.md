@@ -31,8 +31,8 @@ Everything else is listed under **Blocked** and **Awaiting decision**. It is not
 
 ## What was built
 
-All under `oneledger-mobile/src/features/growth/` unless noted. Off unless a build sets
-`EXPO_PUBLIC_GROWTH_ONBOARDING=true`. The flag is a build convenience, never an access control.
+All under `oneledger-mobile/src/features/growth/` unless noted. On unless a build sets
+`EXPO_PUBLIC_GROWTH_ONBOARDING=false`. The flag is a build convenience, never an access control.
 
 - **`flow.ts`**: 12 stable step ids, `FLOW_VERSION = 1`, answer vocabularies (ids, never text), conditional
   visibility as plain data, `nextStep`/`previousStep`/`resumeStep`, `sanitizeAnswers`, `reconcileAnswers`.
@@ -115,6 +115,6 @@ component test only.
 1. Merge with the flag off. Behaviour change in that state: Welcome "Create account" now opens in-app sign-up instead of the website.
 2. Apply the migration after the harness is green on merged `main`. It is additive; `drop table public.onboarding_personalization` and
    `drop function public.save_onboarding_personalization` reverse it. Until applied, drafts simply stay on the phone and expire.
-3. Build with `EXPO_PUBLIC_GROWTH_ONBOARDING=true` for internal testing only. Roll back by building with it off. No purchase or
+3. On by default in every build. Roll back by building with `EXPO_PUBLIC_GROWTH_ONBOARDING=false`. No purchase or
    entitlement depends on it.
 4. Do not enable trials or any billing until the blocked items are resolved.

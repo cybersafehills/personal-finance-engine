@@ -4,14 +4,18 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, Share, View } from "react-native";
 
+import { ProviderLogo } from "@/components/brand/ProviderLogo";
 import { Button, Card, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
-import { buildTelHref, fillUssdTemplate, type ParamSpec } from "@/features/ussd/capability";
-import { getFavouriteIds, getServiceCodeBySlug, recordDialerUsage, reportServiceCode, REPORT_TYPES, toggleFavourite, type ReportType } from "@/features/ussd/queries";
+import { fillUssdTemplate, type ParamSpec } from "@/features/ussd/capability";
+import { openDialer } from "@/features/ussd/dial";
+import { getFavouriteIds, getServiceCodeBySlug, reportServiceCode, REPORT_TYPES, toggleFavourite, type ReportType } from "@/features/ussd/queries";
 import { firstSentence } from "@/features/ussd/text";
 import { CATEGORY_LABELS } from "@/features/ussd/types";
 import { useQuery } from "@/hooks/useQuery";
 import { hitSlopFor, radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+
+import { serviceLogo } from "../../../../../web/shared/institutions";
 
 // One service code, built around using it: what it is, the code (filled in when it
 // needs your details) and a button that opens your dialer with it. Everything else
@@ -81,10 +85,7 @@ export default function UssdCode() {
   async function onDial() {
     if (!dialString) return;
     setNote(null);
-    try {
-      await Linking.openURL(buildTelHref(dialString));
-      void recordDialerUsage(code.id).catch(() => undefined);
-    } catch {
+    if (!(await openDialer(dialString, code.id))) {
       setNote("Couldn't open the dialer. Share or copy the code and dial it yourself.");
     }
   }
@@ -113,6 +114,7 @@ export default function UssdCode() {
       {header}
 
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[3] }}>
+        <ProviderLogo logo={serviceLogo(code.providerSlug, code.category)} name={code.provider} size={56} />
         <View style={{ flex: 1, gap: space[1] }}>
           <Text variant="title" accessibilityRole="header">
             {code.name}

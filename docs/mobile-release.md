@@ -16,6 +16,20 @@ or Xcode.
 | App icon / splash / notification icon | In place (supplied pack); see "Brand asset slots" for the remaining gaps |
 | iOS | Waits for the Apple Developer Program membership |
 
+## Which onboarding a build shows
+
+Every build shows the new first-run onboarding ("the trail"), including EAS
+`production` (stores), `expo start` and local release builds. To build with the
+earlier screens, set `EXPO_PUBLIC_JOURNEY_ONBOARDING=false` when the app is
+**built**. It can't be changed on an installed app.
+
+Before a store release, finish the remaining checks in
+`onboarding-option-b-plan.md` (stage 7).
+
+`preview` reads the Supabase URL and public key from the EAS `production`
+environment: the EAS `preview` environment is empty, and it already talks to the
+live site.
+
 ## One-time setup
 
 1. **Log in locally** (already done on this machine): `npx eas-cli whoami`.

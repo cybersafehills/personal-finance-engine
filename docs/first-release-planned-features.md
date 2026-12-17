@@ -20,7 +20,7 @@ production data. "Switch set" means the name exists in production, not that it i
 | 5 | Advanced financial automation | VIP, Business | Categorisation rules, scheduled statements and exports | **Your decision first:** say what "advanced" means, in two or three concrete automations | Each named automation runs unattended and can be undone |
 | 6 | Business cash-flow analysis and summaries | Business | Business spaces. I found no business-specific analysis | Money in and out for the business Space, by period and category, with a summary to export | A business Space shows its own cash flow, separate from personal money |
 | 7 | Customer and merchant intelligence | Business | People and merchant directory (web `/people`, app People screen) | Business views: who pays you, who you pay, how often, how much | A business can name its top customers and suppliers for a period |
-| 8 | Authorised users (up to 3) | Business | Invites, roles (owner, admin, member, viewer), member removal, app Members screen | I found no 3-user limit. Add it | A fourth invite is refused; each role can only do what it should |
+| 8 | Authorised users (up to 3) | Business | Invites, roles (owner, admin, member, viewer), member removal, app Members screen | Built and switched off: 3 including the owner, pending invites count (`docs/plan-limits.md`). Turn on before listing | A fourth invite is refused; each role can only do what it should |
 
 ## B. Strengthen (these were labelled "Limited rollout")
 
@@ -33,7 +33,7 @@ production data. "Switch set" means the name exists in production, not that it i
 
 ## C. Also needed, or the listing will not hold up
 
-1. **Plan limits are not enforced.** I found the workspace's plan read only to display
+1. **Plan limits are built but switched off** (see `docs/plan-limits.md`: wallets, budgets, goals, Business people, and the forecasting, trend and custom-period rows; each behind its own off switch). Original finding: **not enforced.** I found the workspace's plan read only to display
    it (web billing page, app plan screen). I found nothing that applies "up to 5 wallets", 5 budgets, 3 goals, VIP-only
    features or the 3-user limit.
 2. **Plan names disagree.** The website sells Personal, VIP and Business
@@ -61,3 +61,7 @@ production data. "Switch set" means the name exists in production, not that it i
 4. Reinforce capture and payments: 9, 11.
 5. Build the new views: 2, 6, 7.
 6. Clear the "Coming soon" options (C4).
+
+## Plan table (as enforced once switched on)
+
+See `docs/plan-limits.md` for the limits table, the claims that become true, and the claims still not enforced (multi-wallet intelligence, advanced automation, business-only analysis, role-based access split).

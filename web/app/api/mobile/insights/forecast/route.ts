@@ -5,6 +5,7 @@ import { loadCashFlowForecast } from "../../../../../lib/intelligence/forecast-d
 import { isIntelligenceEnabled } from "../../../../../lib/intelligence/insights";
 import { MobileApiError, mobileGet, mobileOptions } from "../../../../../lib/mobile-request";
 import { requireFlag, resolveMobileWorkspace } from "../../../../../lib/mobile-workspace";
+import { workspaceHasFeature } from "../../../../../lib/entitlements/gate";
 import { getActiveWorkspaceId } from "../../../../../lib/queries";
 
 export const OPTIONS = mobileOptions;
@@ -19,6 +20,10 @@ export function GET(request: NextRequest) {
       throw new MobileApiError(404, "not_found");
     }
     requireFlag("INSIGHTS_CENTER", workspaceId);
+    // Sold as VIP and Business only. Inert until FEATURE_GATING_ENABLED is on.
+    if (!await workspaceHasFeature(workspaceId, "cash_flow_forecast")) {
+      throw new MobileApiError(403, "plan_feature_unavailable");
+    }
 
     try {
       const now = new Date();

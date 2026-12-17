@@ -15,6 +15,7 @@ import type { ParsedCsv } from "../../../../web/shared/csv";
 import {
   guessMapping,
   normalizeStatementRows,
+  statementDay,
   type ColumnMapping,
   type DateOrder,
   type DirectionStrategy,
@@ -23,7 +24,7 @@ import {
 
 const PREVIEW = 8;
 const DATE_ORDERS: [DateOrder, string][] = [["dmy", "Day first"], ["mdy", "Month first"], ["iso", "Year first"]];
-const DIRECTIONS: [DirectionStrategy, string][] = [["sign", "Minus means money out"], ["column", "A column says in or out"], ["all_out", "All money out"], ["all_in", "All money in"]];
+const DIRECTIONS: [DirectionStrategy, string][] = [["sign", "Minus means money out"], ["debit_credit", "Separate out and in columns"], ["column", "A column says in or out"], ["all_out", "All money out"], ["all_in", "All money in"]];
 
 const label = (s: SharedSource) => [s.name, PROVIDER_LABEL[s.provider], s.maskedIdentifier].filter(Boolean).join(" · ");
 
@@ -146,7 +147,12 @@ export default function ImportStatement() {
             <Text variant="title" accessibilityRole="header">3. Match the columns</Text>
             <Columns title="Date column" headers={file.parsed.headers} value={file.mapping.date} onChange={(v) => set({ date: v ?? 0 })} />
             <Choices title="Date order" options={DATE_ORDERS} value={file.mapping.dateOrder} onChange={(v) => set({ dateOrder: v })} />
-            <Columns title="Amount column" headers={file.parsed.headers} value={file.mapping.amount} onChange={(v) => set({ amount: v ?? 0 })} />
+            {file.mapping.directionStrategy === "debit_credit" ? (
+              <>
+                <Columns title="Money out column" optional headers={file.parsed.headers} value={file.mapping.debitColumn ?? null} onChange={(v) => set({ debitColumn: v })} />
+                <Columns title="Money in column" optional headers={file.parsed.headers} value={file.mapping.creditColumn ?? null} onChange={(v) => set({ creditColumn: v })} />
+              </>
+            ) : <Columns title="Amount column" headers={file.parsed.headers} value={file.mapping.amount} onChange={(v) => set({ amount: v ?? 0 })} />}
             <Columns title="Description column" optional headers={file.parsed.headers} value={file.mapping.counterparty} onChange={(v) => set({ counterparty: v })} />
             <Columns title="Reference column" optional headers={file.parsed.headers} value={file.mapping.externalRef} onChange={(v) => set({ externalRef: v })} />
             <Choices title="Money in or out" options={DIRECTIONS} value={file.mapping.directionStrategy} onChange={(v) => set({ directionStrategy: v })} />
@@ -160,11 +166,12 @@ export default function ImportStatement() {
             {normalized.rows.slice(0, PREVIEW).map((r, i) => (
               <View key={i}>
                 <Text variant="label">{r.counterparty ?? "No description"}</Text>
-                <Text variant="caption" color="textMuted">{r.occurred_at.slice(0, 10)} · {r.direction === "out" ? "Money out" : r.direction === "in" ? "Money in" : "Neutral"} · {money(r.amount_minor)}</Text>
+                <Text variant="caption" color="textMuted">{statementDay(r.occurred_at)} · {r.direction === "out" ? "Money out" : r.direction === "in" ? "Money in" : "Neutral"} · {money(r.amount_minor)}</Text>
               </View>
             ))}
             {normalized.rows.length > PREVIEW ? <Text variant="caption" color="textMuted">…and {normalized.rows.length - PREVIEW} more</Text> : null}
             <Text variant="caption" color="textMuted">Check that money in and out are the right way round, and compare the totals with your statement.</Text>
+            {normalized.directionUnknown ? <Text color="attention">No amount has a minus sign or Dr/Cr, so money in can&apos;t be told from money out. Choose another option above.</Text> : null}
             {tooMany ? <Text color="attention">Import at most {MAX_ROWS} rows at a time. Export a shorter period.</Text> : null}
           </Card>
         </>
@@ -176,7 +183,7 @@ export default function ImportStatement() {
           label={account ? `Import ${count(normalized.rows.length)}` : "Choose an account first"}
           fullWidth
           loading={busy}
-          disabled={!account || normalized.rows.length === 0 || tooMany || needsDirectionColumn}
+          disabled={!account || normalized.rows.length === 0 || tooMany || needsDirectionColumn || normalized.directionUnknown}
           onPress={() => { if (account) confirm(account, normalized.rows); }}
         />
       ) : null}

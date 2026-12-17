@@ -34,6 +34,13 @@ export function PrivacyPolicy() {
             preferences and, if you add one, a profile photo.
           </li>
           <li>
+            <strong>Mobile number (optional):</strong> if you add one while
+            setting up your account, we store it on your profile. We do not
+            verify it by text message, and we do not use it to sign in, to make
+            payments or to read your messages. It is removed when your account
+            is deleted.
+          </li>
+          <li>
             <strong>Financial records:</strong> wallets and accounts, balances,
             transactions, fees, categories, budgets, goals, bills and statements
             that you enter, import or upload, or that are captured from messages
@@ -261,7 +268,7 @@ export function PrivacyPolicy() {
         </p>
         <p className={legalBody}>{COMPANY_LINE}</p>
         <p className={legalBody}>
-          Privacy questions: <PrivacyEmail />
+          Privacy questions: <PrivacyEmail /> or +250 780 573 077
         </p>
       </LegalSection>
     </LegalPage>

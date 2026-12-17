@@ -1,4 +1,6 @@
 import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
+import { PayPromptCard } from "@/features/app-experience/PayPromptCard";
+import { usePayPrompt } from "@/features/app-experience/payPrompt";
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Linking from "expo-linking";
@@ -76,6 +78,7 @@ export default function PayNew() {
   const supported = params.type === undefined || params.type === "pay_person" || params.type === "pay_merchant";
   const [services, setServices] = useState(false);
   const styles = useStyles();
+  const payPrompt = usePayPrompt();
   const { colors } = useTheme();
 
   // Every mobile-money account: a merchant code additionally needs the chosen one to be MTN.
@@ -613,7 +616,9 @@ export default function PayNew() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {missingDraftAccount ? <Text color="attention" accessibilityRole="alert">The saved paying account is no longer available. Choose an account before continuing.</Text> : null}
-          <PartnerPlacement slot="top" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} />
+          {/* The Express suggestion, only on an untouched form; one card at a time, so a partner offer waits. */}
+          {!submitting && !recipientText && !amountText ? <PayPromptCard config={getPayConfigCache() ?? {}} /> : null}
+          <PartnerPlacement slot="top" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} blockedBy={payPrompt.decision === "shown" ? "app_experience_pay_prompt" : null} />
 
           <QuickRow
             appearance="chips"
@@ -628,6 +633,8 @@ export default function PayNew() {
               // Tapped again while typing a new number, it must not wipe what was typed.
               onPress: () => (chosenContact ? startAgain() : setActive("number")),
             }}
+            // Paying from a bank's own USSD menu instead; what was typed here stays.
+            shortcut={getPayConfigCache()?.ussdDirectory ? { label: "My Banks", icon: "credit-card", onPress: () => router.push("/my-banks") } : undefined}
           />
 
 

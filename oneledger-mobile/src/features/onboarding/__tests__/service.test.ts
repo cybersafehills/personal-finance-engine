@@ -4,7 +4,7 @@ import { getDeviceStatus, listPairableAccounts } from "@/features/pairing/pairin
 const mockSingle = jest.fn();
 const mockRead = jest.fn();
 const mockQuery = {
-  select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(), is: jest.fn().mockReturnThis(), order: jest.fn().mockReturnThis(),
+  select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(), is: jest.fn().mockReturnThis(), order: jest.fn().mockReturnThis(), retry: jest.fn().mockReturnThis(),
   maybeSingle: () => mockSingle(),
   then: (resolve: (value: unknown) => unknown, reject: (error: unknown) => unknown) => mockRead().then(resolve, reject),
 };

@@ -59,6 +59,11 @@ export function ManualTransactionForm({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMessage(null);
+    // Web entries are not queued offline: keep what was typed and say so.
+    if (!navigator.onLine) {
+      setErrorMessage("You're offline, so nothing was saved. Reconnect and try again.");
+      return;
+    }
     startTransition(async () => {
       const result = await createManualTransaction({
         accountId,
@@ -70,7 +75,12 @@ export function ManualTransactionForm({
         counterpartyName,
         category,
         notes,
-      });
+      }).catch(() => null);
+      if (!result) {
+        // The request may have arrived even though no answer came back.
+        setErrorMessage("The connection dropped. Check your transactions before trying again.");
+        return;
+      }
       if (!result.ok) {
         setErrorMessage(result.error);
         return;

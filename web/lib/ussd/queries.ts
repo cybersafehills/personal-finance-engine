@@ -22,6 +22,9 @@ export type ProviderRow = {
   kind: string;
 };
 
+/** A provider and the categories it has services in. */
+export type DirectoryProvider = ProviderRow & { categories: DirectoryCategory[] };
+
 export type ServiceCodeListItem = {
   id: string;
   slug: string;
@@ -296,17 +299,22 @@ export async function getServiceCodeForPayment(
   };
 }
 
-export async function getActiveProviders(): Promise<ProviderRow[]> {
+/** Providers with at least one service to show: picking one is never a dead end. */
+export async function getActiveProviders(): Promise<DirectoryProvider[]> {
   const supabase = await supabaseSession();
   const { data, error } = await supabase
     .from("service_providers")
-    .select("id, slug, display_name, kind")
+    .select("id, slug, display_name, kind, service_codes!inner(category)")
     .order("display_name", { ascending: true });
   if (error) {
     console.error("getActiveProviders failed:", error.message);
     return [];
   }
-  return (data ?? []) as ProviderRow[];
+  return ((data ?? []) as unknown as (ProviderRow & { service_codes: { category: DirectoryCategory }[] })[])
+    .map(({ service_codes, ...provider }) => ({
+      ...provider,
+      categories: [...new Set(service_codes.map((c) => c.category))],
+    }));
 }
 
 /** Frequently used within the existing privacy-limited 50-event history. */

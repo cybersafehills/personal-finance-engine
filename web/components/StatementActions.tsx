@@ -6,6 +6,7 @@ import {
   deleteStatementAction,
   regenerateStatementAction,
 } from "../app/reports/statements/actions";
+import { DestructiveConfirm } from "./ds/DestructiveConfirm";
 
 // Detail-page actions for one statement. Downloads are plain links to the
 // document route, which redirects to a short-lived signed URL with a
@@ -40,13 +41,16 @@ export function StatementActions({
 
   function remove() {
     setError(null);
-    if (!globalThis.confirm("Delete this statement? This can't be undone.")) {
-      return;
-    }
-    startDelete(async () => {
-      const result = await deleteStatementAction(statementUuid);
-      if (result.ok) router.push("/reports/statements");
-      else setError(result.message);
+    return new Promise<void>((done) => {
+      startDelete(async () => {
+        try {
+          const result = await deleteStatementAction(statementUuid);
+          if (result.ok) router.push("/reports/statements");
+          else setError(result.message);
+        } finally {
+          done();
+        }
+      });
     });
   }
 
@@ -88,14 +92,16 @@ export function StatementActions({
           </button>
         )}
         {canManage && (
-          <button
-            type="button"
-            onClick={remove}
+          <DestructiveConfirm
+            triggerLabel={isDeleting ? "Deleting…" : "Delete"}
+            triggerClassName="inline-flex min-h-11 items-center rounded-control border border-attention/30 bg-background px-4 text-sm font-medium text-attention disabled:opacity-50"
+            title="Delete this statement?"
+            body="This can't be undone."
+            confirmLabel="Delete"
+            holdToConfirm
             disabled={isRegenerating || isDeleting}
-            className="inline-flex min-h-11 items-center rounded-control border border-attention/30 bg-background px-4 text-sm font-medium text-attention disabled:opacity-50"
-          >
-            {isDeleting ? "Deleting…" : "Delete"}
-          </button>
+            onConfirm={remove}
+          />
         )}
       </div>
     </div>
