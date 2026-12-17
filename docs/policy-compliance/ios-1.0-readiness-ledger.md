@@ -15,11 +15,11 @@ This is the only readiness document. Copy, screenshots and review notes live in
 | Item | Value |
 |---|---|
 | Final RC SHA | Not set. It replaces `c4281d1a09c19caaafcc596dcc1f0385ab1b3a80` (#471), which the owner chose not to freeze. A file cannot hold the SHA of its own commit, so it goes in the last pull request merged into the RC |
-| Tested app code | `89618dd6d9e8aa5e0ad1b97bee089cbcff32605a`. After it, #472 changed the top bars on Home and More (`TabHeader.tsx` and its test) and documents, nothing else |
+| Tested app code | `89618dd6d9e8aa5e0ad1b97bee089cbcff32605a`. The app code added after it, in #472, #474 and #477, was tested separately, see "Added on 17 December" and "Tests after the last changes" |
 | RC before this merge | `7c3f14667a9408d2864d54e90759a99e509c716d` |
 | `main` included | Up to `e6e05191c7b3496f406ba230bffeb39fcc424c91` (#466) |
 | `main` now | The same on 17 December |
-| Pull requests brought since the baseline | #456, #463, #465, #466, #468, #469, #471, #472 |
+| Pull requests brought since the baseline | #456, #463, #465, #466, #468, #469, #471, #472, #474, #477 |
 
 Fixes made after the baseline, all in #471:
 
@@ -32,6 +32,10 @@ Added on 17 December, after #471, by the owner's decision:
 - **#472:** the Home and More top bars.
 - **#466:** the Express suggestion on Pay. Its card appeared above the form a moment late, so the phone scrolled, cut off its heading and pushed Send to down. It is now below Send to. Its drawing had no payment buttons and clipped "Express"; both fixed. The card's own buttons need a short scroll.
 - **Savings goals on the website:** an amount typed before the page had finished loading was emptied, and the person was told to enter a valid amount. Nothing wrong was ever saved. This was the Safari goal test that kept failing. A new browser test holds the page's code back until the amount is typed: the old form failed it every time in Chromium and both Safari projects, the new one passed every time.
+
+- **#477, pages opened from links:** a link to a closed app could open a page with nothing behind it. Every link the app accepts now opens on top of Home, with the app closed or open, and waits for sign-in, setup and the app lock.
+- **#477, spending alerts:** months before someone started recording counted as zero, so a person whose spending was down could be told it was "78% above your usual pace". Only recorded months are compared now, and at least two are needed. This runs on the server, so it needs the website deploy. Also on `main`.
+- **#477, Plan & billing:** on a 6.3-inch iPhone the plan's benefits were cut off, and the free-trial page hid the sentence saying when to cancel. Both now show in full.
 
 ### Main and the RC
 
@@ -59,6 +63,13 @@ Added on 17 December, after #471, by the owner's decision:
 ## Tests on `89618dd6`
 
 With #472, #466 and the fixes above, mobile types and lint are clean and 2,627 mobile tests pass. The other suites must pass again in CI on the commit that is frozen.
+
+### Tests after the last changes
+
+Run here on #472, #474 and #477 together: mobile types and lint clean, Expo Doctor passed, 2,754 mobile tests, 1,479 web
+unit tests, web types and lint, all edge function tests, and 2,447 database checks. StoreKit passed 18 of 18.
+
+### The earlier full run
 
 | Suite | Where | Result |
 |---|---|---|
@@ -100,14 +111,17 @@ whether `COUNTERPARTIES_ENABLED` is on there was not checked, so People may not 
 |---|---|
 | Onboarding, Home (new person, existing person), sign-out, sign-in | PASS |
 | Classic, and Express opening on Pay after a restart | PASS |
-| Automatic Tracking | Step 1 of 3 shows correctly. The Apple Shortcut needs a real iPhone |
+| Automatic Tracking | PASS for all three steps on screen, on iPhone 17. The server's confirmation was simulated, because the Apple Shortcut needs a real iPhone |
 | My Banks, Pay, Plan, Insights, Profile, More, Settings, Notifications | PASS |
 | All Wallets, Business Cash Flow | PASS. Totals matched the database; unknown balances say so |
 | Support: list, new request, conversation | PASS, request saved |
 | Statement import | PASS |
 | Added later, with two Spaces: Home has Search and Notifications; More has no Inbox and no Space menu; Plan keeps both | PASS |
 | Added later: Express suggestion, "Try it", then a restart opening on Pay; not shown again within the week, even after reinstalling | PASS |
-| Referrals while off | No row in More. The link going Home is covered by unit tests, not by the walk |
+| Added later, iPhone 17, #477: Plan & billing with Apple's test prices, trial page, all three plans | PASS after the fix. No purchase was made |
+| Added later, #477: links with the app signed out, closed, open on a page and open on a sheet; also with Express on | PASS |
+| Added later, dark mode: Home, Transactions, Pay, Send money, Request, Add a transaction, Wallets, Notifications, USSD, Insights, All wallets, Business cash flow, plans | PASS |
+| Referrals while off | No row in More, and the link goes Home |
 
 **Pay button.** On `/accounts`, `/person`, `/request`, `/support/<id>`, `/all-wallets`, `/business-cash-flow`,
 `/ussd/<service>` and My Banks it floats over whatever is under it, and every page scrolls far enough for its last
@@ -128,6 +142,7 @@ Integrations have a Space allowlist in production, so the features below are not
 | Classic | SHIPPING | The default for everyone, and the fallback when offline |
 | Express | SHIPPING, server | `APP_EXPERIENCE_ENABLED` set, no allowlist, so everyone can choose it |
 | Home, Transactions, Plan, budgets, goals | SHIPPING | |
+| Request payment | SHIPPING, server | `PAYMENT_REQUESTS_ENABLED` is set and has no allowlist. Its value is hidden, but five requests were created in production after it was last changed, which needs it on. `SITE_URL` is `https://www.oneledger.me`, and request links there are sent on to the app |
 | My Banks, USSD and payment utilities | SHIPPING | Prepares a code; never moves money. Scan to pay and splits are off unless switched on |
 | Automatic Tracking | SHIPPING | MTN MoMo, RWF, by Apple Shortcut. Needs a real iPhone check |
 | Insights, forecasts, All wallets, Business cash flow | SHIPPING, server | `INSIGHTS_CENTER_ENABLED`, `INTELLIGENCE_ENABLED`, `BALANCE_PROVENANCE_ENABLED` set |
