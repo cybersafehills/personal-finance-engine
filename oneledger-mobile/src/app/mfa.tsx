@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { SteadyLockup } from "@/components/brand/SteadyLockup";
+import { CenteredMark } from "@/components/brand/CenteredMark";
 import { Button, Screen, Text, TextField } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useLock } from "@/features/lock/LockProvider";
@@ -39,7 +39,7 @@ export default function Mfa() {
   return (
     <Screen edges={["top", "left", "right", "bottom"]} contentStyle={{ paddingHorizontal: space[6] }}>
       <View style={{ gap: space[2], marginTop: space[6], marginBottom: space[2] }}>
-        <SteadyLockup height={36} />
+        <CenteredMark />
         <Text variant="title" accessibilityRole="header" style={{ marginTop: space[6], fontSize: 30, lineHeight: 36 }}>
           Confirm it&apos;s you
         </Text>

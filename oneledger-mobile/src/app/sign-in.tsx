@@ -6,7 +6,7 @@ import { StyleSheet, View } from "react-native";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { useFoldEnabled } from "@/components/brand/flags";
-import { SteadyLockup } from "@/components/brand/SteadyLockup";
+import { CenteredMark } from "@/components/brand/CenteredMark";
 import { Button, Card, Screen, Text, TextField } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
 import { signInProblem, type SignInProblem } from "@/features/auth/sign-in-problem";
@@ -55,7 +55,7 @@ export default function SignIn() {
   return (
     <Screen edges={["top", "left", "right", "bottom"]} contentStyle={styles.content}>
       <View style={styles.header}>
-        <SteadyLockup height={36} animated />
+        <CenteredMark animated />
         {foldEnabled ? <View style={styles.mascotStage}><FoldFigure pose="welcome" height={104} /></View> : null}
         <Text variant="title" accessibilityRole="header" style={styles.heading}>
           Welcome back

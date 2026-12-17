@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
-import { SteadyLockup } from "@/components/brand/SteadyLockup";
+import { CenteredMark } from "@/components/brand/CenteredMark";
 import { Button, Card, Screen, Text, TextField } from "@/components/ds";
 import { PASSWORD_REQUIREMENT_HINT } from "@/features/auth/registration";
 import { useSignUp } from "@/features/auth/useSignUp";
@@ -25,7 +25,7 @@ function PlainSignUp() {
   return (
     <Screen edges={["top", "left", "right", "bottom"]} contentStyle={styles.content}>
       <View style={styles.header}>
-        <SteadyLockup height={36} animated />
+        <CenteredMark animated />
         <Text variant="title" accessibilityRole="header" style={styles.heading}>Create your account</Text>
         <Text color="textSecondary">Start in a minute. We&apos;ll email you a code to confirm your address.</Text>
       </View>
