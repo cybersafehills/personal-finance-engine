@@ -2,24 +2,30 @@
 
 Re-baselined 17 December 2026, about 00:45 Kigali, against live GitHub, App Store Connect, the production
 database (read-only) and Vercel (variable names only, never values). **Nothing was changed in any of them.**
+Engineering gates finished the same night, about 02:45. Outside systems were not read again.
 
 This is the only readiness document. Copy, screenshots and review notes live in
 [store materials](ios-1.0-store-materials.md); engineering evidence lives in
 [the candidate record](ios-1.0-release-candidate.md). Where they differ from this file, this file is current.
 
-**Verdict: NOT READY TO FREEZE.** See "Before the SHA can be frozen".
+**Verdict: ready to freeze once CI passes on the RC merge commit.** See "Freezing the SHA".
 
 ## Candidate
 
 | Item | Value |
 |---|---|
-| `main` | `662eb39cb7ecfc7fff7c5b3f2728ebc5ca5c49b8` |
-| `release/ios-1.0-rc` | `7c3f14667a9408d2864d54e90759a99e509c716d` (#461 and #470 were merged by `cybersafehills` on 17 December, just after midnight, during this audit) |
-| Tested candidate | Local branch `claude/ios-1.0-rebaseline`, commit `fcf984bed930284804df7dbd82f11f4425500987` |
-| Added since | The statement import fix, `20270318000000`, in the same pull request (#471) |
-| What it is | That RC + that `main` + #456. No conflicts. Offered to the RC as a pull request |
+| Final RC SHA | The merge commit of #471 on `release/ios-1.0-rc`. A file cannot hold the SHA of its own commit, so it is written in the description of #471 |
+| Tested app code | `89618dd6d9e8aa5e0ad1b97bee089cbcff32605a`. Only this ledger changed after it |
+| RC before this merge | `7c3f14667a9408d2864d54e90759a99e509c716d` |
+| `main` included | Up to `662eb39cb7ecfc7fff7c5b3f2728ebc5ca5c49b8` |
+| `main` now | `e6e05191c7b3496f406ba230bffeb39fcc424c91`, one commit later: #466, left out (below) |
+| Pull requests this merge brings | #456, #463, #465, #468, #469, #471, and one commit of #472 |
 
-Mobile, website and database suites were run again after the import fix; functions and the console have no change.
+Fixes made after the baseline, all in #471:
+
+- **Statement import for new people** (`20270318000000`). Setup creates an account with no source, and import lists only sources. Opening the import page now gives the person's own franc accounts a source. Proven in the app: a new person imported 4 rows, 1 was flagged as a possible duplicate, and the totals matched.
+- **Home stuck on "Loading your workspace…"** after sign-up. If the first request for Spaces failed, the app never asked again until it was restarted. It now retries after 1, 3 and 10 seconds, then every 30, and as soon as the connection or the app returns. An old fault, also on `main`. Seen once, after a single refused request (401) whose cause was not found and could not be repeated. Proven by refusing the request on purpose: Home recovered without a restart.
+- **From #472:** Home could show "Couldn't sync" on a first sign-in, and an invitation link now opens Home while referrals are off.
 
 ### Main and the RC
 
@@ -31,8 +37,9 @@ Mobile, website and database suites were run again after the import fix; functio
 | #456 (open, targets the RC): store copy, screenshots, demo account, Plan status fix | MUST JOIN RC (already in the candidate) |
 | #440, #455, #457 to #462, #464, #467 | In the RC |
 | #461: plan features, and a plan list that no longer sells features that do not exist | In the RC |
-| #470: referral campaigns | In the RC. Hidden until `REFERRALS_ENABLED=true`. REQUIRES OWNER DECISION for review (below) |
-| #466: suggest Express on Pay | POST-1.0. Targets main, conflicts |
+| #470: referral campaigns | In the RC. Hidden until `REFERRALS_ENABLED=true`. Stays off for review |
+| #466 (merged to `main` on 17 December, after this baseline): suggests Express on Pay, animation, guide clips | POST-1.0, left out because the RC is frozen to features. No migration. It merges with the RC without conflicts, so it would join when the RC goes to `main`: **build the archive from the RC SHA, not from `main`** |
+| #472 (open, targets the RC) | Its sign-in and invitation fixes are in. Its restyled top bars on Home and More are not: design, OWNER DECISION. Close it or keep it for later |
 | #468 (main only): Expo patches | MUST JOIN RC (already in the candidate). The same as #467 except for small indirect patches in the lock file |
 | #428: database two-step check | ALREADY REPRESENTED DIFFERENTLY |
 | #422, #423, #425: statement amounts, two-step check on membership changes, spreadsheet formulas | ALREADY REPRESENTED. The same code is in the candidate |
@@ -43,22 +50,62 @@ Mobile, website and database suites were run again after the import fix; functio
 
 #464 is intact: neither #463 nor #465 touches its code.
 
-## Tests on the candidate tree
+## Tests on `89618dd6`
 
-| Suite | Result |
+| Suite | Where | Result |
+|---|---|---|
+| Mobile: types, lint, Expo Doctor 20/20, plugin tests 3 | CI and here | PASS. Lint has 8 warnings, no errors |
+| Mobile Jest | CI and here | PASS, 280 suites, 2,613 tests |
+| Database harness, PostgreSQL 17, all 232 migrations | CI | PASS, 2,425 checks. **22 receipt-encryption checks are skipped in CI** ("deno not installed" in its log) |
+| The same, with those 22 | Here | PASS, 2,447 checks. Run before the last two app fixes; no database file changed since |
+| Edge functions | CI | PASS, 332 tests |
+| Web | CI | PASS, 1,472 unit tests, lint, types, build |
+| Console | CI | PASS, 72 tests, lint, types, build |
+| Browser tests, Chromium (required) | CI | PASS, 312 tests: 311 first time, 1 only on a retry (deleting a statement needs a full hold) |
+| Browser tests, WebKit and Mobile Safari (optional) | CI | **4 FAILED**, 11 passed only on a retry, 14 skipped, 486 passed. CI shows this step as green because it is optional |
+| Android build | CI | PASS |
+| Native StoreKit (Apple's test session, iOS 27.2) | Here | PASS, 18 of 18, on this commit. Three full runs on the build before it passed too, each on a new simulator. Other projects' containers were running, so the computer was busy, not idle (load 5 at the start, on 12 cores, and above 400 while the simulator started). Not part of CI |
+| Simulator walk | Here | PASS, below |
+| Real iPhone | | **NOT RUN.** See "Physical iPhone" |
+
+**The four WebKit failures are the website in Safari, not the iPhone app.** The same four failed on the RC before
+this merge (five failed there). They are two tests in `pay-dial.spec.ts` (one of them in both browsers) and one in
+`pay-receiver.spec.ts`. They stop on a page address or on waiting for the network, so none shows a wrong payment or
+a second dial. It also means "a second press never dials again" is proven in Chromium only, not in Safari.
+
+### The StoreKit failure: not a fault in OneLedger
+
+Two separate causes, both in the test setup. The purchase code was not changed and no check was removed.
+
+- **The hang.** The first launch of a newly installed test app reaches StoreKit before Apple's test settings are saved, so StoreKit waits on a real "Sign in to Apple Account". The failure followed whichever purchase test ran first. One throwaway launch beforehand cures it: the unchanged suite then passed 18 of 18 twice, and the interrupted test 10 of 10 alone.
+- **Owned too early.** `purchase()` answered "pending" correctly in all 48 recorded runs. Apple's test store then sometimes granted the product by itself: 5 of 8 and 3 of 16 runs, and 0 of 16 after a pause of 1.5 to 2 seconds. The test now pauses, and also requires the "pending" answer.
+
+An interrupted purchase must still be tried in TestFlight.
+
+### Simulator walk
+
+iPhone 18 Pro, iOS 27.2, release build of `89618dd6` against a local server and database. One new person and
+one person with data. In-app support and the People page are off in a fresh local setup and were switched on for the walk; support is on in production, and
+whether `COUNTERPARTIES_ENABLED` is on there was not checked, so People may not appear. Statement import was done on the build just before it, with the same import code.
+
+| Screen | Result |
 |---|---|
-| Mobile: types, lint, Expo Doctor, plugin tests | PASS |
-| Mobile Jest | PASS, 279 suites, 2,603 tests, 0 skipped |
-| Database harness, PostgreSQL 17, all 232 migrations | PASS, 2,447 checks |
-| Edge functions | PASS, 332 tests, plus format, lint and type checks |
-| Web | PASS, 1,472 unit tests, lint, build, types |
-| Console | PASS, 72 tests, lint, build, types |
-| Native StoreKit (Apple's test session, iOS 27.2) | **NOT PASSED.** Last full run, on an idle computer: 17 of 18. The interrupted-purchase test has never passed here: four runs hung and one failed because something was owned while the purchase was interrupted. Apple's sign-in prompt was on screen during the first. The expiry test failed once on a busy computer and passed in every run after. **Cause not established**; the tests were recorded as passing on 16 December and this code has not changed since |
-| Browser tests (Playwright) | **NOT RUN** on this tree. They passed in CI on the RC `7c3f1466` |
-| Android build | **NOT RUN** on this tree. It passed in CI on the RC `7c3f1466` |
-| Simulator or iPhone, on this tree | **NOT RUN**, including the new All wallets, Business cash flow and Invite friends screens |
+| Onboarding, Home (new person, existing person), sign-out, sign-in | PASS |
+| Classic, and Express opening on Pay after a restart | PASS |
+| Automatic Tracking | Step 1 of 3 shows correctly. The Apple Shortcut needs a real iPhone |
+| My Banks, Pay, Plan, Insights, Profile, More, Settings, Notifications | PASS |
+| All Wallets, Business Cash Flow | PASS. Totals matched the database; unknown balances say so |
+| Support: list, new request, conversation | PASS, request saved |
+| Statement import | PASS |
+| Referrals while off | No row in More. The link going Home is covered by unit tests, not by the walk |
 
-CI for `7c3f1466`: everything passed, including the browser tests and Android.
+**Pay button.** On `/accounts`, `/person`, `/request`, `/support/<id>`, `/all-wallets`, `/business-cash-flow`,
+`/ussd/<service>` and My Banks it floats over whatever is under it, and every page scrolls far enough for its last
+control to clear it. Not seen: `/recipients`, which nothing in the app opens, and `/referrals`, which is
+off. Both use the same page frame.
+
+Seen, not blocking, and the same on `main`: on a long form the keyboard can cover the field being typed in
+until the page is dragged up (Help & support, Subject).
 
 ## What 1.0 contains
 
@@ -78,7 +125,7 @@ Integrations have a Space allowlist in production, so the features below are not
 | Company and bank logos | SHIPPING | People get a sticker. A person saved as a merchant under a company's exact name can get its logo |
 | Notification inbox | SHIPPING | |
 | Push | BLOCKED | The build offers it; the server cannot deliver it yet |
-| In-app support | SHIPPING, server | Both switches on. No real request tested |
+| In-app support | SHIPPING, server | Both switches on in production. Request tested locally only |
 | Account deletion | PARTIAL | Fails for people who paired a phone until `20270314000000`. Never run for real |
 | Privacy and security controls, MFA, Face ID and app lock | SHIPPING | |
 | Subscriptions; Personal, VIP, Business | BLOCKED | `BILLING_APPLE_ENABLED` unset, database switches off, migrations missing |
@@ -86,7 +133,7 @@ Integrations have a Space allowlist in production, so the features below are not
 | Referral rewards | DARK | `REFERRALS_ENABLED` unset |
 | Account recovery | PARTIAL | Password reset and recovery codes open the website |
 | Offline | SHIPPING | Encrypted on the phone |
-| Statement import | SHIPPING | CSV, RWF. Works for a new user's first account once `20270318000000` is live. Not tried on a phone |
+| Statement import | SHIPPING | CSV, RWF. Works for a new user's first account once `20270318000000` is live |
 | Exports | SHIPPING | |
 | Household and shared Spaces | SHIPPING, server | `SPACES_ENABLED` set |
 | Sponsored offers | DARK | The only approved offer ended 14 December |
@@ -94,14 +141,13 @@ Integrations have a Space allowlist in production, so the features below are not
 
 ### Classic and Express, and the #464 polish
 
-Checked by reading code and by tests, not on a screen. The full reading was of `2aac59ce`; what #461 and #470
+Checked by reading code and by tests, then on a simulator. The full reading was of `2aac59ce`; what #461 and #470
 added in the app's routes, navigation and alerts was then read separately. No route lets Express skip sign-in, two-step
 verification, the app lock, a link or a tapped alert. An account choice follows the person; a phone
 override is stored per person on that phone. Deep links and tapped alerts win over the launch choice.
 
 Pay is hidden on setup, settings, security, support-request and entry screens and while the keyboard is
-open, and sits beside a pinned Save. It still floats over `/accounts`, `/recipients`, `/person`,
-`/request`, `/support/<id>`, `/referrals`, `/all-wallets`, `/business-cash-flow` and `/ussd/<service>`, some of which have inline buttons. Check overlap on a phone.
+open, and sits beside a pinned Save. Where it floats, see "Simulator walk".
 
 Known, not blocking:
 
@@ -143,7 +189,7 @@ console and marketing site do not deploy automatically.** Merge only with those 
 **Can wait until after TestFlight**
 
 - Scheduling the push sender, referral sweep and subscription expiry jobs.
-- `REFERRALS_ENABLED`, plan limits and feature gating (decide before selling).
+- Plan limits and feature gating, which must be on before real customers can subscribe. `REFERRALS_ENABLED` stays off.
 - Store copy, screenshots, App Privacy answer, accessibility answers, territories for subscriptions.
 
 ## Push
@@ -184,11 +230,11 @@ RWF is approximate, at 1,481.71 to the dollar; Apple charges Rwanda in US dollar
 Exact RWF amounts are not possible, because Apple has no RWF storefront. Kenya and Uganda pay more on every
 product except the weekly ones (for example $29.99, $49.99 and $119.99 a year).
 
-- **Still needed at Apple:** a review screenshot for each product, notification URLs, the grace period decision.
-- **Availability is 145 countries, but the app is in 5.** Owner decision.
+- **Still needed at Apple:** a review screenshot for each product, notification URLs, and the grace period in the sandbox only.
+- **Availability is 145 countries, but the app is in 5.** Decided: match the 5. Not changed yet.
 - **The app:** price, period, renewal, trial, Restore, Terms and Privacy are on the paywall; it hides itself while the server does not sell.
 - **Not proven:** a purchase against Apple, and a genuine Apple signature reaching the server.
-- **Before selling:** plan limits and feature gating are off, so a paying customer gets nothing a Free customer lacks. Turning them on removes forecasts and alerts from all 35 Free Spaces. Owner decision.
+- **Before selling:** plan limits and feature gating are off, so a paying customer gets nothing a Free customer lacks. Turning them on removes forecasts and alerts from all 35 Free Spaces. Decided: enforce before Apple subscriptions reach real customers.
 - The web billing page still says paid plans cannot be bought yet. Correct it before selling.
 
 ## Privacy
@@ -221,7 +267,7 @@ archive's own privacy report still has to be read.
 | Agreements, tax, banking | Active on 15 December; not re-read | Active, or subscriptions cannot be sold | COMPLETE |
 | Signing | Development identity only on 15 December; not re-read | Distribution certificate and App Store profile, by the owner | BLOCKED |
 | App availability | Rwanda, Kenya, Uganda, Tanzania, DR Congo | The same | COMPLETE |
-| Subscription availability | 145 countries | Owner decides | OWNER DECISION |
+| Subscription availability | 145 countries | The app's 5 | INCOMPLETE |
 | Subscriptions | Eight, priced | Review screenshots, notification URLs | INCOMPLETE |
 | TestFlight | No builds, groups, testers or test information | Build, internal group, feedback email | BLOCKED |
 | Compliance | China rows missing; EU trader status "non-trader" | Nothing: neither is offered | COMPLETE |
@@ -263,30 +309,31 @@ Nothing is valid on the current candidate: every earlier phone result was on `d7
 | Push delivery, tap, sign-out online and offline (D2) | TESTFLIGHT ONLY |
 | Purchase, restore, trial, interrupted purchase, cancellation | TESTFLIGHT ONLY |
 
-## Before the SHA can be frozen
+## Freezing the SHA
 
-1. Land this candidate on the RC (#456 and `main`).
-2. Green CI on that commit, including the browser tests and Android.
-3. Find out why the interrupted-purchase test fails, or prove it is the simulator. If it is our code, the app changes.
-4. Walk the new and changed screens on a simulator.
-5. No more merges to the RC except blockers. It moved three times during this audit.
+The frozen SHA is the merge commit of #471, once its own CI run passes, browser tests and Android included.
+After that, only a release blocker may change the RC, and any change needs the suites again.
 
 Server switches, App Store Connect and TestFlight results do not block the freeze, but they block submission.
 
 ## Owner decisions
 
-**Open**
+**Open, not blocking the freeze**
 
-1. Referrals during review: recommended off. Free paid-plan days from a code can be read as bypassing In-App Purchase (3.1.1). If off, do not turn them on straight after approval without telling Apple (2.3.1).
-2. Plan limits and feature gating before selling.
-3. Subscription countries: recommended the app's 5.
-4. Grace period.
-5. App sign-up bypasses the launch hold that applies to the website until 1 January 2027. Confirm.
-6. Lawyer's review of the policy and Terms.
+1. Final owner and legal review of the policy and Terms.
+2. The restyled Home and More top bars in #472.
 
-**Settled**
+**Settled on 17 December**
 
-- Statement import is fixed for new users before the freeze (17 December).
+- Statement import stays in 1.0.
+- Referral rewards stay off for the first review. Do not turn them on straight after approval without telling Apple (2.3.1, 3.1.1).
+- Subscriptions are sold in the app's five countries. Change App Store Connect later.
+- Plan limits are enforced before Apple subscriptions reach real customers.
+- The grace period is tried in the sandbox first, not in production.
+- People can sign up in the iPhone app while the website's launch hold stays.
+
+**Settled earlier**
+
 - Subscriptions and iOS alerts are in 1.0. Yearly 40,000 / 60,000 / 150,000 RWF.
 - Five countries for the app. China off. Manual release.
 - Deletion and support ship. Purchase History stays declared.
@@ -296,12 +343,12 @@ Server switches, App Store Connect and TestFlight results do not block the freez
 
 ## Order of work
 
-1. Open the candidate as a pull request into the RC; green CI; settle the StoreKit failure; simulator walk; freeze.
+1. Owner freezes the RC SHA.
 2. With approval, merge the RC to `main`. Confirm all 18 migrations, then deploy the website and console at once.
 3. Set up sandbox subscriptions and push through step 5. Run one real account deletion and one support request.
 4. Owner adds Analytics in App Privacy.
 5. Owner creates the demo account.
-6. With approval, owner signs in to Apple, then builds and uploads.
+6. With approval, owner signs in to Apple, then builds from the frozen RC SHA and uploads.
 7. Check the archive: version, encryption, privacy report, no development URL scheme.
 8. TestFlight: every phone row above.
 9. Recapture images, enter copy, notes and demo sign-in, attach the eight subscriptions.
