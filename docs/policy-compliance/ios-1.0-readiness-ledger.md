@@ -17,9 +17,9 @@ This is the only readiness document. Copy, screenshots and review notes live in
 | Final RC SHA | Not set. It replaces `c4281d1a09c19caaafcc596dcc1f0385ab1b3a80` (#471), which the owner chose not to freeze. A file cannot hold the SHA of its own commit, so it goes in the last pull request merged into the RC |
 | Tested app code | `89618dd6d9e8aa5e0ad1b97bee089cbcff32605a`. The app code added after it, in #472, #474 and #477, was tested separately, see "Added on 17 December" and "Tests after the last changes" |
 | RC before this merge | `7c3f14667a9408d2864d54e90759a99e509c716d` |
-| `main` included | Up to `e6e05191c7b3496f406ba230bffeb39fcc424c91` (#466) |
-| `main` now | The same on 17 December |
-| Pull requests brought since the baseline | #456, #463, #465, #466, #468, #469, #471, #472, #474, #477 |
+| `main` included | Up to `71aaa8d98355ccac5e34b32563970e32409ca0e6` (#454) |
+| `main` now | The same on 17 December, 10:25 |
+| Pull requests brought since the baseline | #456, #463, #465, #466, #468, #469, #471, #472, #473, #474, #477, #454 |
 
 Fixes made after the baseline, all in #471:
 
@@ -54,7 +54,8 @@ Added on 17 December, after #471, by the owner's decision:
 | #428: database two-step check | ALREADY REPRESENTED DIFFERENTLY |
 | #422, #423, #425: statement amounts, two-step check on membership changes, spreadsheet formulas | ALREADY REPRESENTED. The same code is in the candidate |
 | #426: 1,000-row cap | ALREADY REPRESENTED DIFFERENTLY. A later version is in the candidate |
-| #454: app lock with a phone passcode | ALREADY REPRESENTED DIFFERENTLY. The lock fix is in; small wording changes to the contacts prompt and policy are not |
+| #454: app lock with a phone passcode, and wording | IN THE RC. The RC's stronger lock stays, and so does its photo picker camera text: `main`'s `false` would remove the camera from the Android app. The contacts wording and one Privacy Policy line (the phone passcode is never received) are taken, approved by the owner on 17 December. Its device report is kept as `ios-device-qa-report-first-session.md` |
+| #473: a recorded clip on the website's Pay suggestion | IN THE RC. Website only |
 | #449: merchant posters printed in another layout | POST-1.0. Not in the candidate |
 | Other open PRs to main | Not assessed |
 
@@ -66,7 +67,7 @@ With #472, #466 and the fixes above, mobile types and lint are clean and 2,627 m
 
 ### Tests after the last changes
 
-Run here on #472, #474 and #477 together: mobile types and lint clean, Expo Doctor passed, 2,754 mobile tests, 1,479 web
+Run here on #454, #472, #473, #474 and #477 together: mobile types and lint clean, Expo Doctor passed, 2,755 mobile tests, 1,483 web
 unit tests, web types and lint, all edge function tests, and 2,447 database checks. StoreKit passed 18 of 18.
 
 ### The earlier full run
