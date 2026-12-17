@@ -60,6 +60,20 @@ describe("Verify email screen", () => {
     await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));
   });
 
+  it("still lifts the lock when the new session closes the screen first", async () => {
+    let accept = (_: { ok: true }) => {};
+    mockVerify.mockReturnValue(new Promise((resolve) => { accept = resolve; }));
+    const view = await render(<VerifyEmail />);
+    await fireEvent.changeText(screen.getByLabelText("Verification code"), "12345678");
+    // The press settles only once the code is accepted, so it isn't awaited until then.
+    const pressed = fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
+    await waitFor(() => expect(mockVerify).toHaveBeenCalled());
+    void view.unmount();
+    accept({ ok: true });
+    await pressed;
+    await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));
+  });
+
   it("shows a wrong code under the box and does not continue", async () => {
     mockVerify.mockResolvedValue({ ok: false, message: "That code didn't match. Check the email and try again." });
     await render(<VerifyEmail />);

@@ -11,7 +11,7 @@ const TITLE = "Regional preferences";
 const SAVED = "Regional preferences saved.";
 const FIELDS: readonly { id: RegionField; label: string; icon: "map-pin" | "dollar-sign" | "clock" | "message-circle"; footer: string }[] = [
   { id: "country", label: "Country", icon: "map-pin", footer: "Where you live. Changing it doesn't change your currency or time zone." },
-  { id: "currency", label: "Main currency", icon: "dollar-sign", footer: "Used for new budgets and goals. Amounts you've already recorded aren't converted." },
+  { id: "currency", label: "Main currency", icon: "dollar-sign", footer: "New budgets and goals on the website start in it. Amounts you've already recorded aren't converted." },
   { id: "timezone", label: "Time zone", icon: "clock", footer: "The time zone of your personal Space." },
   { id: "locale", label: "Language", icon: "message-circle", footer: "OneLedger is only in English for now. This saves the language you'd prefer." },
 ];
