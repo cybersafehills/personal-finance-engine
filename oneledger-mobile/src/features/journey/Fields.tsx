@@ -9,12 +9,15 @@ import { PressableScale } from "@/components/ds/PressableScale";
 import { journey as c } from "@/theme/journey-art";
 import { fonts } from "@/theme/typography";
 
+import { useJourneyInk } from "./look";
+
 export function JourneyField({ label, help, error, style, ...input }: TextInputProps & { label: string; help?: string; error?: string | null }) {
+  const sky = { color: useJourneyInk().ink };
   return (
     <View style={styles.field}>
-      <Text variant="label" style={styles.label}>{label}</Text>
+      <Text variant="label" style={[styles.label, sky]}>{label}</Text>
       <TextInput accessibilityLabel={label} placeholderTextColor={c.hint} selectionColor={c.amber} style={[styles.input, error ? styles.wrong : null, style]} {...input} />
-      {error ? <Text variant="label" accessibilityRole="alert" style={styles.error}>{error}</Text> : help ? <Text variant="caption" style={styles.label}>{help}</Text> : null}
+      {error ? <Text variant="label" accessibilityRole="alert" style={styles.error}>{error}</Text> : help ? <Text variant="caption" style={[styles.label, sky]}>{help}</Text> : null}
     </View>
   );
 }
@@ -29,9 +32,10 @@ type Option = { value: string; label: string; help?: string };
 
 /** A few choices side by side. */
 export function Chips({ label, options, value, onChange }: { label: string; options: readonly Option[]; value: string; onChange(value: string): void }) {
+  const sky = { color: useJourneyInk().ink };
   return (
     <View style={styles.field}>
-      <Text variant="label" style={styles.label}>{label}</Text>
+      <Text variant="label" style={[styles.label, sky]}>{label}</Text>
       <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
         {options.map((o) => {
           const on = o.value === value;
@@ -68,11 +72,12 @@ export function Choices({ label, options, value, onChange }: { label: string; op
 
 /** One current choice with "Change", which opens the full list in place. */
 export function Picked({ label, options, value, onChange }: { label: string; options: readonly Option[]; value: string; onChange(value: string): void }) {
+  const sky = { color: useJourneyInk().ink };
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value)?.label ?? value;
   return (
     <View style={styles.field}>
-      <Text variant="label" style={styles.label}>{label}</Text>
+      <Text variant="label" style={[styles.label, sky]}>{label}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`Change ${label.toLowerCase()}, now ${current}`} accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} style={styles.row}>
         <Text variant="bodyStrong" style={[styles.ink, styles.fill]}>{current}</Text>
         <Text variant="label" style={styles.change}>{open ? "Close" : "Change"}</Text>
@@ -99,7 +104,7 @@ export function PaperLine({ name, value }: { name: string; value: string }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   field: { marginTop: 14, gap: 6 },
-  label: { color: c.dayInk },
+  label: {},
   input: { minHeight: 50, borderRadius: 14, borderWidth: 1.5, borderColor: c.sand, backgroundColor: c.paper, color: c.paperInk, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, fontFamily: fonts.medium },
   wrong: { borderColor: c.error },
   error: { color: c.error, backgroundColor: c.paper, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 },

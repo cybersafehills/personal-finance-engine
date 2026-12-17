@@ -1,6 +1,6 @@
 // The landscape's shapes, in design units: each step is one 390 x 844 screen, side by side.
 // Pure strings and numbers, so they can be tested without drawing anything.
-import { CAST, JOURNEY_STEPS, isListStep, isNight } from "./steps";
+import { CAST, JOURNEY_STEPS, isListStep } from "./steps";
 
 export const W = 390;
 export const H = 844;
@@ -52,17 +52,17 @@ export function contour(cx: number, cy: number, r: number, seed: number): string
 }
 
 /** The faint height lines in a daytime sky, placed differently at every step. */
-export function skyContours(i: number): string[] {
-  if (isNight(i)) return [];
+export function skyContours(i: number, night: boolean): string[] {
+  if (night) return [];
   const side = i % 2 ? [W - 6, 14] : [14, W - 6];
   return [[side[0], 330 + ((i * 53) % 150), 6], [side[1], 96 + ((i * 37) % 90), 4]].flatMap(([cx, cy, n], c) =>
     Array.from({ length: n }, (_, k) => contour(cx, cy, 30 + k * 27, i * 1.7 + c * 2.3 + k * 0.12)));
 }
 
-/** Stars thin out as morning comes. */
-export function stars(i: number): { x: number; y: number; r: number; opacity: number }[] {
-  if (!isNight(i)) return [];
-  return Array.from({ length: 34 - i * 4 }, (_, k) => ({ x: (k * 113 + 17) % W, y: ((k * 71) % 560) + 40, r: k % 5 ? 1 : 1.7, opacity: k % 3 ? 0.35 : 0.6 }));
+/** Stars, thinning a little as the path climbs towards the glow at camp. */
+export function stars(i: number, night: boolean): { x: number; y: number; r: number; opacity: number }[] {
+  if (!night) return [];
+  return Array.from({ length: Math.max(14, 34 - i * 2) }, (_, k) => ({ x: (k * 113 + 17) % W, y: ((k * 71) % 560) + 40, r: k % 5 ? 1 : 1.7, opacity: k % 3 ? 0.35 : 0.6 }));
 }
 
 /** Feet height, from the bottom, on the lowest step that has a second button under the first. */

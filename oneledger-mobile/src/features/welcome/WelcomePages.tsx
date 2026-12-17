@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
-import { SteadyLockup } from "@/components/brand/SteadyLockup";
+import { CenteredMark } from "@/components/brand/CenteredMark";
 import { Button, Text } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
@@ -118,7 +118,7 @@ export function WelcomePages({
     <SafeAreaView style={styles.safe} edges={["top", "left", "right", "bottom"]}>
       <View style={[styles.column, { width }]}>
         <View style={styles.top}>
-          <SteadyLockup height={28} />
+          <CenteredMark width={52} style={styles.mark} />
           {last ? null : (
             <Pressable accessibilityRole="button" onPress={onSignIn} hitSlop={8} style={styles.skip}>
               <Text variant="bodyStrong" color="accent">Skip</Text>
@@ -172,8 +172,10 @@ export function WelcomePages({
 const useStyles = makeStyles((colors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background, alignItems: "center" },
   column: { flex: 1 },
-  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space[6], minHeight: 52 },
-  skip: { minHeight: 44, minWidth: 48, alignItems: "flex-end", justifyContent: "center" },
+  // The mark sits in the exact middle; Skip floats on the right without pushing it over.
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: space[6], minHeight: 52 },
+  mark: { flex: 1 },
+  skip: { position: "absolute", right: space[6], minHeight: 44, minWidth: 48, alignItems: "flex-end", justifyContent: "center" },
   fill: { flex: 1 },
   fillContent: { flexGrow: 1 },
   stage: { backgroundColor: colors.accentBg, borderBottomLeftRadius: 120, borderBottomRightRadius: 120, paddingHorizontal: space[6], paddingTop: space[5], gap: space[3], overflow: "hidden" },
