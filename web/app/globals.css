@@ -298,3 +298,62 @@ textarea {
 .goal-bar { transition: width var(--motion-expressive) var(--motion-ease-emphasized), background-color var(--motion-moderate); }
 .goal-reached { animation: appear var(--motion-standard) var(--motion-ease-emphasized) var(--motion-expressive) backwards; }
 .goal-reached .saved-tick path { animation-delay: var(--motion-expressive); animation-fill-mode: backwards; }
+
+/* The signed-out scene (components/auth/AuthStage.tsx), the same as the phone
+   app's sign-in and welcome journey. The device's clock sets data-look (Day
+   06:00-17:59, Night otherwise, lib/auth-look.ts). The usual tokens are
+   re-pointed inside the scene, so the forms in it need no knowledge of it.
+   The button is the journey's amber with black text in both looks. */
+:root {
+  --auth-button: #c2610c;
+  --auth-button-pressed: #b85a0c;
+  --auth-button-text: #000000;
+}
+.auth-scene[data-look="night"] {
+  --background: #10180d;
+  --surface: #1a2414;
+  --border-subtle: #2e3b14;
+  --border-strong: #5a6948;
+  --text-primary: #faf7ef;
+  --text-secondary: #d6dacb;
+  --text-muted: #a3a89a;
+  --accent: #e3eeb0;
+  --attention: #f6c453;
+  --attention-bg: #33290c;
+  --money-positive: #9fd8b8;
+  --money-positive-bg: #12301f;
+  --scene-star: #c9cfb6;
+  --scene-hill-far: #2e3b14;
+  --scene-hill-near: #3d4d1a;
+  --scene-bubble: #faf7ef;
+  --scene-bubble-text: #1c2408;
+  background-image: linear-gradient(180deg, #0b1209 0%, #10180d 55%, #2a2a12 100%);
+}
+.auth-scene[data-look="day"] {
+  --background: #eaf1d8;
+  --surface: #ffffff;
+  --border-subtle: #d6dcc0;
+  --border-strong: #858060;
+  --text-primary: #2a3611;
+  --text-secondary: #3d4a1c;
+  --text-muted: #5f5e4c;
+  --accent: #384717;
+  --scene-star: transparent;
+  --scene-hill-far: #a6b95a;
+  --scene-hill-near: #7f9440;
+  --scene-bubble: #ffffff;
+  --scene-bubble-text: #1c2408;
+  background-image: linear-gradient(180deg, #eaf1d8 0%, #f1f0d6 60%, #f6e6c4 100%);
+}
+.auth-scene {
+  --scene-sand: #d9cfa9;
+  --scene-ground: #25300d;
+  --scene-ground-text: #e6e2cf;
+  color-scheme: light;
+}
+.auth-scene[data-look="night"] { color-scheme: dark; }
+.auth-scene[data-look="night"] .auth-when-day,
+.auth-scene[data-look="day"] .auth-when-night { display: none; }
+@media (forced-colors: active) {
+  .auth-scene { background-image: none; }
+}

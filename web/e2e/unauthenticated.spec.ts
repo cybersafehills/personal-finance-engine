@@ -131,6 +131,8 @@ test(
   "login page - visual regression (desktop)",
   { tag: "@visual" },
   async ({ page }) => {
+    // The scene follows the device clock (Day 06:00-17:59): pin it to Day.
+    await page.clock.setFixedTime(new Date(2026, 5, 15, 10, 0));
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     await expect(page).toHaveScreenshot("login-desktop.png", {
@@ -144,11 +146,34 @@ test(
   { tag: "@visual" },
   async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.setFixedTime(new Date(2026, 5, 15, 21, 0));
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     await expect(page).toHaveScreenshot("login-mobile.png", { fullPage: true });
   },
 );
+
+test("the sign-in scene is Day from 06:00 to 17:59 and Night otherwise, by the device clock", async ({ page }) => {
+  const scene = page.locator(".auth-scene");
+  const look = page.getByRole("switch", { name: "Night look" });
+
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 17, 59));
+  await page.goto("/login");
+  await expect(scene).toHaveAttribute("data-look", "day");
+  await expect(look).toHaveAttribute("aria-checked", "false");
+
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 18, 0));
+  await page.goto("/login");
+  await expect(scene).toHaveAttribute("data-look", "night");
+  await expect(look).toHaveAttribute("aria-checked", "true");
+
+  // The switch flips it for now, and the flip holds on the way to sign-up.
+  await look.click();
+  await expect(scene).toHaveAttribute("data-look", "day");
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await expect(page.getByRole("heading", { name: "Create your account." })).toBeVisible();
+  await expect(page.locator(".auth-scene")).toHaveAttribute("data-look", "day");
+});
 
 async function hasNoHorizontalOverflow(page: import("@playwright/test").Page) {
   return page.evaluate(() =>
