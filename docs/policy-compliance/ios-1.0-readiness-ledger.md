@@ -50,7 +50,7 @@ Added on 17 December, after #471, by the owner's decision:
 | #428: database two-step check | ALREADY REPRESENTED DIFFERENTLY |
 | #422, #423, #425: statement amounts, two-step check on membership changes, spreadsheet formulas | ALREADY REPRESENTED. The same code is in the candidate |
 | #426: 1,000-row cap | ALREADY REPRESENTED DIFFERENTLY. A later version is in the candidate |
-| #454: app lock with a phone passcode | ALREADY REPRESENTED DIFFERENTLY. The lock fix is in; small wording changes to the contacts prompt and policy are not |
+| #454: app lock with a phone passcode | ALREADY REPRESENTED DIFFERENTLY. A stronger lock fix is in, and the corrected contacts message. Keep the RC lock code when the RC goes to `main`: the version on `main` turns the lock off if the phone loses its passcode |
 | #449: merchant posters printed in another layout | POST-1.0. Not in the candidate |
 | Other open PRs to main | Not assessed |
 

@@ -191,7 +191,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "OneLedger opens your contacts only when you tap the contact button, so you can pick one person to pay. It does not read or keep your address book."
+          "contactsPermission": "OneLedger opens your contacts only when you tap a contact button, to pick one person to pay or to save a new contact. It does not read or keep your address book."
         }
       ],
       [
