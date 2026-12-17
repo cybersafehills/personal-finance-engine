@@ -1,5 +1,3 @@
-import Feather from "@expo/vector-icons/Feather";
-import * as Linking from "expo-linking";
 import { router, Stack } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
@@ -11,18 +9,16 @@ import { AvatarPicker, describeAvatar } from "@/features/profile/AvatarPicker";
 import type { Avatar as AvatarValue, Profile } from "@/features/profile/model";
 import { pickProfilePhoto } from "@/features/profile/photo-picker";
 import { useProfile } from "@/features/profile/ProfileProvider";
+import { SAVED_MESSAGE_MS, SaveFooter } from "@/features/profile/SaveFooter";
 import { saveProfile } from "@/features/profile/service";
 import { MenuGroup, MenuRow, SignOutRow } from "@/features/settings/MenuUI";
 import { StopSharingCard } from "@/features/transfer-photos/StopSharingCard";
-import { config } from "@/lib/config";
-import { FLOATING_SHADOW, radii, space } from "@/theme/tokens";
+import { radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 /** Side padding of a menu group's rows; the fields and the picker line up with them. */
 const INSET = 18;
 const SCREEN_MAX_WIDTH = 480;
-/** Long enough to read, and for VoiceOver to finish saying it. */
-const SAVED_MESSAGE_MS = 6000;
 
 export default function ProfileScreen() {
   const state = useProfile();
@@ -45,7 +41,6 @@ const sameAvatar = (a: AvatarValue, b: AvatarValue) => a.kind === b.kind && a.co
 
 export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(): Promise<void> }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const window = useWindowDimensions();
   const [first, setFirst] = useState(profile.firstName || (profile.name.includes("@") ? "" : profile.name.split(" ")[0]));
   const [last, setLast] = useState(profile.lastName || (profile.firstName ? "" : profile.name.includes("@") ? "" : profile.name.split(" ").slice(1).join(" ")));
@@ -111,15 +106,7 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
   // Floats beside Pay while there is something to save or report, so Save is in reach from any
   // part of the page and stays well away from Sign out.
   const footer = changed || busy || message ? (
-    <>
-      {message ? (
-        <View style={styles.message}>
-          <Feather name={succeeded ? "check-circle" : "alert-circle"} size={18} color={succeeded ? colors.moneyPositive : colors.attention} />
-          <Text variant="label" accessibilityRole="alert" accessibilityLiveRegion="polite" color={succeeded ? "moneyPositive" : "attention"} style={styles.messageText}>{message}</Text>
-        </View>
-      ) : null}
-      {changed || busy ? <Button label="Save profile" size="pinned" fullWidth loading={busy} disabled={picking} onPress={() => void save()} /> : null}
-    </>
+    <SaveFooter label="Save profile" message={message} succeeded={succeeded} showSave={changed || busy} busy={busy} disabled={picking} onSave={() => void save()} />
   ) : undefined;
 
   return (
@@ -168,8 +155,8 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
           valueBelow
           value={[profile.country, profile.currency].filter(Boolean).join(" · ") || undefined}
           icon="globe"
-          external
-          onPress={() => void Linking.openURL(`${config.apiBaseUrl}/settings/profile`).catch(() => setMessage("Could not open regional preferences."))}
+          role="link"
+          onPress={() => router.push("/regional-preferences")}
         />
         <MenuRow label="App lock" icon="lock" onPress={() => router.push("/security")} />
         <MenuRow label="Settings" icon="settings" onPress={() => router.push("/settings")} />
@@ -214,7 +201,4 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   body: { paddingHorizontal: INSET, paddingTop: space[3], paddingBottom: INSET },
   fields: { gap: space[4] },
   signOut: { marginTop: space[2] },
-  // The page runs behind it, so it carries its own surface.
-  message: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 48, paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: 24, borderCurve: "continuous", backgroundColor: colors.surface, boxShadow: FLOATING_SHADOW },
-  messageText: { flex: 1 },
 }));

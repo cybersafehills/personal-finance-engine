@@ -114,3 +114,9 @@ it('refits the grid to the measured width: five 44pt columns on a 320pt phone',a
  expect(StyleSheet.flatten(screen.getByRole('button',{name:'Woman sticker'}).props.style)).toMatchObject({width:44,height:44});
  expect(StyleSheet.flatten(screen.getByRole('button',{name:'Dark skin tone'}).props.style)).toMatchObject({width:44,height:44});
 });
+it('opens regional preferences inside the app, not the browser',async()=>{
+ const {router}=jest.requireMock('expo-router');
+ await render(<ProfileEditor profile={profile} refresh={mockRefresh}/>);
+ await fireEvent.press(screen.getByRole('link',{name:'Regional preferences'}));
+ expect(router.push).toHaveBeenCalledWith('/regional-preferences');
+});
