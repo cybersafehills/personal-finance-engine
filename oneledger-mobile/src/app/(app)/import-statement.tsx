@@ -4,8 +4,8 @@ import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
 import { Button, Card, EmptyState, Screen, SegmentedControl, SelectField, Text } from "@/components/ds";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
-import { loadSharedSources, type SharedSource } from "@/features/sharing/sharing";
-import { importRows, MAX_ROWS, pickStatement, type ImportResult } from "@/features/statement-import/import";
+import type { SharedSource } from "@/features/sharing/sharing";
+import { importRows, loadImportAccounts, MAX_ROWS, pickStatement, type ImportResult } from "@/features/statement-import/import";
 import { PROVIDER_LABEL } from "@/features/wallets/display";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
@@ -35,7 +35,7 @@ function startingMapping(headers: string[]): ColumnMapping {
 export default function ImportStatement() {
   const { colors } = useTheme();
   const { amountsHidden } = usePrivacy();
-  const load = useCallback(() => loadSharedSources(), []);
+  const load = useCallback(() => loadImportAccounts(), []);
   const { data, error, refresh } = useQuery(load);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [file, setFile] = useState<{ name: string; parsed: ParsedCsv; mapping: ColumnMapping } | null>(null);

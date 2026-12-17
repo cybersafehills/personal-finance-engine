@@ -1,9 +1,12 @@
-import { importRows, MAX_ROWS, pickStatement } from "@/features/statement-import/import";
+import { importRows, loadImportAccounts, MAX_ROWS, pickStatement } from "@/features/statement-import/import";
 
 const mockPick = jest.fn();
 jest.mock("expo-file-system", () => ({ File: { pickFileAsync: (...a: unknown[]) => mockPick(...a) } }));
 const mockRpc = jest.fn();
 jest.mock("@/api/supabase", () => ({ get supabase() { return { rpc: (...a: unknown[]) => mockRpc(...a) }; } }));
+
+const mockSources = jest.fn();
+jest.mock("@/features/sharing/sharing", () => ({ loadSharedSources: () => mockSources() }));
 
 const file = (name: string, text: string, size = text.length) => ({ canceled: false, result: { name, size, text: async () => text } });
 const row = { occurred_at: "2026-08-01T00:00:00.000Z", amount_minor: 1000, direction: "out" as const, counterparty: null, external_ref: null };
@@ -23,6 +26,22 @@ describe("statement import", () => {
     }
     mockPick.mockResolvedValue({ canceled: true, result: null });
     expect(await pickStatement()).toEqual({ kind: "cancelled" });
+  });
+
+  it("gets the account made during setup ready before listing accounts", async () => {
+    const order: string[] = [];
+    mockRpc.mockImplementation(async (fn: string) => { order.push(fn); return { error: null }; });
+    mockSources.mockImplementation(async () => { order.push("list"); return [{ id: "a", currency: "RWF" }]; });
+    expect(await loadImportAccounts()).toEqual([{ id: "a", currency: "RWF" }]);
+    expect(order).toEqual(["prepare_personal_import_accounts", "list"]);
+  });
+
+  it("never reports no account when getting them ready failed", async () => {
+    mockRpc.mockResolvedValue({ error: { message: "mfa_required" } });
+    mockSources.mockResolvedValue([{ id: "u", currency: "USD" }]);
+    await expect(loadImportAccounts()).rejects.toThrow();
+    mockSources.mockResolvedValue([{ id: "a", currency: "RWF" }]);
+    expect(await loadImportAccounts()).toHaveLength(1);
   });
 
   it("sends the rows to the chosen account", async () => {

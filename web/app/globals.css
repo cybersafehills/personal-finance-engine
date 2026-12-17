@@ -201,6 +201,7 @@ textarea {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
@@ -263,3 +264,37 @@ textarea {
 /* Hold-to-confirm fill (components/ds/DestructiveConfirm.tsx). Linear, so the
    fill reads as elapsed time; width is set from a timer, not the animation. */
 .hold-fill { transition: none; }
+
+/* Pop-ups over the page (pay/Sheet, pay/PayLauncher, MoreSheet): a bottom sheet
+   slides up on a phone, a centred dialog rises slightly above sm. The exit is
+   driven by useSheetClose via data-closing. No fill on entry, so nothing keeps
+   a transform once it is open, and no fade on the panel, so its text is at full
+   contrast from the first frame. */
+@keyframes sheet-slide { from { transform: translateY(100%); } }
+@keyframes sheet-rise { from { transform: translateY(24px); } }
+@keyframes sheet-slide-out { to { transform: translateY(100%); } }
+@keyframes sheet-rise-out { to { opacity: 0; transform: translateY(16px); } }
+@keyframes sheet-fade { from { opacity: 0; } }
+@keyframes sheet-fade-out { to { opacity: 0; } }
+.sheet-panel { animation: sheet-slide var(--motion-moderate) var(--motion-ease-emphasized); }
+.sheet-backdrop, .sheet-panel::backdrop { animation: sheet-fade var(--motion-standard) ease-out; }
+.sheet-root[data-closing] .sheet-panel, .sheet-panel[data-closing] { animation: sheet-slide-out var(--motion-fast) ease-in forwards; }
+.sheet-root[data-closing] .sheet-backdrop, .sheet-panel[data-closing]::backdrop { animation: sheet-fade-out var(--motion-fast) ease-in forwards; }
+@media (min-width: 40rem) {
+  .sheet-panel { animation: sheet-rise var(--motion-standard) var(--motion-ease-emphasized); }
+  .sheet-root[data-closing] .sheet-panel, .sheet-panel[data-closing] { animation: sheet-rise-out var(--motion-fast) ease-in forwards; }
+}
+
+/* The in-page confirmation (ds/DestructiveConfirm) settling into place. */
+@keyframes settle-in { from { transform: translateY(8px); } }
+.settle-in { animation: settle-in var(--motion-standard) var(--motion-ease-emphasized); }
+
+/* A saved result: the tick draws itself (motion/SavedTick). */
+@keyframes appear { from { opacity: 0; transform: translateY(6px); } }
+@keyframes tick-draw { from { stroke-dashoffset: 18; } }
+.saved-tick path { stroke-dasharray: 18; animation: tick-draw var(--motion-moderate) ease-out; }
+
+/* A goal's bar moves to its new length; the finish line waits for it. */
+.goal-bar { transition: width var(--motion-expressive) var(--motion-ease-emphasized), background-color var(--motion-moderate); }
+.goal-reached { animation: appear var(--motion-standard) var(--motion-ease-emphasized) var(--motion-expressive) backwards; }
+.goal-reached .saved-tick path { animation-delay: var(--motion-expressive); animation-fill-mode: backwards; }

@@ -1,3 +1,7 @@
+> **Superseded for copy, screenshots and App Review text (16 December 2026).** Use
+> [ios-1.0-store-materials.md](ios-1.0-store-materials.md). Do not enter the older text
+> from this file in App Store Connect.
+
 # iOS 1.0 listing and review materials (draft)
 
 Drafted 14 December 2026. Source read: branch `claude/oneledger-policy-compliance-207d84`

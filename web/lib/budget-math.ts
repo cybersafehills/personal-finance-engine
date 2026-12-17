@@ -334,6 +334,8 @@ export type AllocationActualMath = {
   status: AllocationStatus;
 };
 
+const MIN_PROJECTION_FRACTION = 0.2;
+
 /** Combines actual/target into the full set of derived figures a dashboard card needs, given an already-computed elapsedFraction (see computeElapsedFraction). */
 export function computeAllocationActual(
   actualMinor: bigint,
@@ -346,9 +348,21 @@ export function computeAllocationActual(
     ? null
     : 0;
 
-  const projectedMinor = elapsedFraction !== null && elapsedFraction > 0
+  // No forecast in the first fifth of a period: a few days of spending
+  // extrapolate to almost anything, and would flag nearly every budget.
+  const projectedMinor = elapsedFraction !== null &&
+      elapsedFraction >= MIN_PROJECTION_FRACTION
     ? BigInt(Math.round(Number(actualMinor) / elapsedFraction))
     : null;
+
+  // The share used so far can look fine while the pace shown beside it ends
+  // over the target. "healthy" is displayed as "On track", so it must not
+  // accompany such a forecast.
+  const usedStatus = allocationStatus(actualMinor, targetMinor);
+  const status = usedStatus === "healthy" && projectedMinor !== null &&
+      projectedMinor > targetMinor
+    ? "watch"
+    : usedStatus;
 
   return {
     actualMinor,
@@ -356,7 +370,7 @@ export function computeAllocationActual(
     remainingMinor: targetMinor - actualMinor,
     percentConsumed,
     projectedMinor,
-    status: allocationStatus(actualMinor, targetMinor),
+    status,
   };
 }
 
@@ -381,6 +395,8 @@ export type BudgetAlert =
     severity: "info" | "warning";
     allocationType: AllocationType;
     percentConsumed: number;
+    /** True when the share used is still below the watch threshold and only the pace is over. */
+    paceOnly?: boolean;
   }
   | {
     id: string;
@@ -437,14 +453,16 @@ export function computeBudgetAlerts(input: BudgetAlertInput): BudgetAlert[] {
 
   for (const allocation of input.allocations) {
     if (allocation.status === "watch") {
+      const percentConsumed = Number(
+        (allocation.actualMinor * 10000n) / allocation.targetMinor,
+      ) / 100;
       alerts.push({
         id: `allocation-watch-${allocation.allocationType}`,
         kind: "allocation_watch",
         severity: "info",
         allocationType: allocation.allocationType,
-        percentConsumed: Number(
-          (allocation.actualMinor * 10000n) / allocation.targetMinor,
-        ) / 100,
+        percentConsumed,
+        ...(percentConsumed < WATCH_THRESHOLD_PERCENT ? { paceOnly: true } : {}),
       });
     } else if (allocation.status === "at_risk") {
       alerts.push({
