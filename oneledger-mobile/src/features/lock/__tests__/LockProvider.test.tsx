@@ -168,6 +168,13 @@ describe("LockProvider: launch", () => {
     await send("active");
     expect(lock).toMatchObject({ available: true, locked: true });
   });
+
+  it("stays available with only a passcode, e.g. Face ID switched off for the app", async () => {
+    mockStore.set("lock.enabled", "1");
+    auth.getEnrolledLevelAsync.mockResolvedValue(1);
+    await mountLock();
+    expect(lock).toMatchObject({ available: true, enabled: true, locked: true });
+  });
 });
 
 describe("LockProvider: unlocking", () => {

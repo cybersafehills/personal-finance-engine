@@ -1,15 +1,11 @@
 import { router } from "expo-router";
-import { StyleSheet, View } from "react-native";
 
-import { SteadyLockup } from "@/components/brand/SteadyLockup";
-import { Button, Card, Screen, Text, TextField } from "@/components/ds";
+import { AuthButton, AuthCompanyLine, AuthField, AuthLink, AuthNotice, AuthScene } from "@/features/auth/AuthScene";
 import { PASSWORD_REQUIREMENT_HINT } from "@/features/auth/registration";
 import { useSignUp } from "@/features/auth/useSignUp";
 import { journeyFlow } from "@/features/journey/enabled";
 import { JourneySignUp } from "@/features/journey/JourneySignUp";
 import { isConfigured } from "@/lib/config";
-import { makeStyles } from "@/theme/ThemeProvider";
-import { space } from "@/theme/tokens";
 import { COMPANY_LINE } from "../../../web/shared/company";
 
 // Creating an account without leaving the app. The server emails an 8-digit code (and a
@@ -19,72 +15,49 @@ export default function SignUp() {
 }
 
 function PlainSignUp() {
-  const styles = useStyles();
   const { email, setEmail, password, setPassword, emailError, passwordError, problem, busy, submit } = useSignUp();
 
   return (
-    <Screen edges={["top", "left", "right", "bottom"]} contentStyle={styles.content}>
-      <View style={styles.header}>
-        <SteadyLockup height={36} animated />
-        <Text variant="title" accessibilityRole="header" style={styles.heading}>Create your account</Text>
-        <Text color="textSecondary">Start in a minute. We&apos;ll email you a code to confirm your address.</Text>
-      </View>
+    <AuthScene
+      title="Create your account"
+      subtitle="Start in a minute. We'll email you a code to confirm your address."
+      footer={<AuthCompanyLine>{COMPANY_LINE}</AuthCompanyLine>}
+    >
+      {!isConfigured ? <AuthNotice title="Not connected" message="This build isn't connected to OneLedger yet." tone="attention" /> : null}
 
-      {!isConfigured ? (
-        <Card>
-          <Text variant="label" color="attention">This build isn&apos;t connected to OneLedger yet.</Text>
-        </Card>
-      ) : null}
-
-      <TextField
+      <AuthField
         label="Email"
         value={email}
         onChangeText={setEmail}
-        placeholder="Enter your email"
+        placeholder="you@example.com"
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="email"
         keyboardType="email-address"
         textContentType="username"
         returnKeyType="next"
-        error={emailError ?? undefined}
+        error={emailError}
       />
-      <TextField
+      <AuthField
         label="Password"
         value={password}
         onChangeText={setPassword}
         placeholder="Choose a password"
-        secureTextEntry
+        secret
         autoCapitalize="none"
         autoComplete="new-password"
         textContentType="newPassword"
         returnKeyType="go"
         onSubmitEditing={submit}
         help={PASSWORD_REQUIREMENT_HINT}
-        error={passwordError ?? undefined}
+        error={passwordError}
       />
 
-      {problem ? <Text variant="label" color="attention" accessibilityRole="alert">{problem}</Text> : null}
+      {problem ? <AuthNotice title="Couldn't create your account" message={problem} tone="attention" /> : null}
 
-      <Button label="Create account" fullWidth loading={busy} onPress={submit} />
-      <Button
-        label="Read our Privacy Policy"
-        variant="ghost"
-        fullWidth
-        onPress={() => router.push("/privacy-policy")}
-      />
-
-      <View style={styles.grow} />
-
-      <Button label="Already have an account? Sign in" variant="ghost" fullWidth onPress={() => router.dismissTo("/sign-in")} />
-      <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>{COMPANY_LINE}</Text>
-    </Screen>
+      <AuthButton label="Create account" loading={busy} onPress={submit} />
+      <AuthLink lead="Already have an account?" label="Sign in" onPress={() => router.dismissTo("/sign-in")} />
+      <AuthLink label="Read our Privacy Policy" onPress={() => router.push("/privacy-policy")} />
+    </AuthScene>
   );
 }
-
-const useStyles = makeStyles(() => StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: space[6], paddingBottom: space[4], gap: space[3] },
-  header: { gap: space[2], marginTop: space[6], marginBottom: space[2] },
-  heading: { marginTop: space[6], fontSize: 30, lineHeight: 36 },
-  grow: { flexGrow: 1 },
-}));

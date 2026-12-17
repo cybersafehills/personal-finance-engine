@@ -6,17 +6,18 @@ import { Text } from "@/components/ds";
 import { PASSWORD_REQUIREMENT_HINT } from "@/features/auth/registration";
 import { useSignUp } from "@/features/auth/useSignUp";
 import { isConfigured } from "@/lib/config";
-import { journey as c } from "@/theme/journey-art";
 import { COMPANY_LINE } from "../../../../web/shared/company";
 
 import { JourneyField, Problem } from "./Fields";
 import { JourneyFrame } from "./JourneyFrame";
+import { useJourneyInk } from "./look";
 import { COPY, JOURNEY_STEPS } from "./steps";
 
 const place = JOURNEY_STEPS.indexOf("account");
 
 export function JourneySignUp() {
   const { email, setEmail, password, setPassword, emailError, passwordError, problem, busy, submit } = useSignUp();
+  const sky = { color: useJourneyInk().ink };
   return (
     <JourneyFrame
       step={place}
@@ -32,15 +33,14 @@ export function JourneySignUp() {
       <JourneyField label="Password" value={password} onChangeText={setPassword} placeholder="Choose a password" secureTextEntry autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" returnKeyType="go" onSubmitEditing={submit} help={PASSWORD_REQUIREMENT_HINT} error={passwordError} />
       <Problem>{problem}</Problem>
       <Pressable accessibilityRole="link" onPress={() => router.push("/privacy-policy")} style={styles.privacy}>
-        <Text variant="label" style={styles.privacyText}>Read our Privacy Policy</Text>
+        <Text variant="label" style={[styles.privacyText, sky]}>Read our Privacy Policy</Text>
       </Pressable>
-      <Text variant="caption" style={styles.company}>{COMPANY_LINE}</Text>
+      <Text variant="caption" style={sky}>{COMPANY_LINE}</Text>
     </JourneyFrame>
   );
 }
 
 const styles = StyleSheet.create({
   privacy: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", marginTop: 6 },
-  privacyText: { color: c.dayInk, textDecorationLine: "underline" },
-  company: { color: c.dayInk },
+  privacyText: { textDecorationLine: "underline" },
 });

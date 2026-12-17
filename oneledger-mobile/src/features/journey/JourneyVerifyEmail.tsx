@@ -10,11 +10,13 @@ import { fonts } from "@/theme/typography";
 
 import { JourneyField, Problem } from "./Fields";
 import { JourneyFrame } from "./JourneyFrame";
+import { useJourneyInk } from "./look";
 import { COPY, JOURNEY_STEPS } from "./steps";
 
 const place = JOURNEY_STEPS.indexOf("verify");
 
 export function JourneyVerifyEmail() {
+  const sky = { color: useJourneyInk().ink };
   const { saved, typed, setTyped, email, code, enterCode, problem, note, busy, resending, wait, verify, resend } = useVerifyEmail();
   const offResend = !email || wait > 0 || busy || resending;
   return (
@@ -37,9 +39,9 @@ export function JourneyVerifyEmail() {
         <TextInput accessibilityLabel="Verification code" editable={!busy && !resending} value={code} onChangeText={enterCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={SIGNUP_CODE_LENGTH} onSubmitEditing={verify} caretHidden selectionColor="transparent" style={styles.input} />
       </View>
       <Problem>{problem}</Problem>
-      {note ? <Text variant="label" style={styles.ink} accessibilityLiveRegion="polite">{note}</Text> : null}
+      {note ? <Text variant="label" style={sky} accessibilityLiveRegion="polite">{note}</Text> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"} accessibilityState={{ disabled: offResend }} disabled={offResend} onPress={resend} style={styles.resend}>
-        <Text variant="label" style={offResend ? styles.ink : styles.link}>{wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}</Text>
+        <Text variant="label" style={offResend ? sky : styles.link}>{wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}</Text>
       </Pressable>
     </JourneyFrame>
   );
@@ -51,7 +53,6 @@ const styles = StyleSheet.create({
   next: { borderColor: c.amber, borderWidth: 2 },
   digit: { color: c.paperInk, fontFamily: fonts.bold, fontSize: 20, lineHeight: 26 },
   input: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, color: "transparent", backgroundColor: "transparent" },
-  ink: { color: c.dayInk },
   link: { color: c.amber },
   resend: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
 });

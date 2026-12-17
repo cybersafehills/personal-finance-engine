@@ -1,11 +1,11 @@
 import { nativeActionPath } from "@/features/native-actions/routes";
 
 import { H, N, PY, ROAD, W, layoutFor, mountainAt, skyContours, stars, walkedTo } from "../geometry";
-import { CAST, COPY, JOURNEY_STEPS, SKIES } from "../steps";
+import { CAST, COPY, JOURNEY_STEPS, skiesFor } from "../steps";
 
 test("every step has a sky, a place on the path, Fold and words", () => {
   expect(N).toBe(15);
-  expect([SKIES.length, PY.length, CAST.length, Object.keys(COPY).length]).toEqual([N, N, N, N]);
+  expect([skiesFor("night").length, skiesFor("day").length, PY.length, CAST.length, Object.keys(COPY).length]).toEqual([N, N, N, N, N]);
   expect(Object.keys(COPY)).toEqual([...JOURNEY_STEPS]);
 });
 
@@ -18,14 +18,16 @@ test("the walk only goes forward, ending near Fold", () => {
 });
 
 test("the drawings contain no broken numbers", () => {
-  expect([ROAD, ...skyContours(8)].join("")).not.toMatch(/NaN|undefined/);
+  expect([ROAD, ...skyContours(8, false)].join("")).not.toMatch(/NaN|undefined/);
 });
 
-test("night skies have stars and day skies have height lines", () => {
-  expect(stars(0).length).toBeGreaterThan(0);
-  expect(skyContours(0)).toEqual([]);
-  expect(stars(7)).toEqual([]);
-  expect(skyContours(7).length).toBeGreaterThan(0);
+test("by night every step has stars; by day every step has height lines", () => {
+  for (let i = 0; i < N; i++) {
+    expect(stars(i, true).length).toBeGreaterThan(0);
+    expect(skyContours(i, true)).toEqual([]);
+    expect(stars(i, false)).toEqual([]);
+    expect(skyContours(i, false).length).toBeGreaterThan(0);
+  }
 });
 
 test("the mountain grows as it gets closer", () => {

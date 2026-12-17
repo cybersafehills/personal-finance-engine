@@ -48,12 +48,15 @@ performance profiling on low-end Android, PG17.
 | 18 | Privacy mode on | Recent amounts masked |
 | 19 | Screen reader on settings | Radios announced with state; confirmation announced |
 | 20 | Large text | Layouts wrap, nothing clipped |
-| 21 | Pay suggestion: first open of Pay on Classic | Card with the animation at the top of Pay; Pay actions still usable |
+| 21 | Pay suggestion: first open of Pay on Classic | Pop-up with the recorded clip (web) or the drawn animation (phone) in front of Pay; the receiver box, amount and keypad stay visible behind a light dim and are usable again once it is closed |
 | 22 | Pay suggestion: Close, then open Pay again the same week | Not shown |
 | 23 | Pay suggestion: a week later (within the month) | Shown again; after 30 days from the first showing, never |
 | 24 | Pay suggestion: No thanks | Never again on any device; Home/Settings cards gone too |
 | 25 | Pay suggestion: Try it, then Switch back | Express saved, then Classic restored; never suggested again |
 | 26 | Pay suggestion with Reduce Motion on | Still side-by-side picture, no movement |
+| 27 | Express, keypad Pay, account with a reported balance | Small line above the receiver box: "Balance RWF … · <time>"; changes with the paying account |
+| 28 | Express, account with an estimated / out-of-date / no balance | "Balance about … · estimated" / "Last known balance … · <time>" / "Balance: not known yet" |
+| 29 | Classic, keypad Pay | No balance line |
 
 ## Platform capability matrix
 

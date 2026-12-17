@@ -187,14 +187,16 @@ const PROMPT_TITLE = "Want OneLedger to open on Pay?";
 async function openPay(page: Page) {
   await page.goto("/settings");
   await payButton(page).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog").first()).toBeVisible();
 }
 
-test("the Pay suggestion shows the animation and asks; No thanks ends it everywhere", async ({ page }) => {
+test("the Pay suggestion plays the recorded clip and asks; No thanks ends it everywhere", async ({ page }) => {
   await openPay(page);
-  const card = page.getByRole("region", { name: PROMPT_TITLE });
+  const card = page.getByRole("dialog", { name: PROMPT_TITLE });
   await expect(card).toBeVisible();
-  await expect(card.getByRole("img", { name: /Classic opens on your financial dashboard/ }).first()).toBeVisible();
+  const clip = card.getByRole("button", { name: /Classic opens on your financial dashboard/ });
+  await expect(clip).toBeVisible();
+  await expect(clip.locator("video")).toHaveAttribute("src", "/guides/app-experience-pay/clip.mp4");
   await expect.poll(() => discoveryState(PAY_PROMPT_KEY)).toBe("presented");
   const axe = await new AxeBuilder({ page }).include("[role=dialog]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(axe.violations).toEqual([]);
@@ -206,12 +208,36 @@ test("the Pay suggestion shows the animation and asks; No thanks ends it everywh
 
   await page.keyboard.press("Escape");
   await openPay(page);
-  await expect(page.getByRole("region", { name: PROMPT_TITLE })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: PROMPT_TITLE })).toHaveCount(0);
+});
+
+test("with Reduce Motion the clip never plays: its steps are stills to page through", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openPay(page);
+  const card = page.getByRole("dialog", { name: PROMPT_TITLE });
+  await expect(card.locator("video")).toHaveCount(0);
+  const steps = card.getByRole("group", { name: /Classic opens on your financial dashboard/ });
+  await expect(steps).toContainText("1 of 2: Classic opens on your dashboard");
+  await steps.getByRole("button", { name: "Next step" }).click();
+  await expect(steps).toContainText("2 of 2: Express opens on Pay");
+  await expect(steps.getByRole("button", { name: "Next step" })).toBeDisabled();
+});
+
+test("the suggestion floats over the launcher; Esc closes only the pop-up, not Pay", async ({ page }) => {
+  await openPay(page);
+  const card = page.getByRole("dialog", { name: PROMPT_TITLE });
+  await expect(card).toBeVisible();
+  await expect(card).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+  await expect.poll(() => discoveryState(PAY_PROMPT_KEY)).toBe("deferred");
+  // The Pay launcher behind it is still open.
+  await expect(page.getByRole("dialog").first()).toBeVisible();
 });
 
 test("Close waits a week: opening Pay again soon does not ask again", async ({ page }) => {
   await openPay(page);
-  const card = page.getByRole("region", { name: PROMPT_TITLE });
+  const card = page.getByRole("dialog", { name: PROMPT_TITLE });
   await card.getByRole("button", { name: "Close", exact: true }).click();
   await expect(card).toHaveCount(0);
   await expect.poll(() => discoveryState(PAY_PROMPT_KEY)).toBe("deferred");
@@ -219,13 +245,13 @@ test("Close waits a week: opening Pay again soon does not ask again", async ({ p
   await page.keyboard.press("Escape");
   await openPay(page);
   // The launcher's own actions are there; the suggestion is not.
-  await expect(page.getByRole("dialog").getByRole("button").first()).toBeVisible();
-  await expect(page.getByRole("region", { name: PROMPT_TITLE })).toHaveCount(0);
+  await expect(page.getByRole("dialog").first().getByRole("button").first()).toBeVisible();
+  await expect(page.getByRole("dialog", { name: PROMPT_TITLE })).toHaveCount(0);
 });
 
 test("Try it switches to Express, and Switch back restores Classic", async ({ page, context }) => {
   await openPay(page);
-  const card = page.getByRole("region", { name: PROMPT_TITLE });
+  const card = page.getByRole("dialog", { name: PROMPT_TITLE });
   await card.getByRole("button", { name: "Try it" }).click();
   await expect(card.getByRole("status")).toContainText("OneLedger will open on Pay from now on");
   await expect.poll(() => discoveryState(PAY_PROMPT_KEY)).toBe("completed");
@@ -243,5 +269,5 @@ test("someone who already chose an experience is never asked", async ({ page }) 
   await section.getByRole("radio", { name: /^Classic/ }).check();
   await expect(section.getByRole("status")).toContainText("OneLedger will open on Home");
   await openPay(page);
-  await expect(page.getByRole("region", { name: PROMPT_TITLE })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: PROMPT_TITLE })).toHaveCount(0);
 });
