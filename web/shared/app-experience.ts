@@ -268,6 +268,8 @@ export const APP_EXPERIENCE_COPY = {
     body: "With Express, OneLedger starts on Pay instead of your dashboard. Your dashboard is still one tap away, and you can switch back anytime in Settings.",
     animationLabel:
       "A short animation: Classic opens on your financial dashboard; Express opens on Pay, with your payment actions first.",
+    clipLabel:
+      "A short recording of OneLedger: Classic opens on your financial dashboard and needs a tap on Pay; Express opens straight on Pay.",
     classic: "Classic",
     express: "Express",
     tryIt: "Try it",
