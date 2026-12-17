@@ -8,14 +8,16 @@ import { PressableScale } from "@/components/ds/PressableScale";
 import { journey as c } from "@/theme/journey-art";
 import { fonts } from "@/theme/typography";
 
+import { useJourneyInk } from "./look";
+
 export type Question = "intent" | "challenges" | "goals" | "habits" | "providers";
 type Option = { id: string; label: string };
 type Mark = { id: string; on: boolean; small: boolean };
 
-const ink = c.nightInk;
 const line = { fill: "none", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 function Stone({ on }: Mark) {
+  const { ink } = useJourneyInk();
   return (
     <Svg width={34} height={34} viewBox="0 0 34 34">
       <Ellipse cx={17} cy={19} rx={14} ry={11} fill={on ? c.amber : "none"} stroke={on ? c.amber : ink} strokeWidth={2.2} />
@@ -25,6 +27,7 @@ function Stone({ on }: Mark) {
 }
 
 function Rock({ on, small }: Mark) {
+  const { ink } = useJourneyInk();
   return (
     <Svg width={small ? 60 : 76} height={small ? 38 : 48} viewBox="0 0 76 48">
       <Path d="M6 42q-6-24 20-33q30-9 40 12q10 13 3 21z" fill={on ? c.amber : "none"} stroke={on ? c.amber : ink} strokeWidth={2.4} strokeLinejoin="round" />
@@ -34,6 +37,7 @@ function Rock({ on, small }: Mark) {
 }
 
 function Flag({ on }: Mark) {
+  const { ink } = useJourneyInk();
   return (
     <Svg width={32} height={32} viewBox="0 0 34 34">
       <Path d="M8 31V4" {...line} stroke={on ? c.amber : ink} />
@@ -52,6 +56,7 @@ const HABIT_ART: Record<string, (colour: string) => React.ReactNode> = {
 };
 
 function Habit({ id, on, small }: Mark) {
+  const { ink } = useJourneyInk();
   const size = small ? 42 : 50;
   const colour = on ? c.onAmber : ink;
   return (
@@ -67,6 +72,7 @@ const COIN_LETTER: Record<string, string> = { mtn_momo: "M", airtel_money: "A" }
 const COIN_ART: Record<string, string> = { bank: "M13 21l11-8 11 8zM17 24v9M24 24v9M31 24v9M13 36h22", other: "M14 24h.5M24 24h.5M34 24h.5" };
 
 function Coin({ id, on, small }: Mark) {
+  const { ink } = useJourneyInk();
   const size = small ? 62 : 76;
   const colour = on ? c.onAmber : ink;
   return (
@@ -83,6 +89,7 @@ const MARKS: Record<Question, (m: Mark) => React.ReactNode> = { intent: Stone, c
 const ZIG = [0, 40, 68, 40, 6, 34];
 
 export function AnswerChoices({ question, options, selected, onToggle }: { question: Question; options: readonly Option[]; selected: readonly string[]; onToggle(id: string): void }) {
+  const { ink } = useJourneyInk();
   const { height, fontScale } = useWindowDimensions();
   const small = height < 700;
   const draw = MARKS[question];
@@ -118,7 +125,7 @@ export function AnswerChoices({ question, options, selected, onToggle }: { quest
             ]}
           >
             {draw({ id: o.id, on, small })}
-            <Text style={[styles.label, { fontSize: rows ? (small ? 15 : 16) : small ? 13 : 14 }, rows ? styles.beside : styles.under, on && styles.on]}>{o.label}</Text>
+            <Text style={[styles.label, { color: ink }, { fontSize: rows ? (small ? 15 : 16) : small ? 13 : 14 }, rows ? styles.beside : styles.under, on && styles.on]}>{o.label}</Text>
           </PressableScale>
         );
       })}
@@ -134,7 +141,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   cell: { width: "48%", alignItems: "center", gap: 5 },
   coin: { alignItems: "center", gap: 8 },
-  label: { color: ink, fontFamily: fonts.medium },
+  label: { fontFamily: fonts.medium },
   beside: { flexShrink: 1 },
   under: { textAlign: "center" },
   on: { fontFamily: fonts.bold },

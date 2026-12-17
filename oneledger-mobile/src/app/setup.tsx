@@ -5,7 +5,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Text, TextField } from "@/components/ds";
 import { journeyFlow } from "@/features/journey/enabled";
 import { JourneySetup } from "@/features/journey/JourneySetup";
-import { JOURNEY_STEPS, SKIES } from "@/features/journey/steps";
+import { journeyInk, useJourneyLook } from "@/features/journey/look";
+import { JOURNEY_STEPS, skyAt } from "@/features/journey/steps";
 import { setAfterSetupRoute } from "@/features/onboarding/after-setup";
 import { COUNTRIES, CURRENCIES, INTENTS, LOCALES, TIMEZONES, currencyForCountry, timezoneForCountry } from "@/features/onboarding/options";
 import { OptionRow, OptionTile, Segmented } from "@/features/onboarding/OptionRow";
@@ -13,7 +14,6 @@ import { ACCOUNT_PROVIDERS, completeSetup, createFirstAccount, hasAccount, saveI
 import { useSetupGate } from "@/features/onboarding/SetupGate";
 import { initialSetupStep, type SetupFormStep as Step } from "@/features/onboarding/progress";
 import { captureSupported } from "@/features/capture/capture";
-import { journey as sky } from "@/theme/journey-art";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
@@ -28,9 +28,10 @@ export default function Setup() {
   const { colors } = useTheme();
   const gate = useSetupGate();
   const journey = journeyFlow();
+  const look = useJourneyLook();
   if (gate.loading) {
-    // The journey keeps its morning sky while the account is read, instead of a white page.
-    if (journey) return <View style={[styles.safe, styles.center, { backgroundColor: SKIES[JOURNEY_STEPS.indexOf("name")][1] }]}><ActivityIndicator color={sky.dayInk} accessibilityLabel="Loading" /></View>;
+    // The journey keeps its own sky (by day or by night) while the account is read, instead of a white page.
+    if (journey) return <View style={[styles.safe, styles.center, { backgroundColor: skyAt(JOURNEY_STEPS.indexOf("name"), look)[1] }]}><ActivityIndicator color={journeyInk(look).ink} accessibilityLabel="Loading" /></View>;
     return (
       <SafeAreaView style={styles.safe} edges={["top", "left", "right", "bottom"]}>
         <View style={styles.center}><ActivityIndicator color={colors.textPrimary} accessibilityLabel="Loading" /></View>

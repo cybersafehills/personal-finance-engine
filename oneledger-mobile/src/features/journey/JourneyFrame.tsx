@@ -20,7 +20,8 @@ import { journey } from "@/theme/journey-art";
 import { H, PY, W, layoutFor, type Layout } from "./geometry";
 import { Ground } from "./Ground";
 import { Mountain, Sky } from "./Sky";
-import { CAST, SKIES, isNight } from "./steps";
+import { journeyInk, setJourneyLook, useJourneyLook } from "./look";
+import { CAST, skyAt } from "./steps";
 
 type Action = { label: string; onPress(): void; disabled?: boolean; loading?: boolean };
 
@@ -88,21 +89,22 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
   const typing = useKeyboardOpen();
   const { bottom } = useSafeAreaInsets();
   const layout = layoutFor(step, window.width, window.height, window.fontScale, PixelRatio.roundToNearestPixel, bottom);
-  const night = isNight(step);
-  const ink = night ? journey.nightInk : journey.dayInk;
+  const look = useJourneyLook();
+  const night = look === "night";
+  const { ink, track } = journeyInk(look);
   const done = progress.total > 1 ? progress.index / (progress.total - 1) : 0;
   const titleSize = layout.compact ? 25 : step === 0 ? 39 : 31;
   const off = primary.disabled || primary.loading;
 
   return (
-    <View style={[styles.screen, { backgroundColor: SKIES[step][1] }]}>
+    <View style={[styles.screen, { backgroundColor: skyAt(step, look)[1] }]}>
       {/* iOS takes the status bar's colour from the screen; Android takes it from StatusBar. */}
       <Stack.Screen options={{ statusBarStyle: night ? "light" : "dark" }} />
       <StatusBar style={night ? "light" : "dark"} />
       <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Sky step={step} width={window.width} height={window.height} still={still} />
-        <Mountain step={step} layout={layout} screenWidth={window.width} still={still} />
-        <Ground step={step} layout={layout} screenWidth={window.width} still={still} answers={answers} />
+        <Sky step={step} look={look} width={window.width} height={window.height} still={still} />
+        <Mountain step={step} look={look} layout={layout} screenWidth={window.width} still={still} />
+        <Ground step={step} night={night} layout={layout} screenWidth={window.width} still={still} answers={answers} />
         {layout.showFold ? <Fold step={step} layout={layout} screenWidth={window.width} still={still} /> : null}
       </View>
 
@@ -114,11 +116,12 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
                 <Feather name="chevron-left" size={26} color={ink} />
               </Pressable>
             ) : <View style={styles.back} />}
-            <View style={[styles.track, { backgroundColor: night ? "rgba(250,247,239,0.24)" : "rgba(42,54,17,0.16)" }]} accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${progress.index + 1} of ${progress.total}`}>
+            <View style={[styles.track, { backgroundColor: track }]} accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${progress.index + 1} of ${progress.total}`}>
               <View style={[styles.done, { width: `${done * 100}%` }]} />
               <View style={[styles.knob, { left: `${done * 100}%` }]} />
             </View>
             <Text variant="caption" style={[styles.count, { color: ink }]}>{progress.index + 1} of {progress.total}</Text>
+            <LookSwitch />
           </View>
 
           {/* The words arrive once the landscape has moved under them, so they are never read against the wrong sky. */}
@@ -157,7 +160,28 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
   );
 }
 
+/** Walk the journey by day or by night; kept on this phone. */
+export function LookSwitch() {
+  const look = useJourneyLook();
+  const { ink } = journeyInk(look);
+  const night = look === "night";
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel="Night look"
+      accessibilityHint={night ? "Switches to the day look" : "Switches to the night look"}
+      accessibilityState={{ checked: night }}
+      onPress={() => setJourneyLook(night ? "day" : "night")}
+      hitSlop={6}
+      style={styles.look}
+    >
+      <Feather name={night ? "moon" : "sun"} size={20} color={ink} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  look: { width: 44, height: 44, marginRight: -10, alignItems: "center", justifyContent: "center" },
   screen: { flex: 1, overflow: "hidden" },
   fill: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 22, height: 46 },

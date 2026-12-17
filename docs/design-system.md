@@ -107,6 +107,15 @@ money stays primary-coloured text with a minus sign, including in compact rows.
 - **Accents:** green (`moneyPositive`) marks Scan to pay, orange (`moneyRequest`) marks
   Request payment; each shortcut has an (i) that explains it in plain words.
 
+## Mobile app: welcome journey and sign-in look (Night, Day)
+
+The welcome journey (`features/journey`) and the sign-in, sign-up and security-code screens (`features/auth/AuthScene.tsx`) are one illustrated scene with its own look, separate from the app's Light/Dark theme:
+
+- **Night** (default): a starry night sky that warms toward dawn as the person moves through the 15 steps.
+- **Day**: a pale morning that brightens into full day over the same steps.
+
+The moon/sun button at the top of every journey step and of the sign-in, sign-up and security-code screens switches between the two (`accessibilityRole="switch"`, "Night look"). The choice is kept on that phone only (`oneledger.journey_look`, device store) and both places follow it. Skies are `NIGHT_SKIES` and `DAY_SKIES` in `theme/journey-art.ts`, and the auth scene colours are `authScenes` in the same file. Each screen's mark is the OneLedger icon alone, centred (`components/brand/CenteredMark.tsx`).
+
 ## Mobile app: theming (light, dark, automatic)
 
 The app has a Light and a Dark appearance and an **Automatic** setting that follows the phone (including its automatic switch at night). The choice is in **Settings > Appearance** and is kept on that phone only (`ol.theme.v1`, device store).

@@ -1,11 +1,8 @@
 import { useState } from "react";
-import { View } from "react-native";
 
-import { CenteredMark } from "@/components/brand/CenteredMark";
-import { Button, Screen, Text, TextField } from "@/components/ds";
+import { AuthButton, AuthField, AuthLink, AuthNote, AuthScene } from "@/features/auth/AuthScene";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useLock } from "@/features/lock/LockProvider";
-import { space } from "@/theme/tokens";
 
 // Second step for accounts with an authenticator app enrolled (same rule as
 // the web's /auth/mfa): the session exists but is not trusted until the
@@ -37,18 +34,8 @@ export default function Mfa() {
   }
 
   return (
-    <Screen edges={["top", "left", "right", "bottom"]} contentStyle={{ paddingHorizontal: space[6] }}>
-      <View style={{ gap: space[2], marginTop: space[6], marginBottom: space[2] }}>
-        <CenteredMark />
-        <Text variant="title" accessibilityRole="header" style={{ marginTop: space[6], fontSize: 30, lineHeight: 36 }}>
-          Confirm it&apos;s you
-        </Text>
-        <Text color="textSecondary">
-          Enter the 6-digit code from your authenticator app.
-        </Text>
-      </View>
-
-      <TextField
+    <AuthScene title="Confirm it's you" subtitle="Enter the 6-digit code from your authenticator app.">
+      <AuthField
         label="Code"
         value={code}
         onChangeText={setCode}
@@ -58,14 +45,12 @@ export default function Mfa() {
         maxLength={6}
         autoFocus
         onSubmitEditing={submit}
-        error={error ?? undefined}
+        error={error}
         help="You can paste the code, or use your phone's autofill."
       />
-      <Button label="Verify" fullWidth loading={busy} onPress={submit} />
-      <Text color="textSecondary">
-        Lost your authenticator? Sign in on the OneLedger website and use a recovery code.
-      </Text>
-      <Button label="Sign out" variant="ghost" fullWidth onPress={signOut} />
-    </Screen>
+      <AuthButton label="Verify" loading={busy} onPress={submit} />
+      <AuthNote>Lost your authenticator? Sign in on the OneLedger website and use a recovery code.</AuthNote>
+      <AuthLink label="Sign out" onPress={signOut} />
+    </AuthScene>
   );
 }
