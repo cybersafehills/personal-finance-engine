@@ -2,7 +2,9 @@
 // where Fold stands. Ids match web/shared/growth-flow.ts where the app already has a step.
 // Wording here is the journey's own; the shared option labels stay as they are.
 import type { FoldPose } from "@/components/brand/fold";
-import { SKIES } from "@/theme/journey-art";
+import { DAY_SKIES, NIGHT_SKIES } from "@/theme/journey-art";
+
+import type { JourneyLook } from "./look";
 
 export const JOURNEY_STEPS = [
   "welcome", "value", "intent", "challenges", "goals", "habits", "providers",
@@ -10,10 +12,9 @@ export const JOURNEY_STEPS = [
 ] as const;
 export type JourneyStepId = (typeof JOURNEY_STEPS)[number];
 
-/** The first seven steps are walked at night (light text); the rest after sunrise. */
-export const isNight = (i: number): boolean => i < 7;
-
-export { SKIES };
+/** The sky at each step, by night or by day (the person chooses; see look.ts). */
+export const skiesFor = (look: JourneyLook) => (look === "night" ? NIGHT_SKIES : DAY_SKIES);
+export const skyAt = (step: number, look: JourneyLook) => skiesFor(look)[step];
 
 /** Fold at each step: pose, centre x, how far below the path its feet are, and height. */
 export const CAST: readonly (readonly [FoldPose, number, number, number])[] = [

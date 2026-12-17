@@ -13,7 +13,7 @@ import { journey } from "@/theme/journey-art";
 import { GROUND_TOP, H, HILLS, N, PY, ROAD, W, walkedTo, type Layout } from "./geometry";
 import { Landmark } from "./Landmarks";
 import { Marks } from "./Marks";
-import { CAST, FEET, isNight } from "./steps";
+import { CAST, FEET } from "./steps";
 
 export const TRAVEL = { duration: 900, easing: Easing.bezier(0.6, 0, 0.2, 1) };
 
@@ -40,15 +40,15 @@ function Tree({ x, y, s, fill }: { x: number; y: number; s: number; fill: string
 }
 
 /** Hills, trees and the road. */
-const Behind = memo(function Behind(props: TileProps) {
+const Behind = memo(function Behind({ night, ...props }: TileProps & { night: boolean }) {
   return (
     <Canvas {...props}>
       <Path d={HILLS.far} fill="rgba(107,127,38,0.55)" />
       <Path d={HILLS.near} fill="rgba(77,94,32,0.85)" />
       {stepsAround(props.tile).map((i) => (
         <G key={i}>
-          <Tree x={i * W + 22} y={PY[i] - 30 + (i % 3) * 12} s={0.45 + i * 0.038} fill={i % 3 === 1 ? journey.amber : isNight(i) ? journey.leafDark : journey.leaf} />
-          {i > 2 ? <Tree x={i * W + 366} y={PY[i] - 26} s={0.3 + i * 0.03} fill={i % 3 === 2 ? journey.autumn : isNight(i) ? journey.leafNight : journey.leafDay} /> : null}
+          <Tree x={i * W + 22} y={PY[i] - 30 + (i % 3) * 12} s={0.45 + i * 0.038} fill={i % 3 === 1 ? journey.amber : night ? journey.leafDark : journey.leaf} />
+          {i > 2 ? <Tree x={i * W + 366} y={PY[i] - 26} s={0.3 + i * 0.03} fill={i % 3 === 2 ? journey.autumn : night ? journey.leafNight : journey.leafDay} /> : null}
         </G>
       ))}
       <Path d={ROAD} fill="none" stroke={journey.sand} strokeWidth={32} strokeLinecap="round" />
@@ -84,7 +84,7 @@ const InFront = memo(function InFront({ shadowStep, answers, ...props }: TilePro
   );
 });
 
-export function Ground({ step, layout, screenWidth, still, answers }: { step: number; layout: Layout; screenWidth: number; still: boolean; answers?: Answers }) {
+export function Ground({ step, night, layout, screenWidth, still, answers }: { step: number; night: boolean; layout: Layout; screenWidth: number; still: boolean; answers?: Answers }) {
   const { stepWidth, groundHeight, scale, drop, showFold } = layout;
   // The tiles cover the step being left as well as the one being walked to.
   const [seen, setSeen] = useState({ from: step, to: step });
@@ -111,7 +111,7 @@ export function Ground({ step, layout, screenWidth, still, answers }: { step: nu
   return (
     <View style={[styles.ground, { height: groundHeight, bottom: -drop }]}>
       <Animated.View style={[styles.slide, { left: (screenWidth - stepWidth) / 2 }, slide]}>
-        {tiles.map((t) => <Behind key={`b${t}`} tile={t} left={t * stepWidth} {...size} />)}
+        {tiles.map((t) => <Behind key={`b${t}`} tile={t} night={night} left={t * stepWidth} {...size} />)}
         <Animated.View style={[styles.walked, { left: -stepWidth }, uncover]}>
           {tiles.map((t) => <Walked key={`w${t}`} tile={t} left={(t + 1) * stepWidth} {...size} />)}
         </Animated.View>

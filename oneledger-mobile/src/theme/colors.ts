@@ -56,6 +56,8 @@ export const lightColors = {
   ...creativeColors,
   // Steady's warm cream is the page ground; cards stay white on top of it.
   background: "#faf7ef",
+  /** The launch splash and lock screen: must match expo-splash-screen's backgroundColor in app.json. */
+  launchBackground: "#ffffff",
   guideScrim: "#151a38",
   surface: "#ffffff",
   borderSubtle: "#e2dfd0",
@@ -145,6 +147,8 @@ export const darkColors: Palette = {
   ...darkBrandAccent,
   ...creativeColors,
   background: "#0d0e11",
+  /** The launch splash and lock screen: must match expo-splash-screen's dark backgroundColor in app.json. */
+  launchBackground: "#0d0e11",
   guideScrim: "#000000",
   surface: "#16181d",
   borderSubtle: "#26282f",

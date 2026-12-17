@@ -17,7 +17,8 @@ import { AccountScreens } from "./AccountScreens";
 import { AnswerChoices, type Question } from "./AnswerChoices";
 import { DemoRecord } from "./DemoRecord";
 import { JourneyFrame } from "./JourneyFrame";
-import { COPY, JOURNEY_STEPS, SKIES, type JourneyStepId } from "./steps";
+import { journeyInk, useJourneyLook } from "./look";
+import { COPY, JOURNEY_STEPS, skyAt, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
 import { WORDING } from "./wording";
 
@@ -38,6 +39,8 @@ export function JourneyQuestions(props: Props) {
   const [screen, setScreen] = useState<Screen>(props.entry === "welcome" ? "welcome" : "value");
   // On a first run the account screens are not there until asked for, so the push waits.
   const account = useContext(AccountScreens);
+  const look = useJourneyLook();
+  const { ink, panel } = journeyInk(look);
   const waiting = useRef<Href | null>(null);
   useEffect(() => {
     if (!account.open || !waiting.current) return;
@@ -97,7 +100,7 @@ export function JourneyQuestions(props: Props) {
 
   const place = JOURNEY_STEPS.indexOf(screen as JourneyStepId);
   // Nothing is shown until the draft is read, so a returning person never sees step 1 flash by.
-  if (!draft) return <View style={[styles.wait, { backgroundColor: SKIES[place][1] }]} />;
+  if (!draft) return <View style={[styles.wait, { backgroundColor: skyAt(place, look)[1] }]} />;
   const copy = COPY[screen as JourneyStepId];
 
   return (
@@ -114,9 +117,9 @@ export function JourneyQuestions(props: Props) {
         secondary={screen === "welcome" && props.entry === "welcome" ? { label: copy.skip!, onPress: props.onSignIn } : undefined}
         onBack={back}
         note={screen === "intent" ? (
-          <PressableScale accessibilityRole="checkbox" accessibilityLabel="Help improve onboarding by sharing product usage" accessibilityState={{ checked: draft.analyticsConsent === true }} onPress={() => commit({ analyticsConsent: !draft.analyticsConsent })} style={styles.consent}>
-            <View style={[styles.box, draft.analyticsConsent && styles.boxOn]}>{draft.analyticsConsent ? <Feather name="check" size={16} color={c.onAmber} /> : null}</View>
-            <Text variant="caption" style={styles.consentText}>Help improve onboarding by sharing product usage. Optional; no financial records or credentials. Change it in Settings.</Text>
+          <PressableScale accessibilityRole="checkbox" accessibilityLabel="Help improve onboarding by sharing product usage" accessibilityState={{ checked: draft.analyticsConsent === true }} onPress={() => commit({ analyticsConsent: !draft.analyticsConsent })} style={[styles.consent, { backgroundColor: panel }]}>
+            <View style={[styles.box, { borderColor: ink }, draft.analyticsConsent && styles.boxOn]}>{draft.analyticsConsent ? <Feather name="check" size={16} color={c.onAmber} /> : null}</View>
+            <Text variant="caption" style={[styles.consentText, { color: ink }]}>Help improve onboarding by sharing product usage. Optional; no financial records or credentials. Change it in Settings.</Text>
           </PressableScale>
         ) : null}
       >
@@ -131,9 +134,9 @@ export function JourneyQuestions(props: Props) {
 const styles = StyleSheet.create({
   wait: { flex: 1 },
   // Its own backing: it sits over the path.
-  consent: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: c.nightPanel },
-  box: { width: 20, height: 20, borderRadius: 6, borderWidth: 2, borderColor: c.nightInk, alignItems: "center", justifyContent: "center" },
+  consent: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14 },
+  box: { width: 20, height: 20, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   boxOn: { backgroundColor: c.amber, borderColor: c.amber },
-  consentText: { color: c.nightInk, flexShrink: 1 },
+  consentText: { flexShrink: 1 },
   problem: { color: c.flagLight, marginTop: 12 },
 });
