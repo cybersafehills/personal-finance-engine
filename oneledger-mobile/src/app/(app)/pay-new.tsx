@@ -32,6 +32,7 @@ import { posterPrefill } from "@/features/scan/poster";
 import { accountNetwork, formatLocalMsisdn } from "@/features/pay/target";
 import { EKASH_LIMIT_RWF, missingDigitsNote, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
 import { AccountPicker } from "@/features/pay/AccountPicker";
+import { PayingBalanceLine } from "@/features/pay/PayingBalanceLine";
 import { createKeyTracker } from "@/features/pay/key";
 import { type PayKind } from "@/features/pay/new-form";
 import { loadPayableAccounts } from "@/features/pay/payment-accounts";
@@ -638,6 +639,8 @@ export default function PayNew() {
           />
 
 
+          {/* Express: the recorded balance of the paying account, one small line above the receiver box. */}
+          <PayingBalanceLine accountId={chosenId} />
           <ReceiverField
               appearance="spotlight"
               leadingActions={payerControl}
