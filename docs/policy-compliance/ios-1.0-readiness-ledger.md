@@ -72,7 +72,7 @@ With #472, #466 and the fixes above, mobile types and lint are clean and 2,627 m
 
 ### Tests after the last changes
 
-Run here on #454, #472, #473, #474, #475, #476 and #477 together: mobile types and lint clean, Expo Doctor passed, 2,758 mobile tests, 1,483 web
+Run here on #454, #472, #473, #474, #475, #476 and #477 together: mobile types and lint clean, Expo Doctor passed, 2,771 mobile tests, 1,483 web
 unit tests, web types and lint, all edge function tests, and 2,447 database checks. StoreKit passed 18 of 18.
 
 ### The earlier full run
@@ -128,6 +128,8 @@ whether `COUNTERPARTIES_ENABLED` is on there was not checked, so People may not 
 | Added later, #477: links with the app signed out, closed, open on a page and open on a sheet; also with Express on | PASS |
 | Added later, dark mode: Home, Transactions, Pay, Send money, Request, Add a transaction, Wallets, Notifications, USSD, Insights, All wallets, Business cash flow, plans | PASS |
 | Added later, #475 on iPhone 17: the pop-up on the Pay sheet and Send money, light and dark, "Try it" and a restart opening on Pay, a link opened over it, the app lock covering it, and the Pay guide | PASS after the three fixes |
+| #476 on iPhone 17, Express: balance known and not known, switching the paying account, hidden balances, dark mode, large text, and no movement while it loads. Estimated and out-of-date wording by unit test only | PASS after the two fixes |
+| The Pay guide on iPhone 17: all three steps, Back out of the sheet, Done | PASS after the fix |
 | Referrals while off | No row in More, and the link goes Home |
 
 **Pay button.** On `/accounts`, `/person`, `/request`, `/support/<id>`, `/all-wallets`, `/business-cash-flow`,
