@@ -41,7 +41,7 @@ Added on 17 December, after #471, by the owner's decision:
 - **#477, spending alerts:** months before someone started recording counted as zero, so a person whose spending was down could be told it was "78% above your usual pace". Only recorded months are compared now, and at least two are needed. This runs on the server, so it needs the website deploy. Also on `main`.
 - **#477, Plan & billing:** on a 6.3-inch iPhone the plan's benefits were cut off, and the free-trial page hid the sentence saying when to cancel. Both now show in full.
 - **#478 and #479:** the lock screen matches the launch screen, and sign-in, the security code page and the sign-up journey have day and night looks. Five files overlapped with the RC; its no-passcode text, time limits and sign-out cleanup are kept. Faults found by walking all of it on iPhone 17, fixed here and not yet on `main`: the clock and battery were black on the night look; the company line crossed the drawn path and was hard to read by day; iPhone's Strong Password panel hid the password box.
-- **App lock after signing up:** on a phone with app lock on, confirming the email code was met by a Face ID request. The new session arrived before the lock was lifted. The lock is now lifted while nobody is signed in. A saved session that could not be restored stays locked. An old fault, also on `main`.
+- **App lock after signing up:** on a phone with app lock on, confirming the email code was met by a Face ID request. The new session arrived before the lock was lifted. The lock is now lifted while nobody is signed in. A saved session that could not be restored stays locked. An old fault, also on `main`. With the lock lifted, a slow sign-out on a bad connection could have shown the old account again for a moment, so after Sign out the app now accepts a session only from a new sign-in or sign-up.
 - **Regional preferences** is a page in the app. Before, the row on Your profile opened the website's form. Country, currency, time zone, language and date format are saved to the same record.
 
 ### Main and the RC
@@ -77,7 +77,7 @@ With #472, #466 and the fixes above, mobile types and lint are clean and 2,627 m
 
 ### Tests after the last changes
 
-Run here on #454 and #472 to #479 together: mobile types and lint clean, Expo Doctor passed, 2,803 mobile tests, 1,483 web
+Run here on #454 and #472 to #479 together: mobile types and lint clean, Expo Doctor passed, 2,808 mobile tests, 1,483 web
 unit tests, web types and lint, all edge function tests, and 2,447 database checks. StoreKit passed 18 of 18.
 
 ### The earlier full run

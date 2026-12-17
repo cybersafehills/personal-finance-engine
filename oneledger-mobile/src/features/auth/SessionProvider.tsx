@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -69,7 +70,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [startupError, setStartupError] = useState<string | null>(null);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
 
+  // After Sign out, only a new sign-in may bring a session. Ending the old one can outlast the
+  // time sign-out waits for it, and a late token refresh would otherwise show the account again.
+  const signedOut = useRef(false);
+  const expectSession = useCallback(async <T,>(request: () => Promise<T>, arrived: (result: T) => boolean): Promise<T> => {
+    const before = signedOut.current;
+    signedOut.current = false;
+    let accepted = false;
+    try {
+      const result = await request();
+      accepted = arrived(result);
+      return result;
+    } finally {
+      if (!accepted && before) signedOut.current = true;
+    }
+  }, []);
+
   const retrySession = useCallback(() => {
+    signedOut.current = false;
     setLoading(true);
     setStartupError(null);
     setRestoreAttempt((attempt) => attempt + 1);
@@ -107,6 +125,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { data: listener } = client.auth.onAuthStateChange(
       (event, next) => {
         if (!active || !restored) return;
+        if (next && signedOut.current) return;
         setSession(next);
         if (event === "SIGNED_OUT") {
           setMfaRequired(false);
@@ -136,10 +155,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Presentation only, and armed here alone: an explicit sign-in. Armed
       // before the session lands so Home finds it on first mount.
       armGreeting();
-      const { error } = await supabase.auth.setSession({
-        access_token: result.accessToken,
-        refresh_token: result.refreshToken,
-      });
+      const client = supabase;
+      const { error } = await expectSession(
+        () => client.auth.setSession({ access_token: result.accessToken, refresh_token: result.refreshToken }),
+        (adopted) => !adopted.error,
+      );
       if (error) {
         endGreeting();
         setMfaRequired(false);
@@ -147,19 +167,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       return { ok: true };
     },
-    [],
+    [expectSession],
   );
 
   const signUp = useCallback(async (rawEmail: string, password: string): Promise<SignUpResult> => {
     if (!supabase) return { ok: false, message: "This build isn't connected to OneLedger yet." };
     const checked = validateRegistration(rawEmail, password);
     if (checked.emailError || checked.passwordError) return { ok: false, message: (checked.emailError ?? checked.passwordError)! };
-    const { data, error } = await supabase.auth.signUp({
+    const client = supabase;
+    const { data, error } = await expectSession(() => client.auth.signUp({
       email: checked.email,
       password,
       // The link in the same email lands on the web's confirm page; the code works in the app.
       options: config.apiBaseUrl ? { emailRedirectTo: `${config.apiBaseUrl}/auth/confirm` } : undefined,
-    });
+    }), (created) => !!created.data.session);
     if (error) return { ok: false, message: registrationErrorMessage(error.message) };
     // An address that already has an account comes back as a user with no identities, and no email is sent.
     if (data.user && (data.user.identities?.length ?? 1) === 0) {
@@ -168,20 +189,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (data.session) return { ok: true, needsCode: false };
     await savePendingSignup(checked.email);
     return { ok: true, needsCode: true };
-  }, []);
+  }, [expectSession]);
 
   const verifySignupCode = useCallback(async (email: string, code: string): Promise<ActionResult> => {
     if (!supabase) return NOT_CONFIGURED;
     const token = cleanCode(code);
     if (token.length !== SIGNUP_CODE_LENGTH) return { ok: false, message: `Enter the ${SIGNUP_CODE_LENGTH}-digit code from the email.` };
-    const { error } = await supabase.auth.verifyOtp({ type: "email", email, token });
+    const client = supabase;
+    const { error } = await expectSession(() => client.auth.verifyOtp({ type: "email", email, token }), (verified) => !verified.error);
     if (error) {
       return { ok: false, message: codeErrorMessage(error) };
     }
     await clearPendingSignup();
     // The session arrives through onAuthStateChange, exactly as after a sign-in.
     return { ok: true };
-  }, []);
+  }, [expectSession]);
 
   const resendSignupCode = useCallback(async (email: string): Promise<ActionResult> => {
     if (!supabase) return NOT_CONFIGURED;
@@ -237,6 +259,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    signedOut.current = true;
     try {
       // While still signed in: stop pushes to this phone for this account.
       // Bounded, so a dead connection can never make sign-out hang.
