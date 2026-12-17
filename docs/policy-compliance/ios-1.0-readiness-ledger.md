@@ -15,11 +15,11 @@ This is the only readiness document. Copy, screenshots and review notes live in
 | Item | Value |
 |---|---|
 | Final RC SHA | Not set. It replaces `c4281d1a09c19caaafcc596dcc1f0385ab1b3a80` (#471), which the owner chose not to freeze. A file cannot hold the SHA of its own commit, so it goes in the last pull request merged into the RC |
-| Tested app code | `89618dd6d9e8aa5e0ad1b97bee089cbcff32605a`. The app code added after it, in #472, #474 and #477, was tested separately, see "Added on 17 December" and "Tests after the last changes" |
+| Tested app code | `89618dd6d9e8aa5e0ad1b97bee089cbcff32605a`. The app code added after it, in #472, #474, #477 and the sign-in and lock design pull request, was tested separately, see "Added on 17 December" and "Tests after the last changes" |
 | RC before this merge | `7c3f14667a9408d2864d54e90759a99e509c716d` |
-| `main` included | Up to `01adef19bca46d71d4334d4922e0d6b7c4e7d746` (#476) |
-| `main` now | The same on 17 December, 11:20 |
-| Pull requests brought since the baseline | #456, #463, #465, #466, #468, #469, #471, #472, #473, #474, #475, #476, #477, #454 |
+| `main` included | Up to `310f2e591e797cb81f62b339a6c0a45369063255` (#478, #479) |
+| `main` now | The same on 17 December, 13:00 |
+| Pull requests brought since the baseline | #456, #463, #465, #466, #468, #469, #471, #472, #473, #474, #475, #476, #477, #478, #479, #454 |
 
 Fixes made after the baseline, all in #471:
 
@@ -40,6 +40,9 @@ Added on 17 December, after #471, by the owner's decision:
 - **#477, pages opened from links:** a link to a closed app could open a page with nothing behind it. Every link the app accepts now opens on top of Home, with the app closed or open, and waits for sign-in, setup and the app lock.
 - **#477, spending alerts:** months before someone started recording counted as zero, so a person whose spending was down could be told it was "78% above your usual pace". Only recorded months are compared now, and at least two are needed. This runs on the server, so it needs the website deploy. Also on `main`.
 - **#477, Plan & billing:** on a 6.3-inch iPhone the plan's benefits were cut off, and the free-trial page hid the sentence saying when to cancel. Both now show in full.
+- **#478 and #479:** the lock screen matches the launch screen, and sign-in, the security code page and the sign-up journey have day and night looks. Five files overlapped with the RC; its no-passcode text, time limits and sign-out cleanup are kept. Faults found by walking all of it on iPhone 17, fixed here and not yet on `main`: the clock and battery were black on the night look; the company line crossed the drawn path and was hard to read by day; iPhone's Strong Password panel hid the password box.
+- **App lock after signing up:** on a phone with app lock on, confirming the email code was met by a Face ID request. The new session arrived before the lock was lifted. The lock is now lifted while nobody is signed in. A saved session that could not be restored stays locked. An old fault, also on `main`.
+- **Regional preferences** is a page in the app. Before, the row on Your profile opened the website's form. Country, currency, time zone, language and date format are saved to the same record.
 
 ### Main and the RC
 
@@ -62,6 +65,7 @@ Added on 17 December, after #471, by the owner's decision:
 | #473: a recorded clip on the website's Pay suggestion | IN THE RC. Website only |
 | #475: the Express suggestion as a pop-up | IN THE RC, by the owner's decision on 17 December, with the three fixes above |
 | #476: the paying account's recorded balance on Express Pay | IN THE RC, by the owner's decision on 17 December, with the two fixes above |
+| #478: lock screen look; #479: sign-in and journey look | IN THE RC, by the owner's decision on 17 December, with the fixes above |
 | #449: merchant posters printed in another layout | POST-1.0. Not in the candidate |
 | Other open PRs to main | Not assessed |
 
@@ -73,7 +77,7 @@ With #472, #466 and the fixes above, mobile types and lint are clean and 2,627 m
 
 ### Tests after the last changes
 
-Run here on #454, #472, #473, #474, #475, #476 and #477 together: mobile types and lint clean, Expo Doctor passed, 2,774 mobile tests, 1,483 web
+Run here on #454 and #472 to #479 together: mobile types and lint clean, Expo Doctor passed, 2,803 mobile tests, 1,483 web
 unit tests, web types and lint, all edge function tests, and 2,447 database checks. StoreKit passed 18 of 18.
 
 ### The earlier full run
@@ -130,6 +134,9 @@ whether `COUNTERPARTIES_ENABLED` is on there was not checked, so People may not 
 | Added later, dark mode: Home, Transactions, Pay, Send money, Request, Add a transaction, Wallets, Notifications, USSD, Insights, All wallets, Business cash flow, plans | PASS |
 | Added later, #475 on iPhone 17: the pop-up on the Pay sheet and Send money, light and dark, "Try it" and a restart opening on Pay, a link opened over it, the app lock covering it, and the Pay guide | PASS after the three fixes |
 | #476 on iPhone 17, Express: balance known and not known, switching the paying account, hidden balances, dark mode, large text, and no movement while it loads. Estimated and out-of-date wording by unit test only | PASS after the two fixes |
+| #479 on iPhone 17: a new account from step 2 to Home with the emailed code, a wrong code, missing name, stopping and reopening halfway; sign-in with and without a security code. Day and night looks | PASS after the fixes |
+| #478 on iPhone 17: light and dark, failed Face ID, Sign out and its confirmation, unlock, sign-up with the lock on | PASS after the fix |
+| Regional preferences on iPhone 17: light, dark, large text, save and read back | PASS |
 | Guides on iPhone 17: a fresh sign-in's welcome card ("Not now", and "Show essentials" from its replay), the first-run tour to the end with its tab change, the Pay, Scan and Request guides, switching apps during a guide, and the app lock over a guide on the Pay sheet | PASS after the fixes |
 | The Express pop-up after "Try it" and "Switch back to Classic" on iPhone 17: the card stays below Send to as the balance line comes and goes | PASS after the fix |
 | Referrals while off | No row in More, and the link goes Home |
@@ -321,6 +328,7 @@ Upload nothing without approval. Recapture on the final build, with the demo acc
 | `06-add`, `07-import` | KEEP | What they show did not change |
 | `08-shortcut` | RECAPTURE | Setup changed, and Pay no longer floats there |
 | `09-your-data` | RECAPTURE | Pay no longer floats there |
+| Sign-in, sign-up, email code, lock screen | NONE | No image shows them |
 | Eight subscription review images | CREATE | From TestFlight |
 
 ## Demo account
