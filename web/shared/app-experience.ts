@@ -118,6 +118,8 @@ export type DiscoveryRecord = {
   shownCount: number;
   /** ISO time of the last change. */
   updatedAt: string;
+  /** ISO time it was first shown (the row's created_at), when known. */
+  firstShownAt?: string;
 };
 
 export function parseDiscoveryState(value: unknown): DiscoveryState | null {
@@ -177,11 +179,62 @@ export function nextDiscoveryRecord(
 ): DiscoveryRecord {
   const base = record && record.version >= version ? record : null;
   const shownCount = (base?.shownCount ?? 0) + (event === "presented" ? 1 : 0);
+  const firstShownAt = base?.firstShownAt ?? (event === "presented" ? now : undefined);
   // A final answer is never downgraded by a later "presented".
   if (base && (base.state === "dismissed" || base.state === "completed") && event === "presented") {
     return { ...base, shownCount, updatedAt: now };
   }
-  return { state: event, version, shownCount: Math.min(shownCount, 99), updatedAt: now };
+  return {
+    state: event,
+    version,
+    shownCount: Math.min(shownCount, 99),
+    updatedAt: now,
+    ...(firstShownAt ? { firstShownAt } : {}),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The Pay suggestion: "Want OneLedger to open on Pay?", offered now and then
+// when someone opens Pay, with a short animation of the difference.
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const PAY_PROMPT = {
+  key: "app_experience_pay_prompt",
+  version: 1,
+  /** At most once a week... */
+  intervalMs: 7 * DAY_MS,
+  /** ...for one month from the first time it was shown, then never again. */
+  windowMs: 30 * DAY_MS,
+  /** A hard cap on top of the window (a month holds at most five weekly slots). */
+  maxShows: 5,
+} as const;
+
+/**
+ * Whether the Pay suggestion may show now. Gentle by design:
+ *  - never while the feature is off or Pay is unavailable, and never to someone
+ *    who has already chosen an experience (Classic or Express) or uses Express;
+ *  - "No thanks" (dismissed) or "Try it" (completed): never again;
+ *  - at most once every `intervalMs`, only within `windowMs` of the first
+ *    showing, and never more than `maxShows` times;
+ *  - "Close" just waits for the next weekly slot.
+ * Callers also show it at most once per app session.
+ */
+export function payPromptEligible(
+  record: DiscoveryRecord | null,
+  ctx: { featureEnabled: boolean; payAvailable: boolean; alreadyChosen: boolean; now: number },
+  policy: { version: number; intervalMs: number; windowMs: number; maxShows: number } = PAY_PROMPT,
+): boolean {
+  if (!ctx.featureEnabled || !ctx.payAvailable || ctx.alreadyChosen) return false;
+  const current = record && record.version >= policy.version ? record : null;
+  if (!current) return true;
+  if (current.state === "dismissed" || current.state === "completed") return false;
+  if (current.shownCount >= policy.maxShows) return false;
+  const first = current.firstShownAt ? Date.parse(current.firstShownAt) : NaN;
+  if (Number.isFinite(first) && ctx.now - first >= policy.windowMs) return false;
+  const last = Date.parse(current.updatedAt);
+  if (!Number.isFinite(last)) return false;
+  return ctx.now - last >= policy.intervalMs;
 }
 
 // ---------------------------------------------------------------------------
@@ -209,6 +262,21 @@ export const APP_EXPERIENCE_COPY = {
     body: "Prefer making payments over viewing your financial dashboard? Choose how OneLedger opens and switch whenever you want.",
     primary: "Explore app experiences",
     secondary: "Maybe later",
+  },
+  payPrompt: {
+    title: "Want OneLedger to open on Pay?",
+    body: "With Express, OneLedger starts on Pay instead of your dashboard. Your dashboard is still one tap away, and you can switch back anytime in Settings.",
+    animationLabel:
+      "A short animation: Classic opens on your financial dashboard; Express opens on Pay, with your payment actions first.",
+    classic: "Classic",
+    express: "Express",
+    tryIt: "Try it",
+    close: "Close",
+    noThanks: "No thanks, don't suggest this again",
+    tried: "Done. OneLedger will open on Pay from now on.",
+    switchBack: "Switch back to Classic",
+    switchedBack: "OK, OneLedger will keep opening on your dashboard.",
+    error: "That didn't save. Check your connection and try again.",
   },
   settingsCard: {
     title: "Make it yours",

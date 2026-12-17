@@ -9,7 +9,8 @@
 | Favourite services (≤4, ordered) | secure store, per user | device | mobile only |
 | People you pay | derived from own payments/saved recipients | person | reused, no new data |
 | Recent payments | `payment_intents` | Space | reused |
-| Suggestions ("you usually…") | — | — | **not built** (deliberately: needs its own consent and explainability review) |
+| Pay suggestion ("Want OneLedger to open on Pay?") | `user_feature_discovery` | person, all devices | yes (web + mobile), see below |
+| Behavioural suggestions ("you usually…") | — | — | **not built** (deliberately: needs its own consent and explainability review) |
 
 No behavioural profiling, no new tracking, no third-party analytics.
 
@@ -41,6 +42,49 @@ Same rules, surface `settings`, copy `APP_EXPERIENCE_COPY.settingsCard`:
 **Make it yours** — "Choose whether OneLedger opens on your financial
 dashboard or directly on Pay." with **Show me how** (→ App Experience
 settings) and ✕.
+
+## Discovery — the Pay suggestion
+
+For someone still on Classic who opens Pay: a small card at the top of the
+Pay sheet (mobile) / Pay launcher (web). It never blocks Pay; every action
+stays usable below it.
+
+> *[animated phone: Classic → Express]*
+> **Want OneLedger to open on Pay?**
+> With Express, OneLedger starts on Pay instead of your dashboard. Your
+> dashboard is still one tap away, and you can switch back anytime in Settings.
+> [Try it] [Close]
+> No thanks, don't suggest this again
+
+| Button | What it does |
+|---|---|
+| **Try it** | Switches the person to Express on all their devices and confirms: "Done. OneLedger will open on Pay from now on." with **Switch back to Classic** right there. Never suggested again. |
+| **Close** | Hides it. It may come back in a later week. |
+| **No thanks, don't suggest this again** | Never suggested again, on any device. Also stops the Home announcement and Settings card. |
+
+**When it shows** (`payPromptEligible`, `PAY_PROMPT` in `web/shared/app-experience.ts`):
+
+- only when the feature is on, Pay is available, and the person has **never
+  chosen** an experience (anyone who picked Classic or Express in Settings,
+  or uses a device override, is never asked);
+- at most **once a week** (7 days since it was last shown or closed);
+- only within **one month** (30 days) of the first time it was shown, and
+  never more than 5 times in all; after that it stops for good;
+- at most once per app session (mobile), and never on Express's own Pay home.
+
+**The animation** (`ExperienceMorph`): a small phone drawn from the app's own
+colours (no video file, follows light/dark). It plays once, about 4 seconds
+(Classic → Express → Classic → rests on Express), with a **Replay** control.
+With "reduce motion" on, it is a still side-by-side picture of both. One
+accessible label describes it; the card's text says the same in words.
+
+**Storage**: a second row in `user_feature_discovery` under the key
+`app_experience_pay_prompt` (no schema change). `created_at` is the first
+showing and starts the month; `shown_count` and `updated_at` drive the weekly
+spacing. On mobile a per-user copy on the phone keeps the answer offline.
+
+This is a fixed-schedule reminder, not behavioural profiling: it does not look
+at what or how often the person pays.
 
 ## State model
 

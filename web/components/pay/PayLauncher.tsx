@@ -9,6 +9,7 @@ import { messages } from "../../lib/ussd/messages";
 import type { LauncherSnapshot } from "../../app/pay/actions";
 import { trackScanEvent } from "../../lib/pay/scan-analytics";
 import { CloseIcon, PayIcon, QrScanIcon, StarIcon } from "../icons";
+import { PayPromptCard } from "../app-experience/PayPromptCard";
 
 const t = messages().pay;
 
@@ -263,6 +264,8 @@ function LauncherPanel({
             </Suspense>
           ) : (
             <>
+              {/* Now and then, to someone on Classic: "Want OneLedger to open on Pay?" */}
+              <PayPromptCard />
               {scanEnabled && (
                 <button
                   ref={scanEntryRef}

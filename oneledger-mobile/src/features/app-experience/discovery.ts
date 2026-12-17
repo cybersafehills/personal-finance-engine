@@ -41,11 +41,13 @@ export function parseRecord(raw: unknown): DiscoveryRecord | null {
   const version = Number(r.version);
   const shownCount = Number(r.shownCount ?? r.shown_count);
   const updatedAt = typeof (r.updatedAt ?? r.updated_at) === "string" ? String(r.updatedAt ?? r.updated_at) : new Date(0).toISOString();
+  const first = r.firstShownAt ?? r.created_at;
   return {
     state: st,
     version: Number.isInteger(version) && version > 0 ? version : 1,
     shownCount: Number.isInteger(shownCount) && shownCount >= 0 ? shownCount : 0,
     updatedAt,
+    ...(typeof first === "string" ? { firstShownAt: first } : {}),
   };
 }
 
