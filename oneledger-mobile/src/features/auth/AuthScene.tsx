@@ -4,8 +4,8 @@
 import Feather from "@expo/vector-icons/Feather";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useContext, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputProps, type ScrollViewInstance } from "react-native";
+import { useContext, useId, useRef, useState, type ReactNode } from "react";
+import { ActivityIndicator, InputAccessoryView, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputProps, type ScrollViewInstance } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
@@ -18,7 +18,7 @@ import { LookSwitch } from "@/features/journey/JourneyFrame";
 import { useJourneyLook } from "@/features/journey/look";
 import { useFocusedFieldInView } from "@/hooks/useFocusedFieldInView";
 import { authScenes, journey } from "@/theme/journey-art";
-import { fonts } from "@/theme/typography";
+import { fonts, MAX_FONT_SCALE } from "@/theme/typography";
 
 export const SCENES = authScenes;
 
@@ -84,12 +84,19 @@ export function AuthScene({ title, subtitle, children, footer }: { title: string
 export function AuthField({ label, help, error, secret, style, ...input }: TextInputProps & { label: string; help?: string; error?: string | null; secret?: boolean }) {
   const s = useScene();
   const [shown, setShown] = useState(false);
+  const id = useId();
+  // iPhone's number pad has no Return key, so it gets a "Done" bar, as TextField does.
+  const doneBar = Platform.OS === "ios" && input.keyboardType === "number-pad";
   return (
     <View style={styles.field}>
       <Text variant="label" style={{ color: s.ink }}>{label}</Text>
       <View>
         <TextInput
           accessibilityLabel={label}
+          accessibilityHint={error ?? help}
+          aria-invalid={!!error}
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          inputAccessoryViewID={doneBar ? `${id}-done` : undefined}
           placeholderTextColor={s.hint}
           selectionColor={journey.amber}
           secureTextEntry={secret && !shown}
@@ -102,6 +109,15 @@ export function AuthField({ label, help, error, secret, style, ...input }: TextI
           </Pressable>
         ) : null}
       </View>
+      {doneBar ? (
+        <InputAccessoryView nativeID={`${id}-done`}>
+          <View style={[styles.doneBar, { backgroundColor: s.field, borderTopColor: s.fieldBorder }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Done" onPress={Keyboard.dismiss} hitSlop={8} style={styles.done}>
+              <Text variant="bodyStrong" style={{ color: s.fieldText }}>Done</Text>
+            </Pressable>
+          </View>
+        </InputAccessoryView>
+      ) : null}
       {error ? <Text variant="label" accessibilityRole="alert" style={styles.error}>{error}</Text> : help ? <Text variant="caption" style={{ color: s.soft }}>{help}</Text> : null}
     </View>
   );
@@ -176,6 +192,8 @@ const styles = StyleSheet.create({
   input: { minHeight: 52, borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, fontSize: 16, fontFamily: fonts.regular },
   inputSecret: { paddingRight: 56 },
   eye: { position: "absolute", right: 4, top: 4, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  doneBar: { flexDirection: "row", justifyContent: "flex-end", borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16 },
+  done: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
   error: { color: journey.error, backgroundColor: journey.paper, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, alignSelf: "flex-start" },
   go: { minHeight: 54, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 20, paddingVertical: 12 },
   goLabel: { color: journey.onAmber, fontFamily: fonts.semibold, fontSize: 16 },
