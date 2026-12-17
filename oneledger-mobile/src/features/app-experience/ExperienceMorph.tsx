@@ -159,10 +159,10 @@ const useStyles = makeStyles((c) =>
     chart: { flexDirection: "row", alignItems: "flex-end", gap: 3, height: 20 },
     chartBar: { flex: 1, borderRadius: 2, backgroundColor: c.borderSubtle },
     grid: { flexDirection: "row", flexWrap: "wrap", gap: 3 },
-    tile: { width: "30%", aspectRatio: 1, borderRadius: 3, backgroundColor: c.borderSubtle },
+    tile: { width: 14, height: 14, borderRadius: 3, backgroundColor: c.borderSubtle },
     people: { flexDirection: "row", gap: 4 },
     dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: c.borderSubtle },
-    labels: { height: 16, alignItems: "center", justifyContent: "center" },
+    labels: { height: 16, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
     center: { alignItems: "center", justifyContent: "center" },
   }),
 );

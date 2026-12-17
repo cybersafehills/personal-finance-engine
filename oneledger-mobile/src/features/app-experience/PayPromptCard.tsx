@@ -19,7 +19,7 @@ const COPY = APP_EXPERIENCE_COPY.payPrompt;
 type Phase = "ask" | "tried" | "switchedBack";
 
 /**
- * "Want OneLedger to open on Pay?" - offered at the top of the Pay sheet now
+ * "Want OneLedger to open on Pay?" - offered on the Pay screens now
  * and then (at most once a week, for one month; payPromptEligible decides),
  * never to someone who has already chosen an experience. It never blocks the
  * sheet: every Pay action stays usable below it.

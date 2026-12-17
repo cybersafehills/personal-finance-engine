@@ -617,8 +617,6 @@ export default function PayNew() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {missingDraftAccount ? <Text color="attention" accessibilityRole="alert">The saved paying account is no longer available. Choose an account before continuing.</Text> : null}
-          {/* The Express suggestion, only on an untouched form; one card at a time, so a partner offer waits. */}
-          {!submitting && !recipientText && !amountText ? <PayPromptCard config={getPayConfigCache() ?? {}} /> : null}
           <PartnerPlacement slot="top" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} blockedBy={payPrompt.decision === "shown" ? "app_experience_pay_prompt" : null} />
 
           <QuickRow
@@ -795,6 +793,10 @@ export default function PayNew() {
           ) : null}
 
 
+
+          {/* The Express suggestion, only on an untouched form. Below Send to, so nothing moves when it
+              appears; one card at a time, so a partner offer waits. */}
+          {!submitting && !recipientText && !amountText ? <PayPromptCard config={getPayConfigCache() ?? {}} /> : null}
 
           {/* Sponsored, below the form; rotation pauses while the form is in use. */}
           <PartnerPlacement slot="bottom" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} />

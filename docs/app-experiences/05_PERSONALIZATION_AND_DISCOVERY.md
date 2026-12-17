@@ -45,8 +45,8 @@ settings) and ✕.
 
 ## Discovery — the Pay suggestion
 
-For someone still on Classic who opens Pay: a small card at the top of the
-Pay sheet (mobile) / Pay launcher (web). It never blocks Pay; every action
+For someone still on Classic who opens Pay: a small card below Send to
+on the keypad screen, at the top of the Pay sheet (mobile), or in the Pay launcher (web). It never blocks Pay; every action
 stays usable below it.
 
 > *[animated phone: Classic → Express]*
