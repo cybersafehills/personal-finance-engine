@@ -33,6 +33,9 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { commercialPlanLabel as planLabel } from "../../../../web/shared/growth-profile";
 
+/** Height of everything on the plans screen except the mascot box, at ordinary text size. */
+const BESIDE_TILE = 618;
+
 /**
  * The plans screen. Every price, trial and purchase comes from the store (billing.ts); the server
  * decides access. Nothing here unlocks anything.
@@ -62,9 +65,9 @@ function PlanAndBilling() {
   const frameWidth = Math.min(width, 520);
   const short = usableHeight < 720;
   const largeText = fontScale > 1.3;
-  // Shorter phones give up some of the box so all four benefits stay in view.
-  const tileShare = short ? 0.19 : usableHeight < 750 ? 0.24 : 0.26;
-  const tileSize = Math.round(Math.min(frameWidth * 0.6, usableHeight * tileShare));
+  // The box gives up room first, so all four benefits stay in view above the pinned prices.
+  const tileRoom = short ? usableHeight * 0.19 : Math.max(usableHeight * 0.19, Math.min(usableHeight * 0.26, usableHeight - BESIDE_TILE));
+  const tileSize = Math.round(Math.min(frameWidth * 0.6, tileRoom));
   const { activeId, active } = useActiveSpace();
   const [selected, setSelected] = useState<PlanId>(active?.kind === "organization" ? "business" : "vip");
   const [interval, setInterval] = useState<Interval>("monthly");
@@ -279,8 +282,9 @@ const useStyles = makeStyles(c => StyleSheet.create({
   cta: { minHeight: 52, borderRadius: 28, alignItems: "center", justifyContent: "center", paddingHorizontal: 20, backgroundColor: c.heroStart },
   ctaOff: { opacity: 0.4 },
   center: { textAlign: "center" },
-  links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 4, marginTop: -6 },
-  link: { minHeight: 44, minWidth: 56, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
+  links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", marginTop: -6 },
+  // Narrow enough for all four links to share one row on a 390-point phone.
+  link: { minHeight: 44, minWidth: 44, paddingHorizontal: 3, alignItems: "center", justifyContent: "center" },
   underline: { textDecorationLine: "underline" },
   grow: { flex: 1 }, category: { gap: 10 }, comparisonRow: { flexDirection: "row", gap: 10, justifyContent: "space-between" },
   sheetContent: { paddingHorizontal: 24, gap: 16 }, summary: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 12 },
