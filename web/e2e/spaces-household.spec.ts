@@ -98,6 +98,7 @@ async function seedHouseholdTransaction(
       currency: "RWF",
       amount_rwf: 5000,
       fee_rwf: 0,
+      balance_after_rwf: 123456,
       occurred_at: new Date().toISOString(),
       parser_version: E2E_PARSER_VERSION,
       principal_effect_rwf: -5000,
@@ -196,6 +197,9 @@ test("household: create a Space, share a source into it, attribute a transaction
   await page.goto(`/transactions/${txnId}`);
   await expect(page.getByText(/needs an attribution/)).toBeVisible();
   await expect(page.getByText("Whose spending", { exact: true })).toBeVisible();
+  // The household keeps the balance off the row; the source's owner still
+  // sees it.
+  await expect(page.getByText("Balance after", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Change" }).click();
   await page.getByRole("radio", { name: /Shared — belongs to the household/ }).check();

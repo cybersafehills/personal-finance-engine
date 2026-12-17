@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AUTH_BUTTON } from "../../components/auth/AuthStage";
+import { CodeInput } from "../../components/auth/CodeInput";
 import { supabaseBrowser } from "../../lib/supabase/browser";
 
 type Phase =
@@ -11,7 +13,7 @@ type Phase =
 
 // TOTP step-up. The database refuses every console RPC below aal2, so this is
 // not decorative: until it succeeds the staff member sees no data.
-export function MfaStep() {
+export function MfaStep({ returnTo = "/dashboard" }: { returnTo?: string }) {
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -68,19 +70,18 @@ export function MfaStep() {
     // Hard navigation on purpose: the session just stepped up to aal2 and the
     // server must re-read the refreshed cookies from scratch.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/dashboard");
+    window.location.assign(returnTo);
   }
 
   return (
-    <div className="rounded-card border border-border bg-surface p-6 shadow-card">
-      <h1 className="text-base font-semibold">Verify your identity</h1>
-      {phase.kind === "loading" && <p className="mt-2 text-sm text-text-2">Loading…</p>}
+    <div>
+      {phase.kind === "loading" && <p className="text-sm text-text-2">Loading…</p>}
       {phase.kind === "error" && (
-        <p role="alert" className="mt-2 text-sm text-danger">{phase.message}</p>
+        <p role="alert" className="text-sm text-danger">{phase.message}</p>
       )}
       {(phase.kind === "challenge" || phase.kind === "enroll") && (
         <form
-          className="mt-3 space-y-3"
+          className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
             void verify(phase.factorId);
@@ -99,26 +100,13 @@ export function MfaStep() {
               </p>
             </div>
           )}
-          {phase.kind === "challenge" && (
-            <p className="text-sm text-text-2">Enter the 6-digit code from your authenticator app.</p>
-          )}
-          <input
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            required
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            aria-label="6-digit code"
-            className="w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-center text-lg tracking-widest"
-          />
+          <CodeInput value={code} onChange={setCode} />
           {error ? (
             <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>
           ) : null}
           <button
             disabled={busy || code.trim().length !== 6}
-            className="w-full rounded-control bg-accent px-3 py-2 text-sm font-medium text-accent-fg disabled:opacity-50"
+            className={AUTH_BUTTON}
           >
             {busy ? "Verifying…" : "Verify"}
           </button>

@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { useDockClearance } from "@/components/shell/dockClearance";
 import { StyleSheet, View } from "react-native";
-import { SafeAreaView, type Edge } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext, SafeAreaView, type Edge } from "react-native-safe-area-context";
 
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 import { space } from "@/theme/tokens";
@@ -10,7 +10,7 @@ import { makeStyles } from "@/theme/ThemeProvider";
 /**
  * Frame for screens whose body is a virtualised list (which must own the
  * scrolling itself): safe area, page gutter and the same max width as
- * `Screen`. Put the FlatList/SectionList inside.
+ * `Screen`. Put the FlatList/SectionList inside, with `useListContentStyle`.
  */
 export function ListScreen({
   children,
@@ -21,23 +21,19 @@ export function ListScreen({
   edges?: readonly Edge[];
 }) {
   const styles = useStyles();
-  const {onTabs}=useNavigationChrome();
   return (
-    <SafeAreaView style={[styles.safe,!onTabs&&{paddingBottom:84}]} edges={onTabs ? edges : [...new Set([...edges, "bottom" as const])]}>
+    <SafeAreaView style={styles.safe} edges={edges}>
       <View style={styles.body}>{children}</View>
     </SafeAreaView>
   );
 }
 
-export const listContentStyle = {
-  paddingHorizontal: space[4],
-  paddingBottom: space[6],
-} as const;
-
-/** listContentStyle plus room to scroll clear of the floating dock on a tab screen. */
+/** The page gutter plus room to scroll clear of what floats over the list: the dock on a tab, Pay elsewhere. */
 export function useListContentStyle() {
+  const { onTabs } = useNavigationChrome();
   const dock = useDockClearance();
-  return { paddingHorizontal: space[4], paddingBottom: space[6] + dock } as const;
+  const bottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  return { paddingHorizontal: space[4], paddingBottom: onTabs ? space[6] + dock : 96 + bottom } as const;
 }
 
 const useStyles = makeStyles((colors) => StyleSheet.create({

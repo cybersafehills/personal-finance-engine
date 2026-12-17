@@ -18,11 +18,16 @@ export function displayName(
     return transaction.transaction_type === "airtime" ? "MTN Airtime" : "Unknown";
   }
   // MTN's airtime SMS sometimes renders the counterparty as "Airtime with
-  // token and ET Id: ..."; show one consistent label instead.
-  if (transaction.transaction_type === "airtime" || raw.startsWith("Airtime with token")) {
+  // token and ET Id: ..."; show one consistent label instead. Airtel's keeps its own name.
+  if ((transaction.transaction_type === "airtime" && !/\bairtel\b/i.test(raw)) || raw.startsWith("Airtime with token")) {
     return "MTN Airtime";
   }
   return raw;
+}
+
+/** Paid to a company rather than a person, so its logo may stand for it. */
+export function isBusinessPayment(transaction: Pick<TransactionRow, "transaction_type" | "counterparty_name">): boolean {
+  return ["airtime", "merchant_payment", "bill_payment"].includes(transaction.transaction_type) || displayName(transaction) === "MTN Airtime";
 }
 
 export function isFailed(transaction: Pick<TransactionRow, "status" | "settlement_state">): boolean {

@@ -1,18 +1,37 @@
+import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import { Card, Text } from "@/components/ds";
 import { MenuGroup, MenuRow, MenuScreen } from "@/features/settings/MenuUI";
+import { setMotionPreference, useMotionPreferences } from "@/motion/preferences";
 import { THEME_PREFERENCES } from "@/theme/preference";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
+import { useAppExperience } from "@/features/app-experience/ExperienceLaunch";
+import { APP_EXPERIENCE_COPY } from "../../../../web/shared/app-experience";
 
 // Appearance: Automatic (follows the phone, including its automatic switch at
 // night), Light or Dark. Kept on this phone. A small preview shows what is drawn now.
 export default function Appearance() {
   const { preference, setPreference, scheme, colors } = useTheme();
   const styles = useStyles();
+  const motion = useMotionPreferences();
+  const experience = useAppExperience();
   return (
     <MenuScreen title="Appearance" subtitle="Choose how OneLedger looks on this phone.">
+      {/* Separate from the theme: changing one never changes the other. */}
+      {experience.featureEnabled && experience.payAvailable ? (
+        <MenuGroup title={APP_EXPERIENCE_COPY.settingTitle} footer={APP_EXPERIENCE_COPY.settingIntro}>
+          <MenuRow
+            role="link"
+            icon={experience.selected === "express" ? "zap" : "home"}
+            label="Where OneLedger opens"
+            value={`${APP_EXPERIENCE_COPY.options[experience.selected].label}${experience.source === "device" ? " (this phone)" : ""}`}
+            valueBelow
+            onPress={() => router.push("/app-experience")}
+          />
+        </MenuGroup>
+      ) : null}
       <MenuGroup title="Theme" footer="Automatic follows your phone's own Light / Dark setting, including when it switches at night.">
         {THEME_PREFERENCES.map((option) => (
           <MenuRow
@@ -39,6 +58,17 @@ export default function Appearance() {
           <View style={[styles.swatch, { backgroundColor: colors.ekashSolid }]} />
         </View>
       </Card>
+
+      <MenuGroup title="Motion and feedback" footer="Your phone's own reduce motion and haptics settings always apply. Reduce motion covers the app's own animations; a few navigation and payment-launcher transitions follow only your phone's setting.">
+        <MenuRow label="Reduce motion" icon="wind" toggle={motion.reduceMotion} onToggle={(v) => setMotionPreference("reduceMotion", v)} />
+        <MenuRow label="Haptic feedback" icon="smartphone" toggle={motion.haptics} onToggle={(v) => setMotionPreference("haptics", v)} />
+        <MenuRow label="Celebrations" icon="award" toggle={motion.celebrations} onToggle={(v) => setMotionPreference("celebrations", v)} />
+      </MenuGroup>
+      {__DEV__ ? (
+        <MenuGroup title="Development">
+          <MenuRow label="Motion Lab" icon="activity" onPress={() => router.push("/motion-lab")} />
+        </MenuGroup>
+      ) : null}
     </MenuScreen>
   );
 }

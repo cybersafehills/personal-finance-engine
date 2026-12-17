@@ -1,6 +1,7 @@
 import { isOneLedger3FlagEnabled } from "./oneledger3-flags";
 import "server-only";
 
+import { billingAppleEnabled } from "./billing/config";
 import { isFinancialStatementsEnabled } from "./financial-statements";
 import { isBillsEnabled } from "./bills/gate";
 import { isBusinessSurfacesEnabled } from "./experience-mode/gate";
@@ -15,6 +16,7 @@ import {
   isUssdDirectoryEnabled,
 } from "./pay/gate";
 import { isSpacesEnabled } from "./spaces/gate";
+import { isAppExperienceEnabled } from "./app-experience/gate";
 import { isPaymentRequestsEnabledForWorkspace } from "./payment-requests/owner";
 
 // Which optional surfaces are switched on for the caller's workspace, so the
@@ -38,6 +40,9 @@ export type MobileConfig = {
   paySplits: boolean;
   trustedRecipients: boolean;
   paymentRequests: boolean;
+  referrals: boolean;
+  /** In-app support (Help & support). Dark unless SUPPORT_ENABLED=true. */
+  support: boolean;
   statements: boolean;
   insights: boolean;
   bills: boolean;
@@ -45,6 +50,10 @@ export type MobileConfig = {
   integrations: boolean;
   developer: boolean;
   businessSurfaces: boolean;
+  /** App Store subscriptions. The app shows no plan or price unless this is true. */
+  subscriptions: boolean;
+  /** App Experience (Classic / Express). Dark unless APP_EXPERIENCE_ENABLED=true. */
+  appExperience: boolean;
 };
 
 export function mobileConfig(workspaceId: string | null): MobileConfig {
@@ -66,6 +75,8 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
       },
       workspaceId,
     ),
+    referrals: process.env.REFERRALS_ENABLED === "true",
+    support: process.env.SUPPORT_ENABLED === "true",
     statements: isFinancialStatementsEnabled(),
     insights: isIntelligenceEnabled(workspaceId),
     bills: isBillsEnabled(workspaceId),
@@ -73,5 +84,8 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
     integrations: isIntegrationsEnabled(workspaceId),
     developer: isDeveloperApiEnabled(workspaceId),
     businessSurfaces: isBusinessSurfacesEnabled(workspaceId),
+    // Selling needs both the switch and the certificate that verifies a payment.
+    subscriptions: billingAppleEnabled() && Boolean(process.env.APPLE_ROOT_CA_PEM),
+    appExperience: isAppExperienceEnabled(workspaceId),
   };
 }

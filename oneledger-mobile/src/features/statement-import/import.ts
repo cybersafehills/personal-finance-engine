@@ -1,6 +1,7 @@
 import { File } from "expo-file-system";
 
 import { supabase } from "@/api/supabase";
+import { loadSharedSources, type SharedSource } from "@/features/sharing/sharing";
 import { parseCsv, type ParsedCsv } from "../../../../web/shared/csv";
 import type { NormalizedStatementRow } from "../../../../web/shared/statement-import";
 
@@ -35,6 +36,18 @@ export async function pickStatement(): Promise<PickResult> {
   }
 }
 
+/**
+ * The accounts a statement can go into. The account made during setup has no source yet, so the
+ * server adds it first. If that fails, an account may be missing: never say there is none.
+ */
+export async function loadImportAccounts(): Promise<SharedSource[]> {
+  if (!supabase) throw new Error("not configured");
+  const { error } = await supabase.rpc("prepare_personal_import_accounts");
+  const sources = await loadSharedSources();
+  if (error && !sources.some((s) => s.currency === "RWF")) throw new Error("accounts not ready");
+  return sources;
+}
+
 export type ImportResult =
   | { ok: true; created: number; flagged: number; skipped: number }
   | { ok: false; message: string };
@@ -53,6 +66,7 @@ export async function importRows(sourceId: string, rows: NormalizedStatementRow[
     const { data, error } = await supabase.rpc("import_statement_transactions", { p_financial_source_id: sourceId, p_rows: rows });
     if (error) {
       if (/your own accounts/i.test(error.message)) return { ok: false, message: "You can only import statements for your own accounts." };
+      if (/franc accounts/i.test(error.message)) return { ok: false, message: "Statement import supports franc (RWF) accounts only." };
       if (/not linked to an account/i.test(error.message)) return { ok: false, message: "That account isn't ready for imports yet." };
       return { ok: false, message: UNSURE };
     }

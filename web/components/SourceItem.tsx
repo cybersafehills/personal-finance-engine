@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { Badge } from "./Badge";
+import { DestructiveConfirm } from "./ds/DestructiveConfirm";
 import {
   allocateSourceToSpace,
   setShareLinkStatus,
@@ -57,10 +58,16 @@ export function SourceItem({
 
   const run = (fn: () => Promise<SourceActionResult>) => {
     setErrorMessage(null);
-    startTransition(async () => {
-      const result = await fn();
-      if (!result.ok) setErrorMessage(result.error);
-      else setAddingShare(false);
+    return new Promise<void>((done) => {
+      startTransition(async () => {
+        try {
+          const result = await fn();
+          if (!result.ok) setErrorMessage(result.error);
+          else setAddingShare(false);
+        } finally {
+          done();
+        }
+      });
     });
   };
 
@@ -173,23 +180,15 @@ export function SourceItem({
           </button>
         )}
         {!isPrivate && (
-          <button
-            type="button"
+          <DestructiveConfirm
+            triggerLabel="Make private"
+            triggerClassName="min-h-8 text-xs font-medium text-text-muted hover:text-attention disabled:opacity-50"
+            title="Make this account private?"
+            body="Every household loses access to it immediately. You can share it again later."
+            confirmLabel="Make private"
             disabled={isPending}
-            onClick={() => {
-              if (
-                !window.confirm(
-                  "Make this account private? Every household loses access to it immediately.",
-                )
-              ) {
-                return;
-              }
-              run(() => setSourceVisibility(source.id, "personal_only"));
-            }}
-            className="min-h-8 text-xs font-medium text-text-muted hover:text-attention disabled:opacity-50"
-          >
-            Make private
-          </button>
+            onConfirm={() => run(() => setSourceVisibility(source.id, "personal_only"))}
+          />
         )}
       </div>
 

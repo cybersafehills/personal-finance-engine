@@ -29,7 +29,7 @@ Deno.test("deliveryConfig: dark unless both switches are set", () => {
   assertEquals(on.enabled, true);
   if (on.enabled) {
     assertEquals(on.apiKey, "re_abc");
-    assertEquals(on.from, "OneLedger <notifications@oneledger.app>");
+    assertEquals(on.from, "OneLedger <notifications@cybersafehills.com>");
   }
 });
 

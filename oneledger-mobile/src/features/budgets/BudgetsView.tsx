@@ -23,6 +23,7 @@ import {
   ProgressBar,
   Screen,
   ScreenHeader,
+  SkeletonBlock,
   Text,
   type ProgressTone,
 } from "@/components/ds";
@@ -38,7 +39,7 @@ import type { Budget, BudgetAllocation } from "@/features/budgets/types";
 import { useQuery } from "@/hooks/useQuery";
 import { config } from "@/lib/config";
 import { formatMoney } from "@/lib/money";
-import { space } from "@/theme/tokens";
+import { radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
 const money = (minor: number, currency: Budget["currency"]) =>
@@ -51,7 +52,7 @@ const tone = (status: BudgetAllocation["status"]): ProgressTone =>
 // from the web's canonical budget actuals.
 export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
   const load = useCallback(() => fetchBudgets(), []);
-  const { data, loading, error, refresh } = useQuery(load);
+  const { data, loading, error, refresh } = useQuery(load, { cacheKey: "budgets" });
   const { activeId } = useActiveSpace();
   const { session } = useSession();
   const loadPermission = useCallback(() => activeId ? canEditAllocations(activeId) : Promise.resolve(false), [activeId]);
@@ -60,7 +61,8 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <Screen edges={embedded ? ["left", "right"] : undefined}>
-      <ScreenHeader title={embedded ? "Plan" : "Budget"} subtitle="How this period is going" inline={embedded} />
+      {/* As the Plan tab, its name is in the tab header. */}
+      {embedded ? null : <ScreenHeader title="Budget" subtitle="How this period is going" />}
       {showDrafts && activeId && session ? (
         <BudgetDrafts key={`${session.user.id}:${activeId}`} scope={{ userId: session.user.id, workspaceId: activeId }} onActivated={refresh} />
       ) : null}
@@ -69,9 +71,7 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
       {embedded ? <PartnerPlacement id="plan" ready={data?.ok === true && data.budgets.length > 0}/> : null}
       <GuideSuggestion id="plan" enabled={data?.ok === true && data.budgets.length > 0} />
       {loading && !data ? (
-        <Text variant="label" color="textMuted">
-          Loading…
-        </Text>
+        <SkeletonBlock testID="plan-skeleton" height={220} radius={radii.card} />
       ) : error ? (
         <EmptyState title="Couldn’t load your budget." action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
       ) : data && !data.ok ? (

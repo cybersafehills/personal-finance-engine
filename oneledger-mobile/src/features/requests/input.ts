@@ -1,4 +1,4 @@
-import { toMinorUnits, type SupportedCurrency } from "@/lib/money";
+import { formatMoney, toMinorUnits, type SupportedCurrency } from "@/lib/money";
 
 import type { PaymentRequest, RequestStatus } from "./types";
 
@@ -40,21 +40,23 @@ export function normalizeMsisdn(raw: string): string | null {
 
 export type CreateInput = {
   amountText: string;
+  openAmount?: boolean;
   currency: SupportedCurrency;
   destinationType: "momo_phone" | "merchant_code";
   destination: string;
   name: string;
   reference: string;
+  description?: string;
   expiresInHours: number;
 };
 
-export type FieldErrors = Partial<Record<"amount" | "destination" | "name" | "reference", string>>;
+export type FieldErrors = Partial<Record<"amount" | "destination" | "name" | "reference" | "description", string>>;
 
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 
 export function validateInput(i: CreateInput): FieldErrors {
   const e: FieldErrors = {};
-  if (parseAmount(i.amountText, i.currency) === null) e.amount = "Enter an amount greater than zero.";
+  if (!i.openAmount && parseAmount(i.amountText, i.currency) === null) e.amount = "Enter an amount greater than zero.";
   const ok = i.destinationType === "momo_phone" ? normalizeMsisdn(i.destination) !== null : /^[0-9]{4,8}$/.test(i.destination.trim());
   if (!ok) {
     e.destination =
@@ -65,20 +67,23 @@ export function validateInput(i: CreateInput): FieldErrors {
   const name = i.name.trim();
   if (name.length < 1 || name.length > 80 || CONTROL.test(name)) e.name = "Enter the name the payer should see.";
   if (i.reference.trim().length > 64 || CONTROL.test(i.reference)) e.reference = "Keep the reference under 64 characters.";
+  if ((i.description ?? "").trim().length > 280 || CONTROL.test(i.description ?? "")) e.description = "Use up to 280 characters without line breaks.";
   return e;
 }
 
 /** The exact JSON the server expects (amount as a digit string, never a float). */
 export function buildCreateBody(i: CreateInput, idempotencyKey: string): Record<string, unknown> | null {
-  const amount = parseAmount(i.amountText, i.currency);
-  if (amount === null) return null;
+  const amount = i.openAmount ? null : parseAmount(i.amountText, i.currency);
+  if (amount === null && !i.openAmount) return null;
   return {
-    amount_minor: amount.toString(),
+    amount_minor: amount?.toString() ?? null,
+    ...(i.openAmount ? { open_amount: true } : {}),
     currency: i.currency,
     destination_type: i.destinationType,
     destination_value: i.destination.trim(),
     recipient_display: i.name.trim(),
     reference: i.reference.trim() === "" ? null : i.reference.trim(),
+    ...(i.description?.trim() ? { description: i.description.trim() } : {}),
     expires_in_hours: i.expiresInHours,
     idempotency_key: idempotencyKey,
   };
@@ -138,4 +143,9 @@ export function friendlyRequestError(raw: string | null | undefined): string {
   const s = raw ?? "";
   for (const [re, msg] of ERRORS) if (re.test(s)) return msg;
   return "Something went wrong. Please try again.";
+}
+
+/** Open amounts are never formatted as zero. */
+export function requestAmountText(amount: bigint | null, currency: SupportedCurrency): string {
+  return amount === null ? `Payer chooses · ${currency}` : formatMoney(amount, currency);
 }

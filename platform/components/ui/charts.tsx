@@ -118,7 +118,7 @@ export function Funnel({ steps }: { steps: { label: string; value: number; hint?
   return (
     <ol className="space-y-3">
       {steps.map((s, i) => {
-        const pct = Math.round((s.value / first) * 100);
+        const pct = Math.min(100, Math.round((s.value / first) * 100));
         const prev = i > 0 ? steps[i - 1].value : null;
         return (
           <li key={s.label}>
@@ -133,7 +133,9 @@ export function Funnel({ steps }: { steps: { label: string; value: number; hint?
             </div>
             <p className="mt-1 text-xs text-text-3">
               {s.hint}
-              {prev !== null && prev > 0 ? `${s.hint ? " · " : ""}${Math.round((s.value / prev) * 100)}% of previous step` : ""}
+              {prev !== null && prev > 0
+                ? `${s.hint ? " · " : ""}${s.value > prev ? "not a strict sequence: more than the step above (customers can skip steps)" : `${Math.round((s.value / prev) * 100)}% of previous step`}`
+                : ""}
             </p>
           </li>
         );

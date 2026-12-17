@@ -71,6 +71,7 @@ export async function recordBalanceAction(input: {
   }
 
   revalidatePath("/wallets");
+  revalidatePath(`/wallets/${input.accountId}`);
   return { ok: true };
 }
 
@@ -96,5 +97,6 @@ export async function setDefaultWalletAction(accountId: string): Promise<RecordB
   if (!res.ok) return { ok: false, error: "Couldn't change your default wallet. Only the owner can." };
   revalidatePath("/");
   revalidatePath("/wallets");
+  revalidatePath(`/wallets/${accountId}`);
   return { ok: true };
 }

@@ -2,10 +2,10 @@ import { router, Stack } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
-import { Button, Card, Chip, EmptyState, Screen, Text } from "@/components/ds";
+import { Button, Card, EmptyState, Screen, SegmentedControl, SelectField, Text } from "@/components/ds";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
-import { loadSharedSources, type SharedSource } from "@/features/sharing/sharing";
-import { importRows, MAX_ROWS, pickStatement, type ImportResult } from "@/features/statement-import/import";
+import type { SharedSource } from "@/features/sharing/sharing";
+import { importRows, loadImportAccounts, MAX_ROWS, pickStatement, type ImportResult } from "@/features/statement-import/import";
 import { PROVIDER_LABEL } from "@/features/wallets/display";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
@@ -15,6 +15,7 @@ import type { ParsedCsv } from "../../../../web/shared/csv";
 import {
   guessMapping,
   normalizeStatementRows,
+  statementDay,
   type ColumnMapping,
   type DateOrder,
   type DirectionStrategy,
@@ -23,7 +24,7 @@ import {
 
 const PREVIEW = 8;
 const DATE_ORDERS: [DateOrder, string][] = [["dmy", "Day first"], ["mdy", "Month first"], ["iso", "Year first"]];
-const DIRECTIONS: [DirectionStrategy, string][] = [["sign", "Minus means money out"], ["column", "A column says in or out"], ["all_out", "All money out"], ["all_in", "All money in"]];
+const DIRECTIONS: [DirectionStrategy, string][] = [["sign", "Minus means money out"], ["debit_credit", "Separate out and in columns"], ["column", "A column says in or out"], ["all_out", "All money out"], ["all_in", "All money in"]];
 
 const label = (s: SharedSource) => [s.name, PROVIDER_LABEL[s.provider], s.maskedIdentifier].filter(Boolean).join(" · ");
 
@@ -34,7 +35,7 @@ function startingMapping(headers: string[]): ColumnMapping {
 export default function ImportStatement() {
   const { colors } = useTheme();
   const { amountsHidden } = usePrivacy();
-  const load = useCallback(() => loadSharedSources(), []);
+  const load = useCallback(() => loadImportAccounts(), []);
   const { data, error, refresh } = useQuery(load);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [file, setFile] = useState<{ name: string; parsed: ParsedCsv; mapping: ColumnMapping } | null>(null);
@@ -130,7 +131,7 @@ export default function ImportStatement() {
     <>
       <Card style={styles.gap}>
         <Text variant="title" accessibilityRole="header">1. Account</Text>
-        <View style={styles.row}>{accounts.map((s) => <Chip key={s.id} label={label(s)} selected={account?.id === s.id} onPress={() => setChosenId(s.id)} />)}</View>
+        <SelectField label="Import into" value={account?.id ?? null} placeholder="Choose an account" onChange={(id) => id && setChosenId(id)} options={accounts.map((s) => ({ value: s.id, label: label(s) }))} />
         {others > 0 ? <Text variant="caption" color="textMuted">Accounts in other currencies can&apos;t be imported here yet.</Text> : null}
       </Card>
 
@@ -146,7 +147,12 @@ export default function ImportStatement() {
             <Text variant="title" accessibilityRole="header">3. Match the columns</Text>
             <Columns title="Date column" headers={file.parsed.headers} value={file.mapping.date} onChange={(v) => set({ date: v ?? 0 })} />
             <Choices title="Date order" options={DATE_ORDERS} value={file.mapping.dateOrder} onChange={(v) => set({ dateOrder: v })} />
-            <Columns title="Amount column" headers={file.parsed.headers} value={file.mapping.amount} onChange={(v) => set({ amount: v ?? 0 })} />
+            {file.mapping.directionStrategy === "debit_credit" ? (
+              <>
+                <Columns title="Money out column" optional headers={file.parsed.headers} value={file.mapping.debitColumn ?? null} onChange={(v) => set({ debitColumn: v })} />
+                <Columns title="Money in column" optional headers={file.parsed.headers} value={file.mapping.creditColumn ?? null} onChange={(v) => set({ creditColumn: v })} />
+              </>
+            ) : <Columns title="Amount column" headers={file.parsed.headers} value={file.mapping.amount} onChange={(v) => set({ amount: v ?? 0 })} />}
             <Columns title="Description column" optional headers={file.parsed.headers} value={file.mapping.counterparty} onChange={(v) => set({ counterparty: v })} />
             <Columns title="Reference column" optional headers={file.parsed.headers} value={file.mapping.externalRef} onChange={(v) => set({ externalRef: v })} />
             <Choices title="Money in or out" options={DIRECTIONS} value={file.mapping.directionStrategy} onChange={(v) => set({ directionStrategy: v })} />
@@ -160,11 +166,12 @@ export default function ImportStatement() {
             {normalized.rows.slice(0, PREVIEW).map((r, i) => (
               <View key={i}>
                 <Text variant="label">{r.counterparty ?? "No description"}</Text>
-                <Text variant="caption" color="textMuted">{r.occurred_at.slice(0, 10)} · {r.direction === "out" ? "Money out" : r.direction === "in" ? "Money in" : "Neutral"} · {money(r.amount_minor)}</Text>
+                <Text variant="caption" color="textMuted">{statementDay(r.occurred_at)} · {r.direction === "out" ? "Money out" : r.direction === "in" ? "Money in" : "Neutral"} · {money(r.amount_minor)}</Text>
               </View>
             ))}
             {normalized.rows.length > PREVIEW ? <Text variant="caption" color="textMuted">…and {normalized.rows.length - PREVIEW} more</Text> : null}
             <Text variant="caption" color="textMuted">Check that money in and out are the right way round, and compare the totals with your statement.</Text>
+            {normalized.directionUnknown ? <Text color="attention">No amount has a minus sign or Dr/Cr, so money in can&apos;t be told from money out. Choose another option above.</Text> : null}
             {tooMany ? <Text color="attention">Import at most {MAX_ROWS} rows at a time. Export a shorter period.</Text> : null}
           </Card>
         </>
@@ -176,7 +183,7 @@ export default function ImportStatement() {
           label={account ? `Import ${count(normalized.rows.length)}` : "Choose an account first"}
           fullWidth
           loading={busy}
-          disabled={!account || normalized.rows.length === 0 || tooMany || needsDirectionColumn}
+          disabled={!account || normalized.rows.length === 0 || tooMany || needsDirectionColumn || normalized.directionUnknown}
           onPress={() => { if (account) confirm(account, normalized.rows); }}
         />
       ) : null}
@@ -184,26 +191,35 @@ export default function ImportStatement() {
   );
 }
 
+const NONE = "none";
+
 const count = (n: number) => `${n} transaction${n === 1 ? "" : "s"}`;
 
 function Choices<T extends string>({ title, options, value, onChange }: { title: string; options: [T, string][]; value: T; onChange(v: T): void }) {
   return (
     <View style={styles.gapSmall}>
-      <Text variant="label" color="textSecondary">{title}</Text>
-      <View style={styles.row}>{options.map(([v, text]) => <Chip key={v} label={text} selected={value === v} onPress={() => onChange(v)} />)}</View>
+      {/* Up to three short answers share one row; longer lists open a picker. */}
+      {options.length <= 3 ? (
+        <>
+          <Text variant="label" color="textSecondary">{title}</Text>
+          <SegmentedControl label={title} value={value} onChange={onChange} options={options.map(([v, text]) => ({ value: v, label: text }))} />
+        </>
+      ) : (
+        <SelectField label={title} value={value} searchable={false} onChange={(v) => v && onChange(v as T)} options={options.map(([v, text]) => ({ value: v, label: text }))} />
+      )}
     </View>
   );
 }
 
 function Columns({ title, headers, value, optional = false, onChange }: { title: string; headers: string[]; value: number | null; optional?: boolean; onChange(v: number | null): void }) {
   return (
-    <View style={styles.gapSmall} accessibilityLabel={title}>
-      <Text variant="label" color="textSecondary">{title}</Text>
-      <View style={styles.row}>
-        {optional ? <Chip label="None" selected={value === null} onPress={() => onChange(null)} /> : null}
-        {headers.map((header, i) => <Chip key={i} label={header || `Column ${i + 1}`} selected={value === i} onPress={() => onChange(i)} />)}
-      </View>
-    </View>
+    <SelectField
+      label={title}
+      value={value === null ? (optional ? NONE : null) : String(value)}
+      placeholder="Choose a column"
+      onChange={(v) => onChange(v === null || v === NONE ? null : Number(v))}
+      options={[...(optional ? [{ value: NONE, label: "None" }] : []), ...headers.map((header, i) => ({ value: String(i), label: header || `Column ${i + 1}` }))]}
+    />
   );
 }
 
@@ -211,5 +227,4 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 12, gap: space[4] },
   gap: { gap: space[3] },
   gapSmall: { gap: space[2] },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
 });

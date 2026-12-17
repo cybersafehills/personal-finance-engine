@@ -1,4 +1,4 @@
-import { test, expect, grantClipboard, DESKTOP_LAYOUT, payButton } from "./fixtures";
+import { test, expect, grantClipboard, DESKTOP_LAYOUT, payButton, closeSuccessSheet, prepareButton } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Pay & Services - Phase 2a (Assisted Quick Pay). Non-custodial: the
@@ -11,9 +11,9 @@ import AxeBuilder from "@axe-core/playwright";
 
 async function prepareAPersonPayment(page: import("@playwright/test").Page) {
   await page.goto("/pay/new/pay_person");
-  await page.getByPlaceholder("Phone number, e.g. 0781234567").fill("0781234567");
+  await page.getByLabel("Receiver", { exact: true }).fill("0781234567");
   await page.getByLabel(/^Amount/).fill("5000");
-  await page.getByRole("button", { name: "Prepare payment" }).click();
+  await prepareButton(page).click();
   await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}$/);
 }
 
@@ -27,6 +27,8 @@ async function prepareAPersonPayment(page: import("@playwright/test").Page) {
 async function confirmManually(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "I've confirmed this with my provider" }).click();
   await expect(page.getByText("Manually confirmed", { exact: true })).toBeVisible();
+  // Your own confirmation is never a provider's: a neutral mark, "Marked as sent".
+  expect(await closeSuccessSheet(page)).toEqual({ verified: false, title: "Marked as sent" });
   await expect(page.getByText(/You told us this payment succeeded/)).toBeVisible();
 }
 
@@ -43,13 +45,16 @@ test("the launcher's payment actions are live and route to a typed draft", async
 
 test("the review screen is honest: non-custodial notice, provider fee, no success styling", async ({
   page,
+  isMobile,
 }) => {
   await prepareAPersonPayment(page);
 
   await expect(page.getByText(/OneLedger never asks for your Mobile Money or banking PIN/)).toBeVisible();
   await expect(page.getByText(/provider will show the final fee/i)).toBeVisible();
-  // A brand-new intent is a Draft - never a check / success colour.
-  await expect(page.getByText("Draft", { exact: true })).toBeVisible();
+  // A new intent is a Draft. On a phone the preparing tap also hands it to the
+  // dialer, so it is awaiting verification. Neither is a check / success colour.
+  const status = isMobile ? "Awaiting verification" : "Draft";
+  await expect(page.getByText(status, { exact: true })).toBeVisible();
   await expect(page.getByText("Verified", { exact: true })).toHaveCount(0);
 });
 

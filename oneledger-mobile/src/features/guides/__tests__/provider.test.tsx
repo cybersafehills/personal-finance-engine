@@ -1,12 +1,12 @@
 import { useEffect } from "react";
-import { Text } from "react-native";
+import { Platform, Text } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { GuidesProvider } from "../GuidesProvider";
 import { useGuides, type GuidesContextValue } from "../context";
 import { emptyGuides, guideStorageKey } from "../model";
 import { GUIDE_REVISION, guideDefinitions } from "../definitions";
 
-type Overlay = { mode: string; title: string; body: string; action: string; step: number; total: number; onNext(): void; onClose(): void; onBack(): void; onSkip?(): void; visible?: boolean; onShow?():void; onDismiss?():void };
+type Overlay = { mode: string; title: string; body: string; action: string; step: number; total: number; target?: unknown; onNext(): void; onClose(): void; onBack(): void; onSkip?(): void; visible?: boolean; onShow?():void; onDismiss?():void };
 let mockPath = "/", mockUser = "u1", mockSpace = "s1", mockCreated = "2020-01-01", mockLocked = false;
 let mockOverlay: Overlay;
 let mockAutoDismiss = true;
@@ -141,6 +141,27 @@ it("dismisses the native tutorial before opening Pay and cancels a paused handof
   expect(mockOverlay.visible).toBe(false);expect(mockNavigate.mock.calls.some(([p])=>p==='/pay-sheet')).toBe(false);
   const dismissed=mockOverlay.onDismiss;await act(()=>guides.pause());await act(()=>dismissed?.());
   expect(mockNavigate.mock.calls.some(([p])=>p==='/pay-sheet')).toBe(false);
+});
+it.each(["ios","android"] as const)("points at items inside the Pay sheet only where their position is known (%s)", async (os) => {
+  // iOS measures from the sheet's top, so a highlight there would mark the page behind it.
+  jest.replaceProperty(Platform,"OS",os);
+  try {
+    await mount();await loaded();await start('scan');expect(mockOverlay.target).toBeTruthy();
+    await next();await coach();expect(mockPath).toBe('/pay-sheet');
+    if(os==="ios")expect(mockOverlay.target).toBeNull();else expect(mockOverlay.target).toBeTruthy();
+    expect(mockOverlay.action).toBe('Done');await next();expect(guides.active).toBe(false);
+  } finally {jest.restoreAllMocks();}
+});
+it("explains a page that has no title of its own to point at, instead of calling it empty", async () => {
+  await mount(['page-payment-requests']); await loaded();
+  jest.useFakeTimers();
+  try {
+    await act(()=>guides.start('requests')); await act(()=>jest.advanceTimersByTime(600));
+    await act(()=>mockOverlay.onNext()); await act(()=>jest.advanceTimersByTime(1400));
+    expect(mockPath).toBe('/requests'); expect(mockOverlay.mode).toBe('coach'); expect(mockOverlay.target).toBeNull();
+    expect(mockOverlay.body).toMatch(/Create a request when you are ready/); expect(mockOverlay.action).toBe('Done');
+    await act(()=>mockOverlay.onNext()); expect(guides.state.progress.requests?.status).toBe('completed');
+  } finally {jest.useRealTimers();}
 });
 it("keeps contextual invitations task-specific after the introduction is completed", async () => {
   mockGet.mockResolvedValue(JSON.stringify({...emptyGuides(),progress:{orientation:{status:'completed',step:2,revision:GUIDE_REVISION,stepId:'orientation-search'}}}));

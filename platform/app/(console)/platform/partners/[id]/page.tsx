@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- brand banners come from a public storage bucket at their own sizes */
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "../../../../../components/ui/Icon";
@@ -6,12 +7,16 @@ import { Card, ErrorState, PageHeader, StatusPill, buttonCls, ghostButtonCls, in
 import { can } from "../../../../../lib/console/permissions";
 import { consoleRpc, requireSession } from "../../../../../lib/console/access";
 import { formatDate, formatDateTime, humanizeAction } from "../../../../../lib/format";
-import { decideOffer } from "../actions";
+import { CREATIVE_SLOTS, CREATIVE_SLOT_ORDER, LOGO_SPEC, creativeUrl, type CreativeSlot } from "../../../../../lib/console/creatives";
+import { clearCreative, decideOffer, saveBrand, uploadCreative } from "../actions";
+import { SubmitButton } from "../../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Partner offer" };
 
 type Ev = { id: string; kind: string; actor_role: string | null; actor_email: string | null; note: string | null; from_status: string | null; to_status: string | null; created_at: string };
-type Offer = { id: string; ref: string; advertiser: string; advertiser_kind: string; category: string; title: string; benefit: string; eligibility: string; terms: string; destination_url: string; country: string; language: string; ends_on: string; home_featured: boolean; financial_disclosure: string | null; status: string; review_note: string | null; expired: boolean; events: Ev[] };
+type Asset = { path: string; width: number; height: number; bytes: number };
+type Brand = { advertiser_id: string; website_url: string | null; app_url: string | null; brand_colour: string | null; brand_colour_alt: string | null; brand_text: "light" | "dark"; logo_path: string | null; assets: Partial<Record<CreativeSlot, Asset>> };
+type Offer = Brand & { id: string; ref: string; advertiser: string; advertiser_kind: string; category: string; title: string; benefit: string; eligibility: string; terms: string; destination_url: string; country: string; language: string; ends_on: string; home_featured: boolean; financial_disclosure: string | null; status: string; review_note: string | null; expired: boolean; events: Ev[] };
 const TONE: Record<string, Tone> = { in_review: "attention", changes_requested: "info", approved: "positive", paused: "neutral", ended: "neutral", rejected: "danger" };
 const ACTIONS: Record<string, { decision: string; label: string; needsNote: boolean }[]> = {
   in_review: [{ decision: "approve", label: "Approve", needsNote: true }, { decision: "request_changes", label: "Request changes", needsNote: true }, { decision: "reject", label: "Reject", needsNote: true }],
@@ -20,6 +25,55 @@ const ACTIONS: Record<string, { decision: string; label: string; needsNote: bool
   paused: [{ decision: "resume", label: "Resume", needsNote: false }, { decision: "end", label: "End", needsNote: false }],
 };
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => <div><dt className="text-xs text-text-3">{label}</dt><dd className="mt-0.5 text-sm text-text">{children}</dd></div>;
+
+
+const swatch = (hex: string | null) => (hex ? <span aria-hidden className="inline-block h-4 w-4 rounded border border-line align-middle" style={{ background: hex }} /> : null);
+
+/** What the app draws when the brand has not supplied a banner for a size: the brand's colours, logo and headline. */
+function Fallback({ o, slot }: { o: Offer; slot: CreativeSlot }) {
+  const bg = o.brand_colour ? `linear-gradient(135deg, ${o.brand_colour}, ${o.brand_colour_alt ?? o.brand_colour})` : "linear-gradient(135deg,#475569,#1e293b)";
+  const fg = o.brand_text === "dark" ? "#111827" : "#ffffff";
+  const logo = creativeUrl(o.logo_path);
+  const bar = slot === "bar";
+  return (
+    <div className={`flex h-full w-full ${bar ? "flex-row items-center gap-3 px-3" : "flex-col justify-between p-4"}`} style={{ background: bg, color: fg }}>
+      <div className="flex items-center gap-2">
+                {logo ? <img src={logo} alt="" className={bar ? "h-6 w-6 rounded object-contain" : "h-8 w-8 rounded object-contain"} /> : null}
+        <span className="text-[10px] font-medium uppercase tracking-wide opacity-80">Sponsored · {o.advertiser}</span>
+      </div>
+      <p className={`${bar ? "truncate text-sm" : "text-lg"} font-semibold leading-tight`}>{o.title}</p>
+      {bar ? null : <span className="self-start rounded-full px-3 py-1 text-xs font-semibold" style={{ background: fg, color: o.brand_colour ?? "#1e293b" }}>View offer</span>}
+    </div>
+  );
+}
+
+function SlotCard({ o, slot, locked }: { o: Offer; slot: CreativeSlot; locked: boolean }) {
+  const spec = CREATIVE_SLOTS[slot];
+  const asset = o.assets?.[slot];
+  const url = creativeUrl(asset?.path);
+  return (
+    <div className="rounded-control border border-line p-3">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-medium">{spec.label} <span className="font-normal text-text-3">· {spec.width} × {spec.height}</span></h3>
+        <StatusPill tone={asset ? "positive" : "neutral"}>{asset ? "Brand banner" : "Built from brand colours"}</StatusPill>
+      </div>
+      <div className="mb-2 overflow-hidden rounded-card border border-line bg-surface-muted" style={{ aspectRatio: `${spec.width} / ${spec.height}`, maxWidth: slot === "square" ? "14rem" : slot === "tall" ? "12rem" : "26rem" }}>
+        {url ? <img src={url} alt={`${spec.label} for ${o.advertiser}`} className="h-full w-full object-cover" /> : slot === "hero" ? <div className="flex h-full items-center justify-center text-xs text-text-3">No offer image: the pop-up uses the brand colour header.</div> : <Fallback o={o} slot={slot} />}
+      </div>
+      <p className="mb-2 text-xs text-text-3">{spec.where}. {spec.note}{asset ? ` Uploaded ${asset.width} × ${asset.height}, ${Math.round(asset.bytes / 1024)} KB.` : ""}</p>
+      {locked ? null : (
+        <form action={uploadCreative} className="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="offer_id" value={o.id} /><input type="hidden" name="slot" value={slot} /><input type="hidden" name="old_path" value={asset?.path ?? ""} />
+          <input type="file" name="file" accept="image/png,image/jpeg,image/webp" required aria-label={`${spec.label} image`} className="max-w-full text-xs" />
+          <SubmitButton className={buttonCls}>{asset ? "Replace" : "Upload"}</SubmitButton>
+        </form>
+      )}
+      {asset && !locked ? (
+        <form action={clearCreative} className="mt-2"><input type="hidden" name="offer_id" value={o.id} /><input type="hidden" name="slot" value={slot} /><input type="hidden" name="old_path" value={asset.path} /><SubmitButton className={ghostButtonCls}>Remove</SubmitButton></form>
+      ) : null}
+    </div>
+  );
+}
 
 export default async function OfferPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const { id } = await params;
@@ -50,6 +104,31 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
               {financial ? <div className="sm:col-span-2"><Field label="Financial promotion disclosure"><span className="whitespace-pre-wrap">{o.financial_disclosure}</span></Field></div> : null}
             </dl>
           </Card>
+          <Card title="Brand look and feel" subtitle="So the ad arrives as the company it stands for: its colours, logo and links. Used for any size the brand has not designed a banner for, and for the offer pop-up and page.">
+            {canManage ? (
+              <form action={saveBrand} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <input type="hidden" name="offer_id" value={o.id} /><input type="hidden" name="advertiser_id" value={o.advertiser_id} />
+                <label className="text-xs text-text-3">Brand colour {swatch(o.brand_colour)}<input name="brand_colour" defaultValue={o.brand_colour ?? ""} placeholder="#123456" pattern="#[0-9A-Fa-f]{6}" maxLength={7} className={`${inputCls} mt-1 w-full font-mono`} /></label>
+                <label className="text-xs text-text-3">Second colour (optional, for the gradient) {swatch(o.brand_colour_alt)}<input name="brand_colour_alt" defaultValue={o.brand_colour_alt ?? ""} placeholder="#654321" pattern="#[0-9A-Fa-f]{6}" maxLength={7} className={`${inputCls} mt-1 w-full font-mono`} /></label>
+                <label className="text-xs text-text-3">Text on the brand colour
+                  <select name="brand_text" defaultValue={o.brand_text} className={`${inputCls} mt-1 w-full`}><option value="light">White text (for dark colours)</option><option value="dark">Dark text (for light colours)</option></select></label>
+                <label className="text-xs text-text-3">Website<input name="website" type="url" defaultValue={o.website_url ?? ""} placeholder="https://brand.example" maxLength={500} className={`${inputCls} mt-1 w-full`} /></label>
+                <label className="text-xs text-text-3 sm:col-span-2">App link (Play Store, App Store or web app) (optional)<input name="app_url" type="url" defaultValue={o.app_url ?? ""} placeholder="https://play.google.com/store/apps/details?id=…" maxLength={500} className={`${inputCls} mt-1 w-full`} /></label>
+                <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
+                  {creativeUrl(o.logo_path) ? <img src={creativeUrl(o.logo_path)!} alt={`${o.advertiser} logo`} className="h-12 w-12 rounded border border-line object-contain" /> : <span className="flex h-12 w-12 items-center justify-center rounded border border-dashed border-line text-[10px] text-text-3">No logo</span>}
+                  <label className="text-xs text-text-3">{LOGO_SPEC.label}: {LOGO_SPEC.note}<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="mt-1 block text-xs" /></label>
+                  {o.logo_path ? <label className="flex items-center gap-1 text-xs text-text-3"><input type="checkbox" name="clear_logo" /> Remove logo</label> : null}
+                </div>
+                <div className="sm:col-span-2"><SubmitButton className={buttonCls}>Save brand</SubmitButton> <span className="ml-2 text-xs text-text-3">Applies to every offer from {o.advertiser}. Changes are audited.</span></div>
+              </form>
+            ) : <p className="text-sm text-text-2">You can view the brand look and feel but not change it.</p>}
+          </Card>
+          <Card title="Brand banners" subtitle="Ask the brand to design each size below, then upload them here. The preview shows exactly what users see; sizes the brand skips are built from the brand colours.">
+            {o.status === "approved" ? <p className="mb-3 rounded-control bg-surface-muted px-3 py-2 text-sm text-text-2">This offer is live. Pause it to change a banner, then resume it so the new image is reviewed.</p> : null}
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+              {CREATIVE_SLOT_ORDER.map((slot) => <SlotCard key={slot} o={o} slot={slot} locked={!canManage || o.status === "approved"} />)}
+            </div>
+          </Card>
           <Card title="Review history" subtitle="Append-only. Entries cannot be edited or removed.">
             <ol className="space-y-4">
               {o.events.map((e) => (
@@ -72,7 +151,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
                 <input type="hidden" name="id" value={o.id} />
                 <textarea name="note" maxLength={500} rows={3} placeholder="Review note (10+ characters to approve, request changes or reject)" className={`${inputCls} h-auto w-full py-2`} aria-label="Review note" />
                 <div className="flex flex-wrap gap-2">
-                  {actions.map((a, i) => <button key={a.decision} name="decision" value={a.decision} className={i === 0 ? buttonCls : ghostButtonCls}>{a.label}</button>)}
+                  {actions.map((a, i) => <SubmitButton key={a.decision} name="decision" value={a.decision} className={i === 0 ? buttonCls : ghostButtonCls}>{a.label}</SubmitButton>)}
                 </div>
               </form>
             </Card>

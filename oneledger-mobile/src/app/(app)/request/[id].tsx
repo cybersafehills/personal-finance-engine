@@ -1,10 +1,10 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { cancelRequest, getRequest, linkRequestPayment, markRequestPaid, type ChangeResult } from "@/features/requests/actions";
-import { destinationText, statusBadge } from "@/features/requests/input";
+import { destinationText, requestAmountText, statusBadge } from "@/features/requests/input";
 import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
 import { formatMoney } from "@/lib/money";
@@ -50,7 +50,7 @@ export default function RequestDetail() {
           const canLink = r.status === "open" || r.status === "expired";
           return (
             <>
-              <ScreenHeader title={formatMoney(r.amountMinor, r.currency)} subtitle={r.recipientDisplay} />
+              <ScreenHeader title={requestAmountText(r.amountMinor, r.currency)} subtitle={r.recipientDisplay} />
               <Badge variant={b.variant}>{b.label}</Badge>
 
               {r.status === "marked_paid_by_owner" ? (
@@ -61,6 +61,7 @@ export default function RequestDetail() {
 
               <Card style={{ gap: space[2] }}>
                 <Row label={r.destinationType === "momo_phone" ? "Mobile Money number" : "Merchant code"} value={destinationText(r)} />
+                {r.description ? <Row label="Description" value={r.description} /> : null}
                 {r.reference ? <Row label="Reference" value={r.reference} /> : null}
                 <Row label="Valid until" value={formatDateTime(r.expiresAt)} />
                 <Row label="Created" value={formatDateTime(r.createdAt)} />
@@ -76,18 +77,20 @@ export default function RequestDetail() {
                 </Text>
               ) : null}
 
+              {r.matchedTransactionId ? <Button label="View the linked transaction" variant="secondary" onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: r.matchedTransactionId! } })} /> : null}
+
               {canLink ? (
                 <View style={{ gap: space[2] }}>
                   <Text variant="bodyStrong">Link the payment you received</Text>
                   {data.candidates.length === 0 ? (
                     <Text variant="label" color="textSecondary">
-                      No settled incoming payment of exactly this amount has been recorded yet. Once it is, it will appear here for you to confirm.
+                      {r.amountMinor === null ? "No eligible settled incoming payment has been recorded yet. You choose the matching payment; OneLedger does not verify it." : "No settled incoming payment of exactly this amount has been recorded yet. Once it is, it will appear here for you to confirm."}
                     </Text>
                   ) : (
                     data.candidates.map((c) => (
                       <Card key={c.id} style={{ gap: space[2] }}>
                         <Text variant="label">
-                          {c.counterpartyName ?? "Unknown sender"} · {formatDateTime(c.occurredAt)}
+                          {c.counterpartyName ?? "Unknown sender"} · {formatDateTime(c.occurredAt)}{c.amountMinor !== undefined ? ` · ${formatMoney(c.amountMinor, "RWF")}` : ""}
                         </Text>
                         <Button label="This is it" variant="secondary" disabled={busy} onPress={() => run(() => linkRequestPayment(r.id, c.id))} />
                       </Card>

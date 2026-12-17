@@ -1,11 +1,17 @@
-import { completePages, currencyFlows, type FinancialRow, type CurrencyFlow } from "../shared/financial";
+import { allRows, completeRows } from "./all-rows";
+import { currencyFlows, type FinancialRow, type CurrencyFlow } from "../shared/financial";
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import {
+  DEFAULT_ENGAGEMENT_SETTINGS,
+  parseEngagementSettings,
+  type EngagementSettings,
+} from "./notification-engagement";
 import { supabaseSession } from "./supabase-session-server";
+import { heldBalanceFor } from "./household-balance";
 import {
   aggregateCategoryTotals,
-  collectPages,
   type CategoryTotal as CategoryTotalRow,
   type TotalsRow,
 } from "./category-totals";
@@ -16,6 +22,7 @@ import {
 } from "./mobile-session-context";
 import { kigaliDateKey, kigaliDayBoundsUtc } from "./kigali-time";
 import { budgetPeriodState } from "./budget-period";
+import { pickHomeBudget, totalProjected } from "./home/home-budget";
 import { excludeLinkedTransfers, linkedTransferIdSet } from "./transfer-exclusion";
 import { ownAccountTransactionIds } from "./own-accounts";
 import {
@@ -86,11 +93,15 @@ export async function getCurrentBalance(): Promise<CurrentBalance | null> {
   const supabase = await supabaseSession();
   const workspaceId = await activeWorkspaceIdOrNone();
   const { data, error } = await supabase
-    .from("transactions")
+    // The view, not the table: it adds household balances back for the people
+    // allowed to see them.
+    .from("financial_activity_v")
     .select("balance_after_rwf, occurred_at, direction, principal_effect_rwf, account_id")
     .eq("currency", "RWF")
     .eq("workspace_id", workspaceId)
     .not("balance_after_rwf", "is", null)
+    .eq("settlement_state", "settled")
+    .lte("occurred_at", new Date().toISOString())
     // Phase U: a transaction merged into its canonical duplicate is kept
     // for evidence but is never a live transaction - here it must not be
     // mistaken for the latest balance snapshot.
@@ -132,11 +143,11 @@ export async function getCurrentBalance(): Promise<CurrentBalance | null> {
  */
 export async function getLinkedTransferIds(supabase: Awaited<ReturnType<typeof supabaseSession>>): Promise<Set<string>> {
   const workspaceId = await activeWorkspaceIdOrNone();
-  const links = await completePages<{ out_transaction_id: string; in_transaction_id: string }>(async (offset, size) => {
-    const { data, error } = await supabase.from("transfer_links").select("out_transaction_id,in_transaction_id")
-      .eq("workspace_id", workspaceId).eq("status", "linked").order("id").range(offset, offset + size - 1);
-    if (error) throw new Error("Transfer classification is unavailable.");
-    return data ?? [];
+  const links = await completeRows((after) =>
+    supabase.from("transfer_links").select("id,out_transaction_id,in_transaction_id")
+      .eq("workspace_id", workspaceId).eq("status", "linked").gt("id", after).order("id").limit(1000)
+  ).catch(() => {
+    throw new Error("Transfer classification is unavailable.");
   });
   return new Set([...linkedTransferIdSet(links), ...(await ownAccountTransactionIds(supabase, workspaceId, { strict: true }))]);
 }
@@ -151,13 +162,13 @@ export async function getTodayTotals(): Promise<TodayTotals> {
   const supabase = await supabaseSession();
   const workspaceId = await activeWorkspaceIdOrNone();
   const { startUtc, endUtc } = kigaliDayBoundsUtc(kigaliDateKey(new Date().toISOString()));
-  const rows = await completePages<FinancialRow>(async (offset, size) => {
-    const { data, error } = await supabase.from("financial_activity_v")
+  const rows = await completeRows<FinancialRow & { id: string }>((after) =>
+    supabase.from("financial_activity_v")
       .select("id,currency,direction,principal_effect_rwf,fee_effect_rwf,settlement_state,dedupe_state,is_own_transfer")
       .eq("workspace_id", workspaceId).gte("occurred_at", startUtc.toISOString()).lte("occurred_at", endUtc.toISOString())
-      .order("id").range(offset, offset + size - 1);
-    if (error) throw new Error("Today's financial totals are unavailable.");
-    return data ?? [];
+      .gt("id", after).order("id").limit(1000)
+  ).catch(() => {
+    throw new Error("Today's financial totals are unavailable.");
   });
   const byCurrency = currencyFlows(rows);
   const rwf = byCurrency.find((r) => r.currency === "RWF");
@@ -190,12 +201,12 @@ export type LifetimeFlowTotals = {
 export async function getLifetimeFlowTotals(): Promise<LifetimeFlowTotals> {
   const supabase = await supabaseSession();
   const workspaceId = await activeWorkspaceIdOrNone();
-  const rows = await completePages<FinancialRow>(async (offset, size) => {
-    const { data, error } = await supabase.from("financial_activity_v")
+  const rows = await completeRows<FinancialRow & { id: string }>((after) =>
+    supabase.from("financial_activity_v")
       .select("id,currency,direction,principal_effect_rwf,fee_effect_rwf,settlement_state,dedupe_state,is_own_transfer")
-      .eq("workspace_id", workspaceId).order("id").range(offset, offset + size - 1);
-    if (error) throw new Error("Lifetime financial totals are unavailable.");
-    return data ?? [];
+      .eq("workspace_id", workspaceId).gt("id", after).order("id").limit(1000)
+  ).catch(() => {
+    throw new Error("Lifetime financial totals are unavailable.");
   });
   const byCurrency = currencyFlows(rows);
   const rwf = byCurrency.find((r) => r.currency === "RWF");
@@ -237,6 +248,8 @@ export type TransactionListFilters = {
   currency?: string;
   /** financial_sources.id (AccountRow.financial_source_id). */
   sourceId?: string;
+  /** accounts.id - one wallet, which may have no financial source yet. */
+  accountId?: string;
   amountMin?: number;
   amountMax?: number;
 };
@@ -250,6 +263,7 @@ export async function getTransactions(
     direction,
     currency,
     sourceId,
+    accountId,
     amountMin,
     amountMax,
   }: TransactionListFilters = {},
@@ -283,6 +297,7 @@ export async function getTransactions(
   if (direction) query = query.eq("direction", direction);
   if (currency) query = query.eq("currency", currency);
   if (sourceId) query = query.eq("financial_source_id", sourceId);
+  if (accountId) query = query.eq("account_id", accountId);
   if (typeof amountMin === "number") query = query.gte("amount_rwf", amountMin);
   if (typeof amountMax === "number") query = query.lte("amount_rwf", amountMax);
 
@@ -351,6 +366,9 @@ export async function getTransactionById(
     return null;
   }
 
+  if (data && data.balance_after_rwf === null) {
+    return { ...data, balance_after_rwf: await heldBalanceFor(supabase, id) };
+  }
   return data;
 }
 
@@ -761,27 +779,29 @@ export type { CategoryTotal } from "./category-totals";
  * THROWS on a failed read (a caller that shows "no spending" for an error would
  * be stating something false); used by the Categories page and the mobile API.
  */
+/** Past this, the totals are reported as incomplete rather than shown. */
+const CATEGORY_TOTAL_ROWS = 50_000;
+
 export async function getCategoryTotalsComplete(): Promise<
   { totals: CategoryTotalRow[]; truncated: boolean }
 > {
   const supabase = await supabaseSession();
   const workspaceId = await activeWorkspaceIdOrNone();
-  const { rows, truncated } = await collectPages<TotalsRow & { id: string }>(async (from, to) => {
-    const { data, error } = await supabase
+  const read = await allRows<TotalsRow & { id: string }>((after) =>
+    supabase
       .from("transactions")
       .select("id, category, principal_effect_rwf, fee_effect_rwf")
-    .eq("workspace_id", workspaceId)
+      .eq("workspace_id", workspaceId)
       .eq("currency", "RWF")
       .eq("direction", "out")
       .eq("settlement_state", "settled")
       // Phase U: exclude rows merged into a canonical duplicate.
       .neq("dedupe_state", "merged")
-      // A stable order, or pages can overlap or skip rows.
-      .order("id", { ascending: true })
-      .range(from, to);
-    if (error) throw new Error(error.message);
-    return (data ?? []) as (TotalsRow & { id: string })[];
-  });
+      .gt("id", after)
+      .order("id")
+      .limit(1000), CATEGORY_TOTAL_ROWS + 1);
+  const truncated = read.length > CATEGORY_TOTAL_ROWS;
+  const rows = truncated ? read.slice(0, CATEGORY_TOTAL_ROWS) : read;
   // Confirmed self-transfers are not spending (same rule as getCategoryTotals,
   // Home and the reports). A failed link lookup is logged and falls back to the
   // pre-fix totals rather than failing the page.
@@ -922,6 +942,9 @@ async function resolveActiveWorkspaceId(): Promise<string | null> {
       .select("workspace_id")
       .eq("workspace_id", requestedId)
       .eq("status", "active")
+      // RLS shows the caller every member of a Space they belong to (and
+      // nothing of one they don't), so a shared Space matches several rows.
+      .limit(1)
       .maybeSingle();
 
     if (data?.workspace_id) return data.workspace_id;
@@ -1392,14 +1415,27 @@ export async function getCategoryMappings(): Promise<CategoryMappingRow[]> {
 
   const supabase = await supabaseSession();
 
-  const [txnsResult, mappingsResult, vocabResult] = await Promise.all([
-    supabase
-      .from("transactions")
-      .select("category, principal_effect_rwf, fee_effect_rwf")
-      .eq("workspace_id", workspaceId)
-      .not("category", "is", null)
-      .eq("direction", "out")
-      .eq("settlement_state", "settled"),
+  // Same rows as getBudgetActuals: these figures say what each mapping will
+  // add to the budget, so merged duplicates, other currencies and the user's
+  // own transfers must not be in them.
+  const [spendRows, linked, mappingsResult, vocabResult] = await Promise.all([
+    allRows((after) =>
+      supabase
+        .from("transactions")
+        .select("id, currency, category, principal_effect_rwf, fee_effect_rwf")
+        .eq("workspace_id", workspaceId)
+        .not("category", "is", null)
+        .eq("direction", "out")
+        .eq("settlement_state", "settled")
+        .neq("dedupe_state", "merged")
+        .gt("id", after)
+        .order("id")
+        .limit(1000)
+    ).catch((error: Error) => {
+      console.error("getCategoryMappings transactions failed:", error.message);
+      return null;
+    }),
+    getLinkedTransferIds(supabase),
     supabase
       .from("budget_category_mappings")
       .select("category, allocation_type")
@@ -1415,13 +1451,7 @@ export async function getCategoryMappings(): Promise<CategoryMappingRow[]> {
       .eq("is_archived", false),
   ]);
 
-  if (txnsResult.error) {
-    console.error(
-      "getCategoryMappings transactions failed:",
-      txnsResult.error.message,
-    );
-    return [];
-  }
+  if (!spendRows) return [];
   if (mappingsResult.error) {
     console.error(
       "getCategoryMappings mappings failed:",
@@ -1436,12 +1466,16 @@ export async function getCategoryMappings(): Promise<CategoryMappingRow[]> {
   }
 
   const mappingByCategory = new Map<string, AllocationType>();
-  for (const row of mappingsResult.data ?? []) {
+  for (const row of (mappingsResult.data ?? [])) {
     mappingByCategory.set(row.category, row.allocation_type as AllocationType);
   }
 
   const totals = new Map<string, { total: number; count: number }>();
-  for (const row of txnsResult.data ?? []) {
+  // Every category in use is listed so that it can be mapped (budgets exist in
+  // other currencies too); only RWF spend is added into the RWF figures.
+  for (const row of spendRows) totals.set(row.category as string, { total: 0, count: 0 });
+  for (const row of excludeLinkedTransfers(spendRows, linked)) {
+    if (row.currency !== "RWF") continue;
     const category = row.category as string;
     const effect = Math.abs(
       Number(row.principal_effect_rwf) + Number(row.fee_effect_rwf),
@@ -1496,21 +1530,28 @@ export async function getUncategorizedOutflowSummary(
 }> {
   const supabase = await supabaseSession();
 
-  const { data, error } = await supabase
-    .from("transactions")
-    .select("principal_effect_rwf, fee_effect_rwf")
-    .eq("workspace_id", workspaceId)
-    .is("category", null)
-    .eq("direction", "out")
-    .eq("settlement_state", "settled")
-    .neq("dedupe_state", "merged");
-
-  if (error) {
-    console.error("getUncategorizedOutflowSummary failed:", error.message);
+  let rows: { id: string; principal_effect_rwf: number | null; fee_effect_rwf: number | null }[];
+  try {
+    const all = await allRows<(typeof rows)[number]>((after) =>
+      supabase
+        .from("transactions")
+        .select("id, principal_effect_rwf, fee_effect_rwf")
+        .eq("workspace_id", workspaceId)
+        .eq("currency", "RWF")
+        .is("category", null)
+        .eq("direction", "out")
+        .eq("settlement_state", "settled")
+        .neq("dedupe_state", "merged")
+        .gt("id", after)
+        .order("id")
+        .limit(1000)
+    );
+    rows = excludeLinkedTransfers(all, await getLinkedTransferIds(supabase));
+  } catch (error) {
+    console.error("getUncategorizedOutflowSummary failed:", (error as Error).message);
     return { count: 0, totalRwf: 0 };
   }
 
-  const rows = data ?? [];
   const totalRwf = rows.reduce(
     (sum, row) =>
       sum +
@@ -1562,75 +1603,73 @@ export async function getBudgetActuals(
   const { startUtc } = kigaliDayBoundsUtc(budget.period_start);
   const { endUtc } = kigaliDayBoundsUtc(budget.period_end);
 
-  const [
-    outResult,
-    inResult,
-    mappingsResult,
-    transferLinksResult,
-    splitsResult,
-  ] = await Promise.all([
-    supabase
-      .from("transactions")
-      .select("id, category, principal_effect_rwf, fee_effect_rwf, occurred_at")
-      // A budget belongs to one workspace; its actuals must only ever
-      // count that workspace's transactions. RLS alone is not enough -
-      // it returns rows for every workspace the caller belongs to, which
-      // would fold other workspaces' spend into this budget.
-      .eq("workspace_id", budget.workspace_id)
-      .eq("currency", budget.currency)
-      .eq("direction", "out")
-      .eq("settlement_state", "settled")
-      // Phase U: a merged duplicate is kept for evidence, never counted.
-      .neq("dedupe_state", "merged")
-      .gte("occurred_at", startUtc.toISOString())
-      .lte("occurred_at", endUtc.toISOString()),
-    supabase
-      .from("transactions")
-      .select("id, principal_effect_rwf, fee_effect_rwf")
-      .eq("workspace_id", budget.workspace_id)
-      .eq("currency", budget.currency)
-      .eq("direction", "in")
-      .eq("settlement_state", "settled")
-      .neq("dedupe_state", "merged")
-      .gte("occurred_at", startUtc.toISOString())
-      .lte("occurred_at", endUtc.toISOString()),
-    supabase
-      .from("budget_category_mappings")
-      .select("category, allocation_type, effective_from, effective_until")
-      .eq("workspace_id", budget.workspace_id),
-    supabase
-      .from("transfer_links")
-      .select("out_transaction_id, in_transaction_id")
-      .eq("status", "linked"),
-    supabase
-      .from("transaction_splits")
-      .select("transaction_id, allocation_type, amount_minor"),
-  ]);
-
-  if (outResult.error) {
-    console.error("getBudgetActuals (out) failed:", outResult.error.message);
-  }
-  if (inResult.error) {
-    console.error("getBudgetActuals (in) failed:", inResult.error.message);
-  }
-  if (mappingsResult.error) {
-    console.error(
-      "getBudgetActuals (mappings) failed:",
-      mappingsResult.error.message,
-    );
-  }
-  if (transferLinksResult.error) {
-    console.error(
-      "getBudgetActuals (transfer links) failed:",
-      transferLinksResult.error.message,
-    );
-  }
-  if (splitsResult.error) {
-    console.error(
-      "getBudgetActuals (splits) failed:",
-      splitsResult.error.message,
-    );
-  }
+  // Every read is paged and fails loudly: a total built from the first 1000
+  // rows, or from a failed read, would be wrong without looking wrong.
+  const [outData, inData, mappingsData, transferLinksData, splitsData] =
+    await Promise.all([
+      allRows((after) =>
+        supabase
+          .from("transactions")
+          .select("id, category, principal_effect_rwf, fee_effect_rwf, occurred_at")
+          // A budget belongs to one workspace; its actuals must only ever
+          // count that workspace's transactions. RLS alone is not enough -
+          // it returns rows for every workspace the caller belongs to, which
+          // would fold other workspaces' spend into this budget.
+          .eq("workspace_id", budget.workspace_id)
+          .eq("currency", budget.currency)
+          .eq("direction", "out")
+          .eq("settlement_state", "settled")
+          // Phase U: a merged duplicate is kept for evidence, never counted.
+          .neq("dedupe_state", "merged")
+          .gte("occurred_at", startUtc.toISOString())
+          .lte("occurred_at", endUtc.toISOString())
+          .gt("id", after)
+          .order("id")
+          .limit(1000)
+      ),
+      allRows((after) =>
+        supabase
+          .from("transactions")
+          .select("id, principal_effect_rwf, fee_effect_rwf")
+          .eq("workspace_id", budget.workspace_id)
+          .eq("currency", budget.currency)
+          .eq("direction", "in")
+          .eq("settlement_state", "settled")
+          .neq("dedupe_state", "merged")
+          .gte("occurred_at", startUtc.toISOString())
+          .lte("occurred_at", endUtc.toISOString())
+          .gt("id", after)
+          .order("id")
+          .limit(1000)
+      ),
+      allRows((after) =>
+        supabase
+          .from("budget_category_mappings")
+          .select("id, category, allocation_type, effective_from, effective_until")
+          .eq("workspace_id", budget.workspace_id)
+          .gt("id", after)
+          .order("id")
+          .limit(1000)
+      ),
+      allRows((after) =>
+        supabase
+          .from("transfer_links")
+          .select("id, out_transaction_id, in_transaction_id")
+          .eq("workspace_id", budget.workspace_id)
+          .eq("status", "linked")
+          .gt("id", after)
+          .order("id")
+          .limit(1000)
+      ),
+      allRows((after) =>
+        supabase
+          .from("transaction_splits")
+          .select("id, transaction_id, allocation_type, amount_minor")
+          .gt("id", after)
+          .order("id")
+          .limit(1000)
+      ),
+    ]);
 
   // Confirmed self-transfers move money between the user's own accounts -
   // never expenditure or income (see the master prompt's own rule, and
@@ -1638,17 +1677,17 @@ export async function getBudgetActuals(
   // Transactions with a counterparty marked "my own account" are the same thing.
   const ownIds = await ownAccountTransactionIds(supabase, budget.workspace_id);
   const linkedOutIds = new Set([
-    ...(transferLinksResult.data ?? []).map((l) => l.out_transaction_id),
+    ...transferLinksData.map((l) => l.out_transaction_id),
     ...ownIds,
   ]);
   const linkedInIds = new Set([
-    ...(transferLinksResult.data ?? []).map((l) => l.in_transaction_id),
+    ...transferLinksData.map((l) => l.in_transaction_id),
     ...ownIds,
   ]);
-  const outRows = (outResult.data ?? []).filter((row) =>
+  const outRows = outData.filter((row) =>
     !linkedOutIds.has(row.id)
   );
-  const inRows = (inResult.data ?? []).filter((row) =>
+  const inRows = inData.filter((row) =>
     !linkedInIds.has(row.id)
   );
 
@@ -1671,12 +1710,12 @@ export async function getBudgetActuals(
       ),
       occurredAtDateKey: kigaliDateKey(row.occurred_at),
     })),
-    (splitsResult.data ?? []).map((row) => ({
+    splitsData.map((row) => ({
       transactionId: row.transaction_id,
       allocationType: row.allocation_type as AllocationType,
       amountMinor: BigInt(row.amount_minor),
     })),
-    (mappingsResult.data ?? []).map((row) => ({
+    mappingsData.map((row) => ({
       category: row.category,
       allocationType: row.allocation_type as AllocationType,
       effectiveFrom: row.effective_from,
@@ -1765,7 +1804,17 @@ export type DashboardBudgetSummary = {
    *  allocation. */
   worstStatus: AllocationStatus;
   daysRemainingInPeriod: number | null;
+  periodStart: string;
   periodEnd: string;
+  currency: string;
+  /** True only while today falls inside the period. */
+  isCurrent: boolean;
+  /** Spending expected by the period's end; null without enough data. */
+  projectedMinor: number | null;
+  /** Spending not yet counted in any allocation (no category, or unmapped). */
+  uncategorizedCount: number;
+  /** Active budgets in this currency that cover today. */
+  currentPlanCount: number;
   /** True once today is past periodEnd: the figures describe a finished month,
    *  so Home and the Inbox must not call it "on track" or "needs attention". */
   ended: boolean;
@@ -1793,13 +1842,22 @@ export async function getDashboardBudgetSummary(): Promise<
   DashboardBudgetSummary | null
 > {
   const budgets = await getBudgets();
-  const active = budgets.find((b) => b.status === "active");
+  const todayKey = kigaliDateKey(new Date().toISOString());
+  const active = pickHomeBudget(budgets, todayKey);
   if (!active) return null;
 
   const withAllocations = await getBudgetById(active.id);
   if (!withAllocations) return null;
 
-  const actuals = await getBudgetActuals(withAllocations);
+  // Home omits the card when the figures can't be read, rather than showing a
+  // partial total or failing the whole page.
+  let actuals: BudgetActuals;
+  try {
+    actuals = await getBudgetActuals(withAllocations);
+  } catch (error) {
+    console.error("getDashboardBudgetSummary failed:", (error as Error).message);
+    return null;
+  }
 
   const totalTargetMinor = actuals.allocations.reduce(
     (sum, a) => sum + a.targetMinor,
@@ -1818,12 +1876,12 @@ export async function getDashboardBudgetSummary(): Promise<
       : worst),
     "insufficient_data",
   );
-  const todayKey = kigaliDateKey(new Date().toISOString());
-  const ended = budgetPeriodState(
-      withAllocations.period_start,
-      withAllocations.period_end,
-      todayKey,
-    ) === "ended";
+  const periodState = budgetPeriodState(
+    withAllocations.period_start,
+    withAllocations.period_end,
+    todayKey,
+  );
+  const ended = periodState === "ended";
   // Nothing to act on in a month that is over: the "start this month's budget"
   // prompt replaces these (see financial-inbox.ts and BudgetEndedCard).
   const actionableAlertCount = ended ? 0 : actuals.alerts.filter(
@@ -1845,7 +1903,16 @@ export async function getDashboardBudgetSummary(): Promise<
       : null,
     worstStatus,
     daysRemainingInPeriod,
+    periodStart: withAllocations.period_start,
     periodEnd: withAllocations.period_end,
+    currency: withAllocations.currency,
+    isCurrent: periodState === "current",
+    projectedMinor: totalProjected(actuals.allocations),
+    uncategorizedCount: actuals.uncategorizedCount + actuals.unmappedCount,
+    currentPlanCount: budgets.filter((b) =>
+      b.status === "active" && b.currency === withAllocations.currency &&
+      budgetPeriodState(b.period_start, b.period_end, todayKey) === "current"
+    ).length,
     ended,
     actionableAlertCount,
   };
@@ -2541,6 +2608,11 @@ export async function getCategorizationInsights(): Promise<
   const supabase = await supabaseSession();
   const workspaceId = await activeWorkspaceIdOrNone();
 
+  const read = <T extends { id: string }>(page: Parameters<typeof allRows<T>>[0]) =>
+    allRows<T>(page).then(
+      (data) => ({ data, error: null }),
+      (error: Error) => ({ data: null, error }),
+    );
   const [
     { data: transactions, error: txnError },
     { data: policies, error: policyError },
@@ -2549,16 +2621,17 @@ export async function getCategorizationInsights(): Promise<
       error: historyError,
     },
   ] = await Promise.all([
-    supabase.from("transactions").select("category_decision_status")
-    .eq("workspace_id", workspaceId),
-    supabase.from("categorization_policies").select(
-      "id, name, category, is_active, usage_count",
-    ).eq(
-      "is_active",
-      true,
+    read<{ id: string; category_decision_status: string }>((after) =>
+      supabase.from("transactions").select("id, category_decision_status")
+        .eq("workspace_id", workspaceId).gt("id", after).order("id").limit(1000)
     ),
-    supabase.from("transaction_category_history").select(
-      "transaction_id, actor_type",
+    read<{ id: string; name: string; category: string; is_active: boolean; usage_count: number }>((after) =>
+      supabase.from("categorization_policies").select("id, name, category, is_active, usage_count")
+        .eq("is_active", true).gt("id", after).order("id").limit(1000)
+    ),
+    read<{ id: string; transaction_id: string; actor_type: string }>((after) =>
+      supabase.from("transaction_category_history").select("id, transaction_id, actor_type")
+        .gt("id", after).order("id").limit(1000)
     ),
   ]);
 
@@ -2938,6 +3011,10 @@ export type NotificationRow = {
   resourceId: string | null;
   readAt: string | null;
   createdAt: string;
+  /** Logical destination key for optional campaign notes (see notification-destinations.ts). */
+  destination: string | null;
+  /** Authored, non-financial facts only (series, locale, style, fold). */
+  metadata: Record<string, unknown> | null;
 };
 
 /** The caller's unread in-app notification count, for the header bell. 0 on any error. */
@@ -2957,7 +3034,7 @@ export async function getNotifications(limit = 50): Promise<NotificationRow[]> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, workspace_id, event_key, title, body, resource_type, resource_id, read_at, created_at",
+      "id, workspace_id, event_key, title, body, resource_type, resource_id, read_at, created_at, destination, metadata",
     )
     .eq("channel", "in_app")
     .order("created_at", { ascending: false })
@@ -2979,6 +3056,8 @@ export async function getNotifications(limit = 50): Promise<NotificationRow[]> {
       resource_id: string | null;
       read_at: string | null;
       created_at: string;
+      destination: string | null;
+      metadata: Record<string, unknown> | null;
     }>
   ).map((r) => ({
     id: r.id,
@@ -2990,6 +3069,8 @@ export async function getNotifications(limit = 50): Promise<NotificationRow[]> {
     resourceId: r.resource_id,
     readAt: r.read_at,
     createdAt: r.created_at,
+    destination: r.destination,
+    metadata: r.metadata,
   }));
 }
 
@@ -3052,6 +3133,21 @@ export async function getNotificationSettings(): Promise<
   };
 }
 
+/**
+ * The caller's own tips / Fold / lock-screen privacy / quiet-hours settings
+ * (get_my_notification_settings, supabase/migrations/20270207000000). Falls
+ * back to the private, opt-in defaults on any error.
+ */
+export async function getEngagementSettings(): Promise<EngagementSettings> {
+  const supabase = await supabaseSession();
+  const { data, error } = await supabase.rpc("get_my_notification_settings");
+  if (error) {
+    console.error("getEngagementSettings failed:", error.message);
+    return DEFAULT_ENGAGEMENT_SETTINGS;
+  }
+  return parseEngagementSettings(data);
+}
+
 // ===========================================================================
 // Household dashboard: spending this month, split by member. Neutral
 // framing (master prompt §22) - a breakdown, never a "who spent more"
@@ -3095,20 +3191,41 @@ export async function getHouseholdSpendingBreakdown(): Promise<
   }).format(new Date(Date.UTC(year, month - 1, 1)));
 
   const supabase = await supabaseSession();
-  const { data, error } = await supabase
-    .from("transactions")
-    .select(
-      "id, attribution_type, attributed_user_id, principal_effect_rwf, fee_effect_rwf",
-    )
-    .eq("direction", "out")
-    .eq("settlement_state", "settled")
-    // Phase U: a merged duplicate is kept for evidence, never counted.
-    .neq("dedupe_state", "merged")
-    .gte("occurred_at", startUtc)
-    .lt("occurred_at", endUtc);
-
-  if (error) {
-    console.error("getHouseholdSpendingBreakdown failed:", error.message);
+  let data: unknown[];
+  try {
+    const spend = await allRows((after) =>
+      supabase
+        .from("transactions")
+        .select(
+          "id, attribution_type, attributed_user_id, principal_effect_rwf, fee_effect_rwf",
+        )
+        // This household's money only: the session also sees the user's other
+        // Spaces.
+        .eq("workspace_id", workspace.id)
+        .eq("currency", "RWF")
+        .eq("direction", "out")
+        .eq("settlement_state", "settled")
+        // Phase U: a merged duplicate is kept for evidence, never counted.
+        .neq("dedupe_state", "merged")
+        .gte("occurred_at", startUtc)
+        .lt("occurred_at", endUtc)
+        .gt("id", after)
+        .order("id")
+        .limit(1000)
+    );
+    const linked = await completeRows((after) =>
+      supabase.from("transfer_links").select("id,out_transaction_id,in_transaction_id")
+        .eq("workspace_id", workspace.id).eq("status", "linked").gt("id", after).order("id").limit(1000)
+    );
+    data = excludeLinkedTransfers(
+      spend,
+      new Set([
+        ...linkedTransferIdSet(linked),
+        ...(await ownAccountTransactionIds(supabase, workspace.id, { strict: true })),
+      ]),
+    );
+  } catch (error) {
+    console.error("getHouseholdSpendingBreakdown failed:", (error as Error).message);
     return null;
   }
 
@@ -3119,7 +3236,7 @@ export async function getHouseholdSpendingBreakdown(): Promise<
     principal_effect_rwf: number | null;
     fee_effect_rwf: number | null;
   };
-  const rows = (data ?? []) as unknown as Row[];
+  const rows = data as Row[];
   const effectOf = (r: Row) =>
     Math.abs(Number(r.principal_effect_rwf) + Number(r.fee_effect_rwf));
 

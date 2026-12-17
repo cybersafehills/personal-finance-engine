@@ -19,6 +19,17 @@ export const config = {
   shortcutHasAutomation: process.env.EXPO_PUBLIC_SHORTCUT_HAS_AUTOMATION !== "false",
   /** Build-time kill switch for on-device storage and sync: set to "true" to ship a build that is online-only, as before. */
   offlineDisabled: process.env.EXPO_PUBLIC_OFFLINE_DISABLED === "true",
+  /**
+   * The guided first-run questions before sign-up (/get-started). On unless a build sets
+   * "false"; with it off, Create account opens sign-up directly. A build-time convenience,
+   * never an authorisation control.
+   */
+  growthOnboarding: process.env.EXPO_PUBLIC_GROWTH_ONBOARDING !== "false",
+  /**
+   * The drawn first-run journey (features/journey). On unless a build sets "false", which
+   * brings back the earlier welcome, sign-up and setup screens. It needs growthOnboarding.
+   */
+  journeyOnboarding: process.env.EXPO_PUBLIC_JOURNEY_ONBOARDING !== "false",
 } as const;
 
 export const isConfigured =

@@ -38,8 +38,11 @@ export const MIN_TOUCH_TARGET = 44;
  */
 export const CONTROL_HEIGHT = { md: 40, sm: 32, lg: 52 } as const;
 
-/** The `Button` primitive: a tall pill by default. Other chrome keeps CONTROL_HEIGHT. */
-export const BUTTON_HEIGHT = { md: 52, sm: 36 } as const;
+/** The `Button` primitive: a tall pill by default. `pinned` matches the floating Pay button it sits beside. */
+export const BUTTON_HEIGHT = { md: 52, sm: 36, pinned: 48 } as const;
+
+/** The lift under anything that floats over a page: Pay and the action beside it. */
+export const FLOATING_SHADOW = "0 3px 8px rgba(0, 0, 0, 0.16)";
 
 /** Extra touchable margin that brings a control of `visualHeight` up to the 44pt floor. */
 export function hitSlopFor(visualHeight: number) {

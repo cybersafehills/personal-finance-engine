@@ -93,3 +93,26 @@ Deno.test("formatMsisdn + flag", () => {
   );
   assertEquals(isPaymentRequestsEnabled({}), false);
 });
+
+Deno.test("open amount is explicit, never shown as zero, and hides expired destinations", () => {
+  const v = toPublicView({ ...open, amount_minor: null })!;
+  assertEquals(v.amountMinor, null);
+  assertEquals(v.amountText, "Payer chooses · RWF");
+  assertEquals(v.destination?.value, "250793000439");
+  assertEquals(toPublicView({ ...open, status: "expired", amount_minor: null })?.destination, null);
+  assertEquals(toPublicView({ ...open, amount_minor: Number.MAX_SAFE_INTEGER + 1 }), null);
+});
+
+Deno.test("copying a fixed foreign-currency request preserves cents without locale separators", () => {
+  assertEquals(toPublicView({ ...open, currency: "USD", amount_minor: "501" })?.amountCopyText, "5.01");
+  assertEquals(toPublicView({ ...open, currency: "EUR", amount_minor: "100010" })?.amountCopyText, "1000.10");
+  assertEquals(toPublicView(open)?.amountCopyText, "5000");
+  assertEquals(toPublicView({ ...open, amount_minor: null })?.amountCopyText, null);
+});
+
+Deno.test("public descriptions remain distinct from references without widening identity data", () => {
+  const view = toPublicView({ ...open, description: "Shared dinner", reference: "REF-42" })!;
+  assertEquals(view.description, "Shared dinner");
+  assertEquals(view.reference, "REF-42");
+  assertEquals(toPublicView(open)?.description, null);
+});

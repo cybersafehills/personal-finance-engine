@@ -41,6 +41,8 @@ export async function setActiveWorkspace(
     .select("workspace_id")
     .eq("workspace_id", workspaceId)
     .eq("status", "active")
+    // A member sees every membership of the Space, so more than one row is normal.
+    .limit(1)
     .maybeSingle();
 
   if (error || !data) {
@@ -180,6 +182,7 @@ export async function createInvite(
 export async function resendInvite(
   inviteId: string,
 ): Promise<CreateInviteResult> {
+  await requireMfaForSensitiveAction("/settings/workspace");
   const token = await generateInviteToken();
   const supabase = await supabaseSession();
 

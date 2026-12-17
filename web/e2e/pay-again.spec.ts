@@ -47,7 +47,7 @@ test("a send-money transaction offers 'Pay … again' and prefills the draft", a
   await again.click();
   await expect(page).toHaveURL(/\/pay\/new\/pay_person/);
   await expect(
-    page.getByPlaceholder("Phone number, e.g. 0781234567"),
+    page.getByLabel("Receiver", { exact: true }),
   ).toHaveValue("0788111222");
 });
 

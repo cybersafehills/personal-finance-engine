@@ -78,24 +78,24 @@ export function guideDefinitions(ios: boolean): GuideDefinition[] {
     { id: "pay-services", anchor: "pay-services", route: "/pay-sheet", title: "Find payments and services", body: "Use the available tiles for payments or services. Review every detail before confirming with your provider." },
   ]);
   const recording = section("recording", "Automatic Tracking", [
-    { id: "recording-entry", anchor: "recording", route: "/more", title: "Let your phone help", body: ios ? "Find iPhone Shortcut setup here. You choose what to enable." : "Find Automatic Tracking setup here. Notification access remains your choice.", action: "Open tracking", follow: true, entry: true },
+    { id: "recording-entry", anchor: "setting-automatic-tracking", route: "/settings", title: "Let your phone help", body: ios ? "Find iPhone Shortcut setup here. You choose what to enable." : "Find Automatic Tracking setup here. Notification access remains your choice.", action: "Open tracking", follow: true, entry: true },
     { id: "recording-page", anchor: "recording-page", route: ios ? "/shortcuts" : "/connect", title: "Understand the setup before enabling it", body: ios ? "Setup is three short steps. This guide installs nothing and changes no device settings." : "Read what OneLedger receives before granting access. This guide changes no permissions." },
   ]);
   const spaces = section("spaces", "Spaces", [
     { id: "spaces-entry", anchor: "space-switcher", route: "/", title: "Check which Space you are in", body: "This is your active Space. Switching changes the activity you see, without automatically sharing an account." },
-    { id: "spaces-settings", anchor: "setting-space-members", route: "/settings", title: "Find members and access", body: "Open Spaces & members to inspect membership and roles.", action: "Open Spaces & members" },
+    { id: "spaces-settings", anchor: "tool-/space-members", route: "/more", title: "Find members and access", body: "Open Spaces & members to inspect membership and roles.", action: "Open Spaces & members" },
     { id: "spaces-page", anchor: "spaces-page", route: "/space-members", title: "Know who belongs to this Space", body: "Check members and roles here. Invites and access changes always require a separate action." },
   ]);
   const settings = section("settings", "Settings & privacy", [
-    { id: "settings-entry", anchor: "tool-/settings", route: "/more", title: "Personalize OneLedger", body: "Settings groups profile, accounts, appearance, privacy and security controls.", action: "Open Settings", entry: true },
+    { id: "settings-entry", anchor: "tool-/settings", route: "/more", title: "Personalize OneLedger", body: "Settings holds your profile, appearance, notifications, app lock and tracking.", action: "Open Settings", entry: true },
     { id: "settings-page", anchor: "page-settings", route: "/settings", title: "Your preferences in one place", body: "Use these groups to find the setting you need. A browser arrow identifies tools that open on the web; the tour keeps you inside the app." },
-    { id: "profile-entry", anchor: "setting-profile", route: "/settings", title: "Your profile and regional defaults", body: "Profile & region holds your personal details and regional preferences. You decide whether to edit and save them.", action: "Open Profile" },
+    { id: "profile-entry", anchor: "setting-profile", route: "/settings", title: "Your profile and regional defaults", body: "Your profile holds your personal details and regional preferences. You decide whether to edit and save them.", action: "Open Profile" },
     { id: "profile-page", anchor: "profile-page", route: "/profile", title: "Review before saving profile changes", body: "Check your profile details here. Fields and photo actions stay under your control; moving through this tour saves nothing." },
     { id: "appearance-entry", anchor: "setting-appearance", route: "/settings", title: "Choose a comfortable appearance", body: "Appearance lets you use a light theme, a dark theme or your phone’s setting.", action: "Open Appearance" },
     { id: "appearance-page", anchor: "page-appearance", route: "/appearance", title: "Follow your phone or choose a theme", body: "Select a theme here when you want to change it. The tour leaves your current preference in place." },
     { id: "security-entry", anchor: "setting-security", route: "/settings", title: "Protect access on this phone", body: "App lock helps protect the app when you return to it. Its availability depends on your device.", action: "Open App lock" },
     { id: "security-page", anchor: "page-app-lock", route: "/security", title: "App lock is your choice", body: "Read the available lock options here. Enabling or disabling protection requires its own action and device verification; the tour changes nothing." },
-    { id: "accounts-entry", anchor: "setting-accounts", route: "/settings", title: "Accounts, imports and sharing", body: "Financial accounts and Import a statement both open in the app. Use them later to add accounts or past activity. The tour does not alter your data." },
+    { id: "accounts-entry", anchor: "tool-/accounts", route: "/more", title: "Accounts, imports and sharing", body: "Financial accounts is here, with Import a statement under Documents. Use them later to add accounts or past activity. The tour does not alter your data." },
   ]);
   const short = (id: GuideId, title: string, group: GuideGroup, description: string, icon: GuideDefinition["icon"], steps: GuideStep[]): GuideDefinition => ({
     id, title, group, description, icon, steps,

@@ -4,7 +4,7 @@ import Animated, { Easing, Keyframe, ReduceMotion } from "react-native-reanimate
 
 import { isBrandMotionEnabled, useFoldEnabled } from "./flags";
 import { FOLD_ASSETS, type FoldPose } from "./fold";
-import { useReduceMotion } from "./useReduceMotion";
+import { useMotionReduced } from "@/motion/preferences";
 
 // One short settle of the whole still. The art is a flat render, so no part of
 // it moves on its own.
@@ -25,7 +25,7 @@ const settle = new Keyframe({
  * reserved and nothing is lost.
  */
 export function FoldFigure({ pose, height, enter = false }: { pose: FoldPose; height: number; enter?: boolean }) {
-  const reduced = useReduceMotion();
+  const reduced = useMotionReduced();
   const [failed, setFailed] = useState(false);
   if (!useFoldEnabled()) return null;
   const asset = FOLD_ASSETS[pose];

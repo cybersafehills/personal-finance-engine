@@ -72,8 +72,19 @@ export type BearerFailure = {
   message: string;
 };
 
-/** Maps a non-success HTTP status to something the screen can act on. */
-export function failureForStatus(status: number, what: string): BearerFailure {
+/**
+ * Maps a non-success HTTP status to something the screen can act on. Pass the body where the server
+ * may refuse because of the Space's plan: that is also a 403, and retrying or two-step verification
+ * would not help.
+ */
+export function failureForStatus(status: number, what: string, body?: unknown): BearerFailure {
+  const code = typeof body === "object" && body !== null ? (body as { error?: unknown }).error : null;
+  if (status === 403 && code === "plan_feature_unavailable") {
+    return { reason: "unavailable", message: `${what} isn't included in this Space's plan.` };
+  }
+  if (status === 403 && code === "plan_custom_period_unavailable") {
+    return { reason: "unavailable", message: "Choosing your own dates isn't included in this Space's plan. Pick one of the other periods." };
+  }
   if (status === 404) {
     return { reason: "unavailable", message: `${what} isn't available yet.` };
   }

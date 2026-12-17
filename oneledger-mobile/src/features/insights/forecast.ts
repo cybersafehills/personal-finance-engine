@@ -73,7 +73,7 @@ export function parseForecast(status: number, body: unknown, scope: ForecastScop
   if (status === 422) {
     return { ok: false, reason: "error", message: "There’s too much activity or an amount couldn’t be verified for this forecast. Try a single wallet." };
   }
-  if (status !== 200) return { ok: false, ...failureForStatus(status, "Your cash-flow forecast") };
+  if (status !== 200) return { ok: false, ...failureForStatus(status, "Your cash-flow forecast", body) };
   if (!object(body) || body.ok !== true || body.workspace_id !== scope.workspaceId ||
     body.account_id !== scope.accountId || body.horizon_days !== scope.days ||
     !instant(body.computed_at) || !Array.isArray(body.forecasts)) {

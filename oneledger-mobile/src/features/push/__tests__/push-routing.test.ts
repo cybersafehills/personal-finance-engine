@@ -40,3 +40,10 @@ describe("isExpoPushToken", () => {
     expect(isExpoPushToken(undefined)).toBe(false);
   });
 });
+
+it("routes request and referral notifications only to protected workflows", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  expect(pushTarget({ resourceType: "payment_request", resourceId: id })).toEqual({ pathname: "/request/[id]", params: { id } });
+  expect(pushTarget({ resourceType: "payment_request", resourceId: "../../admin" })).toEqual({ pathname: "/notifications" });
+  expect(pushTarget({ resourceType: "referral", resourceId: "https://evil.test" })).toEqual({ pathname: "/referrals" });
+});

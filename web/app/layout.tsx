@@ -1,3 +1,4 @@
+import { owesReenrollment, owesSecondFactor } from "../lib/auth/step-up";
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 // `geist/font/sans` is `next/font/local` over the woff2 files bundled in
@@ -7,6 +8,8 @@ import { cookies } from "next/headers";
 import { isOneLedger3FlagEnabled } from "../lib/oneledger3-flags";
 import { GeistSans } from "geist/font/sans";
 import { AppShell } from "../components/AppShell";
+import { isDefaultAvatar } from "../lib/profile/avatar";
+import { getMyAvatar } from "../lib/profile/avatar-data";
 import { BrandSplashScreen, SPLASH_CRITICAL_CSS } from "../components/brand/BrandSplashScreen";
 import { supabaseSession } from "../lib/supabase-session-server";
 import {
@@ -95,8 +98,18 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const supabase = await supabaseSession();
   const {
-    data: { user },
+    data: { user: authUser },
   } = await supabase.auth.getUser();
+  // Until the two-step code is entered the shell behaves as signed out, so
+  // the code page itself loads and shows none of the account's data.
+  const accessToken = authUser?.factors?.length || authUser?.app_metadata?.mfa_reenroll
+    ? (await supabase.auth.getSession()).data.session?.access_token
+    : null;
+  const owesCode = authUser
+    ? owesReenrollment(accessToken, authUser.app_metadata) ||
+      (!!authUser.factors?.length && owesSecondFactor(accessToken, authUser.factors))
+    : false;
+  const user = owesCode ? null : authUser;
 
   // Documented kill switch for the branded opening screen. Also how the
   // e2e suite opts out globally so the splash never interferes with the
@@ -154,6 +167,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // mobile API; the pages and actions re-check it on the server.
   const counterpartiesEnabled = Boolean(user) &&
     isCounterpartiesEnabledFor(process.env, activeWorkspaceId);
+  // The person's own avatar for the account button; null for the default one,
+  // so a plain account renders exactly as before.
+  const me = user ? await getMyAvatar() : null;
+  const profileAvatar = me && !isDefaultAvatar(me.avatar)
+    ? { name: me.name, avatar: me.avatar, photoUrl: me.photoUrl }
+    : null;
   const integrationsEnabled =
     Boolean(user) && isIntegrationsEnabled(activeWorkspaceId);
 
@@ -220,6 +239,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           counterpartiesEnabled={counterpartiesEnabled}
           scanToPayEnabled={scanToPayEnabled}
           integrationsEnabled={integrationsEnabled}
+          profileAvatar={profileAvatar}
           experienceMode={experienceMode}
           businessSurfacesEnabled={businessSurfacesEnabled}
           walletsEnabled={walletsEnabled}

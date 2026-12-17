@@ -27,7 +27,7 @@ export async function loadRecordedBalanceTrend(input:BalanceTrendInput):Promise<
   if (!supabase || !workspaceId || !accountId || currentMinor===null || !currentAsOf || status!=="confirmed" || basis!=="provider_reported") return null;
   const window=historicalBalanceWindow(currentAsOf);
   if (!window) return null;
-  const {data,error}=await supabase.from("transactions")
+  const {data,error}=await supabase.from("financial_activity_v")
     .select("balance_after_rwf, occurred_at, direction, principal_effect_rwf")
     .eq("workspace_id",workspaceId).eq("account_id",accountId).eq("currency",currency)
     .eq("settlement_state","settled").neq("dedupe_state","merged")

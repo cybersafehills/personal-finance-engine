@@ -5,6 +5,8 @@ import { FAILURE_REASONS } from "../../../../lib/console/errors";
 import { can, isRole, ROLE_LABELS, ROLES } from "../../../../lib/console/permissions";
 import { formatDateTime } from "../../../../lib/format";
 import { cancelRequest, decide, requestChange } from "./actions";
+import { MfaResetTable, type MfaResetList } from "../../customers/users/[id]/MfaResetList";
+import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Approvals" };
 
@@ -18,6 +20,10 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const res = await consoleRpc<Res>(session, "console_approval_list", { p_status: null, p_limit: 100 });
   const canRequest = can(session.access, "request_staff_change");
+  const canApproveResets = can(session.access, "approve_escalated_mfa_reset");
+  const resets = canApproveResets
+    ? await consoleRpc<MfaResetList>(session, "console_mfa_reset_list", { p_customer_id: null })
+    : null;
   if (!res.ok) return (<><PageHeader title="Approvals" /><ErrorState message="Approvals could not be loaded." /></>);
   const { rows, counts, viewer_id, viewer_can_decide } = res.data;
   const pending = rows.filter((r) => r.status === "pending");
@@ -48,14 +54,14 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
                   <td className="px-3 py-2.5 text-xs text-text-3">{mine ? "You" : r.requested_by_email}</td>
                   <td className="px-3 py-2.5">
                     {mine ? (
-                      <form action={cancelRequest}><input type="hidden" name="id" value={r.id} /><button className={ghostButtonCls}>Cancel request</button></form>
+                      <form action={cancelRequest}><input type="hidden" name="id" value={r.id} /><SubmitButton className={ghostButtonCls}>Cancel request</SubmitButton></form>
                     ) : viewer_can_decide ? (
                       <form action={decide} className="flex min-w-[15rem] flex-col gap-2">
                         <input type="hidden" name="id" value={r.id} />
                         <input name="note" maxLength={500} placeholder="Decision note (optional)" className={inputCls} />
                         <div className="flex gap-2">
-                          <button name="decision" value="approve" className={buttonCls}>Approve and apply</button>
-                          <button name="decision" value="reject" className={ghostButtonCls}>Reject</button>
+                          <SubmitButton name="decision" value="approve" className={buttonCls}>Approve and apply</SubmitButton>
+                          <SubmitButton name="decision" value="reject" className={ghostButtonCls}>Reject</SubmitButton>
                         </div>
                       </form>
                     ) : <span className="text-xs text-text-3">Waiting for an owner</span>}
@@ -66,6 +72,14 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           </DataTable></div>
         )}
       </Card>
+
+      {resets ? (
+        <Card title="Two-step resets waiting for a second approver" subtitle="Privileged or flagged accounts only. Check the identity checks yourself before approving." padded={false} className="mb-4">
+          {!resets.ok ? <div className="p-4"><ErrorState message="Resets could not be loaded." /></div>
+            : resets.data.rows.length === 0 ? <EmptyState message="No resets are waiting." />
+            : <div className="p-1"><MfaResetTable list={resets.data} canApprove canRevoke={can(session.access, "revoke_mfa_reset")} from="approvals" /></div>}
+        </Card>
+      ) : null}
 
       {canRequest ? (
         <Card title="Request an access change" subtitle="The person must already have an account in the customer app. You cannot request changes to your own access." className="mb-4">
@@ -78,7 +92,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
               <select name="role" defaultValue="support_agent" className={`${inputCls} w-full`}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}</select></label>
             <label className="text-sm md:col-span-6"><span className="mb-1 block text-text-2">Reason (at least 10 characters; recorded)</span>
               <input name="reason" required minLength={10} maxLength={500} className={`${inputCls} w-full`} /></label>
-            <div className="md:col-span-6"><button className={buttonCls}>Submit for approval</button></div>
+            <div className="md:col-span-6"><SubmitButton className={buttonCls}>Submit for approval</SubmitButton></div>
           </form>
         </Card>
       ) : null}

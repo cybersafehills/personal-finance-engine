@@ -2,16 +2,20 @@ import Feather from "@expo/vector-icons/Feather";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { Animated, Easing, Modal, ScrollView, Share, StyleSheet, View } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
 import { Button, Text } from "@/components/ds";
 import { formatDateTime } from "@/lib/kigali-time";
+import { useMotionReduced } from "@/motion/preferences";
+import { haptic } from "@/motion/haptics";
 import { radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { CategoryChips } from "./CategoryChips";
 import { phaseCopy } from "./status";
+
+// A confirmation is felt once per payment, however often its screen returns.
+const felt = new Set<string>();
 
 /**
  * The pop-up for a payment that went through: a tick that springs in, who and how
@@ -42,7 +46,7 @@ export function SuccessSheet({ intent, amount, recipient, number, onDone, childr
     setOpen(true);
     return () => setOpen(false);
   }, []));
-  const reduced = useReducedMotion();
+  const reduced = useMotionReduced();
 
   useEffect(() => {
     if (reduced) {
@@ -55,6 +59,13 @@ export function SuccessSheet({ intent, amount, recipient, number, onDone, childr
       Animated.timing(halo, { toValue: 1, duration: 900, delay: 250, easing: Easing.out(Easing.quad), useNativeDriver: true }),
     ]).start();
   }, [pop, halo, reduced]);
+
+  // Only what the provider confirmed: your own "I sent it" gets no success buzz.
+  useEffect(() => {
+    if (!intent.verified || felt.has(intent.id)) return;
+    felt.add(intent.id);
+    haptic("success");
+  }, [intent.id, intent.verified]);
 
   const done = () => {
     setDismissed(true);

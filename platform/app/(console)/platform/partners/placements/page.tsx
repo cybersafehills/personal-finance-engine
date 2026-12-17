@@ -6,6 +6,7 @@ import { can } from "../../../../../lib/console/permissions";
 import { consoleRpc, requireSession } from "../../../../../lib/console/access";
 import { formatDate } from "../../../../../lib/format";
 import { savePlacement, setDelivery } from "../actions";
+import { SubmitButton } from "../../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Placement settings" };
 
@@ -37,7 +38,7 @@ export default async function PlacementsPage({ searchParams }: { searchParams: P
             <div className="flex flex-wrap items-center gap-3">
               <StatusPill tone={res.data.delivery_enabled ? "attention" : "neutral"}>{res.data.delivery_enabled ? "ON: approved offers can reach users" : "OFF: nothing reaches users"}</StatusPill>
               {canDeliver ? (
-                <form action={setDelivery}><input type="hidden" name="enabled" value={String(!res.data.delivery_enabled)} /><button className={res.data.delivery_enabled ? ghostButtonCls : buttonCls}>{res.data.delivery_enabled ? "Turn delivery OFF" : "Turn delivery ON"}</button></form>
+                <form action={setDelivery}><input type="hidden" name="enabled" value={String(!res.data.delivery_enabled)} /><SubmitButton className={res.data.delivery_enabled ? ghostButtonCls : buttonCls}>{res.data.delivery_enabled ? "Turn delivery OFF" : "Turn delivery ON"}</SubmitButton></form>
               ) : <span className="text-sm text-text-3">Only a Platform Owner can change this.</span>}
             </div>
             <p className="mt-2 text-xs text-text-3">Before switching on: approved offers are real, current and reviewed; financial-provider offers carry their disclosure.</p>
@@ -65,7 +66,7 @@ export default async function PlacementsPage({ searchParams }: { searchParams: P
                           <span>{o.title}<span className="block text-xs text-text-3">{o.advertiser} · {o.category} · ends {formatDate(o.ends_on)}</span></span></label>
                       ))}
                     </fieldset>
-                    {canManage ? <button className={buttonCls}>Save {NAMES[p.id]?.label ?? p.id}</button> : null}
+                    {canManage ? <SubmitButton className={buttonCls}>Save {NAMES[p.id]?.label ?? p.id}</SubmitButton> : null}
                   </form>
                 </Card>
               );

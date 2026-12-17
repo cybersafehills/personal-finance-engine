@@ -124,3 +124,13 @@ describe.each(Object.entries(palettes))("%s grouped menu contrast", (_name, p) =
     }
   });
 });
+
+describe.each(Object.entries(palettes))("%s palette: plan colour rooms", (_name, p) => {
+  it.each(["Personal", "VIP", "Business"])("%s ink and body text are readable on its room (4.5:1)", (plan) => {
+    const key = plan === "VIP" ? "Vip" : (plan as "Personal" | "Business");
+    const room = p[`plan${key}Room`];
+    for (const text of [p[`plan${key}Ink`], p.textPrimary, p.textSecondary]) {
+      expect(contrastRatio(text, room)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

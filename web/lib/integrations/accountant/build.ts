@@ -6,6 +6,7 @@ import {
   buildExportDataset,
   type ExportFilters,
 } from "../export/query.ts";
+import { resolveSourceScope } from "../source-scope.ts";
 import { buildCsv, buildXlsx, EXPORT_SHEETS } from "../export/workbook.ts";
 import { fireWebhookEvent } from "../webhooks/dispatch.ts";
 import {
@@ -40,13 +41,8 @@ async function workspaceName(admin: Admin, workspaceId: string): Promise<string>
 async function reconciliationCounts(
   admin: Admin,
   workspaceId: string,
+  accountIds: string[],
 ): Promise<{ openItems: number; balanceMismatches: number }> {
-  const { data: accountRows } = await admin
-    .from("accounts")
-    .select("id")
-    .eq("workspace_id", workspaceId);
-  const accountIds = (accountRows ?? []).map((a) => a.id as string);
-
   let balanceMismatches = 0;
   if (accountIds.length > 0) {
     const { count } = await admin
@@ -83,7 +79,7 @@ export async function runAccountantPackageBuild(
 
   const { data: pkg, error: loadError } = await admin
     .from("accountant_packages")
-    .select("id, workspace_id, period_start, period_end")
+    .select("id, workspace_id, period_start, period_end, created_by")
     .eq("id", packageId)
     .maybeSingle();
   if (loadError || !pkg) {
@@ -107,11 +103,16 @@ export async function runAccountantPackageBuild(
       directions: null,
     };
 
-    const [dataset, wsName, recon] = await Promise.all([
-      buildExportDataset(admin, pkg.workspace_id, filters, periodLabel),
+    const scope = await resolveSourceScope(admin, pkg.workspace_id, pkg.created_by);
+    const [dataset, wsName] = await Promise.all([
+      buildExportDataset(admin, pkg.workspace_id, filters, periodLabel, scope),
       workspaceName(admin, pkg.workspace_id),
-      reconciliationCounts(admin, pkg.workspace_id),
     ]);
+    const recon = await reconciliationCounts(
+      admin,
+      pkg.workspace_id,
+      dataset.accounts.map((a) => a.id),
+    );
 
     const csv = buildCsv(dataset);
     const xlsx = await buildXlsx(dataset, [...EXPORT_SHEETS]);

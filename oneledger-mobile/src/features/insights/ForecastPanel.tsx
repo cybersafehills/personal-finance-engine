@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { formatAmount } from "../../../../web/shared/financial";
-import { Button, Card, Chip, Text } from "@/components/ds";
+import { Button, Card, FilterBar, Text } from "@/components/ds";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
@@ -23,11 +23,7 @@ export function ForecastPanel({ workspaceId, accountId }: { workspaceId: string;
       {open ? (
         <>
           <Text variant="caption">Choose how far ahead to look. The forecast starts today and uses recent activity.</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-            {FORECAST_DAYS.map((day) => (
-              <Chip key={day} label={`Next ${day} days`} selected={day === days} onPress={() => setDays(day)} />
-            ))}
-          </View>
+          <FilterBar label="How far ahead" allLabel={null} showLabel={false} options={FORECAST_DAYS.map((day) => ({ value: String(day), label: `Next ${day} days` }))} value={String(days)} onChange={(v) => v && setDays(Number(v) as typeof days)} />
           {query.error || (result && !result.ok) ? (
             <>
               <Text accessibilityLiveRegion="polite">{result && !result.ok ? result.message : "Couldn’t load the forecast."}</Text>

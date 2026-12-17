@@ -9,10 +9,9 @@ jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () =
 const mockPrivacy = { amountsHidden: false };
 jest.mock("@/features/privacy/PrivacyProvider", () => ({ usePrivacy: () => mockPrivacy }));
 const mockSources = jest.fn();
-jest.mock("@/features/sharing/sharing", () => ({ loadSharedSources: () => mockSources() }));
 const mockPick = jest.fn();
 const mockImport = jest.fn();
-jest.mock("@/features/statement-import/import", () => ({ MAX_ROWS: 5000, pickStatement: () => mockPick(), importRows: (...a: unknown[]) => mockImport(...a) }));
+jest.mock("@/features/statement-import/import", () => ({ MAX_ROWS: 5000, loadImportAccounts: () => mockSources(), pickStatement: () => mockPick(), importRows: (...a: unknown[]) => mockImport(...a) }));
 
 const source = (id: string, name: string, currency = "RWF") => ({ id, name, provider: "bank", currency, maskedIdentifier: null, ceiling: "personal_only", links: [] });
 const picked = { kind: "picked", name: "aug.csv", parsed: { headers: ["Date", "Amount", "Description"], rows: [["01/08/2026", "-1000", "Shop"], ["02/08/2026", "2500", "Salary"], ["not a date", "5", "Bad"]] } };
@@ -38,7 +37,8 @@ describe("Import a statement screen", () => {
   it("previews, then imports only after confirmation", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     await render(<ImportStatement />);
-    await fireEvent.press(await screen.findByRole("button", { name: "Bank B · Bank" }));
+    await fireEvent.press(await screen.findByRole("button", { name: /^Import into/ }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Bank B · Bank" }));
     await fireEvent.press(screen.getByRole("button", { name: "Choose a CSV file" }));
     expect(await screen.findByText("2 transactions can be imported · 1 can't be read")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Import 2 transactions" }));

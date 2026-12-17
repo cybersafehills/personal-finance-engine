@@ -56,6 +56,8 @@ export const lightColors = {
   ...creativeColors,
   // Steady's warm cream is the page ground; cards stay white on top of it.
   background: "#faf7ef",
+  /** The launch splash and lock screen: must match expo-splash-screen's backgroundColor in app.json. */
+  launchBackground: "#ffffff",
   guideScrim: "#151a38",
   surface: "#ffffff",
   borderSubtle: "#e2dfd0",
@@ -119,6 +121,14 @@ export const lightColors = {
   /** White content on any `*Solid` fill, the accent fill or the red badge, in every theme. */
   onSolid: "#ffffff",
 
+  // Plan screen "colour rooms": each plan tints the page; its ink reads on that tint, both ways round.
+  planPersonalRoom: "#fbe7da",
+  planPersonalInk: "#92451a",
+  planVipRoom: "#eaf0cf",
+  planVipInk: "#44610f",
+  planBusinessRoom: "#ece2f6",
+  planBusinessInk: "#66448e",
+
   brandNavy: "#07143a",
   brandBlue: "#0050f4",
 
@@ -137,6 +147,8 @@ export const darkColors: Palette = {
   ...darkBrandAccent,
   ...creativeColors,
   background: "#0d0e11",
+  /** The launch splash and lock screen: must match expo-splash-screen's dark backgroundColor in app.json. */
+  launchBackground: "#0d0e11",
   guideScrim: "#000000",
   surface: "#16181d",
   borderSubtle: "#26282f",
@@ -191,6 +203,13 @@ export const darkColors: Palette = {
   accentSolid: "#566b23",
   accentSolidPressed: "#46571c",
   onSolid: "#ffffff",
+
+  planPersonalRoom: "#2a1b12",
+  planPersonalInk: "#f0a878",
+  planVipRoom: "#1c2310",
+  planVipInk: "#bed742",
+  planBusinessRoom: "#211a2e",
+  planBusinessInk: "#c9b0ee",
 
   brandNavy: "#07143a",
   brandBlue: "#0050f4",

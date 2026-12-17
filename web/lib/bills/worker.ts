@@ -2,6 +2,13 @@ import "server-only";
 import { supabaseServer } from "../supabase-server";
 import { classifyAndExtract } from "./extraction/provider";
 import { buildExtractionRecordPayload } from "./extraction";
+import {
+  createExtractionBudget,
+  EXTRACTION_WINDOW_MS,
+  type ExtractionBudget,
+  extractionLimits,
+  MAX_GLOBAL_LIMIT,
+} from "./extraction-budget";
 import { revalidateBillDocument } from "./revalidate";
 import { scoreDuplicates, type Fingerprint } from "./duplicates/detect";
 import { scoreTransactionMatches, type TxnCandidate } from "./matching/score";
@@ -64,12 +71,38 @@ export async function runBillProcessingTick(
 
   const admin = supabaseServer();
 
-  const { data: candidates, error } = await admin
-    .from("bill_documents")
-    .select("id, workspace_id, storage_key, mime_type, status")
-    .in("status", ["queued", "validating"])
-    .order("uploaded_at", { ascending: true })
-    .limit(batchSize);
+  // Spend ceiling. Documents already at 'validating' cost nothing more, so
+  // they always proceed; a queued one needs room in the budget.
+  const budget = await loadExtractionBudget(admin);
+  if (!budget) summary.errors.push("budget_query_failed");
+
+  const queue = (status: "queued" | "validating") =>
+    admin
+      .from("bill_documents")
+      .select("id, workspace_id, storage_key, mime_type, status, uploaded_at")
+      .eq("status", status)
+      .order("uploaded_at", { ascending: true })
+      .limit(batchSize);
+
+  let queuedQuery = null;
+  if (budget && !budget.globalExhausted()) {
+    queuedQuery = queue("queued");
+    // Leave capped workspaces out of the query, so their backlog cannot fill
+    // the batch and starve everyone else.
+    const capped = budget.exhaustedWorkspaces();
+    if (capped.length > 0) {
+      queuedQuery = queuedQuery.not("workspace_id", "in", `(${capped.join(",")})`);
+      console.warn(`[bill-worker] ${capped.length} workspace(s) at extraction limit`);
+    }
+  } else if (budget) {
+    console.warn("[bill-worker] extraction limit reached");
+  }
+
+  const [validating, queued] = await Promise.all([queue("validating"), queuedQuery]);
+  const error = validating.error ?? queued?.error;
+  const candidates = [...(validating.data ?? []), ...(queued?.data ?? [])]
+    .sort((a, b) => String(a.uploaded_at).localeCompare(String(b.uploaded_at)))
+    .slice(0, batchSize);
 
   if (error) {
     logBillError("record", error);
@@ -77,9 +110,13 @@ export async function runBillProcessingTick(
     return summary;
   }
 
-  for (const doc of candidates ?? []) {
+  for (const doc of candidates) {
     try {
       if (doc.status === "queued") {
+        if (!budget?.take(doc.workspace_id)) {
+          summary.skipped += 1;
+          continue;
+        }
         const claim = await systemTransition(admin, doc.id, "scanning");
         if (!claim || claim.changed === false || claim.ok === false) {
           summary.skipped += 1;
@@ -160,6 +197,27 @@ export async function runBillProcessingTick(
   }
 
   return summary;
+}
+
+/** null when usage cannot be read, in which case nothing new is extracted. */
+async function loadExtractionBudget(admin: Admin): Promise<ExtractionBudget | null> {
+  const since = new Date(Date.now() - EXTRACTION_WINDOW_MS).toISOString();
+  const { data, error } = await admin
+    .from("bill_extractions")
+    .select("workspace_id")
+    .gte("created_at", since)
+    .limit(MAX_GLOBAL_LIMIT);
+  if (error) {
+    logBillError("record", error);
+    return null;
+  }
+  return createExtractionBudget(
+    (data ?? []).map((row) => row.workspace_id as string),
+    extractionLimits({
+      perWorkspace: process.env.BILLS_EXTRACTION_DAILY_LIMIT_PER_WORKSPACE,
+      global: process.env.BILLS_EXTRACTION_DAILY_LIMIT,
+    }),
+  );
 }
 
 async function systemTransition(

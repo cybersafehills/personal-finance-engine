@@ -13,6 +13,7 @@ import { AppState } from "react-native";
 import { useSession } from "@/features/auth/SessionProvider";
 import { config } from "@/lib/config";
 
+import { describeUnavailable } from "./diagnostics";
 import { OfflineUnavailableError, openUserDatabase, type OpenedDb } from "./expo-db";
 import { EMPTY_SUMMARY, OfflineContext, type OfflineValue } from "./offline-context";
 import { getCursor } from "./local-store";
@@ -30,8 +31,9 @@ import { supabaseTransport } from "./transport";
 const WAITING_POLL_MS = 30_000;
 
 export function OfflineProvider({ children }: { children: ReactNode }) {
-  const { session } = useSession();
-  const userId = session?.user.id ?? null;
+  const { session, mfaRequired } = useSession();
+  // No local database or sync before the two-step code. Nothing is deleted.
+  const userId = mfaRequired ? null : session?.user.id ?? null;
 
   const opened = useRef<OpenedDb | null>(null);
   const syncFlight = useRef<{ handle: OpenedDb; task: Promise<void> } | null>(null);
@@ -43,6 +45,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [syncFailed, setSyncFailed] = useState(false);
   const [unavailableDetail, setUnavailableDetail] = useState<string | null>(null);
+  const [unavailableReason, setUnavailableReason] = useState<string | null>(null);
 
   const refreshCounts = useCallback(async () => {
     const handle = opened.current;
@@ -104,13 +107,13 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         setOfflineRuntime({ db: handle.db, userId, bootstrapped: complete });
         setAvailable(true);
         await refreshCounts();
-        void syncNow(true);
+        // The first sync waits for the Space too: see FirstSync.
       } catch (error) {
         // No encryption / unreadable store: stay online-only, never fall back to plaintext.
         if (cancelled) return;
-        setUnavailableDetail(error instanceof OfflineUnavailableError && error.reason === "no_encryption"
-          ? "This build has no encrypted offline storage. Stay connected to save changes."
-          : "Offline storage couldn't be opened. Existing local data has been preserved. Restart the app to try again; stay online meanwhile.");
+        const why = describeUnavailable(error instanceof OfflineUnavailableError ? error.reason : null);
+        setUnavailableDetail(why.detail);
+        setUnavailableReason(why.code);
         setOfflineRuntime(null);
         const handle = opened.current;
         opened.current = null;
@@ -130,10 +133,11 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       setSyncFailed(false);
       setSyncing(false);
       setUnavailableDetail(null);
+      setUnavailableReason(null);
       const flight = syncFlight.current?.handle === handle ? syncFlight.current.task : null;
       void Promise.resolve(flight).catch(() => undefined).then(() => handle?.close()).catch(() => undefined);
     };
-  }, [userId, refreshCounts, syncNow]);
+  }, [userId, refreshCounts]);
 
   // Triggers: foreground, connectivity, and a poll while something is waiting.
   useEffect(() => {
@@ -173,6 +177,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       summary,
       lastSyncedAt,
       available,
+      unavailableReason,
       newId: () => Crypto.randomUUID(),
       notifyLocalWrite: () => {
         void refreshCounts().catch(() => setSyncFailed(true));
@@ -184,7 +189,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         await syncNow(true);
       },
     }),
-    [available, online, syncing, summary, authNeeded, syncFailed, unavailableDetail, lastSyncedAt, refreshCounts, syncNow, syncOnDemand],
+    [available, online, syncing, summary, authNeeded, syncFailed, unavailableDetail, unavailableReason, lastSyncedAt, refreshCounts, syncNow, syncOnDemand],
   );
 
   return <OfflineContext.Provider value={value}>{children}</OfflineContext.Provider>;

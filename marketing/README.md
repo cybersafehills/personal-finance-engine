@@ -41,3 +41,43 @@ Rollback by moving `www.oneledger.me` back to project `web`
 Pricing and feature availability were recovered from the previous approved
 marketing work. Checkout is labelled as not launched. Illustrations use sample
 data; the privacy link points to the app's existing mobile privacy policy.
+
+## Public pages
+
+The marketing site includes Home, Features, Pricing, How it works, a Use cases
+hub with Personal / Shared / Business detail pages, About, Help and Your data.
+All pages use the shared site shell. Help supports client-side question search;
+all answers remain readable without JavaScript. Feature availability and prices
+come from the existing plan configuration. Your data is a product overview that
+links to the published mobile policy, rather than introducing new legal terms.
+
+`npm run check` also validates built internal links and fragments. The public
+sitemap includes the new routes. Account links and the API proxy continue to use
+the existing customer app host.
+
+## Mobile store links
+
+`/download` is the app marketing page. Official badge artwork is self-hosted and
+shared between the homepage and app page, with a compact pair in the bottom footer
+bar on every page.
+Product copy describes OneLedger for iOS, Android and web. Until product URLs are
+configured, badges stay inactive with a brief launch-availability note.
+
+After publication, configure `PUBLIC_IOS_APP_STORE_URL` (an apps.apple.com product
+URL) and `PUBLIC_ANDROID_PLAY_STORE_URL` (a play.google.com product URL) in the
+marketing project, then rebuild/deploy. Either store can be enabled independently.
+Malformed or generic store URLs fail the build. Blank URLs produce no link.
+See `docs/store-artwork.md` for asset sources.
+
+Annual prices continue to use the approved plan configuration. Public copy shows
+the billing-period totals without promoting the annual price calculation.
+
+## Motion
+
+The marketing site uses Motion 14's JavaScript mini API for hover/press feedback,
+selection feedback, short content entrances and interrupted-safe disclosure/menu
+animations. Native cross-document view transitions progressively enhance page
+changes without replacing browser navigation or introducing a React runtime.
+Reduced-motion preferences skip and cancel animation. All content remains visible
+without entry effects, and native FAQ behavior remains available without scripts.
+Store badge artwork is excluded from interactive animation.

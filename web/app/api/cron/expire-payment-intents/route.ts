@@ -48,7 +48,20 @@ export async function POST(request: NextRequest) {
     if (scanDue && scanDue > 0) {
       trackScanEvent("scan_attempt_expired", { count: scanDue });
     }
-    return NextResponse.json({ expired: (data as number) ?? 0 });
+    let requestNotices = 0;
+    if (process.env.PAYMENT_REQUESTS_ENABLED === "true") {
+      const raw = process.env.PAYMENT_REQUESTS_WORKSPACE_ALLOWLIST?.trim();
+      const workspaces = raw ? raw.split(",").map(s => s.trim()).filter(Boolean) : null;
+      const { data: notices, error: noticeError } = await supabase.rpc("sweep_payment_request_notices", {
+        p_limit: 100, p_workspaces: workspaces,
+      });
+      if (noticeError) {
+        console.error("expire-payment-intents: request notice sweep failed", noticeError.code);
+        return NextResponse.json({ error: "request notice sweep failed" }, { status: 500 });
+      }
+      requestNotices = typeof notices === "number" ? notices : 0;
+    }
+    return NextResponse.json({ requestNotices, expired: (data as number) ?? 0 });
   } catch (err) {
     console.error("expire-payment-intents: tick failed", err);
     return NextResponse.json({ error: "tick failed" }, { status: 500 });

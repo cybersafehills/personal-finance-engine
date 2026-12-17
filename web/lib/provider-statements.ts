@@ -55,8 +55,9 @@ export async function getProviderStatements(): Promise<ProviderStatement[]> {
   const workspace = await getActiveWorkspace();
   if (!workspace) return [];
 
-  const admin = supabaseServer();
-  const { data, error } = await admin
+  // The caller's own session: who may see a document is decided by RLS.
+  const session = await supabaseSession();
+  const { data, error } = await session
     .from("provider_statements")
     .select(
       "id, provider, original_filename, period_start, period_end, byte_size, note, created_at, financial_source_id",
@@ -203,8 +204,10 @@ export async function deleteProviderStatement(
     };
   }
 
-  const admin = supabaseServer();
-  const { data: row } = await admin
+  // Read through the caller's session first: only a document they can see
+  // may be removed. The delete itself needs the service role.
+  const session = await supabaseSession();
+  const { data: row } = await session
     .from("provider_statements")
     .select("id, storage_path")
     .eq("id", id)
@@ -212,6 +215,7 @@ export async function deleteProviderStatement(
     .maybeSingle();
   if (!row) return { ok: false, error: "That document no longer exists." };
 
+  const admin = supabaseServer();
   await admin.storage.from(BUCKET).remove([row.storage_path as string]);
   const { error } = await admin
     .from("provider_statements")

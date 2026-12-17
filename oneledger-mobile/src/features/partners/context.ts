@@ -12,8 +12,10 @@ export type PreviewContext = {
   start(): void; stop(): void; reset(): void;
   update(patch: Partial<Omit<PartnerPreviewState, "enabled">>): void;
   dismissHome(): void; hideBrand(id: string): void; unhideBrand(id: string): void;
+  /** The offer shown in the pop-up sheet over whatever screen the user is on, or null. */
+  activeOffer: PartnerOffer | null; openOffer(offer: PartnerOffer): void; closeOffer(): void;
 };
 export const DEFAULT_PREVIEW = initialPartnerPreview();
 const noop = () => {};
-export const PartnerPreviewContext = createContext<PreviewContext>({ state: DEFAULT_PREVIEW, today: "", mode: "off", catalog: [], start: noop, stop: noop, reset: noop, update: noop, dismissHome: noop, hideBrand: noop, unhideBrand: noop });
+export const PartnerPreviewContext = createContext<PreviewContext>({ state: DEFAULT_PREVIEW, today: "", mode: "off", catalog: [], start: noop, stop: noop, reset: noop, update: noop, dismissHome: noop, hideBrand: noop, unhideBrand: noop, activeOffer: null, openOffer: noop, closeOffer: noop });
 export const usePartnerPreview = () => useContext(PartnerPreviewContext);

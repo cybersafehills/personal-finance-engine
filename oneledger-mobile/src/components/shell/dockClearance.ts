@@ -21,3 +21,12 @@ export function useDockClearance(): number {
   const insets = useContext(SafeAreaInsetsContext);
   return onTabs ? DOCK_BODY + dockBottomGap(insets?.bottom ?? 0) + 12 : 0;
 }
+
+/** The floating Pay button off the tabs: 48 round, 16 from the right edge. */
+export const PAY_SIZE = 48;
+export const PAY_EDGE = 16;
+/** Where its bottom edge sits above the screen's; it settles 8 lower while the page scrolls down. */
+export const payBottom = (bottomInset: number, compact = 0) => {
+  "worklet";
+  return Math.max(bottomInset - 12, 12) + 28 - 8 * compact;
+};

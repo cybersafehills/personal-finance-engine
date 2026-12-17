@@ -66,7 +66,7 @@ export default async function PaymentRequestsPage() {
                 >
                   <span className="flex flex-col">
                     <span className="text-sm font-medium text-text-primary">
-                      {isSupportedCurrency(r.currency)
+                      {r.amount_minor === null ? `Payer chooses · ${r.currency}` : isSupportedCurrency(r.currency)
                         ? formatMoney(BigInt(r.amount_minor), r.currency)
                         : `${r.amount_minor} ${r.currency}`}
                       {r.reference ? ` · ${r.reference}` : ""}

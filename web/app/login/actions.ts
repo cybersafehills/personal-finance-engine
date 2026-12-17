@@ -10,6 +10,7 @@ import {
 import { supabaseSession } from "../../lib/supabase-session-server";
 import { passwordSignIn } from "../../lib/auth/password-sign-in";
 import { internalRedirectPath } from "../../lib/internal-redirect";
+import { isHeldAccount, isPrelaunchHoldActive, PRELAUNCH_PATH } from "../../lib/prelaunch";
 
 export type AuthActionResult = { ok: true } | { ok: false; error: string };
 
@@ -23,7 +24,22 @@ export async function signIn(
   // the mobile API (app/api/mobile/auth/sign-in) behaves identically.
   const result = await passwordSignIn(supabase, email, password);
   if (!result.ok) {
+    // Pre-launch hold: a held account's address is unconfirmed, and Supabase
+    // only says so once the password was right. Show the countdown instead of
+    // an "email not confirmed" error. Wrong passwords still get the normal error.
+    if (isPrelaunchHoldActive() && /not confirmed/i.test(result.error)) {
+      redirect(PRELAUNCH_PATH);
+    }
     return { ok: false, error: result.error };
+  }
+
+  // Backstop: a held account that somehow has a session never reaches the app.
+  if (isPrelaunchHoldActive()) {
+    const { data } = await supabase.auth.getUser();
+    if (isHeldAccount(data.user?.app_metadata)) {
+      await supabase.auth.signOut();
+      redirect(PRELAUNCH_PATH);
+    }
   }
 
   const safeNext = internalRedirectPath(next);

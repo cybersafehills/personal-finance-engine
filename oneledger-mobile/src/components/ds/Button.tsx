@@ -1,10 +1,11 @@
 import {
   ActivityIndicator,
   StyleSheet,
+  View,
   type PressableProps,
 } from "react-native";
 
-import { BUTTON_HEIGHT, hitSlopFor, radii, space } from "@/theme/tokens";
+import { BUTTON_HEIGHT, FLOATING_SHADOW, hitSlopFor, radii, space } from "@/theme/tokens";
 
 import { Text } from "./Text";
 import { PressableScale } from "./PressableScale";
@@ -19,8 +20,8 @@ export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
   variant?: ButtonVariant;
   loading?: boolean;
   fullWidth?: boolean;
-  /** `sm` is for inline actions (Back, row actions); `md` is the default. */
-  size?: "md" | "sm";
+  /** `sm` is for inline actions (Back, row actions); `md` is the default; `pinned` floats over the page (`Screen`'s footer). */
+  size?: "md" | "sm" | "pinned";
 };
 
 /** Primary action control: a pill, 52pt (36pt `sm`); the touch area is always 44pt or more. */
@@ -39,7 +40,7 @@ export function Button({
   const primaryAction = variant === "primary" || variant === "accent" || variant === "positive" || variant === "urgent";
   const foreground = primaryAction ? "onAmber" : variant === "destructive" ? "danger" : "accent";
 
-  return (
+  const button = (
     <PressableScale
       accessibilityRole="button"
       accessibilityState={{ disabled: !!inactive, busy: loading }}
@@ -49,6 +50,7 @@ export function Button({
       style={(pressed) => [
         styles.base,
         size === "sm" && styles.small,
+        size === "pinned" && styles.pinned,
         fullWidth && styles.fullWidth,
         primaryAction && { backgroundColor: pressed ? colors.brandAmberPressed : colors.brandAmber },
         variant === "destructive" && [
@@ -72,6 +74,8 @@ export function Button({
       )}
     </PressableScale>
   );
+  // The page scrolls behind a pinned button, so it stays solid even while it is dimmed.
+  return size === "pinned" ? <View style={[styles.lift, fullWidth && styles.fullWidth]}>{button}</View> : button;
 }
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
@@ -90,6 +94,8 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     paddingHorizontal: space[3],
     paddingVertical: space[1],
   },
+  pinned: { minHeight: BUTTON_HEIGHT.pinned },
+  lift: { alignSelf: "flex-start", borderRadius: radii.pill, borderCurve: "continuous", backgroundColor: colors.surface, boxShadow: FLOATING_SHADOW },
   fullWidth: { alignSelf: "stretch" },
   secondary: {
     backgroundColor: colors.surface,

@@ -1,4 +1,5 @@
 "use server";
+import { saveSignupHandoff } from "../../../lib/growth-handoff";
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -55,5 +56,6 @@ export async function confirmSignupEmail(tokenHash: string): Promise<void> {
   cookieStore.delete(PENDING_VERIFICATION_NEXT_COOKIE);
   cookieStore.delete(VERIFICATION_RESEND_AT_COOKIE);
 
+  await saveSignupHandoff(supabase).catch(() => {});
   redirect(next);
 }

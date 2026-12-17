@@ -1,0 +1,32 @@
+name: Security
+
+# Kept apart from CI on purpose: deploy-supabase.yml waits for CI to pass, and a
+# newly published advisory must not silently block an unrelated production fix.
+
+on:
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-audit:
+    name: npm audit (${{ matrix.project }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Documented exception: `marketing` is left out until its Astro major
+        # upgrade.
+        project: [web, platform, oneledger-mobile]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Fail on high or critical advisories in production dependencies
+        working-directory: ${{ matrix.project }}
+        run: npm audit --omit=dev --audit-level=high

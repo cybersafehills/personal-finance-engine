@@ -1,11 +1,11 @@
 import type Feather from "@expo/vector-icons/Feather";
 
-import type { MoreRoute } from "./groups";
+import type { MoreRoute, MoreWebPath } from "./groups";
 
 type FeatherName = React.ComponentProps<typeof Feather>["name"];
 
 /** One icon per More destination, so a row is recognisable at a glance. */
-export const MORE_ICONS: Record<MoreRoute, FeatherName> = {
+export const MORE_ICONS: Record<MoreRoute | MoreWebPath, FeatherName> = {
   "/categories": "tag",
   "/reports": "bar-chart-2",
   "/bills": "file-text",
@@ -15,12 +15,19 @@ export const MORE_ICONS: Record<MoreRoute, FeatherName> = {
   "/wallets": "credit-card",
   "/goals": "target",
   "/requests": "send",
+  "/referrals": "gift",
+  "/support": "life-buoy",
   "/payment-activity": "activity",
   "/payment-templates": "copy",
   "/ussd": "hash",
+  "/my-banks": "credit-card",
   "/save-on": "percent",
   "/space-members": "users",
-  "/notifications": "bell",
-  "/security": "lock",
-  "/settings": "settings",
+  "/accounts": "briefcase",
+  "/account-sharing": "eye",
+  "/guides": "help-circle",
+  "/import-statement": "download",
+  "/integrations": "link",
+  "/integrations/developer": "code",
+  "/partner-offers": "star",
 };

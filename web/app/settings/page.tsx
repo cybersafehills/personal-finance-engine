@@ -8,6 +8,9 @@ import {
   resolveExperienceMode,
 } from "../../lib/experience-mode/gate";
 import { visibleSettingsGroups } from "../../lib/settings-navigation";
+import { COMPANY_LINE, CONTACT_EMAIL } from "../../shared/company";
+import { ExperienceDiscoveryCard } from "../../components/app-experience/ExperienceDiscoveryCard";
+import { experienceDiscoveryVisible, getAppExperienceState } from "../../lib/app-experience/state";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +26,8 @@ export default async function SettingsPage() {
   ]);
   const experienceMode = resolveExperienceMode(activeWorkspaceId, workspaces);
   const businessEnabled = isBusinessSurfacesEnabled(activeWorkspaceId);
+  const experience = await getAppExperienceState();
+  const showExperienceGuide = experienceDiscoveryVisible(experience, "settings");
 
   const groups = visibleSettingsGroups({
     spacesEnabled: isSpacesEnabled(activeWorkspaceId),
@@ -37,6 +42,13 @@ export default async function SettingsPage() {
         subtitle="Your profile, accounts, Spaces, and how OneLedger works for you."
       />
 
+      {showExperienceGuide ? <ExperienceDiscoveryCard surface="settings" /> : null}
+      {process.env.SUPPORT_ENABLED === "true" ? (
+        <Link href="/settings/support" className="mb-2 block min-h-11 text-accent underline">Help &amp; support</Link>
+      ) : null}
+      {process.env.REFERRALS_ENABLED === "true" ? (
+        <Link href="/settings/referrals" className="mb-5 block min-h-11 text-accent underline">Invite friends</Link>
+      ) : null}
       <div className="flex flex-col gap-6">
         {groups.map((group) => (
           <section key={group.key} className="flex flex-col gap-2">
@@ -66,6 +78,10 @@ export default async function SettingsPage() {
           </section>
         ))}
       </div>
+      <p className="mt-8 text-center text-sm text-text-muted">
+        Need help? <a className="text-text-primary underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+      </p>
+      <p className="mt-2 text-center text-xs text-text-muted">{COMPANY_LINE}</p>
     </div>
   );
 }

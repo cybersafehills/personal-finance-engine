@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 
+import { isHeldAccount, isPrelaunchHoldActive } from "../../../../../lib/prelaunch";
 import { passwordSignIn } from "../../../../../lib/auth/password-sign-in";
 import {
   allowedCorsOrigin,
@@ -89,6 +90,19 @@ export async function POST(request: NextRequest) {
   );
 
   const result = await passwordSignIn(client, body.email, body.password);
+  // Pre-launch hold (lib/prelaunch.ts): a held account gets a clear refusal,
+  // not an "email not confirmed" message and never a token.
+  if (
+    isPrelaunchHoldActive() &&
+    ((!result.ok && /not confirmed/i.test(result.error)) ||
+      (result.ok && isHeldAccount(result.session?.user.app_metadata)))
+  ) {
+    return json(request, {
+      ok: false,
+      error: "prelaunch_hold",
+      message: "OneLedger isn't open for sign-in yet. We'll email you at launch.",
+    }, 403);
+  }
   if (!result.ok) {
     return json(request, {
       ok: false,

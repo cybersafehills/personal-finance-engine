@@ -1,0 +1,30 @@
+---
+import DownloadLinks from "../components/DownloadLinks.astro";
+import Base from "../layouts/Base.astro";
+import StoreBadges from "../components/StoreBadges.astro";
+import FoldMascot from "../components/FoldMascot.astro";
+import Device from "../components/Device.astro";
+import { SIGNUP_URL, LOGIN_URL } from "../config";
+const benefits = [
+  { title: "Your everyday picture", text: "Keep wallets, income and expenses in view when you’re planning the day ahead." },
+  { title: "A little context, right when you need it", text: "Turn your recorded purchases into categories you can understand and budgets you can return to." },
+  { title: "Plans that stay in view", text: "Keep your next savings goal close, with a clear record of the progress you make." },
+];
+---
+<Base title="OneLedger for iOS, Android and web" description="Meet OneLedger for iOS, Android and web. Bring your wallets together, understand spending and keep your next plan in view.">
+  <section class="container-x app-hero" aria-labelledby="download-title">
+    <FoldMascot pose="welcome" height={160} class="mx-auto mb-7" eager />
+    <p class="eyebrow">OneLedger for iOS, Android and web</p>
+    <h1 id="download-title">Your money.<br /><span class="text-muted">Wherever life takes you.</span></h1>
+    <p class="page-lead">A purchase on the go. A plan for the weekend. A clearer view of the month. Keep your everyday money together with OneLedger.</p>
+    <StoreBadges />
+    <a href={SIGNUP_URL} class="text-link">Get started on the web <span aria-hidden="true">↗</span></a>
+  </section>
+  <DownloadLinks />
+  <section class="container-x app-showcase" aria-labelledby="pocket-title">
+    <div><p class="eyebrow">Built around everyday life</p><h2 id="pocket-title" class="mt-5">A clearer picture.<br />Close at hand.</h2><p class="mt-6 text-lg text-muted">See your wallets together, make sense of spending and give your next goal a place to grow. Start with the records that matter to you.</p><a href="/features" class="text-link mt-5">Explore what OneLedger can do</a></div>
+    <div class="pocket-stage"><Device screen="iphone-home" alt="OneLedger on iPhone: wallet balance, recent people to pay and recent transactions" class="pocket-phone" /><p class="mt-5 text-center text-sm text-muted">The OneLedger home screen, shown with made-up data.</p></div>
+  </section>
+  <section class="container-x section-space"><div class="steps-grid">{benefits.map(b=><article><h3>{b.title}</h3><p class="mt-4 text-muted">{b.text}</p></article>)}</div></section>
+  <section class="container-x section-space closing"><h2>Your next step is a clearer one.</h2><p>Create your account or pick up where you left off on the web.</p><div class="flex flex-wrap justify-center gap-4"><a href={SIGNUP_URL} class="btn btn-primary">Create your account</a><a href={LOGIN_URL} class="btn btn-secondary">Sign in</a></div></section>
+</Base>

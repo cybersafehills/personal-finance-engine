@@ -28,7 +28,13 @@ export const ENTITLEMENTS = [
   "categorization_rules",
   "scheduled_reports",
   "extended_history",
+  // Sold as VIP and Business only (marketing/src/data/plans.ts).
   "cash_flow_forecast",
+  "multi_wallet_insights",
+  "trend_insights",
+  "custom_analysis_periods",
+  // Reserved, nothing uses it: not sold in version 1 (docs/future-work/plan-features-later.md).
+  "advanced_automation",
   // Collaboration.
   "shared_space",
   "space_members",
@@ -36,6 +42,7 @@ export const ENTITLEMENTS = [
   "shared_inbox",
   "source_sharing",
   // Operational control.
+  "business_cash_flow",
   "multi_account_workspace",
   "finance_roles",
   "approvals",
@@ -52,22 +59,30 @@ const PERSONAL_PLUS: Entitlement[] = [
   "categorization_rules",
   "scheduled_reports",
   "extended_history",
-  "cash_flow_forecast",
 ];
 
+// Household is read as the commercial VIP plan (features/plan/policy.ts), so it also
+// carries the rows the website sells as VIP-only.
 const HOUSEHOLD: Entitlement[] = [
   ...PERSONAL_PLUS,
+  "cash_flow_forecast",
+  "multi_wallet_insights",
+  "trend_insights",
+  "custom_analysis_periods",
+  "advanced_automation",
   "shared_space",
   "space_members",
   "shared_goals",
   "shared_inbox",
   "source_sharing",
+  // Shared Spaces already have owner, admin, member and viewer roles.
+  "finance_roles",
 ];
 
 const BUSINESS: Entitlement[] = [
   ...HOUSEHOLD,
+  "business_cash_flow",
   "multi_account_workspace",
-  "finance_roles",
   "approvals",
   "bills",
   "reconciliation",
@@ -134,7 +149,7 @@ export const PLAN_COPY: Record<
       "Automatic transaction capture",
       "Multiple connected sources",
       "Categorisation rules and scheduled reports",
-      "Extended history and cash-flow forecasting",
+      "Extended history",
     ],
   },
   household: {
@@ -143,6 +158,7 @@ export const PLAN_COPY: Record<
       "A shared Household Space",
       "Members, roles, and per-account sharing",
       "Shared goals and a shared Inbox",
+      "Cash-flow forecasting, trend and unusual-payment insights, custom analysis periods",
     ],
   },
   business: {

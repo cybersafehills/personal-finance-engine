@@ -26,15 +26,17 @@ function nowLocalDatetimeValue(): string {
 export function ManualTransactionForm({
   accounts,
   categorySuggestions = [],
+  defaultAccountId,
 }: {
   accounts: AccountRow[];
+  defaultAccountId?: string;
   categorySuggestions?: string[];
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
+  const [accountId, setAccountId] = useState(defaultAccountId ?? accounts[0]?.id ?? "");
   const [direction, setDirection] = useState<"in" | "out">("out");
   const [transactionType, setTransactionType] = useState("merchant_payment");
   const [amountText, setAmountText] = useState("");
@@ -57,6 +59,11 @@ export function ManualTransactionForm({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMessage(null);
+    // Web entries are not queued offline: keep what was typed and say so.
+    if (!navigator.onLine) {
+      setErrorMessage("You're offline, so nothing was saved. Reconnect and try again.");
+      return;
+    }
     startTransition(async () => {
       const result = await createManualTransaction({
         accountId,
@@ -68,7 +75,12 @@ export function ManualTransactionForm({
         counterpartyName,
         category,
         notes,
-      });
+      }).catch(() => null);
+      if (!result) {
+        // The request may have arrived even though no answer came back.
+        setErrorMessage("The connection dropped. Check your transactions before trying again.");
+        return;
+      }
       if (!result.ok) {
         setErrorMessage(result.error);
         return;

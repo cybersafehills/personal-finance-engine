@@ -36,15 +36,17 @@ test("Profile & region is editable from Settings", async ({ page }) => {
   await expect(page.getByRole("button", { name: /save changes/i })).toBeVisible();
 });
 
-test("Billing & Plan has a home and is honest about the free plan", async ({
+test("Billing & Plan shows existing access and keeps checkout unavailable", async ({
   page,
 }) => {
   await page.goto("/settings");
   await page.locator('main a[href="/settings/billing"]').click();
   await expect(page).toHaveURL(/\/settings\/billing$/);
   await expect(
-    page.getByText("This Space is on the Free plan"),
+    page.getByText("This Space is on the Existing access plan"),
   ).toBeVisible();
+  await expect(page.getByText("Paid plans aren’t available to buy yet.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Checkout has not launched. No payment is taken here.")).toHaveCount(3);
 });
 
 test("Security and Privacy are one group with two distinct pages", async ({

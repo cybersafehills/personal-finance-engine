@@ -5,6 +5,7 @@ import { parseCreateInvite } from "../../../../../lib/mobile-spaces";
 import { requireSpaceAccess } from "../../../../../lib/mobile-spaces-server";
 import { MobileApiError, mobilePost, mobilePostOptions } from "../../../../../lib/mobile-request";
 import { createWorkspaceInvite } from "../../../../../lib/spaces/invites";
+import { planLimitMessage } from "../../../../../shared/plan-limits.ts";
 import { supabaseSession } from "../../../../../lib/supabase-session-server";
 
 // POST /api/mobile/spaces/invites - invite someone to a Space by email.
@@ -40,6 +41,10 @@ export function POST(request: NextRequest) {
       email,
       role,
     });
+    if (!created.ok && created.planLimit) {
+      // The app adds its own plans pointer only when plans are visible there.
+      throw new MobileApiError(409, "plan_limit_reached", planLimitMessage(created.planLimit, { plansVisible: false }));
+    }
     if (!created.ok) {
       throw new MobileApiError(403, "could_not_invite", "You can't invite people to this Space.");
     }

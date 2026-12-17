@@ -1,4 +1,5 @@
 import { supabase } from "@/api/supabase";
+import { planLimitOutcome, planLimitText } from "@/features/plan/limit-message";
 import { activeWorkspace } from "@/features/pay/payment-accounts";
 
 // The account questions, saved with the same database functions the web's setup uses
@@ -20,13 +21,15 @@ export type SetupState = {
 export type SaveResult = { ok: true } | { ok: false; message: string };
 const NOT_CONNECTED: SaveResult = { ok: false, message: "This build isn't connected to OneLedger yet." };
 
-/** Where this person is in the questions; null when it can't be read. */
+/** Where this person is in the questions; null when it can't be read, which never means "finished". */
 export async function loadSetupState(userId: string): Promise<SetupState | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("profiles")
     .select("first_name, last_name, country_code, preferred_currency, timezone, locale, onboarding_step, onboarding_intent")
     .eq("id", userId)
+    // SetupGate does the retrying; the client's own would only add seconds to an offline launch.
+    .retry(false)
     .maybeSingle();
   if (error || !data) return null;
   return {
@@ -56,6 +59,16 @@ export function saveProfile(input: { firstName: string; lastName: string; countr
   if (!firstName || firstName.length > 80) return Promise.resolve({ ok: false, message: "Enter a first name of 80 characters or fewer." });
   if (lastName.length > 80) return Promise.resolve({ ok: false, message: "Last name must be 80 characters or fewer." });
   return call("save_onboarding_profile", { p_first_name: firstName, p_last_name: lastName || null, p_country_code: input.countryCode.toUpperCase(), p_locale: input.locale.toLowerCase() }, "Could not save your profile. Try again.");
+}
+
+/** The optional contact number. The person can only write their own profile row. */
+export async function saveContactPhone(phone: string): Promise<SaveResult> {
+  const failed: SaveResult = { ok: false, message: "Could not save your number. Try again, or add it later." };
+  if (!supabase) return NOT_CONNECTED;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return failed;
+  const { data, error } = await supabase.from("profiles").update({ contact_phone: phone }).eq("id", user.id).select("id");
+  return error || !data?.length ? failed : { ok: true };
 }
 
 export const savePreferences = (input: { currency: string; timezone: string; locale: string }): Promise<SaveResult> =>
@@ -96,7 +109,7 @@ export async function createFirstAccount(input: { name: string; provider: string
   try {
     const { workspaceId } = await activeWorkspace();
     const { error } = await supabase.from("accounts").insert({ workspace_id: workspaceId, name, provider: input.provider, currency });
-    return error ? { ok: false, message: "Could not create the account. Try again." } : { ok: true };
+    return error ? { ok: false, message: planLimitOutcome(error) ? planLimitText(planLimitOutcome(error)!.error) : "Could not create the account. Try again." } : { ok: true };
   } catch {
     return { ok: false, message: "Could not create the account. Try again." };
   }

@@ -1,6 +1,7 @@
 import { Card, DataTable, EmptyState, ErrorState, KpiCard, PageHeader, Pager, StatusPill, buttonCls, inputCls } from "../../../../components/ui/primitives";
 import { auditView, consoleRpc, requireSession } from "../../../../lib/console/access";
 import { formatDateTime, PLAN_LABELS, timeAgo } from "../../../../lib/format";
+import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Organizations" };
 
@@ -31,7 +32,7 @@ export default async function OrganizationsPage({ searchParams }: { searchParams
       <Card padded={false}>
         <form action="/customers/organizations" className="flex gap-2 border-b border-border p-3">
           <input name="q" defaultValue={q} placeholder="Search by organization name or reference" aria-label="Search organizations" className={`${inputCls} w-full max-w-sm`} />
-          <button className={buttonCls}>Search</button>
+          <SubmitButton native className={buttonCls}>Search</SubmitButton>
         </form>
         {!res.ok ? <div className="p-4"><ErrorState message="Organizations could not be loaded." /></div> : rows.length === 0 ? <EmptyState message="No organizations match." hint="Business workspaces appear here once customers create them." /> : (
           <div className="p-1">

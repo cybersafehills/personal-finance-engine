@@ -1,3 +1,5 @@
+import { GrowthSession } from "@/features/growth/GrowthSession";
+import { config } from "@/lib/config";
 import { NavigationTheme } from "@/theme/NavigationTheme";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 import { Geist_400Regular } from "@expo-google-fonts/geist/400Regular";
@@ -6,16 +8,25 @@ import { Geist_600SemiBold } from "@expo-google-fonts/geist/600SemiBold";
 import { Geist_700Bold } from "@expo-google-fonts/geist/700Bold";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
+import { AppleStoreSession } from "@/features/plan/AppleStoreSession";
+import { useEffect, useState } from "react";
+import { useOpenPendingLink } from "@/features/native-actions/useOpenPendingLink";
 
 import { SessionProvider, useSession } from "@/features/auth/SessionProvider";
 import { SessionStartupScreen } from "@/features/auth/SessionStartupScreen";
 import { ActiveSpaceProvider } from "@/features/spaces/ActiveSpaceProvider";
 import { LockProvider, useLock } from "@/features/lock/LockProvider";
-import { LockScreen } from "@/features/lock/LockScreen";
+import { LockOverlay } from "@/features/lock/LockOverlay";
+import { useLockOnlyWhenSignedIn } from "@/features/lock/useLockOnlyWhenSignedIn";
+import { PushRevocationRetry } from "@/features/push/PushRevocationRetry";
+import { FirstSync } from "@/offline/FirstSync";
 import { OfflineProvider } from "@/offline/OfflineProvider";
 import { useWelcomeSeen } from "@/features/welcome/welcome-seen";
 import { WelcomeContext } from "@/features/welcome/WelcomeContext";
+import { journeyFlow } from "@/features/journey/enabled";
+import { AccountScreens } from "@/features/journey/AccountScreens";
 import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
+import { hydrateMoreFlags } from "@/features/more/flags-cache";
 import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate";
 
 // Which screens exist depends on the session:
@@ -27,12 +38,24 @@ import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate
 // The lock screen is an overlay rather than a route so the navigation
 // state underneath survives a lock/unlock.
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { loading, startupError, retrySession, session, mfaRequired } = useSession();
   const lock = useLock();
+  useLockOnlyWhenSignedIn(!loading && !startupError && !session);
   const welcome = useWelcomeSeen();
   const setup = useSetupGate();
   const startupFailure = startupError ?? lock.startupError ?? null;
+
+  useOpenPendingLink(fontsReady && !loading && !lock.loading && !startupFailure && !!session && !mfaRequired && !setup.needed && !setup.loading && !lock.locked && !lock.obscured);
+
+  // The journey keeps the welcome "unseen" while an account is being made, so it is marked
+  // here, the first time someone is signed in.
+  const journey = journeyFlow();
+  const { seen, markSeen } = welcome;
+  useEffect(() => {
+    if (journey && session && seen === false) markSeen();
+  }, [journey, session, seen, markSeen]);
+  const [accountAsked, setAccountAsked] = useState(false);
 
   function retryStartup() {
     if (startupError) retrySession();
@@ -46,15 +69,33 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   if (!session && welcome.seen === null) return null;
 
   const signedIn = !!session;
+  const accountOpen = welcome.seen !== false || accountAsked;
+  const legalHeader = {
+    headerShown: true,
+    title: "",
+    headerShadowVisible: false,
+    headerBackButtonDisplayMode: "minimal",
+    headerStyle: { backgroundColor: colors.background },
+    headerTintColor: colors.textPrimary,
+  } as const;
 
   return (
     <WelcomeContext.Provider value={welcome.markSeen}>
+      <AccountScreens.Provider value={{ open: accountOpen, ask: () => setAccountAsked(true) }}>
+      {session && !mfaRequired ? <AppleStoreSession key={session.user.id} /> : null}
+      {config.growthOnboarding && !setup.loading ? <GrowthSession /> : null}
       <Stack
         screenOptions={{
           headerShown: false,
+          // iOS colours the status bar from the screen, not from <StatusBar>. Without
+          // this the time and battery are white on our light pages.
+          statusBarStyle: isDark ? "light" : "dark",
           contentStyle: { backgroundColor: colors.background },
         }}
       >
+        {/* Legal text is readable in the app, signed in or not. */}
+        <Stack.Screen name="privacy-policy" options={legalHeader} />
+        <Stack.Screen name="privacy-choices" options={legalHeader} />
         <Stack.Protected guard={signedIn && !mfaRequired && !setup.needed && !setup.loading}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
@@ -67,24 +108,27 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Protected guard={!signedIn && welcome.seen === false}>
           <Stack.Screen name="welcome" />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn && welcome.seen !== false}>
+        <Stack.Protected guard={!signedIn && accountOpen}>
           <Stack.Screen name="sign-in" />
+          <Stack.Screen name="get-started" />
           <Stack.Screen name="sign-up" />
           <Stack.Screen name="verify-email" />
         </Stack.Protected>
       </Stack>
       {signedIn && lock.locked ? (
-        <LockScreen mode="locked" />
+        <LockOverlay mode="locked" />
       ) : signedIn && lock.obscured ? (
-        <LockScreen mode="cover" />
+        <LockOverlay mode="cover" />
       ) : null}
+      </AccountScreens.Provider>
     </WelcomeContext.Provider>
   );
 }
 
 function SetupGateFromSession({ children }: { children: React.ReactNode }) {
-  const { session } = useSession();
-  return <SetupGateProvider key={session?.user.id ?? "signed-out"} userId={session?.user.id ?? null}>{children}</SetupGateProvider>;
+  const { session, mfaRequired } = useSession();
+  const userId = mfaRequired ? null : session?.user.id ?? null;
+  return <SetupGateProvider key={userId ?? "signed-out"} userId={userId}>{children}</SetupGateProvider>;
 }
 
 function OfflineFromSession({ children }: { children: React.ReactNode }) {
@@ -100,6 +144,10 @@ export default function RootLayout() {
     Geist_700Bold,
   });
 
+  // Read the remembered More/Settings flags while fonts and the session start, so those
+  // screens have their full shape on first paint rather than rows arriving one by one.
+  useEffect(() => { void hydrateMoreFlags(); }, []);
+
   // Render nothing until Geist is ready so text never flashes in a fallback
   // face. On a font error, carry on with the system font rather than block.
   // Providers mount while fonts load, so secure session, app lock, Spaces and
@@ -108,11 +156,13 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <NavigationTheme>
+        <PushRevocationRetry />
         <SessionProvider>
           <LockProvider>
             <PrivacyProvider>
               <OfflineFromSession>
                 <ActiveSpaceProvider>
+                  <FirstSync />
                   <SetupGateFromSession>
                     <RootNavigator fontsReady={fontsLoaded || !!fontError} />
                   </SetupGateFromSession>

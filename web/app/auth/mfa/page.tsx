@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
-import { OneLedgerLogo } from "../../../components/brand/OneLedgerLogo";
+import { CONTACT_EMAIL } from "../../../shared/company";
+import { AUTH_LINK, AuthStage } from "../../../components/auth/AuthStage";
 import { MfaChallenge } from "../../../components/MfaChallenge";
+import { SupportResetNotice } from "../../../components/SupportResetNotice";
+import { supabaseServer } from "../../../lib/supabase-server";
+import { RecoveryCodeForm } from "../../../components/RecoveryCodeForm";
+import { signOut } from "../../login/actions";
 import { internalRedirectPath } from "../../../lib/internal-redirect";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 
@@ -25,18 +30,27 @@ export default async function MfaPage(
   }));
   if (totp.length === 0) redirect("/settings/security");
 
+  // Shown only when Support has approved a reset for this account.
+  const { data: { user } } = await supabase.auth.getUser();
+  const resetApproved = user
+    ? (await supabaseServer().rpc("mfa_reset_available", { p_user: user.id })).data === true
+    : false;
+
   return (
-    <div className="mx-auto flex max-w-sm flex-col gap-6 py-10">
-      <div className="text-center">
-        <OneLedgerLogo height={40} className="mx-auto mb-4" />
-        <h1 className="text-xl font-semibold text-text-primary">
-          Security confirmation
-        </h1>
-        <p className="mt-1 text-sm text-text-muted">
-          Confirm this sensitive action with your authenticator.
-        </p>
-      </div>
+    <AuthStage
+      title="One more check."
+      lead="Enter the 6-digit code from your authenticator app."
+      pose="thinking"
+      line="You turned on two-step verification. This is it working."
+    >
+      {resetApproved && <SupportResetNotice />}
       <MfaChallenge factors={totp} next={safeNext} />
-    </div>
+      <RecoveryCodeForm supportEmail={process.env.SUPPORT_EMAIL || CONTACT_EMAIL} />
+      <div className="flex flex-wrap items-center justify-center gap-x-6">
+        <form action={signOut}>
+          <button type="submit" className={`min-h-11 text-sm ${AUTH_LINK}`}>Sign out</button>
+        </form>
+      </div>
+    </AuthStage>
   );
 }

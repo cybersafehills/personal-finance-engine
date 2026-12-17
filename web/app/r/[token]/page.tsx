@@ -44,7 +44,7 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-4 border-b border-border-subtle py-2 text-sm">
       <span className="text-text-muted">{label}</span>
-      <span className="text-right text-text-primary">{value}</span>
+      <span className="min-w-0 break-words text-right text-text-primary">{value}</span>
     </div>
   );
 }
@@ -104,6 +104,7 @@ export default async function PaymentRequestPage(
       <div className="rounded-card border border-border-subtle bg-surface p-4">
         <Field label="Amount" value={v.amountText} />
         <Field label="Requested by" value={v.recipientDisplay} />
+        {v.description ? <Field label="Description" value={v.description} /> : null}
         {v.reference ? <Field label="Reference" value={v.reference} /> : null}
         {v.destination
           ? (
@@ -130,6 +131,9 @@ export default async function PaymentRequestPage(
             route={route}
             numberText={v.destination.value}
             amountText={v.amountText}
+            amountCopyText={v.amountCopyText}
+            openAmount={v.amountMinor === null}
+            currency={v.currency}
           />
         )
         : null}

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 import { getActiveWorkspaceId } from "../../../lib/queries";
+import { isPushPrivacy, validateQuietHours } from "../../../lib/notification-engagement";
 
 export type NotificationPrefResult = { ok: true } | { ok: false; error: string };
 
@@ -67,6 +68,51 @@ export async function setNotificationPreference(
     if (error) return { ok: false, error: "Could not update your preferences." };
   }
 
+  revalidatePath("/settings/notifications");
+  return { ok: true };
+}
+
+export type EngagementSettingsPatch = {
+  engagementEnabled?: boolean;
+  engagementPushEnabled?: boolean;
+  foldEnabled?: boolean;
+  pushPrivacy?: string;
+  quietHoursEnabled?: boolean;
+  quietStart?: string;
+  quietEnd?: string;
+};
+
+/**
+ * Updates the caller's own tips / Fold / lock-screen privacy / quiet-hours
+ * settings. Validation here is for a good error message only: the database
+ * function (set_my_notification_settings) is the authority and only ever
+ * touches auth.uid()'s row.
+ */
+export async function updateEngagementSettings(
+  patch: EngagementSettingsPatch,
+): Promise<NotificationPrefResult> {
+  if (patch.pushPrivacy !== undefined && !isPushPrivacy(patch.pushPrivacy)) {
+    return { ok: false, error: "Unknown privacy mode." };
+  }
+  let start: string | null = null;
+  let end: string | null = null;
+  if (patch.quietStart !== undefined || patch.quietEnd !== undefined) {
+    const v = validateQuietHours(patch.quietStart ?? "", patch.quietEnd ?? "");
+    if (!v.ok) return { ok: false, error: v.error };
+    start = v.start;
+    end = v.end;
+  }
+  const supabase = await supabaseSession();
+  const { error } = await supabase.rpc("set_my_notification_settings", {
+    p_engagement_enabled: patch.engagementEnabled ?? null,
+    p_engagement_push_enabled: patch.engagementPushEnabled ?? null,
+    p_fold_enabled: patch.foldEnabled ?? null,
+    p_push_privacy: patch.pushPrivacy ?? null,
+    p_quiet_hours_enabled: patch.quietHoursEnabled ?? null,
+    p_quiet_start: start,
+    p_quiet_end: end,
+  });
+  if (error) return { ok: false, error: "Could not update your settings." };
   revalidatePath("/settings/notifications");
   return { ok: true };
 }

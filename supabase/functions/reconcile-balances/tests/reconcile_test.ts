@@ -3,6 +3,7 @@ import {
   buildBalanceReconciliationRows,
   chunk,
   type LedgerTxnRow,
+  withHeldBalance,
 } from "../reconcile.ts";
 
 let nextId = 1;
@@ -151,4 +152,21 @@ Deno.test("chunk splits evenly and handles remainders", () => {
   assertEquals(chunk([1, 2, 3, 4], 2), [[1, 2], [3, 4]]);
   assertEquals(chunk([], 3), []);
   assertThrows(() => chunk([1], 0), RangeError);
+});
+
+Deno.test("a household row takes its balance from transaction_balances", () => {
+  const held = withHeldBalance({
+    ...txn(),
+    transaction_balances: { balance_after_rwf: 4200 },
+  });
+  assertEquals(held.balance_after_rwf, 4200);
+  assertEquals("transaction_balances" in held, false);
+});
+
+Deno.test("a row with its balance on the column keeps it", () => {
+  const row = withHeldBalance({
+    ...txn({ balance_after_rwf: 900 }),
+    transaction_balances: null,
+  });
+  assertEquals(row.balance_after_rwf, 900);
 });

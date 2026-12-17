@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { AuthBackdrop } from "../../components/auth/AuthBackdrop";
-import { OneLedgerLogo } from "../../components/brand/OneLedgerLogo";
+import { AUTH_LINK, AuthStage } from "../../components/auth/AuthStage";
 import { internalRedirectPath } from "../../lib/internal-redirect";
 import { LoginForm } from "./LoginForm";
 
@@ -9,29 +8,37 @@ export const dynamic = "force-dynamic";
 export default async function LoginPage({
   searchParams,
 }: PageProps<"/login">) {
-  const { next } = await searchParams;
+  const { next, two_step: twoStep } = await searchParams;
   const nextPath = internalRedirectPath(typeof next === "string" ? next : null);
 
   return (
-    <div className="relative mx-auto flex max-w-sm flex-col gap-6 py-10">
-      <AuthBackdrop />
-      <div className="text-center">
-        <OneLedgerLogo height={40} className="mx-auto mb-5" />
-        <h1 className="text-2xl font-semibold tracking-tight text-text-primary">Sign in</h1>
-        <p className="mt-1.5 text-sm text-text-muted">
-          Your personal finance workspace.
+    <AuthStage
+      title="Welcome back."
+      lead="Sign in to your OneLedger account."
+      pose="welcome"
+      line="Your wallets, spending and plans in one place."
+    >
+      {twoStep === "off" && (
+        <p role="status" className="rounded-control border border-border-strong p-3 text-sm text-text-secondary">
+          Two-step verification is off. Sign in with your password, then set it up again.
         </p>
-      </div>
+      )}
       <LoginForm next={nextPath} />
       <p className="text-center text-sm text-text-muted">
-        No account yet?{" "}
-        <Link
-          href="/signup"
-          className="font-medium text-accent hover:underline"
-        >
-          Create one
+        New to OneLedger?{" "}
+        <Link href="/signup" className={AUTH_LINK}>
+          Create an account
         </Link>
       </p>
-    </div>
+      <p className="text-center text-sm text-text-muted">
+        <Link href="/legal/privacy" className={AUTH_LINK}>
+          Privacy Policy
+        </Link>
+        {" · "}
+        <Link href="/legal/terms" className={AUTH_LINK}>
+          Terms of Use
+        </Link>
+      </p>
+    </AuthStage>
   );
 }

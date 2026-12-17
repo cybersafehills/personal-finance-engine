@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { supabaseBrowser } from "../lib/supabase-browser";
 import { internalRedirectPath } from "../lib/internal-redirect";
+import { AUTH_BUTTON, AUTH_INPUT, AUTH_LABEL } from "./auth/AuthStage";
+import { CodeInput } from "./auth/CodeInput";
 
 type ChallengeFactor = { id: string; name: string };
 
@@ -22,7 +24,7 @@ export function MfaChallenge({
     setBusy(true);
     setError(null);
     const { error: verifyError } = await supabaseBrowser().auth.mfa
-      .challengeAndVerify({ factorId, code: code.replace(/\s/g, "") });
+      .challengeAndVerify({ factorId, code });
     if (verifyError) {
       setBusy(false);
       setError(
@@ -34,43 +36,33 @@ export function MfaChallenge({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-card border border-border-subtle bg-surface p-5">
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!busy && factorId && code.length === 6) void verify();
+      }}
+    >
       {factors.length > 1 && (
-        <label className="flex flex-col gap-1 text-sm text-text-secondary">
-          Authenticator
-          <select
-            value={factorId}
-            onChange={(event) => setFactorId(event.target.value)}
-            className="min-h-11 rounded-control border border-border-strong bg-background px-3 text-base text-text-primary"
-          >
+        <label className="flex flex-col gap-2">
+          <span className={AUTH_LABEL}>Authenticator</span>
+          <select value={factorId} onChange={(event) => setFactorId(event.target.value)} className={AUTH_INPUT}>
             {factors.map((factor) => (
               <option key={factor.id} value={factor.id}>{factor.name}</option>
             ))}
           </select>
         </label>
       )}
-      <label className="flex flex-col gap-1 text-sm text-text-secondary">
-        Six-digit authenticator code
-        <input
-          autoFocus
-          value={code}
-          onChange={(event) => setCode(event.target.value)}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9]*"
-          maxLength={8}
-          className="min-h-11 rounded-control border border-border-strong bg-background px-3 text-base text-text-primary"
-        />
-      </label>
-      <button
-        type="button"
-        disabled={busy || !factorId || code.replace(/\s/g, "").length < 6}
-        onClick={verify}
-        className="min-h-11 rounded-control bg-accent px-4 text-sm font-medium text-white disabled:opacity-50"
-      >
+      <CodeInput id="mfa-code" label="Six-digit authenticator code" length={6} value={code} onChange={setCode} autoFocus />
+      {error && <p role="alert" className="text-sm text-attention">{error}</p>}
+      <button type="submit" disabled={busy || !factorId || code.length < 6} className={AUTH_BUTTON}>
         {busy ? "Verifying…" : "Verify and continue"}
       </button>
-      {error && <p role="alert" className="text-sm text-attention">{error}</p>}
-    </div>
+      {factors.length > 1 && (
+        <p className="text-center text-sm text-text-muted">
+          Can&apos;t open that app? Choose another authenticator you added.
+        </p>
+      )}
+    </form>
   );
 }

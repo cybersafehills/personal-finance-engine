@@ -27,6 +27,27 @@ export type LedgerTxnRow = {
   fee_rwf: number;
 };
 
+type HeldBalance = { balance_after_rwf: number };
+export type HeldBalanceTxnRow = LedgerTxnRow & {
+  transaction_balances: HeldBalance | HeldBalance[] | null;
+};
+
+/**
+ * A household transaction keeps its provider balance in transaction_balances
+ * (the column is NULL so a transactions-only co-member cannot read it). Fold
+ * it back in; this job runs as service_role and its checkpoints are protected
+ * by the same balance rule.
+ */
+export function withHeldBalance(row: HeldBalanceTxnRow): LedgerTxnRow {
+  const { transaction_balances: embedded, ...txn } = row;
+  // One-to-one embed (an object); an array is accepted too.
+  const held = [embedded].flat()[0];
+  return {
+    ...txn,
+    balance_after_rwf: txn.balance_after_rwf ?? held?.balance_after_rwf ?? null,
+  };
+}
+
 /** One row ready to upsert into public.balance_reconciliations. */
 export type BalanceReconciliationRow = {
   account_id: string;

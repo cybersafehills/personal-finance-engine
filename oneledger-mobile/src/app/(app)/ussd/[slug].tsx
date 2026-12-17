@@ -4,14 +4,18 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, Share, View } from "react-native";
 
-import { Button, Card, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
-import { buildTelHref, fillUssdTemplate, type ParamSpec } from "@/features/ussd/capability";
+import { ProviderLogo } from "@/components/brand/ProviderLogo";
+import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, SkeletonRows, Text, TextField } from "@/components/ds";
+import { fillUssdTemplate, type ParamSpec } from "@/features/ussd/capability";
+import { openDialer } from "@/features/ussd/dial";
 import { getFavouriteIds, getServiceCodeBySlug, reportServiceCode, REPORT_TYPES, toggleFavourite, type ReportType } from "@/features/ussd/queries";
-import { firstSentence } from "@/features/ussd/text";
+import { firstSentence, friendlyTemplate, spokenTemplate } from "@/features/ussd/text";
 import { CATEGORY_LABELS } from "@/features/ussd/types";
 import { useQuery } from "@/hooks/useQuery";
-import { hitSlopFor, radii, space } from "@/theme/tokens";
+import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+
+import { serviceLogo } from "../../../../../web/shared/institutions";
 
 // One service code, built around using it: what it is, the code (filled in when it
 // needs your details) and a button that opens your dialer with it. Everything else
@@ -53,9 +57,7 @@ export default function UssdCode() {
       <Screen>
         {header}
         {loading ? (
-          <Text variant="label" color="textMuted">
-            Loading…
-          </Text>
+          <SkeletonRows count={3} rowHeight={72} label="Loading code" />
         ) : (
           <EmptyState
             title={error ?? "We couldn't find that service"}
@@ -81,9 +83,7 @@ export default function UssdCode() {
   async function onDial() {
     if (!dialString) return;
     setNote(null);
-    try {
-      await Linking.openURL(buildTelHref(dialString));
-    } catch {
+    if (!(await openDialer(dialString, code.id))) {
       setNote("Couldn't open the dialer. Share or copy the code and dial it yourself.");
     }
   }
@@ -111,24 +111,25 @@ export default function UssdCode() {
     <Screen>
       {header}
 
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[3] }}>
-        <View style={{ flex: 1, gap: space[1] }}>
-          <Text variant="title" accessibilityRole="header">
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+        <ProviderLogo logo={serviceLogo(code.providerSlug, code.category)} name={code.provider || code.name} size={56} />
+        <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
+          <Text variant="title" accessibilityRole="header" numberOfLines={3}>
             {code.name}
           </Text>
-          <Text variant="label" color="textMuted">
-            {`${code.provider} · ${CATEGORY_LABELS[code.category] ?? ""}`}
-          </Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>
+            {code.provider ? <Text variant="label" color="textSecondary" numberOfLines={1} style={{ flexShrink: 1 }}>{code.provider}</Text> : null}
+            {CATEGORY_LABELS[code.category] ? <Badge>{CATEGORY_LABELS[code.category]}</Badge> : null}
+          </View>
         </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={favourite ? "Remove from favourites" : "Add to favourites"}
           accessibilityState={{ selected: favourite }}
           onPress={onStar}
-          hitSlop={hitSlopFor(36)}
-          style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}
+          style={{ width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: "center", justifyContent: "center" }}
         >
-          <Feather name="star" size={22} color={favourite ? colors.accent : colors.textMuted} />
+          <Feather name="star" size={24} color={favourite ? colors.accent : colors.textMuted} />
         </Pressable>
       </View>
 
@@ -179,10 +180,10 @@ export default function UssdCode() {
           tabular
           selectable
           color={dialString ? "textPrimary" : "textMuted"}
-          accessibilityLabel={dialString ? `Code to dial: ${dialString}` : `Code template: ${code.template}`}
-          style={{ fontSize: 26, lineHeight: 32 }}
+          accessibilityLabel={dialString ? `Code to dial: ${dialString}` : `Code template: ${spokenTemplate(code.template)}`}
+          style={{ fontSize: 22, lineHeight: 28 }}
         >
-          {dialString ?? code.template}
+          {dialString ?? friendlyTemplate(code.template)}
         </Text>
         {!dialString ? (
           <Text variant="label" color={touched && !filled.ok ? "attention" : "textMuted"} accessibilityLiveRegion="polite">
@@ -190,6 +191,9 @@ export default function UssdCode() {
           </Text>
         ) : null}
 
+        <Text variant="caption" color="textSecondary">
+          {needsDetails ? "Fill in your details, then your phone's dialer opens with the finished code. You approve it there." : "Your phone's dialer opens with this code. You approve it there; OneLedger never dials for you."}
+        </Text>
         <Button
           label="Dial this code"
           fullWidth

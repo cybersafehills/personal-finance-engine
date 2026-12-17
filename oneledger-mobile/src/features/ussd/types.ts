@@ -27,6 +27,14 @@ export type ServiceCodeListItem = {
   state: string;
   verified: boolean;
   provider: string;
+  providerSlug?: string;
+  /** service_providers.kind: bank, mfi, mno, utility, government... */
+  providerKind?: string;
+  /** What the code does (open_menu, ekash_transfer, check_balance...). Free text: an unknown value is normal. */
+  intent?: string | null;
+  cautionText?: string | null;
+  description?: string | null;
+  effectiveTo?: string | null;
 };
 
 export type ServiceCodeParameter = {

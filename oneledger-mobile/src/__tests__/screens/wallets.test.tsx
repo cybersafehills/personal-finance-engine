@@ -24,7 +24,7 @@ describe("Wallets screen", () => {
   it("lists each balance with what it rests on and when, never a total or an invented zero", async () => {
     await render(<Wallets />);
     expect(await screen.findByText("RWF 14,416")).toBeTruthy();
-    expect(screen.getByText("Confirmed")).toBeTruthy();
+    expect(screen.getByText("Reported by message")).toBeTruthy();
     expect(screen.getByText(/^As of /)).toBeTruthy();
     expect(screen.getByText("No balance yet")).toBeTruthy();
     expect(screen.getByText("Not available")).toBeTruthy();
@@ -34,7 +34,7 @@ describe("Wallets screen", () => {
 
   it("opens a wallet", async () => {
     await render(<Wallets />);
-    await fireEvent.press(await screen.findByRole("button", { name: /^My MoMo, MTN MoMo · Main wallet, RWF 14,416, Confirmed, As of / }));
+    await fireEvent.press(await screen.findByRole("button", { name: /^My MoMo, MTN MoMo · Main wallet, RWF 14,416, Reported by message, As of / }));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: "/wallet/[id]", params: { id: "a" } });
   });
 

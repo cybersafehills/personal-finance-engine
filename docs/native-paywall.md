@@ -4,17 +4,17 @@ Implemented on `/plan-billing` in the unified mobile preview. Open More → Sett
 
 ## Published catalog
 
-Verified 5 December 2026 against https://www.oneledger.me/pricing, including the live HTML yearly amounts:
+Prices revised 8 December 2026. `marketing/src/data/plans.ts` is the one source; the website and the app read it. Metro watches only that framework-free data directory alongside the existing web/shared financial contracts. No sibling dependency trees are exposed.
 
-| Plan | Monthly RWF | Yearly RWF |
-| --- | ---: | ---: |
-| Personal | 2,500 | 30,000 |
-| VIP | 5,000 | 60,000 |
-| Business | 10,000 | 120,000 |
+| Plan | Weekly RWF | Monthly RWF | Yearly RWF |
+| --- | ---: | ---: | ---: |
+| Personal | 1,000 | 4,000 | 40,000 |
+| VIP | 1,500 | 6,000 | 60,000 |
+| Business | not offered | 15,000 | 150,000 |
 
-Mobile reuses `marketing/src/data/plans.ts`; yearly is exactly twelve monthly payments, without a discount. Metro watches only that framework-free data directory alongside the existing web/shared financial contracts. No sibling dependency trees are exposed.
+Yearly is ten monthly payments (two months saved). Monthly is selected first. The choice is kept between Personal and VIP; moving to Business while Weekly is selected switches it to Monthly, and Business shows no weekly card. With large text the choices stack one per row.
 
-Available, limited-rollout and planned features retain the published status. The main view presents four concise benefits; the complete comparison is expandable. Empty feature categories are omitted for the selected plan. No invented reviews, trial, restore action, discount, automatic renewal or cancellation promise was added. Billing details and privacy open the actual published destinations.
+No invented reviews, trial, restore action, discount, automatic renewal or cancellation promise was added. Billing details and privacy open the actual published destinations.
 
 ## Interaction and artwork
 
@@ -26,7 +26,7 @@ One bounded vertical scroller contains the cards, comparison, selected price, ac
 
 ## Gateway boundary
 
-Continue opens a native selection summary; Payments coming soon is disabled. No charge, API mutation, purchase restoration, subscription creation or entitlement grant occurs. Existing workspace entitlements (`free`, `personal_plus`, `household`, `business`) are displayed independently; the commercial catalog is not silently mapped to these older tiers. Records, export and security are unaffected.
+Continue opens a native selection summary; Payments coming soon is disabled. No charge, API mutation, purchase restoration, subscription creation or entitlement grant occurs. Existing workspace entitlements (`free`, `personal_plus`, `household`, `business`) are displayed independently; the commercial catalog is not silently mapped to these older tiers. The reading used for limits (Personal Plus = Personal, Household = VIP) lives in `features/plan/policy.ts`; allowances and the typed refusal are in `docs/plan-limits.md` and stay off until the owner switches them on. A refusal in the app shows its Plan & billing pointer only while `plansVisible()` is true. Records, export and security are unaffected.
 
 Once the gateway contract arrives, replace the local selection summary with a server-authoritative quote and checkout using the selected commercial plan and interval. Confirm taxes/fees, actual renewal/cancellation/refund terms, verified payment callbacks and entitlement mapping before enabling purchase. Do not infer success from opening checkout.
 
@@ -46,6 +46,8 @@ The previous artwork used `StyleSheet.absoluteFill` without explicit width/heigh
 
 Live checks fetched all three PNGs using the Expo Go hostname and React Native asset URL format. Every response was HTTP 200, image/png, and byte-identical to its bundled source. The iOS bundle contains the new component and explicit dimensions. Results are in `docs/design-previews/paywall/focused-live-assets.json`; focused component screenshots/results have a `focused-` prefix. The standard React Native image resolution/size behavior was checked against the installed SDK and [React Native Image documentation](https://reactnative.dev/docs/image). This verifies serving and layout logic; a physical phone screenshot has not been captured.
 
+The three scenes have since been re-encoded from 1448×1086 PNG (about 2 MB each) to 960×720 JPEG (under 150 KB each) to load faster in Expo Go and shrink the app. The live-check results above describe the earlier PNG files.
+
 ## Expo Go status-bar, route and scroll repair
 
 Removed `Stack.Screen`'s native `statusBarStyle` option after it triggered RNScreenWindowTraits' UIViewControllerBasedStatusBarAppearance assertion in Expo Go. The page now uses the SDK 58 `expo-status-bar` component, which is included in Expo Go, without changing Info.plist or requiring a native rebuild.
@@ -61,3 +63,7 @@ Verification covers navigation-overlay removal/restoration, Settings destination
 Continue and the selected total are now in a dedicated nonshrinking action bar outside the vertical scroller. The plan details, comparison and legal links remain scrollable above it. The shorter heading and smaller art frame leave more room on phones. The full PNG scene is fitted with contain inside an explicitly bounded frame (20% of viewport height, bounded by the original ratio and a minimum of 128 points), so the artwork is never stretched or cropped to fill a shorter box. The side margins are intentional to preserve the full illustration.
 
 The latest checks assert that the action lives outside the scroller, that all three PNGs decode, the shortened frame uses contain, and Continue remains on screen across the 24 plan/theme/viewport cases. New screenshots and results have a `pinned-` prefix. All native status-bar and unique-route fixes remain in place.
+
+## Update 15 December 2026: App Store prices
+
+The table above is the RWF reference catalogue (website and console). **On iPhone the paywall shows only the price the App Store returns** (`displayPrice`, in the storefront's currency; Rwanda's is USD). No RWF amount, no link to the web price list and no "checkout coming soon" text remain in the iOS screens. A product the App Store did not return shows "Not available" and its button is disabled. The trial is offered only when StoreKit says this Apple Account is still eligible. See `docs/billing/storekit-client.md`.

@@ -1,8 +1,10 @@
 import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
+import { PayPromptCard } from "@/features/app-experience/PayPromptCard";
+import { usePayPrompt } from "@/features/app-experience/payPrompt";
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Linking from "expo-linking";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type ViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, recordPayHandoff, startSaveOn } from "@/api/mobile-api";
@@ -19,7 +21,7 @@ import { SaveOnStatusRow } from "@/features/save-on/SaveOnStatusRow";
 import { SaveOnBanner, SaveOnSheet } from "@/features/save-on/SaveOnSheet";
 import type { SaveOnOffer } from "@/features/save-on/types";
 import type { PayIntent } from "@/features/pay/types";
-import { Button, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { Button, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { MAX_FONT_SCALE, fonts } from "@/theme/typography";
 import { ContactPickButton, SaveContactToggle } from "@/features/pay/ContactControls";
@@ -28,8 +30,10 @@ import { loadSavedCodes, removeCode, saveCode, telHrefForCode, type SavedCode } 
 import { buildEkashCode, ekashShareText } from "@/features/ussd/ekash";
 import { posterPrefill } from "@/features/scan/poster";
 import { accountNetwork, formatLocalMsisdn } from "@/features/pay/target";
-import { EKASH_LIMIT_RWF, missingDigitsNote, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
+import { EKASH_LIMIT_RWF, missingDigitsNote, networkOf, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
 import { AccountPicker } from "@/features/pay/AccountPicker";
+import { PayingBalanceLine } from "@/features/pay/PayingBalanceLine";
+import { ProviderLogo } from "@/components/brand/ProviderLogo";
 import { createKeyTracker } from "@/features/pay/key";
 import { type PayKind } from "@/features/pay/new-form";
 import { loadPayableAccounts } from "@/features/pay/payment-accounts";
@@ -76,6 +80,9 @@ export default function PayNew() {
   const supported = params.type === undefined || params.type === "pay_person" || params.type === "pay_merchant";
   const [services, setServices] = useState(false);
   const styles = useStyles();
+  const payPrompt = usePayPrompt();
+  // The Express pop-up sits just below this box.
+  const receiverBox = useRef<ViewInstance>(null);
   const { colors } = useTheme();
 
   // Every mobile-money account: a merchant code additionally needs the chosen one to be MTN.
@@ -613,7 +620,10 @@ export default function PayNew() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {missingDraftAccount ? <Text color="attention" accessibilityRole="alert">The saved paying account is no longer available. Choose an account before continuing.</Text> : null}
-          <PartnerPlacement slot="top" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} />
+          {/* The Express suggestion, only on an untouched form, as a pop-up just below the receiver box;
+              one card at a time, so a partner offer waits. */}
+          {!submitting && !recipientText && !amountText ? <PayPromptCard config={getPayConfigCache() ?? {}} anchor={receiverBox} /> : null}
+          <PartnerPlacement slot="top" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} blockedBy={payPrompt.decision === "shown" ? "app_experience_pay_prompt" : null} />
 
           <QuickRow
             appearance="chips"
@@ -628,9 +638,14 @@ export default function PayNew() {
               // Tapped again while typing a new number, it must not wipe what was typed.
               onPress: () => (chosenContact ? startAgain() : setActive("number")),
             }}
+            // Paying from a bank's own USSD menu instead; what was typed here stays.
+            shortcut={getPayConfigCache()?.ussdDirectory ? { label: "My Banks", icon: "credit-card", onPress: () => router.push("/my-banks") } : undefined}
           />
 
 
+          {/* Express: the recorded balance of the paying account, one small line above the receiver box. */}
+          <PayingBalanceLine accountId={chosenId} />
+          <View ref={receiverBox} collapsable={false}>
           <ReceiverField
               appearance="spotlight"
               leadingActions={payerControl}
@@ -653,6 +668,7 @@ export default function PayNew() {
               autoCorrect={false}
               editable={!submitting}
               detected={receiverLabel(receiver)}
+              detectedLogo={detectedNetworkLogo(receiver)}
               hint={missingDigitsNote(receiver) ?? undefined}
               changeLabel={other === "account" ? "It's a bank account" : other === "merchant" ? "It's a merchant code" : undefined}
               onChange={other ? () => { setReceiverChoice({ text: recipientText, choice: other }); setMessage(null); } : undefined}
@@ -694,6 +710,7 @@ export default function PayNew() {
                 />
               }
             />
+          </View>
 
 
           {receiverMessage ? (
@@ -709,9 +726,9 @@ export default function PayNew() {
           {receiver.kind === "ambiguous" ? (
             <View style={{ gap: space[2], alignItems: "center" }}>
               <Text variant="label" color="textSecondary" style={styles.center}>Is this a phone number or a bank account?</Text>
-              <View style={{ flexDirection: "row", gap: space[2] }}>
-                {receiver.msisdn ? <Chip label="Phone number" selected={false} onPress={() => { setReceiverChoice({ text: recipientText, choice: "phone" }); setMessage(null); }} /> : null}
-                <Chip label="Bank account" selected={false} onPress={() => { setReceiverChoice({ text: recipientText, choice: "account" }); setMessage(null); }} />
+              <View style={{ flexDirection: "row", gap: space[2], alignSelf: "stretch" }}>
+                {receiver.msisdn ? <View style={{ flex: 1 }}><Button label="Phone number" variant="secondary" fullWidth onPress={() => { setReceiverChoice({ text: recipientText, choice: "phone" }); setMessage(null); }} /></View> : null}
+                <View style={{ flex: 1 }}><Button label="Bank account" variant="secondary" fullWidth onPress={() => { setReceiverChoice({ text: recipientText, choice: "account" }); setMessage(null); }} /></View>
               </View>
             </View>
           ) : null}
@@ -903,3 +920,12 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   presets: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 },
   preset: { flex: 1, minHeight: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
 }));
+
+/** The network tile beside "MTN number" / "Airtel number" / "Merchant code" (MoMo Pay is MTN). */
+function detectedNetworkLogo(receiver: ReturnType<typeof readReceiver>) {
+  const network = receiver.kind === "momo" || receiver.kind === "ekash_wallet" ? networkOf(receiver.msisdn) : receiver.kind === "merchant" ? "mtn" : null;
+  if (!network) return undefined;
+  return network === "mtn"
+    ? <ProviderLogo logo="mtn-rwanda" name="MTN Rwanda" size={20} />
+    : <ProviderLogo logo="airtel-rwanda" name="Airtel Rwanda" size={20} />;
+}

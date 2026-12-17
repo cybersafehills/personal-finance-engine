@@ -44,7 +44,7 @@ function drilldown(raw: unknown): Drilldown | null {
   };
 }
 
-function comparison(raw: unknown): Comparison | null {
+export function comparison(raw: unknown): Comparison | null {
   if (!isRecord(raw)) return null;
   const current = minor(raw.current_minor);
   if (current === null) return null;
@@ -141,7 +141,7 @@ const TOO_BIG: BearerFailure = {
 export function parseInsightsResponse(status: number, body: unknown): InsightsResult {
   if (status === 422) return { ok: false, ...TOO_BIG };
   if (status !== 200 || !isRecord(body) || body.ok !== true) {
-    return { ok: false, ...failureForStatus(status, "Insights") };
+    return { ok: false, ...failureForStatus(status, "Insights", body) };
   }
   const ov = isRecord(body.overview) ? body.overview : null;
   const period = ov && isRecord(ov.period) ? ov.period : null;

@@ -1,20 +1,24 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import VerifyEmail from "@/app/verify-email";
+import { router } from "@/test/router-mock";
 
 const mockVerify = jest.fn();
 const mockResend = jest.fn();
 const mockRelease = jest.fn();
+let mockPending: { email: string; at: number } | null = null;
 let mockParams: { email?: string } = { email: "me@example.com" };
 
+// The earlier screens, which a build gets only with the journey turned off.
+jest.mock("@/features/journey/enabled", () => ({ journeyFlow: () => false }));
 jest.mock("expo-router", () => ({ ...jest.requireActual("@/test/router-mock"), useLocalSearchParams: () => mockParams }));
 jest.mock("@/features/auth/SessionProvider", () => ({
   useSession: () => ({ verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: (e: string) => mockResend(e) }),
 }));
 jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ releaseAfterSignIn: () => mockRelease() }) }));
-jest.mock("@/features/auth/pending-signup", () => ({ loadPendingSignupDetails: async () => null, savePendingSignup: async () => {} }));
+jest.mock("@/features/auth/pending-signup", () => ({ loadPendingSignupDetails: async () => mockPending, savePendingSignup: async () => {} }));
 
-beforeEach(() => { [mockVerify, mockResend, mockRelease].forEach((m) => m.mockReset()); mockParams = { email: "me@example.com" }; });
+beforeEach(() => { [mockVerify, mockResend, mockRelease].forEach((m) => m.mockReset()); mockParams = { email: "me@example.com" }; mockPending = null; });
 
 describe("Verify email screen", () => {
   it("recovers from thrown verification failures without leaving the button busy", async () => {
@@ -41,7 +45,7 @@ describe("Verify email screen", () => {
   });
   it("says where the 8-digit code was sent", async () => {
     await render(<VerifyEmail />);
-    expect(screen.getByText("We sent a 8-digit code to me@example.com.")).toBeTruthy();
+    expect(screen.getByText("We sent an 8-digit code to me@example.com.")).toBeTruthy();
   });
 
   it("keeps Verify off until all 8 digits are in, then verifies and lifts the lock", async () => {
@@ -53,6 +57,20 @@ describe("Verify email screen", () => {
     await fireEvent.changeText(screen.getByLabelText("Verification code"), "1234 5678");
     await fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
     await waitFor(() => expect(mockVerify).toHaveBeenCalledWith("me@example.com", "12345678"));
+    await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));
+  });
+
+  it("still lifts the lock when the new session closes the screen first", async () => {
+    let accept = (_: { ok: true }) => {};
+    mockVerify.mockReturnValue(new Promise((resolve) => { accept = resolve; }));
+    const view = await render(<VerifyEmail />);
+    await fireEvent.changeText(screen.getByLabelText("Verification code"), "12345678");
+    // The press settles only once the code is accepted, so it isn't awaited until then.
+    const pressed = fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
+    await waitFor(() => expect(mockVerify).toHaveBeenCalled());
+    void view.unmount();
+    accept({ ok: true });
+    await pressed;
     await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));
   });
 
@@ -74,6 +92,22 @@ describe("Verify email screen", () => {
 
   it("offers the way out for someone who used the link", async () => {
     await render(<VerifyEmail />);
-    expect(screen.getByRole("button", { name: "I used the link: sign in" })).toBeTruthy();
+    router.dismissTo.mockReset();
+    await fireEvent.press(screen.getByRole("button", { name: "I used the link: sign in" }));
+    expect(router.dismissTo).toHaveBeenCalledWith("/sign-in");
   });
+});
+
+
+it("does not restart an elapsed resend cooldown when verification is reopened with an email", async () => {
+  mockPending = { email: "me@example.com", at: Date.now() - 90_000 };
+  await render(<VerifyEmail />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Send a new code" }).props.accessibilityState.disabled).toBe(false));
+});
+
+it("does not use another email's saved cooldown for the current verification", async () => {
+  mockPending = { email: "other@example.com", at: Date.now() - 90_000 };
+  await render(<VerifyEmail />);
+  await waitFor(() => expect(screen.getByRole("button", { name: /Send a new code in/ }).props.accessibilityState.disabled).toBe(true));
+  expect(screen.getByText("We sent an 8-digit code to me@example.com.")).toBeTruthy();
 });

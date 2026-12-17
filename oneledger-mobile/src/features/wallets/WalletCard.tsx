@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 
+import { WalletLogo } from "@/components/brand/ProviderLogo";
 import { Badge, Button, Card, Text, TextField } from "@/components/ds";
 import { asOfText, balanceText, PROVIDER_LABEL, parseBalanceInput, reasonText, STATUS_LABEL, STATUS_MEANING, STATUS_VARIANT } from "@/features/wallets/display";
 import { recordBalance } from "@/features/wallets/record";
@@ -40,8 +41,9 @@ export function WalletCard({ wallet: w, onSaved }: { wallet: Wallet; onSaved: ()
 
   return (
     <Card style={{ gap: space[2] }}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
-        <Text variant="bodyStrong" style={{ flexShrink: 1 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+        <WalletLogo provider={w.provider} name={w.name} size={44} />
+        <Text variant="bodyStrong" style={{ flex: 1 }}>
           {w.name}
         </Text>
         <Badge variant={STATUS_VARIANT[w.balance.status]}>{STATUS_LABEL[w.balance.status]}</Badge>

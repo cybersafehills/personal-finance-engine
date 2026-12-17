@@ -243,12 +243,18 @@ Deno.test("pipeline: transaction insert error → db_error, momo_message failed,
 });
 
 Deno.test("pipeline: fingerprint candidates > 0 → row stamped possible_duplicate, still processed", async () => {
+  const lookups: Array<[string, string]> = [];
   const { deps, calls } = fakeDeps({
-    countDuplicateCandidates: () => Promise.resolve(2),
+    countDuplicateCandidates: (fingerprint, workspaceId) => {
+      lookups.push([fingerprint, workspaceId]);
+      return Promise.resolve(2);
+    },
   });
   const res = await normalizeInboundMessage(INPUT, ROUTE, REFS, deps);
   assertEquals(res.status, "processed");
   assertEquals(calls.inserted!.dedupe_state, "possible_duplicate");
+  // Tenant scope: the lookup is bound to the ingesting workspace.
+  assertEquals(lookups, [["fp-abc", "ws-1"]]);
 });
 
 Deno.test("pipeline: a throwing best-effort dep does not fail the ingestion", async () => {

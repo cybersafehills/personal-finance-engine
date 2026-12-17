@@ -34,7 +34,11 @@ it("requires a deliberate confirmation before discarding an unsent change", asyn
   const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
   try {
     await render(<SyncDetails />);
-    await fireEvent.press(await screen.findByRole("button", { name: "Discard this entry" }));
+    const hold = await screen.findByRole("button", { name: "Discard this entry" });
+    await fireEvent(hold, "pressIn");
+    await fireEvent(hold, "pressOut");
+    expect(mockDiscard).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Confirm without holding" }));
     expect(mockDiscard).not.toHaveBeenCalled();
     const buttons = alert.mock.calls[0][2] ?? [];
     await act(async () => { await buttons.find(b => b.style === "destructive")?.onPress?.(); });

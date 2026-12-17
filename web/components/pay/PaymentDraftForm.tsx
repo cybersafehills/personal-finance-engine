@@ -1,13 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createDraftIntent } from "../../app/pay/assisted-actions";
-import { getSplitOfferAction, startSplitAction } from "../../app/pay/splits/actions";
-import { SplitOfferCard } from "./SplitOfferCard";
-import type { SplitOffer } from "../../lib/pay/splits/offer";
-import { fill, formatRwf } from "../../lib/pay/splits/format";
 import { messages } from "../../lib/ussd/messages";
 import {
   guessProvider,
@@ -16,11 +11,8 @@ import {
 } from "../../lib/pay/phone";
 
 const t = messages().pay.assisted;
-const ts = messages().pay.splits;
 
 type PaymentType =
-  | "pay_person"
-  | "pay_merchant"
   | "pay_bill"
   | "buy_electricity"
   | "buy_airtime"
@@ -42,8 +34,7 @@ const field =
   "w-full rounded-control border border-border-subtle bg-surface px-3 py-2.5 text-sm text-text-primary outline-none focus:border-accent";
 const labelText = "mb-1 block text-sm font-medium text-text-secondary";
 
-const NEEDS_MSISDN: PaymentType[] = ["pay_person", "buy_airtime"];
-const NEEDS_MERCHANT: PaymentType[] = ["pay_merchant"];
+const NEEDS_MSISDN: PaymentType[] = ["buy_airtime"];
 const NEEDS_METER: PaymentType[] = ["buy_electricity"];
 const NEEDS_BILL_REF: PaymentType[] = ["pay_bill"];
 const NEEDS_GOV_REF: PaymentType[] = ["government"];
@@ -55,14 +46,9 @@ export function PaymentDraftForm({
   trustedRecipients,
   recentRecipients,
   defaults,
-  splitsEnabled = false,
-  ekashCapacityMinor = null,
 }: {
+  /** People and merchants use ReceiverPaymentForm instead. */
   type: PaymentType;
-  /** PAY_SPLITS_ENABLED for this workspace. Off: the form is exactly as before. */
-  splitsEnabled?: boolean;
-  /** eKash per-transaction capacity (minor units, digits) for the hint, when known. */
-  ekashCapacityMinor?: string | null;
   accounts: Account[];
   budgets: Budget[];
   trustedRecipients: TrustedRecipient[];
@@ -73,7 +59,6 @@ export function PaymentDraftForm({
     recipientId?: string;
     recipientName?: string;
     msisdn?: string;
-    merchantCode?: string;
     billingReference?: string;
   };
 }) {
@@ -89,7 +74,6 @@ export function PaymentDraftForm({
   const [recipientId, setRecipientId] = useState(defaults.recipientId ?? "");
   const [recipientName, setRecipientName] = useState(defaults.recipientName ?? "");
   const [msisdn, setMsisdn] = useState(defaults.msisdn ?? "");
-  const [merchantCode, setMerchantCode] = useState(defaults.merchantCode ?? "");
   const [meterNumber, setMeterNumber] = useState("");
   const [billingReference, setBillingReference] = useState(defaults.billingReference ?? "");
   const [governmentReference, setGovernmentReference] = useState("");
@@ -97,12 +81,6 @@ export function PaymentDraftForm({
   const [note, setNote] = useState("");
   const [category, setCategory] = useState("");
   const [budgetId, setBudgetId] = useState(defaults.budgetId ?? "");
-  // Splits: whether the user chose to pay over eKash, and the server's offer.
-  const [overEkash, setOverEkash] = useState(false);
-  const [offerFor, setOfferFor] = useState<{ key: string; offer: SplitOffer | null } | null>(null);
-  const [splitPending, setSplitPending] = useState(false);
-  const splitCapable = splitsEnabled && (type === "pay_person" || type === "pay_merchant");
-
   const selectedRecipient = trustedRecipients.find((r) => r.id === recipientId);
   const effectiveMsisdn = selectedRecipient?.normalized_msisdn ?? msisdn;
   const norm = normalizeRwandaMsisdn(effectiveMsisdn);
@@ -123,35 +101,6 @@ export function PaymentDraftForm({
     return currency === "RWF" ? Math.round(amountNumber) : Math.round(amountNumber * 100);
   }
 
-  // Ask the server whether this amount should be offered as parts. Debounced; an
-  // answer is shown only while it still matches what is on screen. The server
-  // decides; nothing is computed here.
-  const offerMinor = splitCapable && currency === "RWF" ? parsedAmountMinor() : null;
-  const offerKey = offerMinor !== null && Number.isSafeInteger(offerMinor)
-    ? JSON.stringify([type, overEkash, accountId, effectiveMsisdn, offerMinor])
-    : null;
-  const offer = offerKey !== null && offerFor?.key === offerKey ? offerFor.offer : null;
-
-  useEffect(() => {
-    if (offerKey === null || offerMinor === null) return;
-    let cancelled = false;
-    const handle = setTimeout(async () => {
-      const res = await getSplitOfferAction({
-        paymentType: type,
-        networkSlug: overEkash ? "ekash" : null,
-        sourceAccountId: accountId || undefined,
-        recipientMsisdn: NEEDS_MSISDN.includes(type) ? effectiveMsisdn.trim() || undefined : undefined,
-        amountMinor: offerMinor,
-      });
-      if (!cancelled) setOfferFor({ key: offerKey, offer: res.ok ? res.offer : null });
-    }, 400);
-    return () => {
-      cancelled = true;
-      clearTimeout(handle);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offerKey]);
-
   function buildDraft(amountMinor: number) {
     return {
       paymentType: type,
@@ -162,9 +111,6 @@ export function PaymentDraftForm({
         selectedRecipient?.display_name || recipientName.trim() || undefined,
       recipientMsisdn: NEEDS_MSISDN.includes(type)
         ? selectedRecipient?.normalized_msisdn ?? (msisdn.trim() || undefined)
-        : undefined,
-      merchantCode: NEEDS_MERCHANT.includes(type)
-        ? selectedRecipient?.merchant_code ?? (merchantCode.trim() || undefined)
         : undefined,
       meterNumber: NEEDS_METER.includes(type) ? meterNumber.trim() || undefined : undefined,
       billingReference: NEEDS_BILL_REF.includes(type)
@@ -204,30 +150,6 @@ export function PaymentDraftForm({
     router.refresh();
   }
 
-  // Take the split the server offered. The server recomputes the parts from the
-  // amount, so what is stored is never what the browser displayed.
-  async function onStartSplit() {
-    if (splitPending || pending) return;
-    setError(null);
-    const amountMinor = parsedAmountMinor();
-    if (amountMinor === null) {
-      setError("Enter an amount greater than zero.");
-      return;
-    }
-    setSplitPending(true);
-    const res = await startSplitAction({
-      ...buildDraft(amountMinor),
-      networkSlug: overEkash ? "ekash" : null,
-    });
-    setSplitPending(false);
-    if (!res.ok) {
-      setError(res.error);
-      return;
-    }
-    router.push(`/pay/${res.intentId}`);
-    router.refresh();
-  }
-
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       {accounts.length > 0 && (
@@ -243,7 +165,7 @@ export function PaymentDraftForm({
         </label>
       )}
 
-      {(NEEDS_MSISDN.includes(type) || NEEDS_MERCHANT.includes(type)) && (
+      {NEEDS_MSISDN.includes(type) && (
         <fieldset className="flex flex-col gap-2">
           <legend className={labelText}>{t.recipient}</legend>
           {trustedRecipients.length > 0 && (
@@ -281,16 +203,6 @@ export function PaymentDraftForm({
                   className={field}
                 />
               )}
-              {NEEDS_MERCHANT.includes(type) && (
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={merchantCode}
-                  onChange={(e) => setMerchantCode(e.target.value)}
-                  placeholder="Merchant / MoMo Pay code"
-                  className={field}
-                />
-              )}
             </>
           )}
           {NEEDS_MSISDN.includes(type) && norm.normalized && (
@@ -314,23 +226,6 @@ export function PaymentDraftForm({
             </div>
           )}
         </fieldset>
-      )}
-
-      {splitCapable && (
-        <label className="flex items-start gap-2 text-sm text-text-secondary">
-          <input
-            type="checkbox"
-            checked={overEkash}
-            onChange={(e) => setOverEkash(e.target.checked)}
-            className="mt-0.5"
-          />
-          <span>
-            <span className="font-medium text-text-primary">{ts.ekashChoice}</span>
-            <span className="block text-xs">
-              {fill(ts.ekashHint, { capacity: formatRwf(ekashCapacityMinor ?? "10000000") })}
-            </span>
-          </span>
-        </label>
       )}
 
       {NEEDS_METER.includes(type) && (
@@ -412,17 +307,6 @@ export function PaymentDraftForm({
           </label>
         )}
       </div>
-
-      {splitCapable && offer && (
-        <SplitOfferCard offer={offer} pending={splitPending} onAccept={onStartSplit} />
-      )}
-      {splitCapable && (
-        <p className="text-xs text-text-muted">
-          <Link href="/pay/splits" className="underline">
-            {messages().pay.splits.settings.title}
-          </Link>
-        </p>
-      )}
 
       <div className="rounded-control bg-background px-3 py-2.5 text-xs text-text-secondary">
         {t.handoffNotice}

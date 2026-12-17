@@ -7,6 +7,7 @@ import { NavigationChromeProvider } from "@/components/shell/NavigationChrome";
 import { View,Platform } from "react-native";
 
 import { AfterSetupRoute } from "@/features/onboarding/AfterSetupRoute";
+import { ExperienceLaunch } from "@/features/app-experience/ExperienceLaunch";
 import { PushBridge } from "@/features/push/PushBridge";
 import { LiveUpdates } from "@/features/realtime/LiveUpdates";
 import { fonts } from "@/theme/typography";
@@ -14,20 +15,24 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 // Signed-in area: the tab shell, with detail and setup screens pushed on top.
 export default function AppLayout() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   return (
     <ProfileProvider><PartnerPreviewProvider><GuidesProvider><NavigationChromeProvider><View style={{flex:1}}>
       <PushBridge />
       <LiveUpdates />
       <GreetingScreenWatcher />
       <AfterSetupRoute />
+      <ExperienceLaunch />
       <Stack
         screenOptions={{
           // Pushed screens get a native navigation header: back arrow, title and
           // the platform's own back gesture. The tab shell and the sheets/modals
           // below opt out. A screen's title comes from its ScreenHeader.
           headerShown: true,
-          headerStyle: { backgroundColor: colors.surface },
+          // iOS colours the status bar from the screen, not from <StatusBar>. Without
+          // this the time and battery are white on our light pages.
+          statusBarStyle: isDark ? "light" : "dark",
+          headerStyle: { backgroundColor: colors.background },
           headerShadowVisible: false,
           headerTintColor: colors.accent,
           headerTitleStyle: { fontFamily: fonts.semibold, fontSize: 16, color: colors.textPrimary },
@@ -42,8 +47,11 @@ export default function AppLayout() {
         <Stack.Screen name="category/[id]" options={{ title: "Choose a category" }} />
         <Stack.Screen name="shortcuts" options={{ title: "Automatic Tracking" }} />
         <Stack.Screen name="delete-account" options={{ title: "Delete account" }} />
+        <Stack.Screen name="app-experience" options={{ title: "App Experience" }} />
+        <Stack.Screen name="express-favorites" options={{ title: "Favourite services" }} />
         <Stack.Screen name="accounts" options={{ title: "Financial accounts" }} />
-        <Stack.Screen name="privacy" options={{ title: "Privacy" }} />
+        <Stack.Screen name="growth-preferences" options={{ title: "Goals & preferences" }} />
+        <Stack.Screen name="privacy" options={{ title: "Balances & data" }} />
         <Stack.Screen name="sign-in-security" options={{ title: "Sign-in & security" }} />
         <Stack.Screen name="account-sharing" options={{ title: "Account sharing" }} />
         <Stack.Screen name="import-statement" options={{ title: "Import a statement" }} />

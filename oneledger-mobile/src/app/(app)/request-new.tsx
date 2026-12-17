@@ -1,9 +1,9 @@
 import * as Crypto from "expo-crypto";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Share, View } from "react-native";
+import { Share } from "react-native";
 
-import { Button, Card, Chip, QrCode, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { Button, Card, FilterBar, QrCode, Screen, ScreenHeader, SegmentedControl, Text, TextField } from "@/components/ds";
 import { FormSection } from "@/features/pay/FlowParts";
 import { createRequest } from "@/features/requests/actions";
 import {
@@ -12,12 +12,13 @@ import {
   buildCreateBody,
   newIdempotencyKey,
   parseAmount,
+  requestAmountText,
   shareMessage,
   validateInput,
   type CreateInput,
   type FieldErrors,
 } from "@/features/requests/input";
-import { formatMoney, type SupportedCurrency } from "@/lib/money";
+import { type SupportedCurrency } from "@/lib/money";
 import { space } from "@/theme/tokens";
 
 // Create a payment request and share its link. The link is created on the
@@ -55,11 +56,11 @@ export default function RequestNew() {
       setFormError(res.message);
       return;
     }
-    const minor = parseAmount(input.amountText, input.currency) ?? BigInt(0);
+    const minor = input.openAmount ? null : parseAmount(input.amountText, input.currency) ?? BigInt(0);
     setDone({
       id: res.id,
       url: res.url,
-      message: res.url ? shareMessage({ amountText: formatMoney(minor, input.currency), name: input.name.trim(), url: res.url }) : "",
+      message: res.url ? shareMessage({ amountText: requestAmountText(minor, input.currency), name: input.name.trim(), url: res.url }) : "",
     });
   }
 
@@ -103,19 +104,13 @@ export default function RequestNew() {
       <ScreenHeader title="New payment request" />
 
       <FormSection title="How much?">
-      <TextField label="Amount" value={input.amountText} onChangeText={(t) => set("amountText", t)} keyboardType="decimal-pad" autoComplete="off" error={errors.amount} />
-      <View style={{ flexDirection: "row", gap: space[2] }}>
-        {CURRENCIES.map((c: SupportedCurrency) => (
-          <Chip key={c} label={c} selected={input.currency === c} onPress={() => set("currency", c)} />
-        ))}
-      </View>
+      <SegmentedControl label="Amount type" value={input.openAmount ? "open" : "fixed"} onChange={(v) => set("openAmount", v === "open")} options={[{ value: "fixed", label: "Fixed amount" }, { value: "open", label: "Payer chooses" }]} />
+      {!input.openAmount ? <TextField label="Amount" value={input.amountText} onChangeText={(t) => set("amountText", t)} keyboardType="decimal-pad" autoComplete="off" error={errors.amount} /> : <Text variant="label" color="textSecondary">The payer chooses the amount in their provider’s app or menu. This request closes after one matching payment.</Text>}
+      <SegmentedControl label="Currency" value={input.currency} onChange={(c) => set("currency", c)} options={CURRENCIES.map((c: SupportedCurrency) => ({ value: c, label: c }))} />
       </FormSection>
 
       <FormSection title="Where should it be sent?">
-      <View style={{ flexDirection: "row", gap: space[2] }}>
-        <Chip label="Mobile Money number" selected={input.destinationType === "momo_phone"} onPress={() => set("destinationType", "momo_phone")} />
-        <Chip label="Merchant code" selected={input.destinationType === "merchant_code"} onPress={() => set("destinationType", "merchant_code")} />
-      </View>
+      <SegmentedControl label="Destination type" value={input.destinationType} onChange={(v) => set("destinationType", v)} options={[{ value: "momo_phone", label: "Phone number" }, { value: "merchant_code", label: "Merchant" }]} />
       <TextField
         label={input.destinationType === "momo_phone" ? "Mobile Money number" : "Merchant code"}
         value={input.destination}
@@ -128,16 +123,13 @@ export default function RequestNew() {
 
       <FormSection title="What the payer sees">
       <TextField label="Name the payer will see" value={input.name} onChangeText={(t) => set("name", t)} maxLength={80} error={errors.name} />
+      <TextField label="Description (optional, visible to the payer)" value={input.description ?? ""} onChangeText={t => set("description", t)} maxLength={280} error={errors.description} />
       <TextField label="Reference (optional)" value={input.reference} onChangeText={(t) => set("reference", t)} maxLength={64} error={errors.reference} />
 
       <Text variant="label" color="textSecondary">
         Valid for
       </Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-        {EXPIRY_CHOICES.map((x) => (
-          <Chip key={x.hours} label={x.label} selected={input.expiresInHours === x.hours} onPress={() => set("expiresInHours", x.hours)} />
-        ))}
-      </View>
+      <FilterBar label="Valid for" allLabel={null} showLabel={false} options={EXPIRY_CHOICES.map((x) => ({ value: String(x.hours), label: x.label }))} value={String(input.expiresInHours)} onChange={(v) => v && set("expiresInHours", Number(v) as typeof input.expiresInHours)} />
       </FormSection>
 
       {formError ? (

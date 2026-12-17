@@ -33,9 +33,10 @@ export type LocalBalance = {
 
 const UNSYNCED = new Set(["local_only", "pending", "syncing", "conflict", "failed"]);
 
-export function computeLocalBalance(rows: BalanceTx[]): LocalBalance {
+export function computeLocalBalance(rows: BalanceTx[], nowMs: number = Date.now()): LocalBalance {
   let confirmed: BalanceTx | null = null;
-  let pendingEffect = 0;
+  let pendingEffect = 0n;
+  let unresolved = false;
   let pendingCount = 0;
   const seen = new Set<string>();
 
@@ -45,21 +46,67 @@ export function computeLocalBalance(rows: BalanceTx[]): LocalBalance {
     if (UNSYNCED.has(row.sync_state)) {
       // Refused (failed) entries are shown but are NOT part of the estimate.
       if (row.sync_state !== "failed" && row.settlement_state === "settled") {
-        pendingEffect += (row.principal_effect_rwf ?? 0) + (row.fee_effect_rwf ?? 0);
+        const occurred = Date.parse(row.occurred_at);
+        if (!Number.isFinite(occurred) || occurred > nowMs) unresolved = true;
+        if (Number.isSafeInteger(row.principal_effect_rwf) && Number.isSafeInteger(row.fee_effect_rwf)) {
+          pendingEffect += BigInt(row.principal_effect_rwf!) + BigInt(row.fee_effect_rwf!);
+        } else unresolved = true;
         pendingCount += 1;
       }
-    } else if (row.balance_after_rwf !== null) {
-      if (!confirmed || row.occurred_at > confirmed.occurred_at) confirmed = row;
+    } else if (row.sync_state === "synced" && row.settlement_state === "settled" &&
+      row.balance_after_rwf !== null && Number.isSafeInteger(row.balance_after_rwf) &&
+      Number.isFinite(Date.parse(row.occurred_at)) && Date.parse(row.occurred_at) <= nowMs) {
+      if (!confirmed || Date.parse(row.occurred_at) > Date.parse(confirmed.occurred_at)) confirmed = row;
     }
   }
 
+  // Provider timestamps need not establish an order within the same instant.
+  // Contradictory observations cannot be resolved by array/query order.
+  if (confirmed) {
+    const time = Date.parse(confirmed.occurred_at);
+    if (rows.some(row => row.id !== confirmed!.id && row.dedupe_state !== "merged" &&
+      row.sync_state === "synced" && row.settlement_state === "settled" &&
+      Date.parse(row.occurred_at) === time && row.balance_after_rwf !== null &&
+      Number.isSafeInteger(row.balance_after_rwf) && row.balance_after_rwf !== confirmed!.balance_after_rwf)) {
+      confirmed = null;
+      unresolved = true;
+    }
+  }
   const confirmedRwf = confirmed?.balance_after_rwf ?? null;
+  // Synced transactions newer than the observation also change the estimate.
+  // They must never be silently omitted just because their SMS lacked a balance.
+  let laterEffect = 0n;
+  const laterSeen = new Set<string>();
+  if (confirmed) for (const row of rows) {
+    if (laterSeen.has(row.id) || row.dedupe_state === "merged") continue;
+    laterSeen.add(row.id);
+    if (row.sync_state !== "synced") continue;
+    const occurred = Date.parse(row.occurred_at);
+    if (!Number.isFinite(occurred) || occurred > nowMs) { unresolved = true; continue; }
+    const baselineTime = Date.parse(confirmed.occurred_at);
+    if (occurred < baselineTime || row.id === confirmed.id) continue;
+    if (occurred === baselineTime) {
+      // No sequence number proves whether another effect is in the observation.
+      if (row.settlement_state !== "failed" && row.settlement_state !== "reversed" &&
+        (row.settlement_state !== "settled" || row.principal_effect_rwf !== 0 || row.fee_effect_rwf !== 0)) unresolved = true;
+      continue;
+    }
+    if (row.settlement_state === "failed" || row.settlement_state === "reversed") continue;
+    if (row.settlement_state !== "settled" || !Number.isSafeInteger(row.principal_effect_rwf) || !Number.isSafeInteger(row.fee_effect_rwf)) {
+      unresolved = true;
+      continue;
+    }
+    laterEffect += BigInt(row.principal_effect_rwf!) + BigInt(row.fee_effect_rwf!);
+  }
+  const estimate = confirmedRwf === null ? null : BigInt(confirmedRwf) + laterEffect + pendingEffect;
+  const limit = BigInt(Number.MAX_SAFE_INTEGER);
+  if (pendingEffect > limit || pendingEffect < -limit) throw new RangeError("unsafe_money");
   return {
     confirmedRwf,
     confirmedAsOfIso: confirmed?.occurred_at ?? null,
-    pendingEffectRwf: pendingEffect,
+    pendingEffectRwf: Number(pendingEffect),
     pendingCount,
-    estimatedRwf: confirmedRwf === null ? null : confirmedRwf + pendingEffect,
+    estimatedRwf: unresolved || estimate === null || estimate > limit || estimate < -limit ? null : Number(estimate),
     includesUnsynced: pendingCount > 0,
   };
 }
@@ -83,6 +130,6 @@ export function describeFreshness(input: {
   if (input.unsyncedCount > 0) {
     return { label: `Includes ${input.unsyncedCount} change${input.unsyncedCount === 1 ? "" : "s"} not yet synced`, caveat: "includes_unsynced" };
   }
-  if (age > stale) return { label: "Last synced a while ago; newer activity may be missing", caveat: "may_be_stale" };
+  if (!Number.isFinite(age) || !Number.isFinite(stale) || stale < 0 || age < 0 || age > stale) return { label: "Last synced a while ago; newer activity may be missing", caveat: "may_be_stale" };
   return { label: "Up to date", caveat: "none" };
 }

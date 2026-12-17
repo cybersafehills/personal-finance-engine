@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
-import { AuthBackdrop } from "../../components/auth/AuthBackdrop";
-import { OneLedgerLogo } from "../../components/brand/OneLedgerLogo";
+import { AuthStage } from "../../components/auth/AuthStage";
 import { VerifyEmailPanel } from "../../components/VerifyEmailPanel";
 import {
   decodePendingValue,
@@ -8,6 +7,7 @@ import {
   VERIFICATION_RESEND_AT_COOKIE,
   VERIFICATION_RESEND_COOLDOWN_SECONDS,
 } from "../../lib/pending-verification";
+import { SIGNUP_CODE_LENGTH } from "../../lib/registration";
 
 export const dynamic = "force-dynamic";
 
@@ -30,9 +30,20 @@ export default async function VerifyEmailPage({
   );
 
   return (
-    <div className="relative mx-auto flex max-w-sm flex-col gap-6 py-10">
-      <AuthBackdrop />
-      <OneLedgerLogo height={40} className="mx-auto" />
+    <AuthStage
+      title="Check your email."
+      lead={email
+        ? (
+          <>
+            We sent an email to{" "}
+            <strong className="font-semibold text-text-primary">{email}</strong>. Tap the link in it,
+            or type its {SIGNUP_CODE_LENGTH}-digit code here if it shows one.
+          </>
+        )
+        : "Open the verification email from OneLedger to continue."}
+      pose="spending-review"
+      line="This confirms the address is yours before anything is saved to it."
+    >
       <VerifyEmailPanel
         email={email}
         initialNow={Number.isFinite(parsedResendAt) && parsedResendAt > 0
@@ -43,6 +54,6 @@ export default async function VerifyEmailPage({
           : 0}
         status={status}
       />
-    </div>
+    </AuthStage>
   );
 }

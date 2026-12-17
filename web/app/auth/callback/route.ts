@@ -1,3 +1,4 @@
+import { saveSignupHandoff } from "../../../lib/growth-handoff";
 import { createServerClient } from "@supabase/ssr";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -55,6 +56,7 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
+      if (!isPasswordRecovery) await saveSignupHandoff(supabase).catch(() => {});
       response.cookies.delete(PENDING_VERIFICATION_EMAIL_COOKIE);
       response.cookies.delete(PENDING_VERIFICATION_NEXT_COOKIE);
       response.cookies.delete(VERIFICATION_RESEND_AT_COOKIE);

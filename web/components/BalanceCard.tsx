@@ -11,7 +11,10 @@ export function BalanceCard({
   label = "MTN Mobile Money",
   walletCount = 1,
   excludedCount = 0,
+  corner,
 }: {
+  /** The budget ring, at the foot of the card. */
+  corner?: React.ReactNode;
   balanceRwf: number | null;
   /** Under the amount: the wallet's name, or "All N wallets". */
   label?: string;
@@ -94,6 +97,7 @@ export function BalanceCard({
           </p>
         )}
       </div>
+      {corner && <div className="mt-3 flex justify-end">{corner}</div>}
     </section>
   );
 }

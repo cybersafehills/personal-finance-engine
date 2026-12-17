@@ -33,7 +33,14 @@ describe("Delete account screen", () => {
     mockApi.scheduleDeletion.mockResolvedValue(scheduled);
     await render(<DeleteAccount />);
     await fireEvent.changeText(await screen.findByLabelText("Reason (optional)"), "moving on");
-    await fireEvent.press(screen.getByRole("button", { name: "Schedule deletion" }));
+    const hold = screen.getByRole("button", { name: "Schedule deletion" });
+    // A tap, or letting go early, sends nothing and offers the dialog instead.
+    await fireEvent.press(hold);
+    await fireEvent(hold, "pressIn");
+    await fireEvent(hold, "pressOut");
+    expect(alert).not.toHaveBeenCalled();
+    expect(mockApi.scheduleDeletion).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Confirm without holding" }));
     expect(mockApi.scheduleDeletion).not.toHaveBeenCalled();
     const buttons = alert.mock.calls[0][2]!;
     expect(buttons[0]).toMatchObject({ text: "Keep my account", style: "cancel" });

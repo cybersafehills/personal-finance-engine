@@ -7,12 +7,13 @@ import { supabaseSession } from "../supabase-session-server";
 export type OwnerRequest = {
   id: string;
   workspace_id: string;
-  amount_minor: number | string;
+  amount_minor: number | string | null;
   currency: string;
   destination_type: "momo_phone" | "merchant_code";
   destination_value: string;
   recipient_display: string;
   reference: string | null;
+  description: string | null;
   expires_at: string;
   status: string; // effective (derived 'expired' included)
   matched_transaction_id: string | null;
@@ -22,7 +23,7 @@ export type OwnerRequest = {
 };
 
 const COLUMNS =
-  "id, workspace_id, amount_minor, currency, destination_type, destination_value, recipient_display, reference, expires_at, status, matched_transaction_id, created_at, paid_marked_at, cancelled_at";
+  "id, workspace_id, amount_minor, currency, destination_type, destination_value, recipient_display, reference, description, expires_at, status, matched_transaction_id, created_at, paid_marked_at, cancelled_at";
 
 export async function listPaymentRequests(
   workspaceId: string,
@@ -80,6 +81,7 @@ export type MatchCandidate = {
   id: string;
   occurred_at: string;
   counterparty_name: string | null;
+  principal_effect_rwf: number;
 };
 
 /**
@@ -92,17 +94,18 @@ export async function getMatchCandidates(
 ): Promise<MatchCandidate[]> {
   if (r.currency !== "RWF") return [];
   const supabase = await supabaseSession();
-  const { data } = await supabase
+  let query = supabase
     .from("transactions")
-    .select("id, occurred_at, counterparty_name")
+    .select("id, occurred_at, counterparty_name, principal_effect_rwf")
     .eq("workspace_id", r.workspace_id)
     .eq("direction", "in")
     .eq("settlement_state", "settled")
     .eq("currency", r.currency)
-    .eq("principal_effect_rwf", Number(r.amount_minor))
     .neq("dedupe_state", "merged")
     .order("occurred_at", { ascending: false })
     .limit(20);
+  query = r.amount_minor === null ? query.gt("principal_effect_rwf", 0).lte("principal_effect_rwf", 1_000_000_000_000) : query.eq("principal_effect_rwf", Number(r.amount_minor));
+  const { data } = await query;
   const rows = (data ?? []) as MatchCandidate[];
   if (rows.length === 0) return [];
   const { data: taken } = await supabase

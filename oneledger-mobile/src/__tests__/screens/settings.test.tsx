@@ -2,27 +2,29 @@ import * as Linking from "expo-linking";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import Settings from "@/app/(app)/settings";
+import { MORE_GROUPS } from "@/features/more/groups";
 import { SETTINGS_GROUPS, visibleSettingsGroups } from "@/features/settings/groups";
 import { resetRouterMock, router } from "@/test/router-mock";
 
+// The screens as they are once billing is connected; plans-hidden.test.tsx covers today.
+jest.mock("@/features/plan/visibility", () => ({ plansVisible: () => true }));
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
-const mockFlags = jest.fn();
-jest.mock("@/api/mobile-api", () => ({ fetchMoreFlags: () => mockFlags() }));
+const mockDevice = jest.fn();
+jest.mock("@/features/ios-shortcuts/IosStatusCard", () => ({ useTrackingDevice: () => mockDevice() }));
 jest.mock("expo-linking", () => ({ openURL: jest.fn() }));
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://www.example.test" } }));
 
 const mockSignOut = jest.fn();
 const lockState = { loading: false, available: true, enabled: false };
 jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => lockState }));
-jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: { email: "me@example.com" } }, signOut: () => mockSignOut() }) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ session: { user: { email: "me@example.com" } }, signOut: () => mockSignOut() }) }));
 
 beforeEach(() => {
   resetRouterMock();
   mockSignOut.mockReset();
   lockState.enabled = false;
   (Linking.openURL as jest.Mock).mockReset();
-  mockFlags.mockReset();
-  mockFlags.mockResolvedValue({});
+  mockDevice.mockReturnValue({ data: { device: null, finished: false, delivery: null, now: Date.now() }, error: null, loading: false });
 });
 
 describe("Settings screen", () => {
@@ -31,12 +33,6 @@ describe("Settings screen", () => {
     await fireEvent.press(screen.getByRole("link", { name: "Explore plans" }));
     expect(router.push).toHaveBeenLastCalledWith("/plan-billing");
     expect(screen.queryByText(/Upgrade to Plus/i)).toBeNull();
-  });
-
-  it("opens the existing help guides from Support", async () => {
-    await render(<Settings />);
-    await fireEvent.press(screen.getByRole("link", { name: "Guides & help" }));
-    expect(router.push).toHaveBeenLastCalledWith("/guides");
   });
 
   it("requires confirmation before signing out and lets the person cancel", async () => {
@@ -60,16 +56,14 @@ describe("Settings screen", () => {
 
   it("explains a failed browser launch", async () => {
     (Linking.openURL as jest.Mock).mockRejectedValueOnce(new Error("no browser"));
-    // The only rows that still open the web are the ones the server switches on.
-    mockFlags.mockResolvedValue({ developer: true });
     await render(<Settings />);
-    await fireEvent.press(await screen.findByRole("link", { name: "Developer platform" }));
+    await fireEvent.press(await screen.findByRole("link", { name: "Terms of Use" }));
     expect(await screen.findByText("Couldn't open your browser. Please try again.")).toBeTruthy();
   });
 
   it("shows compact mobile settings groups", async () => {
     await render(<Settings />);
-    for (const g of visibleSettingsGroups(null)) expect(screen.getByText(g.title)).toBeTruthy();
+    for (const g of visibleSettingsGroups()) expect(screen.getByText(g.title)).toBeTruthy();
   });
 
   it("opens a native screen where the app has one", async () => {
@@ -80,7 +74,7 @@ describe("Settings screen", () => {
 
   it("opens the native profile editor", async () => {
     await render(<Settings />);
-    await fireEvent.press(screen.getByRole("link", { name: "Profile & region" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Your profile" }));
     expect(router.push).toHaveBeenCalledWith("/profile");
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
@@ -89,42 +83,33 @@ describe("Settings screen", () => {
     for (const g of SETTINGS_GROUPS) for (const r of g.rows) expect(Boolean(r.route) !== Boolean(r.webPath)).toBe(true);
   });
 
-  it("hides dark features unless the server says they are on", async () => {
+  it("opens its native pages in the app", async () => {
     await render(<Settings />);
-    expect(screen.queryByText("Integrations")).toBeNull();
-    expect(screen.queryByText("Developer platform")).toBeNull();
-    expect(screen.queryByText("Account sharing")).toBeNull();
-  });
-
-  it("shows Integrations, Developer platform and Account sharing when on", async () => {
-    mockFlags.mockResolvedValue({ integrations: true, developer: true, spaces: true });
-    await render(<Settings />);
-    await fireEvent.press(await screen.findByRole("link", { name: "Integrations" }));
-    expect(router.push).toHaveBeenCalledWith("/integrations");
+    for (const [name, path] of [["Balances & data", "/privacy"], ["Sign-in & security", "/sign-in-security"], ["Plan & billing", "/plan-billing"], ["Privacy Policy", "/privacy-policy"], ["Report schedule", "/report-settings"]] as const) {
+      await fireEvent.press(screen.getByRole("link", { name }));
+      expect(router.push).toHaveBeenLastCalledWith(path);
+    }
     expect(Linking.openURL).not.toHaveBeenCalled();
-    expect(screen.getByRole("link", { name: "Developer platform" })).toBeTruthy();
-    await fireEvent.press(screen.getByRole("link", { name: "Account sharing" }));
-    expect(router.push).toHaveBeenCalledWith("/account-sharing");
   });
 
-  it("puts Reports & plan above Security & privacy", () => {
-    const titles = visibleSettingsGroups(null).map((g) => g.title);
-    expect(titles.indexOf("Reports & plan")).toBe(titles.indexOf("Security & privacy") - 1);
-  });
-
-  it("opens Financial accounts and Privacy in the app", async () => {
+  it("shows the live state of Automatic Tracking and opens it", async () => {
     await render(<Settings />);
-    await fireEvent.press(screen.getByRole("link", { name: "Financial accounts" }));
-    await fireEvent.press(screen.getByRole("link", { name: "Privacy" }));
-    expect(router.push).toHaveBeenCalledWith("/accounts");
-    expect(router.push).toHaveBeenCalledWith("/privacy");
-    await fireEvent.press(screen.getByRole("link", { name: "Sign-in & security" }));
-    expect(router.push).toHaveBeenCalledWith("/sign-in-security");
-    await fireEvent.press(screen.getByRole("link", { name: "Import a statement" }));
-    expect(router.push).toHaveBeenCalledWith("/import-statement");
-    await fireEvent.press(screen.getByRole("link", { name: "Plan & billing" }));
-    expect(router.push).toHaveBeenCalledWith("/plan-billing");
-    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(screen.getByText("Not set up")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("link", { name: "Automatic Tracking" }));
+    expect(router.push).toHaveBeenCalledWith("/shortcuts");
+  });
+
+  it("has one page called privacy, with the choices inside it, and nothing meant for testers", async () => {
+    await render(<Settings />);
+    expect(screen.queryByText("Privacy")).toBeNull();
+    expect(screen.queryByText("Privacy choices")).toBeNull();
+    expect(screen.queryByText("Test build")).toBeNull();
+    expect(screen.queryByText(/welcome journey/)).toBeNull();
+  });
+
+  it("lists nothing that More already lists", () => {
+    const more = new Set<string>(MORE_GROUPS.flatMap((g) => g.links.map((l) => l.route)));
+    expect(SETTINGS_GROUPS.flatMap((g) => g.rows).filter((r) => r.route && more.has(r.route))).toEqual([]);
   });
 
   it("keeps Delete account last, below Sign out, and asks twice before the deletion page", async () => {

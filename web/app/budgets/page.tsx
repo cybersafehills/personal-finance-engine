@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getBudgets } from "../../lib/queries";
+import { getBudgets, getGoals, type GoalRow } from "../../lib/queries";
+import { PlanGoals } from "../../components/plan/PlanGoals";
 import { PageHeader } from "../../components/PageHeader";
 import { EmptyState } from "../../components/EmptyState";
 import { BudgetStatusBadge, formatCalendarDate } from "../../components/BudgetStatusBadge";
@@ -11,7 +12,11 @@ import { kigaliDateKey } from "../../lib/kigali-time";
 export const dynamic = "force-dynamic";
 
 export default async function BudgetsPage() {
-  const budgets = await getBudgets();
+  const [budgets, goals] = await Promise.all([
+    getBudgets(),
+    // A goals failure must not take the budgets list down with it.
+    getGoals().catch((): GoalRow[] | null => null),
+  ]);
   const todayKey = kigaliDateKey(new Date().toISOString());
   // An "active" budget whose month is over: offer the one-tap roll-over here too.
   const endedActive = budgets.find(
@@ -91,6 +96,8 @@ export default async function BudgetsPage() {
           ))}
         </div>
       )}
+
+      <PlanGoals goals={goals} />
     </div>
   );
 }

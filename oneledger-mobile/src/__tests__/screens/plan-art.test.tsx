@@ -7,9 +7,9 @@ afterEach(() => setFoldAllowedByServer(true));
 
 it("selects the snapped plan after a user swipe, without treating programmatic scrolling as input", async () => {
   const select = jest.fn();
-  await render(<PlanCardCarousel interval="monthly" selected="personal" onSelect={select} width={390} />);
+  await render(<PlanCardCarousel tileSize={234} selected="personal" onSelect={select} width={390} />);
   const carousel = screen.getByTestId("paywall-plan-carousel", { includeHiddenElements: true });
-  const end = { nativeEvent: { contentOffset: { x: 346, y: 0 } } };
+  const end = { nativeEvent: { contentOffset: { x: 250, y: 0 } } };
   await fireEvent(carousel, "momentumScrollEnd", end);
   expect(select).not.toHaveBeenCalled();
   await fireEvent(carousel, "scrollBeginDrag");
@@ -21,7 +21,7 @@ it("selects the snapped plan after a user swipe, without treating programmatic s
 
 it("keeps plan navigation usable when an image fails or the brand is switched off", async () => {
   const select = jest.fn();
-  await render(<PlanCardCarousel interval="monthly" selected="vip" onSelect={select} width={390} />);
+  await render(<PlanCardCarousel tileSize={234} selected="vip" onSelect={select} width={390} />);
   await fireEvent(screen.getByTestId("paywall-art-vip", { includeHiddenElements: true }), "error", {});
   expect(screen.queryByTestId("paywall-art-vip", { includeHiddenElements: true })).toBeNull();
   expect(screen.getByText("More room for your goals.", { includeHiddenElements: true })).toBeTruthy();
@@ -32,36 +32,22 @@ it("keeps plan navigation usable when an image fails or the brand is switched of
   expect(select).toHaveBeenCalledWith("personal");
 });
 
-it("overrides bundled image dimensions and resizes the complete scene with the card", async () => {
-  const { rerender } = await render(<PlanCardCarousel interval="monthly" selected="vip" onSelect={jest.fn()} width={390} />);
+it("fills a square mascot box, overriding the bundled image dimensions", async () => {
+  const { rerender } = await render(<PlanCardCarousel tileSize={234} selected="vip" onSelect={jest.fn()} width={390} />);
   const image = () => screen.getByTestId("paywall-art-vip", { includeHiddenElements: true });
-  expect(image()).toHaveStyle({ width: 334, height: 250.5 });
-  expect(image().props.resizeMode).toBe("contain");
-  await rerender(<PlanCardCarousel interval="yearly" selected="vip" onSelect={jest.fn()} width={430} />);
-  expect(image()).toHaveStyle({ width: 374, height: 280.5 });
+  expect(screen.getByTestId("paywall-card-vip")).toHaveStyle({ width: 234, height: 234 });
+  expect(image()).toHaveStyle({ width: 312, height: 234, marginLeft: -39 });
+  expect(image().props.resizeMode).toBe("cover");
+  await rerender(<PlanCardCarousel tileSize={150} selected="vip" onSelect={jest.fn()} width={375} />);
+  expect(image()).toHaveStyle({ width: 200, height: 150 });
 });
 
-it("can retry an asset error without dropping the selected plan or its benefits", async () => {
+it("can retry an asset error without dropping the selected plan", async () => {
   const select = jest.fn();
-  await render(<PlanCardCarousel interval="yearly" selected="vip" onSelect={select} width={390} />);
+  await render(<PlanCardCarousel tileSize={234} selected="vip" onSelect={select} width={390} />);
   await fireEvent(screen.getByTestId("paywall-art-vip"), "error", {});
-  expect(screen.getByText("OneLedger VIP")).toBeTruthy();
-  expect(screen.getByText("60,000")).toBeTruthy();
+  expect(screen.getByRole("header", { name: "OneLedger VIP" })).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "Retry VIP illustration" }));
   expect(screen.getByTestId("paywall-art-vip")).toBeTruthy();
   expect(select).not.toHaveBeenCalled();
-});
-
-it("bounds the horizontal deck to the measured card height so longer cards remain vertically reachable", async () => {
-  await render(<PlanCardCarousel interval="monthly" selected="vip" onSelect={jest.fn()} width={390} />);
-  const card = screen.getByTestId("paywall-card-vip");
-  await fireEvent(card, "layout", { nativeEvent: { layout: { width: 334, height: 640, x: 0, y: 0 } } });
-  expect(screen.getByTestId("paywall-plan-carousel")).toHaveStyle({ height: 640, flexGrow: 0, flexShrink: 0 });
-});
-
-it("fits the full mascot scene inside a shorter display frame without cropping it", async () => {
-  await render(<PlanCardCarousel interval="monthly" selected="vip" onSelect={jest.fn()} width={390} artworkHeight={160} />);
-  const image = screen.getByTestId("paywall-art-vip");
-  expect(image).toHaveStyle({ width: 334, height: 160 });
-  expect(image.props.resizeMode).toBe("contain");
 });

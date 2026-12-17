@@ -25,7 +25,7 @@ export function HomeTrends({currency,scope,nowIso,day}:{currency:SupportedCurren
  const load=useCallback(async()=>{
   if(!activeId||!day)throw new Error("Select a Space");
   const selected=trendWindow(range,new Date());
-  return {key:JSON.stringify([activeId,day,range]),window:selected,result:await fetchInsights(selected)};
+  return {key:JSON.stringify([activeId,day,range]),window:selected,result:await fetchInsights(range.kind==="custom"?{...selected,custom:true}:selected)};
  },[activeId,range,day]);
  const query=useQuery(load,{refreshIntervalMs:60000});const data=query.data?.key===key?query.data:null;
  const block=currencyBlock(data?.result,currency);const points=data?.result.ok&&block?.trend?fillTrendWindow(block.trend,data.window):[];

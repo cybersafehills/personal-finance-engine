@@ -17,11 +17,11 @@ function Radio({ on }: { on: boolean }) {
 }
 
 /** One choice in a list of choices: a full-width row, the whole row is the tap target. */
-export function OptionRow({ label, help, selected, onPress, disabled = false }: { label: string; help?: string; selected: boolean; onPress(): void; disabled?: boolean }) {
+export function OptionRow({ label, help, selected, onPress, disabled = false, multiple = false }: { label: string; help?: string; selected: boolean; onPress(): void; disabled?: boolean; multiple?: boolean }) {
   const styles = useStyles();
   return (
     <Pressable
-      accessibilityRole="radio"
+      accessibilityRole={multiple ? "checkbox" : "radio"}
       accessibilityState={{ selected, checked: selected, disabled }}
       disabled={disabled}
       accessibilityLabel={help ? `${label}. ${help}` : label}

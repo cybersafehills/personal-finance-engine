@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isFeatureGatingEnabled } from "./feature-switch.ts";
 import { supabaseSession } from "../supabase-session-server";
 import {
   type Entitlement,
@@ -11,7 +12,8 @@ import {
 // Server-side entitlement resolution (ADR 0015 / master prompt section
 // 52). Mirrors lib/experience-mode/gate.ts: an env flag decides whether
 // entitlement checks are LIVE, the plan itself is read per-workspace from
-// workspace_plans (RLS-scoped), and the tier -> capability map stays in
+// get_space_plan (members only: the billed plan, or free access given by the
+// Platform Owner if that is higher), and the tier -> capability map stays in
 // plans.ts.
 //
 //   ENTITLEMENTS_ENABLED    - master switch. Off (default) => every
@@ -42,6 +44,8 @@ export type WorkspacePlanState = {
   onTrial: boolean;
   /** True when entitlement checks are live for this workspace right now. */
   enforced: boolean;
+  /** Free access, separate from billing: given by OneLedger, or earned by inviting friends. endsAt null = no end date. */
+  granted: { plan: Plan; endsAt: string | null; earned: boolean } | null;
 };
 
 function computeOnTrial(trialEndsAt: string | null): boolean {
@@ -49,7 +53,7 @@ function computeOnTrial(trialEndsAt: string | null): boolean {
 }
 
 /**
- * The workspace's stored plan. Always reads the real row (so the Billing
+ * The plan in force for the workspace. Always reads the real state (so the Billing
  * & Plan page shows the truth even while enforcement is dark); `free` on
  * a missing row, a read failure, or no active workspace.
  */
@@ -58,16 +62,12 @@ export async function getWorkspacePlanState(
 ): Promise<WorkspacePlanState> {
   const enforced = isEntitlementsEnabled(workspaceId);
   if (!workspaceId) {
-    return { plan: "free", trialEndsAt: null, onTrial: false, enforced };
+    return { plan: "free", trialEndsAt: null, onTrial: false, enforced, granted: null };
   }
 
   try {
     const supabase = await supabaseSession();
-    const { data } = await supabase
-      .from("workspace_plans")
-      .select("plan, trial_ends_at")
-      .eq("workspace_id", workspaceId)
-      .maybeSingle();
+    const { data } = await supabase.rpc("get_space_plan", { p_workspace: workspaceId });
 
     const trialEndsAt = (data?.trial_ends_at as string | null) ?? null;
     return {
@@ -75,10 +75,13 @@ export async function getWorkspacePlanState(
       trialEndsAt,
       onTrial: computeOnTrial(trialEndsAt),
       enforced,
+      granted: isPlan(data?.granted_plan)
+        ? { plan: data.granted_plan, endsAt: (data.grant_expires_at as string | null) ?? null, earned: data.grant_source === "referral" }
+        : null,
     };
   } catch {
     // Pre-migration or any read failure: fall back to free, never throw.
-    return { plan: "free", trialEndsAt: null, onTrial: false, enforced };
+    return { plan: "free", trialEndsAt: null, onTrial: false, enforced, granted: null };
   }
 }
 
@@ -105,4 +108,20 @@ export async function workspaceHasEntitlement(
   const state = await getWorkspacePlanState(workspaceId);
   if (!state.enforced) return true;
   return planHasEntitlement(state.plan, entitlement);
+}
+
+/**
+ * Does this workspace's plan include a plan-gated FEATURE? Unlike workspaceHasEntitlement this is
+ * driven by FEATURE_GATING_ENABLED (feature-switch.ts), not ENTITLEMENTS_ENABLED: it returns true
+ * for everyone until that switch is on. Read errors fall back to the stored-plan default
+ * (free), so only call this where "not included" degrades to hiding or refusing the feature,
+ * never to touching the user's own data.
+ */
+export async function workspaceHasFeature(
+  workspaceId: string | null,
+  entitlement: Entitlement,
+): Promise<boolean> {
+  if (!isFeatureGatingEnabled(workspaceId)) return true;
+  const { plan } = await getWorkspacePlanState(workspaceId);
+  return planHasEntitlement(plan, entitlement);
 }

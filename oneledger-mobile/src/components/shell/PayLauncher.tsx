@@ -18,6 +18,8 @@ import {
   type LauncherAction,
 } from "@/features/pay/launcher";
 import type { PayConfig } from "@/features/pay/types";
+import { launchPayAction } from "@/features/pay/launch-action";
+import { PayPromptCard } from "@/features/app-experience/PayPromptCard";
 import { config as appConfig } from "@/lib/config";
 import { CONTROL_HEIGHT, hitSlopFor, radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -86,10 +88,13 @@ const INFO: Record<Info, { title: string; paragraphs: string[] }> = {
 export function PayLauncher({
   config,
   onClose,
+  embedded = false,
 }: {
   config: Partial<PayConfig>;
   /** Called before navigating, so the sheet can be dismissed first. */
   onClose: () => void;
+  /** Drawn inside a screen (Express's Pay home) rather than the sheet: no header or Close button. */
+  embedded?: boolean;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -98,15 +103,7 @@ export function PayLauncher({
   function pick(action: LauncherAction) {
     if (!actionAvailableHere(action, config)) return;
     onClose();
-    if (action.kind === "native") {
-      router.push({ pathname: "/pay-new", params: { type: action.id } });
-    } else if (action.kind === "ekash") {
-      router.push("/ekash");
-    } else if (opensInApp(config)) {
-      router.push({ pathname: "/ussd", params: { category: action.category, title: action.label } });
-    } else {
-      Linking.openURL(`${appConfig.apiBaseUrl}${action.webPath}`);
-    }
+    launchPayAction(action, config);
   }
 
   function openDirectory() {
@@ -119,8 +116,8 @@ export function PayLauncher({
   let step = 0;
 
   return (
-    <View style={styles.root}>
-      <Animated.View entering={rise(step++)} style={styles.header}>
+    <View style={[styles.root, embedded && styles.rootEmbedded]}>
+      {embedded ? null : <Animated.View entering={rise(step++)} style={styles.header}>
         <GuideAnchor id="pay-overview" style={styles.headerText}>
           <Text variant="heading" accessibilityRole="header">
             Pay & Services
@@ -129,9 +126,11 @@ export function PayLauncher({
             Prepare a payment or find a USSD code.
           </Text>
         </GuideAnchor>
-      </Animated.View>
+      </Animated.View>}
 
-      <View style={styles.body}>
+      <View style={[styles.body, embedded && styles.bodyEmbedded]}>
+        {/* Now and then, to someone on Classic: "Want OneLedger to open on Pay?" (never on Express's own Pay home). */}
+        {embedded ? null : <PayPromptCard config={config} />}
         {config.scanToPay ? (
           <Animated.View entering={rise(step++)}>
             <GuideAnchor id="pay-scan"><FeatureRow
@@ -163,6 +162,28 @@ export function PayLauncher({
                 router.push("/request-new");
               }}
             /></GuideAnchor>
+          </Animated.View>
+        ) : null}
+
+        {opensInApp(config) ? (
+          <Animated.View entering={rise(step++)}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="My Banks"
+              onPress={() => {
+                onClose();
+                router.push("/my-banks");
+              }}
+              style={(pressed) => [styles.myBanks, pressed && { borderColor: colors.accent }]}
+            >
+              <View style={styles.mono}><Feather name="credit-card" size={24} color={colors.textPrimary} /></View>
+              <View style={styles.flex}>
+                <Text variant="bodyStrong">My Banks</Text>
+                <Text variant="caption" color="textMuted" numberOfLines={1}>
+                  Pay with your bank&apos;s USSD menu.
+                </Text>
+              </View>
+            </PressableScale>
           </Animated.View>
         ) : null}
 
@@ -218,6 +239,7 @@ export function PayLauncher({
           </PressableScale>
         </Animated.View>
 
+{embedded ? null : (
         <Animated.View entering={rise(step++)} style={styles.footer}>
 
           <Pressable
@@ -232,6 +254,7 @@ export function PayLauncher({
             </Text>
           </Pressable>
         </Animated.View>
+        )}
       </View>
 
       {info ? (
@@ -319,6 +342,7 @@ function FeatureRow({
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   root: { backgroundColor: colors.surface },
+  rootEmbedded: { backgroundColor: "transparent" },
   flex: { flex: 1 },
   header: {
     flexDirection: "row",
@@ -330,6 +354,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   },
   headerText: { flex: 1 },
   body: { paddingHorizontal: space[4], paddingBottom: space[6], gap: space[3] },
+  bodyEmbedded: { paddingHorizontal: 0, paddingBottom: 0 },
   feature: {
     flexDirection: "row",
     alignItems: "center",
@@ -363,6 +388,19 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     gap: space[2],
     // Android sizes a two-line label ("Government services") as one line, so the tile needs room for two.
     minHeight: Platform.OS === "android" ? 60 : 48,
+    paddingHorizontal: space[3],
+    paddingVertical: space[2],
+    borderRadius: radii.control,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    backgroundColor: colors.background,
+  },
+  myBanks: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    minHeight: 52,
     paddingHorizontal: space[3],
     paddingVertical: space[2],
     borderRadius: radii.control,

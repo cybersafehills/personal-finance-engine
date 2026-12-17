@@ -7,7 +7,7 @@ import type { BalanceReason, BalanceStatus } from "../balance-status.ts";
 import { isSupportedCurrency, minorUnitsPerMajor } from "../money.ts";
 
 export const STATUS_LABEL: Record<BalanceStatus, string> = {
-  confirmed: "Confirmed",
+  confirmed: "Reported by message",
   estimated: "Estimated",
   stale: "Out of date",
   unavailable: "Not available",

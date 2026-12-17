@@ -17,10 +17,12 @@ export function PaymentRequestActions({
   id,
   status,
   candidates,
+  openAmount = false,
 }: {
   id: string;
   status: string;
   candidates: Candidate[];
+  openAmount?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -57,8 +59,7 @@ export function PaymentRequestActions({
           <h2 id="link-h" className="text-sm font-semibold text-text-primary">Link the payment you received</h2>
           {candidates.length === 0 ? (
             <p className="text-sm text-text-secondary">
-              No settled incoming payment of exactly this amount has been recorded yet. Once
-              OneLedger records it, it will appear here for you to confirm.
+              {openAmount ? "No eligible settled incoming payment has been recorded yet. You choose the matching payment; OneLedger does not verify it." : "No settled incoming payment of exactly this amount has been recorded yet. Once OneLedger records it, it will appear here for you to confirm."}
             </p>
           ) : (
             <ul className="flex flex-col gap-2">

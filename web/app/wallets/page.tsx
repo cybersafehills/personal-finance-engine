@@ -1,16 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge } from "../../components/Badge";
 import { EmptyState } from "../../components/EmptyState";
 import { PageHeader } from "../../components/PageHeader";
 import { InsightAmount } from "../../components/insights/InsightAmount";
 import { AddWalletForm } from "../../components/wallets/AddWalletForm";
-import { MakeDefaultButton } from "../../components/wallets/MakeDefaultButton";
-import { RecordBalanceForm } from "../../components/wallets/RecordBalanceForm";
+import { WalletCard } from "../../components/wallets/WalletCard";
 import { SwitchSpaceButton } from "../../components/SwitchSpaceButton";
-import { formatZonedDateTime } from "../../lib/format";
-import { formatMoney, hasKnownScale } from "../../lib/insights/insights-facts";
-import { isSupportedCurrency, minorUnitsPerMajor } from "../../lib/money";
+import { formatMoney } from "../../lib/insights/insights-facts";
 import { isOneLedger3FlagEnabled } from "../../lib/oneledger3-flags";
 import { getActiveWorkspaceId } from "../../lib/queries";
 import { supabaseSession } from "../../lib/supabase-session-server";
@@ -23,146 +19,13 @@ import {
   type WalletRow,
 } from "../../lib/wallets/wallets-data";
 import {
-  PROVIDER_LABEL,
-  reasonText,
-  STATUS_LABEL,
-  STATUS_MEANING,
-  STATUS_VARIANT,
   totalsByCurrency,
-  updateHint,
 } from "../../lib/wallets/wallets-display";
 
 export const dynamic = "force-dynamic";
 
 const card = "rounded-card border border-border-subtle bg-surface p-4";
 const link = "text-sm font-medium text-accent hover:underline";
-const HISTORY_PER_WALLET = 3;
-
-function WalletCard({
-  w,
-  tz,
-  entered,
-  insightsEnabled,
-}: {
-  w: WalletRow;
-  tz: string;
-  entered: EnteredBalance[];
-  insightsEnabled: boolean;
-}) {
-  const b = w.balance;
-  const headingId = `wallet-${w.id}`;
-  return (
-    <section aria-labelledby={headingId} className={`${card} flex flex-col gap-3`}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 id={headingId} className="text-base font-semibold text-text-primary">
-            {w.name}
-          </h2>
-          <p className="text-xs text-text-muted">
-            {PROVIDER_LABEL[w.provider] ?? "Other"} · {w.currency}
-            {w.isPrimary ? " · Default on Home" : ""}
-          </p>
-        </div>
-        <Badge variant={STATUS_VARIANT[b.status]}>{STATUS_LABEL[b.status]}</Badge>
-      </div>
-
-      <div>
-        <p className="text-2xl font-semibold">
-          {b.amountMinor === null
-            ? <span className="text-text-muted">No balance yet</span>
-            : (
-              <InsightAmount
-                kind="balance"
-                text={formatMoney(b.amountMinor, w.currency)}
-              />
-            )}
-        </p>
-        <p className="mt-1 text-sm text-text-secondary">
-          {STATUS_MEANING[b.status]}
-        </p>
-        <p className="mt-1 text-xs text-text-muted">
-          {updateHint(b.basis, b.amountMinor !== null)}
-        </p>
-        {b.asOf && (
-          <p className="mt-1 text-xs text-text-muted">
-            {b.status === "estimated" ? "Starting from a balance " : ""}
-            as of {formatZonedDateTime(b.asOf, tz)}
-            {b.basis === "manual"
-              ? " (entered by a member of this Space)"
-              : " (from your provider’s message)"}
-          </p>
-        )}
-        {b.reasons.length > 0 && (
-          <ul className="mt-2 list-disc pl-5 text-xs text-text-muted">
-            {b.reasons.map((r) => <li key={r}>{reasonText(r)}</li>)}
-          </ul>
-        )}
-        {!hasKnownScale(w.currency) && b.amountMinor !== null && (
-          <p className="mt-2 text-xs text-attention">
-            OneLedger doesn’t yet know how {w.currency}{" "}
-            amounts are divided, so this figure is shown as recorded.
-          </p>
-        )}
-      </div>
-
-      <RecordBalanceForm
-        accountId={w.id}
-        walletName={w.name}
-        currency={w.currency}
-        wholeUnitsOnly={!isSupportedCurrency(w.currency) ||
-          minorUnitsPerMajor(w.currency) === 1}
-      />
-
-      {entered.length > 0 && (
-        <div>
-          <h3 className="text-xs font-semibold text-text-secondary">
-            Balances entered by hand
-          </h3>
-          <ul className="mt-1 flex flex-col gap-1 text-xs text-text-muted">
-            {entered.slice(0, HISTORY_PER_WALLET).map((o) => (
-              <li key={o.id}>
-                <InsightAmount
-                  kind="balance"
-                  text={formatMoney(o.amountMinor, o.currency)}
-                />{" "}
-                on {formatZonedDateTime(o.asOf, tz)}
-                {o.note ? ` — ${o.note}` : ""}
-              </li>
-            ))}
-          </ul>
-          {entered.length > HISTORY_PER_WALLET && (
-            <p className="mt-1 text-xs text-text-muted">
-              Showing the latest {HISTORY_PER_WALLET}. Earlier entries are kept.
-            </p>
-          )}
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-4">
-        {w.financialSourceId && (
-          <Link
-            href={`/transactions?account=${w.financialSourceId}`}
-            className={link}
-          >
-            Transactions<span className="sr-only">{" "}for {w.name}</span>
-          </Link>
-        )}
-        {w.financialSourceId && insightsEnabled && (
-          <Link
-            href={`/insights?account=${w.financialSourceId}`}
-            className={link}
-          >
-            Insights<span className="sr-only">{" "}for {w.name}</span>
-          </Link>
-        )}
-        {!w.isPrimary && <MakeDefaultButton accountId={w.id} walletName={w.name} />}
-        <Link href={`/settings/accounts/${w.id}`} className={link}>
-          Wallet details<span className="sr-only">{" "}for {w.name}</span>
-        </Link>
-      </div>
-    </section>
-  );
-}
 
 export default async function WalletsPage() {
   const workspaceId = await getActiveWorkspaceId();

@@ -1,10 +1,11 @@
+import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { PrivatePressable as Pressable } from "@/features/privacy/PrivatePressable";
 
 import { fetchPeople, fetchPerson } from "@/api/mobile-api";
-import { Badge, Button, Card, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { Badge, Button, Card, Chip, EmptyState, Screen, ScreenHeader, SkeletonBlock, SkeletonRows, Text, TextField } from "@/components/ds";
 import { formatDateTime } from "@/lib/kigali-time";
 import { formatMoney } from "@/lib/money";
 import {
@@ -20,7 +21,7 @@ import { getIdentifiers, personPayTarget } from "@/features/people/pay";
 import { KIND_LABEL, KIND_VARIANT, confidenceLabel, confidenceNote, flowText } from "@/features/people/display";
 import type { Person, PersonDetail, PersonKind } from "@/features/people/types";
 import { useQuery } from "@/hooks/useQuery";
-import { space } from "@/theme/tokens";
+import { radii, space } from "@/theme/tokens";
 
 // One person or merchant. You can rename them, combine them with another, or
 // separate some transactions into a new person - and every combine/separate can
@@ -31,7 +32,7 @@ type Undo = { label: string; run: () => Promise<ActionResult> } | null;
 export default function PersonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(() => fetchPerson(id), [id]);
-  const { data, loading, refresh } = useQuery(load);
+  const { data, loading, refresh } = useQuery(load, { cacheKey: `person:${id}` });
   const [undo, setUndo] = useState<Undo>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -45,9 +46,10 @@ export default function PersonScreen() {
   return (
     <Screen>
       {loading && !data ? (
-        <Text variant="label" color="textMuted">
-          Loading…
-        </Text>
+        <View testID="person-skeleton" style={{ gap: space[3] }}>
+          <SkeletonBlock height={140} radius={radii.card} />
+          <SkeletonRows count={4} label="Loading" />
+        </View>
       ) : data && !data.ok ? (
         "survivorId" in data ? (
           <Text variant="label" color="textMuted">
@@ -116,6 +118,7 @@ function Detail({
   return (
     <>
       <ScreenHeader title={p.displayName} subtitle={confidenceLabel(p.confidence)} />
+      <View style={{ alignItems: "center" }}><ContactAvatar name={p.displayName} kind={p.kind === "merchant" ? "merchant" : "person"} size={72} /></View>
       <View style={{ flexDirection: "row", gap: space[2] }}>
         <Badge variant={KIND_VARIANT[p.kind]}>{KIND_LABEL[p.kind]}</Badge>
       </View>

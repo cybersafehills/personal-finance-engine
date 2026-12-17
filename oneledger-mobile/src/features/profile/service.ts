@@ -1,12 +1,13 @@
 import * as Crypto from 'expo-crypto';
 import { supabase } from '@/api/supabase';
-import { parseAvatar, profilePatch, type Avatar, type Profile } from './model';
+import { parseAvatar, profilePatch, resolveAvatar, type Avatar, type Profile } from './model';
 const BUCKET='profile-avatars';
 export async function getProfile(userId: string, email: string): Promise<Profile> {
   if (!supabase) throw new Error('This build is not connected.');
   const {data,error}=await supabase.from('profiles').select('id,first_name,last_name,display_name,country_code,preferred_currency,timezone,locale,profile_avatar').eq('id',userId).single();
   if(error || !data) throw new Error('Could not load your profile. Try again.');
-  const avatar=parseAvatar(data.profile_avatar,userId);
+  const stored=parseAvatar(data.profile_avatar,userId);
+  const avatar=resolveAvatar(stored,userId);
   let photoUrl:string|null=null;
   if(avatar.kind==='photo' && avatar.path){
     const signed=await supabase.storage.from(BUCKET).createSignedUrl(avatar.path,3600);
@@ -29,6 +30,9 @@ export function decodePhoto(base64:string):ArrayBuffer {
   if(bytes[0]!==255 || bytes[1]!==216) throw new Error('Choose a JPEG photo.');
   return bytes.buffer;
 }
+// supabase-js reports a dead connection as an error message, not a status.
+const offline=(error:{message?:string}|null)=>/network request failed|failed to fetch|fetch failed|network connection|internet connection/i.test(error?.message ?? '');
+const OFFLINE="You're offline. Nothing was saved; try again when you're back online.";
 export async function saveProfile(userId:string, first:string,last:string,avatar:Avatar,newPhoto:string|null):Promise<Avatar>{
   if(!supabase) throw new Error('This build is not connected.');
   const patch=profilePatch(first,last,avatar,userId);
@@ -36,7 +40,7 @@ export async function saveProfile(userId:string, first:string,last:string,avatar
   if(avatar.kind==='photo' && newPhoto){
     uploaded=`${userId}/${Crypto.randomUUID()}.jpg`;
     const {error}=await supabase.storage.from(BUCKET).upload(uploaded,decodePhoto(newPhoto),{contentType:'image/jpeg',upsert:false});
-    if(error) throw new Error('Could not upload your photo. Your profile has not changed.');
+    if(error) throw new Error(offline(error)?OFFLINE:'Could not upload your photo. Your profile has not changed.');
     patch.profile_avatar={...avatar,path:uploaded,sticker:null};
   }
   if(avatar.kind==='photo' && !patch.profile_avatar.path) throw new Error('Choose a photo first.');
@@ -45,7 +49,7 @@ export async function saveProfile(userId:string, first:string,last:string,avatar
   const {data,error}=await supabase.from('profiles').update(patch).eq('id',userId).select('id').single();
   if(error || !data){
     if(uploaded) await supabase.storage.from(BUCKET).remove([uploaded]);
-    throw new Error('Could not save your profile. Please try again.');
+    throw new Error(offline(error)?OFFLINE:'Could not save your profile. Please try again.');
   }
   if(previousPath && previousPath!==patch.profile_avatar.path) await supabase.storage.from(BUCKET).remove([previousPath]).catch(()=>undefined);
   return patch.profile_avatar;

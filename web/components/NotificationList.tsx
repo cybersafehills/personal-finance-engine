@@ -7,13 +7,18 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "../app/notifications/actions";
-import { foldPoseForNotification } from "../lib/brand/fold";
+import { foldPoseForNotificationRow } from "../lib/brand/fold";
+import { webPathForDestination } from "../lib/notification-destinations";
 import { FoldFigure } from "./brand/FoldFigure";
 import { formatDateTime } from "../lib/format";
 import type { NotificationRow } from "../lib/queries";
 
 function hrefFor(n: NotificationRow): string | null {
   switch (n.resourceType) {
+    case "payment_request":
+      return n.resourceId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(n.resourceId) ? `/pay/requests/${n.resourceId}` : "/pay/requests";
+    case "referral":
+      return "/settings/referrals";
     case "workspace":
       return "/settings/workspace";
     case "budget":
@@ -22,6 +27,8 @@ function hrefFor(n: NotificationRow): string | null {
       return n.resourceId ? `/budgets/goals/${n.resourceId}` : "/budgets/goals";
     case "transaction":
       return n.resourceId ? `/transactions/${n.resourceId}` : "/transactions";
+    case "campaign":
+      return webPathForDestination(n.destination);
     default:
       return null;
   }
@@ -63,7 +70,7 @@ function NotificationRow({
 }) {
   const href = hrefFor(n);
   const unread = n.readAt === null;
-  const fold = foldPoseForNotification(n.eventKey);
+  const fold = foldPoseForNotificationRow(n.eventKey, n.metadata);
   return (
     <li
       className={`flex items-start gap-3 rounded-card border p-4 ${
@@ -78,6 +85,7 @@ function NotificationRow({
           unread ? "bg-accent" : "bg-transparent"
         }`}
       />
+      {unread && <span className="sr-only">Unread.</span>}
       {fold && <FoldFigure pose={fold} height={44} />}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-text-primary">

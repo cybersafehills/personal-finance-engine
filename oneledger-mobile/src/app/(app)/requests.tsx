@@ -4,12 +4,11 @@ import { View } from "react-native";
 import { PrivatePressable as Pressable } from "@/features/privacy/PrivatePressable";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
-import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
+import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text, SkeletonRows } from "@/components/ds";
 import { listRequests } from "@/features/requests/actions";
-import { statusBadge } from "@/features/requests/input";
+import { requestAmountText, statusBadge } from "@/features/requests/input";
 import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
-import { formatMoney } from "@/lib/money";
 import { space } from "@/theme/tokens";
 
 // Payment requests: ask someone to pay you with a link. OneLedger does not
@@ -28,9 +27,7 @@ export default function Requests() {
       </View>
 
       {loading && !data ? (
-        <Text variant="label" color="textMuted">
-          Loading…
-        </Text>
+        <SkeletonRows count={5} label="Loading…" />
       ) : data && !data.ok ? (
         <EmptyState title={data.message} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
       ) : data && data.ok ? (
@@ -39,7 +36,7 @@ export default function Requests() {
         ) : (
           data.requests.map((r) => {
             const b = statusBadge(r.status);
-            const amount = formatMoney(r.amountMinor, r.currency);
+            const amount = requestAmountText(r.amountMinor, r.currency);
             return (
               <Pressable
                 key={r.id}

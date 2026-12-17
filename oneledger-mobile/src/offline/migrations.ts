@@ -6,7 +6,7 @@ import type { SqlDb } from "./sql";
 // Steps are additive and never drop user data. A database NEWER than this build
 // (an older app opened after a newer one) is refused rather than mangled.
 
-export const LOCAL_SCHEMA_VERSION = 2;
+export const LOCAL_SCHEMA_VERSION = 3;
 
 const STEPS: { version: number; sql: string[] }[] = [
   {
@@ -109,6 +109,17 @@ const STEPS: { version: number; sql: string[] }[] = [
       `ALTER TABLE outbox_v2 RENAME TO outbox`,
       `CREATE INDEX idx_outbox_state ON outbox (state, seq)`,
       `CREATE INDEX idx_outbox_entity ON outbox (entity_id, seq)`,
+    ],
+  },
+  {
+    version: 3,
+    sql: [
+      // Only the public directory snapshot, never filled codes or user inputs.
+      `CREATE TABLE service_directory_cache (
+         cache_key TEXT PRIMARY KEY,
+         fetched_at INTEGER NOT NULL,
+         payload TEXT NOT NULL
+       )`,
     ],
   },
 ];

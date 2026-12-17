@@ -3,7 +3,7 @@ import { Alert, View } from "react-native";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Payee } from "@/features/pay/FlowParts";
-import { Badge, Button, Card, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { Badge, Button, Card, Chip, EmptyState, Screen, ScreenHeader, SegmentedControl, Text, TextField, SkeletonRows } from "@/components/ds";
 import { formatLocalMsisdn } from "@/features/pay/target";
 import {
   createTrustedRecipient,
@@ -63,9 +63,7 @@ export default function Recipients() {
       ) : null}
 
       {loading && !data ? (
-        <Text variant="label" color="textMuted">
-          Loading…
-        </Text>
+        <SkeletonRows count={5} label="Loading…" />
       ) : error && !data ? (
         <EmptyState title={error} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
       ) : data && data.length === 0 ? (
@@ -116,10 +114,7 @@ function AddForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
 
   return (
     <Card style={{ gap: space[2] }}>
-      <View style={{ flexDirection: "row", gap: space[2] }}>
-        <Chip label="A person" selected={kind === "phone"} onPress={() => setKind("phone")} />
-        <Chip label="A merchant" selected={kind === "merchant"} onPress={() => setKind("merchant")} />
-      </View>
+      <SegmentedControl label="Who is it" value={kind} onChange={setKind} options={[{ value: "phone", label: "A person" }, { value: "merchant", label: "A merchant" }]} />
       <TextField label="Name" value={name} onChangeText={setName} editable={!busy} />
       <TextField
         label={kind === "phone" ? "Mobile number" : "Merchant code"}

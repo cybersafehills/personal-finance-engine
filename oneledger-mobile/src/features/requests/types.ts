@@ -5,12 +5,13 @@ export type RequestStatus = "open" | "expired" | "cancelled" | "marked_paid_by_o
 export type PaymentRequest = {
   id: string;
   workspaceId: string;
-  amountMinor: bigint;
+  amountMinor: bigint | null;
   currency: SupportedCurrency;
   destinationType: "momo_phone" | "merchant_code";
   destinationValue: string;
   recipientDisplay: string;
   reference: string | null;
+  description?: string | null;
   expiresAt: string;
   /** Effective status: 'expired' is derived by the database view. */
   status: RequestStatus;
@@ -18,4 +19,4 @@ export type PaymentRequest = {
   createdAt: string;
 };
 
-export type MatchCandidate = { id: string; occurredAt: string; counterpartyName: string | null };
+export type MatchCandidate = { id: string; occurredAt: string; counterpartyName: string | null; amountMinor?: bigint };

@@ -1,11 +1,13 @@
 import { useCallback, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 import { Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
+import { HoldToConfirmButton } from "@/components/motion/HoldToConfirmButton";
 import { captureSupported, getCaptureHealth } from "@/features/capture/capture";
 import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
 import { formatRwf } from "@/lib/money";
+import { collectStorageDiagnostics } from "@/offline/diagnostics";
 import { discardRejected, listOutboxEntries, resolveConflict, type OutboxEntry } from "@/offline/outbox";
 import { useOffline } from "@/offline/offline-context";
 import { getOfflineRuntime } from "@/offline/runtime";
@@ -16,7 +18,7 @@ import { space } from "@/theme/tokens";
 // safe actions (retry; discard a refused entry). Messages are plain language and
 // never include request contents.
 export default function SyncDetails() {
-  const { status, summary, lastSyncedAt, syncNow, retryHeldOps, available } = useOffline();
+  const { status, summary, lastSyncedAt, syncNow, retryHeldOps, available, unavailableReason } = useOffline();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // `summary` is a dependency so the list reloads whenever the counts change.
@@ -30,6 +32,12 @@ export default function SyncDetails() {
   // leaves native code); only counts are shown here.
   const loadCapture = useCallback(() => (captureSupported ? getCaptureHealth() : Promise.resolve(null)), []);
   const { data: capture } = useQuery(loadCapture);
+  // Counts and codes only; nothing here contains amounts, names or request contents.
+  const loadStorage = useCallback(async () => {
+    const db = getOfflineRuntime()?.db;
+    return db && summary ? collectStorageDiagnostics(db) : null;
+  }, [summary]);
+  const { data: storage } = useQuery(loadStorage);
 
   async function run(action: () => Promise<void>) {
     if (busy) return;
@@ -48,13 +56,6 @@ export default function SyncDetails() {
   async function discard(opId: string) {
     const db = getOfflineRuntime()?.db;
     if (db) await run(async () => void (await discardRejected(db, opId)));
-  }
-
-  function confirmDiscard(opId: string) {
-    Alert.alert("Discard this saved change?", "This removes the unsent local change. It cannot be recovered from OneLedger.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Discard change", style: "destructive", onPress: () => { void discard(opId); } },
-    ]);
   }
 
   async function resolve(opId: string, choice: "keep_mine" | "use_server") {
@@ -77,6 +78,17 @@ export default function SyncDetails() {
         <Text variant="caption" color="textMuted">
           {`${summary.pending + summary.retrying + summary.inFlight} waiting · ${summary.needsAttention} need attention · ${summary.conflicts} need a decision`}
         </Text>
+      </Card>
+      <Card style={{ gap: space[1] }}>
+        <Text variant="bodyStrong">Storage on this phone</Text>
+        <Text variant="caption" color="textMuted">
+          {available ? "Encrypted offline storage: on" : `Encrypted offline storage: off (${unavailableReason ?? "not opened"})`}
+        </Text>
+        {storage ? (
+          <Text variant="caption" color="textMuted">
+            {`Database version ${storage.schemaVersion} of ${storage.expectedSchemaVersion} · first download ${storage.firstDownloadComplete ? "complete" : "not finished"}`}
+          </Text>
+        ) : null}
       </Card>
       {problem ? <Text color="attention" accessibilityRole="alert">{problem}</Text> : null}
 
@@ -134,7 +146,12 @@ export default function SyncDetails() {
                     : "Saved on this phone, waiting to send"}
             </Text>
             {e.state === "rejected" || e.state === "stalled" ? (
-              <Button label="Discard this entry" variant="ghost" disabled={busy} onPress={() => confirmDiscard(e.opId)} />
+              <HoldToConfirmButton
+                label="Discard this entry"
+                disabled={busy}
+                confirmation={{ title: "Discard this saved change?", message: "This removes the unsent local change. It cannot be recovered from OneLedger.", confirmLabel: "Discard change", cancelLabel: "Cancel" }}
+                onConfirm={() => discard(e.opId)}
+              />
             ) : null}
           </Card>
           ),

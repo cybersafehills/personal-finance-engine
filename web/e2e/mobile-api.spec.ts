@@ -360,6 +360,7 @@ test.describe("mobile API", () => {
       expect(body.ok).toBe(true);
       const keys = Object.keys(body.config).sort();
       expect(keys).toEqual([
+        "appExperience",
         "assistedPay",
         "bills",
         "businessSurfaces",
@@ -372,9 +373,12 @@ test.describe("mobile API", () => {
         "paySplits",
         "paymentRequests",
         "people",
+        "referrals",
         "scanToPay",
         "spaces",
         "statements",
+        "subscriptions",
+        "support",
         "trustedRecipients",
         "ussdDirectory",
         "wallets",
@@ -388,6 +392,8 @@ test.describe("mobile API", () => {
       }
       if (body.config.trustedRecipients) expect(body.config.assistedPay).toBe(true);
       if (body.config.paySplits) expect(body.config.assistedPay).toBe(true);
+      // APP_EXPERIENCE_ENABLED is off on this server (only the app-experience project's server turns it on).
+      expect(body.config.appExperience).toBe(false);
     } finally {
       await api.dispose();
     }

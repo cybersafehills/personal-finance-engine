@@ -6,7 +6,9 @@ import {
   resendVerificationEmail,
   verifySignupCode,
 } from "../app/verify-email/actions";
-import { AlertIcon, MailIcon } from "./auth/AuthIcon";
+import { AlertIcon } from "./auth/AuthIcon";
+import { AUTH_BUTTON, AUTH_LINK } from "./auth/AuthStage";
+import { CodeInput } from "./auth/CodeInput";
 import { SIGNUP_CODE_LENGTH } from "../lib/registration";
 
 type VerificationStatus = "expired" | "invalid" | "missing" | null;
@@ -60,34 +62,10 @@ export function VerifyEmailPanel({
   const callbackMessage = statusMessage(status);
 
   return (
-    <div className="rounded-card border border-border-subtle bg-surface p-6 text-center shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-16px_rgba(7,20,58,0.18)]">
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent">
-        <MailIcon className="h-6 w-6" />
-      </div>
-      <h1 className="mt-4 text-xl font-semibold tracking-tight text-text-primary">
-        Check your email
-      </h1>
-      <p className="mt-2 text-sm text-text-muted">
-        {email
-          ? (
-            <>
-              We sent a verification link to{" "}
-              <strong className="font-medium text-text-primary">{email}
-              </strong>.
-            </>
-          )
-          : (
-            "Open the verification email from OneLedger to continue."
-          )}
-      </p>
-      <p className="mt-2 text-sm text-text-muted">
-        Enter the {SIGNUP_CODE_LENGTH}-digit code from that email below, or just tap the link in
-        it - either one verifies your address.
-      </p>
-
+    <div className="flex flex-col gap-4">
       {email && (
         <form
-          className="mt-5 flex flex-col gap-2"
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             setCodeError(null);
@@ -98,60 +76,42 @@ export function VerifyEmailPanel({
             });
           }}
         >
-          <label
-            htmlFor="verify-code"
-            className="text-left text-sm font-medium text-text-secondary"
-          >
-            Verification code
-          </label>
-          <input
+          <CodeInput
             id="verify-code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]*"
-            maxLength={SIGNUP_CODE_LENGTH}
+            label="Verification code"
+            length={SIGNUP_CODE_LENGTH}
             value={code}
-            onChange={(event) =>
-              setCode(event.target.value.replace(/\D/g, "").slice(0, SIGNUP_CODE_LENGTH))}
-            placeholder={"12345678".slice(0, SIGNUP_CODE_LENGTH)}
-            className="min-h-11 rounded-control border border-border-strong bg-surface px-3 text-center text-lg tracking-[0.4em] text-text-primary focus:border-accent"
+            onChange={setCode}
           />
-          <button
-            type="submit"
-            disabled={isVerifying || code.length < SIGNUP_CODE_LENGTH}
-            className="min-h-11 rounded-control bg-accent px-4 text-sm font-semibold text-accent-foreground shadow-sm transition-opacity hover:opacity-95 disabled:opacity-50"
-          >
-            {isVerifying ? "Verifying…" : "Verify and continue"}
-          </button>
           {codeError && (
-            <p role="alert" className="text-left text-sm text-attention">
+            <p role="alert" className="text-sm text-attention">
               {codeError}
             </p>
           )}
+          <button type="submit" disabled={isVerifying || code.length < SIGNUP_CODE_LENGTH} className={AUTH_BUTTON}>
+            {isVerifying ? "Verifying…" : "Confirm email"}
+          </button>
         </form>
       )}
 
       {callbackMessage && (
-        <p
-          role="alert"
-          className="mt-4 flex items-start gap-2 rounded-control bg-attention-bg p-3 text-left text-sm text-attention"
-        >
+        <p role="alert" className="flex items-start gap-2 rounded-control bg-attention-bg p-3 text-sm text-attention">
           <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{callbackMessage}</span>
         </p>
       )}
       {notice && (
-        <p role="status" className="mt-4 text-sm font-medium text-accent">
+        <p role="status" className="text-center text-sm font-medium text-accent">
           {notice}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-4 text-sm text-attention">
+        <p role="alert" className="text-center text-sm text-attention">
           {error}
         </p>
       )}
 
-      <div className="mt-5 flex flex-col gap-3">
+      <div className="flex flex-col items-center gap-1 text-sm">
         {email
           ? (
             <button
@@ -172,37 +132,28 @@ export function VerifyEmailPanel({
                   }
                   setResendAvailableAt(result.resendAvailableAt);
                   setNow(Date.now());
-                  setNotice("A fresh verification link is on its way.");
+                  setNotice("A fresh verification email is on its way.");
                 });
               }}
-              className="min-h-11 rounded-control bg-accent px-4 text-sm font-semibold text-accent-foreground shadow-sm transition-opacity hover:opacity-95 disabled:opacity-50"
+              className="min-h-11 font-semibold text-accent underline underline-offset-4 disabled:font-normal disabled:text-text-muted disabled:no-underline"
             >
               {isPending
                 ? "Sending…"
                 : secondsRemaining > 0
-                ? `Resend available in ${secondsRemaining}s`
-                : "Resend verification email"}
+                ? `You can ask for a new email in ${secondsRemaining}s`
+                : "Send a new email"}
             </button>
           )
           : (
-            <Link
-              href="/signup"
-              className="flex min-h-11 items-center justify-center rounded-control bg-accent px-4 text-sm font-semibold text-accent-foreground shadow-sm transition-opacity hover:opacity-95"
-            >
+            <Link href="/signup" className={AUTH_BUTTON}>
               Return to sign up
             </Link>
           )}
 
-        <Link
-          href="/signup"
-          className="text-sm font-medium text-accent hover:underline"
-        >
-          Change email address
+        <Link href="/signup" className={`inline-flex min-h-11 items-center ${AUTH_LINK}`}>
+          Use a different email
         </Link>
-        <Link
-          href="/login"
-          className="text-sm text-text-muted hover:text-text-primary"
-        >
+        <Link href="/login" className="inline-flex min-h-11 items-center text-text-muted hover:text-text-primary">
           Already verified? Sign in
         </Link>
       </div>

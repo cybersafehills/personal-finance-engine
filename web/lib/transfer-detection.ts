@@ -89,8 +89,22 @@ export function findTransferCandidates(
 
   const scoredPairs: (TransferCandidatePair & { outId: string; inId: string })[] = [];
 
+  // Only incoming rows inside the time window can match, so look at those
+  // alone: comparing every pair grows with the square of the ledger.
+  const inTimes = ins.map((t) => ({ t, ms: Date.parse(t.occurredAt) })).sort((a, b) => a.ms - b.ms);
+  const windowMs = options.maxHoursApart * 60 * 60 * 1000;
+
   for (const out of outs) {
-    for (const incoming of ins) {
+    const outMs = Date.parse(out.occurredAt);
+    let low = 0;
+    let high = inTimes.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (inTimes[middle].ms < outMs - windowMs) low = middle + 1;
+      else high = middle;
+    }
+    for (let i = low; i < inTimes.length && inTimes[i].ms <= outMs + windowMs; i++) {
+      const incoming = inTimes[i].t;
       if (!isPlausibleTransferPair(out, incoming, options)) continue;
       scoredPairs.push({
         outTransactionId: out.id,

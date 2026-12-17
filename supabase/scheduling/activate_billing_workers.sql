@@ -1,0 +1,24 @@
+-- MANUALLY-APPLIED, NOT a tracked migration (same reasoning as every file in
+-- supabase/scheduling/). Do not run until billing is authorised for production.
+--
+-- Three jobs, each a no-op until its own switch is on:
+--   billing-expire     every 15 min   expire_verified_subscriptions() via the existing
+--                      database function (requires subscription_provider_controls
+--                      .enabled AND .reconcile_entitlements for the provider)
+--   billing-reprocess  every 10 min   POST /api/cron/billing-reprocess   (BILLING_REPROCESS_ENABLED=true)
+--   billing-reconcile  daily 03:10    POST /api/cron/billing-reconcile   (BILLING_RECONCILE_ENABLED=true)
+--
+-- PREREQUISITES: REPORT_CRON_SECRET set in Vercel production; for reconcile also
+-- APPLE_IAP_KEY_P8 / APPLE_IAP_KEY_ID / APPLE_IAP_ISSUER_ID. Follow the Vault and
+-- pg_net steps used in activate_account_deletions.sql, then:
+--
+-- select cron.schedule('billing-expire', '*/15 * * * *', $$select public.expire_verified_subscriptions();$$);
+-- (schedule billing-reprocess and billing-reconcile exactly as activate_account_deletions.sql schedules its route)
+--
+-- Overlapping runs are safe: each Space is locked (workspace_plans FOR UPDATE), the
+-- expiry only touches rows still current and past their end, and a failure on one
+-- Space is audited and does not stop the batch.
+--
+-- Payload retention (migration 20270315000300), optional, weekly:
+-- select cron.schedule('billing-scrub-payloads', '20 3 * * 0', $$select public.billing_scrub_parked_payloads();$$);
+-- Scrubs only RESOLVED parked payloads older than 30 days; open ones are never touched.

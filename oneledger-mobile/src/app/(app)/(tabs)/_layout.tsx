@@ -1,7 +1,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import { Tabs } from "expo-router";
 
-import { AppHeader } from "@/components/shell/AppHeader";
+import { TabHeader, type TabPage } from "@/components/shell/TabHeader";
 import { fonts } from "@/theme/typography";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -31,7 +31,8 @@ export default function TabsLayout() {
       tabBar={() => null}
       screenOptions={{
         headerShown: true,
-        header: () => <AppHeader />,
+        // The same bar on every tab; only its name and one action change.
+        header: ({ route }) => <TabHeader page={route.name as TabPage} />,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11 },
@@ -42,7 +43,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Home", headerShown: false, tabBarIcon: icon("home") }} />
+      <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: icon("home") }} />
       <Tabs.Screen
         name="transactions"
         options={{ title: "Transactions", tabBarIcon: icon("list") }}
@@ -54,7 +55,7 @@ export default function TabsLayout() {
           fixed tabs, so this only matters for any default bar. */}
       <Tabs.Screen name="inbox" options={{ title: "Inbox", tabBarButton: () => null }} />
       <Tabs.Screen name="plan" options={{ title: "Plan", tabBarIcon: icon("target") }} />
-      <Tabs.Screen name="more" options={{ title: "More", headerShown: false, tabBarIcon: icon("grid") }} />
+      <Tabs.Screen name="more" options={{ title: "More", tabBarIcon: icon("grid") }} />
     </Tabs>
   );
 }

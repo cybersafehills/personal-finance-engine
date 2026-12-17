@@ -1,7 +1,7 @@
 import { ColumnChart, Funnel, ShareBars } from "../../../../components/ui/charts";
 import { Card, ErrorState, PageHeader, Unavailable } from "../../../../components/ui/primitives";
 import { consoleRpc, requireSession } from "../../../../lib/console/access";
-import { formatCount, PLAN_LABELS } from "../../../../lib/format";
+import { formatCount, humanizeAction, KIND_LABELS, PLAN_LABELS } from "../../../../lib/format";
 
 export const metadata = { title: "Reports & Intelligence" };
 
@@ -37,8 +37,8 @@ export default async function ReportsPage() {
         <Card title="Activation funnel" subtitle="How far registered customers get">
           <Funnel steps={r.funnel.map((f) => ({ label: STEP[f.step]?.label ?? f.step, hint: STEP[f.step]?.hint, value: f.count }))} />
         </Card>
-        <Card title="Workspace types" subtitle="Personal vs business">
-          <ShareBars total={kindTotal} items={r.workspace_kinds.map((k) => ({ label: k.kind === "organization" ? "Organization" : "Personal", value: k.count }))} />
+        <Card title="Workspace types" subtitle="Personal, household and business">
+          <ShareBars total={kindTotal} items={r.workspace_kinds.map((k) => ({ label: KIND_LABELS[k.kind] ?? humanizeAction(k.kind), value: k.count }))} />
         </Card>
         <Card title="Plan mix" subtitle="Assigned tier per workspace">
           <ShareBars total={planTotal} items={r.plan_distribution.map((p) => ({ label: PLAN_LABELS[p.plan] ?? p.plan, value: p.count }))} note="Assigned tiers, not paying subscribers." />

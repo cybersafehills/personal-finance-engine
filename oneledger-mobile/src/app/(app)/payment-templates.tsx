@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useCallback } from "react";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
-import { Button, EmptyState, ListGroup, ListRow, Screen, ScreenHeader, Text } from "@/components/ds";
+import { Button, EmptyState, ListGroup, ListRow, Screen, ScreenHeader, SkeletonRows } from "@/components/ds";
 import { getPaymentTemplates, TYPE_LABELS, templateUsable } from "@/features/pay/activity";
 import { useQuery } from "@/hooks/useQuery";
 import { formatRwf } from "@/lib/money";
@@ -19,9 +19,7 @@ export default function PaymentTemplates() {
     <Screen>
       <ScreenHeader title="Payment templates" />
       {loading && !data ? (
-        <Text variant="label" color="textMuted">
-          Loading…
-        </Text>
+        <SkeletonRows count={5} label="Loading…" />
       ) : error && !data ? (
         <EmptyState title={error} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
       ) : data && data.length === 0 ? (

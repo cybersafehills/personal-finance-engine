@@ -1,7 +1,8 @@
-import { completePages } from "../shared/financial";
+import { completeRows } from "./all-rows";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseServer } from "./supabase-server";
+import { fetchBalanceBefore } from "./household-balance";
 import { excludeLinkedTransfers, linkedTransferIdSet } from "./transfer-exclusion";
 import { ownAccountTransactionIds } from "./own-accounts";
 import {
@@ -35,6 +36,14 @@ import type {
 } from "./report-types";
 import { budgetAlertMessage, reportAlertMessage } from "./report-alert-messages";
 import { generateReportCommentary } from "./ai/report-commentary";
+import {
+  balanceScopeFor,
+  type ReportScope,
+  resolveReportAccess,
+  sourceScopeRecord,
+  transactionSourceLimit,
+  usablePriorPayloads,
+} from "./report-access";
 
 // Phase D: idempotent, service-role report generation. This module is the
 // ONLY place daily reports are actually assembled - everything here is
@@ -134,54 +143,30 @@ type SettledTransactionRow = {
 const SETTLED_TRANSACTION_COLUMNS =
   "id, direction, principal_effect_rwf, fee_effect_rwf, category, counterparty_name, occurred_at";
 
-/**
- * Phase V PR4b: which financial sources this report may include.
- * `null` = no filter (personal / organization Space, where a member sees
- * everything). `{ sourceIds }` = a household member's report, restricted
- * to sources they own or that are shared into the household; source-less
- * legacy rows are always included.
- */
-export type SourceVisibility = { sourceIds: string[] } | null;
-
-// The Supabase filter-builder type is not exported in a usable generic
-// form; both call sites feed it a real PostgrestFilterBuilder.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function withSourceVisibility<T extends { or: any; is: any }>(
-  query: T,
-  visibility: SourceVisibility,
-): T {
-  if (!visibility) return query;
-  if (visibility.sourceIds.length > 0) {
-    return query.or(
-      `financial_source_id.in.(${
-        visibility.sourceIds.join(",")
-      }),financial_source_id.is.null`,
-    );
-  }
-  return query.is("financial_source_id", null);
-}
-
 async function fetchSettledTransactions(
   supabase: ServiceClient,
   workspaceId: string,
   startUtc: Date,
   endUtc: Date,
-  visibility: SourceVisibility,
+  scope: ReportScope,
 ): Promise<SettledTransactionRow[]> {
+  const sourceIds = transactionSourceLimit(scope);
+  if (sourceIds?.length === 0) return [];
   // RWF-only report contract; never fold another currency into RWF.
-  const data = await completePages<SettledTransactionRow>(async (offset, size) => {
-    const { data, error } = await withSourceVisibility(supabase.from("transactions").select(SETTLED_TRANSACTION_COLUMNS)
+  const data = await completeRows<SettledTransactionRow>((after) => {
+    let query = supabase.from("transactions").select(SETTLED_TRANSACTION_COLUMNS)
       .eq("workspace_id", workspaceId).eq("currency", "RWF").eq("settlement_state", "settled")
-      .neq("dedupe_state", "merged").gte("occurred_at", startUtc.toISOString()).lt("occurred_at", endUtc.toISOString())
-      .order("id").range(offset, offset + size - 1), visibility);
-    if (error) throw new Error("Report transactions are unavailable.");
-    return data ?? [];
+      .neq("dedupe_state", "merged").gte("occurred_at", startUtc.toISOString()).lt("occurred_at", endUtc.toISOString());
+    if (sourceIds) query = query.in("financial_source_id", sourceIds);
+    return query.gt("id", after).order("id").limit(1000);
+  }).catch(() => {
+    throw new Error("Report transactions are unavailable.");
   });
-  const links = await completePages<{ out_transaction_id: string; in_transaction_id: string }>(async (offset, size) => {
-    const { data, error } = await supabase.from("transfer_links").select("out_transaction_id,in_transaction_id")
-      .eq("workspace_id", workspaceId).eq("status", "linked").order("id").range(offset, offset + size - 1);
-    if (error) throw new Error("Report transfer classification is unavailable.");
-    return data ?? [];
+  const links = await completeRows((after) =>
+    supabase.from("transfer_links").select("id,out_transaction_id,in_transaction_id")
+      .eq("workspace_id", workspaceId).eq("status", "linked").gt("id", after).order("id").limit(1000)
+  ).catch(() => {
+    throw new Error("Report transfer classification is unavailable.");
   });
   // Strict, like the lookups above: a delivered report must not be inflated by a
   // silently failed "my own account" lookup.
@@ -206,77 +191,6 @@ function toReportTransactionFacts(
   }));
 }
 
-/**
- * The canonical provider-reported balance as of `beforeUtc` (exclusive) -
- * the latest settled transaction's balance_after_rwf strictly before that
- * instant, or null when none exists yet (master prompt §31: never a
- * second running-balance algorithm computed here).
- */
-async function fetchBalanceBefore(
-  supabase: ServiceClient,
-  workspaceId: string,
-  beforeUtc: Date,
-  visibility: SourceVisibility,
-): Promise<number | null> {
-  const { data, error } = await withSourceVisibility(
-    supabase
-      .from("transactions")
-      .select("balance_after_rwf")
-      .eq("workspace_id", workspaceId)
-      .not("balance_after_rwf", "is", null)
-      .neq("dedupe_state", "merged")
-      .lt("occurred_at", beforeUtc.toISOString()),
-    visibility,
-  )
-    .order("occurred_at", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`fetchBalanceBefore failed: ${error.message}`);
-  }
-  return data?.balance_after_rwf ?? null;
-}
-
-/**
- * The source-visibility filter for one report candidate. Only household
- * Spaces are filtered - each member's report is restricted to what they
- * can see. On a lookup failure for a household we log and fall back to
- * unfiltered rather than emit an empty report; a report is informational,
- * not an authorization boundary.
- */
-async function resolveSourceVisibility(
-  supabase: ServiceClient,
-  candidate: ReportPreferenceCandidate,
-): Promise<SourceVisibility> {
-  const { data: ws, error: wsError } = await supabase
-    .from("workspaces")
-    .select("kind")
-    .eq("id", candidate.workspace_id)
-    .maybeSingle();
-
-  if (wsError || !ws || ws.kind !== "household") {
-    return null;
-  }
-
-  const { data, error } = await supabase.rpc("visible_source_ids_for_user", {
-    p_workspace_id: candidate.workspace_id,
-    p_user_id: candidate.user_id,
-  });
-
-  if (error) {
-    console.error(
-      `resolveSourceVisibility: household source lookup failed for ` +
-        `${candidate.workspace_id}/${candidate.user_id}, using unfiltered:`,
-      error.message,
-    );
-    return null;
-  }
-
-  return { sourceIds: (data ?? []) as string[] };
-}
-
 type PriorReportPayload = {
   financialSnapshot: {
     moneySpentRwf: number;
@@ -285,6 +199,7 @@ type PriorReportPayload = {
     transactionCount: number;
     netMovementRwf: number;
   };
+  sourceScope?: ReportPayload["sourceScope"];
 };
 
 async function fetchPriorReportPayloads(
@@ -338,6 +253,7 @@ async function computeConsecutiveNegativeDays(
   userId: string,
   todayNetMovementRwf: number,
   periodStartUtc: Date,
+  scope: ReportScope,
 ): Promise<number> {
   if (todayNetMovementRwf >= 0) return 0;
 
@@ -350,7 +266,7 @@ async function computeConsecutiveNegativeDays(
   );
 
   let streak = 1;
-  for (const payload of priorPayloads) {
+  for (const payload of usablePriorPayloads(priorPayloads, scope)) {
     if (payload.financialSnapshot.netMovementRwf < 0) {
       streak += 1;
     } else {
@@ -478,7 +394,7 @@ function worstAllocationStatus(statuses: AllocationStatus[]): AllocationStatus {
   return "insufficient_data";
 }
 
-async function computeBudgetSection(
+export async function computeBudgetSection(
   supabase: ServiceClient,
   workspaceId: string,
   transactions: SettledTransactionRow[],
@@ -499,19 +415,17 @@ async function computeBudgetSection(
     );
   }
 
-  const transactionIds = transactions.map((t) => t.id);
-  const splitsData = transactionIds.length > 0
-    ? await (async () => {
-      const { data, error } = await supabase
-        .from("transaction_splits")
-        .select("transaction_id, allocation_type, amount_minor")
-        .in("transaction_id", transactionIds);
-      if (error) {
-        throw new Error(`computeBudgetSection splits failed: ${error.message}`);
-      }
-      return data;
-    })()
-    : [];
+  const splitsData = await completeRows((after) =>
+    supabase
+      .from("transaction_splits")
+      .select("id, transaction_id, allocation_type, amount_minor")
+      .eq("workspace_id", workspaceId)
+      .gt("id", after)
+      .order("id")
+      .limit(1000)
+  ).catch((error: Error) => {
+    throw new Error(`computeBudgetSection splits failed: ${error.message}`);
+  });
 
   const outflows = transactions
     .filter((t) => t.direction === "out")
@@ -526,7 +440,7 @@ async function computeBudgetSection(
 
   const aggregation = aggregateOutflowsByAllocation(
     outflows,
-    (splitsData ?? []).map((row) => ({
+    splitsData.map((row) => ({
       transactionId: row.transaction_id,
       allocationType: row.allocation_type as AllocationType,
       amountMinor: BigInt(row.amount_minor),
@@ -605,6 +519,8 @@ export type GenerationOutcome =
   | { status: "generated"; reportRunId: string }
   | { status: "already_exists"; reportRunId: string }
   | { status: "no_data_needed" }
+  /** The recipient is no longer an active member; no report is made. */
+  | { status: "no_access" }
   | { status: "error"; message: string };
 
 /**
@@ -645,32 +561,41 @@ export async function generateDailyReportForCandidate(
       return { status: "already_exists", reportRunId: existing.id };
     }
 
-    const visibility = await resolveSourceVisibility(supabase, candidate);
+    // Throws when access is unknown: no report row is written, so a later
+    // tick retries.
+    const access = await resolveReportAccess(
+      supabase,
+      candidate.workspace_id,
+      candidate.user_id,
+    );
+    if (access.status !== "allowed") return { status: "no_access" };
+    const { scope } = access;
+    const balanceScope = balanceScopeFor(scope);
 
     const [
       rawTransactions,
       openingBalanceRwf,
       closingBalanceRwf,
-      priorPayloads,
+      allPriorPayloads,
     ] = await Promise.all([
       fetchSettledTransactions(
         supabase,
         candidate.workspace_id,
         periodStartUtc,
         periodEndUtc,
-        visibility,
+        scope,
       ),
       fetchBalanceBefore(
         supabase,
         candidate.workspace_id,
         periodStartUtc,
-        visibility,
+        balanceScope,
       ),
       fetchBalanceBefore(
         supabase,
         candidate.workspace_id,
         periodEndUtc,
-        visibility,
+        balanceScope,
       ),
       fetchPriorReportPayloads(
         supabase,
@@ -681,6 +606,7 @@ export async function generateDailyReportForCandidate(
       ),
     ]);
 
+    const priorPayloads = usablePriorPayloads(allPriorPayloads, scope);
     const transactions = toReportTransactionFacts(rawTransactions);
     const snapshot = computeFinancialSnapshot(
       transactions,
@@ -714,6 +640,7 @@ export async function generateDailyReportForCandidate(
       candidate.user_id,
       snapshot.netMovementRwf,
       periodStartUtc,
+      scope,
     );
 
     const alerts = computeReportAlerts({
@@ -748,16 +675,21 @@ export async function generateDailyReportForCandidate(
       31,
       monthStartUtc,
     );
-    const monthToDateSpentRwf = monthPriorPayloads.reduce(
+    const usableMonthPayloads = usablePriorPayloads(monthPriorPayloads, scope);
+    const monthToDateSpentRwf = usableMonthPayloads.reduce(
       (sum, p) => sum + p.financialSnapshot.moneySpentRwf,
       0,
     ) + snapshot.moneySpentRwf;
 
-    const forecast = computeMonthEndForecast(
-      monthToDateSpentRwf,
-      dayOfMonth(dateKey),
-      daysInMonth(dateKey),
-    );
+    // Leaving earlier days out would understate the month, so give no
+    // forecast rather than a low one.
+    const forecast = usableMonthPayloads.length < monthPriorPayloads.length
+      ? null
+      : computeMonthEndForecast(
+        monthToDateSpentRwf,
+        dayOfMonth(dateKey),
+        daysInMonth(dateKey),
+      );
 
     const reportPayload: ReportPayload = {
       schemaVersion: 1,
@@ -769,6 +701,7 @@ export async function generateDailyReportForCandidate(
       alerts,
       budget: budgetSection,
       forecast,
+      sourceScope: sourceScopeRecord(scope),
     };
 
     // Optional AI enrichment (Phase I) - persisted in its own column,
@@ -833,6 +766,8 @@ export type GenerationTickSummary = {
   candidatesEvaluated: number;
   generated: number;
   alreadyExists: number;
+  /** Opted-in recipients who are no longer active members. */
+  noAccess: number;
   errors: { candidateId: string; message: string }[];
   /** true when this tick did nothing because REPORT_GENERATION_ENABLED=false (operational kill switch). */
   disabled?: true;
@@ -842,6 +777,7 @@ const EMPTY_TICK_SUMMARY: GenerationTickSummary = {
   candidatesEvaluated: 0,
   generated: 0,
   alreadyExists: 0,
+  noAccess: 0,
   errors: [],
 };
 
@@ -873,6 +809,7 @@ export async function runDailyReportGenerationTick(
     candidatesEvaluated: due.length,
     generated: 0,
     alreadyExists: 0,
+    noAccess: 0,
     errors: [],
   };
 
@@ -884,6 +821,7 @@ export async function runDailyReportGenerationTick(
     );
     if (outcome.status === "generated") summary.generated += 1;
     else if (outcome.status === "already_exists") summary.alreadyExists += 1;
+    else if (outcome.status === "no_access") summary.noAccess += 1;
     else if (outcome.status === "error") {
       summary.errors.push({
         candidateId: candidate.id,

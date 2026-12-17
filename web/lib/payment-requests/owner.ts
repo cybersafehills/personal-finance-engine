@@ -109,12 +109,12 @@ export function isAllowedExpiryHours(h: number): boolean {
 
 /** A short, honest message to send with the link. No claim that anything is verified. */
 export function buildShareMessage(o: {
-  amountMinor: bigint;
+  amountMinor: bigint | null;
   currency: string;
   recipientDisplay: string;
   url: string;
 }): string {
-  const amount = isSupportedCurrency(o.currency)
+  const amount = o.amountMinor === null ? `an amount you choose in ${o.currency}` : isSupportedCurrency(o.currency)
     ? formatMoney(o.amountMinor, o.currency)
     : `${o.amountMinor} ${o.currency}`;
   return `Payment request for ${amount} from ${o.recipientDisplay}: ${o.url}`;
@@ -144,12 +144,13 @@ export function statusBadge(
 // ------------------------- mobile create request body ----------------------
 
 export type MobileCreateBody = {
-  amountMinor: bigint;
+  amountMinor: bigint | null;
   currency: string;
   destinationType: string;
   destinationValue: string;
   recipientDisplay: string;
   reference: string;
+  description?: string;
   expiresInHours: number;
   idempotencyKey: string;
 };
@@ -166,7 +167,9 @@ export function parseMobileCreateBody(body: unknown): MobileCreateBody | null {
       : null;
 
   const amount = str("amount_minor", 20);
-  if (amount === null || !/^[1-9][0-9]{0,18}$/.test(amount)) return null;
+  const openAmount = b.open_amount === true && b.amount_minor === null;
+  if (!openAmount && (amount === null || !/^[1-9][0-9]{0,18}$/.test(amount))) return null;
+  if (b.open_amount !== undefined && b.open_amount !== false && !openAmount) return null;
   const currency = str("currency", 3);
   const destinationType = str("destination_type", 20);
   const destinationValue = str("destination_value", 40);
@@ -175,22 +178,24 @@ export function parseMobileCreateBody(body: unknown): MobileCreateBody | null {
   const reference = b.reference === undefined || b.reference === null
     ? ""
     : str("reference", 64);
+  const description = b.description === undefined || b.description === null ? "" : str("description", 280);
   const hours = b.expires_in_hours;
   if (
     currency === null || destinationType === null ||
     destinationValue === null ||
     recipientDisplay === null || idempotencyKey === null ||
-    reference === null ||
+    reference === null || description === null ||
     typeof hours !== "number" || !Number.isInteger(hours)
   ) return null;
 
   return {
-    amountMinor: BigInt(amount),
+    amountMinor: openAmount ? null : BigInt(amount!),
     currency,
     destinationType,
     destinationValue,
     recipientDisplay,
     reference,
+    ...(description ? { description } : {}),
     expiresInHours: hours,
     idempotencyKey,
   };

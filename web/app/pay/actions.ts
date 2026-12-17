@@ -15,6 +15,8 @@ export type LauncherEntry = {
   name: string;
   ussd_template: string;
   provider: string;
+  provider_slug: string;
+  category: string;
 };
 
 export type LauncherSnapshot = {
@@ -38,12 +40,15 @@ export async function getLauncherSnapshot(): Promise<LauncherSnapshot> {
     slug: string;
     display_name_en: string;
     ussd_template: string;
-    provider: { display_name: string };
+    category: string;
+    provider: { slug: string; display_name: string };
   }): LauncherEntry => ({
     slug: c.slug,
     name: c.display_name_en,
     ussd_template: c.ussd_template,
     provider: c.provider.display_name,
+    provider_slug: c.provider.slug,
+    category: c.category,
   });
   return {
     favourites: favourites.slice(0, 1).map(toEntry),
@@ -204,4 +209,16 @@ export async function reportServiceCode(
     }
     return { ok: false, error: "Something went wrong." };
   }
+}
+
+export async function reorderFavouritesAction(ids: string[]): Promise<PayActionResult> {
+  try {
+    assertUssdDirectoryEnabled(await getActiveWorkspaceId());
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 50 || ids.some(id => typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))) return { ok: false, error: "Refresh your favourites and try again." };
+    const supabase = await supabaseSession();
+    const { error } = await supabase.rpc("reorder_service_favourites", { p_ids: ids });
+    if (error) return { ok: false, error: "Your favourites could not be reordered." };
+    revalidatePath("/pay/ussd");
+    return { ok: true };
+  } catch { return { ok: false, error: "Services are unavailable." }; }
 }

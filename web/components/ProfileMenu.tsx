@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { signOut } from "../app/login/actions";
 import { UserIcon } from "./icons";
+import { Avatar } from "./profile/Avatar";
+import { isDefaultAvatar } from "../lib/profile/avatar";
+import type { MyAvatar } from "../lib/profile/avatar-data";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import type { WorkspaceSummary } from "../lib/queries";
 
@@ -20,11 +23,14 @@ export function ProfileMenu({
   workspaces,
   activeWorkspaceId,
   integrationsEnabled,
+  profileAvatar,
 }: {
   userEmail: string;
   workspaces: WorkspaceSummary[];
   activeWorkspaceId: string | null;
   integrationsEnabled: boolean;
+  /** The person's own avatar. The plain icon stays until they customise it. */
+  profileAvatar?: Pick<MyAvatar, "name" | "avatar" | "photoUrl"> | null;
 }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -91,7 +97,16 @@ export function ProfileMenu({
         aria-expanded={open}
         className="flex h-11 w-11 items-center justify-center rounded-full border border-border-subtle bg-surface text-text-secondary transition-colors hover:bg-background"
       >
-        <UserIcon className="h-5 w-5" />
+        {profileAvatar && !isDefaultAvatar(profileAvatar.avatar)
+          ? (
+            <Avatar
+              name={profileAvatar.name}
+              size={32}
+              avatar={profileAvatar.avatar}
+              photoUrl={profileAvatar.photoUrl}
+            />
+          )
+          : <UserIcon className="h-5 w-5" />}
       </button>
 
       {open && (
