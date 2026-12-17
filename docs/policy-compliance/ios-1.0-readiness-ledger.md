@@ -33,7 +33,8 @@ Added on 17 December, after #471, by the owner's decision:
 - **#466:** the Express suggestion on Pay. Its card appeared above the form a moment late, so the phone scrolled, cut off its heading and pushed Send to down. Its place was settled by #475, below. Its drawing had no payment buttons and clipped "Express"; both fixed.
 - **#475:** that suggestion is now a pop-up in front of Pay, in the app and on the website, instead of the card below Send to. Three faults in it are fixed here and not yet on `main`: on Send money it covered the receiver box it should sit under; a page opened from a link stayed behind it; and it took the place of the Pay guide after its first step, which now has that visit to Pay to itself.
 - **#476:** on Express, one small line above Send to with the recorded balance of the paying account. Two faults in it are fixed here and not yet on `main`: it showed the amount with "Hide balances" on, and Send to moved down when it loaded.
-- **Guides on the Pay sheet:** on iPhone, every guide that opens the Pay sheet stopped after its first step and left the page hidden from VoiceOver, because iOS refuses a dialog from the app's root while a sheet is up. The guide now uses its own window, as the app lock does. Also on `main`.
+- **Guides on the Pay sheet:** on iPhone, every guide that opens the Pay sheet stopped after its first step and left the page hidden from VoiceOver, because iOS refuses a dialog from the app's root while a sheet is up. The guide now uses its own window, as the app lock does. It shows no highlight there, because iOS reports positions inside the sheet from the sheet's own top. Also on `main`.
+- **Guides that end on a page with its title in the native header:** they said the item "needs data or setup first". They now show the step's own text. Also on `main`.
 - **Savings goals on the website:** an amount typed before the page had finished loading was emptied, and the person was told to enter a valid amount. Nothing wrong was ever saved. This was the Safari goal test that kept failing. A new browser test holds the page's code back until the amount is typed: the old form failed it every time in Chromium and both Safari projects, the new one passed every time.
 
 - **#477, pages opened from links:** a link to a closed app could open a page with nothing behind it. Every link the app accepts now opens on top of Home, with the app closed or open, and waits for sign-in, setup and the app lock.
@@ -72,7 +73,7 @@ With #472, #466 and the fixes above, mobile types and lint are clean and 2,627 m
 
 ### Tests after the last changes
 
-Run here on #454, #472, #473, #474, #475, #476 and #477 together: mobile types and lint clean, Expo Doctor passed, 2,771 mobile tests, 1,483 web
+Run here on #454, #472, #473, #474, #475, #476 and #477 together: mobile types and lint clean, Expo Doctor passed, 2,774 mobile tests, 1,483 web
 unit tests, web types and lint, all edge function tests, and 2,447 database checks. StoreKit passed 18 of 18.
 
 ### The earlier full run
@@ -129,7 +130,8 @@ whether `COUNTERPARTIES_ENABLED` is on there was not checked, so People may not 
 | Added later, dark mode: Home, Transactions, Pay, Send money, Request, Add a transaction, Wallets, Notifications, USSD, Insights, All wallets, Business cash flow, plans | PASS |
 | Added later, #475 on iPhone 17: the pop-up on the Pay sheet and Send money, light and dark, "Try it" and a restart opening on Pay, a link opened over it, the app lock covering it, and the Pay guide | PASS after the three fixes |
 | #476 on iPhone 17, Express: balance known and not known, switching the paying account, hidden balances, dark mode, large text, and no movement while it loads. Estimated and out-of-date wording by unit test only | PASS after the two fixes |
-| The Pay guide on iPhone 17: all three steps, Back out of the sheet, Done | PASS after the fix |
+| Guides on iPhone 17: a fresh sign-in's welcome card ("Not now", and "Show essentials" from its replay), the first-run tour to the end with its tab change, the Pay, Scan and Request guides, switching apps during a guide, and the app lock over a guide on the Pay sheet | PASS after the fixes |
+| The Express pop-up after "Try it" and "Switch back to Classic" on iPhone 17: the card stays below Send to as the balance line comes and goes | PASS after the fix |
 | Referrals while off | No row in More, and the link goes Home |
 
 **Pay button.** On `/accounts`, `/person`, `/request`, `/support/<id>`, `/all-wallets`, `/business-cash-flow`,
