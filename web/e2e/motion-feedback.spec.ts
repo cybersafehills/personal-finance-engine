@@ -198,6 +198,38 @@ test("Goal reached appears when a saved contribution crosses the target, not on 
   await expect(reached).toHaveCount(0);
 });
 
+test("a contribution typed before the page finishes loading is kept and saved", async ({ page }) => {
+  const admin = adminClient();
+  const { workspaceId } = await ensureWorkspaceAndAccount(admin);
+  const { data: goal, error } = await admin
+    .from("financial_goals")
+    .insert({
+      workspace_id: workspaceId,
+      goal_type: "general_savings",
+      name: GOAL,
+      currency: "RWF",
+      target_amount_minor: 1000,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+
+  // Hold back the page's code, as a slow connection does, until the amount is typed.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(`/budgets/goals/${goal.id}`, { waitUntil: "commit" });
+  await page.getByLabel("Amount").fill("250");
+  release();
+  await page.waitForLoadState("load");
+  await expect(page.getByLabel("Amount")).toHaveValue("250");
+  await page.getByRole("button", { name: "Add contribution" }).click();
+  await expect(page.getByText(/250 RWF of/)).toBeVisible();
+});
+
 test("the tab highlight slides, and is gone at rest", async ({ page, isMobile }) => {
   test.skip(isMobile, DESKTOP_LAYOUT);
   await page.goto("/");

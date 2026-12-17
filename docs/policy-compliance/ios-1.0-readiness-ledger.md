@@ -14,18 +14,24 @@ This is the only readiness document. Copy, screenshots and review notes live in
 
 | Item | Value |
 |---|---|
-| Final RC SHA | The merge commit of #472 on `release/ios-1.0-rc`, once merged. It replaces `c4281d1a09c19caaafcc596dcc1f0385ab1b3a80` (#471). A file cannot hold the SHA of its own commit |
+| Final RC SHA | Not set. It replaces `c4281d1a09c19caaafcc596dcc1f0385ab1b3a80` (#471), which the owner chose not to freeze. A file cannot hold the SHA of its own commit, so it goes in the last pull request merged into the RC |
 | Tested app code | `89618dd6d9e8aa5e0ad1b97bee089cbcff32605a`. After it, #472 changed the top bars on Home and More (`TabHeader.tsx` and its test) and documents, nothing else |
 | RC before this merge | `7c3f14667a9408d2864d54e90759a99e509c716d` |
-| `main` included | Up to `662eb39cb7ecfc7fff7c5b3f2728ebc5ca5c49b8` |
-| `main` now | `e6e05191c7b3496f406ba230bffeb39fcc424c91`, one commit later: #466, left out (below) |
-| Pull requests this merge brings | #456, #463, #465, #468, #469, #471, #472 |
+| `main` included | Up to `e6e05191c7b3496f406ba230bffeb39fcc424c91` (#466) |
+| `main` now | The same on 17 December |
+| Pull requests brought since the baseline | #456, #463, #465, #466, #468, #469, #471, #472 |
 
 Fixes made after the baseline, all in #471:
 
 - **Statement import for new people** (`20270318000000`). Setup creates an account with no source, and import lists only sources. Opening the import page now gives the person's own franc accounts a source. Proven in the app: a new person imported 4 rows, 1 was flagged as a possible duplicate, and the totals matched.
 - **Home stuck on "Loading your workspace…"** after sign-up. If the first request for Spaces failed, the app never asked again until it was restarted. It now retries after 1, 3 and 10 seconds, then every 30, and as soon as the connection or the app returns. An old fault, also on `main`. Seen once, after a single refused request (401) whose cause was not found and could not be repeated. Proven by refusing the request on purpose: Home recovered without a restart.
 - **From #472:** Home could show "Couldn't sync" on a first sign-in, and an invitation link now opens Home while referrals are off.
+
+Added on 17 December, after #471, by the owner's decision:
+
+- **#472:** the Home and More top bars.
+- **#466:** the Express suggestion on Pay. Its card appeared above the form a moment late, so the phone scrolled, cut off its heading and pushed Send to down. It is now below Send to. Its drawing had no payment buttons and clipped "Express"; both fixed. The card's own buttons need a short scroll.
+- **Savings goals on the website:** an amount typed before the page had finished loading was emptied, and the person was told to enter a valid amount. Nothing wrong was ever saved. This was the Safari goal test that kept failing. A new browser test holds the page's code back until the amount is typed: the old form failed it every time in Chromium and both Safari projects, the new one passed every time.
 
 ### Main and the RC
 
@@ -38,7 +44,7 @@ Fixes made after the baseline, all in #471:
 | #440, #455, #457 to #462, #464, #467 | In the RC |
 | #461: plan features, and a plan list that no longer sells features that do not exist | In the RC |
 | #470: referral campaigns | In the RC. Hidden until `REFERRALS_ENABLED=true`. Stays off for review |
-| #466 (merged to `main` on 17 December, after this baseline): suggests Express on Pay, animation, guide clips | POST-1.0, left out because the RC is frozen to features. No migration. It merges with the RC without conflicts, so it would join when the RC goes to `main`: **build the archive from the RC SHA, not from `main`** |
+| #466: suggests Express on Pay | IN THE RC. The owner asked for it on 17 December. It shows only to people on Classic who never chose, at most once a week for a month, and only with `APP_EXPERIENCE_ENABLED`. No migration. Two faults in it are fixed here and not yet on `main`, see below |
 | #472 (targets the RC) | MUST JOIN RC. Its sign-in and invitation fixes came in with #471. What it still adds is the owner's correction of 17 December: no Inbox on Home or More, and no Space menu on More |
 | #468 (main only): Expo patches | MUST JOIN RC (already in the candidate). The same as #467 except for small indirect patches in the lock file |
 | #428: database two-step check | ALREADY REPRESENTED DIFFERENTLY |
@@ -52,7 +58,7 @@ Fixes made after the baseline, all in #471:
 
 ## Tests on `89618dd6`
 
-With #472 merged in, mobile types and lint are clean and 2,619 mobile tests pass. The other suites must pass again in CI on its merge commit.
+With #472, #466 and the fixes above, mobile types and lint are clean and 2,627 mobile tests pass. The other suites must pass again in CI on the commit that is frozen.
 
 | Suite | Where | Result |
 |---|---|---|
@@ -99,6 +105,8 @@ whether `COUNTERPARTIES_ENABLED` is on there was not checked, so People may not 
 | All Wallets, Business Cash Flow | PASS. Totals matched the database; unknown balances say so |
 | Support: list, new request, conversation | PASS, request saved |
 | Statement import | PASS |
+| Added later, with two Spaces: Home has Search and Notifications; More has no Inbox and no Space menu; Plan keeps both | PASS |
+| Added later: Express suggestion, "Try it", then a restart opening on Pay; not shown again within the week, even after reinstalling | PASS |
 | Referrals while off | No row in More. The link going Home is covered by unit tests, not by the walk |
 
 **Pay button.** On `/accounts`, `/person`, `/request`, `/support/<id>`, `/all-wallets`, `/business-cash-flow`,
@@ -313,7 +321,7 @@ Nothing is valid on the current candidate: every earlier phone result was on `d7
 
 ## Freezing the SHA
 
-The frozen SHA is the merge commit of #472, once its own CI run passes, browser tests and Android included.
+The frozen SHA is the last merge commit on the RC, once its own CI run passes, browser tests and Android included.
 After that, only a release blocker may change the RC, and any change needs the suites again.
 
 Server switches, App Store Connect and TestFlight results do not block the freeze, but they block submission.

@@ -298,3 +298,22 @@ textarea {
 .goal-bar { transition: width var(--motion-expressive) var(--motion-ease-emphasized), background-color var(--motion-moderate); }
 .goal-reached { animation: appear var(--motion-standard) var(--motion-ease-emphasized) var(--motion-expressive) backwards; }
 .goal-reached .saved-tick path { animation-delay: var(--motion-expressive); animation-fill-mode: backwards; }
+
+/* App Experience: the Pay suggestion's little phone (components/app-experience/ExperienceMorph.tsx).
+   Classic -> Express -> Classic -> Express in ~3.8s, then it stays on Express (under 5s, WCAG 2.2.2).
+   With reduced motion the component shows a still side-by-side picture instead. */
+@keyframes exp-morph-classic {
+  0%, 18% { opacity: 1; transform: translateX(0); }
+  31%, 55% { opacity: 0; transform: translateX(-10px); }
+  68%, 87% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(-10px); }
+}
+@keyframes exp-morph-express {
+  0%, 18% { opacity: 0; transform: translateX(10px); }
+  31%, 55% { opacity: 1; transform: translateX(0); }
+  68%, 87% { opacity: 0; transform: translateX(10px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+.exp-morph-classic { animation: exp-morph-classic 3.8s cubic-bezier(0.45, 0, 0.2, 1) 1 both; }
+.exp-morph-express { animation: exp-morph-express 3.8s cubic-bezier(0.45, 0, 0.2, 1) 1 both; }
+@media (prefers-reduced-motion: reduce) { .exp-morph-classic, .exp-morph-express { animation: none; } }
