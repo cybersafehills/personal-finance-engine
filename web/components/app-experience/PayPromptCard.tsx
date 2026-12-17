@@ -74,6 +74,9 @@ export function PayPromptCard() {
   // Esc closes the pop-up, not the launcher behind it; Tab stays inside it.
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === "Escape") {
+      // React listens on the document too, so stopping propagation alone cannot keep the launcher's
+      // own document listener from closing Pay: it skips a key marked handled.
+      e.preventDefault();
       e.stopPropagation();
       if (!pending) close();
       return;

@@ -160,7 +160,8 @@ function LauncherPanel({
   // the menu it closes the sheet.
   useEffect(() => {
     function onEscape(e: KeyboardEvent) {
-      if (e.key !== "Escape") return;
+      // A pop-up inside the sheet (the Express suggestion) handles its own Esc first and marks it handled.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       e.stopPropagation();
       if (view === "scan") setView("menu");
       else requestClose();
