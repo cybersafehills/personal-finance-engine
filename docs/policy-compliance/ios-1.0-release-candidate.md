@@ -227,10 +227,10 @@ code quickly: the simulator sometimes dropped typed characters, probably because
 | Main `158f635b` (#331, #438, #439) | Fixes already on main. Without them a server deploy from this branch would roll back `reconcile-balances` and the report access check, and the app would keep cutting totals at 1,000 rows. No migration |
 | Privacy wording for App Store subscriptions | `drafts/app-store-subscriptions-privacy.md` |
 
-**Migrations production lacks (17), in order:** `20270311000000`, `20270311000100`, `20270311000200`,
+**Migrations production lacks (18), in order:** `20270311000000`, `20270311000100`, `20270311000200`,
 `20270312000000`, `20270313000000`, `20270314000000`, `20270315000000`, `20270315000100`, `20270315000200`,
 `20270315000300`, `20270315000400`, `20270315000500`, `20270315000600`, `20270315000700`,
-`20270315000800`, `20270316000000`, `20270317000000`.
+`20270315000800`, `20270316000000`, `20270317000000`, `20270318000000`.
 
 **Migrations and functions go together.** `20270311000000` changes the arguments of
 `transaction_duplicate_candidates`, which the ingestion functions call. A build needs no merge to main:

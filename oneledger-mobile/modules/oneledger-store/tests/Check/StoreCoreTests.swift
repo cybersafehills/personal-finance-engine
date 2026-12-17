@@ -207,9 +207,12 @@ final class StoreCoreTests: XCTestCase {
   }
 
   func testAnInterruptedPurchaseCompletesLaterAndIsWaitingForTheApp() async throws {
+    // The test store is still applying setUp's clean-up. A purchase made on top of it is sometimes
+    // listed as owned although the store itself says it is interrupted (0 of 16 times after a pause).
+    try await Task.sleep(nanoseconds: 1_500_000_000)
     session.interruptedPurchasesEnabled = true
     // Apple needs something from the person first (new terms, a payment problem).
-    _ = try? await StoreCore.purchase("me.oneledger.vip.monthly", accountToken: token)
+    guard case .pending = try await StoreCore.purchase("me.oneledger.vip.monthly", accountToken: token) else { return XCTFail("an interrupted purchase must be reported as pending") }
     let before = await mine()
     XCTAssertTrue(before.isEmpty, "nothing is owned while the purchase is interrupted")
     let held = try XCTUnwrap(session.allTransactions().first)

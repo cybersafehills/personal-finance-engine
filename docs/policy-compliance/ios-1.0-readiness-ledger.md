@@ -1,176 +1,357 @@
-# OneLedger iOS 1.0: readiness ledger
+# OneLedger iOS 1.0: release ledger
 
-Audited 15 December 2026, evening (Kigali), against the live App Store Connect record, live public URLs, the production database (read-only), and `origin/main` at `d0b412df`.
+Re-baselined 17 December 2026, about 00:45 Kigali, against live GitHub, App Store Connect, the production
+database (read-only) and Vercel (variable names only, never values). **Nothing was changed in any of them.**
+Engineering gates finished the same night, about 02:45. Outside systems were not read again.
 
-**Update, same evening:** the release branch `release/ios-1.0-rc` settles the commit choice, the migration and file conflicts, the manifest and `20270305000000`. See [the release candidate record](ios-1.0-release-candidate.md); where the two differ, that one is current. The rest of this ledger stands.
+This is the only readiness document. Copy, screenshots and review notes live in
+[store materials](ios-1.0-store-materials.md); engineering evidence lives in
+[the candidate record](ios-1.0-release-candidate.md). Where they differ from this file, this file is current.
 
-**This audit changed nothing in App Store Connect, production or signing.** It replaces the earlier same-day ledger drafts left uncommitted in two other worktrees; their owner decisions are carried forward below.
+**Verdict: ready to freeze once CI passes on the RC merge commit.** See "Freezing the SHA".
 
-Status values: COMPLETE, INCOMPLETE, BLOCKED, NEEDS OWNER DECISION, OPTIONAL FOR 1.0, NOT APPLICABLE.
+## Candidate
 
-## The decision everything else depended on: which commit ships (settled, see the update above)
-
-| Candidate | What it has | What it lacks |
-|---|---|---|
-| `origin/main` `d0b412df` | My Banks (#447), optional mobile number (#443) | App privacy manifest; `ascAppId` in `eas.json`; the phone-tested fixes |
-| Main plus #450 then #451 | The new onboarding in every build | As above, and needs an App Privacy update (see Privacy). Checked on a simulator 16 December; still needs a real phone |
-| `claude/gallant-newton-5j1x2m` (`1f0d1372` locally, `deea3399` on GitHub) | Privacy manifest, `ascAppId`, the build tested on the iPhone (`d7a7feb2`), Apple billing server code (off) | Everything merged to main since #444. No pull request. Seven commits exist only on this Mac |
-
-The phone-tested branch cannot be merged as it is:
-
-1. **Two migration numbers collide.**
-
-   | Number | On main | On the branch |
-   |---|---|---|
-   | `20270307000000` | `plan_limit_typed_errors_and_status` (**already applied in production**) | `ingestion_dedupe_tenant_scope`, a fix that stops one customer's records affecting another's |
-   | `20270308000000` | `bank_main_menu_codes` (#447, not yet applied) | `subscription_intent_window` |
-
-   A duplicated number can be treated as already applied, so the tenant-scope fix could silently never reach production. Renumber both branch files above `20270310000000`, keeping the order the branch needs, then re-run the migration harness on the merged tree.
-2. **Six files conflict with main:** `settings.tsx`, `ussd/[slug].tsx`, `_layout.tsx`, `setup.tsx`, `sign-up.tsx`, `run_migration_tests.sh`.
-3. `20270310000000_database_mfa_enforcement` covers the same ground as open PR #428. Only one should land.
-
-Rows marked † must be re-checked on the chosen commit.
-
-## App Store Connect
-
-| Area | Status | Live state | Needed |
-|---|---|---|---|
-| App record, bundle ID, Apple ID `6846672560`, SKU | COMPLETE | Matches `app.json` (`me.oneledger.app`, 1.0.0, build 1) | |
-| Name, subtitle | COMPLETE | "Track, Organize & Manage Money". The "Your Money" version is 35 characters; Apple allows 30 | |
-| Categories, content rights, licence | COMPLETE | Productivity, Finance; Apple standard licence | |
-| Age rating | COMPLETE, one answer to confirm | 4+ in 172 regions, 12+ in Brazil. The individual answers show only in Edit, which was not opened | Owner: confirm the advertising answer reflects sponsored offers, which are live |
-| Promotional text, description, keywords, URLs, copyright | COMPLETE † | Saved; URLs return 200 | |
-| Screenshots | COMPLETE, with a correction needed † | 10 of 10 plus 1 preview in the 6.1"/6.3" slot. Media Manager lists that as the only required iPhone set; the large display is optional | See Defects 1 to 3 |
-| iPhone Duo, Header, Search Results assets | OPTIONAL FOR 1.0 | Empty | |
-| iPad, Apple Watch assets | NOT APPLICABLE | `supportsTablet: false`; no Watch app | |
-| Build | BLOCKED | No build has ever been uploaded | Commit choice, then owner's Apple sign-in |
-| App Review contact, demo sign-in, notes | INCOMPLETE | "Sign-in required" ticked; every field was empty when read earlier the same evening | Approval for contact and notes; owner enters the demo password |
-| Release option | COMPLETE | Manual | |
-| App Privacy | COMPLETE † | Published today: 13 types, all linked, no tracking | Conditional on commit |
-| Privacy Policy and Privacy Choices URLs | COMPLETE | Both live | |
-| App Accessibility | OPTIONAL FOR 1.0 | Not started | Claim nothing until tested on a device. Larger Text cannot be claimed: the app caps scaling at 125% and Apple's criterion is understood to be 200% (confirm on the accessibility page) |
-| App Compliance: China rows | NOT APPLICABLE | "Missing Info", but China is not offered | Leave |
-| App Compliance: EU trader status | NOT APPLICABLE while the EU is off | "Non-trader". All 27 EU countries are off | Declare as trader before any EU launch |
-| Price | COMPLETE | Free | |
-| Availability | NEEDS OWNER DECISION | 145 regions on, 30 off | Rwanda only, or the 14 December list (Rwanda, Kenya, Uganda, Tanzania, DR Congo) |
-| In-app purchases, subscriptions | INCOMPLETE | In 1.0 by the owner's decision of 16 December. Eight products set up in group `22711285`, all "Prepare for Submission" | A review screenshot for each, from a TestFlight build. See Subscriptions |
-| Server notification URLs, billing grace period | INCOMPLETE | Unset | Set the URLs after the web app is deployed; owner decides the grace period |
-| Agreements, tax, banking | COMPLETE | Free and Paid Apps agreements active; bank and tax forms active | |
-| TestFlight builds, groups, testers | BLOCKED | None | Build |
-| TestFlight Test Information | INCOMPLETE | Empty | Needed for external testers; a feedback email helps internal ones |
-| In-App Events, Custom Product Pages, Page Optimization, Asset Library, Nominations | OPTIONAL FOR 1.0 | None set up | |
-| Promo Codes | OPTIONAL FOR 1.0 | Page rendered no content | |
-| Game Center, Ratings and Reviews | NOT APPLICABLE | Off; no ratings before release | |
-
-## Engineering
-
-| Area | Status | Evidence | Needed |
-|---|---|---|---|
-| Account deletion (5.1.1(v)) | INCOMPLETE | Screen, flags, migration and cron are live in production. Zero requests have ever been made, so a real erasure has never run | Delete one disposable account end to end |
-| In-app support | INCOMPLETE | Live (`in_app_support` on, support page shows `support@cybersafehills.com`) but not exercised | Runbook steps: named responders with MFA, mailbox checked from outside, one test request |
-| Pre-launch hold | NEEDS OWNER DECISION | New **web** sign-ups are held until 1 January 2027, 00:00 Kigali. Sign-up in the **app** does not go through the hold, so app accounts open at once | Confirm that is intended. Do not let a reviewer reach the countdown: the demo account must not be created through the website |
-| Privacy policy legal review | NEEDS OWNER DECISION | Live policy dated 14 December; a lawyer has not signed it off | Owner arranges |
-| Signing | BLOCKED | Development identity only. No distribution certificate, no App Store profile, no iOS store build on EAS | Owner's interactive Apple sign-in. Revoke nothing |
-| Encryption answer | COMPLETE † | `usesNonExemptEncryption: false`; SQLCipher is built with the CommonCrypto flag; no OpenSSL pod | Confirm in the archive |
-| Privacy manifest | COMPLETE † | On the release branch (CA92.1, C617.1, 35F9.1), with SDWebImage built from source so it carries its own. SDWebImageWebPCoder and ZXingObjC need none | Read the archive's privacy report |
-| Permission wording | COMPLETE † | Camera, contacts, photos and Face ID strings present and match the policy | |
-| Associated domains | OPTIONAL FOR 1.0 | None. Links use the `oneledger` scheme | |
-| Analytics and crash SDKs | NOT APPLICABLE | No Sentry, PostHog, Firebase or attribution SDK. Do not declare | |
-| Sponsored offers | COMPLETE † | Delivery is on. No impression or tap is recorded, and the app adds no user identifier to the link it opens | |
-| Referral rewards (3.1.1) | DECIDED: off for 1.0 (owner, 17 December) | Invite friends gives free days of a paid plan outside In-App Purchase. Apple bars codes that unlock paid features, and a reviewer may read an invitation code that way. It can't be bought, and it is hidden until `REFERRALS_ENABLED=true` | Keep `REFERRALS_ENABLED` off and launch no campaign. Before turning it on: submit it to Apple with an update (2.3.1) and add it to the privacy policy, because rewards count the invited friend's transactions and active days. See [referral campaigns](../referral-campaigns.md) |
-| Push | INCOMPLETE | In 1.0 by the owner's decision of 16 December (iOS only). Not tested on a device; no APNs key; sender off | The steps in [the release candidate record](ios-1.0-release-candidate.md), "Push" |
-| Production data migration `20270305000000` (optional mobile number) | COMPLETE | Applied in production by 15 December, late evening | Deploy the web app so the live policy mentions it |
-| `retention_purge` | NEEDS OWNER DECISION | **On** in production, though an earlier document advised leaving it off | Confirm intended |
-
-## Device tests (iPhone 13, iOS 27.2.1, build `d7a7feb2`)
-
-| Result | Tests |
+| Item | Value |
 |---|---|
-| Pass | O0, O1, O3, O7; O5 and O6 on the phone side |
-| Partial | O2 (lock not checked), O4, O13 |
-| **Not run** | O8 to O12, O14, Face ID and app lock, Keychain, push, Shortcut, permission prompts, deep links, USSD dialling with `*` and `#` |
+| Final RC SHA | The merge commit of #472 on `release/ios-1.0-rc`, once merged. It replaces `c4281d1a09c19caaafcc596dcc1f0385ab1b3a80` (#471). A file cannot hold the SHA of its own commit |
+| Tested app code | `89618dd6d9e8aa5e0ad1b97bee089cbcff32605a`. After it, #472 changed the top bars on Home and More (`TabHeader.tsx` and its test) and documents, nothing else |
+| RC before this merge | `7c3f14667a9408d2864d54e90759a99e509c716d` |
+| `main` included | Up to `662eb39cb7ecfc7fff7c5b3f2728ebc5ca5c49b8` |
+| `main` now | `e6e05191c7b3496f406ba230bffeb39fcc424c91`, one commit later: #466, left out (below) |
+| Pull requests this merge brings | #456, #463, #465, #468, #469, #471, #472 |
 
-Defects D2, D3, D5 to D13 and a new one, D14, are fixed on the release candidate; D4 (no universal links) stays open. See `ios-1.0-release-candidate.md`.
+Fixes made after the baseline, all in #471:
 
-## Defects found in the listing
+- **Statement import for new people** (`20270318000000`). Setup creates an account with no source, and import lists only sources. Opening the import page now gives the person's own franc accounts a source. Proven in the app: a new person imported 4 rows, 1 was flagged as a possible duplicate, and the totals matched.
+- **Home stuck on "Loading your workspace…"** after sign-up. If the first request for Spaces failed, the app never asked again until it was restarted. It now retries after 1, 3 and 10 seconds, then every 30, and as soon as the connection or the app returns. An old fault, also on `main`. Seen once, after a single refused request (401) whose cause was not found and could not be repeated. Proven by refusing the request on purpose: Home recovered without a restart.
+- **From #472:** Home could show "Couldn't sync" on a first sign-in, and an invitation link now opens Home while referrals are off.
 
-1. **The Plan screenshot contradicts itself.** Essentials shows "On track" against RWF 390,000 while forecasting about RWF 607,821. It appears in two uploaded cards. Fix the label logic or the sample data, then recapture.
-2. **"All-in-one MoMo & wallet companion"** on the first card sits badly with "it does not hold your money" in the description, and uses another company's brand. Suggested: "Your money records, in one place".
-3. The screenshots show Insights and other features controlled by server flags. A new account must see the same screens, or the listing misrepresents the app (2.3.3). Check with the demo account on the release build.
+### Main and the RC
 
-## Privacy consistency
+| Difference | Class |
+|---|---|
+| #463 (main only): App Experience released to everyone | DOCUMENTATION ONLY. The effect is a server switch, already set in production |
+| #465 (main only): motion feedback on the website | MUST JOIN RC (already in the candidate). Not in the iPhone app |
+| #469 (main only): CI database image source | MUST JOIN RC (already in the candidate) |
+| #456 (open, targets the RC): store copy, screenshots, demo account, Plan status fix | MUST JOIN RC (already in the candidate) |
+| #440, #455, #457 to #462, #464, #467 | In the RC |
+| #461: plan features, and a plan list that no longer sells features that do not exist | In the RC |
+| #470: referral campaigns | In the RC. Hidden until `REFERRALS_ENABLED=true`. Stays off for review |
+| #466 (merged to `main` on 17 December, after this baseline): suggests Express on Pay, animation, guide clips | POST-1.0, left out because the RC is frozen to features. No migration. It merges with the RC without conflicts, so it would join when the RC goes to `main`: **build the archive from the RC SHA, not from `main`** |
+| #472 (targets the RC) | MUST JOIN RC. Its sign-in and invitation fixes came in with #471. What it still adds is the owner's correction of 17 December: no Inbox on Home or More, and no Space menu on More |
+| #468 (main only): Expo patches | MUST JOIN RC (already in the candidate). The same as #467 except for small indirect patches in the lock file |
+| #428: database two-step check | ALREADY REPRESENTED DIFFERENTLY |
+| #422, #423, #425: statement amounts, two-step check on membership changes, spreadsheet formulas | ALREADY REPRESENTED. The same code is in the candidate |
+| #426: 1,000-row cap | ALREADY REPRESENTED DIFFERENTLY. A later version is in the candidate |
+| #454: app lock with a phone passcode | ALREADY REPRESENTED DIFFERENTLY. The lock fix is in; small wording changes to the contacts prompt and policy are not |
+| #449: merchant posters printed in another layout | POST-1.0. Not in the candidate |
+| Other open PRs to main | Not assessed |
+
+#464 is intact: neither #463 nor #465 touches its code.
+
+## Tests on `89618dd6`
+
+With #472 merged in, mobile types and lint are clean and 2,619 mobile tests pass. The other suites must pass again in CI on its merge commit.
+
+| Suite | Where | Result |
+|---|---|---|
+| Mobile: types, lint, Expo Doctor 20/20, plugin tests 3 | CI and here | PASS. Lint has 8 warnings, no errors |
+| Mobile Jest | CI and here | PASS, 280 suites, 2,613 tests |
+| Database harness, PostgreSQL 17, all 232 migrations | CI | PASS, 2,425 checks. **22 receipt-encryption checks are skipped in CI** ("deno not installed" in its log) |
+| The same, with those 22 | Here | PASS, 2,447 checks. Run before the last two app fixes; no database file changed since |
+| Edge functions | CI | PASS, 332 tests |
+| Web | CI | PASS, 1,472 unit tests, lint, types, build |
+| Console | CI | PASS, 72 tests, lint, types, build |
+| Browser tests, Chromium (required) | CI | PASS, 312 tests: 311 first time, 1 only on a retry (deleting a statement needs a full hold) |
+| Browser tests, WebKit and Mobile Safari (optional) | CI | **4 FAILED**, 11 passed only on a retry, 14 skipped, 486 passed. CI shows this step as green because it is optional |
+| Android build | CI | PASS |
+| Native StoreKit (Apple's test session, iOS 27.2) | Here | PASS, 18 of 18, on this commit. Three full runs on the build before it passed too, each on a new simulator. Other projects' containers were running, so the computer was busy, not idle (load 5 at the start, on 12 cores, and above 400 while the simulator started). Not part of CI |
+| Simulator walk | Here | PASS, below |
+| Real iPhone | | **NOT RUN.** See "Physical iPhone" |
+
+**The four WebKit failures are the website in Safari, not the iPhone app.** The same four failed on the RC before
+this merge (five failed there). They are two tests in `pay-dial.spec.ts` (one of them in both browsers) and one in
+`pay-receiver.spec.ts`. They stop on a page address or on waiting for the network, so none shows a wrong payment or
+a second dial. It also means "a second press never dials again" is proven in Chromium only, not in Safari.
+
+### The StoreKit failure: not a fault in OneLedger
+
+Two separate causes, both in the test setup. The purchase code was not changed and no check was removed.
+
+- **The hang.** The first launch of a newly installed test app reaches StoreKit before Apple's test settings are saved, so StoreKit waits on a real "Sign in to Apple Account". The failure followed whichever purchase test ran first. One throwaway launch beforehand cures it: the unchanged suite then passed 18 of 18 twice, and the interrupted test 10 of 10 alone.
+- **Owned too early.** `purchase()` answered "pending" correctly in all 48 recorded runs. Apple's test store then sometimes granted the product by itself: 5 of 8 and 3 of 16 runs, and 0 of 16 after a pause of 1.5 to 2 seconds. The test now pauses, and also requires the "pending" answer.
+
+An interrupted purchase must still be tried in TestFlight.
+
+### Simulator walk
+
+iPhone 18 Pro, iOS 27.2, release build of `89618dd6` against a local server and database. One new person and
+one person with data. In-app support and the People page are off in a fresh local setup and were switched on for the walk; support is on in production, and
+whether `COUNTERPARTIES_ENABLED` is on there was not checked, so People may not appear. Statement import was done on the build just before it, with the same import code.
+
+| Screen | Result |
+|---|---|
+| Onboarding, Home (new person, existing person), sign-out, sign-in | PASS |
+| Classic, and Express opening on Pay after a restart | PASS |
+| Automatic Tracking | Step 1 of 3 shows correctly. The Apple Shortcut needs a real iPhone |
+| My Banks, Pay, Plan, Insights, Profile, More, Settings, Notifications | PASS |
+| All Wallets, Business Cash Flow | PASS. Totals matched the database; unknown balances say so |
+| Support: list, new request, conversation | PASS, request saved |
+| Statement import | PASS |
+| Referrals while off | No row in More. The link going Home is covered by unit tests, not by the walk |
+
+**Pay button.** On `/accounts`, `/person`, `/request`, `/support/<id>`, `/all-wallets`, `/business-cash-flow`,
+`/ussd/<service>` and My Banks it floats over whatever is under it, and every page scrolls far enough for its last
+control to clear it. Not seen: `/recipients`, which nothing in the app opens, and `/referrals`, which is
+off. Both use the same page frame.
+
+Seen, not blocking, and the same on `main`: on a long form the keyboard can cover the field being typed in
+until the page is dragged up (Help & support, Subject).
+
+## What 1.0 contains
+
+"Server" means a production switch decides. Switch names were confirmed; values cannot be read. Only Bills and
+Integrations have a Space allowlist in production, so the features below are not limited to chosen Spaces.
+
+| Feature | Status | Note |
+|---|---|---|
+| Onboarding | SHIPPING | |
+| Classic | SHIPPING | The default for everyone, and the fallback when offline |
+| Express | SHIPPING, server | `APP_EXPERIENCE_ENABLED` set, no allowlist, so everyone can choose it |
+| Home, Transactions, Plan, budgets, goals | SHIPPING | |
+| My Banks, USSD and payment utilities | SHIPPING | Prepares a code; never moves money. Scan to pay and splits are off unless switched on |
+| Automatic Tracking | SHIPPING | MTN MoMo, RWF, by Apple Shortcut. Needs a real iPhone check |
+| Insights, forecasts, All wallets, Business cash flow | SHIPPING, server | `INSIGHTS_CENTER_ENABLED`, `INTELLIGENCE_ENABLED`, `BALANCE_PROVENANCE_ENABLED` set |
+| Wallets, accounts, recipients, people | SHIPPING | |
+| Company and bank logos | SHIPPING | People get a sticker. A person saved as a merchant under a company's exact name can get its logo |
+| Notification inbox | SHIPPING | |
+| Push | BLOCKED | The build offers it; the server cannot deliver it yet |
+| In-app support | SHIPPING, server | Both switches on in production. Request tested locally only |
+| Account deletion | PARTIAL | Fails for people who paired a phone until `20270314000000`. Never run for real |
+| Privacy and security controls, MFA, Face ID and app lock | SHIPPING | |
+| Subscriptions; Personal, VIP, Business | BLOCKED | `BILLING_APPLE_ENABLED` unset, database switches off, migrations missing |
+| Free access given by staff | BLOCKED | Needs `20270316000000` |
+| Referral rewards | DARK | `REFERRALS_ENABLED` unset |
+| Account recovery | PARTIAL | Password reset and recovery codes open the website |
+| Offline | SHIPPING | Encrypted on the phone |
+| Statement import | SHIPPING | CSV, RWF. Works for a new user's first account once `20270318000000` is live |
+| Exports | SHIPPING | |
+| Household and shared Spaces | SHIPPING, server | `SPACES_ENABLED` set |
+| Sponsored offers | DARK | The only approved offer ended 14 December |
+| Siri actions, widgets | NOT SHIPPING | |
+
+### Classic and Express, and the #464 polish
+
+Checked by reading code and by tests, then on a simulator. The full reading was of `2aac59ce`; what #461 and #470
+added in the app's routes, navigation and alerts was then read separately. No route lets Express skip sign-in, two-step
+verification, the app lock, a link or a tapped alert. An account choice follows the person; a phone
+override is stored per person on that phone. Deep links and tapped alerts win over the launch choice.
+
+Pay is hidden on setup, settings, security, support-request and entry screens and while the keyboard is
+open, and sits beside a pinned Save. Where it floats, see "Simulator walk".
+
+Known, not blocking:
+
+- Express opens Home when the phone is offline or the server is slow, and can do so once on a new phone.
+- If a phone pairing finishes while the app is closed and the next status read fails after the code expires, setup restarts at step 1.
+
+## Database
+
+- Production has 214 migrations, latest `20270309000000`.
+- The candidate needs 18 more. None in production is missing from the candidate, and no number is duplicated.
+
+| Migrations | What depends on them |
+|---|---|
+| `20270311000000`, `…0100`, `…0200` | Duplicate detection kept separate per customer, and related fixes |
+| `20270312000000` | Two-step verification enforced by the database. Two people have it set up |
+| `20270313000000` | Turning phone alerts on, and stopping them at sign-out |
+| `20270314000000` | Account deletion for people who paired a phone |
+| `20270315000000` to `…0700` | Subscriptions and approved prices |
+| `20270315000800` | Unusual-payment alerts that could be lost |
+| `20270316000000` | Loading any plan in the app; free access given by staff |
+| `20270317000000` | Referral rewards. **Removes functions the live console's Referrals page uses**, so deploy the console straight after |
+| `20270318000000` | Importing a statement into the account made during setup, in the app and on the website |
+
+## Production dependencies
+
+Merging the RC to `main` applies the migrations and functions automatically once CI passes. **The website,
+console and marketing site do not deploy automatically.** Merge only with those deploys ready to start.
+
+**Must be live before TestFlight is meaningful**
+
+1. The 18 migrations and the edge functions.
+2. The website: privacy policy of 16 December, Terms of Use (`/legal/terms` is 404 today), the Plan status fix, subscription and referral routes.
+3. The console, then the marketing site (its plan list changed in #461; which commit is live was not established).
+4. Subscriptions in the sandbox: `BILLING_APPLE_ENABLED`, `BILLING_APPLE_ALLOW_SANDBOX`, the Apple row in `subscription_provider_controls` (`enabled`, `reconcile_entitlements`, `allow_sandbox`), and the test Space in `billing_sandbox_spaces`. `APPLE_ROOT_CA_PEM` and `APPLE_APP_APPLE_ID` are already set.
+5. Apple server notifications, production and sandbox: `https://app.oneledger.me/api/billing/apple/notifications`.
+6. The push steps below, through step 5.
+7. The demo account, made with the script and not the website.
+
+**Can wait until after TestFlight**
+
+- Scheduling the push sender, referral sweep and subscription expiry jobs.
+- Plan limits and feature gating, which must be on before real customers can subscribe. `REFERRALS_ENABLED` stays off.
+- Store copy, screenshots, App Privacy answer, accessibility answers, territories for subscriptions.
+
+## Push
+
+In the build: permission is asked only when the person taps the switch; alerts follow the signed-in account;
+signing out offline is retried; the lock screen shows no amounts or names by default.
+
+Now in production: no registered phones, no schedule, and neither `NOTIFICATION_CRON_SECRET` nor
+`PUSH_NOTIFICATIONS_ENABLED`. **The sender stays off.** In this order, each with the owner's go-ahead:
+
+1. All pending migrations, functions deployed, sender still off.
+2. Owner creates the Apple push key while signing in for the iOS build.
+3. Owner sets `NOTIFICATION_CRON_SECRET`, 32 characters or more (also used by `send-notifications`).
+4. Call `send-push-notifications` by hand. It must answer 200 with `enabled: false`.
+5. Set `PUSH_NOTIFICATIONS_ENABLED=true` and call it once by hand. It can send up to 24 hours of unread alerts.
+6. On an iPhone: delivery, tap, sign-out online, sign-out offline, second account on the same phone.
+7. Schedule it every minute.
+
+Do not submit a build that offers alerts while the sender is off. Known gap: delivery receipts are not read,
+so an alert Apple later rejects is recorded as delivered.
+
+## Subscriptions
+
+Read live, 17 December. Group "OneLedger Membership" `22711285`. All eight are "Prepare for Submission".
+RWF is approximate, at 1,481.71 to the dollar; Apple charges Rwanda in US dollars.
+
+| Product | Apple ID | Rwanda price | About RWF | Target RWF | Free week |
+|---|---|---|---|---|---|
+| `me.oneledger.personal.weekly` | 6847859995 | $0.99 | 1,467 | 1,500 | Yes |
+| `me.oneledger.personal.monthly` | 6847860806 | $2.69 | 3,986 | 4,000 | Yes |
+| `me.oneledger.personal.yearly` | 6847860951 | $26.99 | 39,991 | 40,000 | Yes |
+| `me.oneledger.vip.weekly` | 6847856589 | $1.99 | 2,949 | 3,000 | Yes |
+| `me.oneledger.vip.monthly` | 6847858619 | $3.99 | 5,912 | 6,000 | Yes |
+| `me.oneledger.vip.yearly` | 6847859850 | $39.99 | 59,254 | 60,000 | Yes |
+| `me.oneledger.business.monthly` | 6847850771 | $9.99 | 14,802 | 15,000 | No |
+| `me.oneledger.business.yearly` | 6847853768 | $99.99 | 148,156 | 150,000 | No |
+
+Exact RWF amounts are not possible, because Apple has no RWF storefront. Kenya and Uganda pay more on every
+product except the weekly ones (for example $29.99, $49.99 and $119.99 a year).
+
+- **Still needed at Apple:** a review screenshot for each product, notification URLs, and the grace period in the sandbox only.
+- **Availability is 145 countries, but the app is in 5.** Decided: match the 5. Not changed yet.
+- **The app:** price, period, renewal, trial, Restore, Terms and Privacy are on the paywall; it hides itself while the server does not sell.
+- **Not proven:** a purchase against Apple, and a genuine Apple signature reaching the server.
+- **Before selling:** plan limits and feature gating are off, so a paying customer gets nothing a Free customer lacks. Turning them on removes forecasts and alerts from all 35 Free Spaces. Decided: enforce before Apple subscriptions reach real customers.
+- The web billing page still says paid plans cannot be bought yet. Correct it before selling.
+
+## Privacy
 
 | Compared | Result |
 |---|---|
-| App Store answers and policy | Consistent for the features live today. **The live policy is behind main**: main's text covers the optional mobile number (#443) and the live page does not. Deploy the web app before a build that asks for the number |
-| App Store answers and manifest | On the release candidate both list the same 13 data types. Tracking is "no" in both |
-| Policy and permissions | Consistent |
-| Answers and behaviour | **Not consistent since #451**, which turns on optional, consent-based usage sharing in store builds. The policy and manifest are updated on the release candidate. Still to do, in this order: put the web pages live, then add the Analytics purpose to Product Interaction in App Privacy |
-| Not verified | The final store archive |
+| Data types: published answers and app manifest | Same 13, all linked, none for tracking |
+| Product Interaction purpose | **Mismatch.** Published: App Functionality. The app also needs **Analytics**, for optional usage sharing |
+| Live policy | **Out of date** (14 December). It lacks App Store purchases, setup answers, the full usage-sharing text and retention. The candidate's text (16 December) has them |
+| Terms of Use | 404 today; in the candidate |
+| SDKs | No Sentry, PostHog, Firebase analytics or attribution. Do not declare any |
+| Owner to judge | Whether tags and directory suggestions need "Other User Content" |
 
-## Subscription consistency
+Order: deploy the website, then the owner adds Analytics to Product Interaction, then submit. The store
+archive's own privacy report still has to be read.
 
-| Layer | State |
+## App Store Connect, current and required
+
+| Area | Current | Required | Status |
+|---|---|---|---|
+| App information, categories, licence, age rating | Set. 4+ in 172 regions | Confirm the advertising answer | COMPLETE |
+| Name, price | Set. Free | | COMPLETE |
+| Subtitle, description, keywords | Older copy | Copy in store materials | INCOMPLETE |
+| Screenshots and preview | 10 old images and a video | See the matrix | INCOMPLETE |
+| Build | None | Signed build | BLOCKED |
+| Review contact, sign-in and notes | Sign-in ticked, all fields empty | Store materials; owner enters the password | INCOMPLETE |
+| Release | Manual | Manual | COMPLETE |
+| App Privacy | Published, 13 types | Add Analytics | INCOMPLETE |
+| Accessibility | Not started | Optional for 1.0. Claim nothing until tested. Larger Text cannot be claimed | INCOMPLETE |
+| Agreements, tax, banking | Active on 15 December; not re-read | Active, or subscriptions cannot be sold | COMPLETE |
+| Signing | Development identity only on 15 December; not re-read | Distribution certificate and App Store profile, by the owner | BLOCKED |
+| App availability | Rwanda, Kenya, Uganda, Tanzania, DR Congo | The same | COMPLETE |
+| Subscription availability | 145 countries | The app's 5 | INCOMPLETE |
+| Subscriptions | Eight, priced | Review screenshots, notification URLs | INCOMPLETE |
+| TestFlight | No builds, groups, testers or test information | Build, internal group, feedback email | BLOCKED |
+| Compliance | China rows missing; EU trader status "non-trader" | Nothing: neither is offered | COMPLETE |
+
+## Screenshots
+
+Upload nothing without approval. Recapture on the final build, with the demo account.
+
+| Image | Action | Why |
+|---|---|---|
+| All 10 live images and the preview video | REMOVE | Old design, contradictory Plan, "All-in-one MoMo & wallet companion", and a tracking state from a patched build |
+| `01-hero` | KEEP | No app screen |
+| `02-transactions`, `03-plan` | RECAPTURE | Old top bar |
+| `04-goals`, `05-categories` | KEEP, compare once | Those screens did not change; shared spacing did |
+| `06-add`, `07-import` | KEEP | What they show did not change |
+| `08-shortcut` | RECAPTURE | Setup changed, and Pay no longer floats there |
+| `09-your-data` | RECAPTURE | Pay no longer floats there |
+| Eight subscription review images | CREATE | From TestFlight |
+
+## Demo account
+
+None exists in production. Script: `scripts/demo-account/seed-demo-account.mjs`, run by the owner. Two
+gaps for the reviewer: Home shows no wallet balance, and plans need the sandbox settings above.
+The demo Space must be Free, with no staff or referral days, or the purchase will be refused.
+
+## Physical iPhone
+
+Nothing is valid on the current candidate: every earlier phone result was on `d7a7feb2`.
+
+| Check | Class |
 |---|---|
-| App Store Connect | One group, eight products, approved USD prices, 145 countries. Nothing submitted |
-| App | StoreKit 2 module and paywall (#455). Plans and prices stay hidden until the server reports `subscriptions: true` |
-| Server | Eight products in the catalogue: `personal_weekly`, `personal_monthly`, `personal_yearly`, `vip_weekly`, `vip_monthly`, `vip_yearly`, `business_monthly`, `business_yearly`. Apple and other billing providers off; limits not enforced |
-| Apple IDs (`me.oneledger.personal.yearly` and so on) | In code, mapped to the catalogue IDs, and the same as in App Store Connect |
-| Weekly prices | Candidate: 1,500 / 3,000 RWF. Production still has 1,000 / 1,500 until deployed |
-| Monthly prices | All sources agree: 4,000 / 6,000 / 15,000 RWF |
-| **Yearly prices** | Approved and in the candidate: **40,000 / 60,000 / 150,000** RWF. Production still has 48,000 / 72,000 / 180,000 until deployed |
-| Terms of Use | Page is in the candidate; live `/legal/terms` returns 404 until the web app is deployed. Legal points still open in `docs/billing/owner-decisions.md` |
+| Face ID, app lock, passcode fallback | MUST RE-RUN |
+| Keychain after restart, offline rows O8 to O12 and O14 | MUST RE-RUN |
+| USSD with `*` and `#` | MUST RE-RUN, never passed |
+| Automatic Tracking from start to first message | MUST RE-RUN |
+| Classic and Express, Pay placement | MUST RE-RUN |
+| Account switching | MUST RE-RUN |
+| Account deletion, support request | MUST RE-RUN, after the server deploy |
+| Push delivery, tap, sign-out online and offline (D2) | TESTFLIGHT ONLY |
+| Purchase, restore, trial, interrupted purchase, cancellation | TESTFLIGHT ONLY |
 
-The earlier recommendation to ship 1.0 without subscriptions is superseded by the owner's decision of 16 December.
+## Freezing the SHA
 
-## Owner decisions on record
+The frozen SHA is the merge commit of #472, once its own CI run passes, browser tests and Android included.
+After that, only a release blocker may change the RC, and any change needs the suites again.
 
-- Keep China off. Manual release. Ship account deletion and in-app support. Keep Purchase History declared.
-- Yearly prices are 40,000 / 60,000 / 150,000 RWF (confirmed 16 December).
-- Declare as trader, by industry standard (only matters once the EU is on).
-- Seller identity is settled: release as an Individual and convert later. Accepted review risk under 3.2.1(viii) and 5.1.1(ix).
+Server switches, App Store Connect and TestFlight results do not block the freeze, but they block submission.
 
-## App Review text, ready to enter
+## Owner decisions
 
-Contact: Yves NIYOYO, `contact@cybersafehills.com`, and the phone number the owner supplied on 15 December (kept out of this file).
+**Open, not blocking the freeze**
 
-Notes:
+1. Final owner and legal review of the policy and Terms.
 
-> OneLedger is a budgeting and record-keeping app. It does not hold funds, process payments or offer loans, trading or investment services.
->
-> SIGN IN: use the demo account in the sign-in fields. It is verified, holds invented sample data, and has two-step verification off.
->
-> WHERE THINGS ARE: Home, Transactions and Plan show balances, records, budgets and goals. Add a record with the Add button on Transactions. Settings holds Privacy Policy, Privacy choices, Import a statement and Delete account. More holds Help & support.
->
-> ACCOUNT DELETION: Settings > Delete account. Deletion is scheduled for 30 days later and can be cancelled until then, so it can be tried safely on the demo account.
->
-> PAYMENTS: the app only prepares a USSD code for the user's mobile operator. The user completes any payment with the operator. The app never sends money and never asks for a mobile money PIN. The codes work only on Rwandan networks, so elsewhere they will not connect; the code can be copied instead.
->
-> APPLE SHORTCUT (optional): Automatic Tracking sets up a Shortcut that sends the text of mobile money messages to the user's own account. It needs a Rwandan MTN MoMo number to receive real messages.
->
-> OFFERS: some screens show offers labelled as sponsored. Views and taps are not recorded, and nothing is used for tracking.
->
-> SUBSCRIPTIONS: Settings > Explore plans. Choose a plan and a period, then Continue. The screen shows the price, period, automatic renewal, Restore Purchases, Terms and Privacy. Personal and VIP offer a free 7-day trial to eligible Apple Accounts; Business has none. Our server applies the plan after it verifies the App Store transaction.
+**Settled on 17 December**
 
-> INVITE FRIENDS: The app contains an Invite friends feature that is switched off in this version and not visible to users. We will submit it for review with an update before turning it on.
+- Home shows Search and Notifications, not Inbox. More shows the theme button and Notifications, with no Inbox and no Space menu (#472).
+- Statement import stays in 1.0.
+- Referral rewards stay off for the first review. Do not turn them on straight after approval without telling Apple (2.3.1, 3.1.1).
+- Subscriptions are sold in the app's five countries. Change App Store Connect later.
+- Plan limits are enforced before Apple subscriptions reach real customers.
+- The grace period is tried in the sandbox first, not in production.
+- People can sign up in the iPhone app while the website's launch hold stays.
 
-(Draft. The owner has not approved the Invite friends wording.)
+**Settled earlier**
 
-Enter the subscriptions note only once the server switches and the review Space's sandbox access are on. See `docs/billing/app-store-connect-setup.md`.
+- Subscriptions and iOS alerts are in 1.0. Yearly 40,000 / 60,000 / 150,000 RWF.
+- Five countries for the app. China off. Manual release.
+- Deletion and support ship. Purchase History stays declared.
+- Release as an Individual, accepting the review risk (3.2.1(viii), 5.1.1(ix)).
+- Keep every credit offer off until review is over.
+- Trader status is declared before any EU launch.
 
-The menu paths match both main and the phone-tested branch; re-check them if another commit ships. The demo account does not exist in production yet. Its script is on `claude/oneledger-policy-compliance-207d84` (commit `6f19ca32`), and the owner runs it.
+## Order of work
 
-## Order of work to submission
-
-1. Owner picks the release commit.
-2. Merge the release candidate: renumber the two migrations, resolve six files, run the migration harness and mobile tests, merge on green CI, confirm the migrations in production, and deploy the web app so the live policy matches.
-3. If #451 is in: update the policy and, with approval, App Privacy.
-4. Owner sets territories.
-5. Owner creates the demo account with the script, not the website (web sign-ups are held until 1 January 2027).
-6. Owner runs, in `oneledger-mobile/`: `npx eas-cli build --platform ios --profile production`, signing in to Apple when asked, then `npx eas-cli submit --platform ios --profile production --latest`.
-7. Check the archive: version, build, encryption, privacy report, no development URL scheme.
-8. Internal TestFlight: run every test listed as not run, plus one real account deletion and one support request.
-9. Recapture the Plan screenshots and compare every card with the demo account.
-10. Enter review contact, notes and demo username; owner enters the password.
-11. Select the build, re-read every page, then the owner presses Add for Review.
-12. After approval, the owner releases manually.
+1. Owner freezes the RC SHA.
+2. With approval, merge the RC to `main`. Confirm all 18 migrations, then deploy the website and console at once.
+3. Set up sandbox subscriptions and push through step 5. Run one real account deletion and one support request.
+4. Owner adds Analytics in App Privacy.
+5. Owner creates the demo account.
+6. With approval, owner signs in to Apple, then builds from the frozen RC SHA and uploads.
+7. Check the archive: version, encryption, privacy report, no development URL scheme.
+8. TestFlight: every phone row above.
+9. Recapture images, enter copy, notes and demo sign-in, attach the eight subscriptions.
+10. Owner submits. Release by hand after approval.
