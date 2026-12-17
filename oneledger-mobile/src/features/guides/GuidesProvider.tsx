@@ -90,8 +90,8 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
     if (!nativeSheet || route === pathRef.current) {
       navigateGuideRoute(route, pathRef.current); after?.(); return;
     }
-    // UIKit cannot present a form sheet while the tutorial Modal is presented.
-    // Hide it first and navigate on onDismiss; Android has no onDismiss callback.
+    // Hide the guide while the sheet opens or closes. A presented Modal has to go first; on
+    // iOS the guide is a window overlay (GuideOverlay), never presented, so it moves at once.
     setTransitioning(true);
     pendingNavigation.current = () => {
       navigateGuideRoute(route, pathRef.current);

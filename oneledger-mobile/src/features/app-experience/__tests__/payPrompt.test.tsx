@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { StyleSheet, type ViewInstance } from "react-native";
 
+import { GuidesContext, type GuidesContextValue } from "@/features/guides/context";
+
 import { PAY_PROMPT } from "../../../../../web/shared/app-experience";
 import { loadDiscovery, resetDiscoveryForTests } from "../discovery";
 import { PayPromptCard } from "../PayPromptCard";
@@ -186,4 +188,23 @@ it("sits just below the receiver box, measured when it appears", async () => {
   expect(place().opacity).toBe(0);
   await fireEvent(screen.getByTestId("pay-prompt-place", { includeHiddenElements: true }), "show");
   expect(place()).toMatchObject({ top: 170 + 140 + 12, opacity: 1 });
+});
+
+it("leaves a visit to Pay to a running guide, unrecorded, and asks on the next visit", async () => {
+  await setUp();
+  const pay = (active: boolean) => (
+    <GuidesContext.Provider value={{ active } as GuidesContextValue}>
+      <PayPromptCard config={config} />
+    </GuidesContext.Provider>
+  );
+  const view = await render(pay(true));
+  expect(screen.queryByText("Want OneLedger to open on Pay?")).toBeNull();
+  // The guide ends while Pay is still open: the suggestion does not jump in.
+  await view.rerender(pay(false));
+  expect(screen.queryByText("Want OneLedger to open on Pay?")).toBeNull();
+  expect(mockStore.get(payPromptCacheKey("u1"))).toBeUndefined();
+  expect(mockUpserts).toHaveLength(0);
+  await view.unmount();
+  await render(pay(false));
+  expect(await screen.findByText("Want OneLedger to open on Pay?")).toBeTruthy();
 });

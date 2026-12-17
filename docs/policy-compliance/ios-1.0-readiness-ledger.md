@@ -30,8 +30,8 @@ Fixes made after the baseline, all in #471:
 Added on 17 December, after #471, by the owner's decision:
 
 - **#472:** the Home and More top bars.
-- **#466:** the Express suggestion on Pay. Its card appeared above the form a moment late, so the phone scrolled, cut off its heading and pushed Send to down. It is now below Send to. Its drawing had no payment buttons and clipped "Express"; both fixed. The card's own buttons need a short scroll.
-- **#475:** that suggestion is now a pop-up in front of Pay, in the app and on the website, instead of the card below Send to. Two faults in it are fixed here and not yet on `main`: on Send money it covered the receiver box it should sit under, and a page opened from a link stayed behind it.
+- **#466:** the Express suggestion on Pay. Its card appeared above the form a moment late, so the phone scrolled, cut off its heading and pushed Send to down. Its place was settled by #475, below. Its drawing had no payment buttons and clipped "Express"; both fixed.
+- **#475:** that suggestion is now a pop-up in front of Pay, in the app and on the website, instead of the card below Send to. Three faults in it are fixed here and not yet on `main`: on Send money it covered the receiver box it should sit under; a page opened from a link stayed behind it; and it took the place of the Pay guide after its first step, which now has that visit to Pay to itself.
 - **Savings goals on the website:** an amount typed before the page had finished loading was emptied, and the person was told to enter a valid amount. Nothing wrong was ever saved. This was the Safari goal test that kept failing. A new browser test holds the page's code back until the amount is typed: the old form failed it every time in Chromium and both Safari projects, the new one passed every time.
 
 - **#477, pages opened from links:** a link to a closed app could open a page with nothing behind it. Every link the app accepts now opens on top of Home, with the app closed or open, and waits for sign-in, setup and the app lock.
@@ -57,7 +57,7 @@ Added on 17 December, after #471, by the owner's decision:
 | #426: 1,000-row cap | ALREADY REPRESENTED DIFFERENTLY. A later version is in the candidate |
 | #454: app lock with a phone passcode, and wording | IN THE RC. The RC's stronger lock stays, and so does its photo picker camera text: `main`'s `false` would remove the camera from the Android app. The contacts wording and one Privacy Policy line (the phone passcode is never received) are taken, approved by the owner on 17 December. Its device report is kept as `ios-device-qa-report-first-session.md` |
 | #473: a recorded clip on the website's Pay suggestion | IN THE RC. Website only |
-| #475: the Express suggestion as a pop-up | IN THE RC, by the owner's decision on 17 December, with the two fixes above |
+| #475: the Express suggestion as a pop-up | IN THE RC, by the owner's decision on 17 December, with the three fixes above |
 | #449: merchant posters printed in another layout | POST-1.0. Not in the candidate |
 | Other open PRs to main | Not assessed |
 
@@ -69,7 +69,7 @@ With #472, #466 and the fixes above, mobile types and lint are clean and 2,627 m
 
 ### Tests after the last changes
 
-Run here on #454, #472, #473, #474, #475 and #477 together: mobile types and lint clean, Expo Doctor passed, 2,757 mobile tests, 1,483 web
+Run here on #454, #472, #473, #474, #475 and #477 together: mobile types and lint clean, Expo Doctor passed, 2,758 mobile tests, 1,483 web
 unit tests, web types and lint, all edge function tests, and 2,447 database checks. StoreKit passed 18 of 18.
 
 ### The earlier full run
@@ -124,7 +124,7 @@ whether `COUNTERPARTIES_ENABLED` is on there was not checked, so People may not 
 | Added later, iPhone 17, #477: Plan & billing with Apple's test prices, trial page, all three plans | PASS after the fix. No purchase was made |
 | Added later, #477: links with the app signed out, closed, open on a page and open on a sheet; also with Express on | PASS |
 | Added later, dark mode: Home, Transactions, Pay, Send money, Request, Add a transaction, Wallets, Notifications, USSD, Insights, All wallets, Business cash flow, plans | PASS |
-| Added later, #475 on iPhone 17: the pop-up on the Pay sheet and Send money, light and dark, "Try it" and a restart opening on Pay, a link opened over it, and the app lock covering it | PASS after the two fixes |
+| Added later, #475 on iPhone 17: the pop-up on the Pay sheet and Send money, light and dark, "Try it" and a restart opening on Pay, a link opened over it, the app lock covering it, and the Pay guide | PASS after the three fixes |
 | Referrals while off | No row in More, and the link goes Home |
 
 **Pay button.** On `/accounts`, `/person`, `/request`, `/support/<id>`, `/all-wallets`, `/business-cash-flow`,

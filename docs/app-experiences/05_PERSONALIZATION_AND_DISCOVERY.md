@@ -53,7 +53,8 @@ the keypad stay in view behind a light dim, and are free again the moment it is
 answered or closed. Tapping the dim, Back (Android) or Esc (web) counts as
 Close. It only appears while the receiver and amount are still empty. On
 the phone it shows only while Pay is in front: a page opened from a link is never
-under it, and it returns with Pay.
+under it, and it returns with Pay. While a guide is showing Pay it waits, unrecorded, for the
+next visit.
 
 > *[animated phone: Classic → Express]*
 > **Want OneLedger to open on Pay?**

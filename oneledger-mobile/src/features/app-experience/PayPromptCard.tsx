@@ -6,6 +6,7 @@ import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated
 
 import { Button, Card, Text } from "@/components/ds";
 import { useSessionUserId } from "@/features/auth/SessionProvider";
+import { useGuides } from "@/features/guides/context";
 import type { PayConfig } from "@/features/pay/types";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { hitSlopFor, CONTROL_HEIGHT, space } from "@/theme/tokens";
@@ -29,6 +30,8 @@ type Phase = "ask" | "tried" | "switchedBack";
  * Close. `anchor` (the receiver box) places it just below that box; without
  * it, it sits a little above the middle. It shows only while its own screen is
  * in front, so a page opened from a link or an alert is never underneath it.
+ * A guide that visits Pay has that visit to itself: both are Modals, and iOS
+ * shows only one, so the suggestion waits, unrecorded, for the next visit.
  *  - Try it: switches this person to Express on all their devices, with
  *    "Switch back to Classic" right there.
  *  - Close: hides it until the next weekly slot.
@@ -47,6 +50,9 @@ export function PayPromptCard({ config, anchor }: { config: Partial<PayConfig>; 
   const [anchorY, setAnchorY] = useState<number | null>(null);
   const [placed, setPlaced] = useState(!anchor);
   const focused = useIsFocused();
+  const guideActive = useGuides()?.active === true;
+  const [guidedVisit, setGuidedVisit] = useState(guideActive);
+  if (guideActive && !guidedVisit) setGuidedVisit(true);
   const { height } = useWindowDimensions();
   const insets = useContext(SafeAreaInsetsContext) ?? { top: 0, bottom: 0, left: 0, right: 0 };
 
@@ -56,11 +62,11 @@ export function PayPromptCard({ config, anchor }: { config: Partial<PayConfig>; 
   const ready = !!userId && prompt.loaded && prompt.userId === userId && snap.loaded && snap.userId === userId;
 
   useEffect(() => {
-    if (!ready || !userId || prompt.decision) return;
+    if (!ready || !userId || prompt.decision || guidedVisit) return;
     decidePayPrompt(userId, payPromptEligible(prompt.record, { featureEnabled, payAvailable, alreadyChosen, now: Date.now() }));
-  }, [ready, userId, prompt.decision, prompt.record, featureEnabled, payAvailable, alreadyChosen]);
+  }, [ready, userId, prompt.decision, prompt.record, featureEnabled, payAvailable, alreadyChosen, guidedVisit]);
 
-  if (prompt.decision !== "shown" || !userId || !focused) return null;
+  if (prompt.decision !== "shown" || !userId || !focused || guidedVisit) return null;
 
   const tryIt = async () => {
     setBusy(true);
