@@ -235,6 +235,18 @@ test("the suggestion floats over the launcher; Esc closes only the pop-up, not P
   await expect(page.getByRole("dialog").first()).toBeVisible();
 });
 
+test("with Reduce Motion the clip never plays: its steps are stills to page through", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openPay(page);
+  const card = page.getByRole("region", { name: PROMPT_TITLE });
+  await expect(card.locator("video")).toHaveCount(0);
+  const steps = card.getByRole("group", { name: /Classic opens on your financial dashboard/ });
+  await expect(steps).toContainText("1 of 2: Classic opens on your dashboard");
+  await steps.getByRole("button", { name: "Next step" }).click();
+  await expect(steps).toContainText("2 of 2: Express opens on Pay");
+  await expect(steps.getByRole("button", { name: "Next step" })).toBeDisabled();
+});
+
 test("Close waits a week: opening Pay again soon does not ask again", async ({ page }) => {
   await openPay(page);
   const card = page.getByRole("dialog", { name: PROMPT_TITLE });
