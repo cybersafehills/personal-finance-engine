@@ -1,6 +1,6 @@
 // Sign-in, sign-up and the security code: the same night (or day) scene as the welcome journey,
 // with the OneLedger mark alone in the middle, the form, and Fold waving from the hill.
-// It is a picture of its own: it follows the journey's Day/Night choice, not the app theme.
+// It is a picture of its own: Day or Night by the phone's clock (see journey/look.ts), not the app theme.
 import Feather from "@expo/vector-icons/Feather";
 import { StatusBar } from "expo-status-bar";
 import { useState, type ReactNode } from "react";

@@ -160,7 +160,7 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
   );
 }
 
-/** Walk the journey by day or by night; kept on this phone. */
+/** Flip between day and night for now; the clock (day 06:00-17:59) sets it again at the next six. */
 export function LookSwitch() {
   const look = useJourneyLook();
   const { ink } = journeyInk(look);
