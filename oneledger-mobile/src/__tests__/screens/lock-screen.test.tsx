@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
+import { Alert } from "react-native";
+
 import { LockScreen } from "@/features/lock/LockScreen";
 
 const mockUnlock = jest.fn();
@@ -30,11 +32,19 @@ describe("Lock screen", () => {
     await waitFor(() => expect(screen.queryByText("Couldn't confirm it's you. Try again.")).toBeNull());
   });
 
-  it("lets the person sign out instead", async () => {
+  it("lets the person sign out instead, after confirming", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     mockUnlock.mockResolvedValue(false);
     await render(<LockScreen mode="locked" />);
     await fireEvent.press(await screen.findByText("Sign out"));
+    expect(mockSignOut).not.toHaveBeenCalled();
+
+    const buttons = alert.mock.calls[0][2]!;
+    buttons.find((b) => b.text === "Cancel")?.onPress?.();
+    expect(mockSignOut).not.toHaveBeenCalled();
+    buttons.find((b) => b.text === "Sign out")?.onPress?.();
     expect(mockSignOut).toHaveBeenCalled();
+    alert.mockRestore();
   });
 
   it("covers the app in the app switcher with no controls and no prompt", async () => {
