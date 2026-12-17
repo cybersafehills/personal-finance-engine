@@ -131,8 +131,8 @@ export const PRIVACY_POLICY = {
         },
         {
           "kind": "bullet",
-          "term": "Face ID or fingerprint:",
-          "text": " your phone performs the check and tells the app only whether it succeeded. We never receive biometric data."
+          "term": "Face ID, fingerprint or phone passcode:",
+          "text": " your phone performs the check and tells the app only whether it succeeded. We never receive biometric data or your passcode."
         },
         {
           "kind": "bullet",

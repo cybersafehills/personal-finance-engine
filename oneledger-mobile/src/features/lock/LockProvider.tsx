@@ -63,11 +63,11 @@ async function prompt(message: string): Promise<boolean> {
 async function detectAvailable(): Promise<boolean> {
   if (Platform.OS === "web") return false;
   try {
-    const [hardware, enrolled] = await Promise.all([
-      LocalAuthentication.hasHardwareAsync(),
-      LocalAuthentication.isEnrolledAsync(),
-    ]);
-    return hardware && enrolled;
+    // Any device unlock counts: biometrics or the phone passcode. Checking
+    // biometrics alone fails when Face ID access is switched off for the app
+    // in iOS Settings, even though the passcode prompt still works.
+    const level = await LocalAuthentication.getEnrolledLevelAsync();
+    return level >= LocalAuthentication.SecurityLevel.SECRET;
   } catch {
     return false;
   }

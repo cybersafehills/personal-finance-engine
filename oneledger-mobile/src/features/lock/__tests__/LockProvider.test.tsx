@@ -21,8 +21,8 @@ jest.mock("@/lib/device-store", () => ({
   },
 }));
 jest.mock("expo-local-authentication", () => ({
-  hasHardwareAsync: jest.fn(),
-  isEnrolledAsync: jest.fn(),
+  getEnrolledLevelAsync: jest.fn(),
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
   authenticateAsync: jest.fn(),
 }));
 
@@ -52,15 +52,13 @@ async function mountLock() {
 }
 
 function deviceHasBiometrics(has: boolean) {
-  auth.hasHardwareAsync.mockResolvedValue(has);
-  auth.isEnrolledAsync.mockResolvedValue(has);
+  auth.getEnrolledLevelAsync.mockResolvedValue(has ? 3 : 0);
 }
 
 beforeEach(() => {
   mockStore.clear();
   mockStoreGet.mockReset().mockImplementation(async (key: string) => mockStore.get(key) ?? null);
-  auth.hasHardwareAsync.mockReset();
-  auth.isEnrolledAsync.mockReset();
+  auth.getEnrolledLevelAsync.mockReset();
   auth.authenticateAsync.mockReset();
   deviceHasBiometrics(true);
   appState = undefined;
@@ -125,9 +123,16 @@ describe("LockProvider: launch", () => {
     expect(lock).toMatchObject({ available: false, enabled: false, locked: false });
   });
 
+  it("stays available with only a passcode, e.g. Face ID switched off for the app", async () => {
+    mockStore.set("lock.enabled", "1");
+    auth.getEnrolledLevelAsync.mockResolvedValue(1);
+    await mountLock();
+    expect(lock).toMatchObject({ available: true, enabled: true, locked: true });
+  });
+
   it("copes with the device check failing", async () => {
     mockStore.set("lock.enabled", "1");
-    auth.hasHardwareAsync.mockRejectedValue(new Error("no module"));
+    auth.getEnrolledLevelAsync.mockRejectedValue(new Error("no module"));
     await mountLock();
     expect(lock).toMatchObject({ available: false, enabled: false, locked: false });
   });

@@ -127,9 +127,9 @@ export function PrivacyPolicy() {
             photo is uploaded.
           </li>
           <li>
-            <strong>Face ID or fingerprint:</strong> your phone performs the
-            check and tells the app only whether it succeeded. We never receive
-            biometric data.
+            <strong>Face ID, fingerprint or phone passcode:</strong> your phone
+            performs the check and tells the app only whether it succeeded. We
+            never receive biometric data or your passcode.
           </li>
           <li>
             <strong>Android notification access:</strong> if you turn it on, the

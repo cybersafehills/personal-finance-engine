@@ -63,9 +63,13 @@ settings) and ✕.
 
 ## Discovery — the Pay suggestion
 
-For someone still on Classic who opens Pay: a small card at the top of the
-Pay sheet (mobile) / Pay launcher (web). It never blocks Pay; every action
-stays usable below it.
+For someone still on Classic who opens Pay: a small pop-up in front of the
+Pay screen. On the phone's keypad Pay screen it floats just below the receiver
+box; over the Pay sheet (phone) and the Pay launcher (web) it floats near the
+top. Nothing behind it moves or is squeezed: the receiver box, amount and
+keypad stay in view behind a light dim, and are free again the moment it is
+answered or closed. Tapping the dim, Back (Android) or Esc (web) counts as
+Close. It only appears while the receiver and amount are still empty.
 
 > *[animated phone: Classic → Express]*
 > **Want OneLedger to open on Pay?**
@@ -90,11 +94,19 @@ stays usable below it.
   never more than 5 times in all; after that it stops for good;
 - at most once per app session (mobile), and never on Express's own Pay home.
 
-**The animation** (`ExperienceMorph`): a small phone drawn from the app's own
-colours (no video file, follows light/dark). It plays once, about 4 seconds
-(Classic → Express → Classic → rests on Express), with a **Replay** control.
-With "reduce motion" on, it is a still side-by-side picture of both. One
-accessible label describes it; the card's text says the same in words.
+**The clip** (web: `components/guides/GuideClip.tsx`): a 4-second muted
+recording of the real phone app, cropped and scaled to 100 px wide. Classic
+opens on the dashboard and needs a tap on Pay; Express opens straight on the
+Pay keypad. It plays once, with one progress segment and a caption per step,
+then rests on its last frame; tapping it plays it again. With "reduce motion"
+on it never plays: each step is a still with Previous and Next. One accessible
+label describes it; the card's text says the same in words. The files are in
+`web/public/guides/app-experience-pay/` and are re-recorded by the "Record
+guide clips" workflow (run by hand) whenever a recorded screen changes.
+
+The phone app still shows the earlier drawn animation (`ExperienceMorph`)
+until it gets a video player (`expo-video`, a native package), which reaches
+phones with the next app build.
 
 **Storage**: a second row in `user_feature_discovery` under the key
 `app_experience_pay_prompt` (no schema change). `created_at` is the first
