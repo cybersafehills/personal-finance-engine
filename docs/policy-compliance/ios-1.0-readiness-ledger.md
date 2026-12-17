@@ -17,9 +17,9 @@ This is the only readiness document. Copy, screenshots and review notes live in
 | Final RC SHA | Not set. It replaces `c4281d1a09c19caaafcc596dcc1f0385ab1b3a80` (#471), which the owner chose not to freeze. A file cannot hold the SHA of its own commit, so it goes in the last pull request merged into the RC |
 | Tested app code | `89618dd6d9e8aa5e0ad1b97bee089cbcff32605a`. The app code added after it, in #472, #474 and #477, was tested separately, see "Added on 17 December" and "Tests after the last changes" |
 | RC before this merge | `7c3f14667a9408d2864d54e90759a99e509c716d` |
-| `main` included | Up to `2e2b2cc771eccef97e29cda90bcac4b0443b7fb8` (#475) |
-| `main` now | The same on 17 December, 10:57 |
-| Pull requests brought since the baseline | #456, #463, #465, #466, #468, #469, #471, #472, #473, #474, #475, #477, #454 |
+| `main` included | Up to `01adef19bca46d71d4334d4922e0d6b7c4e7d746` (#476) |
+| `main` now | The same on 17 December, 11:20 |
+| Pull requests brought since the baseline | #456, #463, #465, #466, #468, #469, #471, #472, #473, #474, #475, #476, #477, #454 |
 
 Fixes made after the baseline, all in #471:
 
@@ -32,6 +32,8 @@ Added on 17 December, after #471, by the owner's decision:
 - **#472:** the Home and More top bars.
 - **#466:** the Express suggestion on Pay. Its card appeared above the form a moment late, so the phone scrolled, cut off its heading and pushed Send to down. Its place was settled by #475, below. Its drawing had no payment buttons and clipped "Express"; both fixed.
 - **#475:** that suggestion is now a pop-up in front of Pay, in the app and on the website, instead of the card below Send to. Three faults in it are fixed here and not yet on `main`: on Send money it covered the receiver box it should sit under; a page opened from a link stayed behind it; and it took the place of the Pay guide after its first step, which now has that visit to Pay to itself.
+- **#476:** on Express, one small line above Send to with the recorded balance of the paying account. Two faults in it are fixed here and not yet on `main`: it showed the amount with "Hide balances" on, and Send to moved down when it loaded.
+- **Guides on the Pay sheet:** on iPhone, every guide that opens the Pay sheet stopped after its first step and left the page hidden from VoiceOver, because iOS refuses a dialog from the app's root while a sheet is up. The guide now uses its own window, as the app lock does. Also on `main`.
 - **Savings goals on the website:** an amount typed before the page had finished loading was emptied, and the person was told to enter a valid amount. Nothing wrong was ever saved. This was the Safari goal test that kept failing. A new browser test holds the page's code back until the amount is typed: the old form failed it every time in Chromium and both Safari projects, the new one passed every time.
 
 - **#477, pages opened from links:** a link to a closed app could open a page with nothing behind it. Every link the app accepts now opens on top of Home, with the app closed or open, and waits for sign-in, setup and the app lock.
@@ -58,6 +60,7 @@ Added on 17 December, after #471, by the owner's decision:
 | #454: app lock with a phone passcode, and wording | IN THE RC. The RC's stronger lock stays, and so does its photo picker camera text: `main`'s `false` would remove the camera from the Android app. The contacts wording and one Privacy Policy line (the phone passcode is never received) are taken, approved by the owner on 17 December. Its device report is kept as `ios-device-qa-report-first-session.md` |
 | #473: a recorded clip on the website's Pay suggestion | IN THE RC. Website only |
 | #475: the Express suggestion as a pop-up | IN THE RC, by the owner's decision on 17 December, with the three fixes above |
+| #476: the paying account's recorded balance on Express Pay | IN THE RC, by the owner's decision on 17 December, with the two fixes above |
 | #449: merchant posters printed in another layout | POST-1.0. Not in the candidate |
 | Other open PRs to main | Not assessed |
 
@@ -69,7 +72,7 @@ With #472, #466 and the fixes above, mobile types and lint are clean and 2,627 m
 
 ### Tests after the last changes
 
-Run here on #454, #472, #473, #474, #475 and #477 together: mobile types and lint clean, Expo Doctor passed, 2,758 mobile tests, 1,483 web
+Run here on #454, #472, #473, #474, #475, #476 and #477 together: mobile types and lint clean, Expo Doctor passed, 2,758 mobile tests, 1,483 web
 unit tests, web types and lint, all edge function tests, and 2,447 database checks. StoreKit passed 18 of 18.
 
 ### The earlier full run

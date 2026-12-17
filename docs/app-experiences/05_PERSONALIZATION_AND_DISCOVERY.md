@@ -10,9 +10,28 @@
 | People you pay | derived from own payments/saved recipients | person | reused, no new data |
 | Recent payments | `payment_intents` | Space | reused |
 | Pay suggestion ("Want OneLedger to open on Pay?") | `user_feature_discovery` | person, all devices | yes (web + mobile), see below |
+| Paying account's balance on keypad Pay (Express only) | none: read from the wallet list (`/api/mobile/accounts`) | person | mobile only, see below |
 | Behavioural suggestions ("you usually…") | — | — | **not built** (deliberately: needs its own consent and explainability review) |
 
 No behavioural profiling, no new tracking, no third-party analytics.
+
+### Express: the paying account's balance
+
+When Express is in effect, the phone's keypad Pay screen shows one small line
+above the receiver box with the balance OneLedger has recorded for the account
+being paid from. It changes when a different account is chosen. It uses the
+same figure and honesty rules as the wallet list:
+
+- reported by a provider message: `Balance RWF 78,900 · Aug 20, 14:03` (the time it was true);
+- estimated: `Balance about RWF 78,900 · estimated`;
+- out of date: `Last known balance RWF 78,900 · Aug 12, 09:10`;
+- no figure: `Balance: not known yet`. No number is ever invented;
+- "Hide balances" or full privacy on: `Balance hidden`, on screen and to screen readers.
+
+It is the balance recorded in OneLedger, not a live balance from the provider,
+and OneLedger holds no money. While the list loads, or if it fails, the line
+is blank but keeps its height, so Pay never shifts or shows an error for it. Classic shows
+nothing new. Not on web yet.
 
 ## Discovery — feature announcement
 
