@@ -54,6 +54,9 @@ performance profiling on low-end Android, PG17.
 | 24 | Pay suggestion: No thanks | Never again on any device; Home/Settings cards gone too |
 | 25 | Pay suggestion: Try it, then Switch back | Express saved, then Classic restored; never suggested again |
 | 26 | Pay suggestion with Reduce Motion on | Still side-by-side picture, no movement |
+| 27 | Express, keypad Pay, account with a reported balance | Small line above the receiver box: "Balance RWF … · <time>"; changes with the paying account |
+| 28 | Express, account with an estimated / out-of-date / no balance | "Balance about … · estimated" / "Last known balance … · <time>" / "Balance: not known yet" |
+| 29 | Classic, keypad Pay | No balance line |
 
 ## Platform capability matrix
 
