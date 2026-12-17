@@ -6,11 +6,15 @@ import { revalidatePath } from "next/cache";
 import {
   APP_EXPERIENCE_DISCOVERY,
   nextDiscoveryRecord,
+  PAY_PROMPT,
   parseAppExperience,
   parseDiscoveryState,
+  payPromptEligible,
+  type DiscoveryRecord,
+  type DiscoveryState,
 } from "../../../shared/app-experience";
 import { isAppExperienceEnabled } from "../../../lib/app-experience/gate";
-import { DEVICE_COOKIE } from "../../../lib/app-experience/state";
+import { DEVICE_COOKIE, getAppExperienceState } from "../../../lib/app-experience/state";
 import { getActiveWorkspaceId } from "../../../lib/queries";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 
@@ -71,21 +75,77 @@ export async function recordExperienceDiscovery(event: unknown): Promise<Experie
   return { ok: true };
 }
 
-async function recordDiscoveryFor(userId: string, event: ReturnType<typeof parseDiscoveryState> & string) {
+type Discovery = { key: string; version: number };
+
+async function readDiscovery(userId: string, feature: Discovery): Promise<DiscoveryRecord | null> {
   const supabase = await supabaseSession();
   const { data } = await supabase
     .from("user_feature_discovery")
-    .select("state, version, shown_count, updated_at")
+    .select("state, version, shown_count, updated_at, created_at")
     .eq("user_id", userId)
-    .eq("feature_key", APP_EXPERIENCE_DISCOVERY.key)
+    .eq("feature_key", feature.key)
     .maybeSingle();
-  const current = data && parseDiscoveryState(data.state)
-    ? { state: parseDiscoveryState(data.state)!, version: data.version, shownCount: data.shown_count, updatedAt: data.updated_at }
+  const state = data ? parseDiscoveryState(data.state) : null;
+  return data && state
+    ? { state, version: data.version, shownCount: data.shown_count, updatedAt: data.updated_at, firstShownAt: data.created_at }
     : null;
-  const next = nextDiscoveryRecord(current, event, new Date().toISOString());
+}
+
+async function recordDiscoveryFor(
+  userId: string,
+  event: DiscoveryState,
+  feature: Discovery = APP_EXPERIENCE_DISCOVERY,
+) {
+  const supabase = await supabaseSession();
+  const current = await readDiscovery(userId, feature);
+  const next = nextDiscoveryRecord(current, event, new Date().toISOString(), feature.version);
   const { error } = await supabase.from("user_feature_discovery").upsert(
-    { user_id: userId, feature_key: APP_EXPERIENCE_DISCOVERY.key, state: next.state, version: next.version, shown_count: next.shownCount },
+    { user_id: userId, feature_key: feature.key, state: next.state, version: next.version, shown_count: next.shownCount },
     { onConflict: "user_id,feature_key" },
   );
   if (error) console.error("recordDiscovery failed:", error.code);
+}
+
+/**
+ * Called when the Pay launcher opens: whether to offer "Want OneLedger to open
+ * on Pay?" now (payPromptEligible: at most once a week, for one month from the
+ * first showing, never after No thanks / Try it, never to someone who already
+ * chose). When it is offered, the showing is recorded here, so the next one is
+ * at least a week away.
+ */
+export async function offerPayPrompt(): Promise<{ show: boolean }> {
+  try {
+    const state = await getAppExperienceState();
+    if (!state.featureEnabled || !state.payAvailable) return { show: false };
+    const supabase = await supabaseSession();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { show: false };
+    const record = await readDiscovery(user.id, PAY_PROMPT);
+    const show = payPromptEligible(record, {
+      featureEnabled: state.featureEnabled,
+      payAvailable: state.payAvailable,
+      alreadyChosen: state.account !== null || state.device !== "account",
+      now: Date.now(),
+    });
+    if (show) await recordDiscoveryFor(user.id, "presented", PAY_PROMPT);
+    return { show };
+  } catch (error) {
+    console.error("offerPayPrompt failed:", error instanceof Error ? error.message : "unknown");
+    return { show: false };
+  }
+}
+
+/**
+ * An answer to the Pay suggestion: "deferred" (Close: next week, maybe),
+ * "completed" (Try it), "dismissed" (No thanks: never again, and the other App
+ * Experience reminders stop too).
+ */
+export async function answerPayPrompt(event: unknown): Promise<ExperienceActionResult> {
+  if (event !== "deferred" && event !== "completed" && event !== "dismissed") return { ok: false, error: "Unknown answer." };
+  const supabase = await supabaseSession();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Not signed in." };
+  await recordDiscoveryFor(user.id, event, PAY_PROMPT);
+  if (event === "dismissed") await recordDiscoveryFor(user.id, "dismissed");
+  return { ok: true };
 }
