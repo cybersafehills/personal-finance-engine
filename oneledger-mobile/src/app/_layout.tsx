@@ -17,6 +17,7 @@ import { SessionStartupScreen } from "@/features/auth/SessionStartupScreen";
 import { ActiveSpaceProvider } from "@/features/spaces/ActiveSpaceProvider";
 import { LockProvider, useLock } from "@/features/lock/LockProvider";
 import { LockOverlay } from "@/features/lock/LockOverlay";
+import { useLockOnlyWhenSignedIn } from "@/features/lock/useLockOnlyWhenSignedIn";
 import { PushRevocationRetry } from "@/features/push/PushRevocationRetry";
 import { FirstSync } from "@/offline/FirstSync";
 import { OfflineProvider } from "@/offline/OfflineProvider";
@@ -40,6 +41,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { colors, isDark } = useTheme();
   const { loading, startupError, retrySession, session, mfaRequired } = useSession();
   const lock = useLock();
+  useLockOnlyWhenSignedIn(!loading && !startupError && !session);
   const welcome = useWelcomeSeen();
   const setup = useSetupGate();
   const startupFailure = startupError ?? lock.startupError ?? null;
