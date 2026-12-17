@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useContext, useEffect, useState } from "react";
+import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 
 import { Button, Card, Text } from "@/components/ds";
@@ -19,17 +20,20 @@ const COPY = APP_EXPERIENCE_COPY.payPrompt;
 type Phase = "ask" | "tried" | "switchedBack";
 
 /**
- * "Want OneLedger to open on Pay?" - offered at the top of the Pay sheet now
- * and then (at most once a week, for one month; payPromptEligible decides),
- * never to someone who has already chosen an experience. It never blocks the
- * sheet: every Pay action stays usable below it.
+ * "Want OneLedger to open on Pay?" - now and then (at most once a week, for
+ * one month; payPromptEligible decides), never to someone who has already
+ * chosen an experience. It pops up in front of the Pay screen: nothing on the
+ * screen moves, and the receiver box, amount and keypad stay in view behind a
+ * light dim until it is answered or closed. Tapping the dim or Back counts as
+ * Close. `anchorY` (window y, e.g. the bottom of the receiver box) places it
+ * just below that; without it, it sits a little above the middle.
  *  - Try it: switches this person to Express on all their devices, with
  *    "Switch back to Classic" right there.
  *  - Close: hides it until the next weekly slot.
  *  - No thanks: never suggested again (and the other App Experience
  *    reminders stop too), on every device.
  */
-export function PayPromptCard({ config }: { config: Partial<PayConfig> }) {
+export function PayPromptCard({ config, anchorY }: { config: Partial<PayConfig>; anchorY?: number | null }) {
   const styles = useStyles();
   const userId = useSessionUserId();
   const prompt = usePayPrompt();
@@ -37,6 +41,9 @@ export function PayPromptCard({ config }: { config: Partial<PayConfig> }) {
   const [phase, setPhase] = useState<Phase>("ask");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [cardHeight, setCardHeight] = useState(0);
+  const { height } = useWindowDimensions();
+  const insets = useContext(SafeAreaInsetsContext) ?? { top: 0, bottom: 0, left: 0, right: 0 };
 
   const featureEnabled = config.appExperience === true;
   const payAvailable = config.pay === true;
@@ -78,47 +85,65 @@ export function PayPromptCard({ config }: { config: Partial<PayConfig> }) {
     void recordDiscovery(userId, "dismissed");
   };
 
+  // Below the anchor when it fits, never off the bottom of the screen.
+  const lowest = Math.max(insets.top + space[3], height - insets.bottom - space[4] - cardHeight);
+  const top = Math.min(anchorY != null ? anchorY + space[3] : height * 0.28, lowest);
+
   return (
-    <Animated.View entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)} exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}>
-      <Card style={styles.card}>
-        {phase === "ask" ? (
-          <>
-            <View style={styles.row}>
-              <ExperienceMorph />
-              <View style={styles.text}>
-                <Text variant="bodyStrong" accessibilityRole="header">{COPY.title}</Text>
-                <Text color="textSecondary">{COPY.body}</Text>
+    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={busy ? () => {} : close}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={COPY.close}
+        disabled={busy}
+        onPress={close}
+        style={[StyleSheet.absoluteFill, styles.scrim]}
+      />
+      <View pointerEvents="box-none" style={[styles.place, { top }]} onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}>
+        <Animated.View entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)} exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}>
+          <Card accessibilityViewIsModal style={[styles.card, styles.raised]}>
+            {phase === "ask" ? (
+              <>
+                <View style={styles.row}>
+                  <ExperienceMorph />
+                  <View style={styles.text}>
+                    <Text variant="bodyStrong" accessibilityRole="header">{COPY.title}</Text>
+                    <Text color="textSecondary">{COPY.body}</Text>
+                  </View>
+                </View>
+                {error ? <Text color="attention" accessibilityRole="alert">{COPY.error}</Text> : null}
+                <View style={styles.actions}>
+                  <Button size="sm" label={COPY.tryIt} loading={busy} onPress={() => void tryIt()} />
+                  <Button size="sm" variant="secondary" label={COPY.close} disabled={busy} onPress={close} />
+                </View>
+                <Pressable accessibilityRole="button" hitSlop={hitSlopFor(CONTROL_HEIGHT.sm)} disabled={busy} onPress={noThanks} style={styles.noThanks}>
+                  <Text variant="caption" color="textMuted" style={styles.underline}>{COPY.noThanks}</Text>
+                </Pressable>
+              </>
+            ) : (
+              <View accessibilityLiveRegion="polite" style={styles.done}>
+                <Text>{phase === "tried" ? COPY.tried : COPY.switchedBack}</Text>
+                {error ? <Text color="attention" accessibilityRole="alert">{COPY.error}</Text> : null}
+                <View style={styles.actions}>
+                  {phase === "tried" ? (
+                    <Button size="sm" variant="secondary" label={COPY.switchBack} loading={busy} onPress={() => void switchBack()} />
+                  ) : null}
+                  <Button size="sm" variant="ghost" label={COPY.close} disabled={busy} onPress={close} />
+                </View>
               </View>
-            </View>
-            {error ? <Text color="attention" accessibilityRole="alert">{COPY.error}</Text> : null}
-            <View style={styles.actions}>
-              <Button size="sm" label={COPY.tryIt} loading={busy} onPress={() => void tryIt()} />
-              <Button size="sm" variant="secondary" label={COPY.close} disabled={busy} onPress={close} />
-            </View>
-            <Pressable accessibilityRole="button" hitSlop={hitSlopFor(CONTROL_HEIGHT.sm)} disabled={busy} onPress={noThanks} style={styles.noThanks}>
-              <Text variant="caption" color="textMuted" style={styles.underline}>{COPY.noThanks}</Text>
-            </Pressable>
-          </>
-        ) : (
-          <View accessibilityLiveRegion="polite" style={styles.done}>
-            <Text>{phase === "tried" ? COPY.tried : COPY.switchedBack}</Text>
-            {error ? <Text color="attention" accessibilityRole="alert">{COPY.error}</Text> : null}
-            <View style={styles.actions}>
-              {phase === "tried" ? (
-                <Button size="sm" variant="secondary" label={COPY.switchBack} loading={busy} onPress={() => void switchBack()} />
-              ) : null}
-              <Button size="sm" variant="ghost" label={COPY.close} disabled={busy} onPress={close} />
-            </View>
-          </View>
-        )}
-      </Card>
-    </Animated.View>
+            )}
+          </Card>
+        </Animated.View>
+      </View>
+    </Modal>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
     card: { gap: space[3] },
+    raised: { shadowColor: "#000", shadowOpacity: 0.22, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
+    scrim: { backgroundColor: "rgba(0,0,0,0.28)" },
+    place: { position: "absolute", left: space[4], right: space[4] },
     row: { flexDirection: "row", alignItems: "flex-start", gap: space[3] },
     text: { flex: 1, gap: space[1] },
     actions: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
