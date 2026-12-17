@@ -25,11 +25,12 @@ import { HEADER_CONTROL, HeaderButton } from "./HeaderButton";
 // The one bar at the top of every tab.
 //
 //   left   where you are: the page's name (Home shows you instead)
-//   right  [this page's own action]  Inbox  Notifications
+//   right  [this page's own action]  [Inbox]  Notifications
 //
-// Inbox and Notifications never move. The slot before them is the only thing that
-// changes: search on Home, add on Transactions, theme on More. Pages opened from a
-// tab use the phone's own bar (back arrow and title) instead.
+// Notifications never moves. Home and More stay simple, by the owner's choice: no Inbox on
+// either, and no Space menu under More's name. The page's own action is search on Home, add on
+// Transactions and theme on More. Pages opened from a tab use the phone's own bar (back arrow
+// and title) instead.
 
 export type TabPage = "index" | "pay" | "transactions" | "plan" | "inbox" | "more";
 const TITLES: Record<Exclude<TabPage, "index">, string> = { pay: "Pay", transactions: "Transactions", plan: "Plan", inbox: "Inbox", more: "More" };
@@ -52,16 +53,13 @@ export function TabHeader({ page }: { page: TabPage }) {
   const insets = useSafeAreaInsets();
   // Read again while the tab is showing: a notification that arrives in the app changes the count without any navigation.
   const { data: unread } = useQuery(getUnreadNotificationCount, { ...REFRESH, cacheKey: "shell:unread" });
-  const { data: review } = useQuery(getReviewQueueCount, { ...REFRESH, cacheKey: "shell:review" });
 
   return (
     <View testID="tab-header" style={{ paddingTop: insets.top, backgroundColor: page === "more" ? colors.menuCanvas : colors.background }}>
       <View style={styles.row}>
         <View style={styles.start}>{page === "index" ? <You /> : <PageName page={page} />}</View>
         {ACTIONS[page]}
-        <GuideAnchor id="review-queue">
-          <HeaderButton icon="inbox" label={inboxAccessibilityLabel(review ?? 0)} count={review ?? 0} selected={page === "inbox"} onPress={() => router.navigate("/inbox")} />
-        </GuideAnchor>
+        {page === "index" || page === "more" ? null : <InboxButton selected={page === "inbox"} />}
         <HeaderButton
           role="link"
           icon="bell"
@@ -71,6 +69,15 @@ export function TabHeader({ page }: { page: TabPage }) {
         />
       </View>
     </View>
+  );
+}
+
+function InboxButton({ selected }: { selected: boolean }) {
+  const { data: review } = useQuery(getReviewQueueCount, { ...REFRESH, cacheKey: "shell:review" });
+  return (
+    <GuideAnchor id="review-queue">
+      <HeaderButton icon="inbox" label={inboxAccessibilityLabel(review ?? 0)} count={review ?? 0} selected={selected} onPress={() => router.navigate("/inbox")} />
+    </GuideAnchor>
   );
 }
 
@@ -100,8 +107,8 @@ function PageName({ page }: { page: Exclude<TabPage, "index"> }) {
     <>
       <GuideAnchor id={`page-${page}`} style={styles.shrink}>
         <Text variant="title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{TITLES[page]}</Text>
-        {/* Which Space this page is about, only when there is more than one. */}
-        {spaces.length > 1 && active ? (
+        {/* Which Space this page is about, only when there is more than one. More is not about a Space. */}
+        {page !== "more" && spaces.length > 1 && active ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`Space: ${active.name}. Change Space`} hitSlop={{ top: 4, bottom: 10, left: 8, right: 8 }} onPress={() => setOpen(true)} style={styles.spaceLink}>
             <Text variant="caption" color="accent" numberOfLines={1} style={styles.shrink}>{active.name}</Text>
             <Feather name="chevron-down" size={14} color={colors.accent} />

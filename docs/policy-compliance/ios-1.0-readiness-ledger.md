@@ -14,12 +14,12 @@ This is the only readiness document. Copy, screenshots and review notes live in
 
 | Item | Value |
 |---|---|
-| Final RC SHA | The merge commit of #471 on `release/ios-1.0-rc`. A file cannot hold the SHA of its own commit, so it is written in the description of #471 |
-| Tested app code | `89618dd6d9e8aa5e0ad1b97bee089cbcff32605a`. Only this ledger changed after it |
+| Final RC SHA | The merge commit of #472 on `release/ios-1.0-rc`, once merged. It replaces `c4281d1a09c19caaafcc596dcc1f0385ab1b3a80` (#471). A file cannot hold the SHA of its own commit |
+| Tested app code | `89618dd6d9e8aa5e0ad1b97bee089cbcff32605a`. After it, #472 changed the top bars on Home and More (`TabHeader.tsx` and its test) and documents, nothing else |
 | RC before this merge | `7c3f14667a9408d2864d54e90759a99e509c716d` |
 | `main` included | Up to `662eb39cb7ecfc7fff7c5b3f2728ebc5ca5c49b8` |
 | `main` now | `e6e05191c7b3496f406ba230bffeb39fcc424c91`, one commit later: #466, left out (below) |
-| Pull requests this merge brings | #456, #463, #465, #468, #469, #471, and one commit of #472 |
+| Pull requests this merge brings | #456, #463, #465, #468, #469, #471, #472 |
 
 Fixes made after the baseline, all in #471:
 
@@ -39,7 +39,7 @@ Fixes made after the baseline, all in #471:
 | #461: plan features, and a plan list that no longer sells features that do not exist | In the RC |
 | #470: referral campaigns | In the RC. Hidden until `REFERRALS_ENABLED=true`. Stays off for review |
 | #466 (merged to `main` on 17 December, after this baseline): suggests Express on Pay, animation, guide clips | POST-1.0, left out because the RC is frozen to features. No migration. It merges with the RC without conflicts, so it would join when the RC goes to `main`: **build the archive from the RC SHA, not from `main`** |
-| #472 (open, targets the RC) | Its sign-in and invitation fixes are in. Its restyled top bars on Home and More are not: design, OWNER DECISION. Close it or keep it for later |
+| #472 (targets the RC) | MUST JOIN RC. Its sign-in and invitation fixes came in with #471. What it still adds is the owner's correction of 17 December: no Inbox on Home or More, and no Space menu on More |
 | #468 (main only): Expo patches | MUST JOIN RC (already in the candidate). The same as #467 except for small indirect patches in the lock file |
 | #428: database two-step check | ALREADY REPRESENTED DIFFERENTLY |
 | #422, #423, #425: statement amounts, two-step check on membership changes, spreadsheet formulas | ALREADY REPRESENTED. The same code is in the candidate |
@@ -51,6 +51,8 @@ Fixes made after the baseline, all in #471:
 #464 is intact: neither #463 nor #465 touches its code.
 
 ## Tests on `89618dd6`
+
+With #472 merged in, mobile types and lint are clean and 2,619 mobile tests pass. The other suites must pass again in CI on its merge commit.
 
 | Suite | Where | Result |
 |---|---|---|
@@ -311,7 +313,7 @@ Nothing is valid on the current candidate: every earlier phone result was on `d7
 
 ## Freezing the SHA
 
-The frozen SHA is the merge commit of #471, once its own CI run passes, browser tests and Android included.
+The frozen SHA is the merge commit of #472, once its own CI run passes, browser tests and Android included.
 After that, only a release blocker may change the RC, and any change needs the suites again.
 
 Server switches, App Store Connect and TestFlight results do not block the freeze, but they block submission.
@@ -321,10 +323,10 @@ Server switches, App Store Connect and TestFlight results do not block the freez
 **Open, not blocking the freeze**
 
 1. Final owner and legal review of the policy and Terms.
-2. The restyled Home and More top bars in #472.
 
 **Settled on 17 December**
 
+- Home shows Search and Notifications, not Inbox. More shows the theme button and Notifications, with no Inbox and no Space menu (#472).
 - Statement import stays in 1.0.
 - Referral rewards stay off for the first review. Do not turn them on straight after approval without telling Apple (2.3.1, 3.1.1).
 - Subscriptions are sold in the app's five countries. Change App Store Connect later.
