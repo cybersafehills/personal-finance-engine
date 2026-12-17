@@ -7,10 +7,10 @@ import { Geist_500Medium } from "@expo-google-fonts/geist/500Medium";
 import { Geist_600SemiBold } from "@expo-google-fonts/geist/600SemiBold";
 import { Geist_700Bold } from "@expo-google-fonts/geist/700Bold";
 import { useFonts } from "expo-font";
-import { Stack, router, type Href } from "expo-router";
+import { Stack } from "expo-router";
 import { AppleStoreSession } from "@/features/plan/AppleStoreSession";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { pendingNativeAction, subscribeNativeActions, takePendingNativeAction } from "@/features/native-actions/routes";
+import { useEffect, useState } from "react";
+import { useOpenPendingLink } from "@/features/native-actions/useOpenPendingLink";
 
 import { SessionProvider, useSession } from "@/features/auth/SessionProvider";
 import { SessionStartupScreen } from "@/features/auth/SessionStartupScreen";
@@ -44,12 +44,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const setup = useSetupGate();
   const startupFailure = startupError ?? lock.startupError ?? null;
 
-  const pending = useSyncExternalStore(subscribeNativeActions, pendingNativeAction, () => null);
-  useEffect(() => {
-    if (!fontsReady || loading || lock.loading || startupFailure || !session || mfaRequired || setup.needed || setup.loading || lock.locked || lock.obscured) return;
-    const target = takePendingNativeAction();
-    if (target) router.replace(target as Href);
-  }, [fontsReady, loading, lock.loading, startupFailure, session, mfaRequired, setup.needed, setup.loading, lock.locked, lock.obscured, pending]);
+  useOpenPendingLink(fontsReady && !loading && !lock.loading && !startupFailure && !!session && !mfaRequired && !setup.needed && !setup.loading && !lock.locked && !lock.obscured);
 
   // The journey keeps the welcome "unseen" while an account is being made, so it is marked
   // here, the first time someone is signed in.

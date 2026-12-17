@@ -31,14 +31,17 @@ describe("the link Shortcuts opens", () => {
     expect(deliverShortcutReturn("done")).toBe(false);
   });
 
-  it("opens setup when iOS had closed the app", () => {
-    expect(redirectSystemPath({ path: "oneledger://shortcuts/done", initial: true })).toBe("/shortcuts");
+  it("opens setup over Home when iOS had closed the app", () => {
+    expect(redirectSystemPath({ path: "oneledger://shortcuts/done", initial: true })).toBe("/");
     expect(pendingNativeAction()).toBe("/shortcuts");
   });
 
-  it("leaves every other link as it was", () => {
-    const stop = onShortcutReturn(jest.fn());
-    expect(redirectSystemPath({ path: "oneledger://wallets", initial: false })).toBe("/wallets");
+  it("leaves every other link to the opener", () => {
+    const heard = jest.fn();
+    const stop = onShortcutReturn(heard);
+    expect(redirectSystemPath({ path: "oneledger://wallets", initial: false })).toBeNull();
+    expect(pendingNativeAction()).toBe("/wallets");
+    expect(heard).not.toHaveBeenCalled();
     stop();
   });
 });
