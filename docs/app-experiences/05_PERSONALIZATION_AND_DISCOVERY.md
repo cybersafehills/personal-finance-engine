@@ -45,9 +45,13 @@ settings) and ✕.
 
 ## Discovery — the Pay suggestion
 
-For someone still on Classic who opens Pay: a small card below Send to
-on the keypad screen, at the top of the Pay sheet (mobile), or in the Pay launcher (web). It never blocks Pay; every action
-stays usable below it.
+For someone still on Classic who opens Pay: a small pop-up in front of the
+Pay screen. On the phone's keypad Pay screen it floats just below the receiver
+box; over the Pay sheet (phone) and the Pay launcher (web) it floats near the
+top. Nothing behind it moves or is squeezed: the receiver box, amount and
+keypad stay in view behind a light dim, and are free again the moment it is
+answered or closed. Tapping the dim, Back (Android) or Esc (web) counts as
+Close. It only appears while the receiver and amount are still empty.
 
 > *[animated phone: Classic → Express]*
 > **Want OneLedger to open on Pay?**

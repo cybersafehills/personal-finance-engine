@@ -29,11 +29,11 @@ beforeEach(() => {
 });
 afterEach(() => setPayConfigCache(null));
 
-it("suggests Express below Send to, so the form never moves, and steps aside once typing starts", async () => {
+it("offers the Express pop-up on an untouched form and takes it away once typing starts", async () => {
   await render(<PayNew />);
   const receiver = await screen.findByLabelText("Receiver");
-  const tree = JSON.stringify(screen.toJSON());
-  expect(tree.indexOf("Express suggestion")).toBeGreaterThan(tree.indexOf('"accessibilityLabel":"Receiver"'));
+  // One suggestion only: the release's earlier card below Send to is gone.
+  expect(screen.getAllByText("Express suggestion")).toHaveLength(1);
   await fireEvent.changeText(receiver, "078");
   expect(screen.queryByText("Express suggestion")).toBeNull();
 });
