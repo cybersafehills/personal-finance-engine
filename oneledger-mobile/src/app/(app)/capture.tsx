@@ -41,7 +41,7 @@ const TEST_MESSAGES = {
   unreachable: "Couldn't reach OneLedger. Check your connection.",
 } as const;
 
-// Status of automatic recording on this phone. Read-only view of the native
+// Status of Automatic Tracking on this phone. Read-only view of the native
 // engine's health plus the few actions JS is allowed to trigger.
 export default function Capture() {
   const { data, error, refresh } = useQuery(loadHealth, { refreshIntervalMs: 30_000 });
@@ -68,7 +68,7 @@ export default function Capture() {
   function confirmDisconnect() {
     Alert.alert(
       "Disconnect this phone?",
-      "OneLedger will stop recording money messages from this phone. To finish, also remove the phone in OneLedger on the web.",
+      "OneLedger will stop adding mobile money messages from this phone. To finish, also remove the phone in OneLedger on the web.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -90,7 +90,7 @@ export default function Capture() {
 
   const header = (
     <ScreenHeader
-      title="Automatic recording"
+      title="Automatic Tracking"
       subtitle="MoMo messages on this phone"
     />
   );
@@ -102,7 +102,7 @@ export default function Capture() {
         <EmptyState
           variant="setup"
           title="Not available on this device"
-          description="Automatic recording works on Android phones. On iPhone, OneLedger uses an Apple Shortcut instead; set it up from the More tab."
+          description="This screen is for Android phones. On iPhone, set up Automatic Tracking from the More tab."
         />
       </Screen>
     );
@@ -117,28 +117,26 @@ export default function Capture() {
 
   const display = healthDisplay(health.state);
 
+  const actionLabel = {
+    connect: "Set it up",
+    allow_access: "Fix this",
+    reconnect: "Connect again",
+    none: null,
+  }[display.action];
+
   return (
-    <Screen>
+    <Screen
+      footer={
+        actionLabel ? (
+          <Button label={actionLabel} fullWidth onPress={() => router.push("/connect")} />
+        ) : undefined
+      }
+    >
       {header}
 
       <Card style={{ gap: space[3] }}>
         <Badge variant={display.variant}>{display.label}</Badge>
         <Text color="textSecondary">{health.detail}</Text>
-
-        {display.action === "allow_access" ? (
-          <Button
-            label="Fix this"
-            fullWidth
-            onPress={() => router.push("/connect")}
-          />
-        ) : null}
-        {display.action === "connect" || display.action === "reconnect" ? (
-          <Button
-            label={display.action === "connect" ? "Set it up" : "Connect again"}
-            fullWidth
-            onPress={() => router.push("/connect")}
-          />
-        ) : null}
       </Card>
 
       {health.paired ? (
@@ -162,8 +160,8 @@ export default function Capture() {
       ) : null}
 
       <Text variant="label" color="textMuted">
-        OneLedger only keeps messages it recognises as MoMo transactions.
-        Everything else is ignored on your phone and never sent.
+        Only messages recognised as MoMo transactions are sent. Everything else is
+        ignored on your phone.
       </Text>
 
       {health.paired ? (
