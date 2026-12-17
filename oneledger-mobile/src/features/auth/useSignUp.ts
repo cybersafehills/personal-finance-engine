@@ -4,10 +4,12 @@ import { useState } from "react";
 
 import { useSession } from "@/features/auth/SessionProvider";
 import { validateRegistration } from "@/features/auth/registration";
+import { useLock } from "@/features/lock/LockProvider";
 import { withTimeout } from "@/lib/with-timeout";
 
 export function useSignUp() {
   const { signUp } = useSession();
+  const { releaseAfterSignIn } = useLock();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -29,6 +31,7 @@ export function useSignUp() {
       setPassword("");
       // With confirmations off the session is already here and the navigator moves on by itself.
       if (result.needsCode) router.push({ pathname: "/verify-email", params: { email: checked.email } });
+      else releaseAfterSignIn();
     } catch {
       setProblem("Couldn't finish creating your account. Check your email before trying again, in case a code was sent.");
     } finally { setBusy(false); }

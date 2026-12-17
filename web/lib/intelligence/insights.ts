@@ -11,6 +11,7 @@ import { kigaliDateKey } from "../kigali-time";
 import { lastNCompleteMonthKeys } from "../budget-math";
 import type { RecurringPattern } from "../recurring-payments";
 import type { CashFlowForecast } from "./cash-flow-forecast";
+import { spendingBaseline, type SpendingBaseline } from "./spending-baseline";
 import {
   type AmountAnomaly,
   DEFAULT_ANOMALY_OPTIONS,
@@ -46,15 +47,6 @@ export function isIntelligenceEnabled(
     .includes(workspaceId);
 }
 
-export type SpendingBaseline = {
-  thisMonthToDateRwf: number;
-  baselineToSameDayRwf: number;
-  changePercent: number | null;
-  direction: "above" | "below" | "in_line";
-  monthsCompared: number;
-  basis: string[];
-};
-
 export type IntelligenceInsights = {
   enabled: boolean;
   /** The default wallet's forecast (what Home and the glimpse use). */
@@ -87,9 +79,7 @@ async function _getIntelligenceInsights(): Promise<IntelligenceInsights> {
   const now = new Date();
   const nowIso = now.toISOString();
   const todayKey = kigaliDateKey(nowIso);
-  const todayMonthKey = todayKey.slice(0, 7);
-  const todayDay = Number(todayKey.slice(8, 10));
-  const completeMonths = lastNCompleteMonthKeys(todayMonthKey, FORECAST_HISTORY_MONTHS);
+  const completeMonths = lastNCompleteMonthKeys(todayKey.slice(0, 7), FORECAST_HISTORY_MONTHS);
   const history = supabaseSession().then((client) => loadForecastHistory(client, workspaceId, now));
   const [transactions, walletForecasts] = await Promise.all([
     history,
@@ -107,49 +97,7 @@ async function _getIntelligenceInsights(): Promise<IntelligenceInsights> {
   }).recurring;
   const forecast = (walletForecasts.find((f) => f.isDefault) ?? walletForecasts[0])?.forecast ?? null;
 
-  // --- spending baseline comparison -----------------------------------
-  let baseline: SpendingBaseline | null = null;
-  if (completeMonths.length >= 2) {
-    const thisMonthToDate = settledOut
-      .filter((t) => kigaliDateKey(t.occurredAt).slice(0, 7) === todayMonthKey)
-      .reduce((sum, t) => sum + t.amountMinor, 0);
-
-    const perMonthToSameDay = completeMonths.map((mk) =>
-      settledOut
-        .filter((t) => {
-          const dk = kigaliDateKey(t.occurredAt);
-          return dk.slice(0, 7) === mk &&
-            Number(dk.slice(8, 10)) <= todayDay;
-        })
-        .reduce((sum, t) => sum + t.amountMinor, 0)
-    );
-    const baselineAvg = perMonthToSameDay.reduce((a, b) => a + b, 0) /
-      perMonthToSameDay.length;
-
-    const changePercent = baselineAvg > 0
-      ? Math.round(((thisMonthToDate - baselineAvg) / baselineAvg) * 100)
-      : null;
-    const direction: SpendingBaseline["direction"] = changePercent == null
-      ? "in_line"
-      : changePercent >= 10
-      ? "above"
-      : changePercent <= -10
-      ? "below"
-      : "in_line";
-
-    baseline = {
-      thisMonthToDateRwf: thisMonthToDate,
-      baselineToSameDayRwf: Math.round(baselineAvg),
-      changePercent,
-      direction,
-      monthsCompared: completeMonths.length,
-      basis: [
-        `Your spending so far this month, through day ${todayDay}.`,
-        `Compared with the same first ${todayDay} days of your last ${completeMonths.length} complete months.`,
-        `"Above" / "below" is a change of at least 10%.`,
-      ],
-    };
-  }
+  const baseline = spendingBaseline(transactions, { completeMonths, todayKey });
 
   // --- high-confidence amount anomalies -------------------------------
   const anomalies = detectAmountAnomalies(
@@ -162,7 +110,7 @@ async function _getIntelligenceInsights(): Promise<IntelligenceInsights> {
     {
       ...DEFAULT_ANOMALY_OPTIONS,
       since: new Date(
-        Date.now() - ANOMALY_RECENCY_DAYS * 24 * 60 * 60 * 1000,
+        now.getTime() - ANOMALY_RECENCY_DAYS * 24 * 60 * 60 * 1000,
       ).toISOString(),
     },
   );

@@ -21,8 +21,8 @@ jest.mock("@/lib/device-store", () => ({
   },
 }));
 jest.mock("expo-local-authentication", () => ({
-  getEnrolledLevelAsync: jest.fn(),
   SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  getEnrolledLevelAsync: jest.fn(),
   authenticateAsync: jest.fn(),
 }));
 
@@ -51,6 +51,7 @@ async function mountLock() {
   await waitFor(() => expect(lock.loading).toBe(false));
 }
 
+const PASSCODE_ONLY = 1;
 function deviceHasBiometrics(has: boolean) {
   auth.getEnrolledLevelAsync.mockResolvedValue(has ? 3 : 0);
 }
@@ -116,11 +117,56 @@ describe("LockProvider: launch", () => {
     expect(lock).toMatchObject({ available: true, enabled: false, locked: false });
   });
 
-  it("treats the lock as off if biometrics were removed from the phone", async () => {
+  // D3. Face ID removed, reset, or not allowed for OneLedger all read as "passcode only".
+  it("stays on when Face ID goes away, and the phone passcode unlocks it", async () => {
+    mockStore.set("lock.enabled", "1");
+    auth.getEnrolledLevelAsync.mockResolvedValue(PASSCODE_ONLY);
+    auth.authenticateAsync.mockResolvedValue({ success: true } as never);
+    await mountLock();
+    expect(lock).toMatchObject({ available: true, enabled: true, locked: true });
+    await act(async () => { await lock.unlock(); });
+    expect(lock.locked).toBe(false);
+    // The prompt must never rule the passcode out.
+    expect(auth.authenticateAsync.mock.calls[0][0]).not.toHaveProperty("disableDeviceFallback", true);
+  });
+
+  it("stays locked with no passcode left; only a fresh password sign-in opens it, for that session", async () => {
+    mockStore.set("lock.enabled", "1");
+    deviceHasBiometrics(false);
+    auth.authenticateAsync.mockResolvedValue({ success: false, error: "passcode_not_set" } as never);
+    await mountLock();
+    expect(lock).toMatchObject({ available: false, enabled: true, locked: true });
+    await act(async () => { await lock.unlock(); });
+    expect(lock.locked).toBe(true);
+    await act(async () => { expect(await lock.setEnabled(false)).toBe(false); });
+    expect(mockStore.get("lock.enabled")).toBe("1");
+    await act(async () => lock.releaseAfterSignIn());
+    expect(lock).toMatchObject({ enabled: true, locked: false });
+  });
+
+  it("stays locked when the device check fails", async () => {
+    mockStore.set("lock.enabled", "1");
+    auth.getEnrolledLevelAsync.mockRejectedValue(new Error("no module"));
+    await mountLock();
+    expect(lock).toMatchObject({ available: false, enabled: true, locked: true });
+  });
+
+  it("can be turned on with a phone passcode alone", async () => {
+    auth.getEnrolledLevelAsync.mockResolvedValue(PASSCODE_ONLY);
+    auth.authenticateAsync.mockResolvedValue({ success: true } as never);
+    await mountLock();
+    await act(async () => { expect(await lock.setEnabled(true)).toBe(true); });
+    expect(lock.enabled).toBe(true);
+  });
+
+  it("notices a passcode added in Settings on return, without unlocking", async () => {
     mockStore.set("lock.enabled", "1");
     deviceHasBiometrics(false);
     await mountLock();
-    expect(lock).toMatchObject({ available: false, enabled: false, locked: false });
+    deviceHasBiometrics(true);
+    await send("background");
+    await send("active");
+    expect(lock).toMatchObject({ available: true, locked: true });
   });
 
   it("stays available with only a passcode, e.g. Face ID switched off for the app", async () => {
@@ -128,13 +174,6 @@ describe("LockProvider: launch", () => {
     auth.getEnrolledLevelAsync.mockResolvedValue(1);
     await mountLock();
     expect(lock).toMatchObject({ available: true, enabled: true, locked: true });
-  });
-
-  it("copes with the device check failing", async () => {
-    mockStore.set("lock.enabled", "1");
-    auth.getEnrolledLevelAsync.mockRejectedValue(new Error("no module"));
-    await mountLock();
-    expect(lock).toMatchObject({ available: false, enabled: false, locked: false });
   });
 });
 

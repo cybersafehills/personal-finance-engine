@@ -142,8 +142,22 @@ if [ "$(rh_as "$RH_NEW" aal1 "select count(*) from public.accounts;")" = 0 ]; th
 check_console 'Gate: a password-only session cannot lift it' "$(rh_as "$RH_NEW" aal1 'select public.complete_mfa_reenrollment();')" 'mfa_required'
 check_console 'Gate: an old two-step token cannot lift it' "$(rh_as "$RH_OLD" aal2 'select public.complete_mfa_reenrollment();')" 'mfa_required'
 if [ "$(rh_as "$RH_NEW" aal1 'select 1 from public.require_second_factor_for_api();' /rpc/unregister_push_device)" = 1 ]; then pass 'Gate: signing out a phone still works'; else fail 'Gate: push unregister blocked'; fi
+# 20270312000000 extends the same hook. Its extra open paths and its kill switch must not
+# open the recovery check.
+for rh_path in console_my_access invite_preview resolve_payment_request resolve_payment_request_with_details; do
+  check_console "Gate: $rh_path stays closed after a recovery" "$(rh_as "$RH_NEW" aal1 'select public.require_second_factor_for_api();' "/rpc/$rh_path")" 'mfa_reenrollment_required'
+done
+psql -d pfe_rls -q -v ON_ERROR_STOP=1 -c "update public.security_enforcement_controls set enabled = false where control = 'database_mfa_enforcement';"
+check_console 'Gate: the second-factor kill switch does not lift it' "$(rh_as "$RH_NEW" aal1 'select public.require_second_factor_for_api();')" 'mfa_reenrollment_required'
+if [ "$(rh_as "$RH_NEW" aal1 'select count(*) from public.accounts;')" = 0 ]; then pass 'Gate: the kill switch does not show rows either'; else fail 'Gate: the kill switch opened the row policies'; fi
+psql -d pfe_rls -q -v ON_ERROR_STOP=1 -c "update public.security_enforcement_controls set enabled = true where control = 'database_mfa_enforcement';"
 if [ "$(rh_as "$RH_NEW" aal2 'select public.complete_mfa_reenrollment();')" = t ]; then pass 'Gate: two-step set-up lifts it'; else fail 'Gate: could not complete'; fi
 if [ "$(rh_as "$RH_NEW" aal1 'select public.recovery_gate_ok();')" = t ]; then pass 'Gate: the new session works afterwards'; else fail 'Gate: still blocked'; fi
+# Both checks together: a lifted gate does not excuse a password-only session once the new
+# authenticator exists.
+rh_factor "$RH_R"
+check_console 'Gate: after set-up, a password-only session still owes the code' "$(rh_as "$RH_NEW" aal1 'select public.require_second_factor_for_api();')" 'mfa_required'
+if [ "$(rh_as "$RH_NEW" aal2 'select 1 from public.require_second_factor_for_api();')" = 1 ]; then pass 'Gate: after set-up, a two-step session is served'; else fail 'Gate: a two-step session is refused after set-up'; fi
 if [ "$(rh_as "$RH_OLD" aal2 'select public.recovery_gate_ok();')" = f ]; then pass 'Gate: tokens from before recovery stay refused'; else fail 'Gate: stale token revived'; fi
 if [ "$(rh_sql "select position('recovery_gate_ok' in prosrc) > 0 from pg_proc where proname='require_second_factor_for_api';")" = t ]; then pass 'Gate: the API hook still includes the recovery check'; else fail 'Gate: a later migration dropped the recovery check from the API hook'; fi
 

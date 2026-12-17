@@ -77,6 +77,7 @@ export const authScenes = {
     hint: "#a3a89a",
     hillFar: "#2e3b14",
     hillNear: "#3d4d1a",
+    onHill: journey.nightInk,
     star: "#8a9178",
   },
   day: {
@@ -90,6 +91,8 @@ export const authScenes = {
     hint: "#6b6a58",
     hillFar: "#a6b95a",
     hillNear: "#7f9440",
+    // Dark by day: cream on this green is only 3:1.
+    onHill: journey.paperInk,
     star: "transparent",
   },
 } as const;

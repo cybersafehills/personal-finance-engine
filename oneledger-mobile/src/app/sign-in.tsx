@@ -92,8 +92,6 @@ export default function SignIn() {
 
       <AuthButton label={notice?.kind === "unreachable" ? "Try again" : "Sign in"} loading={busy} onPress={submit} />
       <AuthLink lead="New here?" label="Create an account" onPress={() => router.push(config.growthOnboarding ? "/get-started" : "/sign-up")} />
-      {__DEV__ ? <AuthLink label="Preview the new welcome journey" onPress={() => router.push("/journey-preview")} /> : null}
     </AuthScene>
   );
 }
-

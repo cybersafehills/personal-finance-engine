@@ -1,134 +1,106 @@
-# OneLedger iOS 1.0 device QA report
+# iOS 1.0 device QA report
 
-App: me.oneledger.app 1.0.0 (1), `oneledger-mobile/`. Date: 2026-12-15.
-Branch: `claude/ios-device-testing-dfe8cd-mkjir6` (device tested at `b8a43eec`; fixes in later commits).
+An earlier report, from a separate session that tested app lock with Face ID off and the permission prompts, is in [`ios-device-qa-report-first-session.md`](ios-device-qa-report-first-session.md). Its defect numbers (D1 to D9) are its own and do not match the ones below.
 
-**Verdict: device QA is partial. Do not treat the app as store-ready on this report alone.** One defect was found and fixed in code (D1) but not yet re-verified on a device. Several areas were not run (push, Shortcut, deep links, archive checks, parts of permissions and offline). Open decisions are listed at the end. Nothing was submitted to App Review, and this session made no production changes (no database, Vercel, flag, cron or App Store Connect writes).
+Run 15 December 2026. `me.oneledger.app` 1.0.0 (1). iPhone 13, iOS 27.2.1.
+The owner performed every on-device step. PASS means the owner reported the
+result or a screenshot shows it; the evidence column says which.
 
-## How to read the statuses
+## Builds
 
-| Label | Meaning |
-| --- | --- |
-| OBSERVED | Seen by this session: simulator run, built-artifact inspection, tests I ran |
-| USER-REPORTED | Done on the iPhone by the user and told to this session. Some had screenshots; most had no per-row evidence |
-| OTHER AGENT | Reported PASS by another agent, relayed by the user. Not observed here, no evidence recorded |
-| CODE READ | Read from source, never seen on a device |
-| NOT RUN | Not observed. A guess is not a result |
+| Id | What | Commit | Installed (local time) | Used for |
+|---|---|---|---|---|
+| A | Debug, local Xcode build, JavaScript from Metro | `b8a43eec` | 13:56 | O0 only |
+| B | Release, local Xcode build, production backend | `24904ff3` (`b8a43eec` plus the D1 push fix) | 14:43 | O1 to O7 |
+| C | Release, local Xcode build, production backend | `b8a43eec` | about 15:05 | Replaced B. No per-row results |
+| D | Release, local Xcode build, production backend | `d7a7feb2` (with D1 and D5 to D7 fixed) | after 18:30 | On the phone now, for the remaining rows |
 
-## Setup
+All four are development-signed. None is an EAS or App Store build (an earlier
+version of this report called build A an EAS build; that was wrong).
 
-- Simulator: iPhone 17 Pro, iOS 27.2, Release build with no backend config (signed-out checks only).
-- Device: iPhone 13, iOS 27.2.1. Release build from `b8a43eec`, Apple Development signed, production backend config, embedded JavaScript bundle (no Metro requests in launch logs). A device passcode is set.
-- Account: one disposable test account on the production backend, invented data only. The go-ahead for production use was given as "Prod + test acct" and "Yes, I'll run the build", which is not an explicit yes to production writes; the writes made were on the test account only.
-- Static checks at `b8a43eec` (earlier session): typecheck and `npm test` pass (242 suites, 2,171 tests); lint has no errors and one existing warning. After the later fixes I ran the lock, legal, policy and config suites (all pass) and the typecheck (clean); the full suite and lint were not re-run.
+**Branch state.** Build D includes later work on
+`claude/gallant-newton-5j1x2m` that builds A to C did not have. It does not change the offline engine apart from one message in
+`status.ts`, but it changes sign-out, push and screens. Run the remaining rows
+on a build of the release commit, and repeat a short O3, O5 and O6 there.
 
-## Results by area
+## Offline-first
 
-### 1. Offline-first (O0-O14)
+| Row | Result | Build | Evidence |
+|---|---|---|---|
+| O0 storage card | PASS | A, B | Screenshots: "Encrypted offline storage: on", database version 3 of 3 |
+| O1 first download | PASS | B | Screenshot: list loaded, synced 14:45 |
+| O2 offline force-quit and reopen | PASS for session and list | B | Screenshots, plus owner confirmed the force-quit. **App lock was off, so "lock still gates the UI" is NOT RUN** |
+| O3 add expense offline | PASS | B | Screenshots: "Saved on this phone", "Offline · 1 saved", row badge, 1 waiting |
+| O4 Home offline | PARTIAL | B | Screenshot: reported balance and unsynced note shown, but no estimate (D6). Today's totals not confirmed |
+| O5 reconnect | PASS on the phone | B | Owner: entry appears once. Count on a second device or web not stated |
+| O6 force-quit mid-sync | PASS on the phone | B | Owner: each of three entries appears once. Count on web not stated |
+| O7 conflict | PASS | B | Screenshots of the conflict and both buttons; owner confirmed both buttons work |
+| O8 clock +1 day | NOT RUN | | |
+| O9 sign out with pending entry | NOT RUN | | |
+| O10 different user | NOT RUN | | |
+| O11 session expires offline | NOT RUN | | |
+| O12 storage full or failed write | NOT RUN | | |
+| O13 Sync screen | PARTIAL | B | Screenshots show waiting, attention and decision counts. Reset cursor not shown |
+| O14 delete app with pending entry | NOT RUN | | |
 
-| Row | Status | Result |
-| --- | --- | --- |
-| O0-O6, O13 | USER-REPORTED | Done and tested fully; no per-row observations given |
-| O7 conflict resolution | OTHER AGENT | PASS |
-| O9 sign out with pending entry | OTHER AGENT | PASS |
-| O10 different user | OTHER AGENT | PASS |
-| O11 expired session | OTHER AGENT | PASS |
-| O14 delete app with pending entry, reinstall | USER-REPORTED | Entry gone, the known limit. Whether the app warns people about this was not answered (see Q1) |
-| O8 clock +1 day | NOT RUN | Changes the phone clock; not requested |
-| O12 failed write | NOT RUN | Not recommended on a daily phone. Native storage checks (encryption, migration, rollback, wrong-key recovery) were reported by Codex and were not re-run here |
+In a second session the owner also reported "that stage was done and tested
+fully" for O0 to O6 and O13, without per-row detail. It is not used as evidence.
 
-### 2. Face ID and app lock
+## Other areas
 
-| Step | Status | Result |
-| --- | --- | --- |
-| Face ID prompt on unlock | USER-REPORTED (screenshot) | Shown |
-| Face ID not recognised | USER-REPORTED (screenshot) | Lock screen stays, "Try again" offered |
-| Cancel the prompt | USER-REPORTED (screenshot) | iOS passcode prompt shown |
-| Background 30 s, return | USER-REPORTED | Relocks |
-| Force-quit, reopen | USER-REPORTED | Stays locked |
-| Face ID off for the app in iOS Settings | USER-REPORTED | **Defect D1**: App lock toggle disabled |
-| D1 fix retest | NOT RUN | Needs a new Release build |
+| Area | Result | Note |
+|---|---|---|
+| Face ID and app lock | NOT RUN | Owner confirmed a passcode is set. Steps sent, no results yet |
+| Keychain: reboot, sign-out, restore to a new phone | NOT RUN | Code: every secret uses `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` |
+| Push: prompt, register, delivery, tap, denied | NOT RUN | APNs key, server flag and schedule are listed as open in `docs/mobile-push.md` |
+| iPhone Shortcut end to end | NOT RUN | Not verified with a real message |
+| Permissions: contacts, camera, photos | NOT RUN | Strings below |
+| Deep links | NOT RUN on device | No associated domains, so no universal links |
 
-### 3. Keychain
+## Build artifact (build B, read with `plutil` and `codesign`)
 
-CODE READ: all secret writes go through `src/lib/device-store.ts` with `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`.
+| Item | Result | Evidence |
+|---|---|---|
+| Face ID, camera, contacts, photos strings | PASS | Present and equal to `app.json`. Not yet compared with the privacy policy |
+| Microphone and local-network strings | PASS (absent) | |
+| `exp+oneledger` URL scheme | Open (D9) | Dev launcher scheme is still in the Release plist |
+| `aps-environment` | NOT PROVEN | `development`, normal for development signing. Needs the App Store archive |
+| App privacy manifest | Gap (D10) | UserDefaults CA92.1, FileTimestamp C617.1, SystemBootTime 35F9.1, tracking false, collected data types **empty** |
+| SDK manifests | Gap (D11) | From the second session's simulator build: 14 manifests; none for SDWebImage, SDWebImageWebPCoder or ZXingObjC |
+| Comparison with the 13 App Privacy types | NOT RUN | |
 
-| Row | Status | Result |
-| --- | --- | --- |
-| K1 reboot, unlock once, open | USER-REPORTED | Still signed in; app lock asked first |
-| K3 sign out, force-quit, reopen | USER-REPORTED | Signed out, normal sign-in screens, no stale account details |
-| K4 delete app, reinstall | USER-REPORTED | Signed out after reinstall. Reason not determined: I found no code that clears the Keychain, so this is an observation, not an explanation |
-| K2 locked-phone background | NOT RUN | Needs push |
-| K5 | NOT RUN | Not needed after K4 |
-| K6 backup restore, K7 delete the test account | NOT RUN | Skipped by decision |
+## Defects
 
-### 4. Push notifications
+| # | Defect | Status |
+|---|---|---|
+| D1 | An old notification tap could re-open after sign-out and sign-in | Fixed in `c5fd93ec` with a test. Not checked on device |
+| D2 | Signing out offline drops the local push token while the server row stays, so the old account's alerts can still reach the phone | Fixed on the release candidate: the phone revokes itself without a session, and the sender skips ended sessions. Tested over HTTP. Not checked on a device |
+| D3 | App lock turns itself off at launch if biometrics are removed or not enrolled, even with a passcode set | Fixed on the release candidate: stays on, the phone passcode unlocks it, and with no passcode only a fresh password sign-in does |
+| D4 | No universal links | Confirm intended |
+| D5 | "1 local changes", "1 change clash" | Fixed, tests added |
+| D6 | Offline Home card gave no estimated balance | Fixed, test added. Recheck O4 on the next build |
+| D7 | Saving a category offline says the rule "couldn't be" saved without saying the phone is offline | Fixed, test added |
+| D8 | Sync screen, with the encryption status, is unreachable when synced and Integrations is off for the account | Fixed: Settings has a Device sync row |
+| D9 | `exp+oneledger` scheme in Release builds | Fixed, absent from the Release build |
+| D10 | Manifest lists no collected data types; App Store Connect declares 13 | Fixed: the manifest lists the same 13 types as App Store Connect |
+| D11 | Some SDKs ship no privacy manifest | Fixed for SDWebImage (built from source). Check Apple's upload report |
+| D12 | On a row with the "Saved on this phone" badge the category is cut off ("Gr…"), and the badge also shows when only a category change is unsynced | Badge shortened to "Not synced" so the category fits. Still shown for category-only changes, which is accurate |
+| D13 | Profile save offline says "Please try again" without saying the phone is offline | Fixed, test added |
+| D14 | iOS kept database responses and sign-in tokens in an unencrypted web cache, also after sign-out. Affects builds A to D | Fixed, checked on a simulator. The next build deletes the old files |
 
-NOT RUN (rows N0-N12). CODE READ only. Delivery needs the APNs key, the server flag and a real event, all production changes. The development-signed build uses the sandbox push environment, so it could not prove production delivery.
+## Test data
 
-### 5. iPhone Shortcut (MoMo)
+The owner confirmed on 15 December 2026 that the account on the phone is a
+disposable test account, so O9, O10 and O14 may be run on it.
+The invented entries ("Test Coffee",
+"Dup A", "Dup B", "Dup C") are in the production database and were not removed.
+Screenshots are not committed.
 
-NOT RUN (rows S0-S10). A real MTN SIM was not available; the path is **not verified with a real message**.
+## Before submission
 
-### 6. Permissions
+1. Finish O8 to O12 and O14, the O2 lock check, and the areas above.
+2. Build the release commit, recheck O3 to O6, then check the store-signed
+   archive for `aps-environment`, the URL schemes and the privacy report.
+3. Confirm D4 (no universal links) is intended.
 
-| Row | Status | Result |
-| --- | --- | --- |
-| Camera prompt, Allow | USER-REPORTED | Shown and allowed; wording not recorded |
-| Camera denied | USER-REPORTED | Screen shows a way out; wording not recorded |
-| Contacts | USER-REPORTED | System picker showed, no permission prompt |
-| Profile photo | USER-REPORTED | System photo picker showed, no permission prompt |
-| Camera re-enable without relaunch, revoke while Scan open | NOT RUN | |
-| Pick and cancel in the pickers, Settings toggle list | NOT RUN | |
-
-### 7. Deep links
-
-NOT RUN on the device (rows L1-L12). On the simulator, signed out, `oneledger://actions/pay` showed iOS's "Open in OneLedger?" prompt and the app stayed on the welcome screen (OBSERVED); query rejection was not exercised there. The link rules are CODE READ (`native-actions/routes.ts`): only `oneledger://`, navigation only, queries on `actions/` links rejected, no associated domains.
-
-### 8. Privacy manifest and artifact checks
-
-| Item | Status | Result |
-| --- | --- | --- |
-| Usage strings: Face ID, camera, contacts, photos present; no microphone | OBSERVED (simulator `.app` plist) | Present, match `app.json` at that build |
-| URL schemes | OBSERVED | `oneledger`, `me.oneledger.app`, and **`exp+oneledger` is still present in the Release build** (see D2) |
-| Associated domains | OBSERVED | None |
-| ATS, encryption flag | OBSERVED | ArbitraryLoads false, AllowsLocalNetworking true; `ITSAppUsesNonExemptEncryption` false |
-| App-level privacy manifest | OBSERVED | Tracking false; UserDefaults CA92.1, FileTimestamp C617.1, SystemBootTime 35F9.1; collected data types empty |
-| Third-party manifests | OBSERVED | 14 found; none in SDWebImage, SDWebImageWebPCoder, ZXingObjC, hermes |
-| `aps-environment`, `get-task-allow` on the device build | OBSERVED | `development` and `true`, expected for development signing |
-| App Store archive checks A1-A8, manifest steps M1-M4 | NOT RUN | Need the exported App Store build |
-| Manifest versus App Store Connect | NOT RUN | App Store Connect was not read |
-
-Usage strings versus the published privacy policy: compared by code read. Contacts, photos and Face ID statements match. Differences were found and fixed in code (see D1, D3, D9).
-
-## Defects and open issues
-
-| ID | Issue | Status |
-| --- | --- | --- |
-| D1 | App lock unavailable when Face ID is off for the app, even with a passcode set. Cause: availability used `isEnrolledAsync`, which counts biometrics only on iOS | **Fixed in code** (`5a4e861`); unit test added. Not re-verified on a device |
-| D2 | The Release build still registers the `exp+oneledger` URL scheme. An earlier note said it did not; that was wrong | OPEN, owner decision |
-| D3 | The published privacy policy still says "Face ID or fingerprint" until the web app is deployed; the in-app copy changes only with a new build | Code changed; deploying the website is a production change and needs the owner's yes |
-| D4 | The app privacy manifest lists no collected data types while App Store Connect lists collected data | OPEN, owner decision. Do not edit to silence a warning |
-| D5 | SDWebImage, SDWebImageWebPCoder, ZXingObjC and hermes ship no manifest | OPEN. Check against Apple's current SDK list and the upload report before calling it a gap |
-| D6 | Production `aps-environment` unverified | OPEN, needs the App Store archive |
-| D7 | Keychain items might survive delete and reinstall (no clearing code found) | NOT REPRODUCED on this phone and build (K4). Reason unknown; watch item |
-| D8 | App Store Connect count unclear: the review sheet says 11 existing types, an earlier note said 13; three recommended types are not applied | OPEN, read App Store Connect |
-| D9 | Camera permission text was set by two plugins; the contacts text did not mention saving a new contact | **Fixed in code**: image-picker camera key set to `false`, contacts text updated. Confirm in the next build's `Info.plist` |
-
-Changes made in this session (code and docs only): `LockProvider.tsx` and its test (D1); `app.json` camera and contacts strings (D9); passcode wording in `web/components/legal/PrivacyPolicy.tsx` and `oneledger-mobile/src/features/legal/content.ts` (D3).
-
-## Open questions
-
-- **Q1:** does the app tell people that unsynced entries can be lost if they delete it, and where? Not answered after O14.
-- **Q2:** Is `exp+oneledger` acceptable in the store build? (D2)
-- **Q3:** which App Store Connect data-type list is current, and should the three recommended types be added? (D4, D8)
-
-## Remaining before submission
-
-1. **Build and re-verify (the owner runs the signing steps).** New Release build from the branch head; retest D1 (App lock on, Face ID off for the app, unlock with the passcode); confirm the camera and contacts strings in the generated `Info.plist`.
-2. **App Store archive.** Export with `method: app-store`; run A1-A8 and M1-M4; confirm `aps-environment` is `production`, `get-task-allow` is false and a Distribution profile is used; read the Xcode privacy report; Validate in Organizer (this does not submit to App Review).
-3. **Run what was not run.** Deep links (L1-L12), push (N rows, which need production changes the owner must approve), Shortcut (S rows, ideally with a real MTN SIM), the remaining permission rows, and offline O8 and O12.
-4. **Owner decisions.** Q1-Q3; deploying the website policy change; aligning the manifest and App Store Connect answers.
-5. **Evidence gaps.** O0-O6 and O13 (user-reported) and O7, O9, O10, O11 (other agent) have no per-row evidence. Add screenshots or notes if they exist.
-
-The step-by-step sheet for the unrun rows is `docs/policy-compliance/ios-device-run-sheet.md`.
+Nothing was submitted to App Review.

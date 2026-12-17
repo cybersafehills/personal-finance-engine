@@ -25,11 +25,12 @@ same figure and honesty rules as the wallet list:
 - reported by a provider message: `Balance RWF 78,900 · Aug 20, 14:03` (the time it was true);
 - estimated: `Balance about RWF 78,900 · estimated`;
 - out of date: `Last known balance RWF 78,900 · Aug 12, 09:10`;
-- no figure: `Balance: not known yet`. No number is ever invented.
+- no figure: `Balance: not known yet`. No number is ever invented;
+- "Hide balances" or full privacy on: `Balance hidden`, on screen and to screen readers.
 
 It is the balance recorded in OneLedger, not a live balance from the provider,
 and OneLedger holds no money. While the list loads, or if it fails, the line
-is simply absent, so Pay never shifts or shows an error for it. Classic shows
+is blank but keeps its height, so Pay never shifts or shows an error for it. Classic shows
 nothing new. Not on web yet.
 
 ## Discovery — feature announcement
@@ -66,10 +67,13 @@ settings) and ✕.
 For someone still on Classic who opens Pay: a small pop-up in front of the
 Pay screen. On the phone's keypad Pay screen it floats just below the receiver
 box; over the Pay sheet (phone) and the Pay launcher (web) it floats near the
-top. Nothing behind it moves or is squeezed: the receiver box, amount and
-keypad stay in view behind a light dim, and are free again the moment it is
+top. Nothing behind it moves or is squeezed: the receiver box and most of
+the keypad stay in view behind a light dim, and are free again the moment it is
 answered or closed. Tapping the dim, Back (Android) or Esc (web) counts as
-Close. It only appears while the receiver and amount are still empty.
+Close. It only appears while the receiver and amount are still empty. On
+the phone it shows only while Pay is in front: a page opened from a link is never
+under it, and it returns with Pay. While a guide is showing Pay it waits, unrecorded, for the
+next visit.
 
 > *[animated phone: Classic → Express]*
 > **Want OneLedger to open on Pay?**

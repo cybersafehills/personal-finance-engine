@@ -60,3 +60,16 @@ Deno.test("photo bytes must be a JPEG small enough to be shown", () => {
 Deno.test("a new photo always gets a new name inside the owner's folder", () => {
   assertEquals(newPhotoPath(id, photo), `${id}/${photo}.jpg`);
 });
+
+Deno.test("people stickers are accepted, old ids stay valid, unknown ids never", () => {
+  assertEquals(
+    parseAvatar({ kind: "sticker", sticker: "woman-farmer-t5", color: "mint" }, id).sticker,
+    "woman-farmer-t5",
+  );
+  assertEquals(parseAvatar({ kind: "sticker", sticker: "cat", color: "mint" }, id).sticker, "cat");
+  assertEquals(parseAvatar({ kind: "sticker", sticker: "not-a-sticker", color: "mint" }, id).kind, "initials");
+  assertEquals(
+    parseAvatar({ kind: "initials", color: "rose", chosen: true }, id),
+    { kind: "initials", color: "rose", sticker: null, path: null, chosen: true },
+  );
+});

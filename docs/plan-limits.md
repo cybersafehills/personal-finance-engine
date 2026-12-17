@@ -63,7 +63,9 @@ Moved to match the website: forecasting is VIP and Business only (it was in Pers
 | --- | --- | --- |
 | Cash-flow forecasting | `cash_flow_forecast` | Home/Inbox/forecast page and glimpse (via `getIntelligenceInsights`), `GET /api/mobile/insights/forecast` (403 `plan_feature_unavailable`) |
 | Trend analysis and unusual-transaction insights | `trend_insights` | `getIntelligenceInsights` (web Home, `/api/mobile/insights/intelligence`) |
-| Custom analysis periods | `custom_analysis_periods` | `/insights` (custom dates fall back to this month) |
+| Custom analysis periods | `custom_analysis_periods` | Web `/insights` pages (custom dates fall back to this month); the app's Insights routes when it sends `period=custom` (403 `plan_custom_period_unavailable`) |
+| Multi-wallet intelligence | `multi_wallet_insights` | `/insights/wallets`, `GET /api/mobile/insights/wallets` |
+| Business cash-flow analysis | `business_cash_flow` | `/insights/business`, `GET /api/mobile/insights/business` (organisation Spaces only; the CSV export is never gated) |
 | Shared Space | people limit above | database |
 
 These hide an analysis, never the ledger beneath it.
@@ -76,14 +78,11 @@ analysis periods and Shared Space as VIP and Business only.
 
 **Still not enforced (listing text is ahead of the product):**
 
-- *Multi-wallet intelligence*: no such view exists yet, so there is nothing to gate (`multi_wallet_insights`).
-- *Advanced financial automation*: undefined; `advanced_automation` is reserved, no call site.
-- *Dedicated business workspace, business wallets, customer and merchant intelligence*: not built, or
-  creating an organization Space has no plan (a plan belongs to a Space, not a person).
-- *Role-based access* is sold as Business only, yet Household/VIP Spaces already have owner, admin,
-  member and viewer roles. Either change the listing or accept it.
-- *Basic vs advanced* recurring tracking, spending analysis, merchant intelligence, reports and
-  exports: no tier split exists in code.
+- *Advanced financial automation* and *Customer and merchant intelligence*: no longer listed (2026-12-16). See `docs/future-work/plan-features-later.md`.
+- *Corrected 2026-12-16:* the listing no longer claims a Basic/Advanced split for recurring tracking,
+  spending analysis, merchant intelligence, reports, exports or payments; role-based access is VIP and
+  Business; the business workspace and business wallets rows are gone, because anyone can create an
+  organization Space (a plan belongs to a Space, not a person). To sell any of these, build it first.
 - Wallets created by service-role connection setup bypass the wallet allowance by design.
 - Existing Free users keep forecasting and insights until `FEATURE_GATING_ENABLED` is turned on; that
   is an owner decision (it removes something Free users have today).
@@ -101,3 +100,16 @@ Production on 2026-12-15 (counts only): 31 workspaces, all `free`; 17 active wal
 active wallets in one workspace is 2, the most active budgets 1, no active goals. Nobody is over a
 Free limit today. One Space has two people (the existing two-member test household) and no invites are pending, so the
 one-person rule would grandfather exactly that Space and refuse nothing today.
+
+## Free access from the Platform Console
+
+The Platform Owner can give a Space a paid plan at no charge: Console, Customers, a customer, "Free
+premium access" (`platform_access_grants`, migration `20270316000000`). It is an override, not billing:
+
+- The stored plan is never changed. `workspace_effective_plan()` returns the higher of the stored plan
+  and the grant, and limits, web and app read that (`get_space_plan`). Read new plan checks from there,
+  never from `workspace_plans` directly.
+- Store renewals, refunds and expiry cannot end a grant, and a grant cannot stop a store charging.
+- A Space is not sold a plan it already has for free (trigger on `subscription_purchase_intents`).
+- Plan and revenue counts read the stored plan, so granted Spaces are never counted as paying.
+- Access ends by itself at the end date. Customers are not sent a reminder before that.

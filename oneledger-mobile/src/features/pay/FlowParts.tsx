@@ -1,3 +1,4 @@
+import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 
@@ -43,13 +44,11 @@ export function Payee({ name, detail, merchant = false }: { name: string; detail
   const initials = initialsOf(name);
   return (
     <View style={styles.payee}>
-      <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {merchant || !initials ? (
+      {merchant || !initials ? (
+        <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Feather name={merchant ? "shopping-bag" : "user"} size={20} color={colors.accent} />
-        ) : (
-          <Text variant="bodyStrong" color="accent">{initials}</Text>
-        )}
-      </View>
+        </View>
+      ) : <ContactAvatar name={name} size={48} />}
       <View style={styles.grow}>
         <Text variant="heading">{name}</Text>
         {detail ? <Text variant="body" color="textSecondary" tabular selectable>{detail}</Text> : null}

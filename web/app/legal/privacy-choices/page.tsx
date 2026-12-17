@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyChoicesPage() {
   return (
-    <LegalPage title="Privacy choices and account deletion" updated="14 December 2026">
+    <LegalPage title="Privacy choices and account deletion" updated="16 December 2026">
       <LegalSection title="Delete your OneLedger account">
         <ul className={legalList}>
           <li>
@@ -41,6 +41,12 @@ export default function PrivacyChoicesPage() {
             from the email address on the account. We will check that the request
             is yours before acting.
           </li>
+          <li>
+            <strong>If you subscribed in the iPhone app:</strong> cancel first in
+            your iPhone&rsquo;s Settings, under your name, then Subscriptions.
+            Deleting your OneLedger account does not cancel it. We keep the
+            payment records described in the Privacy Policy.
+          </li>
         </ul>
         <p className={legalBody}>
           You have 30 days to cancel. After that the account, your personal
@@ -56,7 +62,8 @@ export default function PrivacyChoicesPage() {
           In the app or on the web, open Your data and choose Export. The file
           holds your profile, wallets, transactions, budgets, goals, rules,
           people and payment requests. For anything else we hold, such as
-          uploaded documents or support messages, write to <PrivacyEmail />.
+          uploaded documents, subscription records or support messages, write to{" "}
+          <PrivacyEmail />.
         </p>
       </LegalSection>
 
@@ -65,6 +72,11 @@ export default function PrivacyChoicesPage() {
           <li>Phone alerts: in Notifications settings, or your phone&rsquo;s settings.</li>
           <li>Android message capture: disconnect in the app, or remove notification access.</li>
           <li>iPhone message capture: delete the automation in Apple&rsquo;s Shortcuts app.</li>
+          <li>
+            Usage sharing: in the app, open Settings, then Goals &amp;
+            preferences. Turn it off and save. This also deletes what was
+            recorded.
+          </li>
           <li>Report emails and AI commentary: in Report schedule.</li>
           <li>Camera, contacts and photos: in your phone&rsquo;s settings.</li>
         </ul>

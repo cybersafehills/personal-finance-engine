@@ -16,6 +16,7 @@ import { journey as c } from "@/theme/journey-art";
 import { AccountScreens } from "./AccountScreens";
 import { AnswerChoices, type Question } from "./AnswerChoices";
 import { DemoRecord } from "./DemoRecord";
+import { Problem } from "./Fields";
 import { JourneyFrame } from "./JourneyFrame";
 import { journeyInk, useJourneyLook } from "./look";
 import { COPY, JOURNEY_STEPS, skyAt, type JourneyStepId } from "./steps";
@@ -125,7 +126,7 @@ export function JourneyQuestions(props: Props) {
       >
         {screen === "value" ? <DemoRecord /> : null}
         {question ? <AnswerChoices question={question} options={optionsFor(def, answers.intent).map((o) => ({ id: o.id, label: WORDING[o.id] ?? o.label }))} selected={selected} onToggle={toggle} /> : null}
-        {problem ? <Text accessibilityRole="alert" style={styles.problem}>{problem}</Text> : null}
+        <Problem>{problem}</Problem>
       </JourneyFrame>
     </>
   );
@@ -138,5 +139,4 @@ const styles = StyleSheet.create({
   box: { width: 20, height: 20, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   boxOn: { backgroundColor: c.amber, borderColor: c.amber },
   consentText: { flexShrink: 1 },
-  problem: { color: c.flagLight, marginTop: 12 },
 });

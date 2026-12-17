@@ -24,6 +24,6 @@ export function PhoneAlerts() {
     finally { setBusy(false); }
   }
   return <MenuGroup title="On this phone" footer={message ?? error ?? (pushSupported ? "Receive notifications on this phone. Your in-app inbox stays available when alerts are off." : "Phone alerts need the app installed on a real phone.")}>
-    <MenuRow icon="bell" label="Phone alerts" toggle={!!data} onToggle={toggle} toggleDisabled={!pushSupported || busy || data === null} />
+    <MenuRow icon="smartphone" label="Phone alerts" toggle={!!data} onToggle={toggle} toggleDisabled={!pushSupported || busy || data === null} />
   </MenuGroup>;
 }

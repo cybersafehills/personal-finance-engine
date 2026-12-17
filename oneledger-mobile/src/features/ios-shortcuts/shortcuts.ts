@@ -5,24 +5,30 @@
 // Spec: docs/oneledger-capture-shortcut.md. The name must match exactly; the
 // run URL and the automation refer to the shortcut by name.
 
+import type { ShortcutOutcome } from "./shortcut-return";
+
 export const CAPTURE_SHORTCUT_NAME = "OneLedger Capture";
 
 /**
  * Runs the Shortcut with `input`. encodeURIComponent encodes spaces as %20,
  * never "+": the Shortcuts URL scheme treats "+" literally and reports "the
- * file doesn't exist". With `returnUrl`, uses Apple's x-callback-url form so
+ * file doesn't exist". With `returnTo`, uses Apple's x-callback-url form so
  * Shortcuts brings the person back whether the run succeeds, fails or is
- * cancelled. Coming back is not proof: the app still asks the server.
+ * cancelled, and says which. Coming back is not proof: the app still asks the
+ * server.
  */
-export function runShortcutUrl(input: string, returnUrl?: string): string {
+export function runShortcutUrl(input: string, returnTo?: Record<ShortcutOutcome, string>): string {
   const query = [
     `name=${encodeURIComponent(CAPTURE_SHORTCUT_NAME)}`,
     "input=text",
     `text=${encodeURIComponent(input)}`,
   ];
-  if (!returnUrl) return `shortcuts://run-shortcut?${query.join("&")}`;
-  const back = encodeURIComponent(returnUrl);
-  query.push(`x-success=${back}`, `x-cancel=${back}`, `x-error=${back}`);
+  if (!returnTo) return `shortcuts://run-shortcut?${query.join("&")}`;
+  query.push(
+    `x-success=${encodeURIComponent(returnTo.done)}`,
+    `x-cancel=${encodeURIComponent(returnTo.cancelled)}`,
+    `x-error=${encodeURIComponent(returnTo.failed)}`,
+  );
   return `shortcuts://x-callback-url/run-shortcut?${query.join("&")}`;
 }
 

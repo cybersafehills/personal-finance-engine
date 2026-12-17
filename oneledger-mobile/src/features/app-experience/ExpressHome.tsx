@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useCallback } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { Button, EmptyState, ListGroup, ListRow, MoneyAmount, Screen, ScreenHeader, Text } from "@/components/ds";
+import { Button, EmptyState, ListGroup, ListRow, MoneyAmount, Screen, Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { PayLauncher } from "@/components/shell/PayLauncher";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
@@ -49,8 +49,7 @@ export function ExpressHome() {
 
   if (!payConfig) {
     return (
-      <Screen>
-        <ScreenHeader title="Pay" />
+      <Screen edges={["left", "right"]}>
         {!configLoaded ? (
           <Text variant="label" color="textMuted" accessibilityRole="alert">
             Loading…
@@ -74,8 +73,9 @@ export function ExpressHome() {
   const rows = activity.data && activity.data.spaceId === activeId ? activity.data.rows : null;
 
   return (
-    <Screen>
-      <ScreenHeader title="Pay" subtitle="Prepare a payment or find a USSD code." />
+    <Screen edges={["left", "right"]}>
+      {/* The tabs' shared top bar names the page. */}
+      <Text color="textSecondary">Prepare a payment or find a USSD code.</Text>
 
       <View style={styles.section}>
         <View style={styles.sectionHead}>

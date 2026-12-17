@@ -57,7 +57,7 @@ describe("Saved recipients", () => {
     await render(<Recipients />);
     await fireEvent.press(await screen.findByRole("button", { name: "Add a recipient" }));
     await fireEvent.changeText(screen.getByLabelText("Name"), "Kigali Shop");
-    await fireEvent.press(screen.getByRole("button", { name: "A merchant" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "A merchant" }));
     await fireEvent.changeText(screen.getByLabelText("Merchant code"), "123456");
     await fireEvent.press(screen.getByRole("button", { name: "Save recipient" }));
     await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ name: "Kigali Shop", kind: "merchant", number: "123456", trusted: false })));

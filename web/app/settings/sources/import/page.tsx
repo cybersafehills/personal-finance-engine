@@ -2,6 +2,7 @@ import {
   getMyFinancialSources,
   getSourceIngestEmails,
 } from "../../../../lib/queries";
+import { supabaseSession } from "../../../../lib/supabase-session-server";
 import { PageHeader } from "../../../../components/PageHeader";
 import { EmptyState } from "../../../../components/EmptyState";
 import { StatementImportFlow } from "../../../../components/StatementImportFlow";
@@ -22,6 +23,9 @@ const PROVIDER_LABELS: Record<string, string> = {
 };
 
 export default async function ImportStatementPage() {
+  // The account made during setup has no source yet; imports need one.
+  const { error: prepareError } = await (await supabaseSession()).rpc("prepare_personal_import_accounts");
+  if (prepareError) console.error("prepare_personal_import_accounts failed:", prepareError.message);
   const sources = await getMyFinancialSources();
   const pdfEnabled = isPdfStatementImportEnabled();
   const emailEnabled = isEmailStatementIngestEnabled();
@@ -46,8 +50,10 @@ export default async function ImportStatementPage() {
       {options.length === 0
         ? (
           <EmptyState
-            title="No accounts yet"
-            description="Add an account under Settings → Accounts first, then come back to import its statement."
+            title={prepareError ? "Your accounts couldn't load" : "No accounts yet"}
+            description={prepareError
+              ? "Please refresh the page to try again."
+              : "Add an account under Settings → Accounts first, then come back to import its statement."}
           />
         )
         : (

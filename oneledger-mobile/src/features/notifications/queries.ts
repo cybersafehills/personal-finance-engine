@@ -44,10 +44,17 @@ export async function getUnreadNotificationCount(): Promise<number> {
   return error ? 0 : Number(data ?? 0);
 }
 
+/** Throws when the change did not reach the server, so a screen never claims "read" for a failed write. */
 export async function markNotificationRead(id: string): Promise<void> {
-  await supabase?.rpc("mark_notification_read", { p_id: id });
+  if (!supabase) throw new Error("not configured");
+  const { error } = await supabase.rpc("mark_notification_read", { p_id: id });
+  if (error) throw new Error(error.message);
 }
 
 export async function markAllNotificationsRead(): Promise<void> {
-  await supabase?.rpc("mark_all_notifications_read");
+  if (!supabase) throw new Error("not configured");
+  const { error } = await supabase.rpc("mark_all_notifications_read");
+  if (error) throw new Error(error.message);
 }
+
+export const MARK_READ_FAILED = "Couldn't update this notification. Check your connection and try again.";

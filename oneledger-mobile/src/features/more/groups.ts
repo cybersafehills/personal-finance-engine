@@ -8,30 +8,36 @@ export type MoreFlag = "fold" | "referrals" | "support" | "wallets" | "people" |
 
 export type MoreFlags = Partial<Record<MoreFlag, boolean>>;
 
+/** A screen in this app. */
 export type MoreRoute =
-  | "/categories"
-  | "/reports"
+  | "/accounts"
+  | "/account-sharing"
   | "/bills"
-  | "/statements"
-  | "/insights"
-  | "/people"
-  | "/wallets"
+  | "/categories"
   | "/goals"
-  | "/requests"
+  | "/guides"
+  | "/import-statement"
+  | "/insights"
+  | "/integrations"
+  | "/my-banks"
+  | "/partner-offers"
   | "/payment-activity"
   | "/payment-templates"
-  | "/ussd"
-  | "/my-banks"
+  | "/people"
+  | "/referrals"
+  | "/reports"
+  | "/requests"
   | "/save-on"
   | "/space-members"
-  | "/notifications"
-  | "/security"
-  | "/settings"
-  | "/referrals"
-  | "/support";
+  | "/statements"
+  | "/support"
+  | "/ussd"
+  | "/wallets";
+
+/** A page on the web, opened in the browser (the person may need to sign in). */
+export type MoreWebPath = "/integrations/developer";
 
 export type MoreLink = {
-  route: MoreRoute;
   label: string;
   /** Search metadata; displayed only when it adds useful context. */
   hint: string;
@@ -39,15 +45,27 @@ export type MoreLink = {
   requires?: MoreFlag;
   /** Dark by default: shown only when the server says it is on (not when the answer is unknown). */
   onlyWhenOn?: boolean;
-};
+} & ({ route: MoreRoute; web?: false } | { route: MoreWebPath; web: true });
 
 export type MoreGroup = { title: string; links: MoreLink[] };
 
+/** Drawn on its own, so help is there even before the server has answered. */
+export const HELP_TITLE = "Help";
+/** One row of its own near the top, without a heading. */
+export const INVITE_TITLE = "Invite";
+
+// More holds the things you open and use. How the app itself behaves lives in
+// Settings (features/settings/groups.ts). Nothing is listed in both.
 export const MORE_GROUPS: readonly MoreGroup[] = [
+  {
+    title: INVITE_TITLE,
+    links: [{ route: "/referrals", label: "Invite friends", hint: "Share OneLedger with someone you know.", showHint: true, requires: "referrals", onlyWhenOn: true }],
+  },
   {
     title: "Money",
     links: [
       { route: "/wallets", label: "Wallets", hint: "Your balances, and how sure we are about each one.", requires: "wallets", onlyWhenOn: true },
+      { route: "/accounts", label: "Financial accounts", hint: "Add or manage your MoMo, bank and cash accounts." },
       { route: "/categories", label: "Categories", hint: "See where your money has gone." },
       { route: "/goals", label: "Goals", hint: "See how your savings goals are going." },
       { route: "/people", label: "People & merchants", hint: "Who you pay and who pays you.", requires: "people", onlyWhenOn: true },
@@ -56,16 +74,8 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
     ],
   },
   {
-    title: "Documents",
-    links: [
-      { route: "/reports", label: "Reports", hint: "Your daily financial reports." },
-      { route: "/statements", label: "Statements", hint: "Generated statements to view or download.", requires: "statements" },
-    ],
-  },
-  {
     title: "Payments",
     links: [
-      { route: "/referrals", label: "Invite friends", hint: "Your invitations and referral history.", requires: "referrals", onlyWhenOn: true },
       { route: "/requests", label: "Payment requests", hint: "Ask someone to pay you with a link.", showHint: true, requires: "paymentRequests", onlyWhenOn: true },
       { route: "/payment-activity", label: "Payment activity", hint: "Prepared payments and their status.", showHint: true, requires: "assistedPay", onlyWhenOn: true },
       { route: "/payment-templates", label: "Payment templates", hint: "Saved payments you can reuse.", requires: "assistedPay", onlyWhenOn: true },
@@ -75,10 +85,33 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
     ],
   },
   {
-    title: "Account",
+    title: "Documents",
     links: [
+      { route: "/reports", label: "Reports", hint: "Your daily financial reports." },
+      { route: "/statements", label: "Statements", hint: "Generated statements to view or download.", requires: "statements" },
+      { route: "/import-statement", label: "Import a statement", hint: "Add past transactions from a CSV file.", showHint: true },
+    ],
+  },
+  {
+    title: "Spaces & connections",
+    links: [
+      { route: "/space-members", label: "Spaces & members", hint: "Manage Spaces, members and roles." },
+      { route: "/account-sharing", label: "Account sharing", hint: "Choose what each Space can see.", showHint: true, requires: "spaces", onlyWhenOn: true },
+      { route: "/integrations", label: "Integrations", hint: "Connect services and move your data.", showHint: true, requires: "integrations", onlyWhenOn: true },
+      { route: "/integrations/developer", web: true, label: "Developer platform", hint: "API keys, webhooks and the marketplace.", showHint: true, requires: "developer", onlyWhenOn: true },
+    ],
+  },
+  {
+    title: "Discover",
+    links: [
+      { route: "/partner-offers", label: "Offers & partners", hint: "Explore clearly labelled partner benefits", showHint: true },
+    ],
+  },
+  {
+    title: HELP_TITLE,
+    links: [
+      { route: "/guides", label: "Guides & help", hint: "Short tutorials, onboarding and tours." },
       { route: "/support", label: "Help & support", hint: "Ask us anything about OneLedger and follow your requests.", requires: "support", onlyWhenOn: true },
-      { route: "/settings", label: "Settings", hint: "Profile, accounts, Spaces, security and plan." },
     ],
   },
 ];

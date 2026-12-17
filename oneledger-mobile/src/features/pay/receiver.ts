@@ -44,7 +44,7 @@ const MERCHANT_TO = 12;
 /** The most eKash sends in one transfer. */
 export const EKASH_LIMIT_RWF = 10_000_000;
 
-const networkOf = (msisdn: string): Via => (/^2507[89]/.test(msisdn) ? "mtn" : "airtel");
+export const networkOf = (msisdn: string): Via => (/^2507[89]/.test(msisdn) ? "mtn" : "airtel");
 /** An unknown payer (no accounts loaded) is treated as MTN, whose menu both routes use. */
 const viaOf = (payer: PayerNetwork): Via => payer ?? "mtn";
 

@@ -30,7 +30,7 @@ export default function Integrations() {
   if (!data) return <MenuScreen title="Integrations">
     {loading ? <ActivityIndicator accessibilityLabel="Loading integrations" color={colors.accent}/> : <EmptyState title={error ?? "Integrations couldn’t be loaded."} action={<Button label="Try again" onPress={refresh}/>}/>}
   </MenuScreen>;
-  if (!data.enabled) return <MenuScreen title="Integrations"><EmptyState title="Integrations aren’t available for this Space." action={<Button label="Back to Settings" variant="secondary" onPress={() => router.replace("/settings")}/>}/></MenuScreen>;
+  if (!data.enabled) return <MenuScreen title="Integrations"><EmptyState title="Integrations aren’t available for this Space." action={<Button label="Back to More" variant="secondary" onPress={() => router.replace("/more")}/>}/></MenuScreen>;
 
   return <MenuScreen title="Integrations" action={<Button label={refreshing ? "Refreshing" : "Refresh"} variant="ghost" size="sm" loading={refreshing} onPress={refresh}/>}>
     {error ? <Text color="attention" accessibilityRole="alert">Couldn’t refresh. Showing the last loaded information for this Space.</Text> : null}

@@ -10,7 +10,8 @@ import { configurationProps, useQuestionDraft } from "@/features/growth/useQuest
 import { journeyFlow } from "@/features/journey/enabled";
 import { JourneyQuestions } from "@/features/journey/JourneyQuestions";
 import { OptionRow, Segmented } from "@/features/onboarding/OptionRow";
-import { INTERVALS, PLANS, formatRwf, offeredIntervals, priceRwf, type Interval, type PlanId } from "@/features/plan/catalog";
+import { storeOffer } from "@/features/plan/billing";
+import { INTERVALS, PLANS, offeredIntervals, type Interval, type PlanId } from "@/features/plan/catalog";
 import { plansVisible } from "@/features/plan/visibility";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
@@ -113,8 +114,8 @@ function Questions() {
             options={offeredIntervals(resolved.plan).map((i) => ({ value: i, label: INTERVALS[i].label }))}
             onChange={(i: Interval) => commit({ selection: { plan: resolved.plan, interval: i }, selectionSource: "explicit" })}
           />
-          <Text accessibilityLiveRegion="polite">{formatRwf(priceRwf(resolved.plan, resolved.interval) ?? 0)} per {INTERVALS[resolved.interval].unit}</Text>
-          <Text variant="caption" color="textMuted">List prices. Checkout isn&apos;t available yet: nothing is charged and no plan is started.</Text>
+          {storeOffer(resolved) ? <Text accessibilityLiveRegion="polite">{storeOffer(resolved)!.price} per {INTERVALS[resolved.interval].unit}</Text> : null}
+          <Text variant="caption" color="textMuted">Nothing is charged here and no plan is started.</Text>
           </> : null}
         </View>
       ) : null}

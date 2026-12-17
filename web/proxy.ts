@@ -108,7 +108,7 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   // Validate before rendering/streaming, so malformed invitation URLs get a
   // real 404 rather than a streamed notFound() response with HTTP 200.
-  if (pathname.startsWith("/join/") && (process.env.REFERRALS_ENABLED !== "true" || !/^\/join\/[0-9a-f]{32}$/.test(pathname))) {
+  if (pathname.startsWith("/join/") && (process.env.REFERRALS_ENABLED !== "true" || !/^\/join\/([0-9a-f]{32}|[2-9a-hj-np-zA-HJ-NP-Z]{8})$/.test(pathname))) {
     return new NextResponse("Invitation unavailable", { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" } });
   }
 
@@ -269,11 +269,14 @@ export const config = {
   // cookie. Each handler is dark unless MOBILE_API_ENABLED === "true" and
   // does its own auth (credentials for sign-in, a Supabase bearer JWT
   // elsewhere).
+  // /api/billing/apple/* is excluded: App Store Server Notifications are posted
+  // by Apple, never a browser. Behind this gate every one was 307'd to /login.
+  // The route is dark until configured and verifies Apple's signature itself.
   // /api/waitlist is excluded: the public pre-launch sign-up posted by the
   // marketing site. It never has a session; the route does its own origin,
   // shape and rate checks.
   // Credential-free, Apple-signed installation files must be downloadable by
   // Shortcuts without a browser login. No account data lives under this prefix.
   matcher:
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/cron|api/v1/|api/mobile/|api/health/email|api/admin/operational-health|api/waitlist|brand/|guides/|shortcuts/v2/|v1/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/cron|api/v1/|api/mobile/|api/health/email|api/admin/operational-health|api/waitlist|api/billing/apple/|brand/|guides/|shortcuts/v2/|v1/).*)",
 };

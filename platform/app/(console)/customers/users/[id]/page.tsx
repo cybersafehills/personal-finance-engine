@@ -4,10 +4,12 @@ import { buttonCls, ghostButtonCls, inputCls, Card, ErrorState, KpiCard, PageHea
 import { Flash } from "../../../../../components/ui/Flash";
 import { Icon } from "../../../../../components/ui/Icon";
 import { auditView, consoleRpc, requireSession } from "../../../../../lib/console/access";
+import type { AccessGrants } from "../../../../../lib/console/access-grants";
 import { can } from "../../../../../lib/console/permissions";
 import { customerSignals, type TicketRow } from "../../../../../lib/console/support";
 import { formatDate, formatDateTime, PLAN_LABELS, timeAgo } from "../../../../../lib/format";
 
+import { AccessGrantsCard } from "./AccessGrantsCard";
 import { grantMfaReset } from "./actions";
 import { MfaResetTable, VERIFICATION_METHODS, type MfaResetList } from "./MfaResetList";
 
@@ -38,6 +40,9 @@ export default async function CustomerPage({ params, searchParams }: { params: P
     : null;
   const openReset = resets?.ok && resets.data.rows.some((r) => r.status === "approved" || r.status === "pending_approval");
   const canReset = can(session.access, "reset_customer_mfa");
+  const access = can(session.access, "grant_platform_access")
+    ? await consoleRpc<AccessGrants>(session, "console_access_grants", { p_customer_id: id })
+    : null;
   const totalAccounts = c.workspaces.reduce((a, w) => a + w.accounts, 0);
   const totalConnections = c.workspaces.reduce((a, w) => a + w.connections, 0);
   const lastActivity = [c.last_sign_in_at, ...c.workspaces.map((w) => w.last_activity)].filter(Boolean).sort().pop() ?? null;
@@ -89,6 +94,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           )}
         </Card>
       </div>
+      {access ? <AccessGrantsCard data={access.ok ? access.data : null} customer={id} /> : null}
       {resets ? (
         <Card title="Two-step reset" subtitle="For a customer with no authenticator and no recovery codes. Confirm who they are first. Never ask for a password, an authenticator code or secret, or a recovery code." className="mt-4">
           {!resets.ok ? <ErrorState message="Resets could not be loaded." /> : resets.data.rows.length > 0

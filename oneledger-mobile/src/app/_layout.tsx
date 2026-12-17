@@ -7,21 +7,26 @@ import { Geist_500Medium } from "@expo-google-fonts/geist/500Medium";
 import { Geist_600SemiBold } from "@expo-google-fonts/geist/600SemiBold";
 import { Geist_700Bold } from "@expo-google-fonts/geist/700Bold";
 import { useFonts } from "expo-font";
-import { Stack, router, type Href } from "expo-router";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { pendingNativeAction, subscribeNativeActions, takePendingNativeAction } from "@/features/native-actions/routes";
+import { Stack } from "expo-router";
+import { AppleStoreSession } from "@/features/plan/AppleStoreSession";
+import { useEffect, useState } from "react";
+import { useOpenPendingLink } from "@/features/native-actions/useOpenPendingLink";
 
 import { SessionProvider, useSession } from "@/features/auth/SessionProvider";
 import { SessionStartupScreen } from "@/features/auth/SessionStartupScreen";
 import { ActiveSpaceProvider } from "@/features/spaces/ActiveSpaceProvider";
 import { LockProvider, useLock } from "@/features/lock/LockProvider";
-import { LockScreen } from "@/features/lock/LockScreen";
+import { LockOverlay } from "@/features/lock/LockOverlay";
+import { useLockOnlyWhenSignedIn } from "@/features/lock/useLockOnlyWhenSignedIn";
+import { PushRevocationRetry } from "@/features/push/PushRevocationRetry";
+import { FirstSync } from "@/offline/FirstSync";
 import { OfflineProvider } from "@/offline/OfflineProvider";
 import { useWelcomeSeen } from "@/features/welcome/welcome-seen";
 import { WelcomeContext } from "@/features/welcome/WelcomeContext";
 import { journeyFlow } from "@/features/journey/enabled";
 import { AccountScreens } from "@/features/journey/AccountScreens";
 import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
+import { hydrateMoreFlags } from "@/features/more/flags-cache";
 import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate";
 
 // Which screens exist depends on the session:
@@ -33,19 +38,15 @@ import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate
 // The lock screen is an overlay rather than a route so the navigation
 // state underneath survives a lock/unlock.
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { loading, startupError, retrySession, session, mfaRequired } = useSession();
   const lock = useLock();
+  useLockOnlyWhenSignedIn(!loading && !startupError && !session);
   const welcome = useWelcomeSeen();
   const setup = useSetupGate();
   const startupFailure = startupError ?? lock.startupError ?? null;
 
-  const pending = useSyncExternalStore(subscribeNativeActions, pendingNativeAction, () => null);
-  useEffect(() => {
-    if (!fontsReady || loading || lock.loading || startupFailure || !session || mfaRequired || setup.needed || setup.loading || lock.locked || lock.obscured) return;
-    const target = takePendingNativeAction();
-    if (target) router.replace(target as Href);
-  }, [fontsReady, loading, lock.loading, startupFailure, session, mfaRequired, setup.needed, setup.loading, lock.locked, lock.obscured, pending]);
+  useOpenPendingLink(fontsReady && !loading && !lock.loading && !startupFailure && !!session && !mfaRequired && !setup.needed && !setup.loading && !lock.locked && !lock.obscured);
 
   // The journey keeps the welcome "unseen" while an account is being made, so it is marked
   // here, the first time someone is signed in.
@@ -81,10 +82,14 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   return (
     <WelcomeContext.Provider value={welcome.markSeen}>
       <AccountScreens.Provider value={{ open: accountOpen, ask: () => setAccountAsked(true) }}>
-      {config.growthOnboarding && !setup.loading ? <GrowthSession userId={session?.user.id ?? null} /> : null}
+      {session && !mfaRequired ? <AppleStoreSession key={session.user.id} /> : null}
+      {config.growthOnboarding && !setup.loading ? <GrowthSession /> : null}
       <Stack
         screenOptions={{
           headerShown: false,
+          // iOS colours the status bar from the screen, not from <StatusBar>. Without
+          // this the time and battery are white on our light pages.
+          statusBarStyle: isDark ? "light" : "dark",
           contentStyle: { backgroundColor: colors.background },
         }}
       >
@@ -111,9 +116,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         </Stack.Protected>
       </Stack>
       {signedIn && lock.locked ? (
-        <LockScreen mode="locked" />
+        <LockOverlay mode="locked" />
       ) : signedIn && lock.obscured ? (
-        <LockScreen mode="cover" />
+        <LockOverlay mode="cover" />
       ) : null}
       </AccountScreens.Provider>
     </WelcomeContext.Provider>
@@ -139,6 +144,10 @@ export default function RootLayout() {
     Geist_700Bold,
   });
 
+  // Read the remembered More/Settings flags while fonts and the session start, so those
+  // screens have their full shape on first paint rather than rows arriving one by one.
+  useEffect(() => { void hydrateMoreFlags(); }, []);
+
   // Render nothing until Geist is ready so text never flashes in a fallback
   // face. On a font error, carry on with the system font rather than block.
   // Providers mount while fonts load, so secure session, app lock, Spaces and
@@ -147,11 +156,13 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <NavigationTheme>
+        <PushRevocationRetry />
         <SessionProvider>
           <LockProvider>
             <PrivacyProvider>
               <OfflineFromSession>
                 <ActiveSpaceProvider>
+                  <FirstSync />
                   <SetupGateFromSession>
                     <RootNavigator fontsReady={fontsLoaded || !!fontError} />
                   </SetupGateFromSession>

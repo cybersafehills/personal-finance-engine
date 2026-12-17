@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AuthButton, AuthField, AuthLink, AuthNote, AuthScene } from "@/features/auth/AuthScene";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useLock } from "@/features/lock/LockProvider";
+import { withTimeout } from "@/lib/with-timeout";
 
 // Second step for accounts with an authenticator app enrolled (same rule as
 // the web's /auth/mfa): the session exists but is not trusted until the
@@ -23,8 +24,15 @@ export default function Mfa() {
     }
     setBusy(true);
     setError(null);
-    const result = await verifyMfa(digits);
-    setBusy(false);
+    let result: Awaited<ReturnType<typeof verifyMfa>>;
+    try {
+      // Bounded: a stalled connection must not leave the button spinning forever.
+      result = await withTimeout(() => verifyMfa(digits));
+    } catch {
+      result = { ok: false, message: "Couldn't verify the code. Check your connection and try again." };
+    } finally {
+      setBusy(false);
+    }
     if (!result.ok) {
       setError(result.message);
       setCode("");

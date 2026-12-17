@@ -11,7 +11,6 @@ import {
   EmptyState,
   ListScreen,
   useListContentStyle,
-  ScreenHeader,
   Text,
   TextField,
 } from "@/components/ds";
@@ -91,7 +90,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
   const pageKeyRef = useRef(pageKey);
   const senders = useSenderSlots(displayedRows, loadedAt);
   const loadStats = useCallback(() => loadHeaderStats(activeId), [activeId]);
-  const { data: stats } = useQuery(loadStats, { refreshIntervalMs: 60000 });
+  const { data: stats } = useQuery(loadStats, { refreshIntervalMs: 60000, cacheKey: "transactions:stats" });
   // Debounce typing into the applied query.
   useEffect(() => {
     const timer = setTimeout(() => setQuery(input), SEARCH_DEBOUNCE_MS);
@@ -192,19 +191,6 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
         }
         ListHeaderComponent={
           <View style={{ gap: space[2] }}>
-            <ScreenHeader
-              inline
-              title="Transactions"
-              action={
-                <Button
-                  label="Add"
-                  size="sm"
-                  variant="secondary"
-                  accessibilityLabel="Add transaction"
-                  onPress={() => router.push("/add-transaction")}
-                />
-              }
-            />
             <GuideSuggestion id={stats && stats.reviewCount > 0 && !accountId ? "inbox" : "transaction"} enabled={!loading && !error && displayedRows.length > 0} />
             {error && displayedRows.length > 0 ? <View style={{ gap: 8 }}><Text color="attention">{error} Showing previously loaded transactions.</Text><Button label="Try again" onPress={() => void loadFirstPage(true)} variant="secondary" /></View> : null}
             <PartnerPlacement id="transactions" ready={!loading && !error && displayedRows.length > 0} />
@@ -261,7 +247,6 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
         ListEmptyComponent={
           loading || (pageKey !== viewKey && !error) ? (
             <View accessibilityRole="progressbar" accessibilityLabel="Loading transactions" accessibilityState={{ busy: true }} style={{ marginTop: space[4], gap: 10 }}>
-              <Text variant="label" color="textMuted">Loading transactions…</Text>
               {[0, 1, 2].map(key => <View key={key} accessible={false} style={{ minHeight: 64, padding: 14, borderRadius: 12, backgroundColor: colors.surface, gap: 10 }}>
                 <View style={{ width: "55%", height: 12, borderRadius: 4, backgroundColor: colors.borderSubtle }} />
                 <View style={{ width: "30%", height: 10, borderRadius: 4, backgroundColor: colors.borderSubtle }} />

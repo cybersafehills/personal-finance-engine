@@ -12,9 +12,9 @@ export function SoftIconTile({ name, size = 34 }: { name: IconName; size?: numbe
   const { colors: c } = useTheme();
   const [backgroundColor, color] = ["trash-2", "log-out"].includes(name) ? [c.menuDangerBg, c.menuDangerInk]
     : ["users", "user", "message-circle", "heart", "gift"].includes(name) ? [c.menuPeopleBg, c.menuPeopleInk]
-    : ["star", "award", "target", "flag", "percent"].includes(name) ? [c.menuWarmBg, c.menuWarmInk]
+    : ["star", "award", "target", "flag", "percent", "zap"].includes(name) ? [c.menuWarmBg, c.menuWarmInk]
     : ["sun", "moon", "calendar", "clock", "bell", "globe", "smartphone"].includes(name) ? [c.menuPreferenceBg, c.menuPreferenceInk]
-    : ["lock", "shield", "settings", "help-circle", "eye", "code"].includes(name) ? [c.menuNeutralBg, c.menuNeutralInk]
+    : ["lock", "shield", "settings", "sliders", "help-circle", "eye", "eye-off", "code"].includes(name) ? [c.menuNeutralBg, c.menuNeutralInk]
     : [c.menuMoneyBg, c.menuMoneyInk];
   return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: 11, backgroundColor, alignItems: "center", justifyContent: "center" }}>
     <Feather name={name} size={20} color={color} />
@@ -26,7 +26,7 @@ export function iconGradient(name: IconName, colors: ReturnType<typeof useTheme>
   if (["dollar-sign", "download", "trending-up", "check-circle", "repeat", "credit-card", "send", "plus-circle", "file-text", "copy", "pie-chart", "bar-chart-2"].includes(name)) return [colors.iconMoneyStart, colors.iconMoneyEnd];
   if (["book-open", "zap", "star", "award", "target", "flag", "calendar", "sun"].includes(name)) return [colors.iconLearningStart, colors.iconLearningEnd];
   if (["mail", "message-circle", "heart", "gift", "bell", "smartphone", "users", "user", "inbox"].includes(name)) return [colors.iconCommunicationStart, colors.iconCommunicationEnd];
-  if (["settings", "lock", "shield", "help-circle", "log-out", "eye", "trash-2"].includes(name)) return [colors.iconNeutralStart, colors.iconNeutralEnd];
+  if (["settings", "sliders", "lock", "shield", "help-circle", "log-out", "eye", "eye-off", "trash-2"].includes(name)) return [colors.iconNeutralStart, colors.iconNeutralEnd];
   return [colors.homeGradientStart, colors.homeGradientEnd];
 }
 /** Glyph colour for a bare icon on the page/surface: the family colour end that reads best in the current theme. */

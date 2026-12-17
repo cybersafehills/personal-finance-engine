@@ -5,7 +5,6 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
-import { WalletLogo } from "@/components/brand/ProviderLogo";
 import { Text } from "@/components/ds";
 import { AnimatedAmount } from "@/components/motion/AnimatedAmount";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
@@ -74,6 +73,13 @@ export function WalletCarousel({ wallets, fallback, loading, preferenceScope, co
   </View>;
 }
 
+/** Unsynced entries never alter the reported balance; the estimate says what it would be with them. */
+export function pendingNote(balance:CurrentBalance,hidden:boolean):string {
+  const count=balance.pendingCount ?? 0;
+  const note=`${count} local change${count===1?"":"s"} not yet confirmed.`;
+  return hidden ? note : `${note} Estimated balance ${formatMoney(BigInt(balance.amountRwf+(balance.pendingEffectRwf ?? 0)),"RWF")}`;
+}
+
 function WalletBalanceCard({hideAdd=false,corner,wallet,fallback,loading,defaultOnLaunch=false,saving=false,onMakeDefault,guideEnabled=true}:{hideAdd?:boolean;corner?:ReactNode;guideEnabled?:boolean;wallet?:Wallet;fallback?:CurrentBalance|null;loading:boolean;defaultOnLaunch?:boolean;saving?:boolean;onMakeDefault?:()=>void}) {
   const styles=useStyles();
   const {colors}=useTheme();
@@ -94,7 +100,7 @@ function WalletBalanceCard({hideAdd=false,corner,wallet,fallback,loading,default
   return <View style={{gap:6}}>
     <GuideAnchor id="overview" enabled={guideEnabled}><View testID="balance-card" style={styles.card} onLayout={({nativeEvent:{layout}})=>setSize(old=>old.width===layout.width&&old.height===layout.height?old:{width:layout.width,height:layout.height})}>
       <Svg testID="balance-card-background" width={size.width} height={size.height} viewBox="0 0 360 220" preserveAspectRatio="none" style={StyleSheet.absoluteFill} accessible={false} pointerEvents="none"><Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={colors.homeGradientStart}/><Stop offset="1" stopColor={colors.homeGradientEnd}/></LinearGradient></Defs><Rect width={360} height={220} fill={`url(#${id})`}/><Path d="M150 0H220L360 140V210Z" fill={colors.onSolid} fillOpacity={0.05}/><Path d="M256 0H304L360 56V104Z" fill={colors.onSolid} fillOpacity={0.07}/></Svg>
-      <View style={styles.cardTop}><Pressable accessibilityRole="button" accessibilityLabel={wallet ? `View ${wallet.name}` : "View wallets"} onPress={()=>router.push(wallet ? {pathname:"/wallet/[id]",params:{id:wallet.id}} : "/wallets")} style={styles.name}>{wallet?<View style={{marginRight:4}}><WalletLogo provider={wallet.provider} name={wallet.name} size={28}/></View>:null}<Text variant="label" color="onSolid" numberOfLines={2} style={{flexShrink:1}}>{label}</Text><Feather name="chevron-right" size={16} color={colors.onSolid}/></Pressable>{wallet?<Pressable accessibilityRole="button" accessibilityLabel={defaultOnLaunch?`${wallet.name} is the default landing wallet`:`Use ${wallet.name} on launch`} disabled={defaultOnLaunch||saving||!onMakeDefault} onPress={onMakeDefault} style={styles.defaultButton}><Feather name="star" size={13} color={defaultOnLaunch ? colors.brandAmber : colors.onSolid}/><Text variant="caption" color="onSolid" style={{fontSize:11,lineHeight:15}}>{saving?"Saving…":defaultOnLaunch?"Default":"Set default"}</Text></Pressable>:null}<Pressable accessibilityRole="button" accessibilityLabel={amountsHidden ? "Show balances" : "Hide balances"} onPress={toggleAmountsHidden} style={styles.eye}><Feather name={amountsHidden ? "eye-off" : "eye"} size={20} color={colors.brandAmber}/></Pressable></View>
+      <View style={styles.cardTop}><Pressable accessibilityRole="button" accessibilityLabel={wallet ? `View ${wallet.name}` : "View wallets"} onPress={()=>router.push(wallet ? {pathname:"/wallet/[id]",params:{id:wallet.id}} : "/wallets")} style={styles.name}><Text variant="label" color="onSolid" numberOfLines={2} style={{flexShrink:1}}>{label}</Text><Feather name="chevron-right" size={16} color={colors.onSolid}/></Pressable>{wallet?<Pressable accessibilityRole="button" accessibilityLabel={defaultOnLaunch?`${wallet.name} is the default landing wallet`:`Use ${wallet.name} on launch`} disabled={defaultOnLaunch||saving||!onMakeDefault} onPress={onMakeDefault} style={styles.defaultButton}><Feather name="star" size={13} color={defaultOnLaunch ? colors.brandAmber : colors.onSolid}/><Text variant="caption" color="onSolid" style={{fontSize:11,lineHeight:15}}>{saving?"Saving…":defaultOnLaunch?"Default":"Set default"}</Text></Pressable>:null}<Pressable accessibilityRole="button" accessibilityLabel={amountsHidden ? "Show balances" : "Hide balances"} onPress={toggleAmountsHidden} style={styles.eye}><Feather name={amountsHidden ? "eye-off" : "eye"} size={20} color={colors.brandAmber}/></Pressable></View>
       <View testID="balance-line" style={[styles.balanceLine,lineHeight>0&&{minHeight:lineHeight}]} onLayout={({nativeEvent:{layout}})=>setLineHeight(layout.height)}>{/* Only a confirmed balance rolls when it changes; a figure too long to fit unshrunk does not. */}<AnimatedAmount value={money.slice(prefix.length)} identity={wallet?.id} enabled={wallet?.balance.status==="confirmed"&&!amountsHidden&&money.length<=16} variant="display" color="onSolid" textStyle={styles.rollingAmount} style={[styles.balanceValue,styles.rollingRow]} lead={prefix?<Text variant="heading" color="onSolid" style={styles.currency}>{prefix}</Text>:null}><Text variant="display" color="onSolid" tabular adjustsFontSizeToFit numberOfLines={1} style={[styles.amount,styles.balanceValue]}>{/* Keep the existing 40pt amount line; the type control shares it. */}{prefix?<Text variant="heading" color="onSolid" style={styles.currency}>{prefix}</Text>:null}{money.slice(prefix.length)}</Text></AnimatedAmount><HomeSpaceSwitcher compact guideEnabled={guideEnabled}/></View>
       {/* Status and freshness share one line, so the card stays compact. */}
       <View style={styles.statusLine}>{wallet?.balance.status === "confirmed" ? null : <Text variant="caption" color="onSolid">{wallet ? STATUS_LABEL[wallet.balance.status] : fallback ? "Single provider snapshot" : "No wallet balance available"}</Text>}<Text variant="caption" color="onSolid" style={styles.updatedAt}>{asOf ? `Last updated on ${formatDateTime(asOf)}` : "Balance freshness unavailable"}</Text></View>
@@ -103,7 +109,7 @@ function WalletBalanceCard({hideAdd=false,corner,wallet,fallback,loading,default
       <View style={styles.actions}>{payOn?<><Pressable accessibilityRole="button" accessibilityLabel="Pay" onPress={()=>router.push(assistedOn?"/pay-new":"/pay-sheet")} style={({pressed})=>[styles.pill,styles.split,styles.pay,pressed&&styles.payPressed]}><Text variant="bodyStrong" color="onAmber">Pay</Text><Feather name="arrow-up-right" size={18} color={colors.onAmber}/></Pressable>{requestsOn?<Pressable accessibilityRole="button" accessibilityLabel="Request payment" onPress={()=>router.push("/request-new")} style={({pressed})=>[styles.pill,styles.split,pressed&&styles.pressed]}><Text variant="bodyStrong" color="onSolid">Request</Text><Feather name="arrow-down-left" size={18} color={colors.onSolid}/></Pressable>:null}{hideAdd?(requestsOn?null:<View style={{flex:1}}/>):addButton(true)}</>:hideAdd?<View style={{flex:1}}/>:addButton(false)}{corner}</View>
     </View>
     </GuideAnchor>
-    {!wallet && fallback?.pendingCount ? <Text variant="caption" color="attention">{fallback.pendingCount} local changes not yet confirmed</Text> : null}
+    {!wallet && fallback?.pendingCount ? <Text variant="caption" color="attention">{pendingNote(fallback,amountsHidden)}</Text> : null}
   </View>;
 }
 const useStyles=makeStyles(c=>StyleSheet.create({

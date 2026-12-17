@@ -11,6 +11,7 @@ import { radii, space } from "@/theme/tokens";
 import { groupByTitle } from "./grouping";
 import {
   getNotifications,
+  MARK_READ_FAILED,
   markAllNotificationsRead,
   markNotificationRead,
   type NotificationRow,
@@ -32,12 +33,19 @@ export function InboxNotifications() {
   const load = useCallback(() => getNotifications(RECENT_LIMIT), []);
   const { data, refresh } = useQuery(load);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [notice, setNotice] = useState<string | null>(null);
+  async function markRead(id: string) {
+    setNotice(null);
+    try { await markNotificationRead(id); } catch { setNotice(MARK_READ_FAILED); }
+    refresh();
+  }
 
   if (!data || data.length === 0) return null;
   const unread = data.filter((n) => n.readAt === null).length;
 
   async function open(n: NotificationRow) {
-    if (n.readAt === null) await markNotificationRead(n.id);
+    setNotice(null);
+    if (n.readAt === null) await markNotificationRead(n.id).catch(() => setNotice(MARK_READ_FAILED));
     const target = pushTarget({ resourceType: n.resourceType, resourceId: n.resourceId });
     if (target.pathname === "/notifications") refresh();
     else router.push(target);
@@ -56,20 +64,23 @@ export function InboxNotifications() {
             label="Mark all read"
             variant="ghost"
             onPress={async () => {
-              await markAllNotificationsRead();
+              setNotice(null);
+              try { await markAllNotificationsRead(); } catch { setNotice(MARK_READ_FAILED); }
               refresh();
             }}
           />
         </View>
       ) : null}
 
+      {notice ? <Text variant="caption" color="danger" accessibilityRole="alert">{notice}</Text> : null}
+
       {groupByTitle(data).map(({ first, rest }) => (
         <View key={first.id} style={styles.group}>
-          <Row n={first} onOpen={() => open(first)} onMarkRead={async () => { await markNotificationRead(first.id); refresh(); }} />
+          <Row n={first} onOpen={() => open(first)} onMarkRead={() => markRead(first.id)} />
           {rest.length > 0 ? (
             expanded.has(first.id) ? (
               rest.map((n) => (
-                <Row key={n.id} n={n} onOpen={() => open(n)} onMarkRead={async () => { await markNotificationRead(n.id); refresh(); }} />
+                <Row key={n.id} n={n} onOpen={() => open(n)} onMarkRead={() => markRead(n.id)} />
               ))
             ) : (
               <Button

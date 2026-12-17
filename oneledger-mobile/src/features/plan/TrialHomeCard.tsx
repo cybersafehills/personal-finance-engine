@@ -9,7 +9,7 @@ import { useQuery } from "@/hooks/useQuery";
 import { deviceStore } from "@/lib/device-store";
 import { formatDayMonth } from "@/lib/kigali-time";
 import { useTheme } from "@/theme/ThemeProvider";
-import { planLabel } from "../../../../web/shared/plans";
+import { commercialPlanLabel } from "../../../../web/shared/growth-profile";
 import { loadPlan } from "./queries";
 import { TRIAL_DAYS, trialProgress } from "./trial";
 
@@ -32,7 +32,7 @@ export function TrialHomeCard({ userId, spaceId }: { userId: string; spaceId: st
   if (!data || !endsAt || !key || stored?.key !== key || stored.dismissed) return null;
   const { daysLeft, daysUsed } = trialProgress(endsAt, data.readAt);
   if (daysLeft === 0) return null;
-  const title = data.plan === "free" ? "Your OneLedger trial" : `Your OneLedger ${planLabel(data.plan)} trial`;
+  const title = data.storedPlan === "free" ? "Your OneLedger trial" : `Your OneLedger ${commercialPlanLabel(data.storedPlan)} trial`;
   const dismiss = () => {
     setStored({ key, dismissed: true });
     void deviceStore.set(key, "dismissed").catch(() => {});

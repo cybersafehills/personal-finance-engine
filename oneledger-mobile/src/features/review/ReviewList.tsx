@@ -5,8 +5,7 @@ import {
   Button,
   EmptyState,
   ListScreen,
-  listContentStyle,
-  ScreenHeader,
+  useListContentStyle,
   Text,
 } from "@/components/ds";
 import { confirmCategory, dismissSuggestion, ReviewActionError } from "@/features/review/actions";
@@ -30,6 +29,7 @@ export function ReviewList({
   onRetryFullInbox?: () => void;
 }) {
   const { colors } = useTheme();
+  const listContent = useListContentStyle();
   const load = useCallback(() => getReviewQueue(), []);
   const { data, loading, refreshing, error, refresh } = useQuery(load);
   const [decided, setDecided] = useState<ReadonlySet<string>>(new Set());
@@ -68,17 +68,13 @@ export function ReviewList({
         data={rows}
         extraData={senders}
         keyExtractor={(row) => row.id}
-        contentContainerStyle={listContentStyle}
+        contentContainerStyle={listContent}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />
         }
         ListHeaderComponent={
           <View style={{ paddingTop: space[4], gap: space[3], marginBottom: space[3] }}>
-            <ScreenHeader
-              inline
-              title="Inbox"
-              subtitle={notice ?? "Transactions that need a category check"}
-            />
+            <Text variant="label" color="textMuted">{notice ?? "Transactions that need a category check"}</Text>
             {onRetryFullInbox ? (
               <Button label="Try the full inbox again" variant="secondary" onPress={onRetryFullInbox} />
             ) : null}

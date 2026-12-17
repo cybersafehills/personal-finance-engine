@@ -40,7 +40,14 @@ export function AccountPicker({
       </View>
     </>
   );
-  if (accounts.length === 1 && compact) return <Text variant="caption" color="onSolid" accessibilityLabel={`Paying from ${selected.name}`} style={styles.compactSingle}>{selected.name}</Text>;
+  if (accounts.length === 1 && compact) {
+    return (
+      <View style={styles.compactSingleRow} accessible accessibilityLabel={`Paying from ${selected.name}`}>
+        <WalletLogo provider={selected.provider} name={selected.name} size={22} />
+        <Text variant="caption" color="onSolid" numberOfLines={1} style={styles.compactSingle}>{selected.name}</Text>
+      </View>
+    );
+  }
   if (accounts.length === 1 && card) return <View style={[styles.field, styles.card]}>{cardContent}</View>;
   if (accounts.length === 1) {
     return (
@@ -99,7 +106,8 @@ export function AccountPicker({
 
 const useStyles = makeStyles((c) => StyleSheet.create({
   compact: { minHeight: 44, maxWidth: "100%", flexShrink: 1, borderWidth: 0, paddingHorizontal: 8, backgroundColor: "rgba(255,255,255,0.12)", gap: 4 },
-  compactSingle: { flexShrink: 1, paddingHorizontal: 6, paddingVertical: 8 },
+  compactSingle: { flexShrink: 1, paddingVertical: 8 },
+  compactSingleRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, paddingHorizontal: 6 },
   card: { minHeight: 64, paddingVertical: 10, borderColor: c.borderSubtle, backgroundColor: c.background },
   single: { textAlign: "center" },
   grow: { flex: 1, minWidth: 0 },

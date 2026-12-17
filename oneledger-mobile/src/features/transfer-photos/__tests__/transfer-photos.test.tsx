@@ -5,6 +5,8 @@ import type { TransactionRow } from "@/features/transactions/queries";
 import { clearSenderPhotos, heldVersions, readPhoto, rememberPhoto } from "@/features/transfer-photos/cache";
 import { requestTokenFromLink } from "@/features/transfer-photos/link";
 import { fetchSenderSlots, OFF_RETRY_MS, readReply, resetSenderPhotosBackoff } from "@/features/transfer-photos/service";
+import { stickerById } from "@/features/profile/stickers";
+import { contactAvatarFor } from "@/features/profile/ContactAvatar";
 import { candidateIds, useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 
 // The host image views on screen (the avatar is hidden from accessibility queries).
@@ -143,10 +145,11 @@ describe("activity row", () => {
     expect(images()[0].props.source).toEqual({ uri });
     expect(screen.getByRole("button").props.accessibilityLabel).toBe(`SYNTHETIC SMS NAME, from ${longName}, open details`);
   });
-  it("falls back to initials when there is no photo", async () => {
+  it("falls back to the assigned people sticker (never a photo) when no photo was shared", async () => {
     await render(<TransactionItem transaction={txn} sender={{ name: null, photoUri: null }} />);
     expect(images()).toHaveLength(0);
-    expect(screen.getByText("SS", { includeHiddenElements: true })).toBeTruthy();
+    const glyph = stickerById(contactAvatarFor(txn.counterparty_name ?? "").sticker)!.glyph;
+    expect(screen.getAllByText(glyph, { includeHiddenElements: true }).length).toBeGreaterThan(0);
   });
   it("falls back to initials when the image fails to load", async () => {
     await render(<TransactionItem transaction={txn} sender={{ name: "Sam Synthetic", photoUri: uri }} />);

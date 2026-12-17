@@ -15,11 +15,9 @@ jest.mock("@/lib/device-store",()=>({deviceStore:{get:(key:string)=>mockStoreGet
 const mockSpace = { activeId: "w1", active: { id: "w1", name: "Personal", kind: "personal" }, spaces: [] as {id:string;name:string;kind:string}[], setActive: jest.fn() };
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => mockSpace }));
-jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: { id: "u1", user_metadata: { full_name: "Fallback Name" } } } }) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ session: { user: { id: "u1", user_metadata: { full_name: "Fallback Name" } } } }) }));
 jest.mock("@/api/mobile-api", () => ({ fetchWallets: () => mockWallets(), fetchBudgets: () => mockBudget(), fetchInsights: (p: unknown) => mockInsights(p) }));
-jest.mock("@/features/home/live-data", () => ({ ...jest.requireActual("@/features/home/live-data"), profileName: async () => "Verified Person" }));
 jest.mock("@/features/transactions/queries", () => ({ getCurrentBalance: () => mockBalance(), getTransactions: (p: unknown) => mockRecent(p) }));
-jest.mock("@/features/notifications/queries", () => ({ getUnreadNotificationCount: async () => 2 }));
 const wallet = { id: "a", name: "Real MoMo wallet", provider: "mtn_momo", currency: "RWF", isPrimary: true, latestTxnAt: null, balance: { status: "confirmed", amountMinor: 14416n, asOf: "2026-11-19T06:47:00Z", basis: "provider_reported", reasons: [] } };
 const txn = (id: string) => ({ id, transaction_type: "merchant_payment", direction: "out", status: "success", settlement_state: "settled", currency: "RWF", amount_rwf: 1000, fee_rwf: 0, counterparty_name: "Live merchant " + id, occurred_at: "2026-11-19T06:47:00Z", category: "Food", category_decision_status: "confirmed" });
 const block = (income: bigint, expense: bigint): CurrencyOverview => ({
@@ -41,9 +39,22 @@ beforeEach(() => {
 });
 const renderHome=()=>render(<PrivacyProvider><Home /></PrivacyProvider>);
 describe("live Home", () => {
+  it("holds the recent-transactions space with row skeletons, not loading text, until they arrive",async()=>{
+    mockRecent.mockReturnValue(new Promise(()=>{}));
+    await renderHome();
+    expect(screen.getByTestId("home-recent-skeleton")).toBeTruthy();
+    expect(screen.queryByText("Loading transactions…")).toBeNull();
+  });
+  it("draws the last recent transactions on the first frame of a repeat visit",async()=>{
+    const first=await renderHome(); await screen.findByText("Live merchant 1");
+    await first.unmount();
+    mockRecent.mockReturnValue(new Promise(()=>{}));
+    await renderHome();
+    expect(screen.getByText("Live merchant 1")).toBeTruthy();
+    expect(screen.queryByTestId("home-recent-skeleton")).toBeNull();
+  });
   it("uses real wallet, profile and analytics values instead of sample figures",async()=>{
     await renderHome();
-    expect(await screen.findByText("VP")).toBeTruthy();
     expect((await screen.findAllByText("Real MoMo wallet")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("RWF 14,416").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText(/2,485,750/)).toBeNull();
@@ -206,20 +217,15 @@ it("falls back to an available wallet when the saved landing wallet was removed"
 it("opens the Space picker from the account type inside the balance card",async()=>{
  mockSpace.spaces=[{id:"w1",name:"Personal",kind:"personal"},{id:"w2",name:"Household",kind:"household"}];
  await renderHome();await screen.findAllByText("Real MoMo wallet");
- const header=within(screen.getByTestId("home-header"));
- expect(header.queryByRole("button",{name:/Change Space/})).toBeNull();
- expect(header.queryByText("Verified")).toBeNull();
  const picker=within(screen.getByTestId("balance-card")).getByRole("button",{name:"Change Space, Personal"});
  expect(picker.props.accessibilityValue).toEqual({text:"Personal"});
  await fireEvent.press(picker);
  await fireEvent.press(await screen.findByText("Household"));expect(mockSpace.setActive).toHaveBeenCalledWith("w2");
 });
-it("removes the banner and opens a fresh focused search",async()=>{
+it("opens on the balance, without a banner or greeting",async()=>{
  await renderHome();await screen.findAllByText("Real MoMo wallet");
  expect(screen.queryByText("OneLedger")).toBeNull();expect(screen.queryByText("Money overview")).toBeNull();
  expect(screen.queryByText(/Good morning|Good afternoon|Good evening/)).toBeNull();
- await fireEvent.press(screen.getByRole("button",{name:"Search transactions"}));
- expect(router.navigate).toHaveBeenLastCalledWith(expect.objectContaining({pathname:"/transactions",params:expect.objectContaining({focusSearch:expect.any(String),reset:expect.any(String),accountId:"",category:"",period:"all"})}));
 });
 
 it("keeps cash flow off Home and links to it from the trend graph",async()=>{
@@ -248,18 +254,10 @@ it("applies an inclusive custom trend range to the API instead of slicing six mo
  await waitFor(()=>expect(mockInsights).toHaveBeenCalledWith(expect.objectContaining({from:"2026-09-30T22:00:00.000Z",to:"2026-11-15T22:00:00.000Z",granularity:"week"})));
 });
 
- it("keeps the Home toolbar outside scrolling content and its actions accessible",async()=>{
-  await renderHome();await screen.findByText("Live merchant 1");
-  const toolbar=within(screen.getByTestId("home-fixed-toolbar"));
-  const content=within(screen.getByTestId("home-content-scroll"));
-  expect(content.queryByTestId("home-header")).toBeNull();
-  await fireEvent(screen.getByTestId("home-content-scroll"),"scroll",{nativeEvent:{contentOffset:{y:650}}});
-  expect(toolbar.queryByRole("button",{name:/Change Space/})).toBeNull();
-  expect(toolbar.getByRole("button",{name:"Your profile"})).toBeTruthy();
-  expect(toolbar.getByRole("button",{name:/Notifications/})).toBeTruthy();
-  await fireEvent.press(toolbar.getByRole("button",{name:"Search transactions"}));
-  expect(router.navigate).toHaveBeenLastCalledWith(expect.objectContaining({pathname:"/transactions",params:expect.objectContaining({focusSearch:expect.any(String)})}));
- });
+it("shows no company logos on the balance card or the wallet tiles",async()=>{
+ await renderHome();await screen.findAllByText("Real MoMo wallet");
+ expect(screen.container.queryAll((node)=>node.type==="Image")).toHaveLength(0);
+});
 
 it("omits balance status and empty comparison messages from the Home hero",async()=>{
  await renderHome();await screen.findAllByText("Real MoMo wallet");

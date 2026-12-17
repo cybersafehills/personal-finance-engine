@@ -73,3 +73,12 @@ export async function removeCode(id: string): Promise<SavedCode[]> {
   }
   return next;
 }
+
+/** Sign-out: saved codes belong to the person who made them, not to the phone. */
+export async function clearSavedCodes(): Promise<void> {
+  try {
+    await deviceStore.remove(KEY);
+  } catch {
+    // Nothing to clear.
+  }
+}

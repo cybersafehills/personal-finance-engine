@@ -57,6 +57,7 @@ performance profiling on low-end Android, PG17.
 | 27 | Express, keypad Pay, account with a reported balance | Small line above the receiver box: "Balance RWF … · <time>"; changes with the paying account |
 | 28 | Express, account with an estimated / out-of-date / no balance | "Balance about … · estimated" / "Last known balance … · <time>" / "Balance: not known yet" |
 | 29 | Classic, keypad Pay | No balance line |
+| 30 | Express with "Hide balances" or full privacy on | "Balance hidden", no amount on screen or in VoiceOver |
 
 ## Platform capability matrix
 

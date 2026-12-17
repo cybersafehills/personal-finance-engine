@@ -18,6 +18,7 @@ export function ReceiverField({
   active,
   error,
   detected,
+  detectedLogo,
   hint,
   onChange,
   changeLabel,
@@ -33,6 +34,8 @@ export function ReceiverField({
   error?: string;
   /** "Bank account · eKash", "Merchant code"… */
   detected?: string | null;
+  /** The detected network tile, shown before `detected` (an MTN or Airtel number, a merchant code). */
+  detectedLogo?: React.ReactNode;
   /** Something to check that doesn't stop the payment. */
   hint?: string;
   /** Offered when the same digits could be read another way. */
@@ -80,7 +83,8 @@ export function ReceiverField({
         <View style={[styles.foot, spotlight && styles.spotlightFoot]}>
           <View style={[styles.kind, spotlight && styles.spotlightKind, spotlight && !detected && !onChange && { display: "none" }]}>
             {detected ? (
-              <View style={[styles.chip, spotlight && styles.spotlightChip]}>
+              <View style={[styles.chip, spotlight && styles.spotlightChip, !!detectedLogo && styles.chipWithLogo]}>
+                {detectedLogo}
                 <Text variant="caption" color={spotlight ? "onSolid" : "accent"} accessibilityLiveRegion="polite">{detected}</Text>
               </View>
             ) : null}
@@ -101,6 +105,7 @@ export function ReceiverField({
 }
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
+  chipWithLogo: { flexDirection: "row", alignItems: "center", gap: 6 },
   spotlight: { backgroundColor: colors.homeGradientStart, borderColor: colors.homeGradientStart, borderRadius: 24, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10, gap: 6 },
   spotlightActive: { borderColor: colors.homeGradientEnd },
   spotlightInput: { color: colors.onSolid },

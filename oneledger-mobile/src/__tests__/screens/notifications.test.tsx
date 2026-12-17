@@ -9,7 +9,16 @@ const mockMarkRead = jest.fn();
 const mockMarkAll = jest.fn();
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
+const mockPush = { offered: false };
+jest.mock("@/features/push/push", () => ({
+  get pushOffered() { return mockPush.offered; },
+  pushSupported: true,
+  isPushEnabled: async () => false,
+  enablePush: jest.fn(),
+  disablePush: jest.fn(),
+}));
 jest.mock("@/features/notifications/queries", () => ({
+  MARK_READ_FAILED: "Couldn't update this notification. Check your connection and try again.",
   getNotifications: () => mockGet(),
   markNotificationRead: (id: string) => mockMarkRead(id),
   markAllNotificationsRead: () => mockMarkAll(),
@@ -37,6 +46,36 @@ beforeEach(() => {
 });
 
 describe("Notifications screen", () => {
+  it("offers no push control while push cannot be delivered (docs/mobile-push.md)", async () => {
+    mockGet.mockResolvedValue([]);
+    await render(<NotificationsScreen />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Notification settings" }));
+    expect(screen.getByText("Tips and reminders")).toBeTruthy();
+    for (const label of ["Phone alerts", "Send tips to this phone", "Lock-screen detail"]) expect(screen.queryByText(label)).toBeNull();
+  });
+
+  it("keeps the phone's own alert switches in the same row where push is set up", async () => {
+    mockPush.offered = true;
+    try {
+      mockGet.mockResolvedValue([]);
+      await render(<NotificationsScreen />);
+      expect(screen.queryByText("Phone alerts")).toBeNull();
+      await fireEvent.press(await screen.findByRole("button", { name: "Notification settings" }));
+      for (const label of ["Phone alerts", "Send tips to this phone", "Lock-screen detail"]) expect(await screen.findByText(label)).toBeTruthy();
+    } finally { mockPush.offered = false; }
+  });
+
+  it("keeps the settings in one closed row until they are asked for", async () => {
+    mockGet.mockResolvedValue([note()]);
+    await render(<NotificationsScreen />);
+    const row = await screen.findByRole("button", { name: "Notification settings", expanded: false });
+    for (const label of ["Tips and reminders", "Fold's friendly notes", "Quiet hours"]) expect(screen.queryByText(label)).toBeNull();
+    await fireEvent.press(row);
+    for (const label of ["Tips and reminders", "Fold's friendly notes", "Quiet hours"]) expect(screen.getByText(label)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Notification settings", expanded: true }));
+    expect(screen.queryByText("Quiet hours")).toBeNull();
+  });
+
   it("lists notifications, marking the unread ones", async () => {
     mockGet.mockResolvedValue([note(), note({ id: "n2", title: "Welcome", body: null, readAt: "2026-11-13T00:00:00Z" })]);
     await render(<NotificationsScreen />);
@@ -69,6 +108,23 @@ describe("Notifications screen", () => {
     await waitFor(() => expect(mockMarkRead).toHaveBeenCalledWith("n1"));
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("still opens the screen, and says so, when marking read fails", async () => {
+    mockGet.mockResolvedValue([note({ id: "n9", title: "Payment recorded", resourceType: "transaction", resourceId: TX })]);
+    mockMarkRead.mockRejectedValue(new Error("offline"));
+    await render(<NotificationsScreen />);
+    await fireEvent.press(await screen.findByText("Payment recorded"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: "/transaction/[id]", params: { id: TX } }));
+    expect(await screen.findByText(/Couldn't update this notification/)).toBeTruthy();
+  });
+
+  it("reports a failed mark-all-read instead of pretending it worked", async () => {
+    mockGet.mockResolvedValue([note()]);
+    mockMarkAll.mockRejectedValue(new Error("offline"));
+    await render(<NotificationsScreen />);
+    await fireEvent.press(await screen.findByText("Mark all as read"));
+    expect(await screen.findByText(/Couldn't update this notification/)).toBeTruthy();
   });
 
   it("does not mark an already-read notification again", async () => {

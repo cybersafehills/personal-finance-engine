@@ -12,7 +12,7 @@ jest.mock("expo-router", () => ({
 beforeEach(() => { resetRouterMock(); jest.clearAllMocks(); });
 
 it("offers no way into plans while nothing can be bought", () => {
-  const rows = visibleSettingsGroups(null).flatMap((group) => group.rows);
+  const rows = visibleSettingsGroups().flatMap((group) => group.rows);
   expect(rows.some((row) => row.route === "/plan-billing")).toBe(false);
 });
 

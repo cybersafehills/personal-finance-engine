@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
+import { ProviderLogo } from "@/components/brand/ProviderLogo";
 import { Button, Card, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { PinButton } from "@/features/my-banks/PinButton";
 import { usePins, type Pin } from "@/features/my-banks/pins";
@@ -11,6 +12,8 @@ import { getDirectorySnapshot } from "@/features/ussd/queries";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+
+import { providerLogo } from "../../../../../web/shared/institutions";
 
 // "My Banks": choose the bank or wallet you are paying with, then one of its USSD
 // functions. Nothing here dials; a bank opens its own page.
@@ -113,8 +116,9 @@ function Row({ pin, first, pinned = false, onPin, onPress }: { pin: Pin; first: 
         accessibilityState={{ disabled: !onPress }}
         disabled={!onPress}
         onPress={onPress}
-        style={{ flex: 1, minHeight: 56, flexDirection: "row", alignItems: "center", gap: space[2], paddingVertical: space[3] }}
+        style={{ flex: 1, minHeight: 64, flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[2] }}
       >
+        <ProviderLogo logo={providerLogo(pin.slug)} name={pin.name} size={44} />
         <Text variant="bodyStrong" style={{ flex: 1 }}>{pin.name}</Text>
         {onPress ? <Feather name="chevron-right" size={18} color={colors.textMuted} /> : null}
       </Pressable>

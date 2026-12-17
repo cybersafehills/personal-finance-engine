@@ -1,10 +1,12 @@
-import { useContext, useEffect, useState } from "react";
-import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { useIsFocused } from "expo-router";
+import { useContext, useEffect, useState, type RefObject } from "react";
+import { Modal, Pressable, StyleSheet, View, useWindowDimensions, type ViewInstance } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 
 import { Button, Card, Text } from "@/components/ds";
 import { useSessionUserId } from "@/features/auth/SessionProvider";
+import { useGuides } from "@/features/guides/context";
 import type { PayConfig } from "@/features/pay/types";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { hitSlopFor, CONTROL_HEIGHT, space } from "@/theme/tokens";
@@ -25,15 +27,18 @@ type Phase = "ask" | "tried" | "switchedBack";
  * chosen an experience. It pops up in front of the Pay screen: nothing on the
  * screen moves, and the receiver box, amount and keypad stay in view behind a
  * light dim until it is answered or closed. Tapping the dim or Back counts as
- * Close. `anchorY` (window y, e.g. the bottom of the receiver box) places it
- * just below that; without it, it sits a little above the middle.
+ * Close. `anchor` (the receiver box) places it just below that box; without
+ * it, it sits a little above the middle. It shows only while its own screen is
+ * in front, so a page opened from a link or an alert is never underneath it.
+ * A guide that visits Pay has that visit to itself: both are Modals, and iOS
+ * shows only one, so the suggestion waits, unrecorded, for the next visit.
  *  - Try it: switches this person to Express on all their devices, with
  *    "Switch back to Classic" right there.
  *  - Close: hides it until the next weekly slot.
  *  - No thanks: never suggested again (and the other App Experience
  *    reminders stop too), on every device.
  */
-export function PayPromptCard({ config, anchorY }: { config: Partial<PayConfig>; anchorY?: number | null }) {
+export function PayPromptCard({ config, anchor }: { config: Partial<PayConfig>; anchor?: RefObject<ViewInstance | null> }) {
   const styles = useStyles();
   const userId = useSessionUserId();
   const prompt = usePayPrompt();
@@ -42,6 +47,12 @@ export function PayPromptCard({ config, anchorY }: { config: Partial<PayConfig>;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [cardHeight, setCardHeight] = useState(0);
+  const [anchorY, setAnchorY] = useState<number | null>(null);
+  const [placed, setPlaced] = useState(!anchor);
+  const focused = useIsFocused();
+  const guideActive = useGuides()?.active === true;
+  const [guidedVisit, setGuidedVisit] = useState(guideActive);
+  if (guideActive && !guidedVisit) setGuidedVisit(true);
   const { height } = useWindowDimensions();
   const insets = useContext(SafeAreaInsetsContext) ?? { top: 0, bottom: 0, left: 0, right: 0 };
 
@@ -51,11 +62,11 @@ export function PayPromptCard({ config, anchorY }: { config: Partial<PayConfig>;
   const ready = !!userId && prompt.loaded && prompt.userId === userId && snap.loaded && snap.userId === userId;
 
   useEffect(() => {
-    if (!ready || !userId || prompt.decision) return;
+    if (!ready || !userId || prompt.decision || guidedVisit) return;
     decidePayPrompt(userId, payPromptEligible(prompt.record, { featureEnabled, payAvailable, alreadyChosen, now: Date.now() }));
-  }, [ready, userId, prompt.decision, prompt.record, featureEnabled, payAvailable, alreadyChosen]);
+  }, [ready, userId, prompt.decision, prompt.record, featureEnabled, payAvailable, alreadyChosen, guidedVisit]);
 
-  if (prompt.decision !== "shown" || !userId) return null;
+  if (prompt.decision !== "shown" || !userId || !focused || guidedVisit) return null;
 
   const tryIt = async () => {
     setBusy(true);
@@ -85,12 +96,18 @@ export function PayPromptCard({ config, anchorY }: { config: Partial<PayConfig>;
     void recordDiscovery(userId, "dismissed");
   };
 
+  // Measured once the pop-up is up: while the screen is still opening, its header is not counted yet.
+  // Again when the card changes size, because Try it adds the balance line and moves the box down.
+  const place = () => {
+    anchor?.current?.measureInWindow((_x, y, _w, h) => { if (h > 0) setAnchorY(y + h); });
+    setPlaced(true);
+  };
   // Below the anchor when it fits, never off the bottom of the screen.
   const lowest = Math.max(insets.top + space[3], height - insets.bottom - space[4] - cardHeight);
   const top = Math.min(anchorY != null ? anchorY + space[3] : height * 0.28, lowest);
 
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={busy ? () => {} : close}>
+    <Modal visible transparent animationType="none" statusBarTranslucent onShow={place} onRequestClose={busy ? () => {} : close}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={COPY.close}
@@ -98,7 +115,7 @@ export function PayPromptCard({ config, anchorY }: { config: Partial<PayConfig>;
         onPress={close}
         style={[StyleSheet.absoluteFill, styles.scrim]}
       />
-      <View pointerEvents="box-none" style={[styles.place, { top }]} onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}>
+      <View testID="pay-prompt-place" pointerEvents="box-none" style={[styles.place, { top, opacity: placed ? 1 : 0 }]} onLayout={(e) => { setCardHeight(e.nativeEvent.layout.height); if (placed) place(); }}>
         <Animated.View entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)} exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}>
           <Card accessibilityViewIsModal style={[styles.card, styles.raised]}>
             {phase === "ask" ? (

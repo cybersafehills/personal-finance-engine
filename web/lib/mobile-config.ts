@@ -1,6 +1,7 @@
 import { isOneLedger3FlagEnabled } from "./oneledger3-flags";
 import "server-only";
 
+import { billingAppleEnabled } from "./billing/config";
 import { isFinancialStatementsEnabled } from "./financial-statements";
 import { isBillsEnabled } from "./bills/gate";
 import { isBusinessSurfacesEnabled } from "./experience-mode/gate";
@@ -49,6 +50,8 @@ export type MobileConfig = {
   integrations: boolean;
   developer: boolean;
   businessSurfaces: boolean;
+  /** App Store subscriptions. The app shows no plan or price unless this is true. */
+  subscriptions: boolean;
   /** App Experience (Classic / Express). Dark unless APP_EXPERIENCE_ENABLED=true. */
   appExperience: boolean;
 };
@@ -81,6 +84,8 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
     integrations: isIntegrationsEnabled(workspaceId),
     developer: isDeveloperApiEnabled(workspaceId),
     businessSurfaces: isBusinessSurfacesEnabled(workspaceId),
+    // Selling needs both the switch and the certificate that verifies a payment.
+    subscriptions: billingAppleEnabled() && Boolean(process.env.APPLE_ROOT_CA_PEM),
     appExperience: isAppExperienceEnabled(workspaceId),
   };
 }

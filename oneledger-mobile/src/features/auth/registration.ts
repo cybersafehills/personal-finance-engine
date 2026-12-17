@@ -37,5 +37,12 @@ export function registrationErrorMessage(message: string): string {
   return "We couldn't create your account. Try again.";
 }
 
+/** The words for a refused sign-up code. The server gives one answer for a wrong code and an old one. */
+export function codeErrorMessage(error: { code?: string; message: string }): string {
+  if (error.code === "otp_expired" || /expired|invalid/i.test(error.message)) return "That code is wrong or has expired. Check it, or ask for a new one.";
+  if (/rate|too many/i.test(error.message)) return "Too many attempts. Wait a minute, then try again.";
+  return "We couldn't check that code. Try again.";
+}
+
 /** The digits of what was typed or pasted, cut to the code length. */
 export const cleanCode = (text: string): string => text.replace(/\D/g, "").slice(0, SIGNUP_CODE_LENGTH);

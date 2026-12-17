@@ -34,6 +34,10 @@ export default async function LoginPage({
         <Link href="/legal/privacy" className={AUTH_LINK}>
           Privacy Policy
         </Link>
+        {" · "}
+        <Link href="/legal/terms" className={AUTH_LINK}>
+          Terms of Use
+        </Link>
       </p>
     </AuthStage>
   );

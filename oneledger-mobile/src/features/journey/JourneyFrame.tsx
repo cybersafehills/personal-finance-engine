@@ -3,8 +3,8 @@
 import Feather from "@expo/vector-icons/Feather";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
 import Animated, { FadeIn, Keyframe } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,6 +15,7 @@ import { PressableScale } from "@/components/ds/PressableScale";
 import type { Answers } from "@/features/growth/flow";
 import { useMotionReduced } from "@/motion/preferences";
 import { fonts } from "@/theme/typography";
+import { useFocusedFieldInView } from "@/hooks/useFocusedFieldInView";
 import { journey } from "@/theme/journey-art";
 
 import { H, PY, W, layoutFor, type Layout } from "./geometry";
@@ -87,6 +88,8 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
   const window = useWindowDimensions();
   const still = useMotionReduced();
   const typing = useKeyboardOpen();
+  const page = useRef<ScrollViewInstance>(null);
+  useFocusedFieldInView(page);
   const { bottom } = useSafeAreaInsets();
   const layout = layoutFor(step, window.width, window.height, window.fontScale, PixelRatio.roundToNearestPixel, bottom);
   const look = useJourneyLook();
@@ -126,7 +129,7 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
 
           {/* The words arrive once the landscape has moved under them, so they are never read against the wrong sky. */}
           <Animated.View key={step} style={styles.fill} entering={still ? FadeIn.duration(200) : FadeIn.delay(step === 7 || step === 6 ? 450 : 250).duration(300)}>
-            <ScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <ScrollView ref={page} style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <Text accessibilityRole="header" style={[styles.title, { color: ink, fontSize: titleSize, lineHeight: Math.round(titleSize * 1.12) }]}>{title}</Text>
               {subtitle ? <Text style={[styles.sub, { color: ink }]}>{subtitle}</Text> : null}
               {children}

@@ -1,14 +1,5 @@
-// The header Inbox badge. Mirrors the web's `getInboxBadgeCount`
-// (web/lib/queries.ts): unread notifications plus the open "needs attention"
-// rows. The app can only see the review-queue row for now (the others come
-// from server read models), so it is a lower bound of the web's number until
-// the Inbox endpoint reports an attention count.
-
-/** One attention row when anything is waiting in the review queue. */
-export function inboxBadgeCount(unreadNotifications: number, reviewQueueCount: number): number {
-  const unread = Number.isFinite(unreadNotifications) ? Math.max(0, unreadNotifications) : 0;
-  return unread + (reviewQueueCount > 0 ? 1 : 0);
-}
+// Counts on the top bar. Inbox counts what waits for a decision and the bell counts
+// unread notifications, side by side, so nothing is counted twice.
 
 /** "99+" above 99, nothing at 0. */
 export function badgeText(count: number): string | null {

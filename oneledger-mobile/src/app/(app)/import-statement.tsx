@@ -2,10 +2,10 @@ import { router, Stack } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
-import { Button, Card, Chip, EmptyState, Screen, Text } from "@/components/ds";
+import { Button, Card, EmptyState, Screen, SegmentedControl, SelectField, Text } from "@/components/ds";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
-import { loadSharedSources, type SharedSource } from "@/features/sharing/sharing";
-import { importRows, MAX_ROWS, pickStatement, type ImportResult } from "@/features/statement-import/import";
+import type { SharedSource } from "@/features/sharing/sharing";
+import { importRows, loadImportAccounts, MAX_ROWS, pickStatement, type ImportResult } from "@/features/statement-import/import";
 import { PROVIDER_LABEL } from "@/features/wallets/display";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
@@ -35,7 +35,7 @@ function startingMapping(headers: string[]): ColumnMapping {
 export default function ImportStatement() {
   const { colors } = useTheme();
   const { amountsHidden } = usePrivacy();
-  const load = useCallback(() => loadSharedSources(), []);
+  const load = useCallback(() => loadImportAccounts(), []);
   const { data, error, refresh } = useQuery(load);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [file, setFile] = useState<{ name: string; parsed: ParsedCsv; mapping: ColumnMapping } | null>(null);
@@ -131,7 +131,7 @@ export default function ImportStatement() {
     <>
       <Card style={styles.gap}>
         <Text variant="title" accessibilityRole="header">1. Account</Text>
-        <View style={styles.row}>{accounts.map((s) => <Chip key={s.id} label={label(s)} selected={account?.id === s.id} onPress={() => setChosenId(s.id)} />)}</View>
+        <SelectField label="Import into" value={account?.id ?? null} placeholder="Choose an account" onChange={(id) => id && setChosenId(id)} options={accounts.map((s) => ({ value: s.id, label: label(s) }))} />
         {others > 0 ? <Text variant="caption" color="textMuted">Accounts in other currencies can&apos;t be imported here yet.</Text> : null}
       </Card>
 
@@ -191,26 +191,35 @@ export default function ImportStatement() {
   );
 }
 
+const NONE = "none";
+
 const count = (n: number) => `${n} transaction${n === 1 ? "" : "s"}`;
 
 function Choices<T extends string>({ title, options, value, onChange }: { title: string; options: [T, string][]; value: T; onChange(v: T): void }) {
   return (
     <View style={styles.gapSmall}>
-      <Text variant="label" color="textSecondary">{title}</Text>
-      <View style={styles.row}>{options.map(([v, text]) => <Chip key={v} label={text} selected={value === v} onPress={() => onChange(v)} />)}</View>
+      {/* Up to three short answers share one row; longer lists open a picker. */}
+      {options.length <= 3 ? (
+        <>
+          <Text variant="label" color="textSecondary">{title}</Text>
+          <SegmentedControl label={title} value={value} onChange={onChange} options={options.map(([v, text]) => ({ value: v, label: text }))} />
+        </>
+      ) : (
+        <SelectField label={title} value={value} searchable={false} onChange={(v) => v && onChange(v as T)} options={options.map(([v, text]) => ({ value: v, label: text }))} />
+      )}
     </View>
   );
 }
 
 function Columns({ title, headers, value, optional = false, onChange }: { title: string; headers: string[]; value: number | null; optional?: boolean; onChange(v: number | null): void }) {
   return (
-    <View style={styles.gapSmall} accessibilityLabel={title}>
-      <Text variant="label" color="textSecondary">{title}</Text>
-      <View style={styles.row}>
-        {optional ? <Chip label="None" selected={value === null} onPress={() => onChange(null)} /> : null}
-        {headers.map((header, i) => <Chip key={i} label={header || `Column ${i + 1}`} selected={value === i} onPress={() => onChange(i)} />)}
-      </View>
-    </View>
+    <SelectField
+      label={title}
+      value={value === null ? (optional ? NONE : null) : String(value)}
+      placeholder="Choose a column"
+      onChange={(v) => onChange(v === null || v === NONE ? null : Number(v))}
+      options={[...(optional ? [{ value: NONE, label: "None" }] : []), ...headers.map((header, i) => ({ value: String(i), label: header || `Column ${i + 1}` }))]}
+    />
   );
 }
 
@@ -218,5 +227,4 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 12, gap: space[4] },
   gap: { gap: space[3] },
   gapSmall: { gap: space[2] },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
 });

@@ -16,7 +16,7 @@ const VIP_REASONS = {
 
 export function recommendPlan(answers: Answers): Recommendation {
   if (answers.intent === "business" || answers.goals?.includes("business_organisation")) {
-    return { plan: "business", reason: "Business keeps business money in its own workspace, with business wallets and up to 3 authorised users." };
+    return { plan: "business", reason: "Business adds cash-flow analysis for your business and up to 3 people, including you." };
   }
   if (answers.intent === "household" || answers.challenges?.includes("shared_finances")) return { plan: "vip", reason: VIP_REASONS.shared };
   if (answers.goals?.includes("prepare_future")) return { plan: "vip", reason: VIP_REASONS.forecast };

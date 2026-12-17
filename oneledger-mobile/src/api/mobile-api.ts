@@ -187,8 +187,11 @@ export async function fetchInsights(params: {
   accountIds?: string[];
   compare?: boolean;
   granularity?: "day" | "week" | "month";
+  /** The person chose these dates themselves; some plans don't include that. */
+  custom?: boolean;
 }): Promise<InsightsResult> {
   const q = new URLSearchParams({ from: params.from, to: params.to, tz: "Africa/Kigali" });
+  if (params.custom) q.set("period", "custom");
   for (const id of params.accountIds ?? []) q.append("account_id", id);
   if (params.compare) q.set("compare", "previous");
   if (params.granularity) q.set("granularity", params.granularity);

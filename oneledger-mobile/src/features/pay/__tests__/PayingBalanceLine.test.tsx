@@ -5,6 +5,8 @@ import { PayingBalanceLine } from "../PayingBalanceLine";
 let mockEffective = "express";
 const mockWallets = jest.fn();
 jest.mock("@/features/app-experience/ExperienceLaunch", () => ({ useAppExperience: () => ({ effective: mockEffective }) }));
+let mockPrivacy = { amountsHidden: false, fullPrivacy: false };
+jest.mock("@/features/privacy/PrivacyProvider", () => ({ usePrivacy: () => mockPrivacy }));
 jest.mock("@/api/mobile-api", () => ({ fetchWallets: () => mockWallets() }));
 jest.mock("@/hooks/useQuery", () => ({ useQuery: () => ({ data: mockWallets() }) }));
 
@@ -18,6 +20,7 @@ const result = {
 
 beforeEach(() => {
   mockEffective = "express";
+  mockPrivacy = { amountsHidden: false, fullPrivacy: false };
   mockWallets.mockReturnValue(result);
 });
 
@@ -30,6 +33,7 @@ it("Classic shows nothing", async () => {
   mockEffective = "classic";
   await render(<PayingBalanceLine accountId="a1" />);
   expect(screen.queryByText(/balance/i)).toBeNull();
+  expect(screen.queryByTestId("paying-balance-space", { includeHiddenElements: true })).toBeNull();
 });
 
 it("shows nothing when the account isn't in the wallet list or the list failed", async () => {
@@ -38,4 +42,20 @@ it("shows nothing when the account isn't in the wallet list or the list failed",
   mockWallets.mockReturnValue({ ok: false });
   await render(<PayingBalanceLine accountId="a1" />);
   expect(screen.queryByText(/balance/i)).toBeNull();
+});
+
+it.each([
+  ["Hide balances", { amountsHidden: true, fullPrivacy: false }],
+  ["Full privacy", { amountsHidden: false, fullPrivacy: true }],
+])("%s keeps the amount off the screen and away from VoiceOver", async (_name, privacy) => {
+  mockPrivacy = privacy;
+  await render(<PayingBalanceLine accountId="a1" />);
+  expect(screen.getByLabelText("Balance hidden")).toBeTruthy();
+  expect(JSON.stringify(screen.toJSON())).not.toMatch(/5,000|MTN MoMo/);
+});
+
+it("keeps the line's height while there is nothing to show, so Send to doesn't move", async () => {
+  mockWallets.mockReturnValue(undefined);
+  await render(<PayingBalanceLine accountId={null} />);
+  expect(screen.getByTestId("paying-balance-space", { includeHiddenElements: true })).toBeTruthy();
 });

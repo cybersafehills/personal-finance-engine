@@ -1,3 +1,5 @@
+import { referralCodeFrom } from "../../../../web/shared/referrals";
+
 // External actions navigate only. No amount, destination, token or workspace
 // supplied by a shortcut can initiate or confirm a financial operation.
 
@@ -21,7 +23,8 @@ export const NATIVE_ACTIONS = {
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const DETAIL = new RegExp(`^/(transaction|wallet|request|person)/${UUID}$`, "i");
-const SIMPLE = new Set(["/", "/sign-in", "/mfa", "/wallets", "/pay-sheet", "/pay-new", "/request-new", "/scan", "/add-transaction", "/transactions", "/requests", "/referrals", "/ussd", "/notifications", "/shortcuts", "/capture", "/pay"]);
+/** Every plain screen a link may open. Exported so the tests cover each one. */
+export const SIMPLE = new Set(["/", "/sign-in", "/mfa", "/wallets", "/pay-sheet", "/pay-new", "/request-new", "/scan", "/add-transaction", "/transactions", "/requests", "/referrals", "/ussd", "/notifications", "/shortcuts", "/capture", "/pay"]);
 
 export function nativeActionPath(raw: string): string {
   try {
@@ -43,10 +46,15 @@ export function nativeActionPath(raw: string): string {
       return code && /^olp_[A-Za-z0-9]{4}[A-Za-z0-9_-]{16,196}$/.test(code) && [...url.searchParams.keys()].length === 1
         ? `/pair?c=${encodeURIComponent(code)}` : "/";
     }
+    // An invitation fills in the code; the person still has to press Use code.
+    if (path === "/referrals" && url.searchParams.has("code")) {
+      const code = referralCodeFrom(url.searchParams.get("code") ?? "");
+      return code ? `/referrals?code=${code}` : path;
+    }
     // Existing detail links keep only the resource ID; the destination screen
     // fetches it under RLS. Other query parameters are discarded.
-    // The drawn-journey preview, only where that screen exists.
-    if (path === "/journey-preview" && __DEV__) return path;
+    // Design previews have no button in the app: development builds open them by link.
+    if ((path === "/journey-preview" || path === "/partner-preview") && __DEV__) return path;
     if (DETAIL.test(path) || SIMPLE.has(path)) return path;
     return "/";
   } catch {

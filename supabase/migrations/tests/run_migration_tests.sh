@@ -206,6 +206,14 @@ else
   trap cleanup EXIT
 fi
 
+# Two files with one version number: production records the number once, so the second
+# file is silently skipped there even though this harness would apply both.
+DUPLICATE_VERSIONS="$(for f in "$MIGRATIONS_DIR"/*.sql; do basename "$f" | cut -d_ -f1; done | sort | uniq -d | tr '\n' ' ')"
+if [ -n "$DUPLICATE_VERSIONS" ]; then
+  echo "FAIL: duplicate migration version(s): $DUPLICATE_VERSIONS- renumber the one production has not applied" >&2
+  exit 1
+fi
+
 apply_chain() {
   local dbname="$1"
   local migrations=("$MIGRATIONS_DIR"/*.sql)
@@ -306,7 +314,8 @@ alter table auth.users
 create table if not exists auth.sessions (
   id uuid primary key default extensions.gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  not_after timestamptz
 );
 create or replace function auth.uid()
 returns uuid
@@ -760,8 +769,13 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # adds storage_purge_queue (RLS on, service_role only): 197.
 # support_in_app_messages (RLS on, no grants): 198. Recovery hardening (20270228000000)
 # adds mfa_security_notices and mfa_recovery_gates (RLS on, no grants): 200.
-# App Experience (20270309000000) adds user_feature_discovery (RLS on, own rows): 201.
-if [ "$TABLE_COUNT" = "201" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# security_enforcement_controls (20270312000000; RLS on, service_role only): 201.
+# Apple billing (20270315000000 on): billing_transactions, billing_audit_log, billing_parked_events,
+# billing_sandbox_spaces (RLS on, service_role only): 205.
+# Access grants (20270316000000): platform_access_grants (RLS on, service_role read only): 206.
+# App Experience (20270309000000) adds user_feature_discovery (RLS on, own rows): 207.
+# Referral rewards (20270317000000): referral_rewards (RLS on, own rows readable): 208.
+if [ "$TABLE_COUNT" = "208" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -926,10 +940,12 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # Onboarding personalization (20270209000000): SELECT on onboarding_personalization. 187 + 1 = 188.
 # App Experience (20270309000000): SELECT, INSERT, UPDATE on user_feature_discovery
 # (own rows by RLS). 188 + 3 = 191.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "191" ]; then
-  pass "authenticated holds exactly the 191 table grants expected, no more"
+# Referral rewards (20270317000000): people read their own referral_rewards (+1); attributions and
+# events move to column grants, so staff notes stay private (-2). 191 - 1 = 190.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "190" ]; then
+  pass "authenticated holds exactly the 190 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 191 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 190 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -956,13 +972,15 @@ ANON_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p joi
 # OneLedger 3.0 S5 (20261226000000) adds resolve_payment_request: the public
 # resolver for a shared payment-request link. It takes only a SHA-256 digest and
 # returns the minimum a payer needs. A second, deliberate anon function.
-# Recovery hardening (20270228000000): require_second_factor_for_api, the data
-# API's pre-request hook. PostgREST runs it as the request's role, so anon needs
-# it; it returns nothing and only raises.
-if [ "$ANON_FN_EXEC_COUNT" = "4" ]; then
-  pass "anon holds EXECUTE on exactly four functions (invite_preview, both payment-request resolvers and the API pre-request hook) after the full chain"
+# Recovery hardening (20270228000000), extended by database MFA enforcement (20270312000000):
+# require_second_factor_for_api, the data API's pre-request hook. PostgREST runs it as the
+# request's role, so anon needs it; it returns nothing and only raises. 3 + 1 = 4.
+# Push revocation (20270313000000): revoke_push_device, for a phone that has signed out. 4 + 1 = 5.
+# Referral rewards (20270317000000): referral_public_offer, the running campaign's terms for a visitor. 5 + 1 = 6.
+if [ "$ANON_FN_EXEC_COUNT" = "6" ]; then
+  pass "anon holds EXECUTE on exactly six functions (invite_preview, both payment-request resolvers, the API pre-request hook, revoke_push_device and referral_public_offer) after the full chain"
 else
-  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 4 (invite_preview, resolve_payment_request, resolve_payment_request_with_details, require_second_factor_for_api)"
+  fail "anon holds EXECUTE on $ANON_FN_EXEC_COUNT function grant(s) after the full chain, expected exactly 6 (invite_preview, resolve_payment_request, resolve_payment_request_with_details, require_second_factor_for_api, revoke_push_device, referral_public_offer)"
 fi
 
 # authenticated gains EXECUTE on is_workspace_member() in Phase B (the RLS
@@ -1181,12 +1199,19 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # and can_read_statement_pack_items (RLS helpers). 259 + 2 = 261.
 # In-app support: 7 customer functions + 5 console functions + the hold function = 274.
 # Plan limits part 2 (20270307000000): plan_limit_status = 275.
-# Recovery hardening (20270228000000) adds 4: 279.
-# App Experience (20270309000000): set_app_experience (own profile only) = 280.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "280" ]; then
-  pass "authenticated holds EXECUTE on exactly the 280 functions expected, no more"
+# Recovery hardening (20270228000000) adds 4, the data API pre-request hook among them: 279.
+# Database MFA enforcement (20270312000000): session_assurance_ok (row policies) = 280.
+# Push revocation (20270313000000): revoke_push_device = 281.
+# Billing console reads (20270315000100, 000400): overview, review queue, activity, sandbox spaces = 285.
+# Access grants (20270316000000): get_space_plan + 3 console_access_* functions = 289.
+# App Experience (20270309000000): set_app_experience (own profile only) = 290.
+# Referral rewards (20270317000000): console_set_referral_campaign goes; campaign, save, action, check and
+# referral_public_offer arrive = 294.
+# Import into the first account (20270318000000): prepare_personal_import_accounts = 295.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "295" ]; then
+  pass "authenticated holds EXECUTE on exactly the 295 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 280 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 295 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -4250,6 +4275,16 @@ else
   fail "Insight notifications: note_insight_change wrong (first=$T_INSIGHT_FIRST second=$T_INSIGHT_SECOND same=$T_INSIGHT_SAME notif_rows=$T_INSIGHT_NOTIFS)"
 fi
 
+# The change held back by the window (sig-2) is not lost: it is sent once the window ends (20270315000800).
+psql -d pfe_rls -q -c "update public.user_insight_state set last_notified_at = now() - interval '13 hours' where user_id = '$USER_E' and workspace_id = '$Q_HH';"
+T_INSIGHT_LATER="$(as_user "$USER_E" "select public.note_insight_change('$Q_HH', 'sig-2', 'Different test', 'body');")"
+T_INSIGHT_AGAIN="$(as_user "$USER_E" "select public.note_insight_change('$Q_HH', 'sig-2', 'Different test', 'body');")"
+if [ "$T_INSIGHT_LATER" = "t" ] && [ "$T_INSIGHT_AGAIN" = "f" ]; then
+  pass "Insight notifications: a change inside the 12h window is sent after it, once"
+else
+  fail "Insight notifications: a change inside the 12h window was lost (later=$T_INSIGHT_LATER again=$T_INSIGHT_AGAIN)"
+fi
+
 # A non-member is refused.
 if as_user "$USER_B" "select public.note_insight_change('$Q_HH', 'sig-x', 'x', 'x');" >/dev/null 2>$ARTIFACT_DIR/pfe_insight_forbidden.log; then
   fail "Insight notifications: a non-member called note_insight_change"
@@ -5903,6 +5938,12 @@ else
   fail "Connector Stage D: an empty canonical visibility set did not open read cutover ($CUTOVER_READY)"
 fi
 rm -f $ARTIFACT_DIR/pfe_canary_admin.log
+
+# The Stage D sections above needed USER_A to own a verified factor so aal1 versus aal2 could
+# be exercised. From here on USER_A is an ordinary account again: with the database refusing
+# aal1 sessions of users who have a verified factor (20270312000000), leaving it enrolled would
+# make every plain as_user "$USER_A" check below read nothing and pass or fail for the wrong reason.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "delete from auth.mfa_factors where user_id = '$USER_A';"
 
 # Phase V PR4b: visible_source_ids_for_user - the auth.uid()-free source
 # visibility the scheduled-report generator uses for household members.
@@ -8221,6 +8262,36 @@ else
   fail "Account erasure: post-state wrong ('$ERZ_STATE', want '0|0|0|0|0|0|1|1|1|NULL|1')"
 fi
 
+# A customer who paired a phone (20270314000000): the connection and the device
+# credential point at each other, and one payment was moved into a shared Space.
+PP_U="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('pp-user@example.com') returning id;" | head -1)"
+PP_O="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('pp-other@example.com') returning id;" | head -1)"
+PP_WS="$(psql -d pfe_rls -t -A -c "select workspace_id from public.workspace_memberships where user_id='$PP_U' and role='owner' limit 1;")"
+PP_HH="$(as_user "$PP_O" "select public.create_household_workspace('PP Household');" | grep -Eo '[0-9a-f-]{36}' | head -1)"
+PP_ACC="$(psql -d pfe_rls -t -A -q -c "insert into public.financial_sources (owner_user_id,provider,source_type,display_name,currency) values ('$PP_U','mtn_momo','mobile_money','PP','RWF') returning id;" | head -1)"
+PP_SRC="$PP_ACC"
+PP_ACC="$(psql -d pfe_rls -t -A -q -c "insert into public.accounts (workspace_id,financial_source_id,name,provider,currency) values ('$PP_WS','$PP_SRC','PP','mtn_momo','RWF') returning id;" | head -1)"
+as_user "$PP_U" "select public.create_ingestion_connection_dual_write('$PP_WS','$PP_ACC','PP phone','mtn_momo',repeat('d',64),'pfe_pp01');" >/dev/null 2>$ARTIFACT_DIR/pfe_pp.log || sed 's/^/  PP| /' $ARTIFACT_DIR/pfe_pp.log >&2
+PP_LOOP="$(psql -d pfe_rls -t -A -c "select count(*) from public.ingestion_connections i join public.device_credentials d on d.id = i.device_credential_id and d.legacy_ingestion_connection_id = i.id where i.workspace_id='$PP_WS';")"
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q <<SQL
+insert into public.workspace_memberships (workspace_id,user_id,role,status,joined_at) values ('$PP_HH','$PP_U','owner','active',now());
+insert into public.momo_messages (id,raw_message,processing_status,ingestion_connection_id)
+  select x.id, 'pp sms', 'processed', i.id from public.ingestion_connections i,
+    (values ('00000000-0000-0000-0000-0000000ea001'::uuid),('00000000-0000-0000-0000-0000000ea002'::uuid)) x(id) where i.workspace_id='$PP_WS';
+insert into public.transactions (id,momo_message_id,account_id,workspace_id,financial_source_id,ingestion_connection_id,transaction_type,direction,status,amount_rwf,fee_rwf,occurred_at,parser_version)
+  select x.id, x.m, '$PP_ACC', x.w, '$PP_SRC', i.id, 'send_money','out','success',1000,0,now(),'test' from public.ingestion_connections i,
+    (values ('00000000-0000-0000-0000-0000000ea003'::uuid,'00000000-0000-0000-0000-0000000ea001'::uuid,'$PP_WS'::uuid),
+            ('00000000-0000-0000-0000-0000000ea004'::uuid,'00000000-0000-0000-0000-0000000ea002'::uuid,'$PP_HH'::uuid)) x(id,m,w) where i.workspace_id='$PP_WS';
+SQL
+if [ "$PP_LOOP" = "1" ] && psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "set role service_role; select public.erase_account('$PP_U');" >/dev/null 2>$ARTIFACT_DIR/pfe_pp.log; then
+  pass "Account erasure: a co-owner with a paired phone and a payment in a shared Space is erased"
+else
+  fail "Account erasure: paired phone blocked erasure (loop=$PP_LOOP)"; sed 's/^/  PP| /' $ARTIFACT_DIR/pfe_pp.log >&2
+fi
+rm -f $ARTIFACT_DIR/pfe_pp.log
+PP_LEFT="$(psql -d pfe_rls -t -A -c "select (select count(*) from auth.users where id='$PP_U') + (select count(*) from public.momo_messages where raw_message='pp sms') + (select count(*) from public.transactions where account_id='$PP_ACC') + (select count(*) from public.device_credentials where credential_prefix='pfe_pp01') + (select count(*) from public.connector_installations where owner_user_id='$PP_U') || '|' || (select count(*) from public.workspaces where id='$PP_HH') || '|' || (select count(*) from auth.users where id='$PP_O');")"
+if [ "$PP_LEFT" = "0|1|1" ]; then pass "Account erasure: nothing of theirs is left, and the shared Space and its other owner stay"; else fail "Account erasure: paired-phone leftovers ($PP_LEFT)"; fi
+
 # Request guard P0004: a source still shared into a populated Space.
 ERZ_P4_A="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('erz-p4a@example.com') returning id;" | head -1)"
 ERZ_P4_B="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('erz-p4b@example.com') returning id;" | head -1)"
@@ -9999,6 +10070,9 @@ fi
 # disposable database: it plants rows in every workspace-scoped table and
 # defines a `tt` schema, neither of which any other test should ever see.
 # ===========================================================================
+# These checks are about an ENROLLED user at aal1 versus aal2, so USER_A owns a verified factor
+# again for exactly this section and the wallet lifecycle that follows (removed below).
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "insert into auth.mfa_factors (user_id, status) values ('$USER_A', 'verified');"
 echo "=== Phase 1 assurance and snapshot contracts ==="
 if as_user_aal "$USER_A" "aal1" "select public.require_sensitive_assurance();" >/dev/null 2>&1; then
   fail "Phase 1: enrolled AAL1 passed the sensitive execution boundary"
@@ -10044,6 +10118,8 @@ WALLET_RESTORED="$(psql -d pfe_rls -t -A -c "select count(*) from public.account
 if [ "$WALLET_RESTORED" = "1" ]; then pass "Wallet lifecycle: restore reactivates the same wallet without making it default"; else fail "Wallet lifecycle: incorrect restored state"; fi
 WALLET_ANON="$(psql -d pfe_rls -t -A -c "select has_function_privilege('anon','public.manage_wallet(uuid,uuid,text,text)','execute');")"
 if [ "$WALLET_ANON" = "f" ]; then pass "Wallet lifecycle: anonymous execution denied"; else fail "Wallet lifecycle: anonymous execution exposed"; fi
+
+psql -d pfe_rls -v ON_ERROR_STOP=1 -q -c "delete from auth.mfa_factors where user_id = '$USER_A';"
 
 echo "=== Native goal contributions ==="
 NATIVE_GOAL="00000000-0000-4000-8000-000000097001"
@@ -11243,6 +11319,9 @@ check_console "whatsapp: audit rows never hold message text" "$(psql -d pfe_rls 
 # Financial experience adds four RLS tables, three SELECT grants, six RPCs.
 source "$SCRIPT_DIR/financial_experience.sh"
 source "$SCRIPT_DIR/pricing_catalogue.sh"
+source "$SCRIPT_DIR/billing_engine.sh"
+source "$SCRIPT_DIR/platform_access.sh"
+source "$SCRIPT_DIR/referral_rewards.sh"
 source "$SCRIPT_DIR/notification_engagement.sh"
 
 # ===========================================================================
@@ -11816,6 +11895,9 @@ source "$SCRIPT_DIR/two_step_membership.sh"
 source "$SCRIPT_DIR/statement_import_accuracy.sh"
 source "$SCRIPT_DIR/in_app_support.sh"
 source "$SCRIPT_DIR/statement_household_access.sh"
+source "$SCRIPT_DIR/ingestion_tenant_scope.sh"
+source "$SCRIPT_DIR/push_revocation.sh"
+source "$SCRIPT_DIR/mfa_database_enforcement.sh"
 source "$SCRIPT_DIR/app_experience.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="

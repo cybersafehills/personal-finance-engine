@@ -8,11 +8,11 @@ Prices revised 8 December 2026. `marketing/src/data/plans.ts` is the one source;
 
 | Plan | Weekly RWF | Monthly RWF | Yearly RWF |
 | --- | ---: | ---: | ---: |
-| Personal | 1,000 | 4,000 | 48,000 |
-| VIP | 1,500 | 6,000 | 72,000 |
-| Business | not offered | 15,000 | 180,000 |
+| Personal | 1,000 | 4,000 | 40,000 |
+| VIP | 1,500 | 6,000 | 60,000 |
+| Business | not offered | 15,000 | 150,000 |
 
-Yearly is twelve monthly payments, without a discount. Monthly is selected first. The choice is kept between Personal and VIP; moving to Business while Weekly is selected switches it to Monthly, and Business shows no weekly card. With large text the choices stack one per row.
+Yearly is ten monthly payments (two months saved). Monthly is selected first. The choice is kept between Personal and VIP; moving to Business while Weekly is selected switches it to Monthly, and Business shows no weekly card. With large text the choices stack one per row.
 
 No invented reviews, trial, restore action, discount, automatic renewal or cancellation promise was added. Billing details and privacy open the actual published destinations.
 
@@ -63,3 +63,7 @@ Verification covers navigation-overlay removal/restoration, Settings destination
 Continue and the selected total are now in a dedicated nonshrinking action bar outside the vertical scroller. The plan details, comparison and legal links remain scrollable above it. The shorter heading and smaller art frame leave more room on phones. The full PNG scene is fitted with contain inside an explicitly bounded frame (20% of viewport height, bounded by the original ratio and a minimum of 128 points), so the artwork is never stretched or cropped to fill a shorter box. The side margins are intentional to preserve the full illustration.
 
 The latest checks assert that the action lives outside the scroller, that all three PNGs decode, the shortened frame uses contain, and Continue remains on screen across the 24 plan/theme/viewport cases. New screenshots and results have a `pinned-` prefix. All native status-bar and unique-route fixes remain in place.
+
+## Update 15 December 2026: App Store prices
+
+The table above is the RWF reference catalogue (website and console). **On iPhone the paywall shows only the price the App Store returns** (`displayPrice`, in the storefront's currency; Rwanda's is USD). No RWF amount, no link to the web price list and no "checkout coming soon" text remain in the iOS screens. A product the App Store did not return shows "Not available" and its button is disabled. The trial is offered only when StoreKit says this Apple Account is still eligible. See `docs/billing/storekit-client.md`.

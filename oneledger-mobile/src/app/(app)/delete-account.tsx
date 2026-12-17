@@ -141,6 +141,9 @@ export default function DeleteAccount() {
       <View style={styles.notice}>
         <Text variant="label" color="attention">Export your data first if you want to keep it.</Text>
       </View>
+      <View style={styles.notice}>
+        <Text variant="label">Deleting your account does not cancel an App Store subscription. Cancel it in Settings &gt; your name &gt; Subscriptions, or you will keep being charged.</Text>
+      </View>
       {exportBlock}
       <TextField label="Reason (optional)" value={reason} onChangeText={setReason} maxLength={REASON_MAX} placeholder="Tell us why you're leaving" />
       <View style={styles.block}>

@@ -8,8 +8,12 @@ import {
   AVATAR_PIXELS,
   type Avatar as AvatarValue,
   MAX_AVATAR_BYTES,
-  STICKERS,
+  SKIN_TONES,
+  STICKER_CATEGORIES,
+  stickerById,
+  stickersFor,
 } from "../../lib/profile/avatar";
+import { LEGACY_STICKERS } from "../../lib/profile/stickers.ts";
 import { Avatar } from "./Avatar";
 
 type Kind = AvatarValue["kind"];
@@ -71,7 +75,10 @@ export function AvatarEditor({
   const router = useRouter();
   const [kind, setKind] = useState<Kind>(initial.kind);
   const [color, setColor] = useState<AvatarValue["color"]>(initial.color);
-  const [sticker, setSticker] = useState<string>(initial.sticker ?? "sparkles");
+  const [sticker, setSticker] = useState<string>(initial.sticker ?? stickersFor("people", 0)[0].id);
+  const current = stickerById(initial.sticker) as { category?: string; tone?: number } | undefined;
+  const [tab, setTab] = useState<string>(current?.category ?? (initial.sticker ? "classic" : "people"));
+  const [tone, setTone] = useState<number>(current?.tone ?? 0);
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
@@ -156,21 +163,36 @@ export function AvatarEditor({
       </div>
 
       {kind === "sticker" && (
-        <div role="group" aria-label="Choose a sticker" className="flex flex-wrap gap-2">
-          {STICKERS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-label={`${s.label} sticker`}
-              aria-pressed={sticker === s.id}
-              onClick={() => { setSticker(s.id); touch(); }}
-              className={`flex h-12 w-12 items-center justify-center rounded-2xl text-2xl ${
-                sticker === s.id ? "border-2 border-accent bg-accent-bg" : "border border-border-subtle bg-background"
-              }`}
-            >
-              {s.glyph}
-            </button>
-          ))}
+        <div className="flex flex-col gap-3">
+          <div role="group" aria-label="Sticker categories" className="flex flex-wrap gap-2">
+            {[...STICKER_CATEGORIES, { id: "classic", label: "Classic" }].map((c) => (
+              <button key={c.id} type="button" aria-pressed={tab === c.id} onClick={() => setTab(c.id)} className={chip(tab === c.id)}>{c.label}</button>
+            ))}
+          </div>
+          {tab !== "classic" && (
+            <div role="group" aria-label="Skin tone" className="flex items-center gap-2">
+              <span className="text-sm text-text-secondary">Skin tone</span>
+              {SKIN_TONES.map((t) => (
+                <button key={t.index} type="button" aria-label={`${t.label} skin tone`} aria-pressed={tone === t.index} onClick={() => setTone(t.index)} className={`flex h-9 w-9 items-center justify-center rounded-full text-lg ${tone === t.index ? "border-2 border-accent bg-accent-bg" : "border border-border-subtle"}`}>{`🖐${t.modifier}`}</button>
+              ))}
+            </div>
+          )}
+          <div role="group" aria-label="Choose a sticker" className="flex flex-wrap gap-2">
+            {(tab === "classic" ? LEGACY_STICKERS : stickersFor(tab as "people", tone)).map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-label={`${s.label} sticker`}
+                aria-pressed={sticker === s.id}
+                onClick={() => { setSticker(s.id); touch(); }}
+                className={`flex h-12 w-12 items-center justify-center rounded-2xl text-2xl ${
+                  sticker === s.id ? "border-2 border-accent bg-accent-bg" : "border border-border-subtle bg-background"
+                }`}
+              >
+                {s.glyph}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

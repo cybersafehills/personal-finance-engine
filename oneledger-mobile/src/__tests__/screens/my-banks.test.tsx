@@ -14,7 +14,7 @@ const mockStore = new Map<string, string>();
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("expo-linking", () => ({ openURL: jest.fn() }));
-jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ session: { user: { id: "u1" } } }) }));
 jest.mock("@/lib/device-store", () => ({
   deviceStore: {
     get: async (k: string) => mockStore.get(k) ?? null,
@@ -49,6 +49,18 @@ beforeEach(() => {
 });
 
 describe("My Banks", () => {
+  it("shows each institution's logo in the list and on its own page", async () => {
+    const logos = () => screen.container.queryAll((node) => node.type === "Image").length;
+    const list = await render(<MyBanks />);
+    await screen.findByRole("link", { name: "Bank of Kigali" });
+    expect(logos()).toBe(3);
+    await list.unmount();
+    setParams({ slug: "bank-of-kigali" });
+    await render(<MyBank />);
+    await screen.findByText("Bank of Kigali");
+    expect(logos()).toBe(1);
+  });
+
   it("lists banks and Mobile Money, and opens one", async () => {
     await render(<MyBanks />);
     await fireEvent.press(await screen.findByRole("link", { name: "Bank of Kigali" }));

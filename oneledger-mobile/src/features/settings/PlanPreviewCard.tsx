@@ -8,7 +8,7 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { withAlpha } from "@/theme/alpha";
 import { fonts } from "@/theme/typography";
 
-/** Plan discovery only: the destination shows actual entitlements and offers no purchase. */
+/** Plan discovery only: the destination shows actual entitlements and sells through the App Store. */
 export function PlanPreviewCard() {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -20,7 +20,7 @@ export function PlanPreviewCard() {
       <FoldFigure pose="guide" height={86}/>
     </View>
     <View style={styles.benefits}>
-      {["Personal, VIP & Business", "Wallets, budgets & savings goals", "Monthly or yearly, priced in RWF"].map(label => <View key={label} style={styles.benefit}><View style={styles.check}><Feather name="check" size={15} color={colors.onSolid}/></View><Text color="onSolid" style={styles.benefitText}>{label}</Text></View>)}
+      {["Personal, VIP & Business", "Wallets, budgets & savings goals", "Weekly, monthly or yearly"].map(label => <View key={label} style={styles.benefit}><View style={styles.check}><Feather name="check" size={15} color={colors.onSolid}/></View><Text color="onSolid" style={styles.benefitText}>{label}</Text></View>)}
     </View>
     <Pressable accessibilityRole="link" accessibilityLabel="Explore plans" accessibilityHint="View your Space’s current plan and compare features" onPress={() => router.push("/plan-billing")} style={({pressed}) => [styles.action, pressed && styles.actionPressed]}>
       <Text variant="bodyStrong" color="onAmber" style={styles.actionText}>Explore plans</Text><Feather name="arrow-right" size={20} color={colors.onAmber}/>
