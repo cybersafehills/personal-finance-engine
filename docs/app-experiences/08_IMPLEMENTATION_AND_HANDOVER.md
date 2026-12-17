@@ -39,6 +39,8 @@ Branch: `claude/busy-galileo-epyijr`. Not merged, not deployed. No pull request 
 | Suggestions ("you usually pay…") | Needs a consent and explainability design. Not built so that nothing appears to be profiling. |
 | Favourite *recipients* / web favourites | Mobile favourite services cover the core need. Recipients reuse the existing recent people. |
 | Android-specific work | `android/` is the SMS companion. No main Android release exists. |
+| Recorded clip in the phone app's Pay suggestion | Needs `expo-video` (native), so it ships with a new app build. The web card plays the clip now. |
+| How-to tutor: paying with a merchant code | Planned for a later build, as the app grows. A guide card under the Send to box on the keypad Pay screen, playing `web/public/guides/pay-merchant-code/` ("Show me", "Got it", "Don't show tips like this"). Needs: (1) a signal counted on the phone only, never sent anywhere, for someone who types a merchant code and leaves Pay before tapping Pay, several times in a week; (2) a "Tips and suggestions" setting to turn how-to tips off on all devices; (3) the phone video player above. Design: the "Pay suggestion: live preview" canvas, Tutor board. |
 
 ## Verification (actual, 2026-12-16)
 

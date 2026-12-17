@@ -4,9 +4,12 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { APP_EXPERIENCE_COPY } from "../../shared/app-experience";
 import { answerPayPrompt, offerPayPrompt, saveAppExperience } from "../../app/settings/appearance/experience-actions";
-import { ExperienceMorph } from "./ExperienceMorph";
+import { GuideClip } from "../guides/GuideClip";
+import type { GuideClipMeta } from "../../lib/guides/clip";
+import payClip from "../../public/guides/app-experience-pay/clip.json";
 
 const COPY = APP_EXPERIENCE_COPY.payPrompt;
+const PAY_CLIP: GuideClipMeta = payClip;
 
 type Phase = "hidden" | "ask" | "tried" | "switchedBack";
 
@@ -64,7 +67,7 @@ export function PayPromptCard() {
       {phase === "ask" ? (
         <>
           <div className="flex items-start gap-4">
-            <ExperienceMorph />
+            <GuideClip meta={PAY_CLIP} label={COPY.clipLabel} />
             <div className="flex min-w-0 flex-col gap-1">
               <h3 id="pay-prompt-title" className="text-sm font-semibold text-text-primary">{COPY.title}</h3>
               <p className="text-sm text-text-muted">{COPY.body}</p>
