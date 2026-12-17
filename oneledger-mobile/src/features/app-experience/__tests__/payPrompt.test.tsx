@@ -188,6 +188,10 @@ it("sits just below the receiver box, measured when it appears", async () => {
   expect(place().opacity).toBe(0);
   await fireEvent(screen.getByTestId("pay-prompt-place", { includeHiddenElements: true }), "show");
   expect(place()).toMatchObject({ top: 170 + 140 + 12, opacity: 1 });
+  // Try it adds the balance line above the box, which moves the box down.
+  measureInWindow.mockImplementation((done) => done(0, 194, 360, 140));
+  await fireEvent(screen.getByTestId("pay-prompt-place"), "layout", { nativeEvent: { layout: { height: 90 } } });
+  expect(place().top).toBe(194 + 140 + 12);
 });
 
 it("leaves a visit to Pay to a running guide, unrecorded, and asks on the next visit", async () => {

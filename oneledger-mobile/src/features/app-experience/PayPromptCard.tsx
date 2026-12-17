@@ -97,6 +97,7 @@ export function PayPromptCard({ config, anchor }: { config: Partial<PayConfig>; 
   };
 
   // Measured once the pop-up is up: while the screen is still opening, its header is not counted yet.
+  // Again when the card changes size, because Try it adds the balance line and moves the box down.
   const place = () => {
     anchor?.current?.measureInWindow((_x, y, _w, h) => { if (h > 0) setAnchorY(y + h); });
     setPlaced(true);
@@ -114,7 +115,7 @@ export function PayPromptCard({ config, anchor }: { config: Partial<PayConfig>; 
         onPress={close}
         style={[StyleSheet.absoluteFill, styles.scrim]}
       />
-      <View testID="pay-prompt-place" pointerEvents="box-none" style={[styles.place, { top, opacity: placed ? 1 : 0 }]} onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}>
+      <View testID="pay-prompt-place" pointerEvents="box-none" style={[styles.place, { top, opacity: placed ? 1 : 0 }]} onLayout={(e) => { setCardHeight(e.nativeEvent.layout.height); if (placed) place(); }}>
         <Animated.View entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)} exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}>
           <Card accessibilityViewIsModal style={[styles.card, styles.raised]}>
             {phase === "ask" ? (

@@ -28,6 +28,8 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
   if (!session) return children;
   return <UserGuidesProvider key={session.user.id} userId={session.user.id} createdAt={session.user.created_at}>{children}</UserGuidesProvider>;
 }
+/** A page whose title is in the native header has nothing of its own to highlight: the step is about the whole page. */
+const WHOLE_PAGE: Rect = { x: 0, y: 0, width: 0, height: 0 };
 function UserGuidesProvider({ userId, createdAt, children }: { userId: string; createdAt?: string; children: ReactNode }) {
   const pathname = usePathname();
   const pathRef = useRef(pathname);
@@ -148,7 +150,7 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
   useEffect(() => {
     if (!running || !currentStep || blocked) return;
     let alive = true, revealed: Anchor | undefined, measured = false;
-    let begun = 0;
+    let begun = 0, arrived = 0;
     function measure() {
       if (!alive || !currentStep) return;
       if (!begun) begun = Date.now();
@@ -158,7 +160,13 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
         if (Date.now() - begun > 8000) setMissing(true);
         return;
       }
+      if (!arrived) arrived = Date.now();
       const anchor = anchors.current.get(currentStep.anchor);
+      const wholePage = !anchor && currentStep.anchor.startsWith("page-") && Date.now() - arrived > 800;
+      if (wholePage) {
+        visitedRoutes.current.set(currentStep.id, pathRef.current);
+        setMissing(false); setTarget(WHOLE_PAGE); return;
+      }
       if (anchor) {
         if (revealed !== anchor) {
           try { anchor.reveal?.(); } catch { /* A list may still be settling. */ }
@@ -201,11 +209,11 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
   function next() {
     if (!running || !current || !currentStep) return;
     const anchor = anchors.current.get(currentStep.anchor);
-    if (!anchor || !stepMatchesPath(currentStep, pathname)) { setMissing(true); return; }
+    if ((!anchor && target !== WHOLE_PAGE) || !stepMatchesPath(currentStep, pathname)) { setMissing(true); return; }
     const index = running.index + 1;
-    if (index < current.steps.length && !current.steps[index].route && !anchor.follow) {
+    if (index < current.steps.length && !current.steps[index].route && !anchor?.follow) {
       enter(nextStepIndex(current.steps, running.index));
-    } else enter(index, currentStep.follow ? anchor.follow : undefined);
+    } else enter(index, currentStep.follow ? anchor?.follow : undefined);
   }
   function skipItem() {
     if (!running || !current) return;
@@ -230,6 +238,10 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
   const dismissSuggestion = useCallback((id: GuideId) => update(previous => ({ ...previous, dismissed: [...new Set([...previous.dismissed, id])] })), [update]);
   const visible = !blocked && (!!mode || !!running);
   const overlayVisible = visible && !transitioning;
+  // iOS reports positions inside the Pay sheet from the sheet's own top, not the screen's, so a
+  // highlight would land on the page behind. There the card sits at the bottom and points at nothing.
+  const inIosSheet = Platform.OS === "ios" && currentStep?.route === "/pay-sheet";
+  const spot = inIosSheet || target === WHOLE_PAGE ? null : target;
   const lastStep = !!running && !!current && running.index === current.steps.length - 1;
   const action = mode === "welcome" ? "Show essentials" : missing ? "Skip item" : !target ? "Skip item" : lastStep ? "Done" : currentStep?.action ?? "Next";
   const title = mode === "welcome" ? "Start with the essentials."
@@ -245,7 +257,7 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
       mode={mode ?? (missing ? "missing" : target ? "coach" : "loading")}
       title={title} body={body} action={action}
       label={mode === "welcome" ? "Welcome to OneLedger" : current?.title ?? "Guide"}
-      step={running?.index ?? 0} total={current?.steps.length ?? 0} target={target}
+      step={running?.index ?? 0} total={current?.steps.length ?? 0} target={spot}
       onClose={() => { if (mode) { presented.current = false; setMode(null); } else pause(); }} onBack={back} onGuides={showGuides}
       onNext={() => {
         if (mode === "welcome") start("orientation", true);
