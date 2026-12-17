@@ -39,7 +39,7 @@ export function LockScreen({ mode }: { mode: "locked" | "cover" }) {
   }, [mode, unlock]);
 
   return (
-    <View style={styles.cover} accessibilityViewIsModal>
+    <View testID="lock-screen" style={styles.cover} accessibilityViewIsModal>
       <View style={styles.middle}>
         <BrandLogo variant="horizontal" height={44} />
         {mode === "locked" ? (
