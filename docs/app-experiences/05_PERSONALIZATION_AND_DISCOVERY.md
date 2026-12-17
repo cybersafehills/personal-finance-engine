@@ -48,10 +48,12 @@ settings) and ✕.
 For someone still on Classic who opens Pay: a small pop-up in front of the
 Pay screen. On the phone's keypad Pay screen it floats just below the receiver
 box; over the Pay sheet (phone) and the Pay launcher (web) it floats near the
-top. Nothing behind it moves or is squeezed: the receiver box, amount and
-keypad stay in view behind a light dim, and are free again the moment it is
+top. Nothing behind it moves or is squeezed: the receiver box and most of
+the keypad stay in view behind a light dim, and are free again the moment it is
 answered or closed. Tapping the dim, Back (Android) or Esc (web) counts as
-Close. It only appears while the receiver and amount are still empty.
+Close. It only appears while the receiver and amount are still empty. On
+the phone it shows only while Pay is in front: a page opened from a link is never
+under it, and it returns with Pay.
 
 > *[animated phone: Classic → Express]*
 > **Want OneLedger to open on Pay?**

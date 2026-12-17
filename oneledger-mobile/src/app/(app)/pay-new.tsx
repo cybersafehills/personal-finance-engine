@@ -80,9 +80,8 @@ export default function PayNew() {
   const [services, setServices] = useState(false);
   const styles = useStyles();
   const payPrompt = usePayPrompt();
-  // Window y of the receiver box's bottom edge: the Express pop-up sits just below it.
+  // The Express pop-up sits just below this box.
   const receiverBox = useRef<ViewInstance>(null);
-  const [receiverBottom, setReceiverBottom] = useState<number | null>(null);
   const { colors } = useTheme();
 
   // Every mobile-money account: a merchant code additionally needs the chosen one to be MTN.
@@ -622,7 +621,7 @@ export default function PayNew() {
           {missingDraftAccount ? <Text color="attention" accessibilityRole="alert">The saved paying account is no longer available. Choose an account before continuing.</Text> : null}
           {/* The Express suggestion, only on an untouched form, as a pop-up just below the receiver box;
               one card at a time, so a partner offer waits. */}
-          {!submitting && !recipientText && !amountText ? <PayPromptCard config={getPayConfigCache() ?? {}} anchorY={receiverBottom} /> : null}
+          {!submitting && !recipientText && !amountText ? <PayPromptCard config={getPayConfigCache() ?? {}} anchor={receiverBox} /> : null}
           <PartnerPlacement slot="top" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} blockedBy={payPrompt.decision === "shown" ? "app_experience_pay_prompt" : null} />
 
           <QuickRow
@@ -643,7 +642,7 @@ export default function PayNew() {
           />
 
 
-          <View ref={receiverBox} collapsable={false} onLayout={() => receiverBox.current?.measureInWindow((_x, y, _w, h) => setReceiverBottom(y + h))}>
+          <View ref={receiverBox} collapsable={false}>
           <ReceiverField
               appearance="spotlight"
               leadingActions={payerControl}
