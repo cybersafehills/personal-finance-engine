@@ -1,6 +1,6 @@
 # OneLedger iOS 1.0 device QA report
 
-This is a second report, from a separate session. The main release-candidate report is [`ios-device-qa-report.md`](ios-device-qa-report.md); defect numbers here (D1 to D9) are this report's own.
+> An earlier report by a separate session. Its D-numbers are its own and do not match [the main device report](ios-device-qa-report.md): D3 there is the app lock.
 
 App: me.oneledger.app 1.0.0 (1), `oneledger-mobile/`. Date: 2026-12-15.
 Branch: `claude/ios-device-testing-dfe8cd-mkjir6` (device tested at `b8a43eec`; fixes in later commits).

@@ -1,6 +1,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from "react-native";
+import { FullWindowOverlay } from "react-native-screens";
 import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FoldFigure } from "@/components/brand/FoldFigure";
@@ -29,8 +30,7 @@ export function GuideOverlay({ mode, title, body, label, action, step, total, ta
   useEffect(() => {
     if (visible && mode !== "loading") AccessibilityInfo.announceForAccessibility(`${title}. ${total ? `Step ${step + 1} of ${total}. ` : ""}${body}`);
   }, [title, body, mode, step, total, visible]);
-  return <Modal transparent visible={visible} onDismiss={onDismiss} onShow={onShow} animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-    <View ref={root} style={styles.fill} onLayout={() => root.current?.measureInWindow((x, y) => setOrigin(old => old.x === x && old.y === y ? old : { x, y }))}>
+  const content = <View ref={root} style={styles.fill} onLayout={() => root.current?.measureInWindow((x, y) => setOrigin(old => old.x === x && old.y === y ? old : { x, y }))}>
       <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose}/>
       <Svg accessible={false} pointerEvents="none" width={window.width} height={window.height} style={StyleSheet.absoluteFill}>
         <Path fillRule="evenodd" fillOpacity={mode === "loading" ? 0 : 0.24} fill={colors.guideScrim} d={`M0 0H${window.width}V${window.height}H0Z${anchored ? `M${placement.spot.x} ${placement.spot.y}v${placement.spot.height}h${placement.spot.width}v-${placement.spot.height}Z` : ""}`} />
@@ -58,8 +58,11 @@ export function GuideOverlay({ mode, title, body, label, action, step, total, ta
           <Button label={mode === "loading" ? "Loading…" : action} variant="primary" size="sm" disabled={mode === "loading"} onPress={onNext}/>
         </View>
       </View>
-    </View>
-  </Modal>;
+    </View>;
+  // iOS cannot present a Modal from the root while a sheet (Pay) is up, so the guide gets its
+  // own window there, as the app lock does. It presents nothing, so it never reports onShow.
+  if (Platform.OS === "ios") return visible ? <FullWindowOverlay>{content}</FullWindowOverlay> : null;
+  return <Modal transparent visible={visible} onDismiss={onDismiss} onShow={onShow} animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>{content}</Modal>;
 }
 const useStyles = makeStyles(c => StyleSheet.create({
   fill: { flex: 1 },

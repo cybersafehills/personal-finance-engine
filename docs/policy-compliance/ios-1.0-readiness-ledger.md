@@ -15,11 +15,11 @@ This is the only readiness document. Copy, screenshots and review notes live in
 | Item | Value |
 |---|---|
 | Final RC SHA | Not set. It replaces `c4281d1a09c19caaafcc596dcc1f0385ab1b3a80` (#471), which the owner chose not to freeze. A file cannot hold the SHA of its own commit, so it goes in the last pull request merged into the RC |
-| Tested app code | `89618dd6d9e8aa5e0ad1b97bee089cbcff32605a`. After it, #472 changed the top bars on Home and More (`TabHeader.tsx` and its test) and documents, nothing else |
+| Tested app code | `89618dd6d9e8aa5e0ad1b97bee089cbcff32605a`. The app code added after it, in #472, #474, #477 and the sign-in and lock design pull request, was tested separately, see "Added on 17 December" and "Tests after the last changes" |
 | RC before this merge | `7c3f14667a9408d2864d54e90759a99e509c716d` |
-| `main` included | Up to `e6e05191c7b3496f406ba230bffeb39fcc424c91` (#466) |
-| `main` now | The same on 17 December |
-| Pull requests brought since the baseline | #456, #463, #465, #466, #468, #469, #471, #472 |
+| `main` included | Up to `4de7ce45e640984b2787a03629ce185166821168` (#480) |
+| `main` now | The same on 17 December, 13:30 |
+| Pull requests brought since the baseline | #456, #463, #465, #466, #468, #469, #471, #472, #473, #474, #475, #476, #477, #478, #479, #480, #454 |
 
 Fixes made after the baseline, all in #471:
 
@@ -30,8 +30,19 @@ Fixes made after the baseline, all in #471:
 Added on 17 December, after #471, by the owner's decision:
 
 - **#472:** the Home and More top bars.
-- **#466:** the Express suggestion on Pay. Its card appeared above the form a moment late, so the phone scrolled, cut off its heading and pushed Send to down. It is now below Send to. Its drawing had no payment buttons and clipped "Express"; both fixed. The card's own buttons need a short scroll.
+- **#466:** the Express suggestion on Pay. Its card appeared above the form a moment late, so the phone scrolled, cut off its heading and pushed Send to down. Its place was settled by #475, below. Its drawing had no payment buttons and clipped "Express"; both fixed.
+- **#475:** that suggestion is now a pop-up in front of Pay, in the app and on the website, instead of the card below Send to. Three faults in it are fixed here and not yet on `main`: on Send money it covered the receiver box it should sit under; a page opened from a link stayed behind it; and it took the place of the Pay guide after its first step, which now has that visit to Pay to itself.
+- **#476:** on Express, one small line above Send to with the recorded balance of the paying account. Two faults in it are fixed here and not yet on `main`: it showed the amount with "Hide balances" on, and Send to moved down when it loaded.
+- **Guides on the Pay sheet:** on iPhone, every guide that opens the Pay sheet stopped after its first step and left the page hidden from VoiceOver, because iOS refuses a dialog from the app's root while a sheet is up. The guide now uses its own window, as the app lock does. It shows no highlight there, because iOS reports positions inside the sheet from the sheet's own top. Also on `main`.
+- **Guides that end on a page with its title in the native header:** they said the item "needs data or setup first". They now show the step's own text. Also on `main`.
 - **Savings goals on the website:** an amount typed before the page had finished loading was emptied, and the person was told to enter a valid amount. Nothing wrong was ever saved. This was the Safari goal test that kept failing. A new browser test holds the page's code back until the amount is typed: the old form failed it every time in Chromium and both Safari projects, the new one passed every time.
+
+- **#477, pages opened from links:** a link to a closed app could open a page with nothing behind it. Every link the app accepts now opens on top of Home, with the app closed or open, and waits for sign-in, setup and the app lock.
+- **#477, spending alerts:** months before someone started recording counted as zero, so a person whose spending was down could be told it was "78% above your usual pace". Only recorded months are compared now, and at least two are needed. This runs on the server, so it needs the website deploy. Also on `main`.
+- **#477, Plan & billing:** on a 6.3-inch iPhone the plan's benefits were cut off, and the free-trial page hid the sentence saying when to cancel. Both now show in full.
+- **#478 and #479:** the lock screen matches the launch screen, and sign-in, the security code page and the sign-up journey have day and night looks. Five files overlapped with the RC; its no-passcode text, time limits and sign-out cleanup are kept. Faults found by walking all of it on iPhone 17, fixed here and not yet on `main`: the clock and battery were black on the night look; the company line crossed the drawn path and was hard to read by day; iPhone's Strong Password panel hid the password box.
+- **App lock after signing up:** on a phone with app lock on, confirming the email code was met by a Face ID request. The new session arrived before the lock was lifted. The lock is now lifted while nobody is signed in. A saved session that could not be restored stays locked. An old fault, also on `main`. With the lock lifted, a slow sign-out on a bad connection could have shown the old account again for a moment, so after Sign out the app now accepts a session only from a new sign-in or sign-up.
+- **Regional preferences** is a page in the app. Before, the row on Your profile opened the website's form. Country, currency, time zone and language are saved to the same record.
 
 ### Main and the RC
 
@@ -50,7 +61,12 @@ Added on 17 December, after #471, by the owner's decision:
 | #428: database two-step check | ALREADY REPRESENTED DIFFERENTLY |
 | #422, #423, #425: statement amounts, two-step check on membership changes, spreadsheet formulas | ALREADY REPRESENTED. The same code is in the candidate |
 | #426: 1,000-row cap | ALREADY REPRESENTED DIFFERENTLY. A later version is in the candidate |
-| #454: app lock with a phone passcode | ALREADY REPRESENTED DIFFERENTLY. The lock fix is in; small wording changes to the contacts prompt and policy are not |
+| #454: app lock with a phone passcode, and wording | IN THE RC. The RC's stronger lock stays, and so does its photo picker camera text: `main`'s `false` would remove the camera from the Android app. The contacts wording and one Privacy Policy line (the phone passcode is never received) are taken, approved by the owner on 17 December. Its device report is kept as `ios-device-qa-report-first-session.md` |
+| #473: a recorded clip on the website's Pay suggestion | IN THE RC. Website only |
+| #475: the Express suggestion as a pop-up | IN THE RC, by the owner's decision on 17 December, with the three fixes above |
+| #476: the paying account's recorded balance on Express Pay | IN THE RC, by the owner's decision on 17 December, with the two fixes above |
+| #478: lock screen look; #479: sign-in and journey look | IN THE RC, by the owner's decision on 17 December, with the fixes above |
+| #480: the website's sign-in page in the same day and night look | IN THE RC. Website only. Came in when main was merged straight into the RC (`49d10717`) |
 | #449: merchant posters printed in another layout | POST-1.0. Not in the candidate |
 | Other open PRs to main | Not assessed |
 
@@ -59,6 +75,13 @@ Added on 17 December, after #471, by the owner's decision:
 ## Tests on `89618dd6`
 
 With #472, #466 and the fixes above, mobile types and lint are clean and 2,627 mobile tests pass. The other suites must pass again in CI on the commit that is frozen.
+
+### Tests after the last changes
+
+Run here on #454 and #472 to #479 together: mobile types and lint clean, Expo Doctor passed, 2,812 mobile tests, 1,483 web
+unit tests, web types and lint, all edge function tests, and 2,447 database checks. StoreKit passed 18 of 18.
+
+### The earlier full run
 
 | Suite | Where | Result |
 |---|---|---|
@@ -100,14 +123,24 @@ whether `COUNTERPARTIES_ENABLED` is on there was not checked, so People may not 
 |---|---|
 | Onboarding, Home (new person, existing person), sign-out, sign-in | PASS |
 | Classic, and Express opening on Pay after a restart | PASS |
-| Automatic Tracking | Step 1 of 3 shows correctly. The Apple Shortcut needs a real iPhone |
+| Automatic Tracking | PASS for all three steps on screen, on iPhone 17. The server's confirmation was simulated, because the Apple Shortcut needs a real iPhone |
 | My Banks, Pay, Plan, Insights, Profile, More, Settings, Notifications | PASS |
 | All Wallets, Business Cash Flow | PASS. Totals matched the database; unknown balances say so |
 | Support: list, new request, conversation | PASS, request saved |
 | Statement import | PASS |
 | Added later, with two Spaces: Home has Search and Notifications; More has no Inbox and no Space menu; Plan keeps both | PASS |
 | Added later: Express suggestion, "Try it", then a restart opening on Pay; not shown again within the week, even after reinstalling | PASS |
-| Referrals while off | No row in More. The link going Home is covered by unit tests, not by the walk |
+| Added later, iPhone 17, #477: Plan & billing with Apple's test prices, trial page, all three plans | PASS after the fix. No purchase was made |
+| Added later, #477: links with the app signed out, closed, open on a page and open on a sheet; also with Express on | PASS |
+| Added later, dark mode: Home, Transactions, Pay, Send money, Request, Add a transaction, Wallets, Notifications, USSD, Insights, All wallets, Business cash flow, plans | PASS |
+| Added later, #475 on iPhone 17: the pop-up on the Pay sheet and Send money, light and dark, "Try it" and a restart opening on Pay, a link opened over it, the app lock covering it, and the Pay guide | PASS after the three fixes |
+| #476 on iPhone 17, Express: balance known and not known, switching the paying account, hidden balances, dark mode, large text, and no movement while it loads. Estimated and out-of-date wording by unit test only | PASS after the two fixes |
+| #479 on iPhone 17: a new account from step 2 to Home with the emailed code, a wrong code, missing name, stopping and reopening halfway; sign-in with and without a security code. Day and night looks | PASS after the fixes |
+| #478 on iPhone 17: light and dark, failed Face ID, Sign out and its confirmation, unlock, sign-up with the lock on | PASS after the fix |
+| Regional preferences on iPhone 17: light, dark, large text, save and read back | PASS |
+| Guides on iPhone 17: a fresh sign-in's welcome card ("Not now", and "Show essentials" from its replay), the first-run tour to the end with its tab change, the Pay, Scan and Request guides, switching apps during a guide, and the app lock over a guide on the Pay sheet | PASS after the fixes |
+| The Express pop-up after "Try it" and "Switch back to Classic" on iPhone 17: the card stays below Send to as the balance line comes and goes | PASS after the fix |
+| Referrals while off | No row in More, and the link goes Home |
 
 **Pay button.** On `/accounts`, `/person`, `/request`, `/support/<id>`, `/all-wallets`, `/business-cash-flow`,
 `/ussd/<service>` and My Banks it floats over whatever is under it, and every page scrolls far enough for its last
@@ -128,6 +161,7 @@ Integrations have a Space allowlist in production, so the features below are not
 | Classic | SHIPPING | The default for everyone, and the fallback when offline |
 | Express | SHIPPING, server | `APP_EXPERIENCE_ENABLED` set, no allowlist, so everyone can choose it |
 | Home, Transactions, Plan, budgets, goals | SHIPPING | |
+| Request payment | SHIPPING, server | `PAYMENT_REQUESTS_ENABLED` is set and has no allowlist. Its value is hidden, but five requests were created in production after it was last changed, which needs it on. `SITE_URL` is `https://www.oneledger.me`, and request links there are sent on to the app |
 | My Banks, USSD and payment utilities | SHIPPING | Prepares a code; never moves money. Scan to pay and splits are off unless switched on |
 | Automatic Tracking | SHIPPING | MTN MoMo, RWF, by Apple Shortcut. Needs a real iPhone check |
 | Insights, forecasts, All wallets, Business cash flow | SHIPPING, server | `INSIGHTS_CENTER_ENABLED`, `INTELLIGENCE_ENABLED`, `BALANCE_PROVENANCE_ENABLED` set |
@@ -295,6 +329,7 @@ Upload nothing without approval. Recapture on the final build, with the demo acc
 | `06-add`, `07-import` | KEEP | What they show did not change |
 | `08-shortcut` | RECAPTURE | Setup changed, and Pay no longer floats there |
 | `09-your-data` | RECAPTURE | Pay no longer floats there |
+| Sign-in, sign-up, email code, lock screen | NONE | No image shows them |
 | Eight subscription review images | CREATE | From TestFlight |
 
 ## Demo account

@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 
 import Mfa from "@/app/mfa";
 
+jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
+
 const mockVerify = jest.fn();
 const mockSignOut = jest.fn();
 const mockRelease = jest.fn();

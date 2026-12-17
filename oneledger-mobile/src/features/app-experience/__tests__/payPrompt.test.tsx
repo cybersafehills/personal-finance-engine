@@ -1,4 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet, type ViewInstance } from "react-native";
+
+import { GuidesContext, type GuidesContextValue } from "@/features/guides/context";
 
 import { PAY_PROMPT } from "../../../../../web/shared/app-experience";
 import { loadDiscovery, resetDiscoveryForTests } from "../discovery";
@@ -7,6 +10,8 @@ import { loadPayPrompt, payPromptCacheKey, resetPayPromptForTests, usePayPrompt 
 import { accountKey, loadExperience, resetExperienceStoreForTests } from "../store";
 
 jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }), useSessionUserId: () => "u1" }));
+let mockFocused = true;
+jest.mock("expo-router", () => ({ useIsFocused: () => mockFocused }));
 const mockStore = new Map<string, string>();
 jest.mock("@/lib/device-store", () => ({
   deviceStore: {
@@ -54,6 +59,7 @@ async function setUp() {
 }
 
 beforeEach(() => {
+  mockFocused = true;
   mockStore.clear();
   mockRows.clear();
   mockProfile.app_experience = null;
@@ -157,4 +163,52 @@ it("keeps the first showing from the server row, so the month is counted from th
   }
   await render(<Probe />);
   expect(seen).toBe(first);
+});
+
+it("steps aside for a page opened on top of Pay, and returns with Pay", async () => {
+  await setUp();
+  const view = await render(<PayPromptCard config={config} />);
+  expect(await screen.findByText("Want OneLedger to open on Pay?")).toBeTruthy();
+  mockFocused = false;
+  await view.rerender(<PayPromptCard config={config} />);
+  expect(screen.queryByText("Want OneLedger to open on Pay?")).toBeNull();
+  mockFocused = true;
+  await view.rerender(<PayPromptCard config={config} />);
+  expect(screen.getByText("Want OneLedger to open on Pay?")).toBeTruthy();
+});
+
+it("sits just below the receiver box, measured when it appears", async () => {
+  await setUp();
+  const measureInWindow = jest.fn((done: (x: number, y: number, w: number, h: number) => void) => done(0, 170, 360, 140));
+  const anchor = { current: { measureInWindow } as unknown as ViewInstance };
+  await render(<PayPromptCard config={config} anchor={anchor} />);
+  await screen.findByText("Want OneLedger to open on Pay?", { includeHiddenElements: true });
+  const place = () => StyleSheet.flatten(screen.getByTestId("pay-prompt-place", { includeHiddenElements: true }).props.style);
+  expect(measureInWindow).not.toHaveBeenCalled();
+  expect(place().opacity).toBe(0);
+  await fireEvent(screen.getByTestId("pay-prompt-place", { includeHiddenElements: true }), "show");
+  expect(place()).toMatchObject({ top: 170 + 140 + 12, opacity: 1 });
+  // Try it adds the balance line above the box, which moves the box down.
+  measureInWindow.mockImplementation((done) => done(0, 194, 360, 140));
+  await fireEvent(screen.getByTestId("pay-prompt-place"), "layout", { nativeEvent: { layout: { height: 90 } } });
+  expect(place().top).toBe(194 + 140 + 12);
+});
+
+it("leaves a visit to Pay to a running guide, unrecorded, and asks on the next visit", async () => {
+  await setUp();
+  const pay = (active: boolean) => (
+    <GuidesContext.Provider value={{ active } as GuidesContextValue}>
+      <PayPromptCard config={config} />
+    </GuidesContext.Provider>
+  );
+  const view = await render(pay(true));
+  expect(screen.queryByText("Want OneLedger to open on Pay?")).toBeNull();
+  // The guide ends while Pay is still open: the suggestion does not jump in.
+  await view.rerender(pay(false));
+  expect(screen.queryByText("Want OneLedger to open on Pay?")).toBeNull();
+  expect(mockStore.get(payPromptCacheKey("u1"))).toBeUndefined();
+  expect(mockUpserts).toHaveLength(0);
+  await view.unmount();
+  await render(pay(false));
+  expect(await screen.findByText("Want OneLedger to open on Pay?")).toBeTruthy();
 });

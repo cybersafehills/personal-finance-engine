@@ -1,6 +1,6 @@
 # iOS 1.0 device QA report
 
-A second report, from a separate session that tested app lock with Face ID off and the permission prompts, is in [`ios-device-qa-report-passcode-and-permissions.md`](ios-device-qa-report-passcode-and-permissions.md). Its defect numbers (D1 to D9) are its own and do not match the ones below.
+An earlier report, from a separate session that tested app lock with Face ID off and the permission prompts, is in [`ios-device-qa-report-first-session.md`](ios-device-qa-report-first-session.md). Its defect numbers (D1 to D9) are its own and do not match the ones below.
 
 Run 15 December 2026. `me.oneledger.app` 1.0.0 (1). iPhone 13, iOS 27.2.1.
 The owner performed every on-device step. PASS means the owner reported the

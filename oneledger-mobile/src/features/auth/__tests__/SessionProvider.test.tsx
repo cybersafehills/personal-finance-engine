@@ -505,3 +505,76 @@ describe("SessionProvider: signOut never strands the person", () => {
     }
   });
 });
+
+describe("SessionProvider: after Sign out, only a new sign-in brings a session", () => {
+  const NEXT = { access_token: "n", refresh_token: "n", user: { id: "u2", email: "next@example.com" } };
+  const announce = (event: string, session: unknown) => act(async () => auth.onAuthStateChange.mock.calls[0][0](event, session));
+
+  // The phone was offline: sign-out stops waiting while the old session is still being ended.
+  async function signOutThatTimesOut() {
+    auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+    await mountSession();
+    auth.signOut.mockImplementationOnce(() => new Promise(() => undefined));
+    jest.useFakeTimers();
+    try {
+      const pending = ctx.signOut();
+      await act(async () => { await jest.advanceTimersByTimeAsync(9_000); });
+      await act(async () => { await pending; });
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(ctx.session).toBeNull();
+  }
+
+  it("ignores a late refresh of the old session", async () => {
+    await signOutThatTimesOut();
+    await announce("TOKEN_REFRESHED", SESSION);
+    expect(ctx.session).toBeNull();
+    await announce("SIGNED_OUT", null);
+    expect(ctx.session).toBeNull();
+  });
+
+  it("takes the session of a new sign-in, and its refreshes", async () => {
+    await signOutThatTimesOut();
+    mockSignInWithPassword.mockResolvedValue({ ok: true, accessToken: "n", refreshToken: "n", mfaRequired: false });
+    auth.setSession.mockImplementationOnce(async () => { auth.onAuthStateChange.mock.calls[0][0]("SIGNED_IN", NEXT); return { error: null }; });
+    await act(async () => { await ctx.signIn("next@example.com", "pw"); });
+    expect(ctx.session).toBe(NEXT);
+    const refreshed = { ...NEXT, access_token: "n2" };
+    await announce("TOKEN_REFRESHED", refreshed);
+    expect(ctx.session).toBe(refreshed);
+  });
+
+  it("takes the session of a confirmed sign-up code", async () => {
+    await signOutThatTimesOut();
+    auth.verifyOtp.mockReset().mockImplementationOnce(async () => { auth.onAuthStateChange.mock.calls[0][0]("SIGNED_IN", NEXT); return { error: null }; });
+    await act(async () => { await ctx.verifySignupCode("next@example.com", "12345678"); });
+    expect(ctx.session).toBe(NEXT);
+  });
+
+  it("takes the session of a sign-up that needs no code", async () => {
+    await signOutThatTimesOut();
+    auth.signUp.mockReset().mockImplementationOnce(async () => {
+      auth.onAuthStateChange.mock.calls[0][0]("SIGNED_IN", NEXT);
+      return { data: { user: { id: "u2", identities: [{}] }, session: NEXT }, error: null };
+    });
+    await act(async () => { await ctx.signUp("next@example.com", "abcd1234"); });
+    expect(ctx.session).toBe(NEXT);
+  });
+
+  it("still ignores the old session after a wrong password, a wrong code, or a sign-up awaiting its code", async () => {
+    await signOutThatTimesOut();
+    mockSignInWithPassword.mockResolvedValue({ ok: false, message: "no" });
+    await act(async () => { await ctx.signIn("me@example.com", "pw"); });
+    await announce("TOKEN_REFRESHED", SESSION);
+    expect(ctx.session).toBeNull();
+    auth.verifyOtp.mockReset().mockResolvedValue({ error: { code: "otp_expired", message: "x" } });
+    await act(async () => { await ctx.verifySignupCode("me@example.com", "12345678"); });
+    await announce("TOKEN_REFRESHED", SESSION);
+    expect(ctx.session).toBeNull();
+    auth.signUp.mockReset().mockResolvedValue({ data: { user: { id: "n", identities: [{}] }, session: null }, error: null });
+    await act(async () => { await ctx.signUp("new@example.com", "abcd1234"); });
+    await announce("TOKEN_REFRESHED", SESSION);
+    expect(ctx.session).toBeNull();
+  });
+});

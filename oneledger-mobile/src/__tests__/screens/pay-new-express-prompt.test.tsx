@@ -19,27 +19,22 @@ jest.mock("@/features/pay/recipients", () => ({
 jest.mock("@/features/pay/quick-contacts", () => ({ loadQuickContacts: () => Promise.resolve([]) }));
 jest.mock("@/features/pay/activity", () => ({ getPaymentTemplate: () => Promise.resolve(null) }));
 jest.mock("@/features/pay/payment-accounts", () => ({ loadPayableAccounts: () => Promise.resolve([{ id: "acc1", name: "MTN MoMo", provider: "mtn_momo" }]) }));
-jest.mock("@/features/app-experience/PayPromptCard", () => ({ PayPromptCard: (props: { anchorY?: number | null }) => mockCard(props) }));
-const mockCardProps: { anchorY?: number | null }[] = [];
-const mockCard = (props: { anchorY?: number | null }) => {
-  mockCardProps.push(props);
-  return <Text>Express suggestion</Text>;
-};
+jest.mock("@/features/app-experience/PayPromptCard", () => ({ PayPromptCard: (props: { anchor?: unknown }) => mockCard(props) }));
+const mockCard = jest.fn((_props: { anchor?: unknown }) => <Text>Express suggestion</Text>);
 
 beforeEach(() => {
   resetRouterMock();
   setParams({ type: "pay_person" });
   setPayConfigCache({});
-  mockCardProps.length = 0;
 });
 afterEach(() => setPayConfigCache(null));
 
-it("pops Express up just below the receiver box, and steps aside once typing starts", async () => {
+it("offers the Express pop-up on an untouched form and takes it away once typing starts", async () => {
   await render(<PayNew />);
   const receiver = await screen.findByLabelText("Receiver");
-  expect(screen.getByText("Express suggestion")).toBeTruthy();
-  // Pay passes where the receiver box ends, so the pop-up floats just under it.
-  expect(mockCardProps.at(-1)).toHaveProperty("anchorY");
+  // One suggestion only, and it is told where the receiver box is.
+  expect(screen.getAllByText("Express suggestion")).toHaveLength(1);
+  expect(mockCard.mock.lastCall?.[0].anchor).toEqual({ current: expect.anything() });
   await fireEvent.changeText(receiver, "078");
   expect(screen.queryByText("Express suggestion")).toBeNull();
 });

@@ -11,8 +11,9 @@ import type { Wallet } from "@/features/wallets/types";
  */
 export type PayingBalance = { text: string; accessibilityLabel: string };
 
-export function payingBalance(wallet: Wallet | null | undefined): PayingBalance | null {
+export function payingBalance(wallet: Wallet | null | undefined, hidden = false): PayingBalance | null {
   if (!wallet) return null;
+  if (hidden) return { text: "Balance hidden", accessibilityLabel: "Balance hidden" };
   const { status, amountMinor, asOf } = wallet.balance;
   if (status === "unavailable" || amountMinor === null) {
     return { text: "Balance: not known yet", accessibilityLabel: `Balance of ${wallet.name}: not known yet` };

@@ -198,7 +198,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Choose a profile picture for your OneLedger account.",
-          "cameraPermission": false,
+          "cameraPermission": "Allow OneLedger to read payment QR codes and merchant posters. Poster photos are processed on your phone and deleted after reading.",
           "microphonePermission": false
         }
       ]

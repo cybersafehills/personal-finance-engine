@@ -1,10 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import GetStarted from "@/app/get-started";
 import Welcome from "@/app/welcome";
+import { deviceStore } from "@/lib/device-store";
+import { contrastRatio } from "@/theme/contrast";
 import { CHALLENGE_OPTIONS, GOAL_OPTIONS, HABIT_OPTIONS, INTENT_OPTIONS, PROVIDER_OPTIONS } from "@/features/growth/flow";
 
 import { AccountScreens } from "../AccountScreens";
+import { resetJourneyLookForTests, setJourneyLook } from "../look";
 import { COPY } from "../steps";
 import { SIGN, WORDING } from "../wording";
 
@@ -124,4 +128,24 @@ test("on a first run, asks for the account screens and opens sign-up once they e
 test("every shared option has the journey's own words", () => {
   for (const o of [...INTENT_OPTIONS, ...CHALLENGE_OPTIONS, ...GOAL_OPTIONS, ...HABIT_OPTIONS, ...PROVIDER_OPTIONS]) expect([o.id, !!WORDING[o.id]]).toEqual([o.id, true]);
   for (const o of INTENT_OPTIONS) expect([o.id, !!SIGN[o.id]]).toEqual([o.id, true]);
+});
+
+test.each(["day", "night"] as const)("says so, readably by %s, when an answer cannot be saved on the phone", async (look) => {
+  resetJourneyLookForTests(() => new Date(2026, 11, 17, 12));
+  setJourneyLook(look);
+  const failing = jest.spyOn(deviceStore, "set").mockRejectedValue(new Error("full"));
+  try {
+    draft({ step: "intent" });
+    await render(<Welcome />);
+    await header(COPY.intent.title);
+    await fireEvent.press(screen.getByRole("radio", { name: "Run a household" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Your progress could not be saved on this phone. Try again before continuing.");
+    // On its own paper, so neither sky can wash it out.
+    const { color, backgroundColor } = StyleSheet.flatten(alert.props.style);
+    expect(contrastRatio(color, backgroundColor)).toBeGreaterThanOrEqual(4.5);
+  } finally {
+    failing.mockRestore();
+    resetJourneyLookForTests();
+  }
 });

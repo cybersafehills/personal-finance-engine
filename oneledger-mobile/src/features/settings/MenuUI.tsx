@@ -17,12 +17,12 @@ export const MenuGroup = (props: ComponentProps<typeof ListGroup>) => <ListGroup
 export const MenuRow = (props: ComponentProps<typeof ListRow>) => <ListRow {...props} variant="menu" />;
 
 /** Native back navigation above a readable title. `root` is the More tab, whose name is in the tab bar's header. */
-export function MenuScreen({ title, subtitle, root = false, action, children }: {
-  title: string; subtitle?: string; root?: boolean; action?: ReactNode; children: ReactNode;
+export function MenuScreen({ title, subtitle, root = false, action, footer, children }: {
+  title: string; subtitle?: string; root?: boolean; action?: ReactNode; footer?: ReactNode; children: ReactNode;
 }) {
   const { colors } = useTheme();
   return (
-    <Screen backgroundColor={colors.menuCanvas} edges={root ? ["left", "right"] : ["left", "right", "bottom"]} contentStyle={layout.content}>
+    <Screen backgroundColor={colors.menuCanvas} edges={root ? ["left", "right"] : ["left", "right", "bottom"]} contentStyle={layout.content} footer={footer}>
       {root ? null : <>
       <Stack.Screen options={{ title, headerTitle: "", headerStyle: { backgroundColor: colors.menuCanvas } }} />
       <GuideAnchor id={`page-${title.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><View style={layout.heading}>

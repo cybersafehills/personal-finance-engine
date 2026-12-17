@@ -144,8 +144,15 @@ it.each([
 
 it("sizes the mascot box from the space left between the notch and the home bar", async () => {
   await render(<SafeAreaInsetsContext.Provider value={{ top: 59, bottom: 34, left: 0, right: 0 }}><PlanAndBilling /></SafeAreaInsetsContext.Provider>);
-  // (844 - 59 - 34) * 0.26
-  expect(screen.getByTestId("paywall-card-vip")).toHaveStyle({ width: 195, height: 195 });
+  // (844 - 59 - 34) * 0.19: the four benefits need the rest.
+  expect(screen.getByTestId("paywall-card-vip")).toHaveStyle({ width: 143, height: 143 });
+});
+
+it("gives the mascot box more room on a taller phone, up to its full share", async () => {
+  setWindow({ ...IPHONE, width: 440, height: 956 });
+  await render(<SafeAreaInsetsContext.Provider value={{ top: 62, bottom: 34, left: 0, right: 0 }}><PlanAndBilling /></SafeAreaInsetsContext.Provider>);
+  // (956 - 62 - 34) * 0.26
+  expect(screen.getByTestId("paywall-card-vip")).toHaveStyle({ width: 224, height: 224 });
 });
 
 it("offers weekly billing on Personal and VIP, with monthly selected first", async () => {

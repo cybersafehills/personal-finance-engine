@@ -55,9 +55,10 @@ export function useVerifyEmail() {
     setProblem(null);
     try {
       const result = await withTimeout(() => verifySignupCode(email, code));
-      if (!mounted.current) return;
-      if (!result.ok) return setProblem(result.message);
-      releaseAfterSignIn();
+      // Before the mounted check: the new session usually closes this screen first, and
+      // skipping this left a phone with app lock on locked right after signing up.
+      if (result.ok) return releaseAfterSignIn();
+      if (mounted.current) setProblem(result.message);
     } catch {
       if (mounted.current) setProblem("Couldn't verify this code. Check your connection and try again.");
     } finally {

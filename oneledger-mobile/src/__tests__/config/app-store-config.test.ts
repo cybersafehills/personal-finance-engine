@@ -55,6 +55,11 @@ describe("permission purpose strings", () => {
     text(options("expo-image-picker").photosPermission);
   });
 
+  // false makes this plugin remove the camera permission from the whole Android app, scanning included.
+  it("lets the photo picker keep the camera", () => {
+    text(options("expo-image-picker").cameraPermission);
+  });
+
   it("asks for no microphone", () => {
     expect(options("expo-camera").microphonePermission).toBe(false);
     expect(options("expo-image-picker").microphonePermission).toBe(false);

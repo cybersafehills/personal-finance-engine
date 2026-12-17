@@ -229,3 +229,17 @@ test("onboarding configuration is public while adjacent API paths stay protected
   const post = await request.post("/api/growth/configuration", { maxRedirects: 0 });
   expect(post.status()).toBe(307);
 });
+
+// The proxy sends every other signed-out request to /login (its matcher in proxy.ts).
+test("Apple's billing messages and guide clips are served without sign-in", async ({ request }) => {
+  const apple = await request.post("/api/billing/apple/notifications", { data: {}, maxRedirects: 0 });
+  // The route answers for itself: off here (404), or refusing an unsigned message (400).
+  expect([400, 404]).toContain(apple.status());
+
+  const clip = await request.get("/guides/app-experience-pay/clip.mp4", { maxRedirects: 0 });
+  expect(clip.status()).toBe(200);
+  expect(clip.headers()["content-type"]).toContain("video/mp4");
+
+  const page = await request.get("/transactions", { maxRedirects: 0 });
+  expect(page.status()).toBe(307);
+});
