@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import PricingCards from "../components/PricingCards.astro";
 import PageIntro from "../components/PageIntro.astro";
-import { SIGNUP_URL, PRICING_PUBLISHED } from "../config";
+import { PRICING_PUBLISHED, WAITLIST_ENABLED } from "../config";
 import { CATEGORIES, priceRwf, formatRwf, type PlanId } from "../data/plans";
 const price = (plan: PlanId, interval: "weekly" | "monthly") => formatRwf(priceRwf(plan, interval)!);
 const yearOfWeeks = (plan: PlanId) => formatRwf(priceRwf(plan, "weekly")! * 52);
@@ -25,7 +25,7 @@ const faqs = [
 ---
 {!PRICING_PUBLISHED ? (
 <Base title="Pricing — OneLedger" description="OneLedger plans and prices are being finalised and will be published before any payment is taken." noindex>
-  <PageIntro eyebrow="Pricing" title="Plans and prices are on their way." description="We’re finalising OneLedger’s plans. They will be published here before any payment is taken. You can create an account and use OneLedger now."><div class="page-actions"><a href={SIGNUP_URL} class="btn btn-primary">Get started</a><a href="/features" class="text-link">Explore every feature</a></div></PageIntro>
+  <PageIntro eyebrow="Pricing" title="Plans and prices are on their way." description="We’re finalising OneLedger’s plans. They will be published here before OneLedger opens and before any payment is taken."><div class="page-actions">{WAITLIST_ENABLED && <a href="/waitlist" class="btn btn-primary">Get early access</a>}<a href="/features" class="text-link">Explore every feature</a></div></PageIntro>
 </Base>
 ) : (
 <Base title="Pricing — OneLedger" description={description}>

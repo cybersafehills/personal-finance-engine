@@ -1,6 +1,6 @@
 import { priceRwf, formatRwf, type PlanId, type Interval } from "./plans";
 import { PRICING_PUBLISHED } from "../config";
-const PLANS_TBC = "Plans and prices are being finalised and will be published before any payment is taken. You can create an account and use OneLedger now.";
+const PLANS_TBC = "Plans and prices are being finalised and will be published before OneLedger opens and before any payment is taken.";
 const price = (plan: PlanId, interval: Interval) => formatRwf(priceRwf(plan, interval)!);
 export const QUESTIONS = [
   { q: "What is OneLedger?", a: "OneLedger is a personal finance app for organising wallets and transactions, understanding spending, and planning with budgets and reports.", topic: "Getting started" },

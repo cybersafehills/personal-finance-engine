@@ -39,6 +39,6 @@ export const USE_CASES = [
       { title: "Review and export", text: "Use available reports and supported export formats to review your recorded activity outside the app when needed." },
     ],
     features: ["Transaction categories", "Financial reports", "Business cash-flow analysis and summaries", "Authorised users"],
-    note: "OneLedger does not replace accounting, tax or professional advice.",
+    note: "OneLedger does not replace accounting, tax or professional advice.", planNote: false,
   },
 ] as const;
