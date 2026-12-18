@@ -11,7 +11,7 @@
 // migration.) Pay stays an elevated action, rendered specially, not a
 // permanent peer route.
 
-import type { SurfaceKey } from "./experience-mode.ts";
+import { type ExperienceMode, isSurfaceVisible, type SurfaceKey } from "./experience-mode.ts";
 
 export type PrimaryNavKey = "home" | "activity" | "inbox" | "plan";
 
@@ -71,26 +71,71 @@ export type MoreIconKey =
   | "goals"
   | "forecast"
   | "fees"
-  | "saveOn";
+  | "saveOn"
+  | "guides";
 
 export type MoreItem = {
   href: string;
   label: string;
   icon: MoreIconKey;
   surface: SurfaceKey | null;
-  /** Extra gate beyond the experience mode, checked by MoreSheet. */
-  requires?:
-    | "integrations"
-    | "pay"
-    | "assistedPay"
-    | "paymentRequests"
-    | "counterparties"
-    | "wallets"
-    | "insights"
-    | "forecast"
-    | "feeCalculator"
-    | "paySplits";
+  /** Extra gate beyond the experience mode (see isMoreItemVisible). */
+  requires?: MoreRequirement;
+  /** Extra words the More search matches besides the label; not displayed. */
+  hint: string;
 };
+
+export type MoreRequirement =
+  | "integrations"
+  | "pay"
+  | "assistedPay"
+  | "scanToPay"
+  | "paymentRequests"
+  | "counterparties"
+  | "wallets"
+  | "insights"
+  | "forecast"
+  | "feeCalculator"
+  | "paySplits"
+  | "statements"
+  | "bills"
+  | "ussdDirectory"
+  | "paymentTemplates";
+
+/** What is switched on for this person in this Space (lib/more-gates.ts). */
+export type MoreGates = {
+  experienceMode: ExperienceMode;
+  businessSurfacesEnabled: boolean;
+} & Record<`${MoreRequirement}Enabled`, boolean>;
+
+export function isMoreItemVisible(
+  item: { surface: SurfaceKey | null; requires?: MoreRequirement },
+  gates: MoreGates,
+): boolean {
+  if (
+    item.surface !== null &&
+    !isSurfaceVisible(gates.experienceMode, item.surface, {
+      businessEnabled: gates.businessSurfacesEnabled,
+    })
+  ) {
+    return false;
+  }
+  return !item.requires || gates[`${item.requires}Enabled`];
+}
+
+/** The More panel's groups for these gates, narrowed by the search box. */
+export function filterMoreGroups(query: string, gates: MoreGates): MoreGroup[] {
+  const term = query.trim().toLowerCase();
+  return MORE_GROUPS
+    .map((group) => ({
+      title: group.title,
+      items: group.items.filter((item) =>
+        isMoreItemVisible(item, gates) &&
+        (!term || `${item.label} ${item.hint}`.toLowerCase().includes(term))
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+}
 
 export type MoreGroup = { title: string; items: readonly MoreItem[] };
 
@@ -105,23 +150,23 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
     title: "Manage money",
     items: [
       // Each wallet's own balance (BALANCE_PROVENANCE); absent when off.
-      { href: "/wallets", label: "Wallets", icon: "wallets", surface: null, requires: "wallets" },
-      { href: "/categories", label: "Categories", icon: "categories", surface: "categories" },
-      { href: "/reports", label: "Reports", icon: "reports", surface: "reports" },
-      { href: "/settings/sources", label: "Connected sources", icon: "sources", surface: "sources" },
-      { href: "/bills", label: "Bills", icon: "bills", surface: "bills" },
+      { href: "/wallets", hint: "balance accounts how sure", label: "Wallets", icon: "wallets", surface: null, requires: "wallets" },
+      { href: "/categories", hint: "where your money has gone spending rules", label: "Categories", icon: "categories", surface: "categories" },
+      { href: "/reports", hint: "daily financial summaries statements", label: "Reports", icon: "reports", surface: "reports" },
+      { href: "/settings/sources", hint: "accounts banks mobile money import", label: "Connected sources", icon: "sources", surface: "sources" },
+      { href: "/bills", hint: "invoices receipts expenses", label: "Bills", icon: "bills", surface: "bills", requires: "bills" },
       // People & merchants (OneLedger 3.0): gated by COUNTERPARTIES_ENABLED
       // (+ allowlist) only, so it is absent - not merely disabled - when off.
-      { href: "/people", label: "People and merchants", icon: "people", surface: null, requires: "counterparties" },
+      { href: "/people", hint: "who you pay and who pays you contacts", label: "People and merchants", icon: "people", surface: null, requires: "counterparties" },
     ],
   },
   {
     title: "Plan & understand",
     items: [
-      { href: "/budgets/goals", label: "Goals", icon: "goals", surface: "plan" },
-      { href: "/insights", label: "Insights", icon: "insights", surface: null, requires: "insights" },
+      { href: "/budgets/goals", hint: "savings goals progress", label: "Goals", icon: "goals", surface: "plan" },
+      { href: "/insights", hint: "where your money went this month income spending", label: "Insights", icon: "insights", surface: null, requires: "insights" },
       {
-        href: "/inbox/forecast",
+        href: "/inbox/forecast", hint: "money outlook future",
         label: "Cash-flow forecast",
         icon: "forecast",
         surface: null,
@@ -132,28 +177,28 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
   {
     title: "This Space",
     items: [
-      { href: "/settings/workspace", label: "Space & members", icon: "members", surface: "members" },
+      { href: "/settings/workspace", hint: "spaces household invite roles", label: "Space & members", icon: "members", surface: "members" },
     ],
   },
   {
     title: "Account",
     items: [
-      { href: "/settings", label: "Settings", icon: "settings", surface: null },
-      { href: "/settings/notifications", label: "Notifications", icon: "notifications", surface: null },
+      { href: "/settings", hint: "profile accounts security plan privacy", label: "Settings", icon: "settings", surface: null },
+      { href: "/settings/notifications", hint: "alerts email push", label: "Notifications", icon: "notifications", surface: null },
     ],
   },
   {
     title: "Advanced",
     items: [
       {
-        href: "/integrations",
+        href: "/integrations", hint: "import export connect phone",
         label: "Integrations",
         icon: "integrations",
         surface: "integrations",
         requires: "integrations",
       },
       {
-        href: "/integrations/developer",
+        href: "/integrations/developer", hint: "api keys webhooks",
         label: "Developer platform",
         icon: "developer",
         surface: "developer",
@@ -164,26 +209,26 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
   {
     title: "Pay & Services",
     items: [
-      { href: "/pay/ussd", label: "USSD directory", icon: "ussd", surface: "pay", requires: "pay" },
+      { href: "/pay/ussd", hint: "mobile money banking service codes", label: "USSD directory", icon: "ussd", surface: "pay", requires: "ussdDirectory" },
       {
-        href: "/pay/recipients",
+        href: "/pay/recipients", hint: "saved payees people you pay",
         label: "Trusted recipients",
         icon: "recipients",
         surface: "pay",
         requires: "assistedPay",
       },
       {
-        href: "/pay/templates",
+        href: "/pay/templates", hint: "saved payments you can reuse",
         label: "Payment templates",
         icon: "templates",
         surface: "pay",
-        requires: "assistedPay",
+        requires: "paymentTemplates",
       },
       // Non-custodial "ask someone to pay you" links (OneLedger 3.0). Gated by
       // PAYMENT_REQUESTS_ENABLED (+ allowlist) only - independent of the
       // outbound Pay & Services flags.
       {
-        href: "/pay/requests",
+        href: "/pay/requests", hint: "ask someone to pay you with a link",
         label: "Payment requests",
         icon: "requests",
         surface: "pay",
@@ -192,7 +237,7 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
       // Transfer fee estimate (OneLedger 3.0). Gated by FEE_CALCULATOR_ENABLED
       // (+ allowlist) and the Pay & Services gate.
       {
-        href: "/pay/fees",
+        href: "/pay/fees", hint: "transfer cost calculator",
         label: "Estimate a fee",
         icon: "fees",
         surface: "pay",
@@ -201,11 +246,23 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
       // Save On: cheaper ways to send (a payment in parts). Gated by PAY_SPLITS_ENABLED
       // (+ the assisted-pay gate); absent, not disabled, when off.
       {
-        href: "/pay/splits",
+        href: "/pay/splits", hint: "lower-cost ways to send",
         label: "Save On",
         icon: "saveOn",
         surface: "pay",
         requires: "paySplits",
+      },
+    ],
+  },
+  {
+    title: "Here to help",
+    items: [
+      {
+        href: "/guides",
+        label: "Guides & help",
+        icon: "guides",
+        surface: null,
+        hint: "tutorial onboarding tour how to",
       },
     ],
   },
@@ -223,6 +280,7 @@ export const MORE_MENU_PREFIXES = [
   "/insights",
   "/settings",
   "/pay",
+  "/guides",
 ] as const;
 
 // Retained only as the literal still written into the vestigial
