@@ -10,6 +10,9 @@ export type Charged<T> = T | CreditRefusal;
 /** What a service run turned out to be, for billing. */
 export type Outcome = "delivered" | "queued" | "duplicate" | "failed";
 
+/** Shown when a service that is only ever sold through credits cannot be charged right now. */
+export const NOT_AVAILABLE = "This isn't available yet.";
+
 /**
  * Runs a premium service and charges for it only if it was delivered.
  *   reserve (held, idempotent on `requestKey`) -> run -> commit if delivered, release if it failed.
@@ -17,7 +20,9 @@ export type Outcome = "delivered" | "queued" | "duplicate" | "failed";
  * A thrown error also releases the hold. A "duplicate" (the service says this request was already
  * done) never releases a hold that an earlier request with the same key opened: that request owns
  * it and commits it. A fresh hold on a duplicate is released, because nothing new was delivered.
- * With no quote, or the service not offered, it just runs, as before credits.
+ * With no quote, or the service not offered, it just runs, as before credits, unless `required`:
+ * a service that exists only as a paid service (specialized reports, AI assessments) is refused
+ * instead, so it is never given away while credits are off.
  */
 export async function chargeFor<T>(rpc: Rpc, quote: CreditQuote | null, opts: {
   workspaceId: string;
@@ -26,8 +31,12 @@ export async function chargeFor<T>(rpc: Rpc, quote: CreditQuote | null, opts: {
   run: () => Promise<T>;
   outcome: (result: T) => Outcome;
   log?: (message: string) => void;
+  required?: boolean;
 }): Promise<Charged<T>> {
-  if (!quote || !quote.enabled) return opts.run();
+  if (!quote || !quote.enabled || quote.funding === "unavailable") {
+    if (opts.required) return { ok: false, kind: "credits", message: NOT_AVAILABLE };
+    if (!quote || !quote.enabled) return opts.run();
+  }
   const log = opts.log ?? ((m: string) => console.error(m));
 
   const { data, error } = await rpc("credit_reserve", {

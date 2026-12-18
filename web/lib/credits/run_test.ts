@@ -1,5 +1,5 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import { chargeFor, type Outcome, type Rpc, statementChargeOutcome } from "./run.ts";
+import { chargeFor, NOT_AVAILABLE, type Outcome, type Rpc, statementChargeOutcome } from "./run.ts";
 import type { CreditQuote } from "../../shared/credits.ts";
 
 const QUOTE: CreditQuote = {
@@ -77,4 +77,22 @@ Deno.test("the worker charges a ready statement, gives back a failed or deleted 
   assertEquals(statementChargeOutcome({ status: "failed" }), "release");
   assertEquals(statementChargeOutcome(null), "release");
   assertEquals(statementChargeOutcome({ status: "generating" }), "wait");
+});
+
+Deno.test("a credits-only service is refused, not run free, when credits are off or the service is unavailable", async () => {
+  let ran = 0;
+  const run = async () => { ran++; return "x"; };
+  for (const q of [null, { ...QUOTE, enabled: false }, { ...QUOTE, funding: "unavailable" as const }]) {
+    const db = fakeDb(fresh);
+    const r = await chargeFor(db.rpc, q, { ...opts(run, () => "delivered"), required: true });
+    assertEquals(r, { ok: false, kind: "credits", message: NOT_AVAILABLE });
+    assertEquals(db.calls, []);
+  }
+  assertEquals(ran, 0);
+});
+
+Deno.test("a credits-only service is charged like any other once it is available", async () => {
+  const db = fakeDb(fresh);
+  assertEquals(await chargeFor(db.rpc, QUOTE, { ...opts(async () => "x", () => "delivered"), required: true }), "x");
+  assertEquals(db.calls, ["credit_reserve", "credit_commit"]);
 });

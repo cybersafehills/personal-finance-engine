@@ -84,8 +84,28 @@ overview (master switch, outstanding by origin, 30-day grants and redemptions, o
 | `credit_reward_rules.enabled` + `credits` | console → Credits → Rewards | a reward is given |
 | `plan_enforcement_controls.enforce` | database row | wallet/budget/goal/people limits are enforced |
 | `FEATURE_GATING_ENABLED` (+ `FEATURE_GATING_ALLOWLIST`) | web env | feature gates (insights, budgets, custom categories) apply |
+| `LENDER_SUMMARY_ENABLED` | web env | shows the Lender summary (Reports → Lender summary, `POST /api/mobile/lender-summaries`) |
+| `AI_ASSESSMENT_ENABLED` | web env | shows "Assess my finances" (Reports → Assess my finances, `/api/mobile/ai-assessments`) |
 
 Turning credits on needs **both** `credit_controls.enabled` and `CREDITS_ENABLED`, plus at least one priced service. Until then statements generate exactly as today.
+
+The Lender summary and the AI assessment exist **only as paid services**. Unlike statements, they never run free: with credits off, the service disabled or no way to pay, they refuse with "This isn't available yet." So each needs its own flag **and** credits on **and** its service enabled in the console.
+
+## Lender summary (specialized report, 15 credits)
+
+A PDF for a loan or rental application, built only from the Space's recorded transactions (never AI, never estimated). The person picks 3, 6 or 12 whole months ending with the last complete month. It shows average monthly income, spending and net cash flow, a month-by-month table, opening and closing balances, and regular income sources. Table `lender_summaries` (migration `20270325000100`) stores every figure; the PDF is drawn from those stored figures, so a download always shows what was paid for and downloading never charges.
+
+Rules printed on the PDF:
+- Transfers between the person's own wallets are not income or spending.
+- Spending includes provider fees; net = income − spending.
+- Averages divide by the number of months; an empty month counts as zero.
+- A **regular income source** is money from the same sender (or, with no sender, the same description) in at least two thirds of the months: 2 of 3, 4 of 6, 8 of 12. Its average is its total divided by the months in the period.
+- Balances add the last provider-reported balance of every account in the main currency; if any is missing they show "Not available" (always so in household Spaces).
+- Only the Space's main currency is counted; other currencies are listed as left out.
+
+## AI assessment (20 credits)
+
+"Assess my finances" writes a short assessment of the last 30 days with the AI model already used for daily-report commentary, from the same sanitized facts and with the same check that rejects invented figures (numbers of 3 or more digits are checked). Only a validated assessment is stored (table `ai_assessments`) and charged; a failed, empty or rejected one is never charged. Repeating a request returns the stored assessment without calling the model again. Copy says it is AI-generated and not financial advice. **Household Spaces are refused for now**: their members see only their own sources, but assessments are readable by every member, so one member's figures would leak to the others.
 
 ## Where things live
 
@@ -103,7 +123,7 @@ Credit prices, allowances and rewards: approved 18 December 2026, see [credit-pr
 2. **Prices and amounts: approved and stored, all off.** Turning credits on is a separate owner decision: `credit_controls.enabled` plus `CREDITS_ENABLED`, then each service and reward in the owner console (Revenue → Credits). Allowances have no console setting; changing one needs a migration.
 3. **Purchased credits:** no consumable IAP products are defined; "purchased" origin exists but nothing sells credits yet.
 4. **Web checkout / IremboPay:** not built; IremboPay's recurring capability is unverified and is not claimed. RWF web prices are unapproved. Google Play billing is not built.
-5. **Only PDF statements are wired to credits.** Specialized reports and AI assessments have prices and allowances in the database but no charge path yet; scheduled daily AI commentary, scheduled statements, regeneration and packs run without a charge. Queued statements are handled (see "Queued statements" above).
+5. **Charged services:** PDF statements, the Lender summary (specialized report) and the AI assessment. Scheduled daily AI commentary, scheduled statements, regeneration and packs still run without a charge. Not built yet: app screens for the Lender summary and AI assessment (the API routes exist), and household support for the AI assessment. Nothing has run against a real database or AI provider; only unit and database tests. Queued statements are handled (see "Queued statements" above).
 6. **Schedules:** `credit_release_stale()` and `credit_expire_lots()` are not scheduled (pg_cron not installed for them).
 7. **Organisation Spaces:** a new organisation Space can be created on Free, but Business features and members stay locked until it holds Business, because plans attach to an existing Space. Confirm this is acceptable.
 8. **Marketing site:** pricing pages still show VIP and RWF (pricing is hidden behind `PUBLIC_PRICING_ENABLED`, which is unset). Update before showing prices.
@@ -117,3 +137,5 @@ Credit prices, allowances and rewards: approved 18 December 2026, see [credit-pr
 ## Rollback
 
 See the migration header: drop the credit tables and functions, the referral trigger and the console permissions; restore `create_subscription_intent` from `20270315000200`; drop `subscription_product_sale`; restore the old plan limit rows. No customer data is touched by the forward migration.
+
+Migration `20270325000100` (Lender summary and AI assessment tables) rolls back on its own: `drop table public.ai_assessments; drop table public.lender_summaries;`.

@@ -778,7 +778,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Referral rewards (20270317000000): referral_rewards (RLS on, own rows readable): 208.
 # Three plans and credits (20270325000000): 11 tables, all RLS on (credit_*, plan_service_allowances,
 # service_allowance_usage, subscription_product_sale): 219.
-if [ "$TABLE_COUNT" = "219" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Lender summaries and AI assessments (20270325000100): 2 tables, RLS on: 221.
+if [ "$TABLE_COUNT" = "221" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -946,10 +947,11 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # Referral rewards (20270317000000): people read their own referral_rewards (+1); attributions and
 # events move to column grants, so staff notes stay private (-2). 191 - 1 = 190.
 # 20270325000000 adds SELECT on credit_lots, credit_reservations and credit_ledger (own rows, RLS). = 193.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "193" ]; then
+# 20270325000100 adds SELECT and DELETE on lender_summaries and ai_assessments (members, RLS). = 197.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "197" ]; then
   pass "authenticated holds exactly the 190 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 193 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 197 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.

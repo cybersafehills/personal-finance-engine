@@ -252,6 +252,19 @@ tpc_expect "enabling a service needs a price" "$(as_user_aal "$TPC_STAFF" aal2 "
 tpc_expect "enabling a reward needs an amount" "$(as_user_aal "$TPC_STAFF" aal2 "select public.console_credit_reward_save('campaign',null,null,true);" 2>&1 || true)" "credits_needed_to_enable"
 tpc_expect "a configuration change is audited" "$(as_user_aal "$TPC_STAFF" aal2 "select public.console_credit_service_save('specialized_report',20,false);" >/dev/null 2>&1; tpc_q "select count(*) from public.console_audit_events where action = 'credits.service_saved' and target_id = 'specialized_report';")" "^1$"
 
+# --- Lender summaries and AI assessments (20270325000100): members read, only the service writes ----
+tpc_q "set role service_role; insert into public.lender_summaries (workspace_id, created_by, client_token, months, period_start, period_end, timezone, currency, figures) values ('$TPC_WS','$TPC_U1','11111111-1325-4000-8000-000000000001',3,current_date - 90,current_date,'Africa/Kigali','RWF','{}'); insert into public.ai_assessments (workspace_id, created_by, client_token, period_start, period_end, assessment, provider, model) values ('$TPC_WS','$TPC_U1','11111111-1325-4000-8000-000000000002',current_date - 30,current_date,'{}','anthropic','test-model');" >/dev/null
+for t in lender_summaries ai_assessments; do
+  tpc_expect "a member can read the Space's $t" "$(u1 "select count(*) from public.$t;")" "^1$"
+  tpc_expect "a non-member cannot read $t" "$(as_user "$TPC_U2" "select count(*) from public.$t where workspace_id = '$TPC_WS';" 2>&1 || true)" "^0$"
+  tpc_expect "a customer cannot write $t" "$(u1 "insert into public.$t (workspace_id) values ('$TPC_WS');")" "permission denied"
+  tpc_expect "a customer cannot change $t" "$(u1 "update public.$t set created_at = now();")" "permission denied"
+done
+tpc_expect "a request key is stored once per Space" \
+  "$(tpc_q "set role service_role; insert into public.ai_assessments (workspace_id, created_by, client_token, period_start, period_end, assessment, provider, model) values ('$TPC_WS','$TPC_U1','11111111-1325-4000-8000-000000000002',current_date - 30,current_date,'{}','anthropic','test-model');")" "ai_assessments_request_key"
+tpc_expect "a member can delete a lender summary" "$(u1 "delete from public.lender_summaries where workspace_id = '$TPC_WS' returning 'deleted';")" "deleted"
+tpc_q "delete from public.ai_assessments where workspace_id = '$TPC_WS';" >/dev/null
+
 # Leave shared state as found.
 psql -d pfe_rls >/dev/null <<SQL
 update public.credit_controls set enabled = false;

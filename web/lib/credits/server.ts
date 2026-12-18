@@ -2,7 +2,7 @@ import "server-only";
 
 import { supabaseSession } from "../supabase-session-server";
 import { type CreditQuote, type CreditService, parseQuote } from "../../shared/credits.ts";
-import { type Charged, type Outcome, type Rpc, chargeFor } from "./run.ts";
+import { type Charged, type Outcome, type Rpc, NOT_AVAILABLE, chargeFor } from "./run.ts";
 
 // Server side of OneLedger Credits. Two switches, both off by default:
 //   CREDITS_ENABLED (env)          - whether web calls the credit functions at all.
@@ -32,8 +32,10 @@ export async function runWithCredits<T>(opts: {
   requestKey: string;
   run: () => Promise<T>;
   outcome: (result: T) => Outcome;
+  /** Refuse instead of running free when credits are off (services sold only through credits). */
+  required?: boolean;
 }): Promise<Charged<T>> {
-  if (!isCreditsEnabled()) return opts.run();
+  if (!isCreditsEnabled()) return opts.required ? { ok: false, kind: "credits", message: NOT_AVAILABLE } : opts.run();
   const session = await supabaseSession();
   const quote = await getCreditQuote(opts.workspaceId, opts.service);
   const rpc: Rpc = async (fn, args) => {
