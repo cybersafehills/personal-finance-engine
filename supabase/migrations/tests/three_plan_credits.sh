@@ -96,6 +96,17 @@ tpc_expect "a second trial for the same customer is still refused" \
 tpc_q "update public.subscription_provider_controls set reconcile_entitlements = coalesce(nullif('$TPC_RECONCILE','')::boolean, false) where provider = 'apple';" >/dev/null
 
 # --- Credits: dark by default ---------------------------------------------------------------
+tpc_expect "the approved prices are stored, every service disabled" \
+  "$(tpc_q "select string_agg(service || '=' || credit_cost || ':' || enabled, ',' order by service collate \"C\") from public.credit_services;")" \
+  "^ai_assessment=20:false,pdf_statement=5:false,specialized_report=15:false$"
+tpc_expect "the approved allowances are stored" \
+  "$(tpc_q "select string_agg(plan || '/' || service || '=' || coalesce(monthly_included::text, 'included'), ',' order by plan collate \"C\", service collate \"C\") from public.plan_service_allowances;")" \
+  "^business/ai_assessment=3,business/pdf_statement=included,business/specialized_report=5,personal_plus/pdf_statement=2$"
+tpc_expect "the approved rewards are stored, every reward disabled" \
+  "$(tpc_q "select string_agg(event || '=' || coalesce(credits::text, '-') || '/' || coalesce(expires_days::text, '-') || ':' || enabled, ',' order by event collate \"C\") from public.credit_reward_rules;")" \
+  "^campaign=-/-:false,feedback_participation=5/90:false,onboarding_complete=10/90:false,referral_qualified=25/180:false,welcome=10/90:false$"
+tpc_expect "a Personal Space gets no statement while credits are off" \
+  "$(tpc_q "update public.workspace_plans set plan = 'personal_plus' where workspace_id = '$TPC_WS';"; u1 "select public.credit_quote('$TPC_WS','pdf_statement') ->> 'funding';"; tpc_q "update public.workspace_plans set plan = 'free' where workspace_id = '$TPC_WS';")" "unavailable"
 tpc_expect "credits are off by default" "$(u1 "select public.my_credit_summary() ->> 'enabled';")" "^false$"
 tpc_expect "a reservation is refused while off" "$(u1 "select public.credit_reserve('$TPC_WS','pdf_statement','key-dark-0001');")" "service_unavailable"
 tpc_expect "welcome credits are not offered while off" "$(u1 "select public.claim_welcome_credits() ->> 'reason';")" "not_offered"
@@ -162,11 +173,11 @@ tpc_expect "included use is counted for the month" \
 u1 "select public.credit_release('$R3','failed');" >/dev/null
 tpc_expect "a failed included statement frees its count" \
   "$(tpc_q "select used from public.service_allowance_usage where workspace_id = '$TPC_WS' and service = 'pdf_statement';")" "^0$"
-tpc_q "insert into public.plan_service_allowances values ('personal_plus','pdf_statement',1);" >/dev/null
+tpc_q "update public.plan_service_allowances set monthly_included = 1 where plan = 'personal_plus' and service = 'pdf_statement';" >/dev/null
 tpc_q "update public.workspace_plans set plan = 'personal_plus' where workspace_id = '$TPC_WS';" >/dev/null
 tpc_expect "a Personal allowance is used first" "$(u1 "select public.credit_reserve('$TPC_WS','pdf_statement','key-per-0001') ->> 'funding';")" "^allowance$"
 tpc_expect "then credits once the allowance is used" "$(u1 "select public.credit_reserve('$TPC_WS','pdf_statement','key-per-0002') ->> 'funding';")" "^credits$"
-tpc_q "delete from public.plan_service_allowances where plan = 'personal_plus'; update public.workspace_plans set plan = 'free' where workspace_id = '$TPC_WS';" >/dev/null
+tpc_q "update public.plan_service_allowances set monthly_included = 2 where plan = 'personal_plus' and service = 'pdf_statement'; update public.workspace_plans set plan = 'free' where workspace_id = '$TPC_WS';" >/dev/null
 
 # A settled hold stays settled: no release after commit, no commit after release.
 tpc_q "select public.credit_grant_internal('$TPC_U1','administrative',20,null,'tpc-order-grant');" >/dev/null
@@ -244,8 +255,9 @@ tpc_expect "a configuration change is audited" "$(as_user_aal "$TPC_STAFF" aal2 
 # Leave shared state as found.
 psql -d pfe_rls >/dev/null <<SQL
 update public.credit_controls set enabled = false;
-update public.credit_services set enabled = false, credit_cost = null;
-update public.credit_reward_rules set enabled = false, credits = null, expires_days = null;
+update public.credit_services set enabled = false, credit_cost = case service when 'pdf_statement' then 5 when 'specialized_report' then 15 else 20 end;
+update public.credit_reward_rules set enabled = false, credits = case event when 'welcome' then 10 when 'onboarding_complete' then 10 when 'referral_qualified' then 25 when 'feedback_participation' then 5 end,
+  expires_days = case event when 'referral_qualified' then 180 when 'campaign' then null else 90 end;
 update public.subscription_provider_controls set enabled = false where provider = 'apple';
 SQL
 # Later suites (growth_v2.sh) exercise the engine with retired products again.

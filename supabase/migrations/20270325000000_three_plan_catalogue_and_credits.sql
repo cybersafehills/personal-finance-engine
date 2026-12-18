@@ -12,8 +12,9 @@
 --   * plan_limit_rules is data read only while plan_enforcement_controls.enforce is true (it is false).
 --   * Retired products only stop NEW purchase intents; billing is switched off and production has no
 --     subscriptions (counts-only read, 18 December 2026: 0 verified subscriptions, 36 Spaces all free).
---   * credit_controls.enabled is false, every credit service is disabled and unpriced, every reward
---     rule is disabled with no amount. No credit can be granted, spent or earned until the owner
+--   * credit_controls.enabled is false, and every credit service and reward rule is disabled. The
+--     owner-approved prices, allowances and reward amounts are stored, but no credit can be granted,
+--     spent or earned until the owner
 --     sets amounts and turns the switch on (service role).
 --
 -- Credits are internal, non-transferable, non-cash entitlements for OneLedger digital services.
@@ -124,7 +125,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- 3. Credit configuration (all off, no amounts)
+-- 3. Credit configuration (owner-approved amounts, 18 December 2026; every switch OFF)
 -- ---------------------------------------------------------------------------
 create table public.credit_controls (
   singleton boolean primary key default true check (singleton),
@@ -143,10 +144,12 @@ create table public.credit_services (
   updated_at timestamptz not null default now(),
   updated_by uuid references auth.users (id) on delete set null
 );
-insert into public.credit_services (service, label) values
-  ('pdf_statement', 'Standard PDF statement'),
-  ('specialized_report', 'Specialized financial report'),
-  ('ai_assessment', 'AI financial assessment');
+-- Approved prices (1 credit is about US$0.10; docs/billing/credit-pricing-proposal.md). Every service
+-- stays disabled: nothing can be paid for until the owner enables it and the master switch.
+insert into public.credit_services (service, label, credit_cost, enabled) values
+  ('pdf_statement', 'Standard PDF statement', 5, false),
+  ('specialized_report', 'Specialized financial report', 15, false),
+  ('ai_assessment', 'AI financial assessment', 20, false);
 
 -- What a Space's plan includes each UTC month. A row with monthly_included null = included without
 -- a number (still counted, for monitoring). No row = nothing included: credits only.
@@ -156,9 +159,14 @@ create table public.plan_service_allowances (
   monthly_included integer check (monthly_included is null or monthly_included >= 0),
   primary key (plan, service)
 );
--- Approved: Business includes standard PDF statements. Every other allowance (Personal PDF
--- statements, Business specialized reports and AI assessments) awaits an owner-approved number.
-insert into public.plan_service_allowances (plan, service, monthly_included) values ('business', 'pdf_statement', null);
+-- Approved (owner, 18 December 2026): Business includes standard PDF statements, 5 specialized
+-- reports and 3 AI assessments a month; Personal includes 2 PDF statements a month. Free has none.
+-- Allowances are only used while the service and the master switch are on.
+insert into public.plan_service_allowances (plan, service, monthly_included) values
+  ('business', 'pdf_statement', null),
+  ('business', 'specialized_report', 5),
+  ('business', 'ai_assessment', 3),
+  ('personal_plus', 'pdf_statement', 2);
 
 create table public.credit_reward_rules (
   event text primary key check (event in ('welcome', 'onboarding_complete', 'referral_qualified', 'feedback_participation', 'campaign')),
@@ -170,8 +178,11 @@ create table public.credit_reward_rules (
   updated_by uuid references auth.users (id) on delete set null,
   constraint credit_reward_amount_when_enabled check (not enabled or credits is not null)
 );
-insert into public.credit_reward_rules (event) values
-  ('welcome'), ('onboarding_complete'), ('referral_qualified'), ('feedback_participation'), ('campaign');
+-- Approved amounts and expiry (owner, 18 December 2026). Every reward stays disabled until the owner
+-- switches it on; campaigns are set per campaign.
+insert into public.credit_reward_rules (event, credits, expires_days, enabled) values
+  ('welcome', 10, 90, false), ('onboarding_complete', 10, 90, false), ('referral_qualified', 25, 180, false),
+  ('feedback_participation', 5, 90, false), ('campaign', null, null, false);
 
 -- ---------------------------------------------------------------------------
 -- 4. Credit accounting

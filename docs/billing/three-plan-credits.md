@@ -24,7 +24,7 @@ Not changed on deploy: limits (`plan_enforcement_controls.enforce` is off; the a
 | **Monthly and yearly.** Personal $0.99/month or $11.99/year; Business $5.99/month or $70/year. Weekly and VIP products stay in App Store Connect but are never submitted. Every plan gets a free first week, once per customer. Personal yearly ($11.99) is a cent more than 12 months ($11.88), so no "save with yearly" copy for Personal. | Q3, amended by the owner the same day (yearly kept; Personal yearly $11.99; free week on all plans) |
 | Advanced insights move to **Personal**; sharing a Space is **Business**. | Q4 |
 
-Nothing else commercial was invented. Credit prices, reward amounts, Personal's PDF allowance and Business's report/AI allowances are **unset** and can only be set by the owner.
+Nothing else commercial was invented. Credit prices, allowances and reward amounts were proposed in [credit-pricing-proposal.md](credit-pricing-proposal.md) and **approved by the owner on 18 December 2026**; the migration stores them with every service and reward switched off.
 
 ## Plan matrix
 
@@ -39,9 +39,9 @@ Nothing else commercial was invented. Credit prices, reward amounts, Personal's 
 | Insights (forecast, trends, multi-wallet, custom periods) | – | ✓ | ✓ | ✓ |
 | Recurring automation | – | ✓ | ✓ | ✓ |
 | CSV export | always free | always free | always free | always free |
-| PDF statements | credits | credits (or an allowance, unset) | **included** | credits |
-| Specialized reports | credits | credits | allowance (unset) → credits | credits |
-| AI assessments | credits | credits | allowance (unset) → credits | credits |
+| PDF statements (5 credits) | credits | 2 a month → credits | **included** | credits |
+| Specialized reports (15 credits) | credits | credits | 5 a month → credits | credits |
+| AI assessments (20 credits) | credits | credits | 3 a month → credits | credits |
 | Shared Space / team | – | – | ✓ (3 people incl. owner) | ✓ |
 
 Grandfathering: limits refuse only **new** creation. A Space that already has more wallets, budgets or custom categories keeps reading, editing, archiving and exporting them. Production today (read-only counts, 18 Dec 2026): 1 Free Space has more than one active wallet, 1 Free Space has an active budget, 1 Space has custom categories. The owner chose **no exemption** for the budget Space: it keeps its budget, and needs Personal to start a new one once gates are on. 0 verified subscriptions, so nobody is repriced or cancelled.
@@ -69,7 +69,7 @@ Credits are internal, non-transferable entitlements for OneLedger digital servic
 A worker that can't reach the credit functions logs `credit_settle_failed` and carries on; the hold is then settled on a later attempt or given back after 7 days. So a delivery problem can cost OneLedger a charge but never charges the customer for nothing.
 - Customers can read only their own lots, holds and ledger (RLS + MFA assurance policy). No client can grant credits; grant/award functions are service-role only.
 
-**Rewards** (`credit_reward_rules`): welcome (needs a confirmed email or phone), onboarding_complete, referral_qualified (paid once per friend when the referral **qualifies**, via a trigger on `referral_attributions`), feedback_participation, campaign. All **off with no amount**. Each is idempotent per person and event reference.
+**Rewards** (`credit_reward_rules`): welcome (needs a confirmed email or phone), onboarding_complete, referral_qualified (paid once per friend when the referral **qualifies**, via a trigger on `referral_attributions`), feedback_participation, campaign. Approved amounts: welcome 10, onboarding_complete 10 and feedback_participation 5 (each expires after 90 days), referral_qualified 25 (180 days); campaign is set per campaign. All are stored **off**. Each is idempotent per person and event reference.
 
 **Console** (`platform/app/(console)/revenue/credits`, permission `view_credits` for owner/admin/finance, `manage_credits` for Platform Owner):
 overview (master switch, outstanding by origin, 30-day grants and redemptions, open holds, integrity), prices per service, reward rules, a reward watch (≥5 rewards in 7 days), customer lookup with ledger, audited adjustments (reason required, no self-adjustment, repeat-safe) and audited refunds of a committed charge.
@@ -97,10 +97,10 @@ Turning credits on needs **both** `credit_controls.enabled` and `CREDITS_ENABLED
 
 ## Not done / needs the owner
 
-Proposed credit prices, allowances and rewards (not approved): [credit-pricing-proposal.md](credit-pricing-proposal.md).
+Credit prices, allowances and rewards: approved 18 December 2026, see [credit-pricing-proposal.md](credit-pricing-proposal.md).
 
 1. **App Store Connect: done 18 December 2026, nothing submitted for review.** Prices use the United States as the base region: Personal Monthly $0.99, Personal Yearly $11.99, Business Monthly $5.99, Business Yearly $70.00. Apple derives the other 174 regions; they differ with currency and local tax (Personal Yearly is CAD 14.99 in Canada and USD 14.99 in Albania, for example). $0.99 is Apple's lowest point, so Personal Monthly is $0.99 everywhere in USD, Rwanda included. All four products have a "Free for the first week" introductory offer in 175 regions, from 18 December 2026 with no end date. Weekly and VIP products were not touched; do not submit them, and do not "Remove from Sale" any product with subscribers (that stops renewals). The products still need review submission with the first app build that sells them.
-2. **Prices and amounts:** credit price per service, reward amounts and expiry, Personal's PDF allowance, Business's specialized-report and AI allowances. All unset.
+2. **Prices and amounts: approved and stored, all off.** Turning credits on is a separate owner decision: `credit_controls.enabled` plus `CREDITS_ENABLED`, then each service and reward in the owner console (Revenue → Credits). Allowances have no console setting; changing one needs a migration.
 3. **Purchased credits:** no consumable IAP products are defined; "purchased" origin exists but nothing sells credits yet.
 4. **Web checkout / IremboPay:** not built; IremboPay's recurring capability is unverified and is not claimed. RWF web prices are unapproved. Google Play billing is not built.
 5. **Only PDF statements are wired to credits.** Specialized reports and AI assessments have prices and allowances in the database but no charge path yet; scheduled daily AI commentary, scheduled statements, regeneration and packs run without a charge. Queued statements are handled (see "Queued statements" above).

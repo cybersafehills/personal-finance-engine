@@ -1,9 +1,9 @@
-# OneLedger Credits: proposed prices, allowances and rewards
+# OneLedger Credits: prices, allowances and rewards
 
-**Status: PROPOSAL, NOT APPROVED.** Nothing here is in the database or the code. Every number below
-is a draft for the owner to accept or change. Once approved, the numbers are entered in the owner
-console (Revenue → Credits). No migration is needed. Credits stay off (`credit_controls.enabled = false`, `CREDITS_ENABLED`
-unset) until the owner turns them on.
+**Status: APPROVED by the owner, 18 December 2026, as proposed.** The numbers below are stored by
+migration 20270325000000 with every service and reward switched off. Credits stay off
+(`credit_controls.enabled = false`, `CREDITS_ENABLED` unset) until the owner turns them on;
+approval did not turn anything on.
 
 Drafted 18 December 2026 for the three-plan catalogue in [three-plan-credits.md](three-plan-credits.md).
 
@@ -20,7 +20,7 @@ Not decided here, because selling credits is not built yet:
 
 ## 1. Price per service (credits)
 
-| Service | Proposed | ≈ US$ | Reasoning |
+| Service | Credits | ≈ US$ | Reasoning |
 | --- | --- | --- | --- |
 | Standard PDF statement | **5** | $0.50 | Two statements cost about a month of Personal. That makes Personal the better deal for anyone who needs them regularly, without making a one-off statement on Free feel expensive. It costs almost nothing to produce. |
 | Specialized financial report | **15** | $1.50 | More work to build and more valuable (tax, lender or business summaries). Stays below a month of Business. |
@@ -45,7 +45,7 @@ allowance runs out.
 All rewards are promotional credits that expire (purchased credits never expire). Each is off until
 switched on in the console.
 
-| Event | Proposed credits | Expires after | Reasoning |
+| Event | Credits | Expires after | Reasoning |
 | --- | --- | --- | --- |
 | Welcome | **10** | 90 days | Enough for two PDF statements, so a new Free user can try the paid service. |
 | Onboarding complete | **10** | 90 days | Rewards finishing setup. Welcome plus onboarding (20) covers exactly one AI assessment. |
@@ -65,7 +65,7 @@ one AI assessment costs one model call. Rewards can't be turned into cash or tra
   twelve monthly payments ($11.88), so no "save with yearly" wording should be used for Personal. Business yearly ($70)
   saves about 3% compared with twelve months ($71.88).
 
-## To approve
+## Approval
 
-Reply with "approved", or with the numbers to change. Then the values are entered in the owner
-console, and credits are switched on only when you say so.
+Approved as proposed on 18 December 2026. Prices and rewards can later be changed in the owner console
+(Revenue → Credits); allowances need a migration. Credits are switched on only when the owner says so.
