@@ -57,10 +57,10 @@ describe("selling", () => {
   it("sells nothing when the App Store returns no products", async () => {
     expect((await open(phone({ products: jest.fn(async () => []) }))).store.ready()).toBe(false);
   });
-  it("shows only the App Store's price, a trial on Personal only, and never a Business trial", async () => {
+  it("shows only the App Store's price, with the free week on Personal and Business", async () => {
     const { store } = await open();
     expect(store.offer(PERSONAL)).toEqual({ price: "$3.99", trialDays: 7 });
-    expect(store.offer(BUSINESS)).toEqual({ price: "$3.99", trialDays: null });
+    expect(store.offer(BUSINESS)).toEqual({ price: "$3.99", trialDays: 7 });
     expect(store.offer({ plan: "business", interval: "weekly" })).toBeNull();
   });
   it("asks the App Store only for the products on sale: Personal and Business, monthly and yearly", async () => {
@@ -70,7 +70,7 @@ describe("selling", () => {
   it("shows the App Store's price for Personal and Business yearly", async () => {
     const { store } = await open();
     expect(store.offer({ plan: "personal", interval: "yearly" })).toEqual({ price: "$3.99", trialDays: 7 });
-    expect(store.offer({ plan: "business", interval: "yearly" })).toEqual({ price: "$3.99", trialDays: null });
+    expect(store.offer({ plan: "business", interval: "yearly" })).toEqual({ price: "$3.99", trialDays: 7 });
   });
   it.each([
     ["VIP monthly", { plan: "vip", interval: "monthly" }],

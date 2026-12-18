@@ -66,10 +66,10 @@ tpc_expect "wallets stay editable after a downgrade" "$(u1 "update public.accoun
 tpc_q "update public.plan_enforcement_controls set enforce = false;" >/dev/null
 
 # --- Catalogue ------------------------------------------------------------------------------
-tpc_expect "the migration sells Personal and Business monthly and yearly, at \$0.99/\$12 and \$5.99/\$70" "$TPC_SALE_SEED" \
-  "^business_monthly=for_sale=599,business_yearly=for_sale=7000,personal_monthly=for_sale=99,personal_weekly=retired=-,personal_yearly=for_sale=1200,vip_monthly=retired=-,vip_weekly=retired=-,vip_yearly=retired=-$"
+tpc_expect "the migration sells Personal and Business monthly and yearly, at \$0.99/\$11.99 and \$5.99/\$70" "$TPC_SALE_SEED" \
+  "^business_monthly=for_sale=599,business_yearly=for_sale=7000,personal_monthly=for_sale=99,personal_weekly=retired=-,personal_yearly=for_sale=1199,vip_monthly=retired=-,vip_weekly=retired=-,vip_yearly=retired=-$"
 # Restore the real seed for the checks below (run_migration_tests.sh put everything on sale as a fixture).
-tpc_q "update public.subscription_product_sale set sale_status = 'retired', list_price_usd_cents = null where product_id not in ('personal_monthly','business_monthly'); update public.subscription_product_sale set sale_status = 'for_sale', list_price_usd_cents = case product_id when 'personal_monthly' then 99 else 599 end where product_id in ('personal_monthly','business_monthly');" >/dev/null
+tpc_q "update public.subscription_product_sale set sale_status = 'retired', list_price_usd_cents = null where product_id not in ('personal_monthly','personal_yearly','business_monthly','business_yearly'); update public.subscription_product_sale set sale_status = 'for_sale', list_price_usd_cents = case product_id when 'personal_monthly' then 99 when 'personal_yearly' then 1199 when 'business_monthly' then 599 else 7000 end where product_id in ('personal_monthly','personal_yearly','business_monthly','business_yearly');" >/dev/null
 tpc_q "update public.subscription_provider_controls set enabled = true where provider = 'apple';" >/dev/null
 tpc_expect "a retired VIP product cannot be bought" \
   "$(u1 "select public.create_subscription_intent('$TPC_WS','vip_monthly','apple');")" "product_retired"
@@ -78,6 +78,22 @@ tpc_expect "a retired weekly product cannot be bought" \
 tpc_expect "Personal monthly can start a purchase" \
   "$(u1 "select public.create_subscription_intent('$TPC_WS','personal_monthly','apple');")" "^[0-9a-f-]\{36\}$"
 tpc_q "delete from public.subscription_purchase_intents where workspace_id = '$TPC_WS';" >/dev/null
+# Business gets the free first week (owner, 18 December 2026); a customer still gets one trial only.
+TPC_U3="dddddddd-1325-4000-8000-000000000004"
+tpc_q "insert into auth.users (id, email, email_confirmed_at) values ('$TPC_U3','tpc-three@example.test', now());" >/dev/null
+TPC_WS3="$(tpc_q "select workspace_id from public.workspace_memberships where user_id = '$TPC_U3' and role = 'owner' limit 1;")"
+TPC_RECONCILE="$(tpc_q "select reconcile_entitlements from public.subscription_provider_controls where provider = 'apple';")"
+tpc_q "update public.subscription_provider_controls set reconcile_entitlements = true where provider = 'apple';" >/dev/null
+TPC_BI="$(as_user "$TPC_U3" "select public.create_subscription_intent('$TPC_WS3','business_monthly','apple');" 2>&1 | tail -1)"
+tpc_expect "a Business free week is accepted" \
+  "$(tpc_q "set role service_role; select public.apply_verified_subscription_event('$TPC_BI','apple','tpc-bt-1','tpc-bt-ref','business_monthly','trialing',now()+interval '7 days',now(),'production');")" "^applied$"
+tpc_expect "the Business trial gives the Space Business with a trial end" \
+  "$(tpc_q "select plan || ':' || (trial_ends_at is not null) from public.workspace_plans where workspace_id = '$TPC_WS3';")" "^business:true$"
+tpc_q "update public.verified_subscriptions set status = 'expired', period_end = now() - interval '1 minute' where provider_subscription_id = 'tpc-bt-ref';" >/dev/null
+TPC_BI2="$(as_user "$TPC_U3" "select public.create_subscription_intent('$TPC_WS3','business_yearly','apple');" 2>&1 | tail -1)"
+tpc_expect "a second trial for the same customer is still refused" \
+  "$(tpc_q "set role service_role; select public.apply_verified_subscription_event('$TPC_BI2','apple','tpc-bt-2','tpc-bt-ref-2','business_yearly','trialing',now()+interval '7 days',now(),'production');")" "trial_already_used"
+tpc_q "update public.subscription_provider_controls set reconcile_entitlements = coalesce(nullif('$TPC_RECONCILE','')::boolean, false) where provider = 'apple';" >/dev/null
 
 # --- Credits: dark by default ---------------------------------------------------------------
 tpc_expect "credits are off by default" "$(u1 "select public.my_credit_summary() ->> 'enabled';")" "^false$"

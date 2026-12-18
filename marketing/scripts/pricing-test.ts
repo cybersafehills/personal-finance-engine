@@ -8,7 +8,7 @@ const current = Object.fromEntries(
 assert.deepEqual(current, { personal_monthly: 4000, personal_yearly: 40000, business_monthly: 15000, business_yearly: 150000 });
 assert.deepEqual([...FOR_SALE_PLANS], ["personal", "business"]);
 assert.deepEqual(PRICE_USD_MONTHLY, { personal: 0.99, vip: null, business: 5.99 });
-assert.deepEqual(PRICE_USD_YEARLY, { personal: 12, vip: null, business: 70 });
+assert.deepEqual(PRICE_USD_YEARLY, { personal: 11.99, vip: null, business: 70 });
 assert.equal(Object.keys(PRICE_HISTORY_RWF).length, 8);
 assert.ok(Object.values(PRICE_HISTORY_RWF).flat().every(Number.isInteger));
 

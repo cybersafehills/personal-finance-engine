@@ -157,10 +157,10 @@ export const MONTHLY_PRICE_USD_CENTS: Record<PublicPlan, number> = {
   business: 599,
 };
 
-/** Approved yearly list prices in US cents (owner, 18 December 2026). Personal yearly costs slightly more than 12 months. */
+/** Approved yearly list prices in US cents (owner, 18 December 2026). Personal yearly ($11.99) is a cent more than 12 monthly payments ($11.88). */
 export const YEARLY_PRICE_USD_CENTS: Record<PublicPlan, number> = {
   free: 0,
-  personal_plus: 1200,
+  personal_plus: 1199,
   business: 7000,
 };
 

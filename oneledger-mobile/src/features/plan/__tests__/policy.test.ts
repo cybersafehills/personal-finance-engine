@@ -32,8 +32,7 @@ it("leaves VIP unlimited and caps Business at three people, owner included", () 
   expect(canCreate("business", "members", 3)).toBe(false);
   expect(canCreate("business", "members", 2)).toBe(true);
 });
-it("offers the trial on Personal only: no trial on Business or retired VIP", () => {
-  expect(TRIAL_PLANS).toEqual(["personal"]);
-  expect(TRIAL_PLANS).not.toContain("business");
+it("offers the trial on Personal and Business, never on retired VIP", () => {
+  expect(TRIAL_PLANS).toEqual(["personal", "business"]);
   expect(TRIAL_PLANS).not.toContain("vip");
 });

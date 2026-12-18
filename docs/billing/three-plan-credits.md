@@ -5,10 +5,10 @@ Charging, credits and limits are **dark**: nobody is charged, given credits or r
 
 ### What does change on deploy (no switch)
 
-- **Web, Settings → Billing & Plan:** lists Free, Personal and Business with USD list prices ($0; Personal $0.99/month or $12/year; Business $5.99/month or $70/year) instead of the RWF price list, and still says no payment is taken. A saved selection shows its plan and "Monthly" or "Yearly" instead of an RWF price.
+- **Web, Settings → Billing & Plan:** lists Free, Personal and Business with USD list prices ($0; Personal $0.99/month or $11.99/year; Business $5.99/month or $70/year) instead of the RWF price list, and still says no payment is taken. A saved selection shows its plan and "Monthly" or "Yearly" instead of an RWF price.
 - **Web, statement preview:** a line saying a OneLedger statement is not issued by a bank or mobile-money provider.
 - **App (next build):** the paywall, plan carousel, get-started and journey offer only Personal and Business, monthly or yearly; a stored VIP or weekly selection reads as Personal or monthly. VIP subscribers still see and manage VIP. Purchases are still off (`subscription_provider_controls`).
-- **Free trial rule:** only Personal is a trial plan (`TRIAL_PLANS`); VIP trials are still audited by the Apple pipeline.
+- **Free trial rule:** Personal and Business are trial plans (`TRIAL_PLANS`), one free week per customer. The database no longer refuses a Business trial (`apply_verified_subscription_event` re-issued in 20270325000000 without `business_trial_not_allowed`; the once-per-customer trial history is unchanged). VIP trials are still audited by the Apple pipeline.
 - **Database:** a purchase intent for a retired product is refused (`product_retired`). Intents are owner-only and providers are off, so nobody can reach this today.
 - **Plan copy and entitlement map** (`web/shared/plans.ts`) change wording only: `FEATURE_GATING_ENABLED` is off, and `ENTITLEMENTS_ENABLED` only feeds the billing page's display.
 
@@ -21,7 +21,7 @@ Not changed on deploy: limits (`plan_enforcement_controls.enforce` is off; the a
 | Sell **Free ($0)**, **Personal ($0.99/month)**, **Business ($5.99/month)**. VIP is retired from sale. | Master prompt |
 | **Unlimited transactions on every plan.** No monthly quota, counter, reset, prompt or refusal tied to transaction counts. Rate limiting, duplicate detection and integrity checks stay. | Owner amendment (supersedes the 100/month rule) |
 | Limits apply **per Space**. A new organisation Space needs Business; the 3 existing organisation Spaces are kept as they are. | Q2 |
-| **Monthly and yearly.** Personal $0.99/month or $12/year; Business $5.99/month or $70/year. Weekly and VIP products stay in App Store Connect but are never submitted. The free week stays on Personal. Personal yearly costs slightly more than 12 months ($11.88), so no "save with yearly" copy for Personal. | Q3, amended by the owner the same day (yearly kept) |
+| **Monthly and yearly.** Personal $0.99/month or $11.99/year; Business $5.99/month or $70/year. Weekly and VIP products stay in App Store Connect but are never submitted. Every plan gets a free first week, once per customer. Personal yearly ($11.99) is a cent more than 12 months ($11.88), so no "save with yearly" copy for Personal. | Q3, amended by the owner the same day (yearly kept; Personal yearly $11.99; free week on all plans) |
 | Advanced insights move to **Personal**; sharing a Space is **Business**. | Q4 |
 
 Nothing else commercial was invented. Credit prices, reward amounts, Personal's PDF allowance and Business's report/AI allowances are **unset** and can only be set by the owner.
@@ -99,7 +99,7 @@ Turning credits on needs **both** `credit_controls.enabled` and `CREDITS_ENABLED
 
 Proposed credit prices, allowances and rewards (not approved): [credit-pricing-proposal.md](credit-pricing-proposal.md).
 
-1. **App Store Connect (manual):** set Personal Monthly $0.99, Personal Yearly $12, Business Monthly $5.99, Business Yearly $70. Do not submit the weekly or VIP products. Do not "Remove from Sale" any product with subscribers, because that stops renewals. Trial: the server offers the free week per plan, so Personal yearly qualifies too; on Apple it applies only where an introductory offer is set on that product. Decide whether Personal Yearly gets one. Nothing has been submitted to review.
+1. **App Store Connect: done 18 December 2026, nothing submitted for review.** Prices use the United States as the base region: Personal Monthly $0.99, Personal Yearly $11.99, Business Monthly $5.99, Business Yearly $70.00. Apple derives the other 174 regions; they differ with currency and local tax (Personal Yearly is CAD 14.99 in Canada and USD 14.99 in Albania, for example). $0.99 is Apple's lowest point, so Personal Monthly is $0.99 everywhere in USD, Rwanda included. All four products have a "Free for the first week" introductory offer in 175 regions, from 18 December 2026 with no end date. Weekly and VIP products were not touched; do not submit them, and do not "Remove from Sale" any product with subscribers (that stops renewals). The products still need review submission with the first app build that sells them.
 2. **Prices and amounts:** credit price per service, reward amounts and expiry, Personal's PDF allowance, Business's specialized-report and AI allowances. All unset.
 3. **Purchased credits:** no consumable IAP products are defined; "purchased" origin exists but nothing sells credits yet.
 4. **Web checkout / IremboPay:** not built; IremboPay's recurring capability is unverified and is not claimed. RWF web prices are unapproved. Google Play billing is not built.

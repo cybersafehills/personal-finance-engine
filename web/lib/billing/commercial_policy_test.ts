@@ -37,8 +37,8 @@ Deno.test("policy: one Apple subscription group holds all eight, ranked Business
 
 Deno.test("policy: the seven-day introductory trial is offered on Personal only (VIP retired, Business never)", () => {
   assertEquals(SEVEN_DAY_TRIAL_DAYS, 7);
-  assertEquals([...TRIAL_PLANS], ["personal"]);
-  assert(planHasTrial("personal") && !planHasTrial("vip") && !planHasTrial("business"));
+  assertEquals([...TRIAL_PLANS], ["personal", "business"]);
+  assert(planHasTrial("personal") && planHasTrial("business") && !planHasTrial("vip"));
 });
 
 Deno.test("policy: 2027 catalogue sells Personal and Business, monthly and yearly; all eight stay registered", () => {
@@ -53,8 +53,8 @@ Deno.test("policy: approved monthly USD prices are $0.99 Personal and $5.99 Busi
   assertEquals(PUBLIC_PLANS, ["free", "personal_plus", "business"]);
 });
 
-Deno.test("policy: approved yearly USD prices are $12 Personal and $70 Business, Free is $0", () => {
-  assertEquals(YEARLY_PRICE_USD_CENTS, { free: 0, personal_plus: 1200, business: 7000 });
+Deno.test("policy: approved yearly USD prices are $11.99 Personal and $70 Business, Free is $0", () => {
+  assertEquals(YEARLY_PRICE_USD_CENTS, { free: 0, personal_plus: 1199, business: 7000 });
 });
 
 Deno.test("policy: yearly is ten monthly payments, as the owner approved on 15 December 2026", () => {

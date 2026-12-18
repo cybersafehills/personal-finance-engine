@@ -60,9 +60,9 @@ one AI assessment costs one model call. Rewards can't be turned into cash or tra
 
 - **Budget Space:** no exemption (owner, 18 December 2026). The one Free Space in production with an
   active budget keeps that budget. Once feature gates go on, it needs Personal to start a new one.
-- **Plan prices:** Personal $0.99/month or $12/year; Business $5.99/month or $70/year (owner,
-  18 December 2026). Personal yearly ($12) costs slightly more than twelve monthly payments
-  ($11.88), so no "save with yearly" wording should be used for Personal. Business yearly ($70)
+- **Plan prices:** Personal $0.99/month or $11.99/year; Business $5.99/month or $70/year (owner,
+  18 December 2026), each with a free first week. Personal yearly ($11.99) is a cent more than
+  twelve monthly payments ($11.88), so no "save with yearly" wording should be used for Personal. Business yearly ($70)
   saves about 3% compared with twelve months ($71.88).
 
 ## To approve

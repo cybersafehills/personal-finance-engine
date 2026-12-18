@@ -83,12 +83,12 @@ describe("Free trial screens", () => {
     expect(screen.getByTestId("trial-timeline")).not.toContainElement(screen.getByRole("button", { name: "Start my 7-day free trial" }));
   });
 
-  it("never offer Business a trial", async () => {
+  it("offer Business the free week too", async () => {
     await render(<PlanAndBilling />);
     await waitFor(() => expect(mockLoad).toHaveBeenCalled());
     await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
-    expect(screen.queryByRole("button", { name: "Try Business for free" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Continue with Business" })).toBeTruthy();
-    expect(screen.queryByText(/days free/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Try Business for free" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Continue with Business" })).toBeNull();
+    expect(screen.getAllByText(/7 days free/).length).toBeGreaterThan(0);
   });
 });

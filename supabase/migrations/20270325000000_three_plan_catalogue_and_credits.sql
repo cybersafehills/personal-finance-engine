@@ -1,7 +1,7 @@
 -- Three plans (Free, Personal, Business) and OneLedger Credits. Everything here is DARK.
 --
 -- Owner decisions this implements (18 December 2026):
---   * Public plans: Free ($0), Personal ($0.99/month or $12/year), Business ($5.99/month or
+--   * Public plans: Free ($0), Personal ($0.99/month or $11.99/year), Business ($5.99/month or
 --     $70/year). VIP is retired from sale; weekly products are retired from sale. Nothing is deleted: Apple product ids
 --     are permanent, and the stored tier 'household' (legacy VIP) keeps working for anyone who has it.
 --   * Transactions are unlimited on every plan. There is NO transaction quota anywhere.
@@ -39,6 +39,7 @@
 --   drop table subscription_product_sale;
 --   restore plan_limit_rules: free wallets 2, budgets 2; personal_plus wallets 5, budgets 5, goals 3;
 --   restore trg_plan_limit_wallets from 20270209000100 (without the service-role exemption).
+--   restore apply_verified_subscription_event from 20270315000500 (Business trials refused again).
 
 -- ---------------------------------------------------------------------------
 -- 1. Plan limits (data only; enforcement stays off)
@@ -87,7 +88,7 @@ create table public.subscription_product_sale (
 insert into public.subscription_product_sale (product_id, sale_status, list_price_usd_cents, note)
 select id,
        case when id in ('personal_monthly', 'personal_yearly', 'business_monthly', 'business_yearly') then 'for_sale' else 'retired' end,
-       case id when 'personal_monthly' then 99 when 'personal_yearly' then 1200
+       case id when 'personal_monthly' then 99 when 'personal_yearly' then 1199
                when 'business_monthly' then 599 when 'business_yearly' then 7000 end,
        case when id in ('personal_monthly', 'personal_yearly', 'business_monthly', 'business_yearly') then '2027 three-plan catalogue, owner-confirmed 18 December 2026'
             when plan_code = 'vip' then 'VIP retired from sale 18 December 2026; existing access keeps working'
@@ -834,3 +835,89 @@ grant execute on function public.console_credit_overview(), public.console_credi
   public.console_credit_adjust(uuid, integer, text, timestamptz, text), public.console_credit_reverse(uuid, text),
   public.console_credit_service_save(text, integer, boolean), public.console_credit_reward_save(text, integer, integer, boolean)
   to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Business gets the free first week too (owner, 18 December 2026).
+-- apply_verified_subscription_event is 20270315000500's body with ONE line removed: the refusal
+-- of a Business trial ('business_trial_not_allowed'). Once-per-customer trial history and every
+-- other check are unchanged. Billing is switched off, so this changes nothing for anyone today.
+-- ---------------------------------------------------------------------------
+create or replace function public.apply_verified_subscription_event(p_intent uuid,p_provider text,p_event_id text,
+  p_subscription_ref text,p_product text,p_status text,p_period_end timestamptz,p_occurred_at timestamptz,p_environment text) returns text
+language plpgsql security definer set search_path=public,pg_temp as $$
+declare intent public.subscription_purchase_intents; sub public.verified_subscriptions; tier text; sid uuid; commercial text; trial_user uuid;
+begin
+  if p_environment is null or p_environment not in ('production','sandbox') then raise exception 'invalid_event' using errcode='22023'; end if;
+  if not exists(select 1 from public.subscription_provider_controls where provider=p_provider and enabled) then raise exception 'billing_unavailable' using errcode='55000'; end if;
+  -- Independent second boundary (Phase 4): sandbox is refused unless this provider's database switch is on,
+  -- whatever the web environment says and whatever the allowlist holds.
+  if p_environment='sandbox' and not exists(select 1 from public.subscription_provider_controls where provider=p_provider and allow_sandbox) then
+    raise exception 'sandbox_disabled' using errcode='55000'; end if;
+  if p_status is null or p_status not in ('trialing','active','pending','past_due','cancelled','expired','refunded','revoked')
+    or p_occurred_at is null or p_occurred_at>now()+interval '5 minutes'
+    or p_event_id is null or length(p_event_id) not between 1 and 200
+    or p_subscription_ref is null or length(p_subscription_ref) not between 1 and 200 then raise exception 'invalid_event' using errcode='22023'; end if;
+  if p_status in ('active','trialing','cancelled','past_due') and p_period_end is null then raise exception 'missing_period' using errcode='22023'; end if;
+  select * into intent from public.subscription_purchase_intents where id=p_intent and provider=p_provider;
+  if not found then raise exception 'unknown_purchase_intent' using errcode='22023'; end if;
+  perform 1 from public.workspace_plans where workspace_id=intent.workspace_id for update;
+  if p_environment='sandbox' and not exists(select 1 from public.billing_sandbox_spaces where workspace_id=intent.workspace_id) then
+    raise exception 'sandbox_space_not_allowed' using errcode='42501';
+  end if;
+  -- A sandbox event never touches a Space that holds a live production subscription.
+  if p_environment='sandbox' and exists(select 1 from public.verified_subscriptions where workspace_id=intent.workspace_id
+      and environment='production' and status in ('trialing','active','past_due','cancelled')) then
+    raise exception 'environment_mismatch' using errcode='42501';
+  end if;
+  if exists(select 1 from public.subscription_provider_events where provider=p_provider and event_id=p_event_id) then return 'duplicate'; end if;
+  select * into sub from public.verified_subscriptions where provider=p_provider and provider_subscription_id=p_subscription_ref for update;
+  if found then
+    if sub.environment<>p_environment then raise exception 'environment_mismatch' using errcode='42501'; end if;
+    if sub.workspace_id<>intent.workspace_id or sub.user_id<>intent.user_id then
+      -- Apple keeps one original transaction per Apple Account for the whole group, so a person whose
+      -- earlier subscription ENDED and who now buys for another Space or OneLedger account arrives
+      -- here with the same reference. Their new, unexpired intent plus Apple's signature is the proof.
+      -- A subscription that is still current never moves.
+      if not (sub.status in ('expired','refunded','revoked') or (sub.status in ('active','trialing','cancelled') and sub.period_end<=now()))
+        or p_status not in ('active','trialing') or p_period_end<=now() or p_occurred_at<=sub.provider_occurred_at
+        or intent.created_at<=sub.provider_occurred_at or intent.expires_at<p_occurred_at or intent.product_id<>p_product
+      then raise exception 'subscription_ownership_conflict' using errcode='42501'; end if;
+    end if;
+  -- Measured against when Apple says it happened, so a payload delivered or re-applied late still counts.
+  elsif intent.expires_at<p_occurred_at or intent.product_id<>p_product then raise exception 'purchase_intent_expired_or_mismatched' using errcode='22023'; end if;
+  if not exists(select 1 from public.workspace_memberships where workspace_id=intent.workspace_id and user_id=intent.user_id and status='active' and role='owner') then raise exception 'owner_required' using errcode='42501'; end if;
+  select plan_code into commercial from public.subscription_products where id=p_product;
+  if commercial is null then raise exception 'unknown_product' using errcode='22023'; end if;
+  if sub.id is not null and p_occurred_at<=sub.provider_occurred_at then
+    insert into public.subscription_provider_events(provider,event_id,subscription_id,outcome,environment) values(p_provider,p_event_id,sub.id,'stale',p_environment); return 'stale';
+  end if;
+  if p_environment='production' then
+    if p_status='trialing' and exists(select 1 from public.subscription_trial_history where user_id=intent.user_id and subscription_id is distinct from sub.id) then raise exception 'trial_already_used' using errcode='23514'; end if;
+    -- Turning auto-renew off and on again during one trial is the same trial, not a second one.
+    if p_status='trialing' and sub.id is not null and sub.status<>'trialing'
+      and not (sub.status='cancelled' and sub.period_end=p_period_end
+        and exists(select 1 from public.subscription_trial_history where user_id=intent.user_id and subscription_id=sub.id)) then raise exception 'trial_already_used' using errcode='23514'; end if;
+  end if;
+  insert into public.verified_subscriptions(user_id,workspace_id,product_id,provider,provider_subscription_id,status,period_end,provider_occurred_at,environment)
+    values(intent.user_id,intent.workspace_id,p_product,p_provider,p_subscription_ref,p_status,p_period_end,p_occurred_at,p_environment)
+    on conflict(provider,provider_subscription_id) do update set user_id=excluded.user_id,workspace_id=excluded.workspace_id,
+      product_id=excluded.product_id,status=excluded.status,
+      period_end=excluded.period_end,provider_occurred_at=excluded.provider_occurred_at,updated_at=now() returning id into sid;
+  if p_status='trialing' and p_environment='production' then
+    insert into public.subscription_trial_history(user_id,subscription_id) values(intent.user_id,sid)
+      on conflict(user_id) do update set subscription_id=excluded.subscription_id
+        where public.subscription_trial_history.subscription_id=excluded.subscription_id
+      returning user_id into trial_user;
+    if trial_user is null then raise exception 'trial_already_used' using errcode='23514'; end if;
+  end if;
+  insert into public.subscription_provider_events(provider,event_id,subscription_id,outcome,environment) values(p_provider,p_event_id,sid,'applied',p_environment);
+  if (select reconcile_entitlements from public.subscription_provider_controls where provider=p_provider) then
+    tier := case commercial when 'personal' then 'personal_plus' when 'vip' then 'household' else 'business' end;
+    if p_status not in ('active','trialing','cancelled') or p_period_end<=now() then tier:='free'; end if;
+    update public.workspace_plans set plan=tier,assigned_by='billing',
+      trial_ends_at=case when p_status='trialing' then p_period_end else null end where workspace_id=intent.workspace_id;
+  end if;
+  return 'applied';
+end $$;
+revoke all on function public.apply_verified_subscription_event(uuid,text,text,text,text,text,timestamptz,timestamptz,text) from public,anon,authenticated;
+grant execute on function public.apply_verified_subscription_event(uuid,text,text,text,text,text,timestamptz,timestamptz,text) to service_role;

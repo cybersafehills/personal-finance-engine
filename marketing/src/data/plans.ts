@@ -40,8 +40,8 @@ export const FOR_SALE_PLANS: readonly PlanId[] = ["personal", "business"];
 export const isPlanForSale = (plan: PlanId): boolean => FOR_SALE_PLANS.includes(plan);
 /** Approved monthly list prices in USD. Stores charge their own local price; web RWF prices are not yet approved. */
 export const PRICE_USD_MONTHLY: Record<PlanId, number | null> = { personal: 0.99, vip: null, business: 5.99 };
-/** Approved yearly list prices in USD. Personal yearly ($12) is slightly more than 12 monthly payments ($11.88). */
-export const PRICE_USD_YEARLY: Record<PlanId, number | null> = { personal: 12, vip: null, business: 70 };
+/** Approved yearly list prices in USD. Personal yearly ($11.99) is a cent more than 12 monthly payments ($11.88). */
+export const PRICE_USD_YEARLY: Record<PlanId, number | null> = { personal: 11.99, vip: null, business: 70 };
 export const formatUsd = (n: number): string => `$${n.toFixed(2)}`;
 /** Intervals a plan is sold at now: monthly and yearly for Personal and Business, none for retired VIP. */
 export const offeredIntervals = (plan: PlanId): Interval[] => (isPlanForSale(plan) ? ["monthly", "yearly"] : []);

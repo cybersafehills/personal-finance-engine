@@ -28,7 +28,7 @@ it("sells only Personal and Business, monthly or yearly, at the approved USD pri
   expect(offeredIntervals("business")).toEqual(["monthly", "yearly"]);
   expect(offeredIntervals("vip")).toEqual([]);
   expect(PRICE_USD_MONTHLY).toEqual({ personal: 0.99, vip: null, business: 5.99 });
-  expect(PRICE_USD_YEARLY).toEqual({ personal: 12, vip: null, business: 70 });
+  expect(PRICE_USD_YEARLY).toEqual({ personal: 11.99, vip: null, business: 70 });
 });
 
 it("keeps a yearly choice on Personal and Business, and moves weekly (or anything on retired VIP) to monthly", () => {

@@ -41,5 +41,5 @@ export function canCreate(tier: StoredTier | null, kind: Creatable, currentCount
   return limit === null || currentCount < limit;
 }
 
-/** The free week is offered on Personal only (VIP is retired; Business never had one). Once per customer. */
-export const TRIAL_PLANS: readonly PlanId[] = ["personal"];
+/** The free week is offered on Personal and Business (VIP is retired). Once per customer. */
+export const TRIAL_PLANS: readonly PlanId[] = ["personal", "business"];
