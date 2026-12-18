@@ -117,7 +117,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/android-adaptive-foreground-safe-1024.png",
         "monochromeImage": "./assets/branding/android-monochrome-safe-432.png",
-        "backgroundColor": "#384717"
+        "backgroundColor": "#111111"
       },
       "predictiveBackGestureEnabled": false,
       "allowBackup": false,
