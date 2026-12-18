@@ -10,7 +10,8 @@ English (`en`) and French (`fr`) are live; Kinyarwanda (`rw`) is prepared but no
 - **Which language**: the phone's language at first (as `Intl` reports it; on iOS this may
   stay English unless the app declares French among its localizations — unverified), then the one chosen on this phone
   (stored as `ol.locale.v1`), then the account's saved language once setup has saved it.
-  Choosing a language in setup or in Regional preferences applies it at once.
+  Choosing a language on the first welcome screen, in setup or in Regional preferences
+  applies it at once.
 
 ## Covered today
 

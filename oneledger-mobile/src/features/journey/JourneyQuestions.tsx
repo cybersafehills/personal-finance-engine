@@ -16,12 +16,13 @@ import { journey as c } from "@/theme/journey-art";
 import { AccountScreens } from "./AccountScreens";
 import { AnswerChoices, type Question } from "./AnswerChoices";
 import { DemoRecord } from "./DemoRecord";
-import { Problem } from "./Fields";
+import { Chips, Problem } from "./Fields";
 import { JourneyFrame } from "./JourneyFrame";
 import { journeyInk, useJourneyLook } from "./look";
 import { JOURNEY_STEPS, skyAt, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
-import { lookup, useMessages } from "@/i18n";
+import { LOCALES } from "@/features/onboarding/options";
+import { lookup, setLocale, useLocale, useMessages } from "@/i18n";
 
 type Screen = "welcome" | "value" | Question;
 type Order = Parameters<typeof orderedSteps>[0];
@@ -42,6 +43,7 @@ export function JourneyQuestions(props: Props) {
   const account = useContext(AccountScreens);
   const look = useJourneyLook();
   const m = useMessages();
+  const locale = useLocale();
   const { ink, panel } = journeyInk(look);
   const waiting = useRef<Href | null>(null);
   useEffect(() => {
@@ -125,6 +127,8 @@ export function JourneyQuestions(props: Props) {
           </PressableScale>
         ) : null}
       >
+        {/* The language comes first, so every screen after this one is in it. */}
+        {screen === "welcome" ? <Chips label={m.common.language} options={LOCALES} value={locale} onChange={(next) => setLocale(next)} /> : null}
         {screen === "value" ? <DemoRecord /> : null}
         {question ? <AnswerChoices question={question} options={optionsFor(def, answers.intent).map((o) => ({ id: o.id, label: lookup(m.wording, o.id) ?? o.label }))} selected={selected} onToggle={toggle} /> : null}
         <Problem>{problem}</Problem>

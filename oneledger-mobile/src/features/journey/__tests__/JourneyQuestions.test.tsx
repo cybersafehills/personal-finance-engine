@@ -163,3 +163,13 @@ test("speaks French from the first screen when the phone or an earlier choice is
   await header(fr.steps.intent.title);
   expect(screen.getByText(fr.wording.personal_finances)).toBeTruthy();
 });
+
+test("offers the language on the first screen and switches the journey at once", async () => {
+  await render(<Welcome />);
+  await header(COPY.welcome.title);
+  expect(screen.getByRole("radio", { name: "English" })).toHaveProp("accessibilityState", expect.objectContaining({ checked: true }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Français" }));
+  await header(fr.steps.welcome.title);
+  await press(fr.steps.welcome.cta);
+  await header(fr.steps.value.title);
+});
