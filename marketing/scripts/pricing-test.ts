@@ -1,22 +1,24 @@
 import assert from "node:assert/strict";
-import { PRICE_HISTORY_RWF, INTERVAL_ORDER, priceRwf, offeredIntervals, intervalFor, formatRwf, planUrl, PLANS, CATEGORIES, FOR_SALE_PLANS, PRICE_USD_MONTHLY } from "../src/data/plans.ts";
+import { PRICE_HISTORY_RWF, INTERVAL_ORDER, priceRwf, offeredIntervals, intervalFor, formatRwf, planUrl, PLANS, CATEGORIES, FOR_SALE_PLANS, PRICE_USD_MONTHLY, PRICE_USD_YEARLY } from "../src/data/plans.ts";
 
 const current = Object.fromEntries(
   PLANS.flatMap((p) => offeredIntervals(p.id).map((i) => [`${p.id}_${i}`, priceRwf(p.id, i)])),
 );
-// 2027 catalogue (owner, 18 December 2026): Personal and Business, monthly only. VIP is no longer sold.
-assert.deepEqual(current, { personal_monthly: 4000, business_monthly: 15000 });
+// 2027 catalogue (owner, 18 December 2026): Personal and Business, monthly or yearly. VIP is no longer sold.
+assert.deepEqual(current, { personal_monthly: 4000, personal_yearly: 40000, business_monthly: 15000, business_yearly: 150000 });
 assert.deepEqual([...FOR_SALE_PLANS], ["personal", "business"]);
 assert.deepEqual(PRICE_USD_MONTHLY, { personal: 0.99, vip: null, business: 5.99 });
+assert.deepEqual(PRICE_USD_YEARLY, { personal: 12, vip: null, business: 70 });
 assert.equal(Object.keys(PRICE_HISTORY_RWF).length, 8);
 assert.ok(Object.values(PRICE_HISTORY_RWF).flat().every(Number.isInteger));
 
-// Only monthly is offered; anything else falls back to monthly. VIP offers nothing.
+// Monthly and yearly are offered; weekly falls back to monthly. VIP offers nothing.
 assert.equal(priceRwf("business", "weekly"), null);
-assert.deepEqual(offeredIntervals("business"), ["monthly"]);
-assert.deepEqual(offeredIntervals("personal"), ["monthly"]);
+assert.deepEqual(offeredIntervals("business"), ["monthly", "yearly"]);
+assert.deepEqual(offeredIntervals("personal"), ["monthly", "yearly"]);
 assert.deepEqual(offeredIntervals("vip"), []);
-assert.equal(intervalFor("business", "yearly"), "monthly");
+assert.equal(intervalFor("business", "yearly"), "yearly");
+assert.equal(intervalFor("vip", "yearly"), "monthly");
 assert.equal(intervalFor("personal", "weekly"), "monthly");
 assert.deepEqual([...INTERVAL_ORDER], ["weekly", "monthly", "yearly"]);
 

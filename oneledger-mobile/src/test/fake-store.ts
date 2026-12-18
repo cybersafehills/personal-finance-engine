@@ -4,8 +4,8 @@ import { planHasTrial } from "../../../web/shared/billing/trials";
 
 /**
  * A connected store for screen tests. Prices are the store's, so they are deliberately not RWF.
- * Like the real App Store connection, it returns nothing for a retired product (VIP, weekly,
- * yearly) and a trial only on a plan that offers one.
+ * Like the real App Store connection, it returns nothing for a retired product (VIP, or any
+ * weekly product) and a trial only on a plan that offers one.
  */
 export const FAKE_PRICES: Record<string, string> = {
   personal_weekly: "$0.69", personal_monthly: "$2.69", personal_yearly: "$26.99",

@@ -68,7 +68,7 @@ export function createAppleStore(native: NativeStore, opts: {
   // Only products on sale that the owner has confirmed in App Store Connect are ever offered or bought.
   const sellable = (opts.products ?? PRODUCTS).filter(appleProductPurchasable);
   const ids = sellable.map(p => p.appleProductId);
-  // Every confirmed product, retired ones included (VIP, weekly, yearly): a legacy subscriber's
+  // Every confirmed product, retired ones included (VIP, weekly): a legacy subscriber's
   // renewals, restores and unfinished payments must still reach the server and be finished.
   const known = (opts.products ?? PRODUCTS).filter(p => p.appleRegistration === "registered").map(p => p.appleProductId);
   const wait = opts.wait ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)));

@@ -63,16 +63,20 @@ describe("selling", () => {
     expect(store.offer(BUSINESS)).toEqual({ price: "$3.99", trialDays: null });
     expect(store.offer({ plan: "business", interval: "weekly" })).toBeNull();
   });
-  it("asks the App Store only for the products on sale: Personal and Business, monthly", async () => {
+  it("asks the App Store only for the products on sale: Personal and Business, monthly and yearly", async () => {
     const { native } = await open();
-    expect(native.products).toHaveBeenCalledWith(["me.oneledger.personal.monthly", "me.oneledger.business.monthly"]);
+    expect(native.products).toHaveBeenCalledWith(["me.oneledger.personal.monthly", "me.oneledger.personal.yearly", "me.oneledger.business.monthly", "me.oneledger.business.yearly"]);
+  });
+  it("shows the App Store's price for Personal and Business yearly", async () => {
+    const { store } = await open();
+    expect(store.offer({ plan: "personal", interval: "yearly" })).toEqual({ price: "$3.99", trialDays: 7 });
+    expect(store.offer({ plan: "business", interval: "yearly" })).toEqual({ price: "$3.99", trialDays: null });
   });
   it.each([
     ["VIP monthly", { plan: "vip", interval: "monthly" }],
     ["VIP yearly", { plan: "vip", interval: "yearly" }],
     ["Personal weekly", { plan: "personal", interval: "weekly" }],
-    ["Personal yearly", { plan: "personal", interval: "yearly" }],
-    ["Business yearly", { plan: "business", interval: "yearly" }],
+    ["VIP weekly", { plan: "vip", interval: "weekly" }],
   ] as const)("offers no price for retired %s", async (_n, selection) => {
     expect((await open()).store.offer(selection)).toBeNull();
   });
@@ -93,7 +97,7 @@ describe("selling", () => {
 describe("buying", () => {
   it.each([
     ["VIP", { plan: "vip", interval: "monthly" }],
-    ["a yearly plan", { plan: "personal", interval: "yearly" }],
+    ["VIP yearly", { plan: "vip", interval: "yearly" }],
     ["a weekly plan", { plan: "personal", interval: "weekly" }],
   ] as const)("cannot buy retired %s, and nothing is asked for or charged", async (_n, selection) => {
     const { store, native } = await open();
@@ -198,12 +202,12 @@ describe("transactions that arrive by themselves", () => {
     expect(mockPost).toHaveBeenCalledWith("/api/mobile/billing/apple/transaction", { signedTransaction: "jws-vip" });
     expect(native.finish).toHaveBeenCalledWith("v1");
   });
-  it("still sends an unfinished payment for a retired yearly product", async () => {
-    const yearly = tx({ transactionId: "y1", productId: "me.oneledger.personal.yearly", signedTransaction: "jws-y" });
-    const { store, native } = await open(phone({ unfinished: jest.fn(async () => [yearly]) }));
+  it("still sends an unfinished payment for a retired weekly product", async () => {
+    const weekly = tx({ transactionId: "w1", productId: "me.oneledger.personal.weekly", signedTransaction: "jws-w" });
+    const { store, native } = await open(phone({ unfinished: jest.fn(async () => [weekly]) }));
     await store.processUnfinished();
-    expect(mockPost).toHaveBeenCalledWith("/api/mobile/billing/apple/transaction", { signedTransaction: "jws-y" });
-    expect(native.finish).toHaveBeenCalledWith("y1");
+    expect(mockPost).toHaveBeenCalledWith("/api/mobile/billing/apple/transaction", { signedTransaction: "jws-w" });
+    expect(native.finish).toHaveBeenCalledWith("w1");
   });
   it("tells the server about a running legacy VIP subscription when someone buys a plan on sale", async () => {
     const { store, native } = await open(phone({ latest: jest.fn(async () => vipTx()) }));

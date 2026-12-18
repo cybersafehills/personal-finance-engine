@@ -11332,7 +11332,7 @@ check_console "whatsapp: audit rows never hold message text" "$(psql -d pfe_rls 
 # Financial experience adds four RLS tables, three SELECT grants, six RPCs.
 source "$SCRIPT_DIR/financial_experience.sh"
 source "$SCRIPT_DIR/pricing_catalogue.sh"
-# 20270325000000 retires VIP, weekly and yearly from sale. The billing engine, grant and referral
+# 20270325000000 retires VIP and weekly from sale. The billing engine, grant and referral
 # suites exercise the engine with those products, so record the migration's seed for
 # three_plan_credits.sh, then put every product on sale as a fixture (test database only).
 TPC_SALE_SEED="$(psql -d pfe_rls -t -A -c "select string_agg(product_id || '=' || sale_status || '=' || coalesce(list_price_usd_cents::text, '-'), ',' order by product_id) from public.subscription_product_sale;")"

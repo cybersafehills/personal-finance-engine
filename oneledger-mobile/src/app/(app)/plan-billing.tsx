@@ -167,7 +167,7 @@ function PlanAndBilling() {
     setSelected(id);
     setPolicyNotice(id === "business" && interval === "weekly" ? "Business is offered monthly or yearly. Billing changed to monthly." : null);
     trackGrowth("paywall_plan_selected", { plan: id, context }, `paywall-plan-${Date.now()}`);
-    // Moving to a plan that isn't sold weekly moves the choice to monthly.
+    // Keeps monthly or yearly (both on sale); a retired weekly choice moves to monthly.
     setInterval(current => intervalFor(id, current));
   }
   async function legal(path: "privacy" | "terms") {

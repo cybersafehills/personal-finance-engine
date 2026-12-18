@@ -32,17 +32,19 @@ export function priceRwf(plan: PlanId, interval: Interval): number | null {
   return history?.[history.length - 1] ?? null;
 }
 
-// 2027 catalogue (owner, 18 December 2026): Free, Personal and Business, monthly only. VIP and the
-// weekly and yearly intervals are retired from sale. Their RWF history above stays on record
+// 2027 catalogue (owner, 18 December 2026): Free, Personal and Business, monthly or yearly. VIP and
+// the weekly interval are retired from sale. Their RWF history above stays on record
 // (append-only) and the ids stay valid so a legacy subscription is still recognised.
 /** Plans offered to new customers. */
 export const FOR_SALE_PLANS: readonly PlanId[] = ["personal", "business"];
 export const isPlanForSale = (plan: PlanId): boolean => FOR_SALE_PLANS.includes(plan);
 /** Approved monthly list prices in USD. Stores charge their own local price; web RWF prices are not yet approved. */
 export const PRICE_USD_MONTHLY: Record<PlanId, number | null> = { personal: 0.99, vip: null, business: 5.99 };
+/** Approved yearly list prices in USD. Personal yearly ($12) is slightly more than 12 monthly payments ($11.88). */
+export const PRICE_USD_YEARLY: Record<PlanId, number | null> = { personal: 12, vip: null, business: 70 };
 export const formatUsd = (n: number): string => `$${n.toFixed(2)}`;
-/** Intervals a plan is sold at now: monthly for Personal and Business, none for retired VIP. */
-export const offeredIntervals = (plan: PlanId): Interval[] => (isPlanForSale(plan) ? ["monthly"] : []);
+/** Intervals a plan is sold at now: monthly and yearly for Personal and Business, none for retired VIP. */
+export const offeredIntervals = (plan: PlanId): Interval[] => (isPlanForSale(plan) ? ["monthly", "yearly"] : []);
 /** Keeps the chosen interval where the plan sells it, and falls back to monthly. */
 export const intervalFor = (plan: PlanId, wanted: Interval): Interval => (offeredIntervals(plan).includes(wanted) ? wanted : "monthly");
 export const formatRwf = (n: number): string => "RWF " + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");

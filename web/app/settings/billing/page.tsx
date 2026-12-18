@@ -2,7 +2,7 @@ import { PageHeader } from "../../../components/PageHeader";
 import { getActiveWorkspaceId } from "../../../lib/queries";
 import { getWorkspacePlanState } from "../../../lib/entitlements/gate";
 import { commercialPlanLabel as planLabel } from "../../../shared/growth-profile";
-import { MONTHLY_PRICE_USD_CENTS, PLAN_COPY, PUBLIC_PLANS, formatUsdMonthly, planLabel as tierLabel } from "../../../shared/plans";
+import { MONTHLY_PRICE_USD_CENTS, PLAN_COPY, PUBLIC_PLANS, YEARLY_PRICE_USD_CENTS, formatUsdMonthly, formatUsdYearly, planLabel as tierLabel } from "../../../shared/plans";
 import { isCreditsEnabled } from "../../../lib/credits/server";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 import { parseGrowthProfile } from "../../../shared/growth-profile";
@@ -60,15 +60,18 @@ export default async function BillingSettingsPage() {
         </p>
       </div>
 
-      {growth?.selection ? <section className="mb-4 rounded-card border border-border-subtle p-4"><h2>Your saved selection</h2><p>{growth.selection.plan === "business" ? "Business" : "Personal"} · Monthly</p><p>This is your interest, not a purchase or active entitlement.</p>{!growth.paywallSeen ? <form action={dismissOnboardingPlan}><button className="min-h-11 underline">Continue with my existing access</button></form> : null}</section> : null}
-      {/* The 2027 catalogue: Free, Personal and Business, monthly only. VIP is no longer sold;
+      {growth?.selection ? <section className="mb-4 rounded-card border border-border-subtle p-4"><h2>Your saved selection</h2><p>{growth.selection.plan === "business" ? "Business" : "Personal"} · {growth.selection.interval === "yearly" ? "Yearly" : "Monthly"}</p><p>This is your interest, not a purchase or active entitlement.</p>{!growth.paywallSeen ? <form action={dismissOnboardingPlan}><button className="min-h-11 underline">Continue with my existing access</button></form> : null}</section> : null}
+      {/* The 2027 catalogue: Free, Personal and Business, monthly or yearly. VIP is no longer sold;
           a Space that has it keeps it and sees it named above. Every plan records unlimited
           transactions. */}
       <div className="flex flex-col gap-3">
         {PUBLIC_PLANS.map((id) => <section key={id} className="rounded-card border border-border-subtle bg-surface p-4">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-medium text-text-primary">{tierLabel(id)}</h2>
-            <span className="tabular-nums text-sm text-text-primary">{formatUsdMonthly(MONTHLY_PRICE_USD_CENTS[id])}</span>
+            <span className="tabular-nums text-right text-sm text-text-primary">
+              {formatUsdMonthly(MONTHLY_PRICE_USD_CENTS[id])}
+              {YEARLY_PRICE_USD_CENTS[id] > 0 ? <span className="block text-text-secondary">or {formatUsdYearly(YEARLY_PRICE_USD_CENTS[id])}</span> : null}
+            </span>
           </div>
           <p className="text-sm text-text-secondary">{PLAN_COPY[id].blurb}</p>
           <ul className="mt-2 list-disc pl-5 text-sm text-text-primary">{PLAN_COPY[id].includes.map((line) => <li key={line}>{line}</li>)}</ul>

@@ -32,7 +32,21 @@ tpc_q "delete from public.accounts where workspace_id = '$TPC_WS';" >/dev/null
 tpc_wallet() { u1 "insert into public.accounts (workspace_id, name, provider, currency) values ('$TPC_WS','TPC $1','other','RWF') returning 'made';"; }
 tpc_expect "a Free Space can create its one wallet" "$(tpc_wallet 1)" "made"
 tpc_expect "a Free Space cannot create a second wallet" "$(tpc_wallet 2)" "plan_limit_reached:wallets"
-TPC_ACC="$(tpc_q "select id from public.accounts where workspace_id = '$TPC_WS' limit 1;")"
+# Wallets the platform creates are never refused: connector discovery (service role) finding two
+# accounts on a Free Space that already has its one wallet creates both, so no transactions are lost.
+TPC_INSTALL="dddddddd-1325-4000-8000-0000000000a1"
+TPC_DISC="[{\"source_ref_hash\":\"$(printf 'a%.0s' {1..64})\",\"provider_key\":\"example_bank_rw\",\"provider\":\"bank\",\"source_type\":\"bank_account\",\"display_name\":\"TPC bank\",\"masked_identifier\":\"1001\",\"currency\":\"RWF\",\"accounts\":[{\"account_ref_hash\":\"$(printf 'b%.0s' {1..64})\",\"display_name\":\"Current\",\"provider\":\"bank\",\"currency\":\"RWF\"},{\"account_ref_hash\":\"$(printf 'c%.0s' {1..64})\",\"display_name\":\"Savings\",\"provider\":\"bank\",\"currency\":\"RWF\"}]}]"
+tpc_q "set role service_role; insert into public.connector_installations (id, owner_user_id, home_workspace_id, connector_key, display_name, status, auth_mode) values ('$TPC_INSTALL','$TPC_U1','$TPC_WS','bank_open_api_v1','TPC bank','healthy','device_secret');" >/dev/null
+TPC_WALLETS0="$(tpc_q "select count(*) from public.accounts where workspace_id = '$TPC_WS' and is_active and archived_at is null;")"
+TPC_DISC_OUT="$(tpc_q "set role service_role; select count(*) from public.apply_connector_discovery('$TPC_INSTALL', '$TPC_DISC'::jsonb);")"
+tpc_expect "connector discovery on a full Free Space does not fail" "$TPC_DISC_OUT" "^[0-9][0-9]*$"
+tpc_expect "connector discovery creates every discovered wallet on Free" \
+  "$(tpc_q "select count(*) from public.accounts where workspace_id = '$TPC_WS' and is_active and archived_at is null;")" "^$((TPC_WALLETS0 + 2))$"
+tpc_expect "the customer still cannot add one past the limit" "$(tpc_wallet 3)" "plan_limit_reached:wallets"
+tpc_expect "the customer cannot add one through the app's wallet function either" \
+  "$(u1 "select public.create_supported_wallet('$TPC_WS','TPC app','mtn_momo','RWF');")" "plan_limit_reached:wallets"
+tpc_q "update public.accounts set is_active = false, archived_at = now() where workspace_id = '$TPC_WS' and name <> 'TPC 1';" >/dev/null
+TPC_ACC="$(tpc_q "select id from public.accounts where workspace_id = '$TPC_WS' and name = 'TPC 1';")"
 # 105 transactions in one month on a Free Space, with plan enforcement on: all are kept. Rows go in
 # the way the ingest pipeline writes them (service side), so the plan/limit triggers all run.
 TPC_TX_ERR="$(psql -d pfe_rls -q -v ON_ERROR_STOP=1 -c "insert into public.transactions (workspace_id, account_id, source, external_transaction_id, transaction_type, direction, status, amount_rwf, fee_rwf, occurred_at, parser_version)
@@ -52,8 +66,8 @@ tpc_expect "wallets stay editable after a downgrade" "$(u1 "update public.accoun
 tpc_q "update public.plan_enforcement_controls set enforce = false;" >/dev/null
 
 # --- Catalogue ------------------------------------------------------------------------------
-tpc_expect "the migration sells only Personal and Business monthly, at \$0.99 and \$5.99" "$TPC_SALE_SEED" \
-  "^business_monthly=for_sale=599,business_yearly=retired=-,personal_monthly=for_sale=99,personal_weekly=retired=-,personal_yearly=retired=-,vip_monthly=retired=-,vip_weekly=retired=-,vip_yearly=retired=-$"
+tpc_expect "the migration sells Personal and Business monthly and yearly, at \$0.99/\$12 and \$5.99/\$70" "$TPC_SALE_SEED" \
+  "^business_monthly=for_sale=599,business_yearly=for_sale=7000,personal_monthly=for_sale=99,personal_weekly=retired=-,personal_yearly=for_sale=1200,vip_monthly=retired=-,vip_weekly=retired=-,vip_yearly=retired=-$"
 # Restore the real seed for the checks below (run_migration_tests.sh put everything on sale as a fixture).
 tpc_q "update public.subscription_product_sale set sale_status = 'retired', list_price_usd_cents = null where product_id not in ('personal_monthly','business_monthly'); update public.subscription_product_sale set sale_status = 'for_sale', list_price_usd_cents = case product_id when 'personal_monthly' then 99 else 599 end where product_id in ('personal_monthly','business_monthly');" >/dev/null
 tpc_q "update public.subscription_provider_controls set enabled = true where provider = 'apple';" >/dev/null

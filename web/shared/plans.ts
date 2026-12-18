@@ -157,8 +157,19 @@ export const MONTHLY_PRICE_USD_CENTS: Record<PublicPlan, number> = {
   business: 599,
 };
 
+/** Approved yearly list prices in US cents (owner, 18 December 2026). Personal yearly costs slightly more than 12 months. */
+export const YEARLY_PRICE_USD_CENTS: Record<PublicPlan, number> = {
+  free: 0,
+  personal_plus: 1200,
+  business: 7000,
+};
+
 export function formatUsdMonthly(cents: number): string {
   return cents === 0 ? "$0" : `$${(cents / 100).toFixed(2)}/month`;
+}
+
+export function formatUsdYearly(cents: number): string {
+  return cents === 0 ? "$0" : `$${(cents / 100).toFixed(2)}/year`;
 }
 
 /** What each plan is for, as shown on the web's and the app's plan pages. */

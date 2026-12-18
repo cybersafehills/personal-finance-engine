@@ -6,7 +6,7 @@ import {
 } from "../../shared/billing/products.ts";
 import { PREPARED_2027_ANNUAL, isPublishable } from "../../shared/billing/pricing.ts";
 import { TRIAL_PLANS, planHasTrial } from "../../shared/billing/trials.ts";
-import { MONTHLY_PRICE_USD_CENTS, PUBLIC_PLANS } from "../../shared/plans.ts";
+import { MONTHLY_PRICE_USD_CENTS, YEARLY_PRICE_USD_CENTS, PUBLIC_PLANS } from "../../shared/plans.ts";
 
 // Locks the commercial policy that Phase 4 was asked to preserve. These are not feature tests: each assertion
 // fails when someone changes the commercial shape, so the change has to be deliberate and approved.
@@ -41,9 +41,9 @@ Deno.test("policy: the seven-day introductory trial is offered on Personal only 
   assert(planHasTrial("personal") && !planHasTrial("vip") && !planHasTrial("business"));
 });
 
-Deno.test("policy: 2027 catalogue sells only Personal and Business monthly; all eight stay registered", () => {
-  assertEquals(PRODUCTS.filter(appleProductPurchasable).map((p) => p.key).sort(), ["business_monthly", "personal_monthly"]);
-  assertEquals(productsForSale().map((p) => p.key).sort(), ["business_monthly", "personal_monthly"]);
+Deno.test("policy: 2027 catalogue sells Personal and Business, monthly and yearly; all eight stay registered", () => {
+  assertEquals(PRODUCTS.filter(appleProductPurchasable).map((p) => p.key).sort(), ["business_monthly", "business_yearly", "personal_monthly", "personal_yearly"]);
+  assertEquals(productsForSale().map((p) => p.key).sort(), ["business_monthly", "business_yearly", "personal_monthly", "personal_yearly"]);
   assert(PRODUCTS.every((p) => p.appleRegistration === "registered"));
   assert(PRODUCTS.every((p) => !appleProductPurchasable({ ...p, appleRegistration: "unregistered" })));
 });
@@ -51,6 +51,10 @@ Deno.test("policy: 2027 catalogue sells only Personal and Business monthly; all 
 Deno.test("policy: approved monthly USD prices are $0.99 Personal and $5.99 Business, Free is $0", () => {
   assertEquals(MONTHLY_PRICE_USD_CENTS, { free: 0, personal_plus: 99, business: 599 });
   assertEquals(PUBLIC_PLANS, ["free", "personal_plus", "business"]);
+});
+
+Deno.test("policy: approved yearly USD prices are $12 Personal and $70 Business, Free is $0", () => {
+  assertEquals(YEARLY_PRICE_USD_CENTS, { free: 0, personal_plus: 1200, business: 7000 });
 });
 
 Deno.test("policy: yearly is ten monthly payments, as the owner approved on 15 December 2026", () => {

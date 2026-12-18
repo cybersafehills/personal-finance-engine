@@ -1,6 +1,6 @@
 // The commercial catalogue shared with the website.
 // It describes prices; it never maps or changes workspace entitlements.
-export { PLANS, FOR_SALE_PLANS, isPlanForSale, PRICE_USD_MONTHLY, formatUsd, INTERVALS, offeredIntervals, intervalFor, priceRwf, formatRwf, CATEGORIES } from "../../../../marketing/src/data/plans";
+export { PLANS, FOR_SALE_PLANS, isPlanForSale, PRICE_USD_MONTHLY, PRICE_USD_YEARLY, formatUsd, INTERVALS, offeredIntervals, intervalFor, priceRwf, formatRwf, CATEGORIES } from "../../../../marketing/src/data/plans";
 export type { PlanId, Interval } from "../../../../marketing/src/data/plans";
 
 export const PAYWALL_BENEFITS = {

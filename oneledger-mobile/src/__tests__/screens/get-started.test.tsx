@@ -38,13 +38,13 @@ describe("Get started", () => {
     await waitFor(() => expect(screen.getByText("Your OneLedger, at a glance")).toBeTruthy());
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => expect(screen.getByText("Your setup summary")).toBeTruthy());
-    // The marketing link chose VIP yearly, both retired: it is read as Personal monthly, still a
-    // marketing choice, not replaced by the household recommendation (Business), which is noted.
-    expect(screen.getByText(/\$2.69 per month/)).toBeTruthy();
+    // The marketing link chose VIP yearly. VIP is retired: it is read as Personal yearly (yearly is on
+    // sale), still a marketing choice, not replaced by the household recommendation (Business), which is noted.
+    expect(screen.getByText(/\$26.99 per year/)).toBeTruthy();
     expect(screen.getByText(/we would suggest Business/)).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Personal" }).props.accessibilityState?.selected).toBe(true);
     expect(screen.queryByText("VIP")).toBeNull();
-    expect(screen.queryByText(/per year|per week/)).toBeNull();
+    expect(screen.queryByText(/per month|per week/)).toBeNull();
     expect(screen.getByText(/Nothing is charged/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Create my account" }));
     expect(mockPush).toHaveBeenCalledWith("/sign-up");

@@ -47,7 +47,7 @@ export const APPLE_GROUP_LEVEL: Record<BillingPlan, 1 | 2 | 3> = { business: 1, 
 
 export const SEVEN_DAY_TRIAL_DAYS = 7;
 
-const FOR_SALE: ReadonlySet<string> = new Set(["personal_monthly", "business_monthly"]);
+const FOR_SALE: ReadonlySet<string> = new Set(["personal_monthly", "personal_yearly", "business_monthly", "business_yearly"]);
 
 const make = (plan: BillingPlan, interval: BillingInterval): BillingProduct => ({
   key: `${plan}_${interval}` as ProductKey,
@@ -56,8 +56,8 @@ const make = (plan: BillingPlan, interval: BillingInterval): BillingProduct => (
   appleProductId: `me.oneledger.${plan}.${interval}`,
   // All eight checked in App Store Connect and approved by the owner on 16 December 2026.
   appleRegistration: "registered",
-  // 2027 catalogue (owner, 18 December 2026): monthly Personal and Business only. VIP, weekly and
-  // yearly are retired from sale and must not be submitted to App Review.
+  // 2027 catalogue (owner, 18 December 2026): Personal and Business, monthly and yearly. VIP and
+  // weekly are retired from sale and must not be submitted to App Review.
   saleStatus: FOR_SALE.has(`${plan}_${interval}`) ? "for_sale" : "retired",
   googleProductId: null,
 });

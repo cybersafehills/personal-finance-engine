@@ -22,8 +22,8 @@ it("keeps an explicit Personal choice instead of replacing it with the household
   await render(<PlanAndBilling/>);
   await waitFor(()=>expect(screen.getByRole("radio",{name:"Monthly, $2.69 per month"}).props.accessibilityState.checked).toBe(true));
   expect(screen.getByRole("header",{name:"OneLedger Personal"})).toBeTruthy();
-  // Weekly is retired: only monthly is offered.
-  expect(screen.getAllByRole("radio")).toHaveLength(1);
+  // Weekly is retired: monthly and yearly are offered, and the weekly choice lands on monthly.
+  expect(screen.getAllByRole("radio").map(r=>r.props.accessibilityLabel)).toEqual(["Monthly, $2.69 per month","Yearly, $26.99 per year"]);
   await fireEvent.press(screen.getByRole("button",{name:"Continue to my finances"}));
   await waitFor(()=>expect(mockMark).toHaveBeenCalled());
   expect(router.replace).toHaveBeenCalledWith("/shortcuts");

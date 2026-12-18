@@ -20,8 +20,8 @@ Deno.test("registry: eight products, approved ids, all registered, no Business w
     "me.oneledger.vip.monthly", "me.oneledger.vip.weekly", "me.oneledger.vip.yearly",
   ]);
   assert(PRODUCTS.every((p) => p.appleRegistration === "registered"));
-  // 2027 catalogue: only Personal and Business monthly are sold; the other six stay recognised.
-  assertEquals(PRODUCTS.filter(appleProductPurchasable).map((p) => p.key).sort(), ["business_monthly", "personal_monthly"]);
+  // 2027 catalogue: Personal and Business, monthly and yearly, are sold; VIP and weekly stay recognised.
+  assertEquals(PRODUCTS.filter(appleProductPurchasable).map((p) => p.key).sort(), ["business_monthly", "business_yearly", "personal_monthly", "personal_yearly"]);
   assert(productByAppleId("me.oneledger.vip.monthly") !== undefined, "a legacy VIP renewal is still recognised");
   assertEquals(productByAppleId("me.oneledger.business.weekly"), undefined);
   assertEquals([APPLE_GROUP_LEVEL.business, APPLE_GROUP_LEVEL.vip, APPLE_GROUP_LEVEL.personal], [1, 2, 3]);

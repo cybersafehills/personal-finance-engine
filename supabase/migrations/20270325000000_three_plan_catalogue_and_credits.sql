@@ -1,8 +1,8 @@
 -- Three plans (Free, Personal, Business) and OneLedger Credits. Everything here is DARK.
 --
 -- Owner decisions this implements (18 December 2026):
---   * Public plans: Free ($0), Personal ($0.99/month), Business ($5.99/month). VIP is retired from
---     sale; weekly and yearly products are retired from sale. Nothing is deleted: Apple product ids
+--   * Public plans: Free ($0), Personal ($0.99/month or $12/year), Business ($5.99/month or
+--     $70/year). VIP is retired from sale; weekly products are retired from sale. Nothing is deleted: Apple product ids
 --     are permanent, and the stored tier 'household' (legacy VIP) keeps working for anyone who has it.
 --   * Transactions are unlimited on every plan. There is NO transaction quota anywhere.
 --   * Free: 1 wallet, no monthly budgets. Personal and Business: no wallet/budget/goal quota.
@@ -37,7 +37,8 @@
 --   delete console permissions 'view_credits', 'manage_credits';
 --   restore create_subscription_intent from 20270315000200;
 --   drop table subscription_product_sale;
---   restore plan_limit_rules: free wallets 2, budgets 2; personal_plus wallets 5, budgets 5, goals 3.
+--   restore plan_limit_rules: free wallets 2, budgets 2; personal_plus wallets 5, budgets 5, goals 3;
+--   restore trg_plan_limit_wallets from 20270209000100 (without the service-role exemption).
 
 -- ---------------------------------------------------------------------------
 -- 1. Plan limits (data only; enforcement stays off)
@@ -47,6 +48,23 @@ update public.plan_limit_rules set max_count = 0 where plan = 'free' and kind = 
 -- Personal is no longer capped on wallets, budgets or goals. Its one-person rule stays:
 -- sharing a Space is Business.
 delete from public.plan_limit_rules where plan = 'personal_plus' and kind in ('wallets', 'budgets', 'goals');
+
+-- The wallet limit is about what a customer adds, never about recording their money. Wallets the
+-- platform creates for them (connector discovery, apply_connector_discovery, and any other server
+-- code acting with the service role) are never refused: a refusal there would fail the discovery
+-- and lose transactions. Only requests made with a customer's own session are limited.
+create or replace function public.trg_plan_limit_wallets() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  -- Service role via the API (JWT claim) or a direct connection (SET ROLE); never a customer session.
+  if coalesce(auth.jwt() ->> 'role', '') = 'service_role' or current_setting('role', true) = 'service_role' then return new; end if;
+  if tg_op = 'INSERT' then
+    if new.is_active and new.archived_at is null then perform public.check_plan_limit(new.workspace_id, 'wallets'); end if;
+  elsif (new.is_active and new.archived_at is null) and not (old.is_active and old.archived_at is null) then
+    perform public.check_plan_limit(new.workspace_id, 'wallets');
+  end if;
+  return new;
+end $$;
 
 comment on table public.plan_limit_rules is
   'Per stored tier: the most active wallets, budgets, goals or people. A missing row means no limit. 0 means the item cannot be created on that plan (Free budgets). Only creation is refused; existing rows are never touched. Service-role writes only. There is deliberately no transaction limit.';
@@ -68,11 +86,12 @@ create table public.subscription_product_sale (
 );
 insert into public.subscription_product_sale (product_id, sale_status, list_price_usd_cents, note)
 select id,
-       case when id in ('personal_monthly', 'business_monthly') then 'for_sale' else 'retired' end,
-       case id when 'personal_monthly' then 99 when 'business_monthly' then 599 end,
-       case when id in ('personal_monthly', 'business_monthly') then '2027 three-plan catalogue, owner-confirmed 18 December 2026'
+       case when id in ('personal_monthly', 'personal_yearly', 'business_monthly', 'business_yearly') then 'for_sale' else 'retired' end,
+       case id when 'personal_monthly' then 99 when 'personal_yearly' then 1200
+               when 'business_monthly' then 599 when 'business_yearly' then 7000 end,
+       case when id in ('personal_monthly', 'personal_yearly', 'business_monthly', 'business_yearly') then '2027 three-plan catalogue, owner-confirmed 18 December 2026'
             when plan_code = 'vip' then 'VIP retired from sale 18 December 2026; existing access keeps working'
-            else 'Weekly and yearly retired from sale 18 December 2026 (monthly-only catalogue)' end
+            else 'Weekly retired from sale 18 December 2026' end
   from public.subscription_products;
 alter table public.subscription_product_sale enable row level security;
 revoke all on public.subscription_product_sale from anon, authenticated, service_role;

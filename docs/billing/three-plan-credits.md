@@ -5,9 +5,9 @@ Charging, credits and limits are **dark**: nobody is charged, given credits or r
 
 ### What does change on deploy (no switch)
 
-- **Web, Settings → Billing & Plan:** lists Free, Personal and Business with USD list prices ($0, $0.99/month, $5.99/month) instead of the RWF price list, and still says no payment is taken. A saved selection shows its plan and "Monthly" instead of an RWF price.
+- **Web, Settings → Billing & Plan:** lists Free, Personal and Business with USD list prices ($0; Personal $0.99/month or $12/year; Business $5.99/month or $70/year) instead of the RWF price list, and still says no payment is taken. A saved selection shows its plan and "Monthly" or "Yearly" instead of an RWF price.
 - **Web, statement preview:** a line saying a OneLedger statement is not issued by a bank or mobile-money provider.
-- **App (next build):** the paywall, plan carousel, get-started and journey offer only Personal and Business monthly; a stored VIP, weekly or yearly selection reads as Personal or monthly. VIP subscribers still see and manage VIP. Purchases are still off (`subscription_provider_controls`).
+- **App (next build):** the paywall, plan carousel, get-started and journey offer only Personal and Business, monthly or yearly; a stored VIP or weekly selection reads as Personal or monthly. VIP subscribers still see and manage VIP. Purchases are still off (`subscription_provider_controls`).
 - **Free trial rule:** only Personal is a trial plan (`TRIAL_PLANS`); VIP trials are still audited by the Apple pipeline.
 - **Database:** a purchase intent for a retired product is refused (`product_retired`). Intents are owner-only and providers are off, so nobody can reach this today.
 - **Plan copy and entitlement map** (`web/shared/plans.ts`) change wording only: `FEATURE_GATING_ENABLED` is off, and `ENTITLEMENTS_ENABLED` only feeds the billing page's display.
@@ -21,7 +21,7 @@ Not changed on deploy: limits (`plan_enforcement_controls.enforce` is off; the a
 | Sell **Free ($0)**, **Personal ($0.99/month)**, **Business ($5.99/month)**. VIP is retired from sale. | Master prompt |
 | **Unlimited transactions on every plan.** No monthly quota, counter, reset, prompt or refusal tied to transaction counts. Rate limiting, duplicate detection and integrity checks stay. | Owner amendment (supersedes the 100/month rule) |
 | Limits apply **per Space**. A new organisation Space needs Business; the 3 existing organisation Spaces are kept as they are. | Q2 |
-| **Monthly only.** Weekly, yearly and VIP products stay in App Store Connect but are never submitted. The free week stays on Personal Monthly. | Q3 |
+| **Monthly and yearly.** Personal $0.99/month or $12/year; Business $5.99/month or $70/year. Weekly and VIP products stay in App Store Connect but are never submitted. The free week stays on Personal. Personal yearly costs slightly more than 12 months ($11.88), so no "save with yearly" copy for Personal. | Q3, amended by the owner the same day (yearly kept) |
 | Advanced insights move to **Personal**; sharing a Space is **Business**. | Q4 |
 
 Nothing else commercial was invented. Credit prices, reward amounts, Personal's PDF allowance and Business's report/AI allowances are **unset** and can only be set by the owner.
@@ -44,7 +44,7 @@ Nothing else commercial was invented. Credit prices, reward amounts, Personal's 
 | AI assessments | credits | credits | allowance (unset) → credits | credits |
 | Shared Space / team | – | – | ✓ (3 people incl. owner) | ✓ |
 
-Grandfathering: limits refuse only **new** creation. A Space that already has more wallets, budgets or custom categories keeps reading, editing, archiving and exporting them. Production today (read-only counts, 18 Dec 2026): 1 Free Space has more than one active wallet, 1 Free Space has an active budget, 1 Space has custom categories. 0 verified subscriptions, so nobody is repriced or cancelled.
+Grandfathering: limits refuse only **new** creation. A Space that already has more wallets, budgets or custom categories keeps reading, editing, archiving and exporting them. Production today (read-only counts, 18 Dec 2026): 1 Free Space has more than one active wallet, 1 Free Space has an active budget, 1 Space has custom categories. The owner chose **no exemption** for the budget Space: it keeps its budget, and needs Personal to start a new one once gates are on. 0 verified subscriptions, so nobody is repriced or cancelled.
 
 ## OneLedger Credits
 
@@ -90,14 +90,16 @@ Turning credits on needs **both** `credit_controls.enabled` and `CREDITS_ENABLED
 ## Where things live
 
 - Database: `supabase/migrations/20270325000000_three_plan_catalogue_and_credits.sql`; tests `supabase/migrations/tests/three_plan_credits.sh` (80 checks), plus updated plan-limit fixtures and `growth_v2.sh`.
-- Shared catalogue: `web/shared/plans.ts` (entitlements, `PUBLIC_PLANS`, USD prices, copy), `web/shared/billing/products.ts` (`saleStatus`, `productsForSale`), `web/shared/billing/trials.ts`, `marketing/src/data/plans.ts` (`FOR_SALE_PLANS`, monthly only, matrix rows).
+- Shared catalogue: `web/shared/plans.ts` (entitlements, `PUBLIC_PLANS`, USD prices, copy), `web/shared/billing/products.ts` (`saleStatus`, `productsForSale`), `web/shared/billing/trials.ts`, `marketing/src/data/plans.ts` (`FOR_SALE_PLANS`, monthly and yearly, USD prices, matrix rows).
 - Web: `web/shared/credits.ts`, `web/lib/credits/server.ts`, statement charge + cost line + "not bank-issued" disclaimer (`app/reports/statements/actions.ts`, `components/GenerateStatementFlow.tsx`), `app/settings/credits`, `app/settings/billing` (three plans, USD), creation gates in `app/budgets/actions.ts` and `app/categories/actions.ts`.
 - Mobile: plan policy, catalogue, paywall/carousel/journey filtered to plans for sale, recommendations.
 - Database refuses an intent for a retired product (`product_retired`) via `subscription_product_sale`.
 
 ## Not done / needs the owner
 
-1. **App Store Connect (manual):** set Personal Monthly to the $0.99 tier and Business Monthly to $5.99; keep the free week on Personal Monthly only; do not submit the weekly, yearly or VIP products (remove their introductory offers if any were configured). Nothing has been submitted to review.
+Proposed credit prices, allowances and rewards (not approved): [credit-pricing-proposal.md](credit-pricing-proposal.md).
+
+1. **App Store Connect (manual):** set Personal Monthly $0.99, Personal Yearly $12, Business Monthly $5.99, Business Yearly $70. Do not submit the weekly or VIP products. Do not "Remove from Sale" any product with subscribers, because that stops renewals. Trial: the server offers the free week per plan, so Personal yearly qualifies too; on Apple it applies only where an introductory offer is set on that product. Decide whether Personal Yearly gets one. Nothing has been submitted to review.
 2. **Prices and amounts:** credit price per service, reward amounts and expiry, Personal's PDF allowance, Business's specialized-report and AI allowances. All unset.
 3. **Purchased credits:** no consumable IAP products are defined; "purchased" origin exists but nothing sells credits yet.
 4. **Web checkout / IremboPay:** not built; IremboPay's recurring capability is unverified and is not claimed. RWF web prices are unapproved. Google Play billing is not built.
@@ -106,7 +108,7 @@ Turning credits on needs **both** `credit_controls.enabled` and `CREDITS_ENABLED
 7. **Organisation Spaces:** a new organisation Space can be created on Free, but Business features and members stay locked until it holds Business, because plans attach to an existing Space. Confirm this is acceptable.
 8. **Marketing site:** pricing pages still show VIP and RWF (pricing is hidden behind `PUBLIC_PRICING_ENABLED`, which is unset). Update before showing prices.
 9. **Recurring automation:** the entitlement exists; the feature itself is in open PRs #483/#485.
-10. **Blocker before turning enforcement on:** connector discovery (`20261018000000`) creates an account for each discovered wallet. On Free (one wallet) a second discovered account is refused, which fails that discovery. Transactions must never be lost to a wallet limit; exempt system-created accounts or route them to the existing wallet first.
+10. **Fixed: connector discovery and the wallet limit.** Wallets created by the service role (connector discovery, `apply_connector_discovery`) are never refused by the wallet limit, so discovery cannot fail and lose transactions. Customer requests (web session, the app's `create_supported_wallet`) are still limited. Tested with enforcement on: discovery adds two wallets to a full Free Space; the customer is still refused. **Consequence:** a Free Space can hold more than one wallet when they come from a connected source. Nothing calls `apply_connector_discovery` in the code yet.
 11. **No credit UI in the app:** the wallet and the cost line exist on web only. Nothing grants `subscription` credits yet; only the welcome and referral rewards have triggers (onboarding, feedback and campaign rules exist but nothing awards them).
 12. **Custom categories gate is web-only:** `upsert_workspace_category` itself does not check the plan, so a direct API call can add one. Add a database check before relying on it.
 13. **Organisation Spaces differ from the Q2 answer** (item 7): the answer was "a new organisation Space needs Business"; the build lets it be created and locks Business features until it has Business.

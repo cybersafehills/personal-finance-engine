@@ -165,13 +165,15 @@ it("gives the mascot box more room on a taller phone, up to its full share", asy
   expect(screen.getByTestId("paywall-card-personal")).toHaveStyle({ width: 224, height: 224 });
 });
 
-it("offers only monthly billing, on every plan for sale", async () => {
+it("offers monthly and yearly billing, never weekly, on every plan for sale", async () => {
   await render(<PlanAndBilling />);
   expect(screen.getByRole("radio", { name: "Monthly, $2.69 per month" })).toBeChecked();
-  expect(screen.queryByRole("radio", { name: /^(Weekly|Yearly)/ })).toBeNull();
+  expect(screen.getByRole("radio", { name: "Yearly, $26.99 per year" })).not.toBeChecked();
+  expect(screen.queryByRole("radio", { name: /^Weekly/ })).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
-  expect(screen.queryByRole("radio", { name: /^(Weekly|Yearly)/ })).toBeNull();
+  expect(screen.queryByRole("radio", { name: /^Weekly/ })).toBeNull();
   expect(screen.getByRole("radio", { name: "Monthly, $9.99 per month" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: /^Yearly, \$[\d.]+ per year$/ })).toBeTruthy();
 });
 
 const subscribe = async () => {
