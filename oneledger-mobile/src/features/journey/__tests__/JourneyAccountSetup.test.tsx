@@ -11,7 +11,7 @@ import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
 
 import { LEAVE_SETUP } from "../JourneySetup";
 import { HIDDEN_FIELD_OPACITY } from "../JourneyVerifyEmail";
-import { COPY, NEED_HINT } from "../steps";
+import { ACCOUNT_SUB_NO_ANSWERS, COPY, NEED_HINT } from "../steps";
 
 const calls: string[] = [];
 const ok = (name: string) => jest.fn(async (..._a: unknown[]) => { calls.push(name); return { ok: true as const }; });
@@ -51,6 +51,14 @@ jest.mock("react-native-safe-area-context", () => {
   const { View } = jest.requireActual("react-native");
   return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
+const mockStore = new Map<string, string>();
+jest.mock("@/lib/device-store", () => ({
+  deviceStore: {
+    get: async (k: string) => mockStore.get(k) ?? null,
+    set: async (k: string, v: string) => { mockStore.set(k, v); },
+    remove: async (k: string) => { mockStore.delete(k); },
+  },
+}));
 jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ signUp: (e: string, p: string) => mockSignUp(e, p), verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: jest.fn(), signOut: () => mockSignOut() }) }));
 jest.mock("@/features/auth/pending-signup", () => ({ loadPendingSignupDetails: async () => null, savePendingSignup: async () => {} }));
 jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ ...mockLock, setEnabled: (v: boolean) => mockSetLock(v), releaseAfterSignIn: jest.fn() }) }));
@@ -72,6 +80,7 @@ let mockPlansVisible = true;
 jest.mock("@/features/plan/visibility", () => ({ plansVisible: () => mockPlansVisible }));
 
 beforeEach(() => {
+  mockStore.clear();
   calls.length = 0;
   [mockProfile, mockPhone, mockPrefs, mockIntent, mockComplete, mockAccount, mockMarkSeen, mockSaveGrowth, mockPush].forEach((m) => m.mockClear());
   mockSignUp.mockReset().mockResolvedValue({ ok: true, needsCode: true });
@@ -94,7 +103,8 @@ test("creates the account and asks for the code", async () => {
   await render(<SignUp />);
   await header(COPY.account.title);
   expect(screen.getByText("Required")).toBeTruthy();
-  expect(screen.getByLabelText(/^Step 8 of 15, required$/)).toBeTruthy();
+  expect(screen.getByLabelText(/^Step 1 of 8, required$/)).toBeTruthy();
+  expect(screen.getByText("Step 1 of 8")).toBeTruthy();
   const create = screen.getByRole("button", { name: COPY.account.cta });
   expect(create.props.accessibilityState.disabled).toBe(true);
   expect(screen.getByText(NEED_HINT.account)).toBeTruthy();
@@ -113,6 +123,65 @@ test("creates the account and asks for the code", async () => {
   expect(screen.queryByText(NEED_HINT.account)).toBeNull();
   await press(COPY.account.cta);
   await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: "/verify-email", params: { email: "me@example.com" } }));
+});
+
+const DRAFT = "growth.onboarding.draft";
+const putDraft = (patch: object) => mockStore.set(DRAFT, JSON.stringify({ v: 1, answers: {}, selection: null, attribution: {}, updatedAt: Date.now(), ...patch }));
+const storedDraft = () => JSON.parse(mockStore.get(DRAFT)!);
+const CONSENT = "Help improve onboarding by sharing product usage";
+/** The pre-account queue, as the chunked store keeps it. */
+const queued = async (): Promise<{ event: string; props: Record<string, string> }[]> => {
+  const { growthQueueStore } = jest.requireActual("@/features/growth/storage");
+  return JSON.parse((await growthQueueStore.get("growth.preaccount.events")) ?? "[]");
+};
+
+test("with answers kept, the account says they stay with you", async () => {
+  putDraft({ step: "account", answers: { intent: "household", goals: ["save_more"] } });
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  await waitFor(() => expect(screen.getByText(COPY.account.sub)).toBeTruthy());
+  expect(screen.queryByText(ACCOUNT_SUB_NO_ANSWERS)).toBeNull();
+});
+
+test.each([
+  ["skipped the questions", { step: "account", introSkipped: true, introSkippedFrom: "welcome", answers: { goals: ["save_more"] } }],
+  ["answered none", { step: "account", answers: {} }],
+  ["has no draft at all", null],
+])("someone who %s is asked to create an account to start tracking", async (_name, patch) => {
+  if (patch) putDraft(patch);
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  await waitFor(() => expect(screen.getByText(ACCOUNT_SUB_NO_ANSWERS)).toBeTruthy());
+  expect(screen.queryByText(COPY.account.sub)).toBeNull();
+  expect(ACCOUNT_SUB_NO_ANSWERS).not.toMatch(/free/i);
+});
+
+test("the measurement checkbox is on the account step, off until ticked, and kept in the draft", async () => {
+  putDraft({ step: "account", answers: { intent: "household" } });
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  const box = () => screen.getByRole("checkbox", { name: CONSENT });
+  await waitFor(() => expect(box().props.accessibilityState).toMatchObject({ checked: false, disabled: false }));
+  await fireEvent.press(box());
+  await waitFor(() => expect(box().props.accessibilityState.checked).toBe(true));
+  expect(storedDraft()).toMatchObject({ analyticsConsent: true, step: "account", answers: { intent: "household" } });
+  // Answering every question is reported once the person agrees, and waits on the phone for the account.
+  await waitFor(async () => expect(await queued()).toEqual(expect.arrayContaining([expect.objectContaining({ event: "onboarding_step_completed", props: { step: "intro" } })])));
+  await fireEvent.press(box());
+  await waitFor(() => expect(box().props.accessibilityState.checked).toBe(false));
+  expect(storedDraft().analyticsConsent).toBe(false);
+  // Taken back: nothing stays queued.
+  await waitFor(async () => expect(await queued()).toEqual([]));
+});
+
+test("a skip is reported, with the screen it came from, only once the person agrees", async () => {
+  putDraft({ step: "account", introSkipped: true, introSkippedFrom: "value" });
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  await waitFor(() => expect(screen.getByRole("checkbox", { name: CONSENT }).props.accessibilityState.disabled).toBe(false));
+  expect(await queued()).toEqual([]);
+  await fireEvent.press(screen.getByRole("checkbox", { name: CONSENT }));
+  await waitFor(async () => expect((await queued()).map((e) => [e.event, e.props.step])).toEqual([["onboarding_step_skipped", "intro_from_value"]]));
 });
 
 test("the account step has no Skip to sign-up, and never asks iOS for a new password", async () => {

@@ -68,3 +68,15 @@ export const NEED_HINT = {
   verify: "Enter the code from your email to continue.",
   name: "Enter your first name to continue.",
 } as const;
+
+/** Just above the welcome's main button (in cream, like the sign-in link below it), so the person knows what they are starting. */
+export const WELCOME_TIME = "About 3 minutes";
+
+/** The account's subtitle when the questions were skipped or none was answered: there is nothing of theirs to keep yet. */
+export const ACCOUNT_SUB_NO_ANSWERS = "Create your account to start tracking your money.";
+
+/** The optional measurement checkbox, on the account step so everyone who signs up sees it. */
+export const ANALYTICS_CONSENT = {
+  label: "Help improve onboarding by sharing product usage",
+  text: "Help improve onboarding by sharing product usage. Optional; no financial records or credentials. Change it in Settings.",
+} as const;

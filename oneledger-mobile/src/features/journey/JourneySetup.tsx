@@ -258,7 +258,7 @@ export function JourneySetup() {
   }
 
   return (
-    <JourneyFrame step={place} progress={{ index: place, total: JOURNEY_STEPS.length }} onBack={back} title={screen.title} subtitle={screen.subtitle} primary={screen.primary} secondary={screen.secondary} need={screen.need} hint={screen.hint}>
+    <JourneyFrame step={place} progress={place} onBack={back} title={screen.title} subtitle={screen.subtitle} primary={screen.primary} secondary={screen.secondary} need={screen.need} hint={screen.hint}>
       {screen.children}
       <Problem>{problem}</Problem>
     </JourneyFrame>

@@ -16,12 +16,23 @@
 --
 -- 2. console_onboarding_answer_insights(p_days) counts, for each question and option, how
 --    many people chose it. Only rows with analytics_consent = true (what the consent checkbox
---    covers) updated in the window count. A count under three is never returned (people and
+--    covers) updated in the window, and with at least one answer, count (someone who skipped
+--    every question can still agree to measurement on the account step; they answered nothing). A count under three is never returned (people and
 --    share are null). Intent takes one answer per person, so its counts add up to the
 --    respondents: when exactly one intent is hidden the next-smallest is hidden too, so the
 --    hidden count cannot be worked out by subtraction. (The other questions take several
 --    answers each, so their counts do not add up to anything and need no such step.) With
 --    fewer than three respondents nothing is shown. Gated like console_growth_overview.
+--
+-- 3. console_onboarding_skip_funnel(p_days) counts, from the consented growth_events, how
+--    many people left with "Skip to sign-up" from each screen that offers it, the welcome and
+--    the example (event onboarding_step_skipped, step 'intro_from_<screen>'; any other screen
+--    is ignored), and how many answered them
+--    all (onboarding_step_completed, step 'intro'). The app sends both once the person agrees
+--    on the account step, so these are people who agreed. Distinct people, the same window
+--    and floor of three as above; each person leaves the questions one way, so the counts add
+--    up like intent's and the same rule applies: when exactly one is hidden, the next-smallest
+--    is hidden too. No total is returned. Gated like the insights.
 --
 -- Every statement is create-or-replace, so the file can be applied again safely.
 
@@ -83,11 +94,13 @@ begin
   if v_days < 1 or v_days > 730 then raise exception 'invalid_days' using errcode='22023'; end if;
 
   select count(*) into v_respondents from public.onboarding_personalization
-  where analytics_consent and updated_at >= now() - make_interval(days => v_days);
+  where analytics_consent and updated_at >= now() - make_interval(days => v_days)
+    and jsonb_typeof(answers) = 'object' and answers <> '{}'::jsonb;
 
   with answered as (
     select user_id, answers from public.onboarding_personalization
     where analytics_consent and updated_at >= now() - make_interval(days => v_days)
+      and jsonb_typeof(answers) = 'object' and answers <> '{}'::jsonb
   ), vocab(question, q_order, option_id, o_order) as (
     select 'intent', 1, o, n from unnest(array['personal_finances','understand_spending','household','business','multiple_wallets','build_habits']) with ordinality t(o,n)
     union all select 'challenges', 2, o, n from unnest(array['where_money_goes','momo_tracking','multiple_accounts','stay_in_budget','save_consistently','recurring_expenses','separate_business','shared_finances']) with ordinality t(o,n)
@@ -129,3 +142,43 @@ begin
 end $$;
 revoke all on function public.console_onboarding_answer_insights(integer) from public,anon;
 grant execute on function public.console_onboarding_answer_insights(integer) to authenticated;
+
+create or replace function public.console_onboarding_skip_funnel(p_days integer default 90) returns jsonb
+language plpgsql security definer set search_path=public,pg_temp stable as $$
+declare
+  v_days integer := coalesce(p_days, 90);
+  v_rows jsonb;
+begin
+  perform public.console_assert('view_aggregate_metrics');
+  if v_days < 1 or v_days > 730 then raise exception 'invalid_days' using errcode='22023'; end if;
+
+  with exits(way, w_order) as (
+    select 'completed', 0
+    union all select s, n from unnest(array['welcome','value']) with ordinality t(s,n)
+  ), seen as (
+    select user_id, case when event = 'onboarding_step_completed' then 'completed' else substr(props->>'step', 12) end as way
+    from public.growth_events
+    where occurred_at >= now() - make_interval(days => v_days)
+      and ((event = 'onboarding_step_completed' and props->>'step' = 'intro')
+        or (event = 'onboarding_step_skipped' and props->>'step' like 'intro\_from\_%'))
+  ), counted as (
+    select e.way, e.w_order, count(distinct s.user_id) as people
+    from exits e left join seen s on s.way = e.way group by 1,2
+  ), ranked as (
+    select c.*,
+      row_number() over (order by people, w_order) as rk,
+      count(*) filter (where people < 3) over () as small_n,
+      max(people) filter (where people < 3) over () as small_max
+    from counted c
+  )
+  select jsonb_agg(jsonb_build_object('way', way,
+    'people', case when people < 3 or (small_n = 1 and small_max > 0 and rk = 2) then null else people end) order by w_order)
+  into v_rows from ranked;
+
+  return jsonb_build_object('window_days', v_days, 'minimum_count', 3,
+    'completed', (select x->'people' from jsonb_array_elements(v_rows) x where x->>'way' = 'completed'),
+    'skips', coalesce((select jsonb_agg(jsonb_build_object('screen', x->>'way', 'people', x->'people') order by n)
+      from jsonb_array_elements(v_rows) with ordinality t(x, n) where x->>'way' <> 'completed'), '[]'::jsonb));
+end $$;
+revoke all on function public.console_onboarding_skip_funnel(integer) from public,anon;
+grant execute on function public.console_onboarding_skip_funnel(integer) to authenticated;

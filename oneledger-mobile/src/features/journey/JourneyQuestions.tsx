@@ -1,4 +1,3 @@
-import Feather from "@expo/vector-icons/Feather";
 // Steps 1 to 7 of the journey, for real: welcome, the example, and the five questions. One
 // screen holds them all so the walk between them is one movement. Answers go to the same
 // draft as the plain question screen and are saved after sign-up.
@@ -7,7 +6,6 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
-import { PressableScale } from "@/components/ds/PressableScale";
 import { trackGrowth } from "@/features/growth/analytics";
 import { STEPS, atChoiceLimit, canLeave, optionsFor, orderedSteps, toggleChoice, type Answers, type StepId } from "@/features/growth/flow";
 import { configurationProps, useQuestionDraft } from "@/features/growth/useQuestionDraft";
@@ -19,7 +17,7 @@ import { DemoRecord } from "./DemoRecord";
 import { Problem } from "./Fields";
 import { JourneyFrame } from "./JourneyFrame";
 import { journeyInk, useJourneyLook } from "./look";
-import { COPY, JOURNEY_STEPS, NEED_HINT, skyAt, type JourneyStepId } from "./steps";
+import { COPY, JOURNEY_STEPS, NEED_HINT, WELCOME_TIME, skyAt, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
 import { WORDING } from "./wording";
 
@@ -120,21 +118,17 @@ export function JourneyQuestions(props: Props) {
       <Stack.Screen options={{ gestureEnabled: position <= first }} />
       <JourneyFrame
         step={place}
-        progress={{ index: position, total: JOURNEY_STEPS.length }}
+        progress={position}
         title={copy.title}
         subtitle={copy.sub}
         answers={answers}
         primary={{ label: def.kind === "multi" && !selected.length ? SKIP_QUESTION : copy.cta, onPress: () => void next(), disabled: !canLeave(def, answers), loading: saving }}
         secondary={screen === "welcome" && props.entry === "welcome" ? { label: copy.skip!, onPress: props.onSignIn } : undefined}
         onBack={back}
-        onSkipToSignUp={() => void skipToSignUp()}
+        // Only before the questions: on a question, its own Continue or "Skip this question" is the way on.
+        onSkipToSignUp={screen === "welcome" || screen === "value" ? () => void skipToSignUp() : undefined}
         hint={screen === "intent" ? NEED_HINT.intent : undefined}
-        note={screen === "intent" ? (
-          <PressableScale accessibilityRole="checkbox" accessibilityLabel="Help improve onboarding by sharing product usage" accessibilityState={{ checked: draft.analyticsConsent === true }} onPress={() => commit({ analyticsConsent: !draft.analyticsConsent })} style={[styles.consent, { backgroundColor: panel }]}>
-            <View style={[styles.box, { borderColor: ink }, draft.analyticsConsent && styles.boxOn]}>{draft.analyticsConsent ? <Feather name="check" size={16} color={c.onAmber} /> : null}</View>
-            <Text variant="caption" style={[styles.consentText, { color: ink }]}>Help improve onboarding by sharing product usage. Optional; no financial records or credentials. Change it in Settings.</Text>
-          </PressableScale>
-        ) : null}
+        note={screen === "welcome" ? <Text variant="caption" style={[styles.time, { color: c.cream }]}>{WELCOME_TIME}</Text> : null}
       >
         {screen === "value" ? <DemoRecord /> : null}
         {question ? <AnswerChoices question={question} options={optionsFor(def, answers.intent).map((o) => ({ id: o.id, label: WORDING[o.id] ?? o.label }))} selected={selected} full={atChoiceLimit(def, selected)} beckon={def.kind === "multi" && !selected.length && !touched.has(screen)} onToggle={toggle} /> : null}
@@ -149,10 +143,6 @@ export function JourneyQuestions(props: Props) {
 
 const styles = StyleSheet.create({
   wait: { flex: 1 },
-  // Its own backing: it sits over the path.
-  consent: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14 },
-  box: { width: 20, height: 20, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  boxOn: { backgroundColor: c.amber, borderColor: c.amber },
-  consentText: { flexShrink: 1 },
+  time: { marginBottom: 6, textAlign: "center" },
   limit: { marginTop: 12, alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 },
 });

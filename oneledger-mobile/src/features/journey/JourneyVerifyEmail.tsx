@@ -33,7 +33,7 @@ export function JourneyVerifyEmail() {
   return (
     <JourneyFrame
       step={place}
-      progress={{ index: place, total: JOURNEY_STEPS.length }}
+      progress={place}
       title={COPY.verify.title}
       subtitle={saved ? `We sent an ${SIGNUP_CODE_LENGTH}-digit code to ${saved}.` : "Enter the code from the email we sent you."}
       primary={{ label: COPY.verify.cta, onPress: () => void verify(), loading: busy, disabled: resending || code.length !== SIGNUP_CODE_LENGTH || !email }}

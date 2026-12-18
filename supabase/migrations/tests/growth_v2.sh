@@ -189,8 +189,45 @@ psql -d pfe_rls -v ON_ERROR_STOP=1 -c "with u as (insert into auth.users(email) 
 gv_pick120() { console_call "$CON_OWNER" aal2 "select coalesce(o->>'people','hidden') from jsonb_array_elements(public.console_onboarding_answer_insights(120)->'questions') q, jsonb_array_elements(q->'options') o where q->>'question'='intent' and o->>'id'='$1';" | awk '{print $NF}'; }
 GV_COMPLEMENT="$(gv_pick120 household)|$(gv_pick120 personal_finances)|$(gv_pick120 understand_spending)|$(gv_pick120 business)"
 if [ "$GV_COMPLEMENT" = 'hidden|hidden|5|6' ]; then pass 'Onboarding insights: a lone hidden intent also hides the next-smallest, so it cannot be subtracted out'; else fail "Onboarding insights: intents were '$GV_COMPLEMENT' (expected hidden|hidden|5|6)"; fi
-GV_EXPECTED="$(psql -d pfe_rls -t -A -c "select count(*) from public.onboarding_personalization where analytics_consent and updated_at>=now()-interval '90 days';")"
+# Someone who skipped every question but agreed to measurement answered nothing: not a respondent.
+GV_S="$(psql -d pfe_rls -t -A -c "insert into auth.users(email) values('growth-skipper@example.test') returning id;" | head -1)"
+as_user "$GV_S" "select public.save_onboarding_growth(1,'{}','{}','{\"plan\":\"personal\",\"interval\":\"monthly\"}','recommended','$GV_S',true);" >/dev/null
+GV_EXPECTED="$(psql -d pfe_rls -t -A -c "select count(*) from public.onboarding_personalization where analytics_consent and updated_at>=now()-interval '90 days' and answers <> '{}'::jsonb;")"
+GV_WITH_EMPTY="$(psql -d pfe_rls -t -A -c "select count(*) from public.onboarding_personalization where analytics_consent and updated_at>=now()-interval '90 days';")"
 GV_RESPONDENTS="$(console_call "$CON_OWNER" aal2 "select public.console_onboarding_answer_insights(90)->>'respondents';" | awk '{print $NF}')"
-if [ "$GV_RESPONDENTS" = "$GV_EXPECTED" ] && [ "$GV_EXPECTED" -ge 7 ]; then pass 'Onboarding insights: respondents are the consenting people in the window'; else fail "Onboarding insights: respondents '$GV_RESPONDENTS', expected '$GV_EXPECTED'"; fi
+if [ "$GV_RESPONDENTS" = "$GV_EXPECTED" ] && [ "$GV_EXPECTED" -ge 7 ] && [ "$GV_WITH_EMPTY" -gt "$GV_EXPECTED" ]; then pass 'Onboarding insights: respondents are the consenting people in the window who answered something'; else fail "Onboarding insights: respondents '$GV_RESPONDENTS', expected '$GV_EXPECTED' (of $GV_WITH_EMPTY consenting)"; fi
 GV_INSIGHT_ACL="$(psql -d pfe_rls -t -A -c "select has_function_privilege('anon','public.console_onboarding_answer_insights(integer)','execute')||'|'||has_function_privilege('authenticated','public.console_onboarding_answer_insights(integer)','execute');")"
 if [ "$GV_INSIGHT_ACL" = 'false|true' ]; then pass 'Onboarding insights: anon cannot call it; signed-in callers still meet console_assert'; else fail "Onboarding insights: grants '$GV_INSIGHT_ACL'"; fi
+
+# Skip funnel (20270327000000): who left the questions for sign-up, and from where.
+check_console 'Skip funnel: a customer is refused' "$(console_call "$GV_A" aal2 'select public.console_onboarding_skip_funnel(90);')" 'not_authorized'
+check_console 'Skip funnel: staff need MFA' "$(console_call "$CON_OWNER" aal1 'select public.console_onboarding_skip_funnel(90);')" 'mfa_required'
+# Four people skipped from the welcome (one of them twice), two from the example; one from goals (a
+# screen that no longer offers it) and a malformed step are ignored; five answered everything; one
+# welcome skip is older than the window.
+GV_F=()
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do GV_F+=("$(psql -d pfe_rls -t -A -c "insert into auth.users(email) values('growth-funnel-$i@example.test') returning id;" | head -1)"); done
+gv_ev() { printf "('%s','%s','%s',1,'{\"step\":\"%s\"}',%s)" "$1" "$2" "$3" "$4" "${5:-now()}"; }
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "insert into public.growth_events(user_id,event_id,event,flow_version,props,occurred_at) values
+  $(gv_ev "${GV_F[0]}" s1 onboarding_step_skipped intro_from_welcome), $(gv_ev "${GV_F[0]}" s1b onboarding_step_skipped intro_from_welcome),
+  $(gv_ev "${GV_F[1]}" s2 onboarding_step_skipped intro_from_welcome), $(gv_ev "${GV_F[2]}" s3 onboarding_step_skipped intro_from_welcome),
+  $(gv_ev "${GV_F[3]}" s4 onboarding_step_skipped intro_from_welcome),
+  $(gv_ev "${GV_F[4]}" s5 onboarding_step_skipped intro_from_value), $(gv_ev "${GV_F[5]}" s6 onboarding_step_skipped intro_from_value),
+  $(gv_ev "${GV_F[6]}" s7 onboarding_step_skipped intro_from_goals), $(gv_ev "${GV_F[7]}" s8 onboarding_step_skipped intro_from_goals),
+  $(gv_ev "${GV_F[8]}" d1 onboarding_step_completed intro), $(gv_ev "${GV_F[9]}" d2 onboarding_step_completed intro),
+  $(gv_ev "${GV_F[10]}" d3 onboarding_step_completed intro), $(gv_ev "${GV_F[11]}" d4 onboarding_step_completed intro),
+  $(gv_ev "${GV_F[12]}" d5 onboarding_step_completed intro), $(gv_ev "${GV_F[12]}" q5 onboarding_step_completed goals),
+  $(gv_ev "${GV_F[13]}" old onboarding_step_skipped intro_from_welcome "now()-interval '200 days'"),
+  $(gv_ev "${GV_F[13]}" odd onboarding_step_skipped intro_from_nowhere);" >/dev/null
+gv_way() { console_call "$CON_OWNER" aal2 "select coalesce((select coalesce(x->>'people','hidden') from jsonb_array_elements(public.console_onboarding_skip_funnel(90)->'skips') x where x->>'screen'='$1'),'absent');" | awk '{print $NF}'; }
+GV_DONE="$(console_call "$CON_OWNER" aal2 "select coalesce(public.console_onboarding_skip_funnel(90)->>'completed','hidden');" | awk '{print $NF}')"
+GV_FUNNEL="$GV_DONE|$(gv_way welcome)|$(gv_way value)|$(gv_way goals)"
+# Each person leaves one way, so the counts add up: the example (2) is hidden, and so is the
+# next-smallest (the welcome, 4), so it cannot be worked out from the others. goals is not listed at all.
+if [ "$GV_FUNNEL" = '5|hidden|hidden|absent' ]; then pass 'Skip funnel: distinct people in the window, a lone small count hides the next-smallest too'; else fail "Skip funnel: got '$GV_FUNNEL' (expected 5|hidden|hidden|absent)"; fi
+GV_SCREENS="$(console_call "$CON_OWNER" aal2 "select string_agg(x->>'screen',',') from jsonb_array_elements(public.console_onboarding_skip_funnel(90)->'skips') x;" | awk '{print $NF}')"
+if [ "$GV_SCREENS" = 'welcome,value' ]; then pass 'Skip funnel: the two screens that offer the skip, in walking order, and no other'; else fail "Skip funnel: screens '$GV_SCREENS'"; fi
+GV_FUNNEL_400="$(console_call "$CON_OWNER" aal2 "select x->>'people' from jsonb_array_elements(public.console_onboarding_skip_funnel(400)->'skips') x where x->>'screen'='welcome';" | awk '{print $NF}')"
+if [ "$GV_FUNNEL_400" = 5 ]; then pass 'Skip funnel: the window decides which skips count'; else fail "Skip funnel: 400-day welcome '$GV_FUNNEL_400'"; fi
+GV_FUNNEL_ACL="$(psql -d pfe_rls -t -A -c "select has_function_privilege('anon','public.console_onboarding_skip_funnel(integer)','execute')||'|'||has_function_privilege('authenticated','public.console_onboarding_skip_funnel(integer)','execute');")"
+if [ "$GV_FUNNEL_ACL" = 'false|true' ]; then pass 'Skip funnel: anon cannot call it; signed-in callers still meet console_assert'; else fail "Skip funnel: grants '$GV_FUNNEL_ACL'"; fi

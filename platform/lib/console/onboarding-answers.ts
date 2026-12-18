@@ -79,3 +79,21 @@ export const peopleText = (people: number | null, minimum: number): string => (p
 
 /** A share of respondents as a whole percentage, or a dash when the count is hidden. */
 export const shareText = (share: number | null): string => (share === null ? "–" : `${Math.round(share * 100)}%`);
+
+/** The screens that offer "Skip to sign-up", in walking order (the questions do not). */
+export type SkipScreen = "welcome" | "value";
+
+export const SKIP_SCREEN_LABEL: Record<SkipScreen, string> = {
+  welcome: "The welcome screen",
+  value: "The example (a message becomes a record)",
+};
+
+export type SkipFunnel = {
+  window_days: number;
+  minimum_count: number;
+  /** People who answered every question and reached the account; null when hidden. */
+  completed: number | null;
+  skips: { screen: SkipScreen; people: number | null }[];
+};
+
+export const skipScreenLabel = (screen: string): string => SKIP_SCREEN_LABEL[screen as SkipScreen] ?? screen;

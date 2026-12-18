@@ -22,6 +22,7 @@ import { H, PY, W, layoutFor, type Layout } from "./geometry";
 import { Ground } from "./Ground";
 import { Mountain, Sky } from "./Sky";
 import { journeyInk, setJourneyLook, useJourneyLook } from "./look";
+import { journeyProgress } from "./progress";
 import { CAST, JOURNEY_STEPS, NEED, NEED_LABEL, skyAt, type Need } from "./steps";
 
 type Action = { label: string; onPress(): void; disabled?: boolean; loading?: boolean };
@@ -29,8 +30,11 @@ type Action = { label: string; onPress(): void; disabled?: boolean; loading?: bo
 export type JourneyFrameProps = {
   /** Which place on the path, 0 to 14. */
   step: number;
-  /** Position among the steps this person will actually see, and how many there are. */
-  progress: { index: number; total: number };
+  /**
+   * Position in walking order, 0 to 14: among the screens this person sees during the
+   * introduction (the questions' order can change), then the place on the path. See progress.ts.
+   */
+  progress: number;
   title: string;
   subtitle?: string;
   primary: Action;
@@ -104,7 +108,7 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
   const look = useJourneyLook();
   const night = look === "night";
   const { ink, track } = journeyInk(look);
-  const done = progress.total > 1 ? progress.index / (progress.total - 1) : 0;
+  const { count, label, done } = journeyProgress(progress);
   const titleSize = layout.compact ? 25 : step === 0 ? 39 : 31;
   const off = primary.disabled || primary.loading;
   // Only "Required" is marked; a step that can be skipped says so with its own Skip button.
@@ -130,11 +134,11 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
                 <Feather name="chevron-left" size={26} color={ink} />
               </Pressable>
             ) : <View style={styles.back} />}
-            <View style={[styles.track, { backgroundColor: track }]} accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${progress.index + 1} of ${progress.total}${mark ? `, ${mark}` : ""}`}>
+            <View style={[styles.track, { backgroundColor: track }]} accessible accessibilityRole="progressbar" accessibilityLabel={`${label}${mark ? `, ${mark}` : ""}`}>
               <View style={[styles.done, { width: `${done * 100}%` }]} />
               <View style={[styles.knob, { left: `${done * 100}%` }]} />
             </View>
-            <Text variant="caption" style={[styles.count, { color: ink }]}>{progress.index + 1} of {progress.total}</Text>
+            {count ? <Text variant="caption" style={[styles.count, { color: ink }]}>{count}</Text> : null}
             <LookSwitch />
           </View>
 

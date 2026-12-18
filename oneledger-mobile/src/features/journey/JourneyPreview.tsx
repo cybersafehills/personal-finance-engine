@@ -17,7 +17,7 @@ export function JourneyPreview({ start = 0 }: { start?: number }) {
   return (
     <JourneyFrame
       step={step}
-      progress={{ index: step, total }}
+      progress={step}
       title={copy.title}
       subtitle={copy.sub}
       primary={{ label: copy.cta, onPress: next }}

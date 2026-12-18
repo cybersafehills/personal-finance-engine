@@ -10,9 +10,9 @@ import { CHALLENGE_OPTIONS, GOAL_OPTIONS, HABIT_OPTIONS, INTENT_OPTIONS, PROVIDE
 import { resetMotionPreferencesForTests, setMotionPreference } from "@/motion/preferences";
 
 import { AccountScreens } from "../AccountScreens";
-import { beckonLevel } from "../AnswerChoices";
+import { BECKON_MOVE_MS, BECKON_MS, beckonTrace, outlineLength } from "../AnswerChoices";
 import { resetJourneyLookForTests, setJourneyLook } from "../look";
-import { COPY } from "../steps";
+import { COPY, WELCOME_TIME } from "../steps";
 import { SIGN, WORDING } from "../wording";
 
 const mockPush = jest.fn();
@@ -56,18 +56,24 @@ test("walks from welcome to sign-up, saving answers and the plan choice", async 
   const onSignIn = jest.fn();
   await render(<Welcome />);
   await header(COPY.welcome.title);
+  // How long it takes, under the button; no count yet, only the bar.
+  expect(screen.getByText(WELCOME_TIME)).toBeTruthy();
+  expect(screen.getByLabelText("Getting started")).toBeTruthy();
+  expect(screen.queryByText(/ of \d+$/)).toBeNull();
   await press(COPY.welcome.cta);
   await header(COPY.value.title);
+  expect(screen.queryByText(WELCOME_TIME)).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: "Read the example MoMo message" }));
   expect(screen.getByText("Simba Supermarket")).toBeTruthy();
   await press(COPY.value.cta);
 
   await header(COPY.intent.title);
   expect(screen.getByRole("button", { name: "Continue" }).props.accessibilityState?.disabled).toBe(true);
-  expect(screen.getByLabelText("Step 3 of 15, required")).toBeTruthy();
+  expect(screen.getByLabelText("Question 1 of 5, required")).toBeTruthy();
+  expect(screen.getByText("Question 1 of 5")).toBeTruthy();
   expect(screen.getByText("Choose one to continue.")).toBeTruthy();
-  expect(screen.getByRole("checkbox", { name: "Help improve onboarding by sharing product usage" }).props.accessibilityState.checked).toBe(false);
-  await fireEvent.press(screen.getByRole("checkbox", { name: "Help improve onboarding by sharing product usage" }));
+  // The measurement checkbox is on the account step now, where everyone who signs up sees it.
+  expect(screen.queryByRole("checkbox", { name: "Help improve onboarding by sharing product usage" })).toBeNull();
   await fireEvent.press(screen.getByRole("radio", { name: "Run a household" }));
   await press("Continue");
 
@@ -80,7 +86,9 @@ test("walks from welcome to sign-up, saving answers and the plan choice", async 
   }
   await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/sign-up"));
   expect(mockPush).toHaveBeenCalledTimes(1);
-  expect(stored()).toMatchObject({ analyticsConsent: true, step: "account", answers: { intent: "household", challenges: ["shared_finances"] }, selection: { plan: "vip", interval: "yearly" }, selectionSource: "marketing", attribution: { source: "ig" } });
+  expect(stored().analyticsConsent).toBeUndefined();
+  expect(stored().introSkipped).toBeFalsy();
+  expect(stored()).toMatchObject({ step: "account", answers: { intent: "household", challenges: ["shared_finances"] }, selection: { plan: "vip", interval: "yearly" }, selectionSource: "marketing", attribution: { source: "ig" } });
   expect(JSON.stringify(stored())).not.toMatch(/password|token|@/);
   expect(onSignIn).not.toHaveBeenCalled();
 });
@@ -123,7 +131,7 @@ test("follows a changed question order", async () => {
   await header(COPY.intent.title);
   await press("Continue");
   await header(COPY.providers.title);
-  expect(screen.getByLabelText("Step 4 of 15")).toBeTruthy();
+  expect(screen.getByLabelText("Question 2 of 5")).toBeTruthy();
 });
 
 test("after the questions, opens sign-up over the last one", async () => {
@@ -202,19 +210,45 @@ test("a question answered before arriving has no glow, and intent never has one"
   expect(screen.queryAllByTestId("beckon", { includeHiddenElements: true })).toHaveLength(0);
 });
 
-test("Skip to sign-up leaves the questions, even the required one, keeps answers so far and goes to the account", async () => {
-  draft({ step: "intent", answers: { goals: ["save_more"] } });
+test("Skip to sign-up from the example keeps answers so far and goes to the account", async () => {
+  draft({ step: "value", answers: { goals: ["save_more"] } });
   await render(<Welcome />);
-  await header(COPY.intent.title);
+  await header(COPY.value.title);
   await press("Skip to sign-up");
   await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/sign-up"));
   const saved = stored();
   expect(saved.step).toBe("account");
   expect(saved.introSkipped).toBe(true);
+  expect(saved.introSkippedFrom).toBe("value");
   expect(saved.answers).toEqual({ goals: ["save_more"] });
   // No intent: the plan suggestion falls back to its default.
   expect(saved.selection).toEqual({ plan: "personal", interval: "monthly" });
   expect(saved.selectionSource).toBe("recommended");
+});
+
+test("someone who skipped, came back and answered every question is no longer counted as a skip", async () => {
+  draft({ step: "value" });
+  await render(<Welcome />);
+  await header(COPY.value.title);
+  await press("Skip to sign-up");
+  await waitFor(() => expect(stored().introSkipped).toBe(true));
+  await press(COPY.value.cta);
+  await header(COPY.intent.title);
+  await fireEvent.press(screen.getByRole("radio", { name: "Run a household" }));
+  await press("Continue");
+  for (const id of ["challenges", "goals", "habits", "providers"] as const) {
+    await header(COPY[id].title);
+    await press("Skip this question");
+  }
+  await waitFor(() => expect(stored().introSkipped).toBe(false));
+  expect(stored().step).toBe("account");
+});
+
+test.each(["intent", "challenges", "goals", "habits", "providers"] as const)("the %s question has no Skip to sign-up", async (step) => {
+  draft({ step, answers: { intent: "household" } });
+  await render(<Welcome />);
+  await header(COPY[step].title);
+  expect(screen.queryByRole("button", { name: "Skip to sign-up" })).toBeNull();
 });
 
 test("Skip to sign-up is there from the welcome on", async () => {
@@ -222,7 +256,7 @@ test("Skip to sign-up is there from the welcome on", async () => {
   await header(COPY.welcome.title);
   await press("Skip to sign-up");
   await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/sign-up"));
-  expect(stored().introSkipped).toBe(true);
+  expect(stored()).toMatchObject({ introSkipped: true, introSkippedFrom: "welcome" });
 });
 
 test("after skipping, a restart goes back to the account, not to the intent question", async () => {
@@ -232,16 +266,26 @@ test("after skipping, a restart goes back to the account, not to the intent ques
   expect(screen.queryByRole("header", { name: COPY.intent.title })).toBeNull();
 });
 
-test("the glow rests on each choice in turn, then crosses to the next, the last back to the first", () => {
-  expect(beckonLevel(0, 0, 4)).toBe(1);
-  expect(beckonLevel(0.5, 0, 4)).toBe(1);
-  expect(beckonLevel(0.5, 1, 4)).toBe(0);
-  expect(beckonLevel(1, 1, 4)).toBe(1);
-  const mid = 0.55 + 0.45 / 2;
-  expect(beckonLevel(2 + mid, 2, 4)).toBeCloseTo(0.5);
-  expect(beckonLevel(2 + mid, 3, 4)).toBeCloseTo(0.5);
-  expect(beckonLevel(3.99, 0, 4)).toBeGreaterThan(0.99);
-  for (const phase of [0, 0.7, 1.9, 3.3]) expect([0, 1, 2, 3].reduce((sum, i) => sum + beckonLevel(phase, i, 4), 0)).toBeCloseTo(1);
+test("the line takes 1.8 s on each choice: it draws itself round, then fades over 0.4 s while the next begins", () => {
+  expect([BECKON_MS, BECKON_MOVE_MS]).toEqual([1800, 400]);
+  const trace = 1 - 400 / 1800;
+  expect(beckonTrace(0, 0, 4)).toEqual({ drawn: 0, shown: 1 });
+  expect(beckonTrace(trace / 2, 0, 4).drawn).toBeCloseTo(0.5);
+  expect(beckonTrace(trace, 0, 4)).toEqual({ drawn: 1, shown: 1 });
+  expect(beckonTrace(trace + (1 - trace) / 2, 0, 4).shown).toBeCloseTo(0.5);
+  // Only one choice has the line at a time, and after the last it goes back to the first.
+  expect(beckonTrace(0.5, 1, 4)).toEqual({ drawn: 0, shown: 0 });
+  expect(beckonTrace(1, 1, 4)).toEqual({ drawn: 0, shown: 1 });
+  expect(beckonTrace(3.5, 3, 4).shown).toBe(1);
+  expect(beckonTrace(4.2, 0, 4).shown).toBe(1);
+  expect(beckonTrace(1, 0, 0)).toEqual({ drawn: 0, shown: 0 });
+});
+
+test("the loop is as long as the rounded outline it goes round", () => {
+  expect(outlineLength(100, 40, 0)).toBe(280);
+  expect(outlineLength(100, 40, 18)).toBeCloseTo(280 - 8 * 18 + 2 * Math.PI * 18);
+  // A radius too big for the box is a pill: the ends are half-circles.
+  expect(outlineLength(100, 40, 99)).toBeCloseTo(2 * 60 + Math.PI * 40);
 });
 
 test("with reduced motion the glow stays, unmoving, on the first choice", async () => {

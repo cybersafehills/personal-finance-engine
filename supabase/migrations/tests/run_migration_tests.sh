@@ -1210,10 +1210,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Import into the first account (20270318000000): prepare_personal_import_accounts = 295.
 # Onboarding answer insights (20270327000000): console_onboarding_answer_insights
 # (console_assert-gated); trim_growth_answers and validate_growth_answers stay revoked = 296.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "296" ]; then
-  pass "authenticated holds EXECUTE on exactly the 296 functions expected, no more"
+# Skip funnel (same file): console_onboarding_skip_funnel, console_assert-gated like the insights = 297.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "297" ]; then
+  pass "authenticated holds EXECUTE on exactly the 297 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 296 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 297 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
