@@ -9,6 +9,7 @@ export const MORE_ICONS: Record<MoreRoute | MoreWebPath, FeatherName> = {
   "/categories": "tag",
   "/reports": "bar-chart-2",
   "/bills": "file-text",
+  "/recurring": "repeat",
   "/statements": "file",
   "/insights": "trending-up",
   "/people": "users",

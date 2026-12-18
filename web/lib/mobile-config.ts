@@ -4,6 +4,7 @@ import "server-only";
 import { billingAppleEnabled } from "./billing/config";
 import { isFinancialStatementsEnabled } from "./financial-statements";
 import { isBillsEnabled } from "./bills/gate";
+import { isRecurringPaymentsEnabled } from "./recurring/gate";
 import { isBusinessSurfacesEnabled } from "./experience-mode/gate";
 import { isIntelligenceEnabled } from "./intelligence/insights";
 import { isDeveloperApiEnabled, isIntegrationsEnabled } from "./integrations/gate";
@@ -46,6 +47,8 @@ export type MobileConfig = {
   statements: boolean;
   insights: boolean;
   bills: boolean;
+  /** Recurring payments and income. Dark unless RECURRING_PAYMENTS_ENABLED=true. */
+  recurring: boolean;
   spaces: boolean;
   integrations: boolean;
   developer: boolean;
@@ -80,6 +83,7 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
     statements: isFinancialStatementsEnabled(),
     insights: isIntelligenceEnabled(workspaceId),
     bills: isBillsEnabled(workspaceId),
+    recurring: isRecurringPaymentsEnabled(workspaceId),
     spaces: isSpacesEnabled(workspaceId),
     integrations: isIntegrationsEnabled(workspaceId),
     developer: isDeveloperApiEnabled(workspaceId),

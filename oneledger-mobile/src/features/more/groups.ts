@@ -4,7 +4,7 @@
 // answer (offline, older server) hides nothing, so nothing that worked
 // before disappears.
 
-export type MoreFlag = "fold" | "referrals" | "support" | "wallets" | "people" | "paymentRequests" | "insightsCenter" | "statements" | "insights" | "spaces" | "bills" | "integrations" | "developer" | "assistedPay" | "ussdDirectory" | "paySplits";
+export type MoreFlag = "fold" | "referrals" | "support" | "wallets" | "people" | "paymentRequests" | "insightsCenter" | "statements" | "insights" | "spaces" | "bills" | "recurring" | "integrations" | "developer" | "assistedPay" | "ussdDirectory" | "paySplits";
 
 export type MoreFlags = Partial<Record<MoreFlag, boolean>>;
 
@@ -13,6 +13,7 @@ export type MoreRoute =
   | "/accounts"
   | "/account-sharing"
   | "/bills"
+  | "/recurring"
   | "/categories"
   | "/goals"
   | "/guides"
@@ -70,6 +71,7 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
       { route: "/goals", label: "Goals", hint: "See how your savings goals are going." },
       { route: "/people", label: "People & merchants", hint: "Who you pay and who pays you.", requires: "people", onlyWhenOn: true },
       { route: "/insights", label: "Insights", hint: "Where your money went this month.", requires: "insightsCenter", onlyWhenOn: true },
+      { route: "/recurring", label: "Recurring payments", hint: "Rent, fees and salary that come round again.", requires: "recurring", onlyWhenOn: true },
       { route: "/bills", label: "Bills", hint: "Invoices and receipts in this Space.", requires: "bills", onlyWhenOn: true },
     ],
   },
@@ -134,7 +136,7 @@ export function parseMoreFlags(status: number, body: unknown): MoreFlags | null 
   if (b.ok !== true || typeof b.config !== "object" || b.config === null) return null;
   const c = b.config as Record<string, unknown>;
   const flags: MoreFlags = {};
-  for (const key of ["fold", "referrals", "support", "wallets", "people", "paymentRequests", "insightsCenter", "statements", "insights", "spaces", "bills", "integrations", "developer", "assistedPay", "ussdDirectory", "paySplits"] as const) {
+  for (const key of ["fold", "referrals", "support", "wallets", "people", "paymentRequests", "insightsCenter", "statements", "insights", "spaces", "bills", "recurring", "integrations", "developer", "assistedPay", "ussdDirectory", "paySplits"] as const) {
     if (typeof c[key] === "boolean") flags[key] = c[key];
   }
   return flags;

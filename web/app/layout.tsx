@@ -38,6 +38,7 @@ import {
 import { summariseInsights } from "../lib/intelligence/summary";
 import { noteInsightChange } from "./actions/insight-glimpse";
 import "./globals.css";
+import { isRecurringPaymentsEnabled } from "../lib/recurring/gate";
 
 // One <link rel="apple-touch-startup-image"> per iPhone family. Without
 // these, an installed iOS PWA shows a solid BLACK screen for the whole
@@ -195,6 +196,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     isOneLedger3FlagEnabled(process.env, "FEE_CALCULATOR", activeWorkspaceId);
   // Save On (a payment in parts): opt-in PAY_SPLITS_ENABLED; the page re-checks it.
   const paySplitsEnabled = Boolean(user) && isPaySplitsEnabled(activeWorkspaceId);
+  // Recurring payments: opt-in RECURRING_PAYMENTS_ENABLED; the page re-checks it.
+  const recurringEnabled = Boolean(user) && isRecurringPaymentsEnabled(activeWorkspaceId);
   const businessSurfacesEnabled = Boolean(user) &&
     isBusinessSurfacesEnabled(activeWorkspaceId);
 
@@ -247,6 +250,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           forecastEnabled={forecastEnabled}
           feeCalculatorEnabled={feeCalculatorEnabled}
           paySplitsEnabled={paySplitsEnabled}
+          recurringEnabled={recurringEnabled}
           inboxBadgeCount={uiPreferences.showInboxBadge ? inboxBadgeCount : 0}
           insightGlimpse={insightGlimpse}
         >
