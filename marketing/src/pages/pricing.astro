@@ -1,6 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
 import PricingCards from "../components/PricingCards.astro";
+import PageIntro from "../components/PageIntro.astro";
+import { SIGNUP_URL, PRICING_PUBLISHED } from "../config";
 import { CATEGORIES, priceRwf, formatRwf, type PlanId } from "../data/plans";
 const price = (plan: PlanId, interval: "weekly" | "monthly") => formatRwf(priceRwf(plan, interval)!);
 const yearOfWeeks = (plan: PlanId) => formatRwf(priceRwf(plan, "weekly")! * 52);
@@ -21,6 +23,11 @@ const faqs = [
   { q: "Is OneLedger Business an accounting or payroll tool?", a: "No. Business helps freelancers, sole proprietors and small businesses keep business money organised and separate from personal money. It does not provide accounting, payroll, tax or invoicing." },
 ];
 ---
+{!PRICING_PUBLISHED ? (
+<Base title="Pricing — OneLedger" description="OneLedger plans and prices are being finalised and will be published before any payment is taken." noindex>
+  <PageIntro eyebrow="Pricing" title="Plans and prices are on their way." description="We’re finalising OneLedger’s plans. They will be published here before any payment is taken. You can create an account and use OneLedger now."><div class="page-actions"><a href={SIGNUP_URL} class="btn btn-primary">Get started</a><a href="/features" class="text-link">Explore every feature</a></div></PageIntro>
+</Base>
+) : (
 <Base title="Pricing — OneLedger" description={description}>
   <section class="py-16 sm:py-24">
     <div class="container-x">
@@ -68,3 +75,4 @@ const faqs = [
     </div>
   </section>
 </Base>
+)}

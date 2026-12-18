@@ -11,7 +11,7 @@ export const USE_CASES = [
       { title: "Make a plan you can revisit", text: "Set a budget or savings goal. Check progress against the activity you have recorded and adjust as life changes." },
     ],
     features: ["Wallets / financial accounts", "Manual transaction recording", "Active budgets", "Active savings goals"],
-    note: "The Personal plan includes up to 5 wallets, 5 active budgets and 3 active savings goals. Compare plans for the full limits.",
+    note: "The Personal plan includes up to 5 wallets, 5 active budgets and 3 active savings goals. Compare plans for the full limits.", planNote: true,
   },
   {
     slug: "shared", label: "With your people", title: "Shared plans. A clearer conversation.",
@@ -25,7 +25,7 @@ export const USE_CASES = [
       { title: "Return to the plan", text: "Review progress together and update the records as circumstances change. A goal tracks progress; it does not move or reserve funds." },
     ],
     features: ["Shared Space with a partner or family", "Active savings goals", "Transaction categories", "Role-based access"],
-    note: "Shared Spaces are listed on VIP and Business.",
+    note: "Shared Spaces are listed on VIP and Business.", planNote: true,
   },
   {
     slug: "business", label: "For your business", title: "Business money. In its own space.",

@@ -20,6 +20,11 @@ export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
 // table are live, so an earlier publish never shows a form that cannot save.
 export const WAITLIST_ENABLED = import.meta.env.PUBLIC_WAITLIST_ENABLED === "true";
 
+// Off unless set at build time. While off, plan names, prices and limits are
+// kept off the site (nav, home, /pricing, help answers) so a plan or price
+// under review is never published. /pricing shows a short "coming soon" page.
+export const PRICING_PUBLISHED = import.meta.env.PUBLIC_PRICING_ENABLED === "true";
+
 // Pre-launch countdown. One fixed instant (Kigali time), never "N days from
 // now", so every visitor and every rebuild counts to the same moment.
 export const LAUNCH_AT = "2027-01-01T00:00:00+02:00";
