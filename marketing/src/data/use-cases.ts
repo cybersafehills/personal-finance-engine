@@ -10,7 +10,7 @@ export const USE_CASES = [
       { title: "Put spending in context", text: "Record income and expenses, review categories and use search to find the transaction behind a total." },
       { title: "Make a plan you can revisit", text: "Set a budget or savings goal. Check progress against the activity you have recorded and adjust as life changes." },
     ],
-    features: ["Wallets / financial accounts", "Manual transaction recording", "Active budgets", "Active savings goals"],
+    features: ["Financial wallets", "Transactions", "Monthly budgets", "Savings goals"],
     note: "The Personal plan includes up to 5 wallets, 5 active budgets and 3 active savings goals. Compare plans for the full limits.", planNote: true,
   },
   {
@@ -24,7 +24,7 @@ export const USE_CASES = [
       { title: "Review the same picture", text: "Use the shared inbox, selected accounts and goals to follow the records you manage together." },
       { title: "Return to the plan", text: "Review progress together and update the records as circumstances change. A goal tracks progress; it does not move or reserve funds." },
     ],
-    features: ["Shared Space with a partner or family", "Active savings goals", "Transaction categories", "Role-based access"],
+    features: ["Shared Space with a partner or family", "Savings goals", "Expense categories", "Role-based access"],
     note: "Shared Spaces are listed on VIP and Business.", planNote: true,
   },
   {
@@ -38,7 +38,7 @@ export const USE_CASES = [
       { title: "Keep the record useful", text: "Categorise business income and expenses. Review transactions regularly so the record reflects what happened." },
       { title: "Review and export", text: "Use available reports and supported export formats to review your recorded activity outside the app when needed." },
     ],
-    features: ["Transaction categories", "Financial reports", "Business cash-flow analysis and summaries", "Authorised users"],
+    features: ["Expense categories", "Standard PDF statements", "Business cash-flow analysis and summaries", "Authorised users"],
     note: "OneLedger does not replace accounting, tax or professional advice.", planNote: false,
   },
 ] as const;

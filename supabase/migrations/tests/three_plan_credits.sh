@@ -138,6 +138,16 @@ tpc_expect "a Personal allowance is used first" "$(u1 "select public.credit_rese
 tpc_expect "then credits once the allowance is used" "$(u1 "select public.credit_reserve('$TPC_WS','pdf_statement','key-per-0002') ->> 'funding';")" "^credits$"
 tpc_q "delete from public.plan_service_allowances where plan = 'personal_plus'; update public.workspace_plans set plan = 'free' where workspace_id = '$TPC_WS';" >/dev/null
 
+# A settled hold stays settled: no release after commit, no commit after release.
+tpc_q "select public.credit_grant_internal('$TPC_U1','administrative',20,null,'tpc-order-grant');" >/dev/null
+TPC_R1="$(u1 "select public.credit_reserve('$TPC_WS','pdf_statement','key-order-0001') ->> 'reservation_id';")"
+u1 "select public.credit_commit('$TPC_R1');" >/dev/null
+tpc_expect "a committed charge cannot be released" "$(u1 "select public.credit_release('$TPC_R1','late');")" "reservation_not_open"
+TPC_R2="$(u1 "select public.credit_reserve('$TPC_WS','pdf_statement','key-order-0002') ->> 'reservation_id';")"
+u1 "select public.credit_release('$TPC_R2','gave up');" >/dev/null
+tpc_expect "a released hold cannot be committed" "$(u1 "select public.credit_commit('$TPC_R2');")" "reservation_not_open"
+tpc_expect "a replayed key reports the hold's state" "$(u1 "select public.credit_reserve('$TPC_WS','pdf_statement','key-order-0002') ->> 'status';")" "released"
+
 # Expiry
 tpc_q "update public.credit_lots set expires_at = now() - interval '1 second' where user_id = '$TPC_U1' and origin = 'promotional';" >/dev/null
 tpc_expect "expired promotional credits are not spendable" "$(u1 "select coalesce(public.my_credit_summary() -> 'by_origin' ->> 'promotional', 'none');")" "^\(none\|0\)$"

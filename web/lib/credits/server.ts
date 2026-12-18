@@ -1,7 +1,8 @@
 import "server-only";
 
 import { supabaseSession } from "../supabase-session-server";
-import { type CreditQuote, type CreditService, creditErrorMessage, parseQuote } from "../../shared/credits.ts";
+import { type CreditQuote, type CreditService, parseQuote } from "../../shared/credits.ts";
+import { type Charged, type Outcome, type Rpc, chargeFor } from "./run.ts";
 
 // Server side of OneLedger Credits. Two switches, both off by default:
 //   CREDITS_ENABLED (env)          - whether web calls the credit functions at all.
@@ -22,50 +23,24 @@ export async function getCreditQuote(workspaceId: string, service: CreditService
   return parseQuote(data);
 }
 
-export type Charged<T> = T | { ok: false; kind: "credits"; message: string };
+export type { Charged, Outcome } from "./run.ts";
 
-/**
- * Runs a premium service and charges for it only if it was delivered.
- *   reserve (held, idempotent on `requestKey`) -> run -> commit when `delivered(result)`, else release.
- * A thrown error also releases the hold. A retried request with the same key reuses the same hold,
- * so it is never charged twice. With credits off it just runs.
- */
+/** chargeFor (lib/credits/run.ts) bound to the signed-in user's session. With CREDITS_ENABLED off it just runs. */
 export async function runWithCredits<T>(opts: {
   workspaceId: string;
   service: CreditService;
   requestKey: string;
   run: () => Promise<T>;
-  delivered: (result: T) => boolean;
+  outcome: (result: T) => Outcome;
 }): Promise<Charged<T>> {
   if (!isCreditsEnabled()) return opts.run();
   const session = await supabaseSession();
   const quote = await getCreditQuote(opts.workspaceId, opts.service);
-  // The database switch is off (or the service is not offered): today's behaviour, no charge.
-  if (!quote || !quote.enabled) return opts.run();
-
-  const key = `${opts.service}:${opts.requestKey}`;
-  const { data: hold, error } = await session.rpc("credit_reserve", {
-    p_workspace: opts.workspaceId,
-    p_service: opts.service,
-    p_idempotency_key: key,
-  });
-  if (error || !hold) return { ok: false, kind: "credits", message: creditErrorMessage(error?.message) };
-  const reservationId = (hold as { reservation_id?: string }).reservation_id;
-  if (!reservationId) return { ok: false, kind: "credits", message: creditErrorMessage(null) };
-
-  let result: T;
-  try {
-    result = await opts.run();
-  } catch (e) {
-    await session.rpc("credit_release", { p_reservation: reservationId, p_reason: "service_error" });
-    throw e;
-  }
-  if (opts.delivered(result)) {
-    await session.rpc("credit_commit", { p_reservation: reservationId });
-  } else {
-    await session.rpc("credit_release", { p_reservation: reservationId, p_reason: "not_delivered" });
-  }
-  return result;
+  const rpc: Rpc = async (fn, args) => {
+    const { data, error } = await session.rpc(fn, args);
+    return { data, error: error ? { message: error.message } : null };
+  };
+  return chargeFor(rpc, quote, opts);
 }
 
 export type CreditSummary = {

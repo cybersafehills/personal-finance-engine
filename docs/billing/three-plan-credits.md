@@ -1,7 +1,18 @@
 # Three plans and OneLedger Credits (2027 catalogue)
 
 Branch `claude/oneledger-subscription-restructure-dfef7d`. Migration `20270325000000_three_plan_catalogue_and_credits.sql`.
-**Everything here is dark.** Deploying it changes nothing a customer sees or pays until the switches below are turned on.
+Charging, credits and limits are **dark**: nobody is charged, given credits or refused anything until the switches below are turned on.
+
+### What does change on deploy (no switch)
+
+- **Web, Settings → Billing & Plan:** lists Free, Personal and Business with USD list prices ($0, $0.99/month, $5.99/month) instead of the RWF price list, and still says no payment is taken. A saved selection shows its plan and "Monthly" instead of an RWF price.
+- **Web, statement preview:** a line saying a OneLedger statement is not issued by a bank or mobile-money provider.
+- **App (next build):** the paywall, plan carousel, get-started and journey offer only Personal and Business monthly; a stored VIP, weekly or yearly selection reads as Personal or monthly. VIP subscribers still see and manage VIP. Purchases are still off (`subscription_provider_controls`).
+- **Free trial rule:** only Personal is a trial plan (`TRIAL_PLANS`); VIP trials are still audited by the Apple pipeline.
+- **Database:** a purchase intent for a retired product is refused (`product_retired`). Intents are owner-only and providers are off, so nobody can reach this today.
+- **Plan copy and entitlement map** (`web/shared/plans.ts`) change wording only: `FEATURE_GATING_ENABLED` is off, and `ENTITLEMENTS_ENABLED` only feeds the billing page's display.
+
+Not changed on deploy: limits (`plan_enforcement_controls.enforce` is off; the app's `canCreate` is not used by any screen and nothing reads `plan_limit_status`), feature gates, credits, rewards, prices in App Store Connect.
 
 ## Owner decisions this implements (18 December 2026)
 
@@ -47,7 +58,7 @@ Credits are internal, non-transferable entitlements for OneLedger digital servic
 
 - `credit_ledger` is append-only (trigger refuses update/delete, except a cascade when an account is erased). Every lot's `remaining` equals the sum of its ledger rows; the console shows any mismatch.
 - `credit_reserve → credit_commit | credit_release`, keyed by `(user, idempotency_key)`. A retry reuses the same hold; a key reused for a different service or Space is refused. A per-person row lock (`credit_accounts`) serialises spending; the harness proves 8 parallel reservations on 25 credits at 10 each give exactly 2 successes.
-- Never charged for a failed delivery: web wraps the service in `runWithCredits` (`web/lib/credits/server.ts`), which commits only when the result is delivered and releases on failure or exception. `credit_release_stale()` gives back holds older than an hour.
+- Never charged for a failed delivery: `chargeFor` (`web/lib/credits/run.ts`, unit-tested with a fake database) commits only when the result is delivered and releases on failure or exception. A deduplicated repeat never releases a hold an earlier request opened, and a key whose hold was already given back must start over. Statement creation goes through `createStatementWithCredits` (`web/lib/credits/statements.ts`) from **both** the web action and the app's `POST /api/mobile/statements/generate`. A committed hold cannot be released and a released one cannot be committed (harness). `credit_release_stale()` gives back holds older than an hour.
 - Customers can read only their own lots, holds and ledger (RLS + MFA assurance policy). No client can grant credits; grant/award functions are service-role only.
 
 **Rewards** (`credit_reward_rules`): welcome (needs a confirmed email or phone), onboarding_complete, referral_qualified (paid once per friend when the referral **qualifies**, via a trigger on `referral_attributions`), feedback_participation, campaign. All **off with no amount**. Each is idempotent per person and event reference.
@@ -70,7 +81,7 @@ Turning credits on needs **both** `credit_controls.enabled` and `CREDITS_ENABLED
 
 ## Where things live
 
-- Database: `supabase/migrations/20270325000000_three_plan_catalogue_and_credits.sql`; tests `supabase/migrations/tests/three_plan_credits.sh` (66 checks), plus updated plan-limit fixtures and `growth_v2.sh`.
+- Database: `supabase/migrations/20270325000000_three_plan_catalogue_and_credits.sql`; tests `supabase/migrations/tests/three_plan_credits.sh` (69 checks), plus updated plan-limit fixtures and `growth_v2.sh`.
 - Shared catalogue: `web/shared/plans.ts` (entitlements, `PUBLIC_PLANS`, USD prices, copy), `web/shared/billing/products.ts` (`saleStatus`, `productsForSale`), `web/shared/billing/trials.ts`, `marketing/src/data/plans.ts` (`FOR_SALE_PLANS`, monthly only, matrix rows).
 - Web: `web/shared/credits.ts`, `web/lib/credits/server.ts`, statement charge + cost line + "not bank-issued" disclaimer (`app/reports/statements/actions.ts`, `components/GenerateStatementFlow.tsx`), `app/settings/credits`, `app/settings/billing` (three plans, USD), creation gates in `app/budgets/actions.ts` and `app/categories/actions.ts`.
 - Mobile: plan policy, catalogue, paywall/carousel/journey filtered to plans for sale, recommendations.
@@ -82,12 +93,16 @@ Turning credits on needs **both** `credit_controls.enabled` and `CREDITS_ENABLED
 2. **Prices and amounts:** credit price per service, reward amounts and expiry, Personal's PDF allowance, Business's specialized-report and AI allowances. All unset.
 3. **Purchased credits:** no consumable IAP products are defined; "purchased" origin exists but nothing sells credits yet.
 4. **Web checkout / IremboPay:** not built; IremboPay's recurring capability is unverified and is not claimed. RWF web prices are unapproved. Google Play billing is not built.
-5. **Async and scheduled services:** a queued statement is charged when it is queued (delivery of the queued job is not re-checked). Scheduled daily AI commentary and specialized reports run without a signed-in user and are **not** charged; charging them needs a service-role settle path and an owner decision.
+5. **Only PDF statements are wired to credits.** Specialized reports and AI assessments have prices and allowances in the database but no charge path yet; scheduled daily AI commentary, scheduled statements, regeneration and packs run without a charge. **Blocker before pricing statements:** a statement large enough to be queued (`STATEMENT_ASYNC_THRESHOLD`) is charged when queued, not when the worker finishes; a failed worker job is not refunded automatically (staff can refund it in the console). Fix with a service-role settle from the worker before setting a statement price.
 6. **Schedules:** `credit_release_stale()` and `credit_expire_lots()` are not scheduled (pg_cron not installed for them).
 7. **Organisation Spaces:** a new organisation Space can be created on Free, but Business features and members stay locked until it holds Business, because plans attach to an existing Space. Confirm this is acceptable.
 8. **Marketing site:** pricing pages still show VIP and RWF (pricing is hidden behind `PUBLIC_PRICING_ENABLED`, which is unset). Update before showing prices.
 9. **Recurring automation:** the entitlement exists; the feature itself is in open PRs #483/#485.
-10. **Existing Free Space with an active budget:** with feature gating on it keeps the budget but cannot create next month's. Decide whether to grandfather it.
+10. **Blocker before turning enforcement on:** connector discovery (`20261018000000`) creates an account for each discovered wallet. On Free (one wallet) a second discovered account is refused, which fails that discovery. Transactions must never be lost to a wallet limit; exempt system-created accounts or route them to the existing wallet first.
+11. **No credit UI in the app:** the wallet and the cost line exist on web only. Nothing grants `subscription` credits yet; only the welcome and referral rewards have triggers (onboarding, feedback and campaign rules exist but nothing awards them).
+12. **Custom categories gate is web-only:** `upsert_workspace_category` itself does not check the plan, so a direct API call can add one. Add a database check before relying on it.
+13. **Organisation Spaces differ from the Q2 answer** (item 7): the answer was "a new organisation Space needs Business"; the build lets it be created and locks Business features until it has Business.
+14. **Existing Free Space with an active budget:** with feature gating on it keeps the budget but cannot create next month's. Decide whether to grandfather it.
 
 ## Rollback
 

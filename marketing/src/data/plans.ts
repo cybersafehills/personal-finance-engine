@@ -78,6 +78,7 @@ export const CATEGORIES: Category[] = [
     { name: "Income and expense tracking", ...all() },
     { name: "Expense categories", free: "Standard", personal: "Custom", vip: "Custom", business: "Custom" },
     { name: "Monthly budgets", free: false, personal: "Unlimited", vip: "Unlimited", business: "Unlimited" },
+    { name: "Savings goals", free: "1", personal: "Unlimited", vip: "Unlimited", business: "Unlimited" },
     { name: "Recurring transaction automation", free: false, personal: true, vip: true, business: true },
     { name: "Financial reminders", free: "Basic", personal: "Advanced", vip: "Advanced", business: "Advanced" },
   ]},

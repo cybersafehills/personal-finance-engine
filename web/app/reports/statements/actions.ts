@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { isFinancialStatementsEnabled } from "../../../lib/financial-statements";
-import { getCreditQuote, runWithCredits } from "../../../lib/credits/server";
+import { getCreditQuote } from "../../../lib/credits/server";
+import { createStatementWithCredits } from "../../../lib/credits/statements";
 import { getActiveWorkspaceId } from "../../../lib/queries";
 import type { CreditQuote } from "../../../shared/credits";
 import {
-  createStatement,
   type DeleteOutcome,
   deleteStatement,
   type GenerateOutcome,
@@ -46,22 +46,8 @@ export async function createStatementAction(
   req: StatementRequest,
 ): Promise<GenerateOutcome> {
   if (!isFinancialStatementsEnabled()) return OFF;
-  const workspaceId = await getActiveWorkspaceId();
-  // A new statement is a credit service (2027 catalogue). The charge is held first, committed only
-  // once the statement exists (or is queued), and returned if generation fails. A repeated submit
-  // with the same client token reuses the same hold, and a deduped result is never charged.
-  const result = workspaceId
-    ? await runWithCredits({
-      workspaceId,
-      service: "pdf_statement",
-      requestKey: req.clientToken,
-      run: () => createStatement(req),
-      delivered: (r) => r.ok && !("deduped" in r && r.deduped),
-    })
-    : await createStatement(req);
-  if ("kind" in result && result.kind === "credits") {
-    return { ok: false, kind: "invalid_input", message: result.message };
-  }
+  // Charged through OneLedger Credits (dark until CREDITS_ENABLED and credit_controls are on).
+  const result = await createStatementWithCredits(req);
   if (result.ok) revalidatePath("/reports/statements");
   return result;
 }
