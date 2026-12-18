@@ -15,6 +15,7 @@ beforeEach(() => { mockSignUp.mockReset(); mockRelease.mockReset(); router.push.
 const fill = async (email: string, password: string) => {
   await fireEvent.changeText(screen.getByLabelText("Email"), email);
   await fireEvent.changeText(screen.getByLabelText("Password"), password);
+  await fireEvent.changeText(screen.getByLabelText("Confirm password"), password);
 };
 
 describe("Create account screen", () => {
@@ -52,6 +53,20 @@ describe("Create account screen", () => {
     expect(await screen.findByText("Enter a valid email address.")).toBeTruthy();
     expect(screen.getByText(/at least 8 characters/i)).toBeTruthy();
     expect(mockSignUp).not.toHaveBeenCalled();
+  });
+
+  it("keeps Create account off until the password is typed the same twice", async () => {
+    await render(<SignUp />);
+    expect(screen.getByRole("button", { name: "Create account" }).props.accessibilityState.disabled).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText("Email"), "me@example.com");
+    await fireEvent.changeText(screen.getByLabelText("Password"), "abcd1234");
+    await fireEvent.changeText(screen.getByLabelText("Confirm password"), "abcd1235");
+    expect(screen.getByText("Passwords don't match.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create account" }).props.accessibilityState.disabled).toBe(true);
+    await fireEvent(screen.getByLabelText("Confirm password"), "submitEditing");
+    expect(mockSignUp).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Show confirm password" }));
+    expect(screen.getByLabelText("Confirm password").props.secureTextEntry).toBe(false);
   });
 
   it("shows the server's refusal and stays here", async () => {

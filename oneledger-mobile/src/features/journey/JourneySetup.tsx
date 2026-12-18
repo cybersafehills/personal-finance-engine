@@ -2,7 +2,7 @@
 // plans. It saves with the same database functions as the plain setup screen, step by step,
 // so closing the app midway resumes where it stopped.
 import { useRef, useState } from "react";
-import { Platform } from "react-native";
+import { Platform, type TextInputInstance } from "react-native";
 
 import { captureSupported } from "@/features/capture/capture";
 import { useLock } from "@/features/lock/LockProvider";
@@ -15,7 +15,7 @@ import { useSetupGate } from "@/features/onboarding/SetupGate";
 import { Chips, Choices, JourneyField, Paper, PaperLine, Picked, Problem } from "./Fields";
 import { JourneyFrame, type JourneyFrameProps } from "./JourneyFrame";
 import { JourneyPlans } from "./JourneyPlans";
-import { COPY, JOURNEY_STEPS, type JourneyStepId } from "./steps";
+import { COPY, JOURNEY_STEPS, NEED_HINT, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
 import { usePlanStep } from "./usePlanStep";
 
@@ -58,6 +58,7 @@ export function JourneySetup() {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
+  const lastNameField = useRef<TextInputInstance>(null);
 
   async function run(work: () => Promise<SaveResult>, then: () => void | Promise<void>) {
     if (inFlight.current) return;
@@ -131,17 +132,18 @@ export function JourneySetup() {
   const place = JOURNEY_STEPS.indexOf(id);
   const copy = COPY[id];
   // Each screen only describes itself; one frame draws them all, so the walk stays continuous.
-  let screen: Pick<JourneyFrameProps, "title" | "subtitle" | "primary" | "secondary" | "children">;
+  let screen: Pick<JourneyFrameProps, "title" | "subtitle" | "primary" | "secondary" | "children" | "need" | "hint">;
 
   if (step === "name") {
     screen = {
       title: copy.title,
       subtitle: copy.sub,
-      primary: { label: copy.cta, loading: busy, onPress: () => void run(() => saveProfile({ firstName, lastName, countryCode: country, locale }), () => go("phone")) },
+      primary: { label: copy.cta, loading: busy, disabled: !firstName.trim(), onPress: () => void run(() => saveProfile({ firstName, lastName, countryCode: country, locale }), () => go("phone")) },
+      hint: NEED_HINT.name,
       children: (
         <>
-          <JourneyField label="First name" value={firstName} onChangeText={setFirstName} editable={!busy} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" returnKeyType="next" />
-          <JourneyField label="Last name (optional)" value={lastName} onChangeText={setLastName} editable={!busy} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" />
+          <JourneyField label="First name" value={firstName} onChangeText={setFirstName} editable={!busy} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => lastNameField.current?.focus()} />
+          <JourneyField ref={lastNameField} label="Last name (optional)" returnKeyType="done" value={lastName} onChangeText={setLastName} editable={!busy} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" />
           <Picked label="Country" options={COUNTRIES} value={country} onChange={pickCountry} />
           <Chips label="Language" options={LOCALES} value={locale} onChange={setLocale} />
         </>
@@ -218,6 +220,8 @@ export function JourneySetup() {
   } else if (step === "account") {
     // Tracking attaches to an account, so one is asked for first if there is none.
     screen = {
+      // It shares camp's place on the path, which carries no mark.
+      need: null,
       title: "Which account are your messages for?",
       subtitle: "Automatic recording reads MTN MoMo messages in RWF. Add that account now; others can follow.",
       primary: {
@@ -245,7 +249,7 @@ export function JourneySetup() {
   }
 
   return (
-    <JourneyFrame step={place} progress={{ index: place, total: JOURNEY_STEPS.length }} onBack={back} title={screen.title} subtitle={screen.subtitle} primary={screen.primary} secondary={screen.secondary}>
+    <JourneyFrame step={place} progress={{ index: place, total: JOURNEY_STEPS.length }} onBack={back} title={screen.title} subtitle={screen.subtitle} primary={screen.primary} secondary={screen.secondary} need={screen.need} hint={screen.hint}>
       {screen.children}
       <Problem>{problem}</Problem>
     </JourneyFrame>

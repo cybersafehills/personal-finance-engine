@@ -1,12 +1,15 @@
 // Steps 8 to 15: the account, the code, setup, camp and the plans.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act } from "react";
+import { Keyboard, StyleSheet } from "react-native";
 
 import Setup from "@/app/setup";
 import SignUp from "@/app/sign-up";
 import VerifyEmail from "@/app/verify-email";
 import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
 
-import { COPY } from "../steps";
+import { HIDDEN_FIELD_OPACITY } from "../JourneyVerifyEmail";
+import { COPY, NEED_HINT } from "../steps";
 
 const calls: string[] = [];
 const ok = (name: string) => jest.fn(async (..._a: unknown[]) => { calls.push(name); return { ok: true as const }; });
@@ -87,12 +90,117 @@ const offered = () => ({ userId: "u1", answers: { intent: "household" }, selecti
 test("creates the account and asks for the code", async () => {
   await render(<SignUp />);
   await header(COPY.account.title);
+  expect(screen.getByText("Required")).toBeTruthy();
+  expect(screen.getByLabelText(/^Step 8 of 15, required$/)).toBeTruthy();
+  const create = screen.getByRole("button", { name: COPY.account.cta });
+  expect(create.props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByText(NEED_HINT.account)).toBeTruthy();
   await press(COPY.account.cta);
   expect(mockSignUp).not.toHaveBeenCalled();
   await fireEvent.changeText(screen.getByLabelText("Email"), "me@example.com");
   await fireEvent.changeText(screen.getByLabelText("Password"), "abcdefg1");
+  await fireEvent.changeText(screen.getByLabelText("Confirm password"), "abcdefg2");
+  expect(screen.getByText("Passwords don't match.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: COPY.account.cta }).props.accessibilityState.disabled).toBe(true);
+  // Return on the keyboard does not get round the off button.
+  await fireEvent(screen.getByLabelText("Confirm password"), "submitEditing");
+  expect(mockSignUp).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText("Confirm password"), "abcdefg1");
+  expect(screen.queryByText("Passwords don't match.")).toBeNull();
+  expect(screen.queryByText(NEED_HINT.account)).toBeNull();
   await press(COPY.account.cta);
   await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: "/verify-email", params: { email: "me@example.com" } }));
+});
+
+test("the account step has no Skip to sign-up, and never asks iOS for a new password", async () => {
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  expect(screen.queryByRole("button", { name: "Skip to sign-up" })).toBeNull();
+  for (const name of ["Password", "Confirm password"]) {
+    const field = screen.getByLabelText(name);
+    expect([field.props.textContentType, field.props.autoComplete]).toEqual(["password", "password"]);
+  }
+  expect(screen.getByLabelText("Email").props.textContentType).toBe("username");
+});
+
+test("a password emptied on screen without a change event is not used", async () => {
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  await fireEvent.changeText(screen.getByLabelText("Email"), "me@example.com");
+  // As iOS's Strong Password sheet did: both fields filled with a password the person never saw...
+  await fireEvent.changeText(screen.getByLabelText("Password"), "Gen3rated-Pw");
+  await fireEvent.changeText(screen.getByLabelText("Confirm password"), "Gen3rated-Pw");
+  expect(screen.getByRole("button", { name: COPY.account.cta }).props.accessibilityState.disabled).toBe(false);
+  // ...then emptied natively. Typing ends with the field's real, empty text.
+  await fireEvent(screen.getByLabelText("Password"), "endEditing", { nativeEvent: { text: "" } });
+  expect(screen.getByLabelText("Password").props.value).toBe("");
+  expect(screen.getByLabelText("Confirm password").props.value).toBe("");
+  expect(screen.getByRole("button", { name: COPY.account.cta }).props.accessibilityState.disabled).toBe(true);
+  await press(COPY.account.cta);
+  expect(mockSignUp).not.toHaveBeenCalled();
+});
+
+test("changing the first password empties a confirmation that no longer matches", async () => {
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  await fireEvent.changeText(screen.getByLabelText("Password"), "abcdefg1");
+  await fireEvent.changeText(screen.getByLabelText("Confirm password"), "abcdefg1");
+  await fireEvent.changeText(screen.getByLabelText("Password"), "abcdefg12");
+  expect(screen.getByLabelText("Confirm password").props.value).toBe("");
+});
+
+test("Return moves from email to password to confirmation", async () => {
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  expect(screen.getByLabelText("Email").props.returnKeyType).toBe("next");
+  expect(screen.getByLabelText("Email").props.submitBehavior).toBe("submit");
+  expect(screen.getByLabelText("Password").props.returnKeyType).toBe("next");
+  expect(screen.getByLabelText("Confirm password").props.returnKeyType).toBe("go");
+});
+
+test("while the keyboard is up, only the main button stays below the form", async () => {
+  const listeners: Record<string, () => void> = {};
+  const spy = jest.spyOn(Keyboard, "addListener").mockImplementation(((name: string, run: () => void) => { listeners[name] = run; return { remove: jest.fn() }; }) as never);
+  try {
+    await render(<SignUp />);
+    await header(COPY.account.title);
+    expect(screen.getByRole("button", { name: "Already have an account? Sign in" })).toBeTruthy();
+    expect(screen.getByText(NEED_HINT.account)).toBeTruthy();
+    await act(async () => listeners.keyboardWillShow());
+    expect(screen.queryByRole("button", { name: "Already have an account? Sign in" })).toBeNull();
+    expect(screen.queryByText(NEED_HINT.account)).toBeNull();
+    expect(screen.getByRole("button", { name: COPY.account.cta }).props.accessibilityState.disabled).toBe(true);
+    await act(async () => listeners.keyboardWillHide());
+    expect(screen.getByRole("button", { name: "Already have an account? Sign in" })).toBeTruthy();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test("both password fields can be shown and hidden", async () => {
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(true);
+  expect(screen.getByLabelText("Confirm password").props.secureTextEntry).toBe(true);
+  await fireEvent.press(screen.getByRole("button", { name: "Show password" }));
+  expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(false);
+  expect(screen.getByLabelText("Confirm password").props.secureTextEntry).toBe(true);
+  await fireEvent.press(screen.getByRole("button", { name: "Show confirm password" }));
+  expect(screen.getByLabelText("Confirm password").props.secureTextEntry).toBe(false);
+  await fireEvent.press(screen.getByRole("button", { name: "Hide password" }));
+  expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(true);
+});
+
+test("the code's own field is unseen, so each digit shows once, in its box", async () => {
+  await render(<VerifyEmail />);
+  await header(COPY.verify.title);
+  const field = screen.getByLabelText("Verification code");
+  const style = StyleSheet.flatten(field.props.style);
+  expect(style.opacity).toBe(HIDDEN_FIELD_OPACITY);
+  expect(style.opacity).toBeGreaterThan(0.01);
+  expect(style.opacity).toBeLessThan(0.05);
+  await fireEvent.changeText(field, "12345678");
+  expect(screen.getAllByText("1", { includeHiddenElements: true })).toHaveLength(1);
 });
 
 test("keeps Confirm off until all eight digits are in", async () => {
@@ -109,6 +217,10 @@ test("keeps Confirm off until all eight digits are in", async () => {
 test("saves name and money settings, shows camp and finishes without plans", async () => {
   await render(<Setup />);
   await header(COPY.name.title);
+  expect(screen.getByRole("button", { name: COPY.name.cta }).props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByText(NEED_HINT.name)).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText("First name"), "   ");
+  expect(screen.getByRole("button", { name: COPY.name.cta }).props.accessibilityState.disabled).toBe(true);
   await fireEvent.changeText(screen.getByLabelText("First name"), "Aline");
   await press(COPY.name.cta);
   await header(COPY.phone.title);

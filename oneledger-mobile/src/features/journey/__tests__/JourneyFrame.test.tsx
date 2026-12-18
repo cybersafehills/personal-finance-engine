@@ -26,7 +26,7 @@ test("walks forward and back, keeping count", async () => {
 test("every step can be drawn, and a skip also moves on", async () => {
   await render(<JourneyPreview start={10} />);
   await fireEvent.press(screen.getByRole("button", { name: COPY.phone.skip! }));
-  expect(screen.getByLabelText("Step 12 of 15")).toBeTruthy();
+  expect(screen.getByLabelText("Step 12 of 15, required")).toBeTruthy();
   for (const id of ["preferences", "lock", "ready", "plans"] as const) {
     await fireEvent.press(screen.getByRole("button", { name: COPY[id].cta }));
   }

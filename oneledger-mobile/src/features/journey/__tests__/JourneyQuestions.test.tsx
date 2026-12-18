@@ -7,7 +7,10 @@ import { deviceStore } from "@/lib/device-store";
 import { contrastRatio } from "@/theme/contrast";
 import { CHALLENGE_OPTIONS, GOAL_OPTIONS, HABIT_OPTIONS, INTENT_OPTIONS, PROVIDER_OPTIONS } from "@/features/growth/flow";
 
+import { resetMotionPreferencesForTests, setMotionPreference } from "@/motion/preferences";
+
 import { AccountScreens } from "../AccountScreens";
+import { beckonLevel } from "../AnswerChoices";
 import { resetJourneyLookForTests, setJourneyLook } from "../look";
 import { COPY } from "../steps";
 import { SIGN, WORDING } from "../wording";
@@ -61,6 +64,8 @@ test("walks from welcome to sign-up, saving answers and the plan choice", async 
 
   await header(COPY.intent.title);
   expect(screen.getByRole("button", { name: "Continue" }).props.accessibilityState?.disabled).toBe(true);
+  expect(screen.getByLabelText("Step 3 of 15, required")).toBeTruthy();
+  expect(screen.getByText("Choose one to continue.")).toBeTruthy();
   expect(screen.getByRole("checkbox", { name: "Help improve onboarding by sharing product usage" }).props.accessibilityState.checked).toBe(false);
   await fireEvent.press(screen.getByRole("checkbox", { name: "Help improve onboarding by sharing product usage" }));
   await fireEvent.press(screen.getByRole("radio", { name: "Run a household" }));
@@ -88,6 +93,28 @@ test("a restart comes back to the question the person was on, with their answers
   expect(screen.getByRole("checkbox", { name: "Get the business in order" })).toBeTruthy();
   await press("Back");
   await header(COPY.challenges.title);
+});
+
+test("takes at most three challenges, and the rest rest until one is removed", async () => {
+  draft({ step: "challenges", answers: { intent: "household" } });
+  await render(<Welcome />);
+  await header(COPY.challenges.title);
+  // No "Optional" mark: the Skip button says it. A glow moves over the choices instead, until one is chosen.
+  expect(screen.queryByText("Optional")).toBeNull();
+  const boxes = () => screen.getAllByRole("checkbox");
+  expect(screen.getAllByTestId("beckon", { includeHiddenElements: true }).length).toBe(boxes().length);
+  for (const box of boxes().slice(0, 3)) await fireEvent.press(box);
+  await waitFor(() => expect(stored().answers.challenges).toHaveLength(3));
+  expect(screen.queryAllByTestId("beckon", { includeHiddenElements: true })).toHaveLength(0);
+  expect(screen.getByText("Choose up to 3. Tap one you chose to remove it.")).toBeTruthy();
+  const fourth = boxes()[3];
+  expect(fourth.props.accessibilityState).toMatchObject({ checked: false, disabled: true });
+  await fireEvent.press(fourth);
+  expect(stored().answers.challenges).toHaveLength(3);
+  await fireEvent.press(boxes()[0]);
+  await waitFor(() => expect(stored().answers.challenges).toHaveLength(2));
+  expect(boxes()[3].props.accessibilityState.disabled).toBe(false);
+  expect(screen.queryByText("Choose up to 3. Tap one you chose to remove it.")).toBeNull();
 });
 
 test("follows a changed question order", async () => {
@@ -147,5 +174,87 @@ test.each(["day", "night"] as const)("says so, readably by %s, when an answer ca
   } finally {
     failing.mockRestore();
     resetJourneyLookForTests();
+  }
+});
+
+test("the glow stops for good once a choice is tapped, even if it is taken back", async () => {
+  draft({ step: "goals", answers: { intent: "household" } });
+  await render(<Welcome />);
+  await header(COPY.goals.title);
+  const glows = () => screen.queryAllByTestId("beckon", { includeHiddenElements: true });
+  expect(glows().length).toBeGreaterThan(1);
+  // Decorative only: hidden from screen readers.
+  expect(glows()[0].props.accessibilityElementsHidden).toBe(true);
+  expect(glows()[0].props.pointerEvents).toBe("none");
+  const first = screen.getAllByRole("checkbox")[0];
+  await fireEvent.press(first);
+  await waitFor(() => expect(stored().answers.goals).toHaveLength(1));
+  expect(glows()).toHaveLength(0);
+  await fireEvent.press(screen.getAllByRole("checkbox")[0]);
+  await waitFor(() => expect(stored().answers.goals).toBeUndefined());
+  expect(glows()).toHaveLength(0);
+});
+
+test("a question answered before arriving has no glow, and intent never has one", async () => {
+  draft({ step: "intent", answers: { goals: ["save_more"] } });
+  await render(<Welcome />);
+  await header(COPY.intent.title);
+  expect(screen.queryAllByTestId("beckon", { includeHiddenElements: true })).toHaveLength(0);
+});
+
+test("Skip to sign-up leaves the questions, even the required one, keeps answers so far and goes to the account", async () => {
+  draft({ step: "intent", answers: { goals: ["save_more"] } });
+  await render(<Welcome />);
+  await header(COPY.intent.title);
+  await press("Skip to sign-up");
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/sign-up"));
+  const saved = stored();
+  expect(saved.step).toBe("account");
+  expect(saved.introSkipped).toBe(true);
+  expect(saved.answers).toEqual({ goals: ["save_more"] });
+  // No intent: the plan suggestion falls back to its default.
+  expect(saved.selection).toEqual({ plan: "personal", interval: "monthly" });
+  expect(saved.selectionSource).toBe("recommended");
+});
+
+test("Skip to sign-up is there from the welcome on", async () => {
+  await render(<Welcome />);
+  await header(COPY.welcome.title);
+  await press("Skip to sign-up");
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/sign-up"));
+  expect(stored().introSkipped).toBe(true);
+});
+
+test("after skipping, a restart goes back to the account, not to the intent question", async () => {
+  draft({ step: "account", introSkipped: true });
+  await render(<Welcome />);
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/sign-up"));
+  expect(screen.queryByRole("header", { name: COPY.intent.title })).toBeNull();
+});
+
+test("the glow rests on each choice in turn, then crosses to the next, the last back to the first", () => {
+  expect(beckonLevel(0, 0, 4)).toBe(1);
+  expect(beckonLevel(0.5, 0, 4)).toBe(1);
+  expect(beckonLevel(0.5, 1, 4)).toBe(0);
+  expect(beckonLevel(1, 1, 4)).toBe(1);
+  const mid = 0.55 + 0.45 / 2;
+  expect(beckonLevel(2 + mid, 2, 4)).toBeCloseTo(0.5);
+  expect(beckonLevel(2 + mid, 3, 4)).toBeCloseTo(0.5);
+  expect(beckonLevel(3.99, 0, 4)).toBeGreaterThan(0.99);
+  for (const phase of [0, 0.7, 1.9, 3.3]) expect([0, 1, 2, 3].reduce((sum, i) => sum + beckonLevel(phase, i, 4), 0)).toBeCloseTo(1);
+});
+
+test("with reduced motion the glow stays, unmoving, on the first choice", async () => {
+  setMotionPreference("reduceMotion", true);
+  try {
+    draft({ step: "habits", answers: { intent: "household" } });
+    await render(<Welcome />);
+    await header(COPY.habits.title);
+    const glows = screen.getAllByTestId("beckon", { includeHiddenElements: true });
+    const opacity = (i: number) => StyleSheet.flatten(glows[i].props.style).opacity;
+    expect(opacity(0)).toBe(1);
+    expect(opacity(1)).toBe(0);
+  } finally {
+    resetMotionPreferencesForTests();
   }
 });

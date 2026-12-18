@@ -1,10 +1,13 @@
 // Five questions, five different ways to answer: stepping stones, rocks, a climb of flags,
 // pictures and coins. Each choice is a radio button or checkbox with its words as the label.
+import { useEffect } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, Ellipse, G, Path, Polyline, Rect, Text as SvgText } from "react-native-svg";
 
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
+import { useMotionReduced } from "@/motion/preferences";
 import { journey as c } from "@/theme/journey-art";
 import { fonts } from "@/theme/typography";
 
@@ -88,7 +91,37 @@ function Coin({ id, on, small }: Mark) {
 const MARKS: Record<Question, (m: Mark) => React.ReactNode> = { intent: Stone, challenges: Rock, goals: Flag, habits: Habit, providers: Coin };
 const ZIG = [0, 40, 68, 40, 6, 34];
 
-export function AnswerChoices({ question, options, selected, onToggle }: { question: Question; options: readonly Option[]; selected: readonly string[]; onToggle(id: string): void }) {
+/** How long the glow stays with each choice before moving to the next. */
+export const BECKON_MS = 850;
+/** Part of each turn spent resting on a choice; the rest is the move to the next one. */
+const REST = 0.55;
+
+/**
+ * How lit choice `index` is (0 to 1) when the glow is at `phase`, which runs 0 to `count`
+ * and starts again: it rests on one choice, then fades across to the next, the last to the first.
+ */
+export function beckonLevel(phase: number, index: number, count: number): number {
+  "worklet";
+  if (count < 1) return 0;
+  const at = Math.floor(phase) % count;
+  const f = phase - Math.floor(phase);
+  const x = f <= REST ? 0 : (f - REST) / (1 - REST);
+  const t = x * x * (3 - 2 * x);
+  return (index === at ? 1 - t : 0) + (index === (at + 1) % count ? t : 0);
+}
+
+/** A soft amber halo around one choice. Decorative: never touched, never read out. */
+function Beckon({ phase, index, count, still }: { phase: SharedValue<number>; index: number; count: number; still: boolean }) {
+  const glow = useAnimatedStyle(() => ({ opacity: still ? (index === 0 ? 1 : 0) : beckonLevel(phase.value, index, count) }));
+  return <Animated.View testID="beckon" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.beckon, glow]} />;
+}
+
+/**
+ * `full`: as many as allowed are chosen, so the others rest until one is removed.
+ * `beckon`: a glow moves from choice to choice to suggest tapping them, until one is chosen.
+ * With reduced motion it stays, unmoving, on the first.
+ */
+export function AnswerChoices({ question, options, selected, full = false, beckon = false, onToggle }: { question: Question; options: readonly Option[]; selected: readonly string[]; full?: boolean; beckon?: boolean; onToggle(id: string): void }) {
   const { ink } = useJourneyInk();
   const { height, fontScale } = useWindowDimensions();
   const small = height < 700;
@@ -97,6 +130,15 @@ export function AnswerChoices({ question, options, selected, onToggle }: { quest
   const rows = question === "intent" || question === "goals";
   const grid = question === "challenges" || question === "habits";
   const row = small ? 44 : 50;
+  const still = useMotionReduced();
+  const phase = useSharedValue(0);
+  const count = options.length;
+  useEffect(() => {
+    if (!beckon || still || count < 2) return;
+    phase.value = 0;
+    phase.value = withRepeat(withTiming(count, { duration: count * BECKON_MS, easing: Easing.linear }), -1, false);
+    return () => cancelAnimation(phase);
+  }, [beckon, still, count, phase]);
 
   return (
     <View
@@ -111,19 +153,23 @@ export function AnswerChoices({ question, options, selected, onToggle }: { quest
       ) : null}
       {options.map((o, i) => {
         const on = selected.includes(o.id);
+        const resting = full && !on;
         return (
           <PressableScale
             key={o.id}
             accessibilityRole={role}
             accessibilityLabel={o.label}
-            accessibilityState={{ checked: on }}
+            accessibilityState={{ checked: on, disabled: resting }}
+            disabled={resting}
             onPress={() => onToggle(o.id)}
             style={[
+              resting && styles.resting,
               rows && [styles.row, { minHeight: row, marginLeft: question === "intent" ? ZIG[i % ZIG.length] : i * (small ? 12 : 17) }],
               grid && [styles.cell, { minHeight: small ? 82 : 96 }],
               question === "providers" && [styles.coin, { width: small ? 92 : 104 }],
             ]}
           >
+            {beckon ? <Beckon phase={phase} index={i} count={count} still={still} /> : null}
             {draw({ id: o.id, on, small })}
             <Text style={[styles.label, { color: ink }, { fontSize: rows ? (small ? 15 : 16) : small ? 13 : 14 }, rows ? styles.beside : styles.under, on && styles.on]}>{o.label}</Text>
           </PressableScale>
@@ -145,4 +191,10 @@ const styles = StyleSheet.create({
   beside: { flexShrink: 1 },
   under: { textAlign: "center" },
   on: { fontFamily: fonts.bold },
+  resting: { opacity: 0.4 },
+  beckon: {
+    position: "absolute", top: -5, bottom: -5, left: -7, right: -7, borderRadius: 18,
+    borderWidth: 2, borderColor: c.amber, backgroundColor: "rgba(194,97,12,0.14)",
+    shadowColor: c.amber, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 },
+  },
 });

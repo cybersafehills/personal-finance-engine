@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { Button, Card, Screen, Text } from "@/components/ds";
 import { OptionRow } from "@/features/onboarding/OptionRow";
-import { STEPS, optionsFor, reconcileAnswers, type Answers } from "@/features/growth/flow";
+import { STEPS, atChoiceLimit, optionsFor, reconcileAnswers, toggleChoice, type Answers } from "@/features/growth/flow";
 import { loadGrowthProfile, saveGrowthProfile } from "@/features/growth/profile";
 import { useQuery } from "@/hooks/useQuery";
 import type { GrowthProfile } from "../../../../web/shared/growth-profile";
@@ -29,11 +29,13 @@ export default function GrowthPreferences() {
     {profile ? <>
       {STEPS.filter(step => step.answer).map(step => <Card key={step.id} style={{ gap: 8 }}>
         <Text variant="heading">{step.title}</Text>
+        {step.maxChoices ? <Text variant="caption" color="textSecondary">Choose up to {step.maxChoices}.</Text> : null}
         {optionsFor(step, profile.answers.intent).map(option => {
           const value = profile.answers[step.answer!];
           const selected = Array.isArray(value) ? value.includes(option.id) : value === option.id;
-          return <OptionRow multiple={step.kind === "multi"} key={option.id} label={option.label} selected={selected} disabled={busy} onPress={() => {
-            const next = step.kind === "single" ? option.id : selected ? (value as string[]).filter(id => id !== option.id) : [...(Array.isArray(value) ? value : []), option.id];
+          const full = Array.isArray(value) && atChoiceLimit(step, value);
+          return <OptionRow multiple={step.kind === "multi"} key={option.id} label={option.label} selected={selected} disabled={busy || (full && !selected)} onPress={() => {
+            const next = step.kind === "single" ? option.id : toggleChoice(step, Array.isArray(value) ? value : [], option.id);
             setDraft({ ...profile, answers: reconcileAnswers({ ...profile.answers, [step.answer!]: next } as Answers) });
           }} />;
         })}

@@ -37,9 +37,9 @@ export const COPY: Record<JourneyStepId, Copy> = {
   welcome: { title: "Your money has a story. Let's read\u00a0it.", sub: "OneLedger keeps your MoMo, bank and cash in one clear record.", cta: "Start my journey", skip: "I already have an account" },
   value: { title: "A message becomes a record", sub: "Tap the message to see what OneLedger does with it.", cta: "That's useful" },
   intent: { title: "Which way are you heading?", sub: "Pick the one that matters most today.", cta: "Continue" },
-  challenges: { title: "What's in your way?", sub: "Choose any that sound like you.", cta: "Continue" },
-  goals: { title: "Where do you want to get to?", sub: "Choose your destinations. You can change them later.", cta: "Continue" },
-  habits: { title: "How do you keep track today?", sub: "No wrong answers here.", cta: "Continue" },
+  challenges: { title: "What's in your way?", sub: "Choose up to 3 that sound like you.", cta: "Continue" },
+  goals: { title: "Where do you want to get to?", sub: "Choose up to 3. You can change them later.", cta: "Continue" },
+  habits: { title: "How do you keep track today?", sub: "Choose up to 3. No wrong answers here.", cta: "Continue" },
   providers: { title: "Where does your money live?", sub: "We only ask for the type. No numbers or balances.", cta: "Continue" },
   account: { title: "Keep what you've told\u00a0us", sub: "Create your account so your answers stay with you.", cta: "Create my account" },
   verify: { title: "Check your email", sub: "Enter the eight-digit code we sent you.", cta: "Confirm email" },
@@ -50,3 +50,21 @@ export const COPY: Record<JourneyStepId, Copy> = {
   ready: { title: "You've reached camp", sub: "Your profile so far. Automatic recording can wait until you want it.", cta: "See my plan options" },
   plans: { title: "Choose how far to climb", sub: "List prices. Checkout isn't available yet, so nothing is charged.", cta: "Continue to my finances" },
 };
+
+/** Only a step that must be answered is marked. One that can be skipped has its own Skip button. */
+export type Need = "required";
+
+/** Which steps must be answered to go on. The rest carry no mark. */
+export const NEED: Partial<Record<JourneyStepId, Need>> = {
+  intent: "required", account: "required", verify: "required", name: "required", preferences: "required",
+};
+
+export const NEED_LABEL: Record<Need, string> = { required: "Required" };
+
+/** What to do before a required step's button wakes up. */
+export const NEED_HINT = {
+  intent: "Choose one to continue.",
+  account: "Enter your email, then your password twice, to continue.",
+  verify: "Enter the code from your email to continue.",
+  name: "Enter your first name to continue.",
+} as const;

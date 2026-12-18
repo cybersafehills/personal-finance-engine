@@ -15,14 +15,14 @@ import { PressableScale } from "@/components/ds/PressableScale";
 import type { Answers } from "@/features/growth/flow";
 import { useMotionReduced } from "@/motion/preferences";
 import { fonts } from "@/theme/typography";
-import { useFocusedFieldInView } from "@/hooks/useFocusedFieldInView";
+import { NEXT_FIELD_ROOM, RevealFocusedField, useFocusedFieldInView } from "@/hooks/useFocusedFieldInView";
 import { journey } from "@/theme/journey-art";
 
 import { H, PY, W, layoutFor, type Layout } from "./geometry";
 import { Ground } from "./Ground";
 import { Mountain, Sky } from "./Sky";
 import { journeyInk, setJourneyLook, useJourneyLook } from "./look";
-import { CAST, skyAt } from "./steps";
+import { CAST, JOURNEY_STEPS, NEED, NEED_LABEL, skyAt, type Need } from "./steps";
 
 type Action = { label: string; onPress(): void; disabled?: boolean; loading?: boolean };
 
@@ -40,6 +40,12 @@ export type JourneyFrameProps = {
   answers?: Answers;
   /** A small extra just above the main button, clear of Fold. */
   note?: ReactNode;
+  /** Must this step be answered? By default from the place on the path; null for no mark. */
+  need?: Need | null;
+  /** Said under the main button while it is off, so the person knows what it waits for. */
+  hint?: string;
+  /** Before the account: leave the questions and go straight to creating it. */
+  onSkipToSignUp?(): void;
   children?: ReactNode;
 };
 
@@ -70,7 +76,7 @@ function Fold({ step, layout, screenWidth, still }: { step: number; layout: Layo
 }
 
 /** The keyboard lifts the buttons off the dark hill and up into the sky. */
-function useKeyboardOpen() {
+export function useKeyboardOpen() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const ios = Platform.OS === "ios";
@@ -84,12 +90,12 @@ function useKeyboardOpen() {
   return open;
 }
 
-export function JourneyFrame({ step, progress, title, subtitle, primary, secondary, onBack, answers, note, children }: JourneyFrameProps) {
+export function JourneyFrame({ step, progress, title, subtitle, primary, secondary, onBack, answers, note, need, hint, onSkipToSignUp, children }: JourneyFrameProps) {
   const window = useWindowDimensions();
   const still = useMotionReduced();
   const typing = useKeyboardOpen();
   const page = useRef<ScrollViewInstance>(null);
-  useFocusedFieldInView(page);
+  const reveal = useFocusedFieldInView(page);
   const { bottom } = useSafeAreaInsets();
   const layout = layoutFor(step, window.width, window.height, window.fontScale, PixelRatio.roundToNearestPixel, bottom);
   const look = useJourneyLook();
@@ -98,6 +104,8 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
   const done = progress.total > 1 ? progress.index / (progress.total - 1) : 0;
   const titleSize = layout.compact ? 25 : step === 0 ? 39 : 31;
   const off = primary.disabled || primary.loading;
+  // Only "Required" is marked; a step that can be skipped says so with its own Skip button.
+  const mark = need === undefined ? NEED[JOURNEY_STEPS[step]] ?? null : need;
 
   return (
     <View style={[styles.screen, { backgroundColor: skyAt(step, look)[1] }]}>
@@ -119,25 +127,45 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
                 <Feather name="chevron-left" size={26} color={ink} />
               </Pressable>
             ) : <View style={styles.back} />}
-            <View style={[styles.track, { backgroundColor: track }]} accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${progress.index + 1} of ${progress.total}`}>
+            <View style={[styles.track, { backgroundColor: track }]} accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${progress.index + 1} of ${progress.total}${mark ? `, ${mark}` : ""}`}>
               <View style={[styles.done, { width: `${done * 100}%` }]} />
               <View style={[styles.knob, { left: `${done * 100}%` }]} />
             </View>
             <Text variant="caption" style={[styles.count, { color: ink }]}>{progress.index + 1} of {progress.total}</Text>
             <LookSwitch />
           </View>
+          {onSkipToSignUp ? (
+            <View style={styles.skipRow}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Skip to sign-up" accessibilityHint="Leaves the questions and goes to creating your account" onPress={onSkipToSignUp} hitSlop={10} style={styles.skipIntro}>
+                <Text variant="label" style={[styles.skipIntroText, { color: ink }]}>Skip to sign-up</Text>
+                <Feather name="chevron-right" size={16} color={ink} />
+              </Pressable>
+            </View>
+          ) : null}
 
           {/* The words arrive once the landscape has moved under them, so they are never read against the wrong sky. */}
           <Animated.View key={step} style={styles.fill} entering={still ? FadeIn.duration(200) : FadeIn.delay(step === 7 || step === 6 ? 450 : 250).duration(300)}>
-            <ScrollView ref={page} style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            {/* While typing, extra room at the end lets the last field scroll clear of the button, with space below it. */}
+            <ScrollView ref={page} style={styles.fill} contentContainerStyle={[styles.content, typing && { paddingBottom: NEXT_FIELD_ROOM }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              {/* A tap on the page away from a field or button puts the keyboard away (number pads have no Return). */}
+              <Pressable accessible={false} onPress={Keyboard.dismiss}>
+              <RevealFocusedField.Provider value={reveal}>
               <Text accessibilityRole="header" style={[styles.title, { color: ink, fontSize: titleSize, lineHeight: Math.round(titleSize * 1.12) }]}>{title}</Text>
+              {mark ? (
+                <View style={[styles.mark, styles.markRequired]}>
+                  <Text variant="caption" style={[styles.markText, { color: journey.onAmber }]}>{NEED_LABEL[mark]}</Text>
+                </View>
+              ) : null}
               {subtitle ? <Text style={[styles.sub, { color: ink }]}>{subtitle}</Text> : null}
               {children}
+              </RevealFocusedField.Provider>
+              </Pressable>
             </ScrollView>
           </Animated.View>
 
-          <View style={styles.footer}>
-            {note}
+          {/* While typing, only the main button stays, so the form keeps the room; its off state still shows. */}
+          <View style={[styles.footer, typing && styles.footerTyping]}>
+            {typing ? null : note}
             <PressableScale
               accessibilityRole="button"
               accessibilityLabel={primary.label}
@@ -150,10 +178,14 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
                 <Text style={[styles.goLabel, { color: off ? "rgba(250,247,239,0.78)" : journey.onAmber }]}>{primary.label}</Text>
               )}
             </PressableScale>
-            {secondary ? (
+            {/* The line is kept on steps that have a hint, so the buttons do not jump when it goes. */}
+            {hint && !typing ? (
+              <Text variant="caption" accessibilityLiveRegion="polite" style={[styles.hint, { color: journey.cream }]}>{primary.disabled && !primary.loading ? hint : " "}</Text>
+            ) : null}
+            {secondary && !typing ? (
               <Pressable accessibilityRole="button" onPress={secondary.onPress} style={styles.skip}>
-                {/* Cream on the dark foreground hill; the sky's own ink once the keyboard lifts it. */}
-                <Text variant="label" style={{ color: typing ? ink : journey.cream }}>{secondary.label}</Text>
+                {/* Cream on the dark foreground hill (it is hidden while the keyboard is up). */}
+                <Text variant="label" style={{ color: journey.cream }}>{secondary.label}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -196,7 +228,15 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 28, paddingTop: 18, paddingBottom: 12 },
   title: { fontFamily: fonts.bold, letterSpacing: -0.8 },
   sub: { marginTop: 10, fontFamily: fonts.medium },
+  mark: { alignSelf: "flex-start", marginTop: 10, paddingHorizontal: 10, paddingVertical: 2, borderRadius: 999, borderWidth: 1.5, borderColor: "transparent" },
+  markRequired: { backgroundColor: journey.amber, borderColor: journey.amber },
+  markText: { fontFamily: fonts.semibold, letterSpacing: 0.3 },
+  hint: { marginTop: 6, textAlign: "center" },
   footer: { paddingHorizontal: 24, paddingBottom: 12, minHeight: 106, justifyContent: "flex-end", alignItems: "center", gap: 2 },
+  footerTyping: { minHeight: 0, paddingTop: 6, paddingBottom: 8 },
+  skipRow: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: 22, marginTop: -4 },
+  skipIntro: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 32, paddingLeft: 8 },
+  skipIntroText: { fontFamily: fonts.semibold, textDecorationLine: "underline" },
   go: { alignSelf: "stretch", minHeight: 54, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 20, paddingVertical: 12 },
   goLabel: { fontFamily: fonts.semibold, fontSize: 16 },
   skip: { minHeight: 44, justifyContent: "center" },

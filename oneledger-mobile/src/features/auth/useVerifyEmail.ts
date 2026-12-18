@@ -89,6 +89,7 @@ export function useVerifyEmail() {
     }
   }
 
-  const enterCode = (t: string) => { setCode(cleanCode(t)); setProblem(null); };
+  /** Keeps the digits of what was typed or pasted and returns them, so an unmanaged field can be corrected. */
+  const enterCode = (t: string): string => { const clean = cleanCode(t); setCode(clean); setProblem(null); return clean; };
   return { saved, typed, setTyped, email, code, enterCode, problem, note, busy, resending, wait, verify, resend };
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { AuthButton, AuthField, AuthLink, AuthNote, AuthScene } from "@/features/auth/AuthScene";
+import { mfaDigits } from "@/features/auth/registration";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useLock } from "@/features/lock/LockProvider";
 import { withTimeout } from "@/lib/with-timeout";
@@ -46,7 +47,7 @@ export default function Mfa() {
       <AuthField
         label="Code"
         value={code}
-        onChangeText={setCode}
+        onChangeText={(text) => setCode(mfaDigits(text))}
         keyboardType="number-pad"
         autoComplete="one-time-code"
         textContentType="oneTimeCode"

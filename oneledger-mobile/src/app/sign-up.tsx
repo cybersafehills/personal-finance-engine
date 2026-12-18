@@ -1,4 +1,6 @@
 import { router } from "expo-router";
+import { useRef } from "react";
+import type { TextInputInstance } from "react-native";
 
 import { AuthButton, AuthCompanyLine, AuthField, AuthLink, AuthNotice, AuthScene } from "@/features/auth/AuthScene";
 import { PASSWORD_REQUIREMENT_HINT } from "@/features/auth/registration";
@@ -15,7 +17,9 @@ export default function SignUp() {
 }
 
 function PlainSignUp() {
-  const { email, setEmail, password, setPassword, emailError, passwordError, problem, busy, submit } = useSignUp();
+  const { email, setEmail, password, setPassword, endPassword, confirm, setConfirm, endConfirm, confirmError, ready, emailError, passwordError, problem, busy, submit } = useSignUp();
+  const passwordField = useRef<TextInputInstance>(null);
+  const confirmField = useRef<TextInputInstance>(null);
 
   return (
     <AuthScene
@@ -36,26 +40,49 @@ function PlainSignUp() {
         keyboardType="email-address"
         textContentType="username"
         returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordField.current?.focus()}
         error={emailError}
       />
+      {/* "password", not "newPassword": with newPassword iOS offers a Strong Password and fills both
+          fields, and closing that sheet with its cross empties them on screen without telling the app,
+          so the hidden password stayed in state and could have made the account. */}
       <AuthField
+        ref={passwordField}
         label="Password"
         value={password}
         onChangeText={setPassword}
+        onEndEditing={endPassword}
         placeholder="Choose a password"
         secret
         autoCapitalize="none"
-        autoComplete="new-password"
-        textContentType="newPassword"
-        returnKeyType="go"
-        onSubmitEditing={submit}
+        autoComplete="password"
+        textContentType="password"
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => confirmField.current?.focus()}
         help={PASSWORD_REQUIREMENT_HINT}
         error={passwordError}
+      />
+      <AuthField
+        ref={confirmField}
+        label="Confirm password"
+        value={confirm}
+        onChangeText={setConfirm}
+        onEndEditing={endConfirm}
+        placeholder="Type it again"
+        secret
+        autoCapitalize="none"
+        autoComplete="password"
+        textContentType="password"
+        returnKeyType="go"
+        onSubmitEditing={submit}
+        error={confirmError}
       />
 
       {problem ? <AuthNotice title="Couldn't create your account" message={problem} tone="attention" /> : null}
 
-      <AuthButton label="Create account" loading={busy} onPress={submit} />
+      <AuthButton label="Create account" loading={busy} disabled={!ready} onPress={submit} />
       <AuthLink lead="Already have an account?" label="Sign in" onPress={() => router.dismissTo("/sign-in")} />
       <AuthLink label="Read our Privacy Policy" onPress={() => router.push("/privacy-policy")} />
     </AuthScene>

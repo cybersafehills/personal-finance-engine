@@ -3,7 +3,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Button, Card, Screen, Text } from "@/components/ds";
-import { INTENT_OPTIONS, STEPS, canLeave, nextStep, optionsFor, previousStep, type Answers, type StepDef, type StepId } from "@/features/growth/flow";
+import { INTENT_OPTIONS, STEPS, atChoiceLimit, canLeave, nextStep, optionsFor, previousStep, toggleChoice, type Answers, type StepDef, type StepId } from "@/features/growth/flow";
 import { PREVIEW_POINTS } from "@/features/growth/preview";
 import { trackGrowth } from "@/features/growth/analytics";
 import { configurationProps, useQuestionDraft } from "@/features/growth/useQuestionDraft";
@@ -61,7 +61,7 @@ function Questions() {
     if (!def.answer) return;
     if (def.kind === "single") return commit({ answers: { [def.answer]: id } as Answers });
     const current = (answers[def.answer] as string[] | undefined) ?? [];
-    commit({ answers: { [def.answer]: current.includes(id) ? current.filter((v) => v !== id) : [...current, id] } as Answers });
+    commit({ answers: { [def.answer]: toggleChoice(def, current, id) } as Answers });
   }
 
   return (
@@ -74,11 +74,12 @@ function Questions() {
 
       {def.kind === "single" || def.kind === "multi" ? (
         <View style={styles.options} accessibilityRole={def.kind === "single" ? "radiogroup" : undefined}>
-          {def.kind === "multi" ? <Text color="textSecondary">Choose any that apply. You can skip this.</Text> : null}
+          {def.kind === "multi" ? <Text color="textSecondary">{def.maxChoices ? `Choose up to ${def.maxChoices}. You can skip this.` : "Choose any that apply. You can skip this."}</Text> : null}
           {optionsFor(def, answers.intent).map((o) => {
             const value = def.answer ? answers[def.answer] : undefined;
             const selected = Array.isArray(value) ? value.includes(o.id) : value === o.id;
-            return <OptionRow multiple={def.kind === "multi"} key={o.id} label={o.label} selected={selected} onPress={() => toggle(def, o.id)} />;
+            const full = Array.isArray(value) && atChoiceLimit(def, value);
+            return <OptionRow multiple={def.kind === "multi"} key={o.id} label={o.label} selected={selected} disabled={full && !selected} onPress={() => toggle(def, o.id)} />;
           })}
         </View>
       ) : null}

@@ -64,19 +64,37 @@ export function useQuestionDraft(onArrive: (at: StepId | null, draft: Draft, pen
     void saveDraft(next).catch(() => setProblem("Your progress could not be saved on this phone. Try again before continuing."));
   }
 
-  /** The end of the questions: keeps the plan choice before an account is made. True when saved. */
-  async function saveChoices(from: StepId): Promise<boolean> {
-    if (saving) return false;
-    setProblem(null);
-    trackGrowth("onboarding_step_completed", { step: from, plan: resolved.plan, interval: resolved.interval, source: resolved.source }, `done-${from}-${stamp()}`);
-    trackGrowth("registration_started", {}, `registration-start-${stamp()}`);
+  /** Keeps the plan choice and moves the draft on to the account. True when saved. */
+  async function toAccount(extra: { introSkipped?: true }): Promise<boolean> {
     // The choice is kept; the account comes next. Nothing is charged or granted.
-    const next = updateDraft(draft ?? emptyDraft(stamp()), { step: "account", selection: { plan: resolved.plan, interval: resolved.interval }, selectionSource: resolved.source }, stamp());
+    const next = updateDraft(draft ?? emptyDraft(stamp()), { step: "account", selection: { plan: resolved.plan, interval: resolved.interval }, selectionSource: resolved.source, ...extra }, stamp());
     setSaving(true);
     try { await saveDraft(next); setDraft(next); return true; }
     catch { setProblem("Your choices could not be saved. Try again."); return false; }
     finally { setSaving(false); }
   }
 
-  return { draft, answers, resolved, configurationId, problem, saving, commit, saveChoices };
+  /** The end of the questions: keeps the plan choice before an account is made. True when saved. */
+  async function saveChoices(from: StepId): Promise<boolean> {
+    if (saving) return false;
+    setProblem(null);
+    trackGrowth("onboarding_step_completed", { step: from, plan: resolved.plan, interval: resolved.interval, source: resolved.source }, `done-${from}-${stamp()}`);
+    trackGrowth("registration_started", {}, `registration-start-${stamp()}`);
+    return toAccount({});
+  }
+
+  /**
+   * "Skip to sign-up" from any screen before the account. Answers given so far are kept; a
+   * missing intent leaves the plan suggestion at its default. Reported as a skip whose step
+   * names where it happened (an event the server already accepts). True when saved.
+   */
+  async function skipToAccount(from: StepId): Promise<boolean> {
+    if (saving) return false;
+    setProblem(null);
+    trackGrowth("onboarding_step_skipped", { step: `intro_from_${from}`, ...configurationProps(configurationId) }, `skip-intro-${from}-${stamp()}`);
+    trackGrowth("registration_started", {}, `registration-start-${stamp()}`);
+    return toAccount({ introSkipped: true });
+  }
+
+  return { draft, answers, resolved, configurationId, problem, saving, commit, saveChoices, skipToAccount };
 }

@@ -9,7 +9,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { trackGrowth } from "@/features/growth/analytics";
-import { STEPS, canLeave, optionsFor, orderedSteps, type Answers, type StepId } from "@/features/growth/flow";
+import { STEPS, atChoiceLimit, canLeave, optionsFor, orderedSteps, toggleChoice, type Answers, type StepId } from "@/features/growth/flow";
 import { configurationProps, useQuestionDraft } from "@/features/growth/useQuestionDraft";
 import { journey as c } from "@/theme/journey-art";
 
@@ -19,7 +19,7 @@ import { DemoRecord } from "./DemoRecord";
 import { Problem } from "./Fields";
 import { JourneyFrame } from "./JourneyFrame";
 import { journeyInk, useJourneyLook } from "./look";
-import { COPY, JOURNEY_STEPS, skyAt, type JourneyStepId } from "./steps";
+import { COPY, JOURNEY_STEPS, NEED_HINT, skyAt, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
 import { WORDING } from "./wording";
 
@@ -54,7 +54,9 @@ export function JourneyQuestions(props: Props) {
     account.ask();
   }
 
-  const { draft, answers, configurationId, problem, saving, commit, saveChoices } = useQuestionDraft((at, saved, pendingEmail) => {
+  // Questions the person has tapped an answer on during this visit: their moving highlight stops for good.
+  const [touched, setTouched] = useState<ReadonlySet<Screen>>(() => new Set());
+  const { draft, answers, configurationId, problem, saving, commit, saveChoices, skipToAccount } = useQuestionDraft((at, saved, pendingEmail) => {
     const screens = screensFor(saved.questionOrder);
     const found = screens.find((s) => s === at);
     if (found) setScreen(found === "welcome" && props.entry === "create" ? "value" : found);
@@ -89,10 +91,15 @@ export function JourneyQuestions(props: Props) {
     go(to);
   }
 
+  async function skipToSignUp() {
+    if (await skipToAccount(def.id)) openAccount("/sign-up");
+  }
+
   function toggle(id: string) {
     if (!def.answer) return;
+    if (!touched.has(screen)) setTouched(new Set(touched).add(screen));
     if (def.kind === "single") return commit({ answers: { [def.answer]: id } as Answers });
-    commit({ answers: { [def.answer]: selected.includes(id) ? selected.filter((v) => v !== id) : [...selected, id] } as Answers });
+    commit({ answers: { [def.answer]: toggleChoice(def, selected, id) } as Answers });
   }
 
   const back = previous ? () => go(previous) : props.entry === "create" ? props.onLeave : undefined;
@@ -117,6 +124,8 @@ export function JourneyQuestions(props: Props) {
         primary={{ label: def.kind === "multi" && !selected.length ? "Skip" : copy.cta, onPress: () => void next(), disabled: !canLeave(def, answers), loading: saving }}
         secondary={screen === "welcome" && props.entry === "welcome" ? { label: copy.skip!, onPress: props.onSignIn } : undefined}
         onBack={back}
+        onSkipToSignUp={() => void skipToSignUp()}
+        hint={screen === "intent" ? NEED_HINT.intent : undefined}
         note={screen === "intent" ? (
           <PressableScale accessibilityRole="checkbox" accessibilityLabel="Help improve onboarding by sharing product usage" accessibilityState={{ checked: draft.analyticsConsent === true }} onPress={() => commit({ analyticsConsent: !draft.analyticsConsent })} style={[styles.consent, { backgroundColor: panel }]}>
             <View style={[styles.box, { borderColor: ink }, draft.analyticsConsent && styles.boxOn]}>{draft.analyticsConsent ? <Feather name="check" size={16} color={c.onAmber} /> : null}</View>
@@ -125,7 +134,10 @@ export function JourneyQuestions(props: Props) {
         ) : null}
       >
         {screen === "value" ? <DemoRecord /> : null}
-        {question ? <AnswerChoices question={question} options={optionsFor(def, answers.intent).map((o) => ({ id: o.id, label: WORDING[o.id] ?? o.label }))} selected={selected} onToggle={toggle} /> : null}
+        {question ? <AnswerChoices question={question} options={optionsFor(def, answers.intent).map((o) => ({ id: o.id, label: WORDING[o.id] ?? o.label }))} selected={selected} full={atChoiceLimit(def, selected)} beckon={def.kind === "multi" && !selected.length && !touched.has(screen)} onToggle={toggle} /> : null}
+        {def.maxChoices !== undefined && atChoiceLimit(def, selected) ? (
+          <Text variant="label" accessibilityLiveRegion="polite" style={[styles.limit, { backgroundColor: panel, color: ink }]}>{`Choose up to ${def.maxChoices}. Tap one you chose to remove it.`}</Text>
+        ) : null}
         <Problem>{problem}</Problem>
       </JourneyFrame>
     </>
@@ -139,4 +151,5 @@ const styles = StyleSheet.create({
   box: { width: 20, height: 20, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   boxOn: { backgroundColor: c.amber, borderColor: c.amber },
   consentText: { flexShrink: 1 },
+  limit: { marginTop: 12, alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 },
 });

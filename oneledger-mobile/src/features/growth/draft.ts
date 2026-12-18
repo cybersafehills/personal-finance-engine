@@ -20,6 +20,8 @@ export type Draft = {
   analyticsConsent?: boolean;
   userId?: string;
   questionOrder?: OptionalQuestion[];
+  /** "Skip to sign-up" was chosen: the questions are not owed, so resume never returns to them. */
+  introSkipped?: boolean;
   configurationId?: string;
   attribution: Attribution;
   updatedAt: number;
@@ -62,6 +64,7 @@ export function parseDraft(raw: string | null, now: number): Draft | null {
     analyticsConsent: d.analyticsConsent === true,
     userId: typeof d.userId === "string" ? d.userId : undefined,
     questionOrder: questionOrder(d.questionOrder),
+    introSkipped: d.introSkipped === true ? true : undefined,
     configurationId: typeof d.configurationId === "string" && /^[0-9a-f-]{36}$/i.test(d.configurationId) ? d.configurationId : undefined,
     attribution,
     updatedAt: d.updatedAt,
@@ -69,7 +72,7 @@ export function parseDraft(raw: string | null, now: number): Draft | null {
 }
 
 /** Records an answer or step and returns the new draft; the first marketing touch is preserved. */
-export function updateDraft(draft: Draft, patch: { step?: StepId; answers?: Answers; selection?: Choice; selectionSource?: SelectionSource; analyticsConsent?: boolean; userId?: string; attribution?: Attribution }, now: number): Draft {
+export function updateDraft(draft: Draft, patch: { step?: StepId; answers?: Answers; selection?: Choice; selectionSource?: SelectionSource; analyticsConsent?: boolean; introSkipped?: boolean; userId?: string; attribution?: Attribution }, now: number): Draft {
   return {
     ...draft,
     v: FLOW_VERSION,
@@ -78,6 +81,7 @@ export function updateDraft(draft: Draft, patch: { step?: StepId; answers?: Answ
     selection: patch.selection === undefined ? draft.selection : patch.selection,
     selectionSource: patch.selectionSource ?? draft.selectionSource,
     analyticsConsent: patch.analyticsConsent ?? draft.analyticsConsent,
+    introSkipped: patch.introSkipped ?? draft.introSkipped,
     userId: patch.userId ?? draft.userId,
     attribution: patch.attribution ? mergeFirstTouch(draft.attribution, patch.attribution) : draft.attribution,
     updatedAt: now,
@@ -85,7 +89,7 @@ export function updateDraft(draft: Draft, patch: { step?: StepId; answers?: Answ
 }
 
 /** Where the flow opens for this draft and context. */
-export const draftStep = (draft: Draft, signedIn: boolean): StepId => resumeStep(draft.step, draft.answers, { signedIn });
+export const draftStep = (draft: Draft, signedIn: boolean): StepId => resumeStep(draft.step, draft.answers, { signedIn, introSkipped: draft.introSkipped });
 
 /**
  * What to do with a stored draft once the account state is known. An existing user (setup

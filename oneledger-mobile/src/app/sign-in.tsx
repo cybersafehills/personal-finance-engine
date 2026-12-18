@@ -1,6 +1,7 @@
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { TextInputInstance } from "react-native";
 
 import { AuthButton, AuthCompanyLine, AuthField, AuthLink, AuthNotice, AuthScene } from "@/features/auth/AuthScene";
 import { useSession } from "@/features/auth/SessionProvider";
@@ -17,6 +18,7 @@ export default function SignIn() {
   const { releaseAfterSignIn } = useLock();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const passwordField = useRef<TextInputInstance>(null);
   const [problem, setProblem] = useState<SignInProblem | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -65,8 +67,11 @@ export default function SignIn() {
         keyboardType="email-address"
         textContentType="username"
         returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordField.current?.focus()}
       />
       <AuthField
+        ref={passwordField}
         label="Password"
         value={password}
         onChangeText={setPassword}
