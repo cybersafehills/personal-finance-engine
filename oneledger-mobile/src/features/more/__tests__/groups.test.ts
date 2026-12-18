@@ -101,3 +101,22 @@ describe("Save On in More", () => {
     expect(parseMoreFlags(200, { ok: true, config: { paySplits: "yes" } })).toEqual({});
   });
 });
+
+describe("Paid services in More (dark by default)", () => {
+  it.each([
+    ["Lender summary", "lenderSummary", "/lender-summary"],
+    ["Assess my finances", "aiAssessment", "/ai-assessment"],
+  ] as const)("%s shows only on an explicit true, under Documents", (label, flag, route) => {
+    expect(labels(null)).not.toContain(label);
+    expect(labels({})).not.toContain(label);
+    expect(labels({ [flag]: false })).not.toContain(label);
+    expect(labels({ [flag]: true })).toContain(label);
+    const group = MORE_GROUPS.find((g) => g.links.some((l) => l.route === route));
+    expect(group?.title).toBe("Documents");
+  });
+
+  it("reads both flags from the server's config", () => {
+    expect(parseMoreFlags(200, { ok: true, config: { lenderSummary: true, aiAssessment: false } })).toEqual({ lenderSummary: true, aiAssessment: false });
+    expect(parseMoreFlags(200, { ok: true, config: { lenderSummary: "true" } })).toEqual({});
+  });
+});

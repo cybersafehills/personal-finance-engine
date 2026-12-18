@@ -67,6 +67,28 @@ export function describeQuote(q: CreditQuote): string {
 
 export const plural = (n: number): string => `${n} credit${n === 1 ? "" : "s"}`;
 
+/** What a refused or unpriced paid-only service says (the same words the server refuses with). */
+export const CREDITS_NOT_AVAILABLE = "This isn't available yet.";
+
+/** Whether a use can go ahead: a live quote that the plan, the allowance or the balance covers. */
+export function isQuotePayable(q: CreditQuote | null): boolean {
+  return q !== null && q.enabled && q.funding !== "insufficient" && q.funding !== "unavailable";
+}
+
+/** The line shown before confirming. No quote (credits off), a disabled service or no way to pay: not available yet. */
+export function quoteDescription(q: CreditQuote | null): string {
+  if (!q || !q.enabled || q.funding === "unavailable") return CREDITS_NOT_AVAILABLE;
+  return describeQuote(q);
+}
+
+/** The paid services the app may ask a quote for (GET /api/mobile/credits/quote). Statements have their own flow. */
+export const APP_QUOTE_SERVICES = ["specialized_report", "ai_assessment"] as const;
+export type AppQuoteService = (typeof APP_QUOTE_SERVICES)[number];
+
+export function parseAppQuoteService(v: unknown): AppQuoteService | null {
+  return typeof v === "string" && (APP_QUOTE_SERVICES as readonly string[]).includes(v) ? (v as AppQuoteService) : null;
+}
+
 export const ORIGIN_LABEL: Record<CreditOrigin, string> = {
   promotional: "Earned rewards",
   referral: "Referral rewards",

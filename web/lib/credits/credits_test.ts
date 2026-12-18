@@ -1,5 +1,13 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { creditErrorMessage, describeQuote, parseQuote, plural } from "../../shared/credits.ts";
+import {
+  creditErrorMessage,
+  describeQuote,
+  isQuotePayable,
+  parseAppQuoteService,
+  parseQuote,
+  plural,
+  quoteDescription,
+} from "../../shared/credits.ts";
 
 const base = {
   service: "pdf_statement", label: "PDF statement", enabled: true, plan: "free", funding: "credits",
@@ -26,4 +34,30 @@ Deno.test("credit errors are plain words and never database text", () => {
   assert(!unknown.includes("credit_lots"));
   assert(unknown.includes("Nothing was charged"));
   assertEquals(plural(1), "1 credit");
+});
+
+Deno.test("the app's quote line: not available unless a live quote can be described", () => {
+  assertEquals(quoteDescription(null), "This isn't available yet.");
+  assertEquals(quoteDescription(parseQuote({ ...base, enabled: false })!), "This isn't available yet.");
+  assertEquals(quoteDescription(parseQuote({ ...base, funding: "unavailable" })!), "This isn't available yet.");
+  assertEquals(quoteDescription(parseQuote(base)!), "Costs 10 credits. You have 25 credits.");
+  assertEquals(quoteDescription(parseQuote({ ...base, funding: "insufficient", balance: 1 })!), "Needs 10 credits. You have 1 credit.");
+});
+
+Deno.test("only an enabled quote that something covers can be confirmed", () => {
+  assertEquals(isQuotePayable(null), false);
+  assertEquals(isQuotePayable(parseQuote({ ...base, enabled: false })!), false);
+  assertEquals(isQuotePayable(parseQuote({ ...base, funding: "insufficient" })!), false);
+  assertEquals(isQuotePayable(parseQuote({ ...base, funding: "unavailable" })!), false);
+  for (const funding of ["credits", "included", "allowance"]) {
+    assertEquals(isQuotePayable(parseQuote({ ...base, funding })!), true);
+  }
+});
+
+Deno.test("the app may only ask for the lender summary and AI assessment quotes", () => {
+  assertEquals(parseAppQuoteService("specialized_report"), "specialized_report");
+  assertEquals(parseAppQuoteService("ai_assessment"), "ai_assessment");
+  assertEquals(parseAppQuoteService("pdf_statement"), null);
+  assertEquals(parseAppQuoteService(null), null);
+  assertEquals(parseAppQuoteService(["ai_assessment"]), null);
 });
