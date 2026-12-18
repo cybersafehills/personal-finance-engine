@@ -34,10 +34,10 @@ beforeEach(() => {
   resetExperienceStoreForTests();
 });
 
-it("opens the keypad Pay (the Pay button's screen) once on a fresh launch for an Express person", async () => {
+it("opens Minimal's own Pay tab once on a fresh launch for an Express (Minimal) person", async () => {
   mockStore.set(accountKey("u1"), "express");
   const view = await mount();
-  await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/pay-new"));
+  await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/pay"));
   view.rerender(<NavigationChromeContext.Provider value={chrome() as never}><ExperienceLaunch /></NavigationChromeContext.Provider>);
   expect(mockNavigate).toHaveBeenCalledTimes(1);
 });

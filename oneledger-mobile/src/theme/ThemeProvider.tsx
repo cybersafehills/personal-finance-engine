@@ -2,7 +2,7 @@ import { StatusBar } from "expo-status-bar";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Appearance, useColorScheme } from "react-native";
 
-import { darkColors, lightPalette, type Palette } from "./colors";
+import { darkColors, lightPalette, MINIMAL_PALETTES, type Palette } from "./colors";
 import {
   DEFAULT_PREFERENCE,
   loadPreference,
@@ -87,6 +87,19 @@ export function ThemeProvider({ children, initialPreference }: { children: React
       {children}
     </ThemeContext.Provider>
   );
+}
+
+/**
+ * Draws everything below it with Minimal mode's palettes while `active`, keeping the
+ * person's light/dark choice. Inactive, it changes nothing.
+ */
+export function MinimalPaletteScope({ active, children }: { active: boolean; children: ReactNode }) {
+  const parent = useContext(ThemeContext);
+  const value = useMemo<Theme_>(
+    () => (active ? { ...parent, colors: parent.isDark ? MINIMAL_PALETTES.dark : MINIMAL_PALETTES.light } : parent),
+    [parent, active],
+  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme(): Theme_ {

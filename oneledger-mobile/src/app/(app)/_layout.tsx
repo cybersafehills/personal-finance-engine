@@ -15,7 +15,6 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 // Signed-in area: the tab shell, with detail and setup screens pushed on top.
 export default function AppLayout() {
-  const { colors, isDark } = useTheme();
   return (
     <ProfileProvider><PartnerPreviewProvider><GuidesProvider><NavigationChromeProvider><View style={{flex:1}}>
       <PushBridge />
@@ -23,6 +22,15 @@ export default function AppLayout() {
       <GreetingScreenWatcher />
       <AfterSetupRoute />
       <ExperienceLaunch />
+      <AppStack />
+    </View></NavigationChromeProvider></GuidesProvider></PartnerPreviewProvider></ProfileProvider>
+  );
+}
+
+// Inside NavigationChromeProvider, so headers and page grounds take Minimal's palette when it applies.
+function AppStack() {
+  const { colors, isDark } = useTheme();
+  return (
       <Stack
         screenOptions={{
           // Pushed screens get a native navigation header: back arrow, title and
@@ -72,6 +80,5 @@ export default function AppLayout() {
           }}
         />
       </Stack>
-    </View></NavigationChromeProvider></GuidesProvider></PartnerPreviewProvider></ProfileProvider>
   );
 }

@@ -223,3 +223,44 @@ export const darkColors: Palette = {
 };
 
 export const lightPalette: Palette = lightColors;
+
+// Minimal mode (docs/app-experiences/09_MINIMAL_MODE.md): the same tokens, quieter.
+// A plain white (or near-black) page with no cream, neutral greys, and a black main
+// button in light. Everything not listed here is the Classic value, so every screen
+// still works. Applied only while Minimal is in effect (features/app-experience/MinimalTheme).
+export const minimalLightColors: Palette = {
+  ...lightColors,
+  background: "#ffffff",
+  surface: "#ffffff",
+  borderSubtle: "#ebebe7",
+  borderStrong: "#d4d4ce",
+  textPrimary: "#111111",
+  textSecondary: "#2e2e2e",
+  textMuted: "#5f5f5f",
+  menuCanvas: "#f4f4f1",
+  menuSeparator: "#ebebe7",
+  accentBg: "#eef2e0",
+  navSelectedBg: "#f4f4f1",
+  navSelectedInk: "#111111",
+  /** The main button: black, white content (onSolid stays white). */
+  accentSolid: "#111111",
+  accentSolidPressed: "#333333",
+};
+
+export const minimalDarkColors: Palette = {
+  ...darkColors,
+  background: "#0b0b0c",
+  surface: "#161618",
+  borderSubtle: "#232326",
+  borderStrong: "#3a3a3e",
+  textPrimary: "#f2f2f2",
+  textSecondary: "#d4d4d8",
+  textMuted: "#a1a1a6",
+  menuCanvas: "#0b0b0c",
+  menuSeparator: "#232326",
+  navSelectedBg: "#2a2a2e",
+  navSelectedInk: "#f2f2f2",
+};
+
+/** One stable object, so styles built per palette are cached once. */
+export const MINIMAL_PALETTES = { light: minimalLightColors, dark: minimalDarkColors } as const;

@@ -1,8 +1,8 @@
-import { darkColors, lightColors, type Palette } from "../colors";
+import { darkColors, lightColors, minimalDarkColors, minimalLightColors, type Palette } from "../colors";
 import { contrastRatio } from "../contrast";
 
 const light: Palette = lightColors;
-const palettes = { light, dark: darkColors } as const;
+const palettes = { light, dark: darkColors, minimalLight: minimalLightColors, minimalDark: minimalDarkColors } as const;
 
 describe("palettes", () => {
   it("define exactly the same tokens", () => {

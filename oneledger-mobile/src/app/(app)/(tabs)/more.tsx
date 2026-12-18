@@ -12,6 +12,8 @@ import { TrackingConsole } from "@/features/tracking/TrackingConsole";
 import { InviteRow } from "@/features/referrals/InviteRow";
 import { HELP_TITLE, INVITE_TITLE, visibleGroups, type MoreLink } from "@/features/more/groups";
 import { MORE_ICONS } from "@/features/more/icons";
+import { MinimalSettings } from "@/features/app-experience/MinimalSettings";
+import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
 import { config } from "@/lib/config";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -21,6 +23,7 @@ export default function More() {
   const { colors } = useTheme();
   const styles = useStyles();
   const { mode: partnerMode } = usePartnerPreview();
+  const minimal = useMinimalMode();
   const { flags, ready } = useMoreFlagsState();
   const [message, setMessage] = useState<string | null>(null);
   const { guideReset } = useLocalSearchParams<{ guideReset?: string }>();
@@ -51,6 +54,7 @@ export default function More() {
   return (
     <MenuScreen title="More" root>
       <ProfileSummary onPress={() => router.push("/profile")} />
+      {minimal && !query ? <MinimalSettings /> : null}
       {!query || searchedTracking ? <TrackingConsole always={searchedTracking} /> : null}
       <TextField compact appearance="menu" label="Search tools" placeholder="Search tools" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} returnKeyType="search" leading={<Feather name="search" size={19} color={colors.textMuted} />} />
       {message ? <Text color="attention" accessibilityRole="alert">{message}</Text> : null}

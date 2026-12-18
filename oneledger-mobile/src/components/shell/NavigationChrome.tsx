@@ -16,6 +16,8 @@ import { payBottom,PAY_CENTRE_SCALE,PAY_EDGE,PAY_SIZE } from "./dockClearance";
 import { isHomePath,isTabPath } from "./useChromeScroll";
 import { Text } from "@/components/ds/Text";
 import { MotionTabBar } from "./MotionTabBar";
+import { MinimalDock } from "./MinimalDock";
+import { MinimalThemeScope, useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { PayTabButton } from "./PayTabButton";
 
 /**
@@ -53,12 +55,15 @@ export function NavigationChromeProvider({children}:{children:ReactNode}){
  const payConfig=payOn&&data?.ok?data:null;const configLoaded=data!==null&&data!==undefined;const appExperienceOn=Boolean(data?.ok&&data.appExperience);
  const payFloating=payOn&&!onTabs&&payBelongs(path)&&!chromeHidden(path,keyboardHeight);
  const value=useMemo(()=>({payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,keyboardHeight,compactProgress,awayProgress,setCompact}),[payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,keyboardHeight,compactProgress,awayProgress,setCompact]);
- return <NavigationChromeContext.Provider value={value}>{children}<GlobalNavigation/><GlobalPayButton config={data}/></NavigationChromeContext.Provider>;
+ // The theme scope sits inside the context: whether Minimal applies depends on the Pay config read here.
+ return <NavigationChromeContext.Provider value={value}><MinimalThemeScope>{children}<GlobalNavigation/><GlobalPayButton config={data}/></MinimalThemeScope></NavigationChromeContext.Provider>;
 }
 function GlobalPayButton({config}:{config:Awaited<ReturnType<typeof fetchPayConfig>>|null}){
  const path=usePathname();const {width}=useWindowDimensions();const insets=useSafeAreaInsets();
  const {payOn,onTabs,keyboardHeight,compactProgress}=useNavigationChrome();
- const belongs=payBelongs(path);
+ // Minimal has Pay as a tab of its own, so the round button never sits over the tabs there.
+ const minimal=useMinimalMode();
+ const belongs=payBelongs(path)&&!(minimal&&onTabs);
  const prefs=useHoldPrefs();const ready=config?.ok?config:null;const target=resolveHoldTarget(prefs,ready);
  const keyboard=useSharedValue(0);
  useEffect(()=>{keyboard.set(withTiming(keyboardHeight,{duration:180,reduceMotion:ReduceMotion.System}));},[keyboard,keyboardHeight]);
@@ -76,10 +81,11 @@ const styles=StyleSheet.create({floating:{position:"absolute",width:48,height:48
 function GlobalNavigation() {
  const path = usePathname();
  const { keyboardHeight, onTabs, awayProgress } = useNavigationChrome();
+ const minimal = useMinimalMode();
  const transition = useAnimatedStyle(() => {
    const away = awayProgress?.get() ?? 0;
    return { opacity: 1 - away, transform: [{ translateY: 14 * away }], display: away >= 1 ? "none" : "flex" };
  });
  if (chromeHidden(path, keyboardHeight)) return null;
- return <Animated.View testID="navigation-dock" pointerEvents={onTabs ? "box-none" : "none"} accessibilityElementsHidden={!onTabs} importantForAccessibility={onTabs ? "auto" : "no-hide-descendants"} style={[{position:"absolute",left:0,right:0,bottom:0,zIndex:90}, transition]}><MotionTabBar/></Animated.View>;
+ return <Animated.View testID="navigation-dock" pointerEvents={onTabs ? "box-none" : "none"} accessibilityElementsHidden={!onTabs} importantForAccessibility={onTabs ? "auto" : "no-hide-descendants"} style={[{position:"absolute",left:0,right:0,bottom:0,zIndex:90}, transition]}>{minimal?<MinimalDock/>:<MotionTabBar/>}</Animated.View>;
 }

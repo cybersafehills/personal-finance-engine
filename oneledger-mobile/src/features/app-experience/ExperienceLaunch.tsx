@@ -17,9 +17,12 @@ export const EXPRESS_PATH = "/pay";
 /** The keypad Pay screen: what the Pay button opens when assisted pay is on. */
 export const KEYPAD_PAY_PATH = "/pay-new";
 
-/** Express opens the same Pay the Pay button does, so "opens on Pay" means one screen, not two. */
-export function expressDestination(assistedOn: boolean | undefined): string {
-  return assistedOn ? KEYPAD_PAY_PATH : EXPRESS_PATH;
+/**
+ * Where Express (shown as Minimal mode) opens: its own Pay tab, which leads to the
+ * keypad screen from there. The argument is kept for callers; the answer no longer depends on it.
+ */
+export function expressDestination(_assistedOn?: boolean | undefined): string {
+  return EXPRESS_PATH;
 }
 /** After this long without an answer, the launch stays where it is (Classic): never a late, surprising jump. */
 export const LAUNCH_DECISION_TIMEOUT_MS = 2500;
