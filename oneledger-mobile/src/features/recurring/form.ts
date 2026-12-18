@@ -24,7 +24,18 @@ export const REMIND_OPTIONS = [
   { value: "2", label: "2 days before" },
   { value: "3", label: "3 days before" },
   { value: "7", label: "A week before" },
+  { value: "none", label: "Don't remind me" },
 ] as const;
+
+/** The picker's value for a stored setting (null = no reminders). */
+export function remindValue(days: number | null): string {
+  return days === null ? "none" : String(days);
+}
+
+/** The stored setting for a picker value. */
+export function remindDays(value: string): number | null {
+  return value === "none" ? null : Number(value);
+}
 
 export type RecurringDraft = {
   name: string;
@@ -38,7 +49,8 @@ export type RecurringDraft = {
   custom?: { cadence: Cadence; interval: number } | null;
   firstDate: string;
   endsOn: string;
-  remindDaysBefore: number;
+  /** null = "Don't remind me". */
+  remindDaysBefore: number | null;
   note: string;
 };
 
@@ -54,7 +66,7 @@ export type RecurringValues = {
   anchor_date: string;
   next_due_date: string;
   ends_on: string | null;
-  reminder_days_before: number;
+  reminder_days_before: number | null;
   note: string | null;
 };
 

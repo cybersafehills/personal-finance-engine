@@ -38,3 +38,25 @@ export function monthlyTotalText(t: MonthlyTotal): string | null {
   if (t.inMinor > 0n) parts.push(`${formatAmount(t.inMinor, t.currency, false)} coming in`);
   return parts.length ? `About ${parts.join(" · ")} a month` : null;
 }
+
+export type PayNowRoute =
+  | { pathname: "/pay-again"; params: { txn: string; amount: string } }
+  | { pathname: "/pay-new"; params: { type: "pay_person"; amount: string; name?: string } };
+
+/**
+ * Where "Pay now" goes, or null when there is nothing to pay from here (money coming
+ * in, a paused or ended one, or a currency mobile money can't send). Made from a
+ * payment: that payee again, re-checked from the transaction (pay-again hides itself
+ * on any doubt). Set up by hand: the pay form, with the amount and who it's for filled
+ * in, and the number left to type. Either way the amount can still be changed, and
+ * nothing is sent until the person dials the code: OneLedger never moves the money.
+ */
+export function payNowRoute(
+  p: Pick<RecurringPayment, "status" | "direction" | "currency" | "amountMinor" | "sourceTransactionId" | "counterpartyName">,
+): PayNowRoute | null {
+  if (p.status !== "active" || p.direction !== "out" || p.currency !== "RWF") return null;
+  const amount = Number.isSafeInteger(p.amountMinor) && p.amountMinor > 0 ? String(p.amountMinor) : "";
+  if (p.sourceTransactionId) return { pathname: "/pay-again", params: { txn: p.sourceTransactionId, amount } };
+  const name = p.counterpartyName?.trim();
+  return { pathname: "/pay-new", params: { type: "pay_person", amount, ...(name ? { name } : {}) } };
+}

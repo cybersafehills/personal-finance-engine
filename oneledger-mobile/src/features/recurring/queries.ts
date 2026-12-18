@@ -1,4 +1,5 @@
 import { supabase } from "@/api/supabase";
+import { payAgainTarget } from "@/features/pay/target";
 import { selectedWorkspaceId } from "@/features/spaces/selected-space";
 import { kigaliDateKey } from "@/lib/kigali-time";
 import { addDays, firstDueOnOrAfter, startingDueDate, type Cadence } from "../../../../web/shared/recurrence";
@@ -24,22 +25,28 @@ export type RecurringPayment = {
   anchorDate: string;
   nextDueDate: string;
   endsOn: string | null;
-  reminderDaysBefore: number;
+  reminderDaysBefore: number | null;
   status: "active" | "paused" | "ended";
   lastSettledOn: string | null;
   lastSettledAction: "paid" | "skipped" | null;
   note: string | null;
+  /**
+   * The transaction it was made from, kept only when that payee can be paid again
+   * (a send-money or merchant payment with a usable number or code): "Pay now" then
+   * pays them again. Otherwise null, and "Pay now" opens the blank pay form.
+   */
+  sourceTransactionId: string | null;
 };
 
 const COLUMNS =
-  "id, name, direction, amount_minor, amount_varies, currency, account_id, counterparty_name, cadence, interval_count, anchor_date, next_due_date, ends_on, reminder_days_before, status, last_settled_on, last_settled_action, note, accounts(name)";
+  "id, name, direction, amount_minor, amount_varies, currency, account_id, counterparty_name, cadence, interval_count, anchor_date, next_due_date, ends_on, reminder_days_before, status, last_settled_on, last_settled_action, note, source_transaction_id, accounts(name)";
 
 type Row = {
   id: string; name: string; direction: "out" | "in"; amount_minor: number | string; amount_varies: boolean;
   currency: string; account_id: string | null; counterparty_name: string | null; cadence: Cadence;
   interval_count: number; anchor_date: string; next_due_date: string; ends_on: string | null;
-  reminder_days_before: number; status: RecurringPayment["status"]; last_settled_on: string | null;
-  last_settled_action: RecurringPayment["lastSettledAction"]; note: string | null;
+  reminder_days_before: number | null; status: RecurringPayment["status"]; last_settled_on: string | null;
+  last_settled_action: RecurringPayment["lastSettledAction"]; note: string | null; source_transaction_id?: string | null;
   accounts?: { name: string } | { name: string }[] | null;
 };
 
@@ -50,7 +57,7 @@ function fromRow(r: Row): RecurringPayment {
     currency: r.currency, accountId: r.account_id, accountName: account?.name ?? null, counterpartyName: r.counterparty_name,
     cadence: r.cadence, intervalCount: r.interval_count, anchorDate: r.anchor_date, nextDueDate: r.next_due_date,
     endsOn: r.ends_on, reminderDaysBefore: r.reminder_days_before, status: r.status, lastSettledOn: r.last_settled_on,
-    lastSettledAction: r.last_settled_action, note: r.note,
+    lastSettledAction: r.last_settled_action, note: r.note, sourceTransactionId: r.source_transaction_id ?? null,
   };
 }
 
@@ -74,7 +81,25 @@ export async function listRecurring(): Promise<RecurringPayment[]> {
     .order("next_due_date", { ascending: true })
     .limit(200);
   if (error) throw new Error("Couldn't load your recurring payments.");
-  return sortRecurring(((data ?? []) as unknown as Row[]).map(fromRow));
+  const list = ((data ?? []) as unknown as Row[]).map(fromRow);
+  const payable = await payableSources(list);
+  return sortRecurring(list.map((p) => (p.sourceTransactionId && !payable.has(p.sourceTransactionId) ? { ...p, sourceTransactionId: null } : p)));
+}
+
+/**
+ * Which source transactions name a payee that can be paid again. A failed read
+ * only loses "pay that payee again" (Pay now opens the blank pay form instead).
+ */
+async function payableSources(list: RecurringPayment[]): Promise<Set<string>> {
+  const ids = [...new Set(list.filter((p) => p.status === "active" && p.direction === "out")
+    .map((p) => p.sourceTransactionId).filter((id): id is string => !!id))];
+  if (ids.length === 0) return new Set();
+  const { data, error } = await client()
+    .from("transactions").select("id, transaction_type, counterparty_reference, counterparty_name")
+    .eq("workspace_id", selectedWorkspaceId()).in("id", ids);
+  if (error) return new Set();
+  return new Set(((data ?? []) as { id: string; transaction_type: string; counterparty_reference: string | null; counterparty_name: string | null }[])
+    .filter((t) => payAgainTarget(t) !== null).map((t) => t.id));
 }
 
 export async function getRecurring(id: string): Promise<RecurringPayment | null> {

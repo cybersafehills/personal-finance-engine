@@ -8,6 +8,7 @@ import {
   monthlyTotals,
   parseFrequencyKey,
   type RecurringRow,
+  payNowHref,
   reminderOptions,
   scheduleChanged,
   shortDate,
@@ -38,6 +39,7 @@ function row(over: Partial<RecurringRow>): RecurringRow {
     accountId: null,
     note: null,
     lastSettledOn: null,
+    payFrom: null,
     ...over,
   };
 }
@@ -61,8 +63,9 @@ Deno.test("a schedule saved on the phone that is not a preset stays selectable",
 });
 
 Deno.test("reminder options keep a non-preset value, in order", () => {
-  assertEquals(reminderOptions().map((o) => o.value), [0, 1, 2, 3, 7]);
-  assertEquals(reminderOptions(5).map((o) => o.value), [0, 1, 2, 3, 5, 7]);
+  assertEquals(reminderOptions().map((o) => o.value), [0, 1, 2, 3, 7, null]);
+  assertEquals(reminderOptions(5).map((o) => o.value), [0, 1, 2, 3, 5, 7, null]);
+  assertEquals(reminderOptions(null).at(-1)?.label, "Don't remind me");
   assertEquals(reminderOptions(0)[0].label, "On the day");
   assertEquals(reminderOptions(7)[4].label, "7 days before");
 });
@@ -153,6 +156,8 @@ Deno.test("validate: refuses what the database would", () => {
   assert(!validateRecurringInput({ ...base, anchorDate: "2026-02-30" }, "RWF").ok);
   assert(!validateRecurringInput({ ...base, endsOn: "2026-12-17" }, "RWF").ok);
   assert(!validateRecurringInput({ ...base, reminderDaysBefore: 8 }, "RWF").ok);
+  const quiet = validateRecurringInput({ ...base, reminderDaysBefore: null }, "RWF");
+  assert(quiet.ok && quiet.value.reminderDaysBefore === null, "Don't remind me is a valid choice");
   assert(!validateRecurringInput({ ...base, note: "n".repeat(501) }, "RWF").ok);
 });
 
@@ -195,4 +200,20 @@ Deno.test("formFromTransaction: neutral, zero and long names are made safe", () 
   assertEquals(f.currency, "RWF");
   assertEquals(f.anchorDate, TODAY);
   assertEquals(f.accountId, "");
+});
+
+Deno.test("Pay now pays the payee it was made from, with the declared amount", () => {
+  assertEquals(
+    payNowHref(row({ payFrom: { transactionId: "t1", type: "pay_merchant" } })),
+    "/pay/new/pay_merchant?from=t1&amount=150000",
+  );
+  // Set up by hand: the pay form, with who it's for and the amount.
+  assertEquals(payNowHref(row({ counterpartyName: " Landlord " })), "/pay/new/pay_person?name=Landlord&amount=150000");
+  assertEquals(payNowHref(row({})), "/pay/new/pay_person?amount=150000");
+});
+
+Deno.test("Pay now is not offered for money coming in, paused or ended ones, or other currencies", () => {
+  for (const over of [{ direction: "in" as const }, { status: "paused" as const }, { status: "ended" as const }, { currency: "USD" }]) {
+    assertEquals(payNowHref(row(over)), null);
+  }
 });

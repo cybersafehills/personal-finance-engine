@@ -40,6 +40,29 @@ describe("Pay again screen", () => {
     expect(screen.getByLabelText("Amount (RWF)").props.value).toBe("");
   });
 
+  it("fills a recurring payment's declared amount, which can still be changed", async () => {
+    setParams({ txn: "t1", amount: "15000" });
+    await render(<PayAgain />);
+    expect((await screen.findByLabelText("Amount (RWF)")).props.value).toBe("15000");
+  });
+
+  it("from Pay now, a payee that can't be paid again leads to the pay form with the amount", async () => {
+    setParams({ txn: "t1", amount: "15000" });
+    mockOffer.mockResolvedValue(null);
+    await render(<PayAgain />);
+    await fireEvent.press(await screen.findByText("Open the pay form"));
+    expect(router.replace).toHaveBeenCalledWith({ pathname: "/pay-new", params: { type: "pay_person", amount: "15000" } });
+  });
+
+  it("ignores an amount in the link that isn't whole RWF", async () => {
+    for (const amount of ["0", "12.5", "-5", "abc"]) {
+      setParams({ txn: "t1", amount });
+      const view = await render(<PayAgain />);
+      expect((await screen.findByLabelText("Amount (RWF)")).props.value).toBe("");
+      await view.unmount();
+    }
+  });
+
   it("refuses an empty, zero or non-whole amount without asking the server", async () => {
     await render(<PayAgain />);
     await screen.findByLabelText("Amount (RWF)");
