@@ -3,6 +3,13 @@
 // the choice is carried across the switch and used once.
 let pending: string | null = null;
 
+/**
+ * Where someone goes when they chose nothing at the end: the balance question,
+ * so Home shows a number from the first minute instead of "—". The screen is
+ * skippable and only fills in a wallet that has no balance.
+ */
+export const FIRST_BALANCE_ROUTE = "/set-balance?first=1";
+
 export function setAfterSetupRoute(path: string | null): void {
   pending = path;
 }

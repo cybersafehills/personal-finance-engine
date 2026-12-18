@@ -13,13 +13,19 @@ export function RecordBalanceForm({
   walletName,
   currency,
   wholeUnitsOnly,
+  defaultOpen = false,
+  checkCode,
 }: {
+  /** The code that shows this wallet's balance on the phone, where we know it (MTN MoMo). */
+  checkCode?: string | null;
+  /** Start open: the wallet has no balance yet, or Home's button led here. */
+  defaultOpen?: boolean;
   accountId: string;
   walletName: string;
   currency: string;
   wholeUnitsOnly: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +87,12 @@ export function RecordBalanceForm({
         right now. This is recorded as your own statement, with the time, and
         can’t be edited afterwards — enter a new one to correct it.
       </p>
+      {checkCode && (
+        <p className="text-sm text-text-secondary">
+          Not sure? Dial <strong className="font-semibold text-text-primary">{checkCode}</strong>{" "}
+          on your phone to see it. Your PIN stays with your provider.
+        </p>
+      )}
       <label htmlFor={amountId} className="flex flex-col gap-1 text-xs font-medium text-text-secondary">
         Balance ({currency})
         <input

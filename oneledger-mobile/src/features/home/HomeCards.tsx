@@ -4,7 +4,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Card, Text } from "@/components/ds";
+import { Button, Card, Text } from "@/components/ds";
 import type { Baseline } from "@/features/insights/intelligence";
 import { paceStory } from "@/features/insights/story";
 import type { CurrencyOverview } from "@/features/insights/types";
@@ -94,7 +94,7 @@ export function WalletPanel({ wallets, message, manage = true }: { wallets: Wall
   const { amountsHidden } = usePrivacy();
   const styles = useStyles();
   return <HomeSection guideId="home-wallets" title="Your wallets" action={manage ? <GuideAnchor id="home-wallets-manage"><HomeLink label="Manage" onPress={() => router.push("/wallets")} /></GuideAnchor> : undefined}>
-    {wallets === null ? <Text color="textMuted">{message}</Text> : !wallets.length ? <Text color="textMuted">No wallets yet. Add an account to start.</Text> : wallets.map((w) => <Pressable accessibilityRole="button" accessibilityLabel={`Open ${w.name}`} key={w.id} style={styles.walletRow} onPress={() => router.push({pathname:"/wallet/[id]",params:{id:w.id}})}>
+    {wallets === null ? <Text color="textMuted">{message}</Text> : !wallets.length ? <View style={{ gap: 10 }}><Text color="textMuted">No wallets yet. Add your wallet and its balance to start.</Text><Button label="Add your wallet" variant="secondary" onPress={() => router.push("/set-balance")} /></View> : wallets.map((w) => <Pressable accessibilityRole="button" accessibilityLabel={`Open ${w.name}`} key={w.id} style={styles.walletRow} onPress={() => router.push({pathname:"/wallet/[id]",params:{id:w.id}})}>
       <View style={styles.walletIcon}><Feather name={w.provider === "cash" ? "dollar-sign" : w.provider.includes("money") || w.provider.includes("momo") ? "smartphone" : "credit-card"} size={18} color={colors.accent} /></View>
       <View style={{ flex: 1, gap: 5 }}><View style={styles.walletTop}><Text variant="bodyStrong" numberOfLines={2} style={styles.walletName}>{w.name}</Text><Text variant="bodyStrong" tabular style={styles.walletAmount}>{amountsHidden ? "••••••" : w.balance.amountMinor === null ? "—" : formatMoney(w.balance.amountMinor, w.currency)}</Text></View><Text variant="caption" color="textMuted" style={styles.small}>{PROVIDER_LABEL[w.provider] ?? w.provider} · {STATUS_LABEL[w.balance.status]}</Text></View>
       <Feather name="chevron-right" size={15} color={colors.textMuted} />
