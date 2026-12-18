@@ -8,7 +8,8 @@ English (`en`) and French (`fr`) are live; Kinyarwanda (`rw`) is prepared but no
 - **Screens** call `useMessages()` and redraw when the language changes. Plain functions
   (services, validation) call `getMessages()` when they build a message.
 - **Which language**: the phone's language at first (as `Intl` reports it; on iOS this may
-  stay English unless the app declares French among its localizations — unverified), then the one chosen on this phone
+  stay English until the app declares French among its iOS localizations, for example with
+  Expo's `locales` config; app.json must not set `ios.infoPlist` by hand — unverified), then the one chosen on this phone
   (stored as `ol.locale.v1`), then the account's saved language once setup has saved it.
   Choosing a language on the first welcome screen, in setup or in Regional preferences
   applies it at once.
