@@ -20,6 +20,9 @@ const fr: Messages = {
     password: "Mot de passe",
     emailPlaceholder: "Saisissez votre e-mail",
     privacyPolicy: "Lire notre politique de confidentialité",
+    showPassword: "Afficher le mot de passe",
+    hidePassword: "Masquer le mot de passe",
+    done: "OK",
   },
 
   steps: {
@@ -36,7 +39,7 @@ const fr: Messages = {
     phone: { title: "Ajoutez votre numéro de mobile", sub: "Il complète votre profil. Il n'active pas l'enregistrement automatique.", cta: "Enregistrer mon numéro", skip: "Plus tard" },
     preferences: { title: "Comment afficher votre argent\u00a0?", sub: "Réglé selon votre pays. Modifiez ce qui ne convient pas.", cta: "C'est correct" },
     lock: { title: "Rien que pour vos yeux", sub: "Demander votre visage, votre empreinte ou votre code à l'ouverture de OneLedger.", cta: "Activer le verrouillage", skip: "Pas maintenant" },
-    ready: { title: "Vous êtes arrivé au camp", sub: "Votre profil pour l'instant. L'enregistrement automatique peut attendre.", cta: "Voir les formules" },
+    ready: { title: "Vous voilà au camp", sub: "Votre profil pour l'instant. L'enregistrement automatique peut attendre.", cta: "Voir les formules" },
     plans: { title: "Choisissez jusqu'où grimper", sub: "Prix catalogue. Le paiement n'est pas encore disponible\u00a0: rien n'est facturé.", cta: "Accéder à mes finances" },
   },
 
@@ -67,7 +70,7 @@ const fr: Messages = {
     notes_spreadsheet: "Des notes ou un tableur",
     other_app: "Une autre appli de finances",
     manual_records: "Un carnet",
-    no_tracking: "Je ne suis pas vraiment",
+    no_tracking: "Je ne fais pas vraiment de suivi",
     mtn_momo: "MTN MoMo",
     airtel_money: "Airtel Money",
     bank: "Un compte bancaire",
@@ -89,6 +92,8 @@ const fr: Messages = {
   },
 
   questions: {
+    draftNotSaved: "Votre progression n'a pas pu être enregistrée sur ce téléphone. Réessayez avant de continuer.",
+    choicesNotSaved: "Vos choix n'ont pas pu être enregistrés. Réessayez.",
     consentLabel: "Aider à améliorer l'accueil en partageant l'utilisation du produit",
     consent: "Aidez à améliorer l'accueil en partageant l'utilisation du produit. Facultatif\u00a0; ni relevés financiers ni identifiants. Modifiable dans Réglages.",
   },
@@ -134,7 +139,7 @@ const fr: Messages = {
     forgot: "Mot de passe oublié\u00a0?",
     submit: "Se connecter",
     tryAgain: "Réessayer",
-    newHere: "Nouveau ici\u00a0?",
+    newHere: "Première visite\u00a0?",
     create: "Créer un compte",
     missing: "Saisissez votre e-mail et votre mot de passe.",
     unreachableTitle: "Connexion impossible",
@@ -145,6 +150,17 @@ const fr: Messages = {
     incorrect: "E-mail ou mot de passe incorrect.",
     notConnectedTitle: "Non connecté",
     notConnectedDev: "Cette version n'est pas encore reliée à OneLedger. Ajoutez les valeurs EXPO_PUBLIC_ dans .env.local et redémarrez.",
+  },
+
+  mfa: {
+    title: "Confirmez votre identité",
+    sub: "Saisissez le code à 6 chiffres de votre application d'authentification.",
+    code: "Code",
+    help: "Vous pouvez coller le code, ou utiliser le remplissage automatique du téléphone.",
+    verify: "Vérifier",
+    lost: "Application d'authentification perdue\u00a0? Connectez-vous sur le site OneLedger et utilisez un code de secours.",
+    signOut: "Se déconnecter",
+    failed: "Impossible de vérifier le code. Vérifiez votre connexion et réessayez.",
   },
 
   registration: {
@@ -172,7 +188,7 @@ const fr: Messages = {
     intentSub: "Cela détermine ce que vous voyez. Vous pourrez le changer plus tard.",
     intentLabel: "Comment vous utiliserez OneLedger",
     lockFailed: "Le verrouillage n'a pas été activé. Réessayez, ou choisissez Pas maintenant.",
-    readyTitle: (name) => `${name}, vous êtes arrivé au camp`,
+    readyTitle: (name) => `${name}, vous voilà au camp`,
     continueToFinances: "Accéder à mes finances",
     setUpRecording: "Configurer l'enregistrement automatique",
     usingItFor: "Utilisation",

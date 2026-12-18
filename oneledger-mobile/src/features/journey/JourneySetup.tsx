@@ -57,7 +57,9 @@ export function JourneySetup() {
   const [savedPhone, setSavedPhone] = useState<string | null>(null);
   const [intent, setIntent] = useState<string>(saved?.intent ?? "personal");
   const [intentKnown, setIntentKnown] = useState(!!saved?.intent);
-  const [accountName, setAccountName] = useState(() => getMessages().setup.defaultAccountName);
+  // The suggested name follows the language until the person types their own.
+  const [typedAccountName, setAccountName] = useState<string | null>(null);
+  const accountName = typedAccountName ?? m.setup.defaultAccountName;
   const [accountCreated, setAccountCreated] = useState(false);
   /** Where to land once setup is done. */
   const [route, setRoute] = useState<string | null>(null);

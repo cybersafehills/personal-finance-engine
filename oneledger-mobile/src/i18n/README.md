@@ -7,18 +7,21 @@ English (`en`) and French (`fr`) are live; Kinyarwanda (`rw`) is prepared but no
   show in English.
 - **Screens** call `useMessages()` and redraw when the language changes. Plain functions
   (services, validation) call `getMessages()` when they build a message.
-- **Which language**: the phone's language at first, then the one chosen on this phone
+- **Which language**: the phone's language at first (as `Intl` reports it; on iOS this may
+  stay English unless the app declares French among its localizations — unverified), then the one chosen on this phone
   (stored as `ol.locale.v1`), then the account's saved language once setup has saved it.
   Choosing a language in setup or in Regional preferences applies it at once.
 
 ## Covered today
 
 The onboarding journey (welcome, questions, sign-up, email code, setup, camp, plans),
-sign-in, and their error messages. The rest of the app is still English and moves over
+sign-in and its two-step code screen, and the messages they show. The rest of the app is still English and moves over
 section by section: add a section to `en.ts`, translate it in `fr.ts`, switch the screens.
 
 Not yet translated: text that comes from the server (for example the plan recommendation
-reason) and the plain fallback screens used only when the journey flags are off.
+reason and server error sentences we don't recognise), plan names, the company line, the
+sign-up email, and the plain fallback screens used only when the journey flags are off
+(`get-started.tsx`, the plain `sign-up.tsx` and `verify-email.tsx`, `WelcomePages`).
 
 ## Turning on Kinyarwanda
 

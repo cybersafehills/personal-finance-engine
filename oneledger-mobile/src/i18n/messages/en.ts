@@ -19,6 +19,9 @@ const en = {
     password: "Password",
     emailPlaceholder: "Enter your email",
     privacyPolicy: "Read our Privacy Policy",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    done: "Done",
   },
 
   /** The words on each step of the drawn journey. */
@@ -94,6 +97,8 @@ const en = {
   },
 
   questions: {
+    draftNotSaved: "Your progress could not be saved on this phone. Try again before continuing.",
+    choicesNotSaved: "Your choices could not be saved. Try again.",
     consentLabel: "Help improve onboarding by sharing product usage",
     consent: "Help improve onboarding by sharing product usage. Optional; no financial records or credentials. Change it in Settings.",
   },
@@ -150,6 +155,18 @@ const en = {
     incorrect: "Email or password is incorrect.",
     notConnectedTitle: "Not connected",
     notConnectedDev: "This build isn't connected to OneLedger yet. Add the EXPO_PUBLIC_ values to .env.local and restart.",
+  },
+
+  /** The second step of signing in, with an authenticator app. */
+  mfa: {
+    title: "Confirm it's you",
+    sub: "Enter the 6-digit code from your authenticator app.",
+    code: "Code",
+    help: "You can paste the code, or use your phone's autofill.",
+    verify: "Verify",
+    lost: "Lost your authenticator? Sign in on the OneLedger website and use a recovery code.",
+    signOut: "Sign out",
+    failed: "Couldn't verify the code. Check your connection and try again.",
   },
 
   /** Refusals while signing up or checking the code. */
