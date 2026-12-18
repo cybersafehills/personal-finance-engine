@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useCallback } from "react";
 import { fetchWallets } from "@/api/mobile-api";
 import { Button, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
@@ -17,7 +18,7 @@ function WalletsInSpace() {
   return <Screen><ScreenHeader title="Wallets" subtitle="Choose a wallet to view its balance and activity" />
     {data?.ok ? <>
       {error ? <Text variant="caption" color="attention">Couldn’t refresh. Showing the last fetched balances.</Text> : null}
-      {data.wallets.length ? <WalletList wallets={data.wallets} /> : <EmptyState title="No wallets yet" description="Add an account to start." />}
+      {data.wallets.length ? <WalletList wallets={data.wallets} /> : <EmptyState title="No wallets yet" description="Add your wallet and its balance to start." action={<Button label="Add your wallet" onPress={() => router.push("/set-balance")} />} />}
     </> : error || data ? <EmptyState title={error ?? (data && !data.ok ? data.message : "Your wallets are unavailable.")} action={<Button label="Try again" onPress={refresh} />} />
       : <Text color="textMuted">{loading ? "Loading your wallets…" : "Your wallets are unavailable."}</Text>}
   </Screen>;
