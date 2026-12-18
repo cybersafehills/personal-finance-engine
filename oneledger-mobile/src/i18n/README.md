@@ -1,0 +1,31 @@
+# Languages in the mobile app
+
+English (`en`) and French (`fr`) are live; Kinyarwanda (`rw`) is prepared but not offered.
+
+- **Words** live in `messages/en.ts` (the source), `messages/fr.ts` and `messages/rw.ts`.
+  French must have every English key, or `tsc` fails. Kinyarwanda may leave keys out; they
+  show in English.
+- **Screens** call `useMessages()` and redraw when the language changes. Plain functions
+  (services, validation) call `getMessages()` when they build a message.
+- **Which language**: the phone's language at first, then the one chosen on this phone
+  (stored as `ol.locale.v1`), then the account's saved language once setup has saved it.
+  Choosing a language in setup or in Regional preferences applies it at once.
+
+## Covered today
+
+The onboarding journey (welcome, questions, sign-up, email code, setup, camp, plans),
+sign-in, and their error messages. The rest of the app is still English and moves over
+section by section: add a section to `en.ts`, translate it in `fr.ts`, switch the screens.
+
+Not yet translated: text that comes from the server (for example the plan recommendation
+reason) and the plain fallback screens used only when the journey flags are off.
+
+## Turning on Kinyarwanda
+
+1. Fill `messages/rw.ts` with reviewed translations.
+2. Add `"rw"` to `PICKER_LOCALES` in `locales.ts`.
+3. Add a migration so `save_onboarding_profile` and `save_onboarding_preferences` accept
+   `'rw'` (today they accept only `'en'` and `'fr'`).
+4. Do the same for the web app's language list.
+
+French needs a native speaker's review before it goes to users.

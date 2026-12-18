@@ -9,18 +9,21 @@ import { useMotionReduced } from "@/motion/preferences";
 import { journey as c } from "@/theme/journey-art";
 import { fonts } from "@/theme/typography";
 
+import { useMessages } from "@/i18n";
+
 import { useJourneyInk } from "./look";
 
 export function DemoRecord() {
   const { ink } = useJourneyInk();
   const sky = { color: ink };
+  const m = useMessages().demo;
   const [read, setRead] = useState(false);
   const still = useMotionReduced();
   return (
     <View style={styles.demo}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Read the example MoMo message" accessibilityHint="Shows the record OneLedger makes from it" onPress={() => setRead(true)} style={styles.message}>
-        <Text style={styles.from}>MoMo message (example)</Text>
-        <Text style={styles.body}>TxId 4471. Your payment of 12,500 RWF to Simba Supermarket has been completed.</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={m.readLabel} accessibilityHint={m.readHint} onPress={() => setRead(true)} style={styles.message}>
+        <Text style={styles.from}>{m.from}</Text>
+        <Text style={styles.body}>{m.body}</Text>
       </Pressable>
       <View style={styles.record} accessibilityLiveRegion="polite">
         {read ? (
@@ -28,14 +31,14 @@ export function DemoRecord() {
             <View style={styles.line}>
               <View style={styles.shop}>
                 <Text style={[sky, styles.name]}>Simba Supermarket</Text>
-                <Text style={[sky, styles.small]}>Groceries, today 18:04</Text>
+                <Text style={[sky, styles.small]}>{m.category}</Text>
               </View>
               <Text style={[sky, styles.amount]}>−12,500</Text>
             </View>
             <View style={styles.meter}><View style={styles.used} /></View>
-            <Text style={[sky, styles.small]}>Groceries: RWF 62,000 of 100,000 this month</Text>
+            <Text style={[sky, styles.small]}>{m.budget}</Text>
           </Animated.View>
-        ) : <Text style={[sky, styles.small]}>Waiting for your tap</Text>}
+        ) : <Text style={[sky, styles.small]}>{m.waiting}</Text>}
       </View>
     </View>
   );
