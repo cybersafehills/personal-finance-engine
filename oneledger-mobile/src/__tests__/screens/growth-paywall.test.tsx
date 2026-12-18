@@ -17,10 +17,13 @@ jest.mock("@/features/growth/profile",()=>({
 }));
 beforeEach(()=>{connectFakeStore();resetRouterMock();jest.clearAllMocks();});
 
-it("keeps an explicit Personal weekly choice instead of replacing it with the household recommendation",async()=>{
+it("keeps an explicit Personal choice instead of replacing it with the household recommendation, reading a stored weekly choice as monthly",async()=>{
   setParams({context:"onboarding",activation:"ios_tracking"});
   await render(<PlanAndBilling/>);
-  await waitFor(()=>expect(screen.getByRole("radio",{name:"Weekly, $0.69 per week"}).props.accessibilityState.checked).toBe(true));
+  await waitFor(()=>expect(screen.getByRole("radio",{name:"Monthly, $2.69 per month"}).props.accessibilityState.checked).toBe(true));
+  expect(screen.getByRole("header",{name:"OneLedger Personal"})).toBeTruthy();
+  // Weekly is retired: only monthly is offered.
+  expect(screen.getAllByRole("radio")).toHaveLength(1);
   await fireEvent.press(screen.getByRole("button",{name:"Continue to my finances"}));
   await waitFor(()=>expect(mockMark).toHaveBeenCalled());
   expect(router.replace).toHaveBeenCalledWith("/shortcuts");
@@ -28,9 +31,9 @@ it("keeps an explicit Personal weekly choice instead of replacing it with the ho
 it("persists a deliberate plan change without granting access and rejects arbitrary continuation destinations",async()=>{
   setParams({context:"onboarding",activation:"https://evil.test"});
   await render(<PlanAndBilling/>);
-  await waitFor(()=>expect(screen.getByRole("radio",{name:"Weekly, $0.69 per week"}).props.accessibilityState.checked).toBe(true));
+  await waitFor(()=>expect(screen.getByRole("radio",{name:"Monthly, $2.69 per month"}).props.accessibilityState.checked).toBe(true));
   await fireEvent.press(screen.getByRole("button",{name:"Show Business"}));
-  expect(screen.getByText(/Billing changed to monthly/)).toBeTruthy();
+  expect(screen.getByRole("radio",{name:"Monthly, $9.99 per month"}).props.accessibilityState.checked).toBe(true);
   await fireEvent.press(screen.getByRole("button",{name:"Continue to my finances"}));
   await waitFor(()=>expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({selection:{plan:"business",interval:"monthly"},source:"explicit"})));
   expect(router.replace).toHaveBeenCalledWith("/");

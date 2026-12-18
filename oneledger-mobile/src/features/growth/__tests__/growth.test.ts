@@ -51,17 +51,36 @@ describe("recommendation", () => {
   it("follows the approved mapping", () => {
     expect(recommendPlan({ intent: "personal_finances" }).plan).toBe("personal");
     expect(recommendPlan({ intent: "understand_spending", goals: ["understand_patterns"] }).plan).toBe("personal");
-    expect(recommendPlan({ intent: "household" }).plan).toBe("vip");
-    expect(recommendPlan({ intent: "multiple_wallets" }).plan).toBe("vip");
-    expect(recommendPlan({ intent: "build_habits", goals: ["prepare_future"] }).plan).toBe("vip");
+    // VIP is retired: sharing needs now point to Business, and everything else to Personal.
+    expect(recommendPlan({ intent: "household" }).plan).toBe("business");
+    expect(recommendPlan({ intent: "personal_finances", challenges: ["shared_finances"] }).plan).toBe("business");
+    expect(recommendPlan({ intent: "multiple_wallets" }).plan).toBe("personal");
+    expect(recommendPlan({ intent: "build_habits", goals: ["prepare_future"] }).plan).toBe("personal");
     expect(recommendPlan({ intent: "business" }).plan).toBe("business");
   });
+  it("never recommends retired VIP", () => {
+    const intents = ["personal_finances", "understand_spending", "household", "multiple_wallets", "build_habits", "business"] as const;
+    for (const intent of intents) {
+      expect(recommendPlan({ intent }).plan).not.toBe("vip");
+      expect(recommendPlan({ intent, goals: ["prepare_future"], challenges: ["shared_finances"] }).plan).not.toBe("vip");
+    }
+  });
   it("never replaces an explicit or marketing choice, and says what it would suggest", () => {
-    const r = resolveSelection({ explicit: { plan: "personal", interval: "weekly" }, marketing: { plan: "vip", interval: "yearly" }, answers: { intent: "household" } });
-    expect(r).toMatchObject({ plan: "personal", interval: "weekly", source: "explicit" });
-    expect(r.alternative?.plan).toBe("vip");
-    const m = resolveSelection({ explicit: null, marketing: { plan: "vip", interval: "yearly" }, answers: { intent: "personal_finances" } });
-    expect(m).toMatchObject({ plan: "vip", interval: "yearly", source: "marketing" });
+    const r = resolveSelection({ explicit: { plan: "personal", interval: "monthly" }, marketing: { plan: "business", interval: "monthly" }, answers: { intent: "household" } });
+    expect(r).toMatchObject({ plan: "personal", interval: "monthly", source: "explicit" });
+    expect(r.alternative?.plan).toBe("business");
+    const m = resolveSelection({ explicit: null, marketing: { plan: "business", interval: "monthly" }, answers: { intent: "personal_finances" } });
+    expect(m).toMatchObject({ plan: "business", interval: "monthly", source: "marketing" });
+    expect(m.alternative?.plan).toBe("personal");
+  });
+  it("reads a stored VIP choice as Personal and a retired interval as monthly", () => {
+    const v = resolveSelection({ explicit: { plan: "vip", interval: "yearly" }, marketing: null, answers: { intent: "personal_finances" } });
+    expect(v).toMatchObject({ plan: "personal", interval: "monthly", source: "explicit", alternative: null });
+    const mv = resolveSelection({ explicit: null, marketing: { plan: "vip", interval: "weekly" }, answers: { intent: "household" } });
+    expect(mv).toMatchObject({ plan: "personal", interval: "monthly", source: "marketing" });
+    expect(mv.alternative?.plan).toBe("business");
+    expect(resolveSelection({ explicit: { plan: "personal", interval: "weekly" }, marketing: null, answers: {} }).interval).toBe("monthly");
+    expect(resolveSelection({ explicit: { plan: "personal", interval: "yearly" }, marketing: null, answers: {} }).interval).toBe("monthly");
   });
   it("defaults to monthly and never offers weekly Business", () => {
     expect(resolveSelection({ explicit: null, marketing: null, answers: { intent: "business" } })).toMatchObject({ plan: "business", interval: "monthly", source: "recommended" });

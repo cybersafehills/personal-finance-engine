@@ -9,7 +9,7 @@
 import { normalizeAppleNotification, type AppleNotification, type AppleRenewal, type AppleTransaction } from "../../shared/billing/apple.ts";
 import { toVerifiedEvent, type BillingEvent, type VerifiedEventArgs, type VerifiedStatus } from "../../shared/billing/lifecycle.ts";
 import { productByKey } from "../../shared/billing/products.ts";
-import { auditAppleTrial, planHasTrial, type TrialRecord } from "../../shared/billing/trials.ts";
+import { auditAppleTrial, type TrialRecord } from "../../shared/billing/trials.ts";
 import type { AppleVerifier, JwsResult } from "./apple-types.ts";
 
 export type LedgerRow = {
@@ -166,7 +166,8 @@ async function applyNormalized(
   // Apple's trial is authoritative. Flag (never block) a conflict with OneLedger's own history.
   let flagged: string | null = null;
   const plan = productByKey(event.productKey)!.plan;
-  if (event.isTrial && planHasTrial(plan)) {
+  // Any trial Apple granted is audited, including a legacy VIP one (VIP is no longer offered a trial).
+  if (event.isTrial && plan !== "business") {
     const owner = await store.intentOwner(intentId);
     if (owner) {
       flagged = auditAppleTrial(await store.trialHistory(owner.userId, owner.workspaceId),

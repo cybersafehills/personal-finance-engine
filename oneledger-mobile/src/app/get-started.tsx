@@ -11,7 +11,7 @@ import { journeyFlow } from "@/features/journey/enabled";
 import { JourneyQuestions } from "@/features/journey/JourneyQuestions";
 import { OptionRow, Segmented } from "@/features/onboarding/OptionRow";
 import { storeOffer } from "@/features/plan/billing";
-import { INTERVALS, PLANS, offeredIntervals, type Interval, type PlanId } from "@/features/plan/catalog";
+import { INTERVALS, PLANS, isPlanForSale, offeredIntervals, type Interval, type PlanId } from "@/features/plan/catalog";
 import { plansVisible } from "@/features/plan/visibility";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
@@ -107,7 +107,7 @@ function Questions() {
           <Text variant="caption" color="textMuted">Optional. No financial records, amounts or credentials are included.</Text>
           {plansVisible() ? <>
           <Text variant="label" color="textSecondary">Plan</Text>
-          {PLANS.map((p) => <OptionRow key={p.id} label={p.name} selected={resolved.plan === p.id} onPress={() => { trackGrowth(p.id === resolved.plan ? "recommended_plan_selected" : "alternative_plan_selected", { plan: p.id }, `plan-${p.id}-${stamp()}`); commit({ selection: { plan: p.id, interval: resolved.interval }, selectionSource: "explicit" }); }} />)}
+          {PLANS.filter((p) => isPlanForSale(p.id)).map((p) => <OptionRow key={p.id} label={p.name} selected={resolved.plan === p.id} onPress={() => { trackGrowth(p.id === resolved.plan ? "recommended_plan_selected" : "alternative_plan_selected", { plan: p.id }, `plan-${p.id}-${stamp()}`); commit({ selection: { plan: p.id, interval: resolved.interval }, selectionSource: "explicit" }); }} />)}
           <Segmented
             label="Billing interval"
             value={resolved.interval}

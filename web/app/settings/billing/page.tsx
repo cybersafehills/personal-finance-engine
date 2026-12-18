@@ -2,7 +2,8 @@ import { PageHeader } from "../../../components/PageHeader";
 import { getActiveWorkspaceId } from "../../../lib/queries";
 import { getWorkspacePlanState } from "../../../lib/entitlements/gate";
 import { commercialPlanLabel as planLabel } from "../../../shared/growth-profile";
-import { PLANS, offeredIntervals, formatRwf, priceRwf, INTERVALS } from "../../../../marketing/src/data/plans";
+import { MONTHLY_PRICE_USD_CENTS, PLAN_COPY, PUBLIC_PLANS, formatUsdMonthly, planLabel as tierLabel } from "../../../shared/plans";
+import { isCreditsEnabled } from "../../../lib/credits/server";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 import { parseGrowthProfile } from "../../../shared/growth-profile";
 import { dismissOnboardingPlan } from "./actions";
@@ -59,13 +60,23 @@ export default async function BillingSettingsPage() {
         </p>
       </div>
 
-      {growth?.selection ? <section className="mb-4 rounded-card border border-border-subtle p-4"><h2>Your saved selection</h2><p>{growth.selection.plan.toUpperCase()} · {INTERVALS[growth.selection.interval].label} · {formatRwf(priceRwf(growth.selection.plan, growth.selection.interval)!)}</p><p>This is your interest, not a purchase or active entitlement.</p>{!growth.paywallSeen ? <form action={dismissOnboardingPlan}><button className="min-h-11 underline">Continue with my existing access</button></form> : null}</section> : null}
+      {growth?.selection ? <section className="mb-4 rounded-card border border-border-subtle p-4"><h2>Your saved selection</h2><p>{growth.selection.plan === "business" ? "Business" : "Personal"} · Monthly</p><p>This is your interest, not a purchase or active entitlement.</p>{!growth.paywallSeen ? <form action={dismissOnboardingPlan}><button className="min-h-11 underline">Continue with my existing access</button></form> : null}</section> : null}
+      {/* The 2027 catalogue: Free, Personal and Business, monthly only. VIP is no longer sold;
+          a Space that has it keeps it and sees it named above. Every plan records unlimited
+          transactions. */}
       <div className="flex flex-col gap-3">
-        {PLANS.map(p => <section key={p.id} className="rounded-card border border-border-subtle bg-surface p-4">
-          <h2 className="font-medium">{p.name}</h2><p>{p.tagline}</p>
-          <ul>{offeredIntervals(p.id).map(interval => <li key={interval}>{INTERVALS[interval].label}: {formatRwf(priceRwf(p.id, interval)!)} per {INTERVALS[interval].unit}</li>)}</ul>
-          <p className="mt-2 text-sm text-text-muted">Checkout has not launched. No payment is taken here.</p>
+        {PUBLIC_PLANS.map((id) => <section key={id} className="rounded-card border border-border-subtle bg-surface p-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-medium text-text-primary">{tierLabel(id)}</h2>
+            <span className="tabular-nums text-sm text-text-primary">{formatUsdMonthly(MONTHLY_PRICE_USD_CENTS[id])}</span>
+          </div>
+          <p className="text-sm text-text-secondary">{PLAN_COPY[id].blurb}</p>
+          <ul className="mt-2 list-disc pl-5 text-sm text-text-primary">{PLAN_COPY[id].includes.map((line) => <li key={line}>{line}</li>)}</ul>
         </section>)}
+        <p className="text-sm text-text-muted">
+          Prices are in US dollars. The App Store charges its own local price. Checkout on the web has not launched, and no payment is taken here.
+          {isCreditsEnabled() ? <> See <a href="/settings/credits" className="underline">your credits</a> for PDF statements, reports and AI assessments.</> : null}
+        </p>
       </div>
     </div>
   );

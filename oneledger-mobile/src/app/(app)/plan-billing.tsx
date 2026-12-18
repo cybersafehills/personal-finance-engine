@@ -69,7 +69,7 @@ function PlanAndBilling() {
   const tileRoom = short ? usableHeight * 0.19 : Math.max(usableHeight * 0.19, Math.min(usableHeight * 0.26, usableHeight - BESIDE_TILE));
   const tileSize = Math.round(Math.min(frameWidth * 0.6, tileRoom));
   const { activeId, active } = useActiveSpace();
-  const [selected, setSelected] = useState<PlanId>(active?.kind === "organization" ? "business" : "vip");
+  const [selected, setSelected] = useState<PlanId>(active?.kind === "organization" ? "business" : "personal");
   const [interval, setInterval] = useState<Interval>("monthly");
   const [sheet, setSheet] = useState<"current" | "selection" | "compare" | null>(null);
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null);

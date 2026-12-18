@@ -75,7 +75,8 @@ test("walks from welcome to sign-up, saving answers and the plan choice", async 
   }
   await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/sign-up"));
   expect(mockPush).toHaveBeenCalledTimes(1);
-  expect(stored()).toMatchObject({ analyticsConsent: true, step: "account", answers: { intent: "household", challenges: ["shared_finances"] }, selection: { plan: "vip", interval: "yearly" }, selectionSource: "marketing", attribution: { source: "ig" } });
+  expect(stored()).toMatchObject({ analyticsConsent: true, step: "account", answers: { intent: "household", challenges: ["shared_finances"] }, selection: { plan: "personal", interval: "monthly" }, selectionSource: "marketing", attribution: { source: "ig" } });
+  // The link's VIP yearly is retired: it is saved as Personal monthly, still the marketing choice.
   expect(JSON.stringify(stored())).not.toMatch(/password|token|@/);
   expect(onSignIn).not.toHaveBeenCalled();
 });

@@ -17,12 +17,20 @@ export type ProductKey = Exclude<`${BillingPlan}_${BillingInterval}`, "business_
  */
 export type StoreRegistration = "unregistered" | "registered";
 
+/**
+ * Whether new customers are offered the product. Retired products stay in this registry forever
+ * (Apple ids are permanent, and a legacy subscriber's renewals must still be recognised) but are
+ * never sold again. Mirrors subscription_product_sale (migration 20270325000000).
+ */
+export type SaleStatus = "for_sale" | "retired";
+
 export type BillingProduct = {
   key: ProductKey;
   plan: BillingPlan;
   interval: BillingInterval;
   appleProductId: string;
   appleRegistration: StoreRegistration;
+  saleStatus: SaleStatus;
   /** Google Play Billing is a future provider; no id is assumed. */
   googleProductId: null;
 };
@@ -39,6 +47,8 @@ export const APPLE_GROUP_LEVEL: Record<BillingPlan, 1 | 2 | 3> = { business: 1, 
 
 export const SEVEN_DAY_TRIAL_DAYS = 7;
 
+const FOR_SALE: ReadonlySet<string> = new Set(["personal_monthly", "business_monthly"]);
+
 const make = (plan: BillingPlan, interval: BillingInterval): BillingProduct => ({
   key: `${plan}_${interval}` as ProductKey,
   plan,
@@ -46,6 +56,9 @@ const make = (plan: BillingPlan, interval: BillingInterval): BillingProduct => (
   appleProductId: `me.oneledger.${plan}.${interval}`,
   // All eight checked in App Store Connect and approved by the owner on 16 December 2026.
   appleRegistration: "registered",
+  // 2027 catalogue (owner, 18 December 2026): monthly Personal and Business only. VIP, weekly and
+  // yearly are retired from sale and must not be submitted to App Review.
+  saleStatus: FOR_SALE.has(`${plan}_${interval}`) ? "for_sale" : "retired",
   googleProductId: null,
 });
 
@@ -67,5 +80,9 @@ export const INTERVAL_DAYS: Record<BillingInterval, [number, number]> = {
   weekly: [7, 7], monthly: [28, 31], yearly: [365, 366],
 };
 
-/** True only for a product the owner has confirmed in App Store Connect. */
-export const appleProductPurchasable = (p: BillingProduct): boolean => p.appleRegistration === "registered";
+/** True only for a product that is on sale and that the owner has confirmed in App Store Connect. */
+export const appleProductPurchasable = (p: BillingProduct): boolean =>
+  p.saleStatus === "for_sale" && p.appleRegistration === "registered";
+
+/** The products offered to new customers. */
+export const productsForSale = (): BillingProduct[] => PRODUCTS.filter((p) => p.saleStatus === "for_sale");

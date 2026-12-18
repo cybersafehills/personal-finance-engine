@@ -10,9 +10,12 @@ jest.mock("../queries", () => ({ loadPlan: (...a: unknown[]) => mockLoad(...a) }
 
 const registered = PRODUCTS.map(p => ({ ...p, appleRegistration: "registered" as const }));
 const unregistered = PRODUCTS.map(p => ({ ...p, appleRegistration: "unregistered" as const }));
-const tx = (o: Partial<StoreTransaction> = {}): StoreTransaction => ({ transactionId: "t1", productId: "me.oneledger.vip.monthly", signedTransaction: "jws-1", ...o });
+const tx = (o: Partial<StoreTransaction> = {}): StoreTransaction => ({ transactionId: "t1", productId: "me.oneledger.personal.monthly", signedTransaction: "jws-1", ...o });
+/** A legacy VIP subscription, retired from sale but still renewing for people who have it. */
+const vipTx = (o: Partial<StoreTransaction> = {}) => tx({ transactionId: "v1", productId: "me.oneledger.vip.monthly", signedTransaction: "jws-vip", ...o });
 const reply = (status: number, body: object) => ({ kind: "response", status, body });
-const VIP = { plan: "vip", interval: "monthly" } as const;
+const PERSONAL = { plan: "personal", interval: "monthly" } as const;
+const BUSINESS = { plan: "business", interval: "monthly" } as const;
 const order: string[] = [];
 
 function phone(o: Partial<Record<keyof NativeStore, unknown>> = {}) {
@@ -38,7 +41,7 @@ beforeEach(() => {
   submit = reply(200, { ok: true, status: "applied", detail: "purchase" });
   mockGet.mockResolvedValue(reply(200, { ok: true, config: { subscriptions: true } }));
   mockPost.mockImplementation(async (path: string) => { order.push(path.split("/").at(-1)!); return path.endsWith("intents") ? intent : submit; });
-  mockLoad.mockResolvedValue({ plan: "household", storedPlan: "household", granted: null, trialEndsAt: null, onTrial: false });
+  mockLoad.mockResolvedValue({ plan: "personal_plus", storedPlan: "personal_plus", granted: null, trialEndsAt: null, onTrial: false });
 });
 
 describe("selling", () => {
@@ -54,11 +57,24 @@ describe("selling", () => {
   it("sells nothing when the App Store returns no products", async () => {
     expect((await open(phone({ products: jest.fn(async () => []) }))).store.ready()).toBe(false);
   });
-  it("shows only the App Store's price, and never a Business trial", async () => {
+  it("shows only the App Store's price, a trial on Personal only, and never a Business trial", async () => {
     const { store } = await open();
-    expect(store.offer(VIP)).toEqual({ price: "$3.99", trialDays: 7 });
-    expect(store.offer({ plan: "business", interval: "yearly" })).toEqual({ price: "$3.99", trialDays: null });
+    expect(store.offer(PERSONAL)).toEqual({ price: "$3.99", trialDays: 7 });
+    expect(store.offer(BUSINESS)).toEqual({ price: "$3.99", trialDays: null });
     expect(store.offer({ plan: "business", interval: "weekly" })).toBeNull();
+  });
+  it("asks the App Store only for the products on sale: Personal and Business, monthly", async () => {
+    const { native } = await open();
+    expect(native.products).toHaveBeenCalledWith(["me.oneledger.personal.monthly", "me.oneledger.business.monthly"]);
+  });
+  it.each([
+    ["VIP monthly", { plan: "vip", interval: "monthly" }],
+    ["VIP yearly", { plan: "vip", interval: "yearly" }],
+    ["Personal weekly", { plan: "personal", interval: "weekly" }],
+    ["Personal yearly", { plan: "personal", interval: "yearly" }],
+    ["Business yearly", { plan: "business", interval: "yearly" }],
+  ] as const)("offers no price for retired %s", async (_n, selection) => {
+    expect((await open()).store.offer(selection)).toBeNull();
   });
   it.each([["a lost connection", { kind: "network" }], ["a 401", reply(401, {})], ["a 429", reply(429, {})], ["a 500", reply(500, {})]])("stays open through %s once it has loaded", async (_n, answer) => {
     const { store } = await open();
@@ -75,40 +91,50 @@ describe("selling", () => {
 });
 
 describe("buying", () => {
+  it.each([
+    ["VIP", { plan: "vip", interval: "monthly" }],
+    ["a yearly plan", { plan: "personal", interval: "yearly" }],
+    ["a weekly plan", { plan: "personal", interval: "weekly" }],
+  ] as const)("cannot buy retired %s, and nothing is asked for or charged", async (_n, selection) => {
+    const { store, native } = await open();
+    expect(await store.purchase(selection, "s")).toEqual({ status: "failed", message: expect.stringMatching(/Nothing was charged/) });
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(native.purchase).not.toHaveBeenCalled();
+  });
   it("asks the server first, then Apple, then the server, and finishes last", async () => {
     const { store, native } = await open();
-    expect(await store.purchase(VIP, "space-1")).toEqual({ status: "confirmed", trialEndsAt: null });
+    expect(await store.purchase(PERSONAL, "space-1")).toEqual({ status: "confirmed", trialEndsAt: null });
     expect(order).toEqual(["intents", "purchase", "transaction", "finish"]);
-    expect(mockPost).toHaveBeenCalledWith("/api/mobile/billing/intents", { workspaceId: "space-1", productKey: "vip_monthly" });
-    expect(native.purchase).toHaveBeenCalledWith("me.oneledger.vip.monthly", "token-1");
+    expect(mockPost).toHaveBeenCalledWith("/api/mobile/billing/intents", { workspaceId: "space-1", productKey: "personal_monthly" });
+    expect(native.purchase).toHaveBeenCalledWith("me.oneledger.personal.monthly", "token-1");
     expect(mockPost).toHaveBeenLastCalledWith("/api/mobile/billing/apple/transaction", { signedTransaction: "jws-1" });
   });
   it("reports a trial only when the server says the Space is on one", async () => {
-    mockLoad.mockResolvedValue({ plan: "household", storedPlan: "household", granted: null, trialEndsAt: "2027-01-08T00:00:00Z", onTrial: true });
-    expect(await (await open()).store.purchase(VIP, "s")).toEqual({ status: "confirmed", trialEndsAt: "2027-01-08T00:00:00Z" });
+    mockLoad.mockResolvedValue({ plan: "personal_plus", storedPlan: "personal_plus", granted: null, trialEndsAt: "2027-01-08T00:00:00Z", onTrial: true });
+    expect(await (await open()).store.purchase(PERSONAL, "s")).toEqual({ status: "confirmed", trialEndsAt: "2027-01-08T00:00:00Z" });
   });
   it.each([["cancelled"], ["pending"]] as const)("sends nothing when Apple says %s", async status => {
     const { store } = await open(phone({ purchase: jest.fn(async () => ({ status })) }));
-    expect(await store.purchase(VIP, "s")).toEqual({ status });
+    expect(await store.purchase(PERSONAL, "s")).toEqual({ status });
     expect(order).toEqual(["intents"]);
   });
   it("never opens Apple's sheet when the server refuses", async () => {
     intent = reply(409, { ok: false, error: "apple_account_in_use", message: "Your Apple Account already pays for a plan in another Space." });
     const { store, native } = await open(phone({ latest: jest.fn(async () => tx({ signedTransaction: "old-jws" })) }));
-    expect(await store.purchase(VIP, "s")).toEqual({ status: "failed", message: "Your Apple Account already pays for a plan in another Space." });
+    expect(await store.purchase(PERSONAL, "s")).toEqual({ status: "failed", message: "Your Apple Account already pays for a plan in another Space." });
     expect(mockPost).toHaveBeenCalledWith("/api/mobile/billing/intents", expect.objectContaining({ currentTransaction: "old-jws" }));
     expect(native.purchase).not.toHaveBeenCalled();
   });
   it("never opens Apple's sheet when offline", async () => {
     intent = { kind: "network" };
     const { store, native } = await open();
-    expect(await store.purchase(VIP, "s")).toMatchObject({ status: "failed", message: expect.stringMatching(/nothing was started or charged/) });
+    expect(await store.purchase(PERSONAL, "s")).toMatchObject({ status: "failed", message: expect.stringMatching(/nothing was started or charged/) });
     expect(native.purchase).not.toHaveBeenCalled();
   });
   it("keeps a payment when the connection drops after it, and sends it again later", async () => {
     submit = { kind: "network" };
     const { store, native } = await open();
-    expect(await store.purchase(VIP, "s")).toMatchObject({ status: "processing", message: expect.stringMatching(/won't be charged again/) });
+    expect(await store.purchase(PERSONAL, "s")).toMatchObject({ status: "processing", message: expect.stringMatching(/won't be charged again/) });
     expect(native.finish).not.toHaveBeenCalled();
     submit = reply(200, { ok: true, status: "applied" });
     native.unfinished.mockResolvedValue([tx()]);
@@ -116,31 +142,33 @@ describe("buying", () => {
     expect(native.finish).toHaveBeenCalledWith("t1");
   });
   it("says a downgrade starts at the next renewal", async () => {
-    const { store } = await open(phone({ purchase: jest.fn(async () => ({ status: "purchased", transaction: tx({ productId: "me.oneledger.vip.yearly" }) })) }));
-    expect(await store.purchase(VIP, "s")).toEqual({ status: "scheduled" });
+    // A legacy VIP subscriber moving to Personal: Apple answers with the VIP subscription still running.
+    const { store } = await open(phone({ purchase: jest.fn(async () => ({ status: "purchased", transaction: vipTx() })) }));
+    expect(await store.purchase(PERSONAL, "s")).toEqual({ status: "scheduled" });
   });
   it("says so when a payment is held for review instead of calling it active", async () => {
     submit = reply(200, { ok: true, status: "skipped", detail: "duplicate_subscription_for_space" });
-    expect(await (await open()).store.purchase(VIP, "s")).toMatchObject({ status: "processing", message: expect.stringMatching(/Contact support/) });
+    expect(await (await open()).store.purchase(PERSONAL, "s")).toMatchObject({ status: "processing", message: expect.stringMatching(/Contact support/) });
   });
   it("does not claim access the server has not given", async () => {
     mockLoad.mockResolvedValue({ plan: "free", storedPlan: "free", granted: null, trialEndsAt: null, onTrial: false });
-    expect(await (await open()).store.purchase(VIP, "s")).toMatchObject({ status: "processing" });
+    expect(await (await open()).store.purchase(PERSONAL, "s")).toMatchObject({ status: "processing" });
   });
   it("does not call an upgrade done while the Space is still on the old paid plan", async () => {
     mockLoad.mockResolvedValue({ plan: "personal_plus", storedPlan: "personal_plus", granted: null, trialEndsAt: null, onTrial: false });
-    expect(await (await open()).store.purchase(VIP, "s")).toMatchObject({ status: "processing" });
+    const native = phone({ purchase: jest.fn(async () => ({ status: "purchased", transaction: tx({ productId: "me.oneledger.business.monthly" }) })) });
+    expect(await (await open(native)).store.purchase(BUSINESS, "s")).toMatchObject({ status: "processing" });
   });
   it("does not mistake free access given by OneLedger for the purchase", async () => {
-    mockLoad.mockResolvedValue({ plan: "household", storedPlan: "free", granted: { plan: "household", endsAt: null }, trialEndsAt: null, onTrial: false });
-    expect(await (await open()).store.purchase(VIP, "s")).toMatchObject({ status: "processing" });
+    mockLoad.mockResolvedValue({ plan: "personal_plus", storedPlan: "free", granted: { plan: "personal_plus", endsAt: null }, trialEndsAt: null, onTrial: false });
+    expect(await (await open()).store.purchase(PERSONAL, "s")).toMatchObject({ status: "processing" });
   });
   it("ignores a second tap while one purchase is open", async () => {
     let done!: (v: unknown) => void;
     const { store, native } = await open(phone({ purchase: jest.fn(() => new Promise(r => { done = r; })) }));
-    const first = store.purchase(VIP, "s");
+    const first = store.purchase(PERSONAL, "s");
     await new Promise(r => setTimeout(r, 0));
-    expect(await store.purchase(VIP, "s")).toEqual({ status: "cancelled" });
+    expect(await store.purchase(PERSONAL, "s")).toEqual({ status: "cancelled" });
     done({ status: "cancelled" });
     await first;
     expect(native.purchase).toHaveBeenCalledTimes(1);
@@ -164,6 +192,25 @@ describe("transactions that arrive by themselves", () => {
     await store.onTransaction(tx({ productId: "other" }));
     expect(order).toEqual([]);
   });
+  it("still sends and finishes a legacy VIP renewal, though VIP is no longer sold", async () => {
+    const { store, native } = await open();
+    await store.onTransaction(vipTx());
+    expect(mockPost).toHaveBeenCalledWith("/api/mobile/billing/apple/transaction", { signedTransaction: "jws-vip" });
+    expect(native.finish).toHaveBeenCalledWith("v1");
+  });
+  it("still sends an unfinished payment for a retired yearly product", async () => {
+    const yearly = tx({ transactionId: "y1", productId: "me.oneledger.personal.yearly", signedTransaction: "jws-y" });
+    const { store, native } = await open(phone({ unfinished: jest.fn(async () => [yearly]) }));
+    await store.processUnfinished();
+    expect(mockPost).toHaveBeenCalledWith("/api/mobile/billing/apple/transaction", { signedTransaction: "jws-y" });
+    expect(native.finish).toHaveBeenCalledWith("y1");
+  });
+  it("tells the server about a running legacy VIP subscription when someone buys a plan on sale", async () => {
+    const { store, native } = await open(phone({ latest: jest.fn(async () => vipTx()) }));
+    await store.purchase(BUSINESS, "s");
+    expect(native.latest).toHaveBeenCalledWith(expect.arrayContaining(["me.oneledger.vip.monthly", "me.oneledger.personal.monthly"]));
+    expect(mockPost).toHaveBeenCalledWith("/api/mobile/billing/intents", expect.objectContaining({ productKey: "business_monthly", currentTransaction: "jws-vip" }));
+  });
   it("leaves another OneLedger account's payment for that account to claim", async () => {
     submit = reply(409, { ok: false, error: "belongs_to_another_account" });
     const { store, native } = await open(phone({ unfinished: jest.fn(async () => [tx()]) }));
@@ -182,6 +229,12 @@ describe("restore", () => {
     const { store, native } = await open(phone(owned));
     expect(await store.restore()).toMatchObject({ restored });
     expect(native.sync).toHaveBeenCalled();
+  });
+  it("restores a legacy VIP subscription on a new phone", async () => {
+    submit = reply(200, { ok: true, status: "applied" });
+    const { store } = await open(phone({ entitlements: jest.fn(async () => [vipTx()]) }));
+    expect(await store.restore()).toMatchObject({ restored: true });
+    expect(mockPost).toHaveBeenCalledWith("/api/mobile/billing/apple/transaction", { signedTransaction: "jws-vip" });
   });
   it("explains each way it can come back empty", async () => {
     expect((await (await open()).store.restore()).message).toMatch(/no active subscription/);

@@ -7,17 +7,24 @@ import { isBrandMotionEnabled, useFoldEnabled } from "@/components/brand/flags";
 import { useMotionReduced } from "@/motion/preferences";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
-import { PLANS, type PlanId } from "./catalog";
+import { PLANS as ALL_PLANS, isPlanForSale, type PlanId } from "./catalog";
 import { PLAN_ROOM } from "./rooms";
 
+// Only plans on sale are shown; VIP is retired (18 December 2026).
+const PLANS = ALL_PLANS.filter((p) => isPlanForSale(p.id));
+
 // The scenes are 4:3. Each fills a square box; `focus` says which part of the
-// extra width to keep (0 = left edge, 0.5 = centre).
+// extra width to keep (0 = left edge, 0.5 = centre). ART, ACTIVITIES and ICONS follow the full
+// catalogue order (Personal, VIP, Business), not the filtered on-sale list.
 export const ART = [
   { source: require("../../../assets/paywall/fold-ledger.jpg"), focus: 0.5 },
   { source: require("../../../assets/paywall/fold-garden.jpg"), focus: 0.5 },
   { source: require("../../../assets/paywall/fold-workspace.jpg"), focus: 0.55 },
 ];
 const ACTIVITIES = ["A little clarity, every day.", "More room for your goals.", "Give your business a clear view."];
+const ICONS = ["book-open", "target", "briefcase"] as const;
+/** Where a plan's scene sits in ART, which is indexed by the full catalogue. */
+const artIndex = (id: PlanId) => ALL_PLANS.findIndex(p => p.id === id);
 const GAP = 16;
 
 /** Swipeable mascot boxes, one per plan, with the neighbouring plans peeking in. */
@@ -31,7 +38,7 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
   const dragging = useRef(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [failed, setFailed] = useState<Record<number, boolean>>({});
-  const index = PLANS.findIndex(p => p.id === selected);
+  const index = Math.max(0, PLANS.findIndex(p => p.id === selected));
   const stride = tileSize + GAP;
   const { room, ink } = PLAN_ROOM[selected];
   useEffect(() => {
@@ -58,13 +65,13 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
         style={[styles.tile, { width: tileSize, height: tileSize, borderRadius: tileSize * 0.16 }, i !== index && styles.aside]}
         accessibilityElementsHidden={i !== index} importantForAccessibility={i !== index ? "no-hide-descendants" : "auto"}>
         {enabled && !failed[i] ? <Pressable accessible={false} onPress={() => onSelect(plan.id)}>
-          <Image testID={`paywall-art-${plan.id}`} source={ART[i].source} resizeMode="cover"
+          <Image testID={`paywall-art-${plan.id}`} source={ART[artIndex(plan.id)].source} resizeMode="cover"
             // Both dimensions must be set, or a bundled image keeps its own 1448×1086.
-            style={{ width: tileSize * 4 / 3, height: tileSize, marginLeft: -(tileSize / 3) * ART[i].focus }}
+            style={{ width: tileSize * 4 / 3, height: tileSize, marginLeft: -(tileSize / 3) * ART[artIndex(plan.id)].focus }}
             accessible={false} onError={() => setFailed(old => ({ ...old, [i]: true }))} accessibilityIgnoresInvertColors />
         </Pressable>
-          : <View style={styles.fallback}><Feather name={i === 0 ? "book-open" : i === 1 ? "target" : "briefcase"} size={30} color={colors.insightInk}/>
-            <Text variant="caption" color="insightInk" style={styles.center}>{ACTIVITIES[i]}</Text>
+          : <View style={styles.fallback}><Feather name={ICONS[artIndex(plan.id)]} size={30} color={colors.insightInk}/>
+            <Text variant="caption" color="insightInk" style={styles.center}>{ACTIVITIES[artIndex(plan.id)]}</Text>
             {enabled ? <Pressable accessibilityRole="button" accessibilityLabel={`Retry ${plan.name} illustration`} style={styles.retry} onPress={() => setFailed(old => ({ ...old, [i]: false }))}><Feather name="refresh-cw" size={16} color={colors.textPrimary}/><Text variant="caption">Reload image</Text></Pressable> : null}
           </View>}
       </View>)}

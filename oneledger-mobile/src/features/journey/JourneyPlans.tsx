@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { storeOffer } from "@/features/plan/billing";
-import { INTERVALS, intervalFor, offeredIntervals, PAYWALL_BENEFITS, PLANS, type Interval, type PlanId } from "@/features/plan/catalog";
+import { INTERVALS, intervalFor, isPlanForSale, offeredIntervals, PAYWALL_BENEFITS, PLANS, type Interval, type PlanId } from "@/features/plan/catalog";
 import { config } from "@/lib/config";
 import { journey as c } from "@/theme/journey-art";
 
@@ -25,7 +25,7 @@ export function JourneyPlans({ plan, interval, reason, onPlan, onInterval }: Pro
     <View>
       <Chips label="Billing" options={offeredIntervals(plan).map((i) => ({ value: i, label: INTERVALS[i].label }))} value={interval} onChange={(v) => onInterval(v as Interval)} />
       <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Plan">
-        {PLANS.map((p) => {
+        {PLANS.filter((p) => isPlanForSale(p.id)).map((p) => {
           const on = p.id === plan;
           const shown = intervalFor(p.id, interval);
           const offer = storeOffer({ plan: p.id, interval: shown });

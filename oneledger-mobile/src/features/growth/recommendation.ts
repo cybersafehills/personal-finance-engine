@@ -7,21 +7,19 @@ import type { Answers } from "./flow";
 
 export type Recommendation = { plan: PlanId; reason: string };
 
-/** Why VIP, in the person's terms; only needs the catalogue actually lists for VIP count. */
-const VIP_REASONS = {
-  shared: "VIP includes a Shared Space for a partner or family.",
-  forecast: "VIP includes cash-flow forecasting to prepare for future expenses.",
-  wallets: "VIP adds multi-wallet intelligence and removes the wallet limit.",
-} as const;
+// VIP is retired from sale (18 December 2026). Its insights moved to Personal and sharing to Business,
+// so a need that used to suggest VIP now suggests the plan that sells it.
 
 export function recommendPlan(answers: Answers): Recommendation {
   if (answers.intent === "business" || answers.goals?.includes("business_organisation")) {
     return { plan: "business", reason: "Business adds cash-flow analysis for your business and up to 3 people, including you." };
   }
-  if (answers.intent === "household" || answers.challenges?.includes("shared_finances")) return { plan: "vip", reason: VIP_REASONS.shared };
-  if (answers.goals?.includes("prepare_future")) return { plan: "vip", reason: VIP_REASONS.forecast };
-  if (answers.intent === "multiple_wallets") return { plan: "vip", reason: VIP_REASONS.wallets };
-  return { plan: "personal", reason: "Personal covers everyday spending, budgets and savings goals." };
+  if (answers.intent === "household" || answers.challenges?.includes("shared_finances")) {
+    return { plan: "business", reason: "Business includes sharing a Space with up to 3 people, including you, with roles." };
+  }
+  if (answers.goals?.includes("prepare_future")) return { plan: "personal", reason: "Personal includes cash-flow forecasting to prepare for future expenses." };
+  if (answers.intent === "multiple_wallets") return { plan: "personal", reason: "Personal removes the one-wallet limit and adds multi-wallet intelligence." };
+  return { plan: "personal", reason: "Personal covers unlimited wallets, monthly budgets and advanced insights." };
 }
 
 export type Choice = { plan: PlanId; interval: Interval } | null;
@@ -45,7 +43,9 @@ export type Resolved = {
  */
 export function resolveSelection(input: { explicit: Choice; marketing: Choice; answers: Answers }): Resolved {
   const rec = recommendPlan(input.answers);
-  const picked = input.explicit ?? input.marketing;
+  const chosen = input.explicit ?? input.marketing;
+  // A VIP choice saved before VIP was retired reads as Personal, which now sells VIP's insights.
+  const picked = chosen && chosen.plan === "vip" ? { ...chosen, plan: "personal" as const } : chosen;
   if (!picked) {
     return { plan: rec.plan, interval: "monthly", source: "recommended", alternative: null, reason: rec.reason };
   }

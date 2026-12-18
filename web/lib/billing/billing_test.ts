@@ -19,7 +19,10 @@ Deno.test("registry: eight products, approved ids, all registered, no Business w
     "me.oneledger.personal.monthly", "me.oneledger.personal.weekly", "me.oneledger.personal.yearly",
     "me.oneledger.vip.monthly", "me.oneledger.vip.weekly", "me.oneledger.vip.yearly",
   ]);
-  assert(PRODUCTS.every((p) => p.appleRegistration === "registered" && appleProductPurchasable(p)));
+  assert(PRODUCTS.every((p) => p.appleRegistration === "registered"));
+  // 2027 catalogue: only Personal and Business monthly are sold; the other six stay recognised.
+  assertEquals(PRODUCTS.filter(appleProductPurchasable).map((p) => p.key).sort(), ["business_monthly", "personal_monthly"]);
+  assert(productByAppleId("me.oneledger.vip.monthly") !== undefined, "a legacy VIP renewal is still recognised");
   assertEquals(productByAppleId("me.oneledger.business.weekly"), undefined);
   assertEquals([APPLE_GROUP_LEVEL.business, APPLE_GROUP_LEVEL.vip, APPLE_GROUP_LEVEL.personal], [1, 2, 3]);
 });
@@ -79,11 +82,12 @@ Deno.test("trials: switching plan, interval or provider never earns another owne
 });
 
 Deno.test("trials: Apple eligibility is authoritative; history never hides or grants an Apple offer", () => {
-  assertEquals(showTrialOffer({ provider: "apple", plan: "vip", storeKitEligible: true }), true);
-  assertEquals(showTrialOffer({ provider: "apple", plan: "vip", storeKitEligible: false }), false);
-  assertEquals(showTrialOffer({ provider: "apple", plan: "vip", storeKitEligible: null }), false);
+  assertEquals(showTrialOffer({ provider: "apple", plan: "personal", storeKitEligible: true }), true);
+  assertEquals(showTrialOffer({ provider: "apple", plan: "personal", storeKitEligible: false }), false);
+  assertEquals(showTrialOffer({ provider: "apple", plan: "personal", storeKitEligible: null }), false);
+  assertEquals(showTrialOffer({ provider: "apple", plan: "vip", storeKitEligible: true }), false, "VIP is retired: no trial offered");
   assertEquals(showTrialOffer({ provider: "apple", plan: "business", storeKitEligible: true }), false, "Business has no trial");
-  assertEquals([planHasTrial("personal"), planHasTrial("vip"), planHasTrial("business")], [true, true, false]);
+  assertEquals([planHasTrial("personal"), planHasTrial("vip"), planHasTrial("business")], [true, false, false]);
   assertEquals(showTrialOffer({ provider: "irembo", plan: "personal", history: [rec({ provider: "apple" })], userId: "u1", workspaceId: null }), false);
   assertEquals(auditAppleTrial([rec({ provider: "irembo", originalTransactionId: null })], { userId: "u1", workspaceId: "w1", originalTransactionId: "o2" }), "user_already_trialed");
   assertEquals(auditAppleTrial([rec({})], { userId: "u1", workspaceId: "w1", originalTransactionId: "o1" }), null);

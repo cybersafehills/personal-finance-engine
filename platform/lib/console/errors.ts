@@ -2,6 +2,18 @@
 // staff member can act on. Unknown errors become a generic message; the raw
 // database text is never shown.
 const MESSAGES: Record<string, string> = {
+  // OneLedger Credits (20270325000000)
+  price_required: "Set a price in credits before switching this service on.",
+  credits_needed_to_enable: "Set how many credits the reward gives before switching it on.",
+  credits_disabled: "Credits are switched off for the whole platform. Nothing was changed.",
+  cannot_adjust_own_credits: "You cannot change your own credits. Ask another Platform Owner.",
+  insufficient_credits: "The customer does not have that many credits to take away.",
+  duplicate_adjustment: "The same adjustment was just made. Check the customer's activity before trying again.",
+  reservation_not_committed: "Only a charge that was completed can be refunded.",
+  reservation_not_found: "That charge no longer exists.",
+  unknown_customer: "No customer with that user ID.",
+  invalid_credit_amount: "Enter a whole number of credits between -10,000 and 10,000, not 0.",
+  invalid_credit_expiry: "The expiry date must be in the future.",
   not_authorized: "Your role does not allow this action.",
   mfa_required: "Your session needs multi-factor verification again. Sign in and verify.",
   not_found: "That record no longer exists.",

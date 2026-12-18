@@ -34,10 +34,11 @@ Deno.test("tiers are supersets: free ⊂ personal_plus ⊂ household ⊂ busines
   }
 });
 
-Deno.test("collaboration entitlements start at Household, not Personal Plus", () => {
+Deno.test("collaboration entitlements are not in Personal (sharing is Business; legacy VIP keeps it)", () => {
   for (const e of ["shared_space", "space_members", "source_sharing"] as const) {
     assert(!planHasEntitlement("personal_plus", e));
     assert(planHasEntitlement("household", e));
+    assert(planHasEntitlement("business", e));
   }
 });
 
@@ -56,6 +57,8 @@ Deno.test("every entitlement is granted by at least one plan", () => {
 
 Deno.test("lowestPlanFor returns the cheapest tier that unlocks it", () => {
   assertEquals(lowestPlanFor("automated_ingestion"), "personal_plus");
+  assertEquals(lowestPlanFor("monthly_budgets"), "personal_plus");
+  assertEquals(lowestPlanFor("cash_flow_forecast"), "personal_plus");
   assertEquals(lowestPlanFor("shared_goals"), "household");
   assertEquals(lowestPlanFor("approvals"), "business");
 });
@@ -68,18 +71,22 @@ Deno.test("no data/export/deletion/security entitlement exists (assessment guard
 });
 
 Deno.test("planLabel + isPlan", () => {
-  assertEquals(planLabel("personal_plus"), "Personal Plus");
+  assertEquals(planLabel("personal_plus"), "Personal");
+  assertEquals(planLabel("household"), "VIP");
   assert(isPlan("business"));
   assert(!isPlan("enterprise"));
   assert(!isPlan(null));
 });
 
-Deno.test("rows the website sells as VIP-only are not in Personal Plus (stored tier of Personal)", () => {
-  for (const e of ["cash_flow_forecast", "multi_wallet_insights", "trend_insights", "custom_analysis_periods", "advanced_automation"] as const) {
+Deno.test("2027 catalogue: advanced insights and Personal features are in Personal and Business, not Free", () => {
+  for (const e of ["cash_flow_forecast", "multi_wallet_insights", "trend_insights", "custom_analysis_periods",
+    "monthly_budgets", "custom_categories", "recurring_automation", "advanced_reminders"] as const) {
     assert(!planHasEntitlement("free", e), `free must not grant ${e}`);
-    assert(!planHasEntitlement("personal_plus", e), `personal_plus must not grant ${e}`);
-    assert(planHasEntitlement("household", e), `household (VIP) grants ${e}`);
+    assert(planHasEntitlement("personal_plus", e), `personal_plus grants ${e}`);
     assert(planHasEntitlement("business", e), `business grants ${e}`);
-    assertEquals(lowestPlanFor(e), "household");
   }
+});
+
+Deno.test("no entitlement limits recording transactions (unlimited on every plan)", () => {
+  for (const e of ENTITLEMENTS) assert(!/transaction/i.test(e), `${e} looks like a transaction limit`);
 });

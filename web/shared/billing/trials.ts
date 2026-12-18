@@ -11,7 +11,8 @@
 import type { Provider } from "./lifecycle.ts";
 import type { BillingPlan, ProductKey } from "./products.ts";
 
-export const TRIAL_PLANS: readonly BillingPlan[] = ["personal", "vip"];
+// VIP is retired from sale (18 December 2026), so the free week is now offered on Personal only.
+export const TRIAL_PLANS: readonly BillingPlan[] = ["personal"];
 export const planHasTrial = (plan: BillingPlan): boolean => TRIAL_PLANS.includes(plan);
 
 export type TrialRecord = {
