@@ -1,13 +1,15 @@
 // Steps 8 to 15: the account, the code, setup, camp and the plans.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { act } from "react";
-import { Keyboard, StyleSheet } from "react-native";
+import { router } from "expo-router";
+import { Alert, Keyboard, StyleSheet } from "react-native";
 
 import Setup from "@/app/setup";
 import SignUp from "@/app/sign-up";
 import VerifyEmail from "@/app/verify-email";
 import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
 
+import { LEAVE_SETUP } from "../JourneySetup";
 import { HIDDEN_FIELD_OPACITY } from "../JourneyVerifyEmail";
 import { COPY, NEED_HINT } from "../steps";
 
@@ -15,6 +17,7 @@ const calls: string[] = [];
 const ok = (name: string) => jest.fn(async (..._a: unknown[]) => { calls.push(name); return { ok: true as const }; });
 const mockSignUp = jest.fn();
 const mockVerify = jest.fn();
+const mockSignOut = jest.fn(async () => {});
 const mockProfile = ok("profile");
 const mockPrefs = ok("preferences");
 const mockIntent = ok("intent");
@@ -48,7 +51,7 @@ jest.mock("react-native-safe-area-context", () => {
   const { View } = jest.requireActual("react-native");
   return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
-jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ signUp: (e: string, p: string) => mockSignUp(e, p), verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: jest.fn() }) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ signUp: (e: string, p: string) => mockSignUp(e, p), verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: jest.fn(), signOut: () => mockSignOut() }) }));
 jest.mock("@/features/auth/pending-signup", () => ({ loadPendingSignupDetails: async () => null, savePendingSignup: async () => {} }));
 jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ ...mockLock, setEnabled: (v: boolean) => mockSetLock(v), releaseAfterSignIn: jest.fn() }) }));
 jest.mock("@/features/capture/capture", () => ({ captureSupported: true }));
@@ -212,6 +215,26 @@ test("keeps Confirm off until all eight digits are in", async () => {
   await fireEvent.changeText(screen.getByLabelText("Verification code"), "1234 5678");
   await press(COPY.verify.cta);
   await waitFor(() => expect(mockVerify).toHaveBeenCalledWith("me@example.com", "12345678"));
+});
+
+test("the code step has a back arrow to the account step", async () => {
+  await render(<VerifyEmail />);
+  await header(COPY.verify.title);
+  await press("Back");
+  expect(router.back).toHaveBeenCalled();
+});
+
+test("back on the name step asks before leaving setup, and signs out only when confirmed", async () => {
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  await render(<Setup />);
+  await header(COPY.name.title);
+  await press("Back");
+  expect(alert).toHaveBeenCalledWith(LEAVE_SETUP.title, LEAVE_SETUP.message, expect.any(Array));
+  expect(mockSignOut).not.toHaveBeenCalled();
+  const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+  buttons.find((b) => b.text === LEAVE_SETUP.leave)?.onPress?.();
+  expect(mockSignOut).toHaveBeenCalledTimes(1);
+  alert.mockRestore();
 });
 
 test("saves name and money settings, shows camp and finishes without plans", async () => {

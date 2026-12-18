@@ -2,8 +2,9 @@
 // plans. It saves with the same database functions as the plain setup screen, step by step,
 // so closing the app midway resumes where it stopped.
 import { useRef, useState } from "react";
-import { Platform, type TextInputInstance } from "react-native";
+import { Alert, Platform, type TextInputInstance } from "react-native";
 
+import { useSession } from "@/features/auth/SessionProvider";
 import { captureSupported } from "@/features/capture/capture";
 import { useLock } from "@/features/lock/LockProvider";
 import { setAfterSetupRoute } from "@/features/onboarding/after-setup";
@@ -125,7 +126,15 @@ export function JourneySetup() {
     plans: "ready",
   };
   const previous = BACK[step];
-  const back = previous && !busy ? () => go(previous) : undefined;
+  const { signOut } = useSession();
+  // The name comes right after the email is confirmed, so the account already exists: going back
+  // from here means leaving setup, which signs out. Nothing typed so far is lost.
+  const leave = () =>
+    Alert.alert(LEAVE_SETUP.title, LEAVE_SETUP.message, [
+      { text: LEAVE_SETUP.stay, style: "cancel" },
+      { text: LEAVE_SETUP.leave, style: "destructive", onPress: () => void signOut() },
+    ]);
+  const back = busy ? undefined : previous ? () => go(previous) : step === "name" ? leave : undefined;
   useHardwareBack(back);
 
   const id = PLACE[step];
@@ -255,3 +264,11 @@ export function JourneySetup() {
     </JourneyFrame>
   );
 }
+
+/** Back on the first setup step: the account exists, so leaving setup signs out. */
+export const LEAVE_SETUP = {
+  title: "Leave setup?",
+  message: "Your account is saved. Sign in again any time to finish setting up.",
+  stay: "Stay",
+  leave: "Sign out",
+} as const;

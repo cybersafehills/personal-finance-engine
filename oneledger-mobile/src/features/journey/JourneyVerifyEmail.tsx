@@ -39,6 +39,7 @@ export function JourneyVerifyEmail() {
       primary={{ label: COPY.verify.cta, onPress: () => void verify(), loading: busy, disabled: resending || code.length !== SIGNUP_CODE_LENGTH || !email }}
       hint={NEED_HINT.verify}
       secondary={{ label: "I used the link: sign in", onPress: () => router.dismissTo("/sign-in") }}
+      onBack={busy ? undefined : () => (router.canGoBack() ? router.back() : router.replace("/sign-up"))}
     >
       {!saved ? <JourneyField label="Email" value={typed} onChangeText={setTyped} placeholder="Enter your email" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => codeField.current?.focus()} /> : null}
       <View style={styles.code}>
