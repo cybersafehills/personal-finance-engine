@@ -1213,11 +1213,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # referral_public_offer arrive = 294.
 # Import into the first account (20270318000000): prepare_personal_import_accounts = 295.
 # 20270325000000 adds 12 authenticated RPCs: credit_quote, credit_reserve, credit_commit, credit_release,
-# my_credit_summary, claim_welcome_credits and six console_credit_* (console_assert-gated). = 307.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "307" ]; then
-  pass "authenticated holds EXECUTE on exactly the 295 functions expected, no more"
+# my_credit_summary, claim_welcome_credits and six console_credit_* (console_assert-gated), credit_await_delivery (own holds only). = 308.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "308" ]; then
+  pass "authenticated holds EXECUTE on exactly the 308 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 307 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 308 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"

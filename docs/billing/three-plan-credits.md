@@ -59,6 +59,14 @@ Credits are internal, non-transferable entitlements for OneLedger digital servic
 - `credit_ledger` is append-only (trigger refuses update/delete, except a cascade when an account is erased). Every lot's `remaining` equals the sum of its ledger rows; the console shows any mismatch.
 - `credit_reserve → credit_commit | credit_release`, keyed by `(user, idempotency_key)`. A retry reuses the same hold; a key reused for a different service or Space is refused. A per-person row lock (`credit_accounts`) serialises spending; the harness proves 8 parallel reservations on 25 credits at 10 each give exactly 2 successes.
 - Never charged for a failed delivery: `chargeFor` (`web/lib/credits/run.ts`, unit-tested with a fake database) commits only when the result is delivered and releases on failure or exception. A deduplicated repeat never releases a hold an earlier request opened, and a key whose hold was already given back must start over. Statement creation goes through `createStatementWithCredits` (`web/lib/credits/statements.ts`) from **both** the web action and the app's `POST /api/mobile/statements/generate`. A committed hold cannot be released and a released one cannot be committed (harness). `credit_release_stale()` gives back holds older than an hour.
+
+**Queued statements** (large ones, over `STATEMENT_ASYNC_THRESHOLD`, or `async`) are charged on delivery, not when queued:
+
+1. The request reserves the charge as usual, then marks the hold `awaiting_delivery` (`credit_await_delivery`). From then on the customer cannot release or commit it.
+2. After each attempt, the statement-jobs worker reads the statement as stored and calls `credit_settle_delivery` (service role) with the creator and `pdf_statement:<client_token>`. A `ready` statement is charged; a `failed` or deleted one is given back; one still `generating` waits for the next attempt. Settling twice changes nothing.
+3. The hourly sweep leaves these holds alone. If no worker settles a hold within 7 days, it is given back.
+
+A worker that can't reach the credit functions logs `credit_settle_failed` and carries on; the hold is then settled on a later attempt or given back after 7 days. So a delivery problem can cost OneLedger a charge but never charges the customer for nothing.
 - Customers can read only their own lots, holds and ledger (RLS + MFA assurance policy). No client can grant credits; grant/award functions are service-role only.
 
 **Rewards** (`credit_reward_rules`): welcome (needs a confirmed email or phone), onboarding_complete, referral_qualified (paid once per friend when the referral **qualifies**, via a trigger on `referral_attributions`), feedback_participation, campaign. All **off with no amount**. Each is idempotent per person and event reference.
@@ -81,7 +89,7 @@ Turning credits on needs **both** `credit_controls.enabled` and `CREDITS_ENABLED
 
 ## Where things live
 
-- Database: `supabase/migrations/20270325000000_three_plan_catalogue_and_credits.sql`; tests `supabase/migrations/tests/three_plan_credits.sh` (69 checks), plus updated plan-limit fixtures and `growth_v2.sh`.
+- Database: `supabase/migrations/20270325000000_three_plan_catalogue_and_credits.sql`; tests `supabase/migrations/tests/three_plan_credits.sh` (80 checks), plus updated plan-limit fixtures and `growth_v2.sh`.
 - Shared catalogue: `web/shared/plans.ts` (entitlements, `PUBLIC_PLANS`, USD prices, copy), `web/shared/billing/products.ts` (`saleStatus`, `productsForSale`), `web/shared/billing/trials.ts`, `marketing/src/data/plans.ts` (`FOR_SALE_PLANS`, monthly only, matrix rows).
 - Web: `web/shared/credits.ts`, `web/lib/credits/server.ts`, statement charge + cost line + "not bank-issued" disclaimer (`app/reports/statements/actions.ts`, `components/GenerateStatementFlow.tsx`), `app/settings/credits`, `app/settings/billing` (three plans, USD), creation gates in `app/budgets/actions.ts` and `app/categories/actions.ts`.
 - Mobile: plan policy, catalogue, paywall/carousel/journey filtered to plans for sale, recommendations.
@@ -93,7 +101,7 @@ Turning credits on needs **both** `credit_controls.enabled` and `CREDITS_ENABLED
 2. **Prices and amounts:** credit price per service, reward amounts and expiry, Personal's PDF allowance, Business's specialized-report and AI allowances. All unset.
 3. **Purchased credits:** no consumable IAP products are defined; "purchased" origin exists but nothing sells credits yet.
 4. **Web checkout / IremboPay:** not built; IremboPay's recurring capability is unverified and is not claimed. RWF web prices are unapproved. Google Play billing is not built.
-5. **Only PDF statements are wired to credits.** Specialized reports and AI assessments have prices and allowances in the database but no charge path yet; scheduled daily AI commentary, scheduled statements, regeneration and packs run without a charge. **Blocker before pricing statements:** a statement large enough to be queued (`STATEMENT_ASYNC_THRESHOLD`) is charged when queued, not when the worker finishes; a failed worker job is not refunded automatically (staff can refund it in the console). Fix with a service-role settle from the worker before setting a statement price.
+5. **Only PDF statements are wired to credits.** Specialized reports and AI assessments have prices and allowances in the database but no charge path yet; scheduled daily AI commentary, scheduled statements, regeneration and packs run without a charge. Queued statements are handled (see "Queued statements" above).
 6. **Schedules:** `credit_release_stale()` and `credit_expire_lots()` are not scheduled (pg_cron not installed for them).
 7. **Organisation Spaces:** a new organisation Space can be created on Free, but Business features and members stay locked until it holds Business, because plans attach to an existing Space. Confirm this is acceptable.
 8. **Marketing site:** pricing pages still show VIP and RWF (pricing is hidden behind `PUBLIC_PRICING_ENABLED`, which is unset). Update before showing prices.

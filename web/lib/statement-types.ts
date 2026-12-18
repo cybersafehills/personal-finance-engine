@@ -97,7 +97,14 @@ export type PreviewOutcome =
   | { ok: false; kind: StatementErrorKind; message: string };
 
 export type GenerateOutcome =
-  | { ok: true; id: string; statementId: string; deduped: boolean }
+  | {
+    ok: true;
+    id: string;
+    statementId: string;
+    deduped: boolean;
+    /** Queued for the statement-jobs worker rather than built now; delivered later or failed. */
+    queued?: boolean;
+  }
   | { ok: false; kind: StatementErrorKind; message: string };
 
 export type DeleteOutcome =

@@ -192,6 +192,9 @@ create table public.credit_reservations (
   status text not null default 'reserved' check (status in ('reserved', 'committed', 'released', 'reversed')),
   idempotency_key text not null check (char_length(idempotency_key) between 8 and 200),
   reason text check (reason is null or char_length(reason) <= 500),
+  -- Set when the service was queued (e.g. a large statement): only the worker that delivers it may
+  -- settle the hold (credit_settle_delivery), so the person is charged on delivery, not on queueing.
+  awaiting_delivery boolean not null default false,
   created_at timestamptz not null default now(),
   settled_at timestamptz,
   unique (user_id, idempotency_key),
@@ -484,6 +487,7 @@ begin
   perform public.credit_lock_account(auth.uid());
   select * into v_res from public.credit_reservations where id = p_reservation and user_id = auth.uid() for update;
   if not found then raise exception 'reservation_not_found' using errcode = '22023'; end if;
+  if v_res.status = 'reserved' and v_res.awaiting_delivery then raise exception 'awaiting_delivery' using errcode = '55000'; end if;
   if v_res.status = 'committed' then return 'committed'; end if;
   if v_res.status <> 'reserved' then raise exception 'reservation_not_open' using errcode = '22023'; end if;
   update public.credit_reservations set status = 'committed', settled_at = now() where id = v_res.id;
@@ -501,11 +505,26 @@ begin
   perform public.credit_lock_account(auth.uid());
   select * into v_res from public.credit_reservations where id = p_reservation and user_id = auth.uid() for update;
   if not found then raise exception 'reservation_not_found' using errcode = '22023'; end if;
+  if v_res.status = 'reserved' and v_res.awaiting_delivery then raise exception 'awaiting_delivery' using errcode = '55000'; end if;
   if v_res.status = 'released' then return 'released'; end if;
   if v_res.status <> 'reserved' then raise exception 'reservation_not_open' using errcode = '22023'; end if;
   update public.credit_reservations set status = 'released', settled_at = now(), reason = left(p_reason, 500) where id = v_res.id;
   perform public.credit_restore_internal(v_res, 'release', auth.uid(), left(p_reason, 500));
   return 'released';
+end $$;
+-- The service was queued rather than delivered now: keep the hold open until the worker delivers
+-- it. From here only credit_settle_delivery (service role) can settle it. Safe to repeat.
+create function public.credit_await_delivery(p_reservation uuid) returns text
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_res public.credit_reservations;
+begin
+  if auth.uid() is null then raise exception 'not_authorized' using errcode = '42501'; end if;
+  perform public.credit_lock_account(auth.uid());
+  select * into v_res from public.credit_reservations where id = p_reservation and user_id = auth.uid() for update;
+  if not found then raise exception 'reservation_not_found' using errcode = '22023'; end if;
+  if v_res.status <> 'reserved' then return v_res.status; end if;
+  update public.credit_reservations set awaiting_delivery = true where id = v_res.id;
+  return 'awaiting_delivery';
 end $$;
 
 -- Balance and history for the signed-in person.
@@ -555,6 +574,8 @@ revoke all on function public.credit_quote(uuid, text), public.credit_reserve(uu
   public.credit_release(uuid, text), public.my_credit_summary(), public.claim_welcome_credits() from public, anon;
 grant execute on function public.credit_quote(uuid, text), public.credit_reserve(uuid, text, text), public.credit_commit(uuid),
   public.credit_release(uuid, text), public.my_credit_summary(), public.claim_welcome_credits() to authenticated;
+revoke all on function public.credit_await_delivery(uuid) from public, anon;
+grant execute on function public.credit_await_delivery(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 7. Server-side events (service role)
@@ -588,12 +609,45 @@ end $$;
 create trigger referral_credit_reward after update of status on public.referral_attributions
   for each row execute function public.trg_referral_credit_reward();
 
+-- Settles a hold for a queued service once its worker knows the outcome: commit when delivered,
+-- give it back when not. Found by the person and the request's idempotency key (for statements,
+-- 'pdf_statement:' || client_token). Service role only. Safe to repeat; 'none' when there is no hold
+-- (credits were off when it was asked for).
+create function public.credit_settle_delivery(p_user uuid, p_idempotency_key text, p_delivered boolean, p_reason text default null)
+returns text
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_res public.credit_reservations;
+begin
+  if p_user is null or p_idempotency_key is null or p_delivered is null then raise exception 'invalid_settlement' using errcode = '22023'; end if;
+  if not exists (select 1 from public.credit_accounts where user_id = p_user) then return 'none'; end if;
+  perform public.credit_lock_account(p_user);
+  select * into v_res from public.credit_reservations where user_id = p_user and idempotency_key = p_idempotency_key for update;
+  if not found then return 'none'; end if;
+  if v_res.status <> 'reserved' then return v_res.status; end if;
+  if p_delivered then
+    update public.credit_reservations set status = 'committed', settled_at = now(), awaiting_delivery = false where id = v_res.id;
+    insert into public.credit_ledger (user_id, reservation_id, entry_type, amount, service, actor)
+      values (v_res.user_id, v_res.id, 'commit', 0, v_res.service, null);
+    return 'committed';
+  end if;
+  update public.credit_reservations set status = 'released', settled_at = now(), awaiting_delivery = false,
+    reason = left(coalesce(p_reason, 'not_delivered'), 500) where id = v_res.id;
+  perform public.credit_restore_internal(v_res, 'release', null, left(coalesce(p_reason, 'not_delivered'), 500));
+  return 'released';
+end $$;
+revoke all on function public.credit_settle_delivery(uuid, text, boolean, text) from public, anon, authenticated;
+grant execute on function public.credit_settle_delivery(uuid, text, boolean, text) to service_role;
+
 -- Gives back holds left open by a crashed request (older than an hour).
 create function public.credit_release_stale() returns integer
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_res public.credit_reservations; n integer := 0; r record;
 begin
-  for r in select id, user_id from public.credit_reservations where status = 'reserved' and created_at < now() - interval '1 hour' loop
+  -- An ordinary hold is a crashed request after an hour. A hold awaiting a queued delivery waits
+  -- for its worker, but not forever: after 7 days the delivery is treated as failed and given back.
+  for r in select id, user_id from public.credit_reservations where status = 'reserved'
+      and ((not awaiting_delivery and created_at < now() - interval '1 hour')
+        or (awaiting_delivery and created_at < now() - interval '7 days')) loop
     perform public.credit_lock_account(r.user_id);
     select * into v_res from public.credit_reservations where id = r.id and status = 'reserved' for update;
     if not found then continue; end if;

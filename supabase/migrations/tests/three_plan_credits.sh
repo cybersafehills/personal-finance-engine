@@ -148,6 +148,30 @@ u1 "select public.credit_release('$TPC_R2','gave up');" >/dev/null
 tpc_expect "a released hold cannot be committed" "$(u1 "select public.credit_commit('$TPC_R2');")" "reservation_not_open"
 tpc_expect "a replayed key reports the hold's state" "$(u1 "select public.credit_reserve('$TPC_WS','pdf_statement','key-order-0002') ->> 'status';")" "released"
 
+# A queued service is charged on delivery: the hold waits for the worker, which settles it.
+tpc_q "select public.credit_grant_internal('$TPC_U1','administrative',40,null,'tpc-queue-grant');" >/dev/null
+TPC_BAL0="$(tpc_q "select public.credit_available('$TPC_U1');")"
+TPC_Q1="$(u1 "select public.credit_reserve('$TPC_WS','pdf_statement','pdf_statement:queue-0001') ->> 'reservation_id';")"
+tpc_expect "a queued hold is marked as awaiting delivery" "$(u1 "select public.credit_await_delivery('$TPC_Q1');")" "^awaiting_delivery$"
+tpc_expect "the customer cannot give back a hold awaiting delivery" "$(u1 "select public.credit_release('$TPC_Q1','cancel');")" "awaiting_delivery"
+tpc_expect "the customer cannot settle a delivery" "$(u1 "select public.credit_settle_delivery('$TPC_U1','pdf_statement:queue-0001',false,'x');")" "permission denied"
+tpc_q "update public.credit_reservations set created_at = now() - interval '2 hours' where id = '$TPC_Q1';" >/dev/null
+tpc_q "select public.credit_release_stale();" >/dev/null
+tpc_expect "the hourly sweep leaves a hold awaiting delivery alone" "$(tpc_q "select status from public.credit_reservations where id = '$TPC_Q1';")" "^reserved$"
+tpc_expect "a failed delivery is given back by the worker" "$(tpc_q "select public.credit_settle_delivery('$TPC_U1','pdf_statement:queue-0001',false,'statement_not_delivered');")" "^released$"
+tpc_expect "the credits are back after a failed delivery" "$(tpc_q "select public.credit_available('$TPC_U1');")" "^$TPC_BAL0$"
+TPC_Q2="$(u1 "select public.credit_reserve('$TPC_WS','pdf_statement','pdf_statement:queue-0002') ->> 'reservation_id';")"
+u1 "select public.credit_await_delivery('$TPC_Q2');" >/dev/null
+tpc_expect "a delivered statement is charged by the worker" "$(tpc_q "select public.credit_settle_delivery('$TPC_U1','pdf_statement:queue-0002',true);")" "^committed$"
+tpc_expect "settling twice changes nothing" "$(tpc_q "select public.credit_settle_delivery('$TPC_U1','pdf_statement:queue-0002',false);")" "^committed$"
+tpc_expect "a delivery charged once costs the price once" "$(tpc_q "select public.credit_available('$TPC_U1');")" "^$((TPC_BAL0 - 10))$"
+tpc_expect "a statement asked for while credits were off has nothing to settle" "$(tpc_q "select public.credit_settle_delivery('$TPC_U1','pdf_statement:never-held',true);")" "^none$"
+TPC_Q3="$(u1 "select public.credit_reserve('$TPC_WS','pdf_statement','pdf_statement:queue-0003') ->> 'reservation_id';")"
+u1 "select public.credit_await_delivery('$TPC_Q3');" >/dev/null
+tpc_q "update public.credit_reservations set created_at = now() - interval '8 days' where id = '$TPC_Q3';" >/dev/null
+tpc_q "select public.credit_release_stale();" >/dev/null
+tpc_expect "a delivery that never comes is given back after 7 days" "$(tpc_q "select status from public.credit_reservations where id = '$TPC_Q3';")" "^released$"
+
 # Expiry
 tpc_q "update public.credit_lots set expires_at = now() - interval '1 second' where user_id = '$TPC_U1' and origin = 'promotional';" >/dev/null
 tpc_expect "expired promotional credits are not spendable" "$(u1 "select coalesce(public.my_credit_summary() -> 'by_origin' ->> 'promotional', 'none');")" "^\(none\|0\)$"

@@ -2,6 +2,7 @@ import "server-only";
 import { allRows } from "./all-rows";
 import { supabaseSession } from "./supabase-session-server";
 import { supabaseServer } from "./supabase-server";
+import { statementChargeOutcome } from "./credits/run.ts";
 import {
   getActiveWorkspace,
   getSpaceMemberDirectory,
@@ -1146,6 +1147,7 @@ async function queueStatement(
         id: data.id,
         statementId: data.statement_id,
         deduped: false,
+        queued: true,
       };
     }
 
@@ -1194,6 +1196,7 @@ type StatementJobRow = {
   id: string;
   workspace_id: string;
   created_by: string | null;
+  client_token: string | null;
   statement_type: StatementType;
   scope: StatementScope;
   account_ids: string[] | null;
@@ -1416,6 +1419,32 @@ async function finalizeStatementJob(
   }
 }
 
+/**
+ * OneLedger Credits: a queued statement's charge is held until now. Settle it from what was
+ * actually stored: ready -> charged; failed or deleted -> given back; still generating (a failed
+ * attempt that could not even be marked failed) -> left for the next attempt. Never throws; a
+ * statement asked for while credits were off has no hold, and the database answers 'none'.
+ */
+async function settleStatementCharge(service: ServiceClient, job: StatementJobRow): Promise<void> {
+  if (!job.created_by || !job.client_token) return;
+  try {
+    const { data: row, error: readErr } = await service.from("statements")
+      .select("status, failure_reason").eq("id", job.id).maybeSingle();
+    if (readErr) throw new Error(readErr.message);
+    const outcome = statementChargeOutcome(row as { status: string; failure_reason: string | null } | null);
+    if (outcome === "wait") return;
+    const { error } = await service.rpc("credit_settle_delivery", {
+      p_user: job.created_by,
+      p_idempotency_key: `pdf_statement:${job.client_token}`,
+      p_delivered: outcome === "commit",
+      p_reason: outcome === "commit" ? null : "statement_not_delivered",
+    });
+    if (error) throw new Error(error.message);
+  } catch (e) {
+    console.error("[statement.monitor] credit_settle_failed", { statementUuid: job.id }, e);
+  }
+}
+
 export async function runStatementJobsTick(): Promise<
   StatementJobsTickSummary
 > {
@@ -1428,7 +1457,7 @@ export async function runStatementJobsTick(): Promise<
   const { data, error } = await service
     .from("statements")
     .select(
-      "id, workspace_id, created_by, statement_type, scope, account_ids, filters, period_start, period_end, timezone, notify_email, notified_at",
+      "id, workspace_id, created_by, client_token, statement_type, scope, account_ids, filters, period_start, period_end, timezone, notify_email, notified_at",
     )
     .eq("status", "generating")
     .lt("created_at", cutoff)
@@ -1446,6 +1475,7 @@ export async function runStatementJobsTick(): Promise<
   for (const job of jobs) {
     if (await finalizeStatementJob(service, job)) finalized += 1;
     else failed += 1;
+    await settleStatementCharge(service, job);
   }
   return { picked: jobs.length, finalized, failed };
 }

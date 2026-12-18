@@ -1,5 +1,5 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import { chargeFor, type Rpc } from "./run.ts";
+import { chargeFor, type Outcome, type Rpc, statementChargeOutcome } from "./run.ts";
 import type { CreditQuote } from "../../shared/credits.ts";
 
 const QUOTE: CreditQuote = {
@@ -17,7 +17,7 @@ function fakeDb(hold: Record<string, unknown> | { error: string }) {
   return { rpc, calls };
 }
 const fresh = { reservation_id: "r1", status: "reserved", replayed: false };
-const opts = <T>(run: () => Promise<T>, outcome: (r: T) => "delivered" | "duplicate" | "failed") =>
+const opts = <T>(run: () => Promise<T>, outcome: (r: T) => Outcome) =>
   ({ workspaceId: "w", service: "pdf_statement" as const, requestKey: "k", run, outcome, log: () => {} });
 
 Deno.test("a delivered service is charged once: reserve then commit", async () => {
@@ -64,4 +64,17 @@ Deno.test("no credits: refused before the service runs; credits off: runs as bef
   assertEquals(await chargeFor(off.rpc, { ...QUOTE, enabled: false }, opts(async () => "x", () => "delivered")), "x");
   assertEquals(await chargeFor(off.rpc, null, opts(async () => "y", () => "delivered")), "y");
   assertEquals(off.calls, []);
+});
+
+Deno.test("a queued service keeps its hold for the worker instead of charging now", async () => {
+  const db = fakeDb(fresh);
+  await chargeFor(db.rpc, QUOTE, opts(async () => "queued", () => "queued"));
+  assertEquals(db.calls, ["credit_reserve", "credit_await_delivery"]);
+});
+
+Deno.test("the worker charges a ready statement, gives back a failed or deleted one, and waits otherwise", () => {
+  assertEquals(statementChargeOutcome({ status: "ready" }), "commit");
+  assertEquals(statementChargeOutcome({ status: "failed" }), "release");
+  assertEquals(statementChargeOutcome(null), "release");
+  assertEquals(statementChargeOutcome({ status: "generating" }), "wait");
 });
