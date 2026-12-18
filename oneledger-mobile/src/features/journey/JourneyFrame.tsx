@@ -90,6 +90,9 @@ export function useKeyboardOpen() {
   return open;
 }
 
+/** The way out of the questions, straight to creating an account. */
+export const SKIP_TO_SIGN_UP = "Skip to sign-up";
+
 export function JourneyFrame({ step, progress, title, subtitle, primary, secondary, onBack, answers, note, need, hint, onSkipToSignUp, children }: JourneyFrameProps) {
   const window = useWindowDimensions();
   const still = useMotionReduced();
@@ -134,14 +137,6 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
             <Text variant="caption" style={[styles.count, { color: ink }]}>{progress.index + 1} of {progress.total}</Text>
             <LookSwitch />
           </View>
-          {onSkipToSignUp ? (
-            <View style={styles.skipRow}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Skip to sign-up" accessibilityHint="Leaves the questions and goes to creating your account" onPress={onSkipToSignUp} hitSlop={10} style={styles.skipIntro}>
-                <Text variant="label" style={[styles.skipIntroText, { color: ink }]}>Skip to sign-up</Text>
-                <Feather name="chevron-right" size={16} color={ink} />
-              </Pressable>
-            </View>
-          ) : null}
 
           {/* The words arrive once the landscape has moved under them, so they are never read against the wrong sky. */}
           <Animated.View key={step} style={styles.fill} entering={still ? FadeIn.duration(200) : FadeIn.delay(step === 7 || step === 6 ? 450 : 250).duration(300)}>
@@ -182,11 +177,21 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
             {hint && !typing ? (
               <Text variant="caption" accessibilityLiveRegion="polite" style={[styles.hint, { color: journey.cream }]}>{primary.disabled && !primary.loading ? hint : " "}</Text>
             ) : null}
-            {secondary && !typing ? (
-              <Pressable accessibilityRole="button" onPress={secondary.onPress} style={styles.skip}>
-                {/* Cream on the dark foreground hill (it is hidden while the keyboard is up). */}
-                <Text variant="label" style={{ color: journey.cream }}>{secondary.label}</Text>
-              </Pressable>
+            {/* Under the main button, where a thumb already is. Beside the sign-in link on the welcome. */}
+            {!typing && (secondary || onSkipToSignUp) ? (
+              <View style={styles.links}>
+                {onSkipToSignUp ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={SKIP_TO_SIGN_UP} accessibilityHint="Leaves the questions and goes to creating your account" onPress={onSkipToSignUp} style={styles.skip}>
+                    <Text variant="label" style={[styles.skipIntroText, { color: journey.cream }]}>{SKIP_TO_SIGN_UP}</Text>
+                  </Pressable>
+                ) : null}
+                {secondary ? (
+                  <Pressable accessibilityRole="button" onPress={secondary.onPress} style={styles.skip}>
+                    {/* Cream on the dark foreground hill (it is hidden while the keyboard is up). */}
+                    <Text variant="label" style={{ color: journey.cream }}>{secondary.label}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             ) : null}
           </View>
         </KeyboardAvoidingView>
@@ -234,8 +239,7 @@ const styles = StyleSheet.create({
   hint: { marginTop: 6, textAlign: "center" },
   footer: { paddingHorizontal: 24, paddingBottom: 12, minHeight: 106, justifyContent: "flex-end", alignItems: "center", gap: 2 },
   footerTyping: { minHeight: 0, paddingTop: 6, paddingBottom: 8 },
-  skipRow: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: 22, marginTop: -4 },
-  skipIntro: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 32, paddingLeft: 8 },
+  links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 22 },
   skipIntroText: { fontFamily: fonts.semibold, textDecorationLine: "underline" },
   go: { alignSelf: "stretch", minHeight: 54, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 20, paddingVertical: 12 },
   goLabel: { fontFamily: fonts.semibold, fontSize: 16 },

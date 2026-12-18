@@ -36,6 +36,9 @@ type Props =
   /** From "Create an account": starts at the example, and Back leaves. */
   | { entry: "create"; onLeave(): void };
 
+/** A list question can be left empty; the label says it skips this question only, not the rest. */
+export const SKIP_QUESTION = "Skip this question";
+
 export function JourneyQuestions(props: Props) {
   const [screen, setScreen] = useState<Screen>(props.entry === "welcome" ? "welcome" : "value");
   // On a first run the account screens are not there until asked for, so the push waits.
@@ -121,7 +124,7 @@ export function JourneyQuestions(props: Props) {
         title={copy.title}
         subtitle={copy.sub}
         answers={answers}
-        primary={{ label: def.kind === "multi" && !selected.length ? "Skip" : copy.cta, onPress: () => void next(), disabled: !canLeave(def, answers), loading: saving }}
+        primary={{ label: def.kind === "multi" && !selected.length ? SKIP_QUESTION : copy.cta, onPress: () => void next(), disabled: !canLeave(def, answers), loading: saving }}
         secondary={screen === "welcome" && props.entry === "welcome" ? { label: copy.skip!, onPress: props.onSignIn } : undefined}
         onBack={back}
         onSkipToSignUp={() => void skipToSignUp()}

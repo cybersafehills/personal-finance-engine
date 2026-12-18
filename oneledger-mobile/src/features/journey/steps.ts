@@ -35,7 +35,7 @@ type Copy = { title: string; sub: string; cta: string; skip?: string };
 
 export const COPY: Record<JourneyStepId, Copy> = {
   welcome: { title: "Your money has a story. Let's read\u00a0it.", sub: "OneLedger keeps your MoMo, bank and cash in one clear record.", cta: "Start my journey", skip: "I already have an account" },
-  value: { title: "A message becomes a record", sub: "Tap the message to see what OneLedger does with it.", cta: "That's useful" },
+  value: { title: "A message becomes a record", sub: "Tap the message to see what OneLedger does with it.", cta: "Track my money like this" },
   intent: { title: "Which way are you heading?", sub: "Pick the one that matters most today.", cta: "Continue" },
   challenges: { title: "What's in your way?", sub: "Choose up to 3 that sound like you.", cta: "Continue" },
   goals: { title: "Where do you want to get to?", sub: "Choose up to 3. You can change them later.", cta: "Continue" },

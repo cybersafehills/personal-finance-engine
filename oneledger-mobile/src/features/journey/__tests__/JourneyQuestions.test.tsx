@@ -76,7 +76,7 @@ test("walks from welcome to sign-up, saving answers and the plan choice", async 
   await press("Continue");
   for (const id of ["goals", "habits", "providers"] as const) {
     await header(COPY[id].title);
-    await press("Skip");
+    await press("Skip this question");
   }
   await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/sign-up"));
   expect(mockPush).toHaveBeenCalledTimes(1);
