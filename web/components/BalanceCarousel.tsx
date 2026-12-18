@@ -50,10 +50,13 @@ export function BalanceCarousel({
 
   return (
     <section aria-label="Wallet balances">
+      {/* `relative` keeps absolutely positioned bits of off-screen cards (the
+          screen-reader text in "Add your balance", say) clipped by this row;
+          without it they hang off the page and the whole page scrolls sideways. */}
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {cards.map((c, i) => (
           <article
