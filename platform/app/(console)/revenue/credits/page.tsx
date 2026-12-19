@@ -7,7 +7,7 @@ import { formatDate } from "../../../../lib/format";
 import { Flash } from "../../../../components/ui/Flash";
 import { Card, DataTable, EmptyState, ErrorState, KpiCard, PageHeader, StatusPill, buttonCls, inputCls } from "../../../../components/ui/primitives";
 import { SubmitButton } from "../../../../components/ui/SubmitButton";
-import { adjustCredits, reverseCharge, saveReward, saveService } from "./actions";
+import { adjustCredits, awardFeedback, reverseCharge, saveReward, saveService } from "./actions";
 
 export const metadata = { title: "Credits" };
 export const dynamic = "force-dynamic";
@@ -55,7 +55,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
           </p>
         </Card>
 
-        <Card title="Rewards" subtitle="All off until the owner sets an amount and switches them on. None is decided yet.">
+        <Card title="Rewards" subtitle="The approved amounts are filled in. Nothing is given until a reward is switched on and credits are on.">
           <div className="flex flex-col gap-3">
             {o.reward_rules.map((r) => <form key={r.event} action={saveReward} className="flex flex-wrap items-center gap-2 text-sm">
               <input type="hidden" name="event" value={r.event} />
@@ -66,7 +66,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
               {manage ? <SubmitButton className={buttonCls}>Save</SubmitButton> : null}
             </form>)}
           </div>
-          <p className="mt-3 text-xs text-text-3">Days blank = never expires. Each reward is given at most once per person and event (a referral once per friend who qualifies).</p>
+          <p className="mt-3 text-xs text-text-3">Days blank = never expires. Each reward is given at most once per person and event A referral pays only in a credits campaign: once per friend, 10 friends at most, at the amount fixed when the campaign started.</p>
         </Card>
       </div>
 
@@ -121,6 +121,11 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
             <label className="flex flex-col">Expires (optional)<input name="expires" type="date" className={inputCls} /></label>
             <label className="flex flex-1 flex-col">Reason (the customer sees it)<input name="reason" required minLength={10} maxLength={500} className={inputCls} /></label>
             <SubmitButton className={buttonCls}>Adjust</SubmitButton>
+          </form> : null}
+          {manage ? <form action={awardFeedback} className="flex flex-wrap items-end gap-2 text-sm">
+            <input type="hidden" name="user" value={user!} />
+            <label className="flex flex-col">Feedback reference (ticket or survey)<input name="reference" required minLength={3} maxLength={80} className={`${inputCls} w-64`} /></label>
+            <SubmitButton className={buttonCls}>Give feedback reward</SubmitButton>
           </form> : null}
           <p className="text-xs text-text-3">Adjustments and refunds are audited. You cannot change your own credits. A repeated submit of the same form is applied once.</p>
         </div> : null}

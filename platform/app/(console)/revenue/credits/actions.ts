@@ -56,6 +56,20 @@ export async function adjustCredits(form: FormData) {
   back(target, "ok", a.amount > 0 ? `${a.amount} credits added.` : `${-a.amount} credits taken away.`);
 }
 
+export async function awardFeedback(form: FormData) {
+  const session = await requireSession();
+  const user = str(form, "user", 36), reference = str(form, "reference", 80).trim();
+  const target = UUID.test(user) ? `${PATH}?user=${user}` : PATH;
+  if (!UUID.test(user)) back(target, "err", "Enter the customer's full user ID.");
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$/.test(reference)) back(target, "err", "Name the feedback with 3 to 80 letters, numbers, dots or dashes.");
+  const { data, error } = await session.supabase.rpc("console_credit_feedback_award", { p_user: user, p_reference: reference });
+  if (error) back(target, "err", friendlyError(error.message));
+  const status = (data as { status?: string } | null)?.status;
+  if (status === "already") back(target, "err", "This person already has credits for that feedback reference.");
+  if (status !== "granted") back(target, "err", "Nothing was given: credits or the feedback reward are off.");
+  back(target, "ok", "Feedback reward given.");
+}
+
 export async function reverseCharge(form: FormData) {
   const session = await requireSession();
   const reservation = str(form, "reservation", 36), user = str(form, "user", 36), reason = str(form, "reason").trim();

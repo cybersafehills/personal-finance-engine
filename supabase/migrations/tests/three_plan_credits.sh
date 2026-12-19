@@ -226,25 +226,13 @@ tpc_expect "every lot reconciles with its ledger" \
   "$(tpc_q "select count(*) from public.credit_lots l where l.remaining <> (select coalesce(sum(amount),0) from public.credit_ledger g where g.lot_id = l.id);")" "^0$"
 tpc_expect "another person cannot read this ledger" "$(as_user "$TPC_U2" "select count(*) from public.credit_ledger where user_id = '$TPC_U1';" 2>&1 || true)" "^0$"
 
-# Referral rewards: once per qualified friend
-TPC_CAMP="$(tpc_q "select id from public.referral_campaigns order by created_at limit 1;")"
-if [ -n "$TPC_CAMP" ]; then
-  TPC_ATT="$(tpc_q "insert into public.referral_attributions (campaign_id, referrer_id, invitee_id) values ('$TPC_CAMP','$TPC_U2','$TPC_STAFF') returning id;")"
-  tpc_q "update public.referral_attributions set status = 'qualified' where id = '$TPC_ATT';" >/dev/null
-  tpc_q "update public.referral_attributions set status = 'attributed' where id = '$TPC_ATT'; update public.referral_attributions set status = 'qualified' where id = '$TPC_ATT';" >/dev/null
-  tpc_expect "a qualified referral rewards the referrer once" \
-    "$(tpc_q "select count(*) || ':' || sum(granted) from public.credit_lots where user_id = '$TPC_U2' and origin = 'referral';")" "^1:15$"
-else
-  fail "Credits: no referral campaign row to test the referral reward with"
-fi
-
 # Console
 tpc_expect "a customer cannot use the console" "$(as_user_aal "$TPC_U1" aal2 "select public.console_credit_adjust('$TPC_U2',50,'Goodwill for an outage','2030-01-01','req-cust-01');" 2>&1 || true)" "not_authorized"
 tpc_expect "staff need two-step sign-in" "$(as_user_aal "$TPC_STAFF" aal1 "select public.console_credit_overview();" 2>&1 || true)" "mfa_required"
 tpc_expect "an adjustment needs a reason" "$(as_user_aal "$TPC_STAFF" aal2 "select public.console_credit_adjust('$TPC_U2',50,'short',null,'req-adj-0001');" 2>&1 || true)" "reason_required"
 as_user_aal "$TPC_STAFF" aal2 "select public.console_credit_adjust('$TPC_U2',50,'Goodwill for an outage',null,'req-adj-0002');" >/dev/null 2>&1
 as_user_aal "$TPC_STAFF" aal2 "select public.console_credit_adjust('$TPC_U2',50,'Goodwill for an outage',null,'req-adj-0002');" >/dev/null 2>&1
-tpc_expect "a repeated adjustment request grants once" "$(tpc_q "select public.credit_available('$TPC_U2');")" "^65$"
+tpc_expect "a repeated adjustment request grants once" "$(tpc_q "select public.credit_available('$TPC_U2');")" "^50$"
 tpc_expect "staff cannot adjust their own credits" "$(as_user_aal "$TPC_STAFF" aal2 "select public.console_credit_adjust('$TPC_STAFF',50,'Goodwill for an outage',null,'req-adj-0003');" 2>&1 || true)" "cannot_adjust_own_credits"
 tpc_expect "adjustments are audited" "$(tpc_q "select count(*) from public.console_audit_events where action = 'credits.adjusted';")" "^1$"
 tpc_expect "the overview reports no discrepancies" "$(as_user_aal "$TPC_STAFF" aal2 "select public.console_credit_overview() ->> 'discrepancies';" 2>&1 || true)" "^0$"

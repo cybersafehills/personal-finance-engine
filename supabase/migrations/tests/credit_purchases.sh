@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Sourced by run_migration_tests.sh after three_plan_credits.sh. Reuses pass, fail, as_user.
-# Covers 20270325000200: the credit pack catalogue (empty), switches, purchase grants (idempotent on
+# Covers 20270325000200: the credit pack catalogue (seeded inactive), switches, purchase grants (idempotent on
 # the store transaction id), refusals, and refunds of the unspent part only.
 echo "=== Purchased OneLedger Credits ==="
 cpx_expect() { if printf '%s' "$2" | grep -q "$3"; then pass "Credit packs: $1"; else fail "Credit packs: $1 (got: $2)"; fi; }
@@ -14,7 +14,9 @@ grant1() { cpx_svc "select public.credit_purchase_grant('apple','${2:-$CPX_U1}',
 bal1() { as_user "$CPX_U1" "select public.my_credit_summary() ->> 'balance';" 2>&1 || true; }
 
 # --- Dark and empty -----------------------------------------------------------------------
-cpx_expect "the pack catalogue is empty (owner has not decided sizes or prices)" "$(cpx_q "select count(*) from public.credit_packs;")" "^0$"
+cpx_expect "only the three approved Apple packs are seeded, all inactive" \
+  "$(cpx_q "select string_agg(provider || ':' || product_id || '=' || credits || '/' || active, ',' order by credits) from public.credit_packs;")" \
+  "^apple:me.oneledger.credits.20=20/false,apple:me.oneledger.credits.50=50/false,apple:me.oneledger.credits.120=120/false$"
 cpx_expect "every provider's purchases are off, sandbox off" \
   "$(cpx_q "select string_agg(provider || '=' || enabled || '/' || allow_sandbox, ',' order by provider collate \"C\") from public.credit_purchase_controls;")" \
   "^apple=false/false,google=false/false,irembo=false/false$"
@@ -23,7 +25,7 @@ cpx_expect "customers cannot read packs or purchases" "$(as_user "$CPX_U1" "sele
 cpx_expect "customers cannot grant a purchase" "$(as_user "$CPX_U1" "select public.credit_purchase_grant('apple','$CPX_U1','cpx.pack.50','t-self','production');" 2>&1 || true)" "permission denied"
 cpx_expect "customers cannot record a refund" "$(as_user "$CPX_U1" "select public.credit_purchase_refund('apple','t-self','$CPX_U1','cpx.pack.50','production');" 2>&1 || true)" "permission denied"
 
-# Test-only pack and switches (the real catalogue stays empty).
+# Test-only pack and switches (the seeded packs stay inactive).
 cpx_svc "insert into public.credit_packs (provider, product_id, credits, label, active) values ('apple','cpx.pack.50',50,'50 credits',true), ('apple','cpx.pack.off',120,'120 credits',false);" >/dev/null
 cpx_expect "a purchase is refused while credits are off" "$(grant1 cpx-t-0)" "credits_disabled"
 cpx_q "update public.credit_controls set enabled = true;" >/dev/null
@@ -32,7 +34,7 @@ cpx_expect "packs stay hidden while the provider is off" "$(cpx_svc "select publ
 cpx_q "update public.credit_purchase_controls set enabled = true where provider = 'apple';" >/dev/null
 cpx_expect "only active packs are offered; every pack id is listed for re-sending" \
   "$(cpx_svc "select (public.credit_packs_for_sale('apple') -> 'packs')::text || (public.credit_packs_for_sale('apple') -> 'product_ids')::text;")" \
-  '"product_id": "cpx.pack.50".*\]\["cpx.pack.50", "cpx.pack.off"\]'
+  '"product_id": "cpx.pack.50".*\]\[.*"cpx.pack.50", "cpx.pack.off"'
 cpx_expect "another provider's packs are not offered" "$(cpx_svc "select public.credit_packs_for_sale('google') -> 'packs';")" '^\[\]$'
 
 # --- Refusals ------------------------------------------------------------------------------
@@ -89,6 +91,21 @@ cpx_expect "a refund that arrives before the purchase is recorded" \
 cpx_expect "and the later submit grants nothing" "$(grant1 cpx-t-early)" "^refunded$"
 cpx_expect "a refund is honoured even with purchases switched off" \
   "$(cpx_q "update public.credit_purchase_controls set enabled = false where provider = 'apple'; update public.credit_controls set enabled = false;" >/dev/null; cpx_svc "select public.credit_purchase_refund('apple','cpx-t-sbx','$CPX_U1','cpx.pack.50','sandbox') ->> 'status';")" "^refunded$"
+
+# --- Rewards: finishing setup (20270325000300) ---------------------------------------------
+CPX_U3="dddddddd-1325-4000-8000-0000000000c3"
+CPX_U4="dddddddd-1325-4000-8000-0000000000c4"
+cpx_q "insert into auth.users (id, email, email_confirmed_at) values ('$CPX_U3','cpx-three@example.test', now()), ('$CPX_U4','cpx-four@example.test', now());" >/dev/null
+cpx_rewards() { cpx_q "select count(*) || ':' || coalesce(sum(granted), 0) || ':' || coalesce(max(note), '') from public.credit_lots where user_id = '$1';"; }
+as_user "$CPX_U3" "select public.complete_profile_onboarding();" >/dev/null 2>&1 || true
+cpx_expect "finishing setup gives nothing while credits and the reward are off" "$(cpx_rewards "$CPX_U3")" "^0:0:$"
+cpx_q "update public.credit_controls set enabled = true; update public.credit_reward_rules set enabled = true where event = 'onboarding_complete';" >/dev/null
+as_user "$CPX_U3" "select public.complete_profile_onboarding();" >/dev/null 2>&1 || true
+cpx_expect "someone who had already finished setup gets nothing later" "$(cpx_rewards "$CPX_U3")" "^0:0:$"
+as_user "$CPX_U4" "select public.complete_profile_onboarding();" >/dev/null 2>&1 || true
+as_user "$CPX_U4" "select public.complete_profile_onboarding();" >/dev/null 2>&1 || true
+cpx_expect "finishing setup gives 10 credits, once" "$(cpx_rewards "$CPX_U4")" "^1:10:Setup complete reward$"
+cpx_q "update public.credit_reward_rules set enabled = false where event = 'onboarding_complete';" >/dev/null
 
 # Leave shared state as found.
 psql -d pfe_rls >/dev/null <<SQL

@@ -1219,10 +1219,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Import into the first account (20270318000000): prepare_personal_import_accounts = 295.
 # 20270325000000 adds 12 authenticated RPCs: credit_quote, credit_reserve, credit_commit, credit_release,
 # my_credit_summary, claim_welcome_credits and six console_credit_* (console_assert-gated), credit_await_delivery (own holds only). = 308.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "308" ]; then
-  pass "authenticated holds EXECUTE on exactly the 308 functions expected, no more"
+# 20270325000400 adds console_credit_feedback_award (console_assert-gated) = 309.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "309" ]; then
+  pass "authenticated holds EXECUTE on exactly the 309 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 308 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 309 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11347,6 +11348,7 @@ source "$SCRIPT_DIR/billing_engine.sh"
 source "$SCRIPT_DIR/platform_access.sh"
 source "$SCRIPT_DIR/referral_rewards.sh"
 source "$SCRIPT_DIR/three_plan_credits.sh"
+source "$SCRIPT_DIR/credit_referrals.sh"
 source "$SCRIPT_DIR/credit_purchases.sh"
 source "$SCRIPT_DIR/notification_engagement.sh"
 

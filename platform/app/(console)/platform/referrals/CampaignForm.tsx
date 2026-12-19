@@ -20,6 +20,8 @@ export function CampaignForm({ id, initial, started }: { id?: string; initial: V
     <Field label={label} hint={hint}><input className={field} type="number" inputMode="numeric" min={min} max={max} required value={v[key] as string} onChange={(e) => set({ [key]: e.target.value })} /></Field>
   );
   const rewards = v.reward !== "none";
+  const credits = v.reward === "credits";
+  const freeDays = rewards && !credits;
   const most = maxFreeDays(v);
   const problem = toTerms(v, started);
 
@@ -38,14 +40,15 @@ export function CampaignForm({ id, initial, started }: { id?: string; initial: V
       </Card>
 
       {started ? <p className="rounded-control bg-info-soft px-3 py-2.5 text-sm text-info-ink">This campaign has started, so its reward and rules are fixed. People get the offer they were invited with.</p> : <>
-        <Card title="Reward" subtitle="Free days of a plan, added to each person's own Space. No money changes hands.">
+        <Card title="Reward" subtitle="Free days of a plan, or OneLedger Credits for the inviter. No money changes hands.">
           <div className="grid gap-3 md:grid-cols-3">
             <Field label="What people earn"><select className={field} value={v.reward} onChange={(e) => set({ reward: e.target.value as Values["reward"] })}>
-              <option value="household">Days of VIP</option><option value="personal_plus">Days of Personal</option><option value="none">Nothing, only record invitations</option>
+              <option value="household">Days of VIP</option><option value="personal_plus">Days of Personal</option><option value="credits">OneLedger Credits (inviter only)</option><option value="none">Nothing, only record invitations</option>
             </select></Field>
-            {rewards ? <>{number("referrer_days", "Days for the inviter", "For each friend who counts", 365, 0)}{number("friend_days", "Days for the friend", "Once, when they count", 365, 0)}</> : null}
+            {freeDays ? <>{number("referrer_days", "Days for the inviter", "For each friend who counts", 365, 0)}{number("friend_days", "Days for the friend", "Once, when they count", 365, 0)}</> : null}
           </div>
-          {rewards ? <div className="mt-4">
+          {credits ? <p className="mt-3 text-sm text-text-2">The inviter gets the referral reward set under Credits, for 10 friends at most. The friend gets nothing extra. The campaign can only start while credits and that reward are on.</p> : null}
+          {freeDays ? <div className="mt-4">
             <p className="text-sm font-medium">Bonuses</p>
             <p className="text-xs text-text-3">Extra days for an inviter when this many of their friends count.</p>
             <ul className="mt-2 flex flex-col gap-2">{v.milestones.map((m, i) => {
@@ -78,7 +81,7 @@ export function CampaignForm({ id, initial, started }: { id?: string; initial: V
           {started ? null : <Field label="Start date (optional)" hint="Empty: when it is started"><input className={field} type="date" value={v.starts} onChange={(e) => set({ starts: e.target.value })} /></Field>}
           <Field label="Last day (optional)" hint="Empty: until you end it"><input className={field} type="date" value={v.ends} onChange={(e) => set({ ends: e.target.value })} /></Field>
           {number("max_referrals", "Friends in total", "Nobody can join after this", 1_000_000)}
-          {rewards ? number("max_rewards_per_referrer", "Friends per inviter", "Who earn them days", 1000) : null}
+          {rewards ? number("max_rewards_per_referrer", "Friends per inviter", credits ? "Who earn them credits (10 at most)" : "Who earn them days", credits ? 10 : 1000) : null}
         </div>
       </Card>
     </div>
@@ -87,13 +90,13 @@ export function CampaignForm({ id, initial, started }: { id?: string; initial: V
       <Card title="What people see">
         {rewards ? <div className="rounded-card bg-accent p-4 text-accent-fg">
           <p className="text-base font-semibold leading-snug">{offerTitle(v)}</p>
-          <p className="mt-1 text-sm opacity-90">{v.message.trim() || "When a friend gets going, the free days are added for you."}</p>
+          <p className="mt-1 text-sm opacity-90">{v.message.trim() || (credits ? "When a friend gets going, the credits are added for you." : "When a friend gets going, the free days are added for you.")}</p>
           <p className="mt-3 rounded-control bg-surface px-3 py-2 text-center font-mono text-lg font-semibold tracking-widest text-text">K7MP 2QXR</p>
         </div> : <p className="text-sm text-text-2">An invitation to share, with no reward mentioned anywhere.</p>}
         {rewards ? <p className="mt-3 text-sm text-text-2">A friend counts once they {qualifyText(v)}.</p> : null}
-        {rewards ? v.milestones.filter((m) => m.friends && m.days).map((m, i) => <p key={i} className="mt-1 text-sm text-text-2">{m.friends} friends: {m.days} extra days.</p>) : null}
+        {freeDays ? v.milestones.filter((m) => m.friends && m.days).map((m, i) => <p key={i} className="mt-1 text-sm text-text-2">{m.friends} friends: {m.days} extra days.</p>) : null}
       </Card>
-      {rewards ? <Card title="Most it could give">
+      {freeDays ? <Card title="Most it could give">
         <p className="text-2xl font-semibold tabular-nums">{most.toLocaleString("en-US")} days</p>
         <p className="mt-1 text-sm text-text-2">About {Math.round(most / 30).toLocaleString("en-US")} months of {planName(v.reward)}, if every place is taken. Lower “Friends in total” to reduce it.</p>
       </Card> : null}

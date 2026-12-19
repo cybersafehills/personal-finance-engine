@@ -85,6 +85,8 @@ const MESSAGES: Record<string, string> = {
   terms_locked: "This campaign has started, so its reward and rules cannot change. End it and start a new one instead.",
   campaign_ended: "This campaign has ended, so it can no longer be changed.",
   campaign_already_live: "Another campaign is running. Pause or end it first.",
+  credits_reward_off: "Credits or the referral reward are off. Switch them on under Credits first.",
+  invalid_reference: "Name the feedback with 3 to 80 letters, numbers, dots or dashes.",
   not_open: "That reset has already been used or withdrawn.",
 };
 

@@ -72,3 +72,18 @@ Deno.test("the shared message carries the gift, the code and the link, and nothi
   for (const part of ["14 days of VIP", "K7MP2QXR", "https://oneledger.me/join/K7MP2QXR"]) assertStringIncludes(text, part);
   assert(!shareMessage({ offer: null, code: "a".repeat(32), url: null }).includes("free"));
 });
+
+Deno.test("a credits offer is worded in English and French, with no free days", () => {
+  const offer = parseOffer({ ...TERMS, plan: undefined, reward: "credits", credits: 25, credit_days: 180 })!;
+  assertEquals([offer.plan, offer.credits, offer.creditDays], [null, 25, 180]);
+  assertEquals(offerTitle(offer), "Get 25 OneLedger Credits per friend");
+  assertEquals(offerTitle(offer, "fr"), "Recevez 25 crédits OneLedger par ami");
+  const summary = { offer, code: "K7MP2QXR", url: null };
+  assertEquals(shareMessage(summary), "I use OneLedger to keep track of my money. Join me. My code is K7MP2QXR.");
+  assertStringIncludes(shareMessage(summary, "fr"), "Mon code est K7MP2QXR.");
+  for (const [lang, needle] of [["en", "25 OneLedger Credits"], ["fr", "25 crédits OneLedger"]] as const) {
+    const rules = offerRules(offer, date, lang).join(" ");
+    assertStringIncludes(rules, needle);
+    assert(!/VIP|Free days/.test(rules));
+  }
+});

@@ -623,7 +623,9 @@ begin
     case when p_event = 'referral_qualified' then 'referral' else 'promotional' end,
     v_rule.credits,
     case when v_rule.expires_days is null then null else now() + make_interval(days => v_rule.expires_days) end,
-    'reward:' || p_event || ':' || p_user || ':' || coalesce(p_reference, 'once'), null, 'Reward: ' || p_event);
+    'reward:' || p_event || ':' || p_user || ':' || coalesce(p_reference, 'once'), null,
+    case p_event when 'onboarding_complete' then 'Setup complete reward' when 'referral_qualified' then 'Referral reward'
+      when 'feedback_participation' then 'Feedback reward' else 'Reward' end);
 end $$;
 
 -- A referral pays the referrer once per friend, when the friend QUALIFIES (real use, judged by the

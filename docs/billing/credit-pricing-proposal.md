@@ -7,7 +7,14 @@ approval did not turn anything on.
 
 Drafted 18 December 2026 for the three-plan catalogue in [three-plan-credits.md](three-plan-credits.md).
 
-## The one assumption everything hangs on
+> **Amendment, 19 December 2026 (owner, relayed by the release session).** Packs are now 20 credits
+> for $0.99, 50 for $1.99 and 120 for $3.99. A purchased credit therefore costs about **3 to 5 US
+> cents**, not 10. Service prices in credits (5 / 15 / 20), plan allowances and reward amounts are
+> unchanged. Where the text below says ten cents, or prices a service in dollars, read this instead:
+> a PDF statement is about $0.17 to $0.25, a specialized report $0.50 to $0.74, an AI assessment
+> $0.66 to $0.99, all before Apple's commission.
+
+## The one assumption everything hangs on (approved 18 December, superseded by the amendment)
 
 **1 credit ≈ US$0.10 to the customer.** Plan prices are $0.99/month (Personal) and $5.99/month
 (Business). At ten cents a credit, the numbers are easy to reason about and every price fits a
@@ -49,7 +56,7 @@ switched on in the console.
 | --- | --- | --- | --- |
 | Welcome | **10** | 90 days | Enough for two PDF statements, so a new Free user can try the paid service. |
 | Onboarding complete | **10** | 90 days | Rewards finishing setup. Welcome plus onboarding (20) covers exactly one AI assessment. |
-| Referral qualified | **25** | 180 days | Paid to the referrer only once the friend qualifies under the existing referral rules. |
+| Referral qualified | **25** | 180 days | Paid to the referrer only once the friend qualifies, in a credits campaign only: 10 friends at most per campaign, at the amount fixed when it started (amended 19 December). |
 | Feedback participation | **5** | 90 days | Small, so it can't be farmed. |
 | Campaign | **off** | per campaign | Set per campaign when one is planned. |
 

@@ -72,6 +72,8 @@ A worker that can't reach the credit functions logs `credit_settle_failed` and c
 
 **Rewards** (`credit_reward_rules`): welcome (needs a confirmed email or phone), onboarding_complete, referral_qualified (paid once per friend when the referral **qualifies**, via a trigger on `referral_attributions`), feedback_participation, campaign. Approved amounts: welcome 10, onboarding_complete 10 and feedback_participation 5 (each expires after 90 days), referral_qualified 25 (180 days); campaign is set per campaign. All are stored **off**. Each is idempotent per person and event reference.
 
+On 19 December 2026 the owner decided (relayed by the release session) that rewards and referrals go on with this release. See "Turning rewards and referrals on" below: two of the rewards cannot be paid yet.
+
 **Console** (`platform/app/(console)/revenue/credits`, permission `view_credits` for owner/admin/finance, `manage_credits` for Platform Owner):
 overview (master switch, outstanding by origin, 30-day grants and redemptions, open holds, integrity), prices per service, reward rules, a reward watch (≥5 rewards in 7 days), customer lookup with ledger, audited adjustments (reason required, no self-adjustment, repeat-safe) and audited refunds of a committed charge.
 
@@ -108,7 +110,31 @@ Turning credits on needs **both** `credit_controls.enabled` and `CREDITS_ENABLED
 
 | Switch | Where | Effect when on |
 | --- | --- | --- |
-| `credit_reward_rules.enabled` + `credits` + `expires_days` | console → Credits → Rewards | that reward is given (approved: welcome 10, onboarding 10, referral 25, feedback 5); also needs credits on. Only welcome (claim button) and referral (trigger) have an awarding path today |
+| `credit_reward_rules.enabled` + `credits` + `expires_days` | console → Credits → Rewards | that reward is given (approved: welcome 10, onboarding 10, referral 25, feedback 5); also needs credits on. Awarding paths: welcome (claim button, web Settings → Credits), onboarding_complete (trigger when setup is completed, web and app), referral (trigger, but see below). **feedback_participation has none** |
+
+### Turning rewards and referrals on
+
+Nothing here has been done. In order, at release:
+
+1. `credit_controls.enabled` (database) and `CREDITS_ENABLED=true` (web env).
+2. `activate_credit_sweeps.sql`, once, so expired rewards are removed.
+3. Console → Credits → Rewards: switch on welcome (10, 90 days), onboarding_complete (10, 90 days), referral_qualified (25, 180 days) and feedback_participation (5, 90 days). Leave campaign off.
+4. For referrals: `REFERRALS_ENABLED=true` (web env); in the console, create a campaign with the reward "OneLedger Credits" and start it (refused while credits or the referral reward are off); then `supabase/scheduling/activate_referral_rewards.sql`, once.
+
+Onboarding reward: only setup completed **after** the rule is on counts. Accounts that had already finished (including every account marked complete on 22 October 2026) get nothing. Unlike welcome, it does not ask for a confirmed email or phone.
+
+**Credits referral campaigns** (owner, 19 December 2026; migration `20270325000400`):
+
+- A qualified friend gives the **inviter** the referral reward; the friend gets nothing extra and nobody gets premium days. Premium-days and no-reward campaigns never pay credits.
+- The amount and expiry are fixed when the campaign first starts, so editing the rule later does not change a running offer.
+- At most 10 friends per inviter in each campaign (the campaign can set fewer). Friends past the cap still count, unrewarded.
+- While credits or the rule are off, friends who have done enough keep waiting; they are not counted unpaid.
+- Mobile app builds older than this change read a credits offer as no offer. They need the new build to show it.
+- Taking a referral back removes only the unspent part of that reward (credits in an open hold are reported as held), and frees the place.
+
+**Feedback reward:** Console → Credits → look up the customer → "Give feedback reward" with a ticket or survey reference. Once per person per reference, audited, needs `manage_credits`, and staff cannot award themselves.
+
+**Not translated:** the web app and the console are English only. In the mobile app the credits offer's title, message, steps, rules and share message are also in French; the rest of the Invite friends screen is English.
 
 **Paid services**
 
@@ -126,10 +152,10 @@ The Lender summary and the AI assessment exist **only as paid services**: with c
 | Switch / secret | Where | Effect when on |
 | --- | --- | --- |
 | `MOBILE_API_ENABLED` | web env | already on in production; every `/api/mobile/*` route (credits, packs, purchases) answers 404 without it |
-| `credit_packs` rows (`provider`, `product_id`, `credits`, `label`, `active`) | database (service role insert) | a pack exists; only `active` packs are offered or granted. **Empty**: pack sizes and prices are not decided |
+| `credit_packs` rows (`provider`, `product_id`, `credits`, `label`, `active`) | database (service role) | a pack exists; only `active` packs are offered or granted. Seeded **inactive**: `me.oneledger.credits.20`, `.50`, `.120` |
 | `credit_purchase_controls` (apple / google / irembo): `enabled`, `allow_sandbox` | database | that store may sell packs; sandbox purchases grant credits only with `allow_sandbox` |
 | `CREDIT_PURCHASES_APPLE_ENABLED` | web env | `GET /api/mobile/credits/packs`, `POST /api/mobile/credits/apple/transaction`; also opens the App Store notification route for pack refunds. Needs `CREDITS_ENABLED`, `APPLE_ROOT_CA_PEM` and `APPLE_APP_APPLE_ID` (and `BILLING_APPLE_ALLOW_SANDBOX` for sandbox) |
-| App Store Connect consumables | Apple | one consumable per pack, with the same product id as `credit_packs.product_id` (not created) |
+| App Store Connect consumables | Apple | one consumable per pack, same product id, priced $0.99 / $1.99 / $3.99 (USD base). **Not created**: needs the owner's separate yes |
 | `CREDIT_PURCHASES_GOOGLE_ENABLED`, `GOOGLE_PLAY_PACKAGE_NAME` (the Expo app's Android package is `me.oneledger.companion`), `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, `GOOGLE_PLAY_RTDN_AUDIENCE` | web env | prepared only; the route answers 503 `not_configured` until these exist **and** the verifier is written (`web/lib/credits/providers/google-play.ts`, console steps listed there) |
 | `CREDIT_PURCHASES_IREMBO_ENABLED`, `IREMBOPAY_API_BASE_URL`, `IREMBOPAY_SECRET_KEY`, `IREMBOPAY_WEBHOOK_SECRET` (names are OneLedger's; final list depends on IremboPay's documentation) | web env | prepared only; 503 `not_configured` until IremboPay's API is known and the gateway is written (`web/lib/credits/providers/irembo-pay.ts`) |
 
@@ -162,18 +188,18 @@ Rules printed on the PDF:
 
 ## Purchased credits (packs)
 
-Built, dark and **empty** (migration `20270325000200`).
+Built and dark (migration `20270325000200`; packs seeded inactive by `20270325000300`).
 
-- **Catalogue:** `credit_packs` (provider, store product id, credits, label, active). No pack is seeded; the proposal's "50 credits for $4.99" is an example only.
+- **Catalogue:** `credit_packs` (provider, store product id, credits, label, active). Three Apple packs, approved 19 December 2026: 20 credits $0.99, 50 credits $1.99, 120 credits $3.99 (revised by the owner, 19 December 2026), so a credit costs about 3 to 5 US cents. All inactive. No RWF price for Apple; francs can be set when IremboPay exists.
 - **Apple:** the app lists packs from `GET /api/mobile/credits/packs?provider=apple` (active packs only, and every pack id so unfinished purchases can be re-sent), prices them with StoreKit, and buys with `appAccountToken` = the person's user id. It posts the signed transaction to `POST /api/mobile/credits/apple/transaction` and **finishes it only after a 200**. The server verifies the signature with the subscription verifier, requires the token to be the caller, and calls `credit_purchase_grant`.
 - **One grant path for every store:** `credit_purchase_grant(provider, user, product, transaction ref, environment, revoked)`. One `purchased` lot per store transaction (unique on provider + transaction ref), so retries, restores and notifications never grant twice. Refuses while credits or the provider are off, for sandbox unless allowed, for an unknown or inactive pack, and for another person's transaction. A transaction already revoked when it arrives is recorded and never granted.
-- **Refunds (policy pending owner decision):** an App Store `REFUND` or `REVOKE` for a pack calls `credit_purchase_refund`. It removes **only the still-unspent part of that purchase's lot** (an `adjust` ledger row, so the lot still reconciles, shown to the person as "Refunded by the store"), records removed / held / spent, and flags the purchase `needs_review`. Credits already spent are not clawed back. Credits of that lot sitting in an open hold are recorded as `refund_held`; if that hold is later given back, they return to the person. A refund that arrives before the purchase is recorded first, so the later submit grants nothing. Refunds are honoured whatever the database switches say, but Apple can only deliver them while the notification route is open (`BILLING_APPLE_ENABLED` or `CREDIT_PURCHASES_APPLE_ENABLED`); keep one of them on once any pack has been sold, or a refund is answered 404 and Apple retries for a limited time only. With only the credits flag on, subscription notifications are acknowledged and ignored (`subscriptions_off`), not left for Apple to retry. Review with `select * from public.credit_purchases where needs_review order by created_at desc;` (no console screen yet).
+- **Refunds (approved by the owner, 19 December 2026):** an App Store `REFUND` or `REVOKE` for a pack calls `credit_purchase_refund`. It removes **only the still-unspent part of that purchase's lot** (an `adjust` ledger row, so the lot still reconciles, shown to the person as "Refunded by the store"), records removed / held / spent, and flags the purchase `needs_review`. Credits already spent are not clawed back. Credits of that lot sitting in an open hold are recorded as `refund_held`; if that hold is later given back, they return to the person. A refund that arrives before the purchase is recorded first, so the later submit grants nothing. Refunds are honoured whatever the database switches say, but Apple can only deliver them while the notification route is open (`BILLING_APPLE_ENABLED` or `CREDIT_PURCHASES_APPLE_ENABLED`); keep one of them on once any pack has been sold, or a refund is answered 404 and Apple retries for a limited time only. With only the credits flag on, subscription notifications are acknowledged and ignored (`subscriptions_off`), not left for Apple to retry. Review with `select * from public.credit_purchases where needs_review order by created_at desc;` (no console screen yet).
 - **Google Play and IremboPay:** adapters, env checks and routes exist and refuse with `not_configured`. Nothing calls Google or IremboPay. See the two provider files for the exact steps.
 - **Tests:** harness `credit_purchases.sh` (39 checks: dark and empty, refusals, idempotency, sandbox, another person, revoked, partial refund, refund before purchase, ledger reconciliation); deno `purchases_test.ts`, `providers_test.ts`; jest `apple-credits.test.ts`, `credits.test.tsx`. Not run against a real App Store, device or database.
 
 ## Where things live
 
-- Database: `supabase/migrations/20270325000000_three_plan_catalogue_and_credits.sql`; tests `supabase/migrations/tests/three_plan_credits.sh` (80 checks), plus updated plan-limit fixtures and `growth_v2.sh`.
+- Database: `supabase/migrations/20270325000000_three_plan_catalogue_and_credits.sql`; credits referrals and feedback `…000400`; tests `supabase/migrations/tests/three_plan_credits.sh`, `credit_referrals.sh`, plus updated plan-limit fixtures and `growth_v2.sh`.
 - Shared catalogue: `web/shared/plans.ts` (entitlements, `PUBLIC_PLANS`, USD prices, copy), `web/shared/billing/products.ts` (`saleStatus`, `productsForSale`), `web/shared/billing/trials.ts`, `marketing/src/data/plans.ts` (`FOR_SALE_PLANS`, monthly and yearly, USD prices, matrix rows).
 - Purchased credits: `web/lib/credits/purchases.ts` (grant path, Apple), `purchase-store.ts`, `providers/google-play.ts`, `providers/irembo-pay.ts`; routes `web/app/api/mobile/credits/{packs,apple/transaction,google/purchase}`, `web/app/api/billing/irembo/credits`; app `oneledger-mobile/src/features/credits/{apple-credits.ts,AppleCreditsSession.tsx,BuyCredits.tsx}`; native `oneledger-mobile/modules/oneledger-store/ios/StoreCore.swift` (`consumables`).
 - Credits in the app: `GET /api/mobile/credits` (balance, by origin, expiring, history), screen `oneledger-mobile/src/app/(app)/credits.tsx` (More → Documents → Credits). Statements in the app show the price before Generate (`GET /api/mobile/credits/quote?service=pdf_statement`).
@@ -193,9 +219,10 @@ Built, dark and **empty** (migration `20270325000200`).
 
 ## Open owner decisions
 
-1. **Pack sizes and prices** (and their RWF prices for IremboPay). Nothing is seeded; the proposal's examples are not decisions. Once decided: create the consumables in App Store Connect, insert inactive `credit_packs` rows with the same product ids, then switch them on.
-2. **Refund policy for purchased credits.** Built default (pending decision): remove only the unspent part of the refunded purchase, keep what was spent, record held credits, and flag each refund for review. Options the owner may choose instead: claw back spent credits from other lots, or lock the account after repeated refunds.
-3. **Turning credits on** (`credit_controls.enabled` + `CREDITS_ENABLED`), each service and each reward.
+1. **Creating the three consumables in App Store Connect.**
+2. **RWF pack prices**, when IremboPay exists.
+3. **Check the new pack prices against cost.** An AI assessment (20 credits) now sells for $0.66 to $0.99 before Apple's commission; compare that with what one model call costs.
+4. **Pack value against Business.** 120 credits for $3.99 buys almost what Business includes in a month (5 reports and 3 assessments are 135 credits) for less than the $5.99 plan.
 
 ## Not done
 
@@ -203,7 +230,7 @@ Built, dark and **empty** (migration `20270325000200`).
 2. **Buy credits needs a new app build** (native `consumables()`); it has run only in unit tests with the store mocked. The Swift change has not been compiled here.
 3. **Google Play billing and IremboPay:** prepared only. Google needs a Play merchant account, products, a service account and the verifier (TODO in `google-play.ts`); IremboPay needs merchant approval and API documentation (TODO in `irembo-pay.ts`). IremboPay's recurring capability is unverified and is not claimed. RWF web prices are unapproved.
 4. **Unpaid runs:** scheduled daily AI commentary, scheduled statements, regeneration and packs still run without a charge. AI assessment refuses household Spaces for now. Nothing has run against a real database, AI provider or device; only unit and database tests.
-5. **Rewards:** nothing grants `subscription` credits; only welcome and referral rewards have an awarding path (onboarding, feedback and campaign rules exist but nothing awards them).
+5. **Rewards:** nothing grants `subscription` credits, and nothing awards the campaign rule. Welcome, onboarding, referral and feedback rewards have awarding paths; all are off.
 6. **Marketing site:** pricing pages still show VIP and RWF (pricing is hidden behind `PUBLIC_PRICING_ENABLED`, which is unset). Update before showing prices.
 7. **Recurring automation:** the entitlement exists; the feature itself is in open PRs #483/#485.
 8. **Fixed: connector discovery and the wallet limit.** Wallets created by the service role (connector discovery, `apply_connector_discovery`) are never refused by the wallet limit, so discovery cannot fail and lose transactions. Customer requests (web session, the app's `create_supported_wallet`) are still limited. **Consequence:** a Free Space can hold more than one wallet when they come from a connected source.
@@ -214,7 +241,7 @@ Built, dark and **empty** (migration `20270325000200`).
 
 ## Rollback
 
-See the migration header: drop the credit tables and functions, the referral trigger and the console permissions; restore `create_subscription_intent` from `20270315000200`; drop `subscription_product_sale`; restore the old plan limit rows. No customer data is touched by the forward migration.
+See the migration header: drop the credit tables and functions and the console permissions (for `…000400`, see its header); restore `create_subscription_intent` from `20270315000200`; drop `subscription_product_sale`; restore the old plan limit rows. No customer data is touched by the forward migration.
 
 Migration `20270325000100` (Lender summary and AI assessment tables) rolls back on its own: `drop table public.ai_assessments; drop table public.lender_summaries;`.
 

@@ -1,10 +1,9 @@
 -- Purchased OneLedger Credits (consumable in-app purchases). Everything here is DARK and EMPTY.
 --
 -- What applying this changes for anyone today: NOTHING.
---   * credit_packs is created EMPTY. Pack sizes and prices are NOT decided by the owner
---     (docs/billing/credit-pricing-proposal.md gives an example only); no pack is seeded.
+--   * credit_packs is created empty; 20270325000300 seeds the three Apple packs, inactive.
 --   * credit_purchase_controls has one row per provider (apple, google, irembo), all off, sandbox off.
---   * Granting also needs credit_controls.enabled (off) and an ACTIVE pack (there are none).
+--   * Granting also needs credit_controls.enabled (off) and an ACTIVE pack (none is).
 --
 -- Flow (Apple; Google Play and IremboPay plug into the same functions):
 --   1. The app lists credit_packs_for_sale('apple') (through the server, service role).
@@ -18,7 +17,7 @@
 --   5. A refund or revoke (App Store Server Notification) calls credit_purchase_refund: only the
 --      still-unspent part of THAT lot is removed, with a matching ledger row, and the purchase is
 --      flagged for owner review. A refund that arrives before the app submitted the purchase is
---      recorded first, so a later submit grants nothing. The refund policy itself is pending an owner
+--      recorded first, so a later submit grants nothing. The owner approved this refund rule
 --      decision (docs/billing/three-plan-credits.md).
 --
 -- ROLLBACK (nothing else depends on these objects; no lot is created while packs are empty):
@@ -50,7 +49,7 @@ create table public.credit_packs (
   primary key (provider, product_id)
 );
 comment on table public.credit_packs is
-  'Credit packs sold through a store. Empty until the owner decides sizes and prices. Only active packs are offered or granted. Service-role only.';
+  'Credit packs sold through a store. Only active packs are offered or granted. Service-role only.';
 
 -- One row per store purchase of a pack. Unique per (provider, transaction_ref): the idempotency key.
 create table public.credit_purchases (
@@ -63,7 +62,7 @@ create table public.credit_purchases (
   credits integer not null check (credits >= 0),
   lot_id uuid references public.credit_lots (id) on delete set null,
   status text not null check (status in ('granted', 'refunded')),
-  -- Refund bookkeeping, for owner review (the refund policy is pending an owner decision):
+  -- Refund bookkeeping, for owner review (remove only the unspent part; approved by the owner):
   -- removed = unspent credits taken back; held = credits of this lot in open holds at refund time
   -- (they can come back to the person if that hold is later given back); spent = already used.
   refund_removed integer check (refund_removed is null or refund_removed >= 0),
