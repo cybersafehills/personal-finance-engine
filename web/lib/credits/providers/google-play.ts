@@ -66,7 +66,7 @@ export interface GooglePlayVerifier {
  * GOOGLE_PLAY_PACKAGE_NAME. Until then this returns null, and every Google purchase is refused as
  * not configured, even with the env set: nothing is ever granted from an unverified purchase.
  */
-export function googlePlayVerifierFromEnv(_env: Env): GooglePlayVerifier | null {
+export function googlePlayVerifierFromEnv(): GooglePlayVerifier | null {
   return null;
 }
 
@@ -100,7 +100,7 @@ export async function processGooglePackPurchase(
 ): Promise<GoogleResult> {
   const cfg = googlePlayConfigFromEnv(d.env);
   if (!cfg.ok) return { status: "not_configured", missing: cfg.missing };
-  const verifier = d.verifier === undefined ? googlePlayVerifierFromEnv(d.env) : d.verifier;
+  const verifier = d.verifier === undefined ? googlePlayVerifierFromEnv() : d.verifier;
   if (!verifier) return { status: "not_configured", missing: ["google_play_verifier (not implemented)"] };
   const mapped = mapGoogleProductPurchase(await verifier.productPurchase(input.productId, input.purchaseToken), { userId: d.userId, productId: input.productId });
   if (!mapped.ok) return { status: "not_granted", reason: mapped.reason };

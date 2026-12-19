@@ -47,7 +47,7 @@ export interface IremboPayGateway {
   verifyWebhook(rawBody: string, headers: Headers): Promise<IremboPaidInvoice | null>;
 }
 
-export function iremboPayGatewayFromEnv(_env: Env): IremboPayGateway | null {
+export function iremboPayGatewayFromEnv(): IremboPayGateway | null {
   return null;
 }
 
@@ -82,7 +82,7 @@ export async function processIremboPayWebhook(
 ): Promise<IremboResult> {
   const cfg = iremboPayConfigFromEnv(d.env);
   if (!cfg.ok) return { status: "not_configured", missing: cfg.missing };
-  const gateway = d.gateway === undefined ? iremboPayGatewayFromEnv(d.env) : d.gateway;
+  const gateway = d.gateway === undefined ? iremboPayGatewayFromEnv() : d.gateway;
   if (!gateway) return { status: "not_configured", missing: ["irembopay_gateway (not implemented: API not confirmed)"] };
   const invoice = await gateway.verifyWebhook(rawBody, headers);
   if (!invoice) return { status: "not_granted", reason: "bad_signature" };

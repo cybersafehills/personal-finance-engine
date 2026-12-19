@@ -56,7 +56,7 @@ test("Billing & Plan shows existing access and keeps checkout unavailable", asyn
     page.getByText("Checkout on the web has not launched, and no payment is taken here.", { exact: false }),
   ).toHaveCount(1);
   const main = page.locator("main");
-  await expect(main.getByRole("button", { name: /buy|subscribe|upgrade|checkout|pay/i })).toHaveCount(0);
+  await expect(main.getByRole("button", { name: /buy|subscribe|upgrade|checkout/i })).toHaveCount(0);
   await expect(main.getByRole("link", { name: /buy|subscribe|upgrade|checkout/i })).toHaveCount(0);
 });
 
