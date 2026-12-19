@@ -2,7 +2,8 @@ import "server-only";
 import { isLogTransport } from "./gate";
 
 // Pindo (Rwanda) single SMS: https://docs.pindo.ai/docs/messaging/send-sms
-const PINDO_URL = "https://api.pindo.io/v1/sms/";
+// PINDO_BASE_URL points the browser tests at a stand-in; leave it unset otherwise.
+const pindoUrl = () => `${process.env.PINDO_BASE_URL || "https://api.pindo.io"}/v1/sms/`;
 
 /** True when the gateway accepted the message. Never logs the number or the text in production. */
 export async function sendSms(msisdn: string, text: string): Promise<boolean> {
@@ -11,7 +12,7 @@ export async function sendSms(msisdn: string, text: string): Promise<boolean> {
     return true;
   }
   try {
-    const res = await fetch(PINDO_URL, {
+    const res = await fetch(pindoUrl(), {
       method: "POST",
       headers: {
         authorization: `Bearer ${process.env.PINDO_API_TOKEN}`,

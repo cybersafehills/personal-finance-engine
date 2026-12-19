@@ -88,7 +88,11 @@ begin
     return jsonb_build_object('status', 'too_many_numbers');
   end if;
 
-  select max(created_at) into v_last from public.phone_verification_codes where user_id = p_user;
+  -- A code that was used doesn't make the next one wait: someone who has just
+  -- proved one number can add another straight away. The hourly and daily
+  -- limits below still count every code.
+  select max(created_at) into v_last from public.phone_verification_codes
+   where user_id = p_user and consumed_at is null;
   if v_last is not null and v_last > now() - interval '60 seconds' then
     return jsonb_build_object(
       'status', 'wait',

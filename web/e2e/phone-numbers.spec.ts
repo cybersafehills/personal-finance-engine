@@ -1,0 +1,139 @@
+// Number verification, on its own server with the flag on. Pindo is a stand-in
+// this spec listens on, so the code is read from what would have been texted.
+import { createServer, type Server } from "node:http";
+import { request as playwrightRequest, type Page } from "@playwright/test";
+
+import { test, expect } from "./fixtures";
+import { adminClient, testUserId } from "./seed";
+import { E2E_USER } from "./test-users";
+
+const FIRST = "0788000111";
+const SECOND = "0789000222";
+const ACCOUNT_NAME = "E2E MTN MoMo (phones)";
+const METER = "04555666777";
+
+let gateway: Server;
+const texts: { to: string; text: string; sender: string }[] = [];
+const intents: string[] = [];
+
+test.beforeAll(async () => {
+  gateway = createServer((req, res) => {
+    let body = "";
+    req.on("data", (chunk) => (body += chunk));
+    req.on("end", () => {
+      texts.push(JSON.parse(body));
+      res.writeHead(201, { "content-type": "application/json" }).end("{}");
+    });
+  });
+  await new Promise<void>((done) => gateway.listen(3424, "127.0.0.1", done));
+
+  const db = adminClient();
+  const userId = await testUserId(db);
+  await db.from("user_phone_numbers").delete().eq("user_id", userId);
+  await db.from("phone_verification_codes").delete().eq("user_id", userId);
+});
+
+test.afterAll(async () => {
+  await new Promise((done) => gateway.close(done));
+  const db = adminClient();
+  const userId = await testUserId(db);
+  if (intents.length) {
+    await db.from("payment_events").delete().in("payment_intent_id", intents);
+    await db.from("payment_intents").delete().in("id", intents);
+  }
+  await db.from("trusted_recipients").delete().eq("account_reference", METER);
+  await db.from("accounts").delete().eq("name", ACCOUNT_NAME);
+  await db.from("user_phone_numbers").delete().eq("user_id", userId);
+  await db.from("phone_verification_codes").delete().eq("user_id", userId);
+});
+
+async function verify(page: Page, number: string) {
+  const before = texts.length;
+  await page.getByLabel("Mobile number").fill(number);
+  await page.getByRole("button", { name: "Send code" }).click();
+  await expect.poll(() => texts.length).toBe(before + 1);
+  const sent = texts[before];
+  expect(sent.to).toBe(`+25${number}`);
+  const code = /\d{6}/.exec(sent.text)![0];
+  await page.getByLabel(/^Code sent to/).fill(code);
+  await page.getByRole("button", { name: "Verify" }).click();
+}
+
+test("verify two numbers and choose the one used for transactions", async ({ page }, info) => {
+  const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: true });
+
+  await page.goto("/onboarding/phone");
+  await shot("onboarding-phone");
+  await page.goto("/settings/phone-numbers");
+  await shot("settings-empty");
+  await verify(page, FIRST);
+  await expect(page.getByText("Primary · used for your transactions")).toBeVisible();
+  await shot("settings-first");
+
+  await page.getByRole("button", { name: "Add another number" }).click();
+  await verify(page, SECOND);
+  await expect(page.getByRole("button", { name: "Yes, make it primary" })).toBeVisible();
+  await shot("settings-second");
+  await page.getByRole("button", { name: /^No, keep/ }).click();
+
+  await page.goto("/settings");
+  await expect(page.getByRole("link", { name: /Phone numbers/ })).toBeVisible();
+  await shot("settings-index");
+
+  const db = adminClient();
+  await db.from("accounts").insert({
+    workspace_id: (await db.from("workspace_memberships").select("workspace_id").eq("user_id", await testUserId(db)).eq("role", "owner").limit(1).single()).data!.workspace_id,
+    name: ACCOUNT_NAME,
+    provider: "mtn_momo",
+    currency: "RWF",
+  });
+  await page.goto("/pay/new/buy_airtime");
+  await shot("pay-airtime-mine");
+  await page.getByLabel("Someone else").check();
+  await shot("pay-airtime-other");
+  await page.goto("/pay/new/buy_electricity");
+  await shot("pay-electricity");
+});
+
+test("the app's API picks each code and keeps meters", async ({ baseURL }) => {
+  const api = await playwrightRequest.newContext({ baseURL });
+  try {
+    const signIn = await api.post("/api/mobile/auth/sign-in", { data: { email: E2E_USER.email, password: E2E_USER.password } });
+    const headers = { authorization: `Bearer ${(await signIn.json()).access_token}` };
+
+    const config = await (await api.get("/api/mobile/config", { headers })).json();
+    expect(config.config).toMatchObject({ utilityPayments: true, phoneVerification: true });
+
+    const listed = await (await api.get("/api/mobile/phones", { headers })).json();
+    expect(listed.enabled).toBe(true);
+    expect(listed.phones.map((p: { msisdn: string }) => p.msisdn)).toEqual(["250788000111", "250789000222"]);
+
+    const db = adminClient();
+    const { data: account } = await db.from("accounts").select("id").eq("name", ACCOUNT_NAME).single();
+    const pay = async (data: Record<string, unknown>) => {
+      const res = await api.post("/api/mobile/pay/intents", { headers, data: { sourceAccountId: account!.id, idempotencyKey: crypto.randomUUID(), ...data } });
+      const body = await res.json();
+      if (body.intent) intents.push(body.intent.id);
+      return { status: res.status(), body };
+    };
+
+    const mine = await pay({ paymentType: "buy_airtime", amountMinor: 500 });
+    expect(mine.body.intent.instruction.display).toBe("*182*2*1*1*1*500#");
+    const primary = await pay({ paymentType: "buy_airtime", amountMinor: 600, recipientMsisdn: FIRST });
+    expect(primary.body.intent.instruction.display).toBe("*182*2*1*1*1*600#");
+    const other = await pay({ paymentType: "buy_airtime", amountMinor: 700, recipientMsisdn: SECOND });
+    expect(other.body.intent.instruction.display).toBe(`*182*2*1*1*2*700*${SECOND}#`);
+    const power = await pay({ paymentType: "buy_electricity", amountMinor: 1500, meterNumber: METER });
+    expect(power.body.intent.instruction.display).toBe(`*720*1*${METER}*1500#`);
+    expect(power.body.intent.meterNumber).toBe(METER);
+
+    const saved = await (await api.post("/api/mobile/meters", { headers, data: { meterNumber: METER, name: "Home", makeDefault: true } })).json();
+    expect(saved.meters[0]).toMatchObject({ meter: METER, name: "Home", isDefault: true });
+
+    const removed = await api.post("/api/mobile/phones", { headers, data: { action: "remove", phoneId: listed.phones[1].id } });
+    expect(removed.status()).toBe(200);
+    expect((await (await api.get("/api/mobile/phones", { headers })).json()).phones).toHaveLength(1);
+  } finally {
+    await api.dispose();
+  }
+});

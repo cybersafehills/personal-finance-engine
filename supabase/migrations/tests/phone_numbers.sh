@@ -20,6 +20,7 @@ pn_check 'the right code verifies' "$(pn_verify "$PN_A" "$PN_ID" h1)" 'verified'
 pn_check 'the first number is primary' "$(pn_q "select is_primary from public.user_phone_numbers where user_id = '$PN_A' and msisdn = '250781234567';")" 't'
 pn_check 'a code works once' "$(pn_verify "$PN_A" "$PN_ID" h1)" 'expired'
 pn_check 'a verified number is not texted again' "$(pn_start "$PN_A" 250781234567 h status)" 'already_verified'
+pn_check 'another number can be texted straight after verifying one' "$(pn_start "$PN_A" 250791112222 h status)" 'send'
 pn_check 'sending again within a minute waits' "$(pn_start "$PN_A" 250791112222 h status)" 'wait'
 
 pn_age "$PN_A"
@@ -32,7 +33,7 @@ PN_ID="$(pn_start "$PN_A" 250791112222 h3 id)"
 pn_check 'a second number verifies' "$(pn_verify "$PN_A" "$PN_ID" h3)" 'verified'
 pn_check 'and is not primary' "$(pn_q "select count(*) from public.user_phone_numbers where user_id = '$PN_A' and is_primary and msisdn = '250781234567';")" '1'
 
-pn_age "$PN_A"; pn_start "$PN_A" 250782223333 h status >/dev/null; pn_age "$PN_A"
+pn_age "$PN_A"
 pn_start "$PN_A" 250782223333 h status >/dev/null; pn_age "$PN_A"
 pn_check 'a sixth code within the hour is refused' "$(pn_start "$PN_A" 250782223333 h status)" 'limit'
 
