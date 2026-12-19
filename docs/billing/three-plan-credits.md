@@ -1,6 +1,6 @@
 # Three plans and OneLedger Credits (2027 catalogue)
 
-Branch `claude/oneledger-subscription-restructure-dfef7d`. Migration `20270325000000_three_plan_catalogue_and_credits.sql`.
+Branch `claude/oneledger-subscription-restructure-dfef7d`. Migrations `20270325000000_three_plan_catalogue_and_credits.sql`, `20270325000100_lender_summaries_and_ai_assessments.sql`, `20270325000200_credit_packs_and_purchases.sql`.
 Charging, credits and limits are **dark**: nobody is charged, given credits or refused anything until the switches below are turned on.
 
 ### What does change on deploy (no switch)
@@ -20,7 +20,8 @@ Not changed on deploy: limits (`plan_enforcement_controls.enforce` is off; the a
 | --- | --- |
 | Sell **Free ($0)**, **Personal ($0.99/month)**, **Business ($5.99/month)**. VIP is retired from sale. | Master prompt |
 | **Unlimited transactions on every plan.** No monthly quota, counter, reset, prompt or refusal tied to transaction counts. Rate limiting, duplicate detection and integrity checks stay. | Owner amendment (supersedes the 100/month rule) |
-| Limits apply **per Space**. A new organisation Space needs Business; the 3 existing organisation Spaces are kept as they are. | Q2 |
+| Limits apply **per Space**. The 3 existing organisation Spaces are kept as they are. | Q2 |
+| **Organisation Spaces: create-then-lock.** A new organisation Space can be created on Free; Business features and members stay locked until it holds Business. This replaces the Q2 answer ("a new organisation Space needs Business"). No code change: this is how the build already works. | Owner, 19 December 2026 |
 | **Monthly and yearly.** Personal $0.99/month or $11.99/year; Business $5.99/month or $70/year. Weekly and VIP products stay in App Store Connect but are never submitted. Every plan gets a free first week, once per customer. Personal yearly ($11.99) is a cent more than 12 months ($11.88), so no "save with yearly" copy for Personal. | Q3, amended by the owner the same day (yearly kept; Personal yearly $11.99; free week on all plans) |
 | Advanced insights move to **Personal**; sharing a Space is **Business**. | Q4 |
 
@@ -74,22 +75,73 @@ A worker that can't reach the credit functions logs `credit_settle_failed` and c
 **Console** (`platform/app/(console)/revenue/credits`, permission `view_credits` for owner/admin/finance, `manage_credits` for Platform Owner):
 overview (master switch, outstanding by origin, 30-day grants and redemptions, open holds, integrity), prices per service, reward rules, a reward watch (≥5 rewards in 7 days), customer lookup with ledger, audited adjustments (reason required, no self-adjustment, repeat-safe) and audited refunds of a committed charge.
 
-## Switches (all off)
+## Switches, secrets and hand-run steps (all off)
+
+Nothing below is on. Each row says where it lives and what turning it on does. Web env lives in Vercel (production unless stated); database rows are changed with the service role in the Supabase SQL editor (deliberately no console button for master switches).
+
+**Plans (subscriptions through the App Store)** — see `handover.md` and `owner-decisions.md` for the full Apple runbook.
+
+| Switch / secret | Where | Effect when on |
+| --- | --- | --- |
+| `BILLING_APPLE_ENABLED` | web env | subscription routes answer (`/api/mobile/billing/*`, `/api/billing/apple/notifications`) |
+| `APPLE_ROOT_CA_PEM` (Apple Root CA - G3, public) | web env | Apple signatures can be verified; with the flag above the app's config reports `subscriptions: true` |
+| `APPLE_APP_APPLE_ID` | web env | required to verify **production** payloads |
+| `APPLE_BUNDLE_ID` | web env | defaults to `me.oneledger.app` |
+| `BILLING_APPLE_ALLOW_SANDBOX` | web env | accepts sandbox payloads (App Review / TestFlight only) |
+| `subscription_provider_controls` (apple): `enabled`, `reconcile_entitlements`, `allow_sandbox` | database | sell, let a verified subscription change the Space's plan, accept sandbox (with `billing_sandbox_spaces`) |
+| `plan_enforcement_controls.enforce` | database | wallet/budget/goal/people limits are enforced |
+| `FEATURE_GATING_ENABLED` (+ `FEATURE_GATING_ALLOWLIST`) | web env | feature gates (insights, budgets, custom categories) apply |
+| App Store Connect | Apple | the four products exist with prices and a free week (done 18 Dec 2026); submit them with the first build that sells them |
+
+**Credits (spending)**
 
 | Switch | Where | Effect when on |
 | --- | --- | --- |
-| `credit_controls.enabled` | database row, service-role only (deliberately not a console button) | the database holds, charges and gives credits |
-| `CREDITS_ENABLED` | web env | web asks for quotes, charges statements, shows Settings → Credits |
-| `credit_services.enabled` + `credit_cost` | console → Credits → Prices | a service is offered at that price |
-| `credit_reward_rules.enabled` + `credits` | console → Credits → Rewards | a reward is given |
-| `plan_enforcement_controls.enforce` | database row | wallet/budget/goal/people limits are enforced |
-| `FEATURE_GATING_ENABLED` (+ `FEATURE_GATING_ALLOWLIST`) | web env | feature gates (insights, budgets, custom categories) apply |
-| `LENDER_SUMMARY_ENABLED` | web env | shows the Lender summary (Reports → Lender summary, `POST /api/mobile/lender-summaries`) |
-| `AI_ASSESSMENT_ENABLED` | web env | shows "Assess my finances" (Reports → Assess my finances, `/api/mobile/ai-assessments`) |
+| `credit_controls.enabled` | database | the database holds, charges and gives credits |
+| `CREDITS_ENABLED` | web env | web asks for quotes, charges statements, shows Settings → Credits; the app's config reports `credits: true`, so More → Documents → **Credits** appears and statements show their price before Generate |
+| `credit_services.enabled` + `credit_cost` | console → Credits → Prices | a service is offered at that price (approved: PDF 5, report 15, AI 20) |
+| `plan_service_allowances` | migration only | monthly allowances (Personal 2 PDFs; Business PDFs included, 5 reports, 3 AI) |
 
-Turning credits on needs **both** `credit_controls.enabled` and `CREDITS_ENABLED`, plus at least one priced service. Until then statements generate exactly as today.
+Turning credits on needs **both** `credit_controls.enabled` and `CREDITS_ENABLED`, plus at least one priced service. Until then statements generate exactly as today (free, no price line in the app).
 
-The Lender summary and the AI assessment exist **only as paid services**. Unlike statements, they never run free: with credits off, the service disabled or no way to pay, they refuse with "This isn't available yet." So each needs its own flag **and** credits on **and** its service enabled in the console.
+**Rewards**
+
+| Switch | Where | Effect when on |
+| --- | --- | --- |
+| `credit_reward_rules.enabled` + `credits` + `expires_days` | console → Credits → Rewards | that reward is given (approved: welcome 10, onboarding 10, referral 25, feedback 5); also needs credits on. Only welcome (claim button) and referral (trigger) have an awarding path today |
+
+**Paid services**
+
+| Switch / secret | Where | Effect when on |
+| --- | --- | --- |
+| `LENDER_SUMMARY_ENABLED` | web env | shows the Lender summary (web Reports, app More → Documents, `POST /api/mobile/lender-summaries`) |
+| `AI_ASSESSMENT_ENABLED` | web env | shows "Assess my finances" (`/api/mobile/ai-assessments`) |
+| `AI_PROVIDER`, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, `AI_MODEL` | web env | the model the AI assessment uses (the same as daily-report commentary) |
+| `FINANCIAL_STATEMENTS_ENABLED` | web env | statements (already live in production) |
+
+The Lender summary and the AI assessment exist **only as paid services**: with credits off, the service disabled or no way to pay, they refuse with "This isn't available yet." Each needs its own flag **and** credits on **and** its service enabled in the console.
+
+**Purchased credits (packs)**
+
+| Switch / secret | Where | Effect when on |
+| --- | --- | --- |
+| `credit_packs` rows (`provider`, `product_id`, `credits`, `label`, `active`) | database (service role insert) | a pack exists; only `active` packs are offered or granted. **Empty**: pack sizes and prices are not decided |
+| `credit_purchase_controls` (apple / google / irembo): `enabled`, `allow_sandbox` | database | that store may sell packs; sandbox purchases grant credits only with `allow_sandbox` |
+| `CREDIT_PURCHASES_APPLE_ENABLED` | web env | `GET /api/mobile/credits/packs`, `POST /api/mobile/credits/apple/transaction`; also opens the App Store notification route for pack refunds. Needs `CREDITS_ENABLED`, `APPLE_ROOT_CA_PEM` and `APPLE_APP_APPLE_ID` (and `BILLING_APPLE_ALLOW_SANDBOX` for sandbox) |
+| App Store Connect consumables | Apple | one consumable per pack, with the same product id as `credit_packs.product_id` (not created) |
+| `CREDIT_PURCHASES_GOOGLE_ENABLED`, `GOOGLE_PLAY_PACKAGE_NAME` (the Expo app's Android package is `me.oneledger.companion`), `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, `GOOGLE_PLAY_RTDN_AUDIENCE` | web env | prepared only; the route answers 503 `not_configured` until these exist **and** the verifier is written (`web/lib/credits/providers/google-play.ts`, console steps listed there) |
+| `CREDIT_PURCHASES_IREMBO_ENABLED`, `IREMBOPAY_API_BASE_URL`, `IREMBOPAY_SECRET_KEY`, `IREMBOPAY_WEBHOOK_SECRET` (names are OneLedger's; final list depends on IremboPay's documentation) | web env | prepared only; 503 `not_configured` until IremboPay's API is known and the gateway is written (`web/lib/credits/providers/irembo-pay.ts`) |
+
+**Sweeps (hand-run SQL)**
+
+| Step | Where | Effect |
+| --- | --- | --- |
+| `supabase/scheduling/activate_credit_sweeps.sql` | Supabase SQL editor, by hand, once, before credits go on | `credit-hold-release-tick` every 15 min (`credit_release_stale()`), `credit-lot-expiry-tick` daily 02:10 UTC (`credit_expire_lots()`). Undo with `deactivate_credit_sweeps.sql` |
+| `supabase/scheduling/activate_statement_workers.sql` | already run in production | the statement-jobs worker settles charges for queued statements |
+
+**App build-time flags (`EXPO_PUBLIC_*`)**
+
+None is needed for credits or plans: the app reads `credits`, `subscriptions`, `lenderSummary`, `aiAssessment` and `statements` from `GET /api/mobile/config` at run time. What matters at build time: `EXPO_PUBLIC_API_BASE_URL` (the server those answers come from), `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY`, and `EXPO_PUBLIC_GROWTH_ONBOARDING` / `EXPO_PUBLIC_JOURNEY_ONBOARDING` (on unless `"false"`; they show the plan choice in onboarding). Selling a subscription in the app also needs the product marked `appleRegistration: "registered"` in `web/shared/billing/products.ts` (done for the four 2027 products). **Buy credits needs a new app build**: it uses the native `consumables()` function added to the `OneLedgerStore` module in this branch; older builds show no Buy credits section.
 
 ## Lender summary (specialized report, 15 credits)
 
@@ -107,35 +159,62 @@ Rules printed on the PDF:
 
 "Assess my finances" writes a short assessment of the last 30 days with the AI model already used for daily-report commentary, from the same sanitized facts and with the same check that rejects invented figures (numbers of 3 or more digits are checked). Only a validated assessment is stored (table `ai_assessments`) and charged; a failed, empty or rejected one is never charged. Repeating a request returns the stored assessment without calling the model again. Copy says it is AI-generated and not financial advice. **Household Spaces are refused for now**: their members see only their own sources, but assessments are readable by every member, so one member's figures would leak to the others.
 
+## Purchased credits (packs)
+
+Built, dark and **empty** (migration `20270325000200`).
+
+- **Catalogue:** `credit_packs` (provider, store product id, credits, label, active). No pack is seeded; the proposal's "50 credits for $4.99" is an example only.
+- **Apple:** the app lists packs from `GET /api/mobile/credits/packs?provider=apple` (active packs only, and every pack id so unfinished purchases can be re-sent), prices them with StoreKit, and buys with `appAccountToken` = the person's user id. It posts the signed transaction to `POST /api/mobile/credits/apple/transaction` and **finishes it only after a 200**. The server verifies the signature with the subscription verifier, requires the token to be the caller, and calls `credit_purchase_grant`.
+- **One grant path for every store:** `credit_purchase_grant(provider, user, product, transaction ref, environment, revoked)`. One `purchased` lot per store transaction (unique on provider + transaction ref), so retries, restores and notifications never grant twice. Refuses while credits or the provider are off, for sandbox unless allowed, for an unknown or inactive pack, and for another person's transaction. A transaction already revoked when it arrives is recorded and never granted.
+- **Refunds (policy pending owner decision):** an App Store `REFUND` or `REVOKE` for a pack calls `credit_purchase_refund`. It removes **only the still-unspent part of that purchase's lot** (an `adjust` ledger row, so the lot still reconciles, shown to the person as "Refunded by the store"), records removed / held / spent, and flags the purchase `needs_review`. Credits already spent are not clawed back. Credits of that lot sitting in an open hold are recorded as `refund_held`; if that hold is later given back, they return to the person. A refund that arrives before the purchase is recorded first, so the later submit grants nothing. Refunds are honoured whatever the switches say. Review with `select * from public.credit_purchases where needs_review order by created_at desc;` (no console screen yet).
+- **Google Play and IremboPay:** adapters, env checks and routes exist and refuse with `not_configured`. Nothing calls Google or IremboPay. See the two provider files for the exact steps.
+- **Tests:** harness `credit_purchases.sh` (39 checks: dark and empty, refusals, idempotency, sandbox, another person, revoked, partial refund, refund before purchase, ledger reconciliation); deno `purchases_test.ts`, `providers_test.ts`; jest `apple-credits.test.ts`, `credits.test.tsx`. Not run against a real App Store, device or database.
+
 ## Where things live
 
 - Database: `supabase/migrations/20270325000000_three_plan_catalogue_and_credits.sql`; tests `supabase/migrations/tests/three_plan_credits.sh` (80 checks), plus updated plan-limit fixtures and `growth_v2.sh`.
 - Shared catalogue: `web/shared/plans.ts` (entitlements, `PUBLIC_PLANS`, USD prices, copy), `web/shared/billing/products.ts` (`saleStatus`, `productsForSale`), `web/shared/billing/trials.ts`, `marketing/src/data/plans.ts` (`FOR_SALE_PLANS`, monthly and yearly, USD prices, matrix rows).
+- Purchased credits: `web/lib/credits/purchases.ts` (grant path, Apple), `purchase-store.ts`, `providers/google-play.ts`, `providers/irembo-pay.ts`; routes `web/app/api/mobile/credits/{packs,apple/transaction,google/purchase}`, `web/app/api/billing/irembo/credits`; app `oneledger-mobile/src/features/credits/{apple-credits.ts,AppleCreditsSession.tsx,BuyCredits.tsx}`; native `oneledger-mobile/modules/oneledger-store/ios/StoreCore.swift` (`consumables`).
+- Credits in the app: `GET /api/mobile/credits` (balance, by origin, expiring, history), screen `oneledger-mobile/src/app/(app)/credits.tsx` (More → Documents → Credits). Statements in the app show the price before Generate (`GET /api/mobile/credits/quote?service=pdf_statement`).
+- Schedules: `supabase/scheduling/activate_credit_sweeps.sql`, `deactivate_credit_sweeps.sql`.
 - Web: `web/shared/credits.ts`, `web/lib/credits/server.ts`, statement charge + cost line + "not bank-issued" disclaimer (`app/reports/statements/actions.ts`, `components/GenerateStatementFlow.tsx`), `app/settings/credits`, `app/settings/billing` (three plans, USD), creation gates in `app/budgets/actions.ts` and `app/categories/actions.ts`.
 - Mobile: plan policy, catalogue, paywall/carousel/journey filtered to plans for sale, recommendations.
 - Database refuses an intent for a retired product (`product_retired`) via `subscription_product_sale`.
 
-## Not done / needs the owner
+## Built on this branch
 
-Credit prices, allowances and rewards: approved 18 December 2026, see [credit-pricing-proposal.md](credit-pricing-proposal.md).
+- Plans: the three-plan catalogue, retired products, free week on every plan, per-Space limits (dark).
+- Credits: ledger, reserve/commit/release, allowances, rewards framework, console (dark).
+- Charged services: PDF statements (web and app), the Lender summary and the AI assessment (web and app screens, price before Confirm). The app's statement flow shows the price before Generate while credits are on.
+- Credits in the app: More → Documents → Credits with balance, purchased (never expire) apart from rewards and their expiry dates, prices and history (hidden unless `CREDITS_ENABLED`).
+- Sweeps: hand-run SQL to schedule `credit_release_stale()` and `credit_expire_lots()`.
+- Purchased credits through Apple (consumables), with refunds; Google Play and IremboPay prepared and refusing.
 
-1. **App Store Connect: done 18 December 2026, nothing submitted for review.** Prices use the United States as the base region: Personal Monthly $0.99, Personal Yearly $11.99, Business Monthly $5.99, Business Yearly $70.00. Apple derives the other 174 regions; they differ with currency and local tax (Personal Yearly is CAD 14.99 in Canada and USD 14.99 in Albania, for example). $0.99 is Apple's lowest point, so Personal Monthly is $0.99 everywhere in USD, Rwanda included. All four products have a "Free for the first week" introductory offer in 175 regions, from 18 December 2026 with no end date. Weekly and VIP products were not touched; do not submit them, and do not "Remove from Sale" any product with subscribers (that stops renewals). The products still need review submission with the first app build that sells them.
-2. **Prices and amounts: approved and stored, all off.** Turning credits on is a separate owner decision: `credit_controls.enabled` plus `CREDITS_ENABLED`, then each service and reward in the owner console (Revenue → Credits). Allowances have no console setting; changing one needs a migration.
-3. **Purchased credits:** no consumable IAP products are defined; "purchased" origin exists but nothing sells credits yet.
-4. **Web checkout / IremboPay:** not built; IremboPay's recurring capability is unverified and is not claimed. RWF web prices are unapproved. Google Play billing is not built.
-5. **Charged services:** PDF statements, the Lender summary (specialized report) and the AI assessment. Scheduled daily AI commentary, scheduled statements, regeneration and packs still run without a charge. App screens exist for both (More → Documents, shown only when the server turns them on), with the price shown before Confirm via `GET /api/mobile/credits/quote`. Not built yet: household support for the AI assessment. Nothing has run against a real database, AI provider or device; only unit and database tests. Queued statements are handled (see "Queued statements" above).
-6. **Schedules:** `credit_release_stale()` and `credit_expire_lots()` are not scheduled (pg_cron not installed for them).
-7. **Organisation Spaces:** a new organisation Space can be created on Free, but Business features and members stay locked until it holds Business, because plans attach to an existing Space. Confirm this is acceptable.
-8. **Marketing site:** pricing pages still show VIP and RWF (pricing is hidden behind `PUBLIC_PRICING_ENABLED`, which is unset). Update before showing prices.
-9. **Recurring automation:** the entitlement exists; the feature itself is in open PRs #483/#485.
-10. **Fixed: connector discovery and the wallet limit.** Wallets created by the service role (connector discovery, `apply_connector_discovery`) are never refused by the wallet limit, so discovery cannot fail and lose transactions. Customer requests (web session, the app's `create_supported_wallet`) are still limited. Tested with enforcement on: discovery adds two wallets to a full Free Space; the customer is still refused. **Consequence:** a Free Space can hold more than one wallet when they come from a connected source. Nothing calls `apply_connector_discovery` in the code yet.
-11. **No credit UI in the app:** the wallet and the cost line exist on web only. Nothing grants `subscription` credits yet; only the welcome and referral rewards have triggers (onboarding, feedback and campaign rules exist but nothing awards them).
-12. **Custom categories gate is web-only:** `upsert_workspace_category` itself does not check the plan, so a direct API call can add one. Add a database check before relying on it.
-13. **Organisation Spaces differ from the Q2 answer** (item 7): the answer was "a new organisation Space needs Business"; the build lets it be created and locks Business features until it has Business.
-14. **Existing Free Space with an active budget:** with feature gating on it keeps the budget but cannot create next month's. Decide whether to grandfather it.
+## Open owner decisions
+
+1. **Pack sizes and prices** (and their RWF prices for IremboPay). Nothing is seeded; the proposal's examples are not decisions. Once decided: create the consumables in App Store Connect, insert inactive `credit_packs` rows with the same product ids, then switch them on.
+2. **Refund policy for purchased credits.** Built default (pending decision): remove only the unspent part of the refunded purchase, keep what was spent, record held credits, and flag each refund for review. Options the owner may choose instead: claw back spent credits from other lots, or lock the account after repeated refunds.
+3. **Turning credits on** (`credit_controls.enabled` + `CREDITS_ENABLED`), each service and each reward.
+
+## Not done
+
+1. **App Store Connect: done 18 December 2026, nothing submitted for review.** Prices use the United States as the base region: Personal Monthly $0.99, Personal Yearly $11.99, Business Monthly $5.99, Business Yearly $70.00. Apple derives the other 174 regions; they differ with currency and local tax (Personal Yearly is CAD 14.99 in Canada and USD 14.99 in Albania, for example). $0.99 is Apple's lowest point, so Personal Monthly is $0.99 everywhere in USD, Rwanda included. All four products have a "Free for the first week" introductory offer in 175 regions, from 18 December 2026 with no end date. Weekly and VIP products were not touched; do not submit them, and do not "Remove from Sale" any product with subscribers (that stops renewals). The products still need review submission with the first app build that sells them. **No consumable (credit pack) products exist.**
+2. **Buy credits needs a new app build** (native `consumables()`); it has run only in unit tests with the store mocked. The Swift change has not been compiled here.
+3. **Google Play billing and IremboPay:** prepared only. Google needs a Play merchant account, products, a service account and the verifier (TODO in `google-play.ts`); IremboPay needs merchant approval and API documentation (TODO in `irembo-pay.ts`). IremboPay's recurring capability is unverified and is not claimed. RWF web prices are unapproved.
+4. **Unpaid runs:** scheduled daily AI commentary, scheduled statements, regeneration and packs still run without a charge. AI assessment refuses household Spaces for now. Nothing has run against a real database, AI provider or device; only unit and database tests.
+5. **Rewards:** nothing grants `subscription` credits; only welcome and referral rewards have an awarding path (onboarding, feedback and campaign rules exist but nothing awards them).
+6. **Marketing site:** pricing pages still show VIP and RWF (pricing is hidden behind `PUBLIC_PRICING_ENABLED`, which is unset). Update before showing prices.
+7. **Recurring automation:** the entitlement exists; the feature itself is in open PRs #483/#485.
+8. **Fixed: connector discovery and the wallet limit.** Wallets created by the service role (connector discovery, `apply_connector_discovery`) are never refused by the wallet limit, so discovery cannot fail and lose transactions. Customer requests (web session, the app's `create_supported_wallet`) are still limited. **Consequence:** a Free Space can hold more than one wallet when they come from a connected source.
+9. **Custom categories gate is web-only:** `upsert_workspace_category` itself does not check the plan, so a direct API call can add one. Add a database check before relying on it.
+10. **Existing Free Space with an active budget:** no exemption (owner, 18 December 2026); with feature gating on it keeps the budget but cannot create next month's.
+11. **No console screen for purchased credits** (packs, purchase switches, refunds to review): use SQL with the service role for now.
+12. **Typed routes:** the app's `.expo/types/router.d.ts` is generated by Expo and not committed; it gains `/credits` the next time Expo regenerates it.
 
 ## Rollback
 
 See the migration header: drop the credit tables and functions, the referral trigger and the console permissions; restore `create_subscription_intent` from `20270315000200`; drop `subscription_product_sale`; restore the old plan limit rows. No customer data is touched by the forward migration.
 
 Migration `20270325000100` (Lender summary and AI assessment tables) rolls back on its own: `drop table public.ai_assessments; drop table public.lender_summaries;`.
+
+Migration `20270325000200` (credit packs) rolls back on its own while no pack was sold: drop functions `credit_purchase_refund`, `credit_purchase_grant`, `credit_packs_for_sale`, then tables `credit_purchases`, `credit_packs`, `credit_purchase_controls`. Unschedule the sweeps first with `deactivate_credit_sweeps.sql` if they were activated.
