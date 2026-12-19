@@ -12,12 +12,18 @@ import { DOCK_BODY, dockBottomGap } from "./dockClearance";
 
 type IconName = React.ComponentProps<typeof Feather>["name"];
 
-/** Minimal mode's three tabs. Everything else in OneLedger is under More. */
-export const MINIMAL_TABS: readonly { path: "/pay" | "/transactions" | "/more"; label: string; icon: IconName }[] = [
-  { path: "/pay", label: "Pay", icon: "plus-circle" },
+/**
+ * Minimal mode's three tabs. Activity sits in the middle, under the floating orange Pay
+ * button (NavigationChrome's GlobalPayButton), which is not part of the bar.
+ * The first tab is Home for now: the start screen with search, Scan to pay and recent people.
+ */
+export const MINIMAL_TABS: readonly { path: "/" | "/transactions" | "/more"; label: string; icon: IconName }[] = [
+  { path: "/", label: "Home", icon: "home" },
   { path: "/transactions", label: "Activity", icon: "list" },
   { path: "/more", label: "More", icon: "more-horizontal" },
 ];
+
+const isSelected = (tab: string, path: string) => (tab === "/" ? path === "/" || path === "/index" : path === tab);
 
 /**
  * A plain bar across the bottom: icon over label, the selected tab in the text colour
@@ -32,7 +38,7 @@ export function MinimalDock() {
   return (
     <View accessibilityRole="tablist" accessibilityLabel="Main navigation" style={[styles.bar, { height: DOCK_BODY + dockBottomGap(insets.bottom), paddingLeft: insets.left, paddingRight: insets.right }]}>
       {MINIMAL_TABS.map((tab) => {
-        const selected = path === tab.path;
+        const selected = isSelected(tab.path, path);
         const ink = selected ? colors.textPrimary : colors.textMuted;
         return (
           <PressableScale

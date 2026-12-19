@@ -5,6 +5,30 @@ Status: slice 1 built on branch `claude/one-ledger-minimal-theme-0b216e`, 2026-1
 
 **What slice 1 built, and how it differs from the plan below:**
 
+- **Bar and Pay button (revised 2026-12-19 after the live preview):**
+  - The bar has three tabs: **Home** (the start screen below), **Activity** and **More**.
+    Home is a placeholder until the owner picks the third tab.
+  - Pay is not a tab. It is Classic's orange circle with the paper-plane icon, floating
+    above Activity on the tabs and sliding to the corner on other pages, as in Classic.
+  - It opens the keypad Pay screen (amount on a keypad, as in Faranga). That screen is also
+    where Minimal opens.
+- **Black and white, amount-first Pay, quieter More (revised 2026-12-19):**
+  - Colours: Minimal is black and white. Brand tints become ink on a neutral fill: the
+    olive accent, menu icon tiles, hero and icon gradients, and the tracking ring. Two
+    things keep their colour: the orange Pay button, and the meaning colours (money in
+    and out, attention, danger, the notification badge).
+  - Pay, in two steps on the one keypad Pay screen:
+    1. The amount, on a keypad, with Next.
+    2. Who to pay. The amount is kept above the keypad (tap it to change it), and Send
+       prepares the payment as before.
+    - Back on step 2 returns to step 1.
+    - A known receiver (Recent, a link, a template) shows on step 1.
+    - Classic keeps its one-screen form.
+  - More:
+    - The App style switch (Classic / Minimal) is at the top in both styles.
+    - The Theme switch is gone; the header's own button covers it.
+    - In Minimal, the Automatic Tracking banner is gone. Settings keeps the row, and a
+      search still finds it.
 - **Built**:
   - Minimal palettes, applied only while Minimal is in effect;
   - the 3-tab dock (Pay, Activity, More);

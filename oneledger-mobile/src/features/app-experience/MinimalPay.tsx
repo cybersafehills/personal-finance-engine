@@ -196,7 +196,7 @@ export function MinimalPay() {
                     <View style={styles.tile}>
                       <Feather name={TILE_ICONS[a.id] ?? "circle"} size={22} color={colors.textPrimary} />
                     </View>
-                    <Text variant="caption" color="textSecondary" numberOfLines={1}>{TILE_LABELS[a.id] ?? a.label}</Text>
+                    <Text variant="caption" color="textSecondary" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{TILE_LABELS[a.id] ?? a.label}</Text>
                   </PressableScale>
                 ))}
               </View>
@@ -241,12 +241,16 @@ function BigButton({ label, icon, primary = false, onPress }: { label: string; i
   );
 }
 
+/** A quiet fill that stands off the page in both schemes (in dark the menu canvas is the page itself). */
+const softFill = (c: { background: string; menuCanvas: string; surface: string; navSelectedBg: string }) =>
+  c.menuCanvas !== c.background ? c.menuCanvas : c.navSelectedBg;
+
 const useStyles = makeStyles((colors) =>
   StyleSheet.create({
     actions: { flexDirection: "row", gap: 10 },
     big: { flex: 1, height: 56, borderRadius: 16, borderCurve: "continuous", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
     bigPrimary: { backgroundColor: colors.accentSolid },
-    bigSoft: { backgroundColor: colors.menuCanvas },
+    bigSoft: { backgroundColor: softFill(colors) },
     bigLabel: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20 },
     section: { gap: 12 },
     sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
@@ -255,8 +259,8 @@ const useStyles = makeStyles((colors) =>
     person: { width: 60, alignItems: "center", gap: 6 },
     avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.accentBg, alignItems: "center", justifyContent: "center" },
     avatarText: { fontFamily: fonts.semibold, fontSize: 17, color: colors.accent },
-    tiles: { flexDirection: "row", justifyContent: "space-between" },
-    tileWrap: { width: 72, alignItems: "center", gap: 6 },
-    tile: { width: 56, height: 56, borderRadius: 18, borderCurve: "continuous", backgroundColor: colors.menuCanvas, alignItems: "center", justifyContent: "center" },
+    tiles: { flexDirection: "row", gap: 4 },
+    tileWrap: { flex: 1, alignItems: "center", gap: 6 },
+    tile: { width: 56, height: 56, borderRadius: 18, borderCurve: "continuous", backgroundColor: softFill(colors), alignItems: "center", justifyContent: "center" },
   }),
 );

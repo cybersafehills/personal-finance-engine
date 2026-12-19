@@ -12,7 +12,7 @@ import { useHoldPrefs } from "@/features/pay/hold-store";
 import { showPayButton } from "@/features/pay/launcher";
 import { useWarmMoreFlags } from "@/features/more/flags-cache";
 import { NavigationChromeContext,useNavigationChrome } from "./NavigationChromeContext";
-import { payBottom,PAY_CENTRE_SCALE,PAY_EDGE,PAY_SIZE } from "./dockClearance";
+import { DOCK_BODY,dockBottomGap,payBottom,PAY_CENTRE_SCALE,PAY_EDGE,PAY_SIZE } from "./dockClearance";
 import { isHomePath,isTabPath } from "./useChromeScroll";
 import { Text } from "@/components/ds/Text";
 import { MotionTabBar } from "./MotionTabBar";
@@ -61,9 +61,10 @@ export function NavigationChromeProvider({children}:{children:ReactNode}){
 function GlobalPayButton({config}:{config:Awaited<ReturnType<typeof fetchPayConfig>>|null}){
  const path=usePathname();const {width}=useWindowDimensions();const insets=useSafeAreaInsets();
  const {payOn,onTabs,keyboardHeight,compactProgress}=useNavigationChrome();
- // Minimal has Pay as a tab of its own, so the round button never sits over the tabs there.
+ // Minimal: the same button, floating clear above the bar (over Activity) instead of sitting in a dock slot.
  const minimal=useMinimalMode();
- const belongs=payBelongs(path)&&!(minimal&&onTabs);
+ const belongs=payBelongs(path);
+ const lift=minimal?dockBottomGap(insets.bottom)+DOCK_BODY+16-payBottom(insets.bottom,0):0;
  const prefs=useHoldPrefs();const ready=config?.ok?config:null;const target=resolveHoldTarget(prefs,ready);
  const keyboard=useSharedValue(0);
  useEffect(()=>{keyboard.set(withTiming(keyboardHeight,{duration:180,reduceMotion:ReduceMotion.System}));},[keyboard,keyboardHeight]);
@@ -71,10 +72,10 @@ function GlobalPayButton({config}:{config:Awaited<ReturnType<typeof fetchPayConf
  // Where Pay doesn't belong it fades where it stands, so coming back to a tab doesn't slide it in from the corner.
  useEffect(()=>{if(belongs)corner.set(withTiming(onTabs?0:1,{duration:280,reduceMotion:ReduceMotion.System}));},[belongs,onTabs,corner]);
  useEffect(()=>{shown.set(withTiming(belongs?1:0,{duration:180,reduceMotion:ReduceMotion.System}));},[belongs,shown]);
- const animated=useAnimatedStyle(()=>{const away=corner.get(),c=compactProgress?.get()??0;return {opacity:shown.get(),display:shown.get()<=0?"none":"flex",left:(width-PAY_SIZE)/2+(width-insets.right-PAY_EDGE-PAY_SIZE-(width-PAY_SIZE)/2)*away,bottom:Math.max(keyboard.get()+18,payBottom(insets.bottom,c)),transform:[{scale:(1+(PAY_CENTRE_SCALE-1)*(1-away))*(1-0.06*c)}]};});
+ const animated=useAnimatedStyle(()=>{const away=corner.get(),c=compactProgress?.get()??0;return {opacity:shown.get(),display:shown.get()<=0?"none":"flex",left:(width-PAY_SIZE)/2+(width-insets.right-PAY_EDGE-PAY_SIZE-(width-PAY_SIZE)/2)*away,bottom:Math.max(keyboard.get()+18,payBottom(insets.bottom,c)+lift*(1-away)),transform:[{scale:(1+(PAY_CENTRE_SCALE-1)*(1-away))*(1-0.06*c)}]};});
  const labelStyle=useAnimatedStyle(()=>({opacity:(1-(compactProgress?.get()??0))*(1-corner.get())}));
  if(!payOn||chromeHidden(path,keyboardHeight))return null;
- return <View pointerEvents={belongs?"box-none":"none"} accessibilityElementsHidden={!belongs} importantForAccessibility={belongs?"auto":"no-hide-descendants"} style={StyleSheet.absoluteFill}><Animated.View testID="global-pay-position" style={[styles.floating,animated]}><GuideAnchor persistent id="pay-launcher"><PayTabButton floating onPress={()=>{Keyboard.dismiss();router.push(ready?.assistedPay?"/pay-new":"/pay-sheet");}} onHold={target?()=>{Keyboard.dismiss();router.push(target);}:undefined} holdMs={prefs.durationMs} hint={holdHint(prefs,ready)}/></GuideAnchor>{onTabs?<Animated.View accessibilityElementsHidden style={[{position:"absolute",top:54,width:48,alignItems:"center"},labelStyle]}><Text variant="caption" color="textPrimary" style={{fontSize:11,lineHeight:14}}>Pay</Text></Animated.View>:null}</Animated.View></View>;
+ return <View pointerEvents={belongs?"box-none":"none"} accessibilityElementsHidden={!belongs} importantForAccessibility={belongs?"auto":"no-hide-descendants"} style={StyleSheet.absoluteFill}><Animated.View testID="global-pay-position" style={[styles.floating,animated]}><GuideAnchor persistent id="pay-launcher"><PayTabButton floating onPress={()=>{Keyboard.dismiss();router.push(ready?.assistedPay?"/pay-new":"/pay-sheet");}} onHold={target?()=>{Keyboard.dismiss();router.push(target);}:undefined} holdMs={prefs.durationMs} hint={holdHint(prefs,ready)}/></GuideAnchor>{onTabs&&!minimal?<Animated.View accessibilityElementsHidden style={[{position:"absolute",top:54,width:48,alignItems:"center"},labelStyle]}><Text variant="caption" color="textPrimary" style={{fontSize:11,lineHeight:14}}>Pay</Text></Animated.View>:null}</Animated.View></View>;
 }
 const styles=StyleSheet.create({floating:{position:"absolute",width:48,height:48,zIndex:100,elevation:20}});
 

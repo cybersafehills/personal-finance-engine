@@ -7,7 +7,7 @@ import { MinimalDock } from "@/components/shell/MinimalDock";
 import { MinimalPaletteScope, ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 import { lightColors, minimalDarkColors, minimalLightColors } from "@/theme/colors";
 
-jest.mock("expo-router", () => ({ ...jest.requireActual("@/test/router-mock"), usePathname: () => "/pay" }));
+jest.mock("expo-router", () => ({ ...jest.requireActual("@/test/router-mock"), usePathname: () => "/" }));
 
 function Ground() {
   const { colors } = useTheme();
@@ -25,10 +25,10 @@ it("Minimal's palette applies only inside an active scope, and keeps the light/d
   expect(screen.getByTestId("ground").props.children).toBe(minimalDarkColors.background);
 });
 
-it("the Minimal dock has exactly Pay, Activity and More, and Activity is the transactions list", async () => {
+it("the Minimal bar has exactly Home, Activity and More (Pay floats above it), and Activity is the transactions list", async () => {
   await render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, bottom: 34, left: 0, right: 0 } }}><MinimalDock /></SafeAreaProvider>);
-  expect(screen.getAllByRole("tab").map((t) => t.props.accessibilityLabel)).toEqual(["Pay", "Activity", "More"]);
-  expect(screen.getByRole("tab", { name: "Pay" }).props.accessibilityState).toMatchObject({ selected: true });
+  expect(screen.getAllByRole("tab").map((t) => t.props.accessibilityLabel)).toEqual(["Home", "Activity", "More"]);
+  expect(screen.getByRole("tab", { name: "Home" }).props.accessibilityState).toMatchObject({ selected: true });
   fireEvent.press(screen.getByRole("tab", { name: "Activity" }));
   expect(router.navigate).toHaveBeenCalledWith("/transactions");
 });
