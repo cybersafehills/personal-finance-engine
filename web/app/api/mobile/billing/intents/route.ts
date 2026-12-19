@@ -26,7 +26,7 @@ export function POST(request: NextRequest) {
     const { workspaceId, productKey, currentTransaction } = (body ?? {}) as Record<string, unknown>;
     if (!isUuid(workspaceId) || !isProductKey(productKey)) throw new MobileApiError(422, "invalid_request", "Choose a plan to continue.");
     const product = productByKey(productKey)!;
-    if (product.appleRegistration !== "registered") {
+    if (product.appleRegistration !== "registered" || product.interval === "weekly") {
       throw new MobileApiError(409, "product_unavailable", "That plan isn't available to buy yet.");
     }
     const verify = appleVerifierFromEnv();
@@ -46,6 +46,8 @@ export function POST(request: NextRequest) {
       p_workspace: workspaceId, p_product: productKey, p_provider: "apple",
     });
     if (error?.code === "42501") throw new MobileApiError(403, "forbidden", "Only the owner of this Space can subscribe for it.");
+    if (error?.message === "plan_space_type_unavailable") throw new MobileApiError(409, "plan_space_type_unavailable", "Choose Business in an Organization Space or Personal Plus in a Personal or Household Space.");
+    if (error?.message === "plan_product_unavailable") throw new MobileApiError(409, "product_unavailable", "That interval is no longer offered for new subscriptions.");
     if (error?.message === "already_subscribed") throw new MobileApiError(409, "already_subscribed", "This Space already has that plan.");
     if (error?.message === "access_already_granted") {
       throw new MobileApiError(409, "access_already_granted", "This Space already has this plan free of charge, so there is nothing to buy. Nothing was charged.");

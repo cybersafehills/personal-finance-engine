@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { supabaseSession } from "../../lib/supabase-session-server";
 import { supabaseServer } from "../../lib/supabase-server";
+import { workspaceHasFeature } from "../../lib/entitlements/gate";
 import { getActiveWorkspaceId } from "../../lib/queries";
 import {
   assertBillsEnabled,
@@ -53,6 +54,10 @@ export async function uploadBillDocument(
   }
   if (!workspaceId) {
     return { ok: false, error: "No active workspace.", code: "no_workspace" };
+  }
+
+  if (!await workspaceHasFeature(workspaceId, "document_extraction")) {
+    return { ok: false, error: "Upgrade to Personal Plus or Business to upload bills and invoices.", code: "plan_required" };
   }
 
   const file = formData.get("file");

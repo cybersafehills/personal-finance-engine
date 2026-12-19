@@ -3,21 +3,16 @@ import Base from "../layouts/Base.astro";
 import PricingCards from "../components/PricingCards.astro";
 import PageIntro from "../components/PageIntro.astro";
 import { PRICING_PUBLISHED, WAITLIST_ENABLED } from "../config";
-import { CATEGORIES, priceRwf, formatRwf, type PlanId } from "../data/plans";
-const price = (plan: PlanId, interval: "weekly" | "monthly") => formatRwf(priceRwf(plan, interval)!);
-const yearOfWeeks = (plan: PlanId) => formatRwf(priceRwf(plan, "weekly")! * 52);
-const yearly = (plan: PlanId) => formatRwf(priceRwf(plan, "yearly")!);
-const description = `OneLedger Personal ${price("personal", "weekly")}/week or ${price("personal", "monthly")}/month, VIP ${price("vip", "weekly")}/week or ${price("vip", "monthly")}/month, Business ${price("business", "monthly")}/month. Plans for personal, household and business money.`;
-const cols = ["personal", "vip", "business"] as const;
-const names = { personal: "Personal", vip: "VIP", business: "Business" };
+import { CATEGORIES } from "../data/plans";
+const description = "OneLedger Free, Personal $0.99/month, Personal Plus $2.49/month and Business $5.99/month. Plans for personal, household and business money.";
+const cols = ["free", "personal", "vip", "business"] as const;
+const names = { free: "Free", personal: "Personal", vip: "Personal Plus", business: "Business" };
 const show = (v: string | boolean) => (v === true ? "Included" : v === false ? "Not included" : v);
 const faqs = [
-  { q: "How are plan prices shown?", a: "Prices are in Rwandan francs (RWF). Choose monthly or yearly to see the amount for that billing period. Where a weekly plan is offered, its price is shown on the monthly card." },
-  { q: "What do weekly, monthly and yearly mean?", a: "A weekly plan covers seven days, a monthly plan one calendar month and a yearly plan one calendar year. A plan includes the same features whichever you choose." },
-  { q: "Which plans can be paid weekly?", a: "Personal and VIP. Business is offered monthly or yearly." },
-  { q: "Does paying weekly cost more?", a: `Over a full year, yes. 52 weekly payments come to ${yearOfWeeks("personal")} for Personal and ${yearOfWeeks("vip")} for VIP. Paying yearly comes to ${yearly("personal")} for Personal and ${yearly("vip")} for VIP, two months less than twelve monthly payments.` },
+  { q: "How are plan prices shown?", a: "Prices shown are USD list prices. Choose monthly or yearly. The app store presents the actual local price before purchase." },
+  { q: "How do monthly credits work?", a: "Reports, statements, AI Insights and document processing have separate monthly allowances. Unused credits expire at the monthly reset. Viewing or downloading existing records and basic data exports use no credits." },
   { q: "Can I buy a plan online today?", a: "Not yet. Subscription checkout is being built and has not launched, so prices here are the approved plan prices but no payment is taken on this site. You can create an account and use OneLedger now." },
-  { q: "What happens to my data if I change plan?", a: "Your existing financial records are kept. A lower plan only limits creating new items beyond its allowance, such as extra wallets or budgets." },
+  { q: "What happens to my data if I change plan?", a: "Your existing financial records are kept. A lower plan limits active wallets, new budgets and goals, and new premium activity. Existing records remain accessible." },
   { q: "Are taxes or payment charges included?", a: "This has not been confirmed yet. We will state any applicable taxes or processing charges before you pay." },
   { q: "What about refunds, cancellation and renewals?", a: "These terms have not been published yet and will be shown here before paid plans start." },
   { q: "Is OneLedger Business an accounting or payroll tool?", a: "No. Business helps freelancers, sole proprietors and small businesses keep business money organised and separate from personal money. It does not provide accounting, payroll, tax or invoicing." },
@@ -41,7 +36,7 @@ const faqs = [
     </div>
   </section>
 
-  <section class="container-x pb-20" aria-labelledby="plan-fit"><h2 id="plan-fit" class="text-center">Find your starting point.</h2><div class="steps-grid"><article><h3>Personal · Your everyday routine</h3><p class="mt-4 text-muted">For individual tracking with up to 5 wallets, 5 active budgets and 3 active savings goals.</p></article><article><h3>VIP · More room to plan</h3><p class="mt-4 text-muted">For unlimited wallets, budgets and goals, plus a Shared Space with a partner or family.</p></article><article><h3>Business · See how the business is doing</h3><p class="mt-4 text-muted">For business cash-flow analysis and up to 3 people, including the owner.</p></article></div><div class="info-note mt-10"><h3>Before you choose</h3><p class="mt-3">No subscription payment is taken on this website. Paid checkout and its renewal, cancellation and refund terms will be published before billing starts. Your existing records remain available if your plan changes.</p><a href="#pricing-questions" class="text-link mt-3">Read the billing details</a></div></section>
+  <section class="container-x pb-20" aria-labelledby="plan-fit"><h2 id="plan-fit" class="text-center">Find your starting point.</h2><div class="steps-grid"><article><h3>Free · Track one wallet</h3><p class="mt-4 text-muted">Start tracking one wallet with unlimited transaction history.</p></article><article><h3>Personal · Your everyday routine</h3><p class="mt-4 text-muted">For individual tracking with up to 5 wallets, 5 active budgets and 3 active savings goals.</p></article><article><h3>Personal Plus · More room to plan</h3><p class="mt-4 text-muted">For unlimited wallets, budgets and goals, plus AI Insights, document extraction and a Shared Space with family.</p></article><article><h3>Business · See how the business is doing</h3><p class="mt-4 text-muted">For business cash-flow analysis and up to 3 people, including the owner.</p></article></div><div class="info-note mt-10"><h3>Before you choose</h3><p class="mt-3">No subscription payment is taken on this website. Paid checkout and its renewal, cancellation and refund terms will be published before billing starts. Your existing records remain available if your plan changes.</p><a href="#pricing-questions" class="text-link mt-3">Read the billing details</a></div></section>
   <section class="bg-pale py-16 sm:py-24">
     <div class="container-x mx-auto max-w-4xl">
       <h2 class="text-center text-navy">Compare plans</h2>
@@ -54,7 +49,7 @@ const faqs = [
                 <li class="p-4">
                   <div class="flex flex-wrap items-baseline justify-between gap-2"><p class="font-semibold">{r.name}</p></div>
                   {r.help && <p class="mt-1 text-sm text-muted">{r.help}</p>}
-                  <dl class="mt-3 grid grid-cols-3 gap-2 text-sm">
+                  <dl class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
                     {cols.map((k) => (<div><dt class="text-xs text-muted">{names[k]}</dt><dd class:list={[r[k] === false && "text-muted"]}>{show(r[k])}</dd></div>))}
                   </dl>
                 </li>

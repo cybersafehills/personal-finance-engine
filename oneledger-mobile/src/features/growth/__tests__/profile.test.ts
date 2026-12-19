@@ -14,7 +14,7 @@ const profile:GrowthProfile={userId:"account-a",answers:{intent:"household"},acq
 beforeEach(()=>{mockIdentity.id="account-a";mockRpc.mockClear();});
 
 it("binds loaded preferences to their owning account",async()=>{
-  expect(await loadGrowthProfile()).toMatchObject({userId:"account-a",selection:{plan:"personal",interval:"weekly"}});
+  expect(await loadGrowthProfile()).toMatchObject({userId:"account-a",selection:{plan:"personal",interval:"monthly"}});
 });
 it("does not save stale preferences into a newly selected account",async()=>{
   mockIdentity.id="account-b";
