@@ -132,7 +132,7 @@ const fr: Messages = {
 
   signUp: {
     subNoAnswers: "Créez votre compte pour commencer à suivre votre argent.",
-    hint: "Saisissez votre e-mail, puis deux fois votre mot de passe, pour continuer.",
+    hint: "Saisissez l'e-mail et deux fois le mot de passe.",
     passwordPlaceholder: "Choisissez un mot de passe",
     alreadyHave: "Vous avez déjà un compte\u00a0? Connectez-vous",
     passwordHint: (min) => `Au moins ${min} caractères, dont une lettre et un chiffre.`,
