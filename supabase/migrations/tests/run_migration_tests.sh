@@ -11344,6 +11344,7 @@ source "$SCRIPT_DIR/billing_engine.sh"
 source "$SCRIPT_DIR/platform_access.sh"
 source "$SCRIPT_DIR/referral_rewards.sh"
 source "$SCRIPT_DIR/three_plan_credits.sh"
+source "$SCRIPT_DIR/credit_purchases.sh"
 source "$SCRIPT_DIR/notification_engagement.sh"
 
 # ===========================================================================

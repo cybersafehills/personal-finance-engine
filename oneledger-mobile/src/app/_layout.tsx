@@ -9,6 +9,7 @@ import { Geist_700Bold } from "@expo-google-fonts/geist/700Bold";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { AppleStoreSession } from "@/features/plan/AppleStoreSession";
+import { AppleCreditsSession } from "@/features/credits/AppleCreditsSession";
 import { useEffect, useState } from "react";
 import { useOpenPendingLink } from "@/features/native-actions/useOpenPendingLink";
 
@@ -83,6 +84,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     <WelcomeContext.Provider value={welcome.markSeen}>
       <AccountScreens.Provider value={{ open: accountOpen, ask: () => setAccountAsked(true) }}>
       {session && !mfaRequired ? <AppleStoreSession key={session.user.id} /> : null}
+      {session && !mfaRequired ? <AppleCreditsSession key={`credits-${session.user.id}`} userId={session.user.id} /> : null}
       {config.growthOnboarding && !setup.loading ? <GrowthSession /> : null}
       <Stack
         screenOptions={{
