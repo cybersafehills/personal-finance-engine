@@ -24,6 +24,7 @@ import { Mountain, Sky } from "./Sky";
 import { journeyInk, setJourneyLook, useJourneyLook } from "./look";
 import { journeyProgress } from "./progress";
 import { CAST, JOURNEY_STEPS, NEED, NEED_LABEL, skyAt, type Need } from "./steps";
+import { useMessages } from "@/i18n";
 
 type Action = { label: string; onPress(): void; disabled?: boolean; loading?: boolean };
 
@@ -99,6 +100,7 @@ export const SKIP_TO_SIGN_UP = "Skip to sign-up";
 
 export function JourneyFrame({ step, progress, title, subtitle, primary, secondary, onBack, answers, note, need, hint, onSkipToSignUp, children }: JourneyFrameProps) {
   const window = useWindowDimensions();
+  const m = useMessages();
   const still = useMotionReduced();
   const typing = useKeyboardOpen();
   const page = useRef<ScrollViewInstance>(null);
@@ -130,7 +132,7 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <View style={styles.header}>
             {onBack ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={styles.back}>
+              <Pressable accessibilityRole="button" accessibilityLabel={m.common.back} onPress={onBack} hitSlop={8} style={styles.back}>
                 <Feather name="chevron-left" size={26} color={ink} />
               </Pressable>
             ) : <View style={styles.back} />}
@@ -209,11 +211,12 @@ export function LookSwitch() {
   const look = useJourneyLook();
   const { ink } = journeyInk(look);
   const night = look === "night";
+  const m = useMessages();
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityLabel="Night look"
-      accessibilityHint={night ? "Switches to the day look" : "Switches to the night look"}
+      accessibilityLabel={m.frame.nightLook}
+      accessibilityHint={night ? m.frame.toDay : m.frame.toNight}
       accessibilityState={{ checked: night }}
       onPress={() => setJourneyLook(night ? "day" : "night")}
       hitSlop={6}

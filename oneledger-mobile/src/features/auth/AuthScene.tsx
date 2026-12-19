@@ -18,6 +18,7 @@ import { LookSwitch } from "@/features/journey/JourneyFrame";
 import { useJourneyLook } from "@/features/journey/look";
 import { RevealFocusedField, useFocusedFieldInView } from "@/hooks/useFocusedFieldInView";
 import { authScenes, journey } from "@/theme/journey-art";
+import { getMessages } from "@/i18n";
 import { fonts, MAX_FONT_SCALE } from "@/theme/typography";
 
 export const SCENES = authScenes;
@@ -118,8 +119,8 @@ export function AuthField({ label, help, error, secret, style, ref, onFocus, ...
       {doneBar ? (
         <InputAccessoryView nativeID={`${id}-done`}>
           <View style={[styles.doneBar, { backgroundColor: s.field, borderTopColor: s.fieldBorder }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Done" onPress={Keyboard.dismiss} hitSlop={8} style={styles.done}>
-              <Text variant="bodyStrong" style={{ color: s.fieldText }}>Done</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={getMessages().common.done} onPress={Keyboard.dismiss} hitSlop={8} style={styles.done}>
+              <Text variant="bodyStrong" style={{ color: s.fieldText }}>{getMessages().common.done}</Text>
             </Pressable>
           </View>
         </InputAccessoryView>

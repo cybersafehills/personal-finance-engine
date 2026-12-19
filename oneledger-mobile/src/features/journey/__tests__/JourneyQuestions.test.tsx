@@ -12,6 +12,9 @@ import { resetMotionPreferencesForTests, setMotionPreference } from "@/motion/pr
 import { AccountScreens } from "../AccountScreens";
 import { BECKON_MOVE_MS, BECKON_MS, beckonTrace, outlineLength } from "../AnswerChoices";
 import { resetJourneyLookForTests, setJourneyLook } from "../look";
+import { setLocale } from "@/i18n";
+import fr from "@/i18n/messages/fr";
+
 import { COPY, WELCOME_TIME } from "../steps";
 import { SIGN, WORDING } from "../wording";
 
@@ -301,4 +304,32 @@ test("with reduced motion the glow stays, unmoving, on the first choice", async 
   } finally {
     resetMotionPreferencesForTests();
   }
+});
+
+test("speaks French from the first screen when the phone or an earlier choice is French", async () => {
+  setLocale("fr", { persist: false });
+  await render(<Welcome />);
+  await header(fr.steps.welcome.title);
+  await press(fr.steps.welcome.cta);
+  await header(fr.steps.value.title);
+  await press(fr.steps.value.cta);
+  await header(fr.steps.intent.title);
+  expect(screen.getByText(fr.wording.personal_finances)).toBeTruthy();
+});
+
+test("offers the language on the first screen and switches the journey at once", async () => {
+  await render(<Welcome />);
+  await header(COPY.welcome.title);
+  expect(screen.getByRole("radio", { name: "English" })).toHaveProp("accessibilityState", expect.objectContaining({ checked: true }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Français" }));
+  await header(fr.steps.welcome.title);
+  await press(fr.steps.welcome.cta);
+  await header(fr.steps.value.title);
+});
+
+test("offers the language on the first screen when the journey starts from sign-in", async () => {
+  await render(<GetStarted />);
+  await header(COPY.value.title);
+  await fireEvent.press(screen.getByRole("radio", { name: "Français" }));
+  await header(fr.steps.value.title);
 });

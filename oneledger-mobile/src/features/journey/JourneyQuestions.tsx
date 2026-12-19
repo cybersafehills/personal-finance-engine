@@ -14,12 +14,13 @@ import { journey as c } from "@/theme/journey-art";
 import { AccountScreens } from "./AccountScreens";
 import { AnswerChoices, type Question } from "./AnswerChoices";
 import { DemoRecord } from "./DemoRecord";
-import { Problem } from "./Fields";
+import { Chips, Problem } from "./Fields";
 import { JourneyFrame } from "./JourneyFrame";
 import { journeyInk, useJourneyLook } from "./look";
-import { COPY, JOURNEY_STEPS, NEED_HINT, WELCOME_TIME, skyAt, type JourneyStepId } from "./steps";
+import { JOURNEY_STEPS, NEED_HINT, WELCOME_TIME, skyAt, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
-import { WORDING } from "./wording";
+import { LOCALES } from "@/features/onboarding/options";
+import { lookup, setLocale, useLocale, useMessages } from "@/i18n";
 
 type Screen = "welcome" | "value" | Question;
 type Order = Parameters<typeof orderedSteps>[0];
@@ -42,6 +43,8 @@ export function JourneyQuestions(props: Props) {
   // On a first run the account screens are not there until asked for, so the push waits.
   const account = useContext(AccountScreens);
   const look = useJourneyLook();
+  const m = useMessages();
+  const locale = useLocale();
   const { ink, panel } = journeyInk(look);
   const waiting = useRef<Href | null>(null);
   useEffect(() => {
@@ -110,7 +113,7 @@ export function JourneyQuestions(props: Props) {
   const place = JOURNEY_STEPS.indexOf(screen as JourneyStepId);
   // Nothing is shown until the draft is read, so a returning person never sees step 1 flash by.
   if (!draft) return <View style={[styles.wait, { backgroundColor: skyAt(place, look)[1] }]} />;
-  const copy = COPY[screen as JourneyStepId];
+  const copy = m.steps[screen as JourneyStepId];
 
   return (
     <>
@@ -130,8 +133,11 @@ export function JourneyQuestions(props: Props) {
         hint={screen === "intent" ? NEED_HINT.intent : undefined}
         note={screen === "welcome" ? <Text variant="caption" style={[styles.time, { color: c.cream }]}>{WELCOME_TIME}</Text> : null}
       >
+        {/* The language comes on the first screen of either way in (from sign-in the journey
+            starts at "value"), so every screen after it is in that language. */}
+        {screen === (props.entry === "welcome" ? "welcome" : "value") ? <Chips label={m.common.language} options={LOCALES} value={locale} onChange={(next) => setLocale(next)} /> : null}
         {screen === "value" ? <DemoRecord /> : null}
-        {question ? <AnswerChoices question={question} options={optionsFor(def, answers.intent).map((o) => ({ id: o.id, label: WORDING[o.id] ?? o.label }))} selected={selected} full={atChoiceLimit(def, selected)} beckon={def.kind === "multi" && !selected.length && !touched.has(screen)} onToggle={toggle} /> : null}
+        {question ? <AnswerChoices question={question} options={optionsFor(def, answers.intent).map((o) => ({ id: o.id, label: lookup(m.wording, o.id) ?? o.label }))} selected={selected} full={atChoiceLimit(def, selected)} beckon={def.kind === "multi" && !selected.length && !touched.has(screen)} onToggle={toggle} /> : null}
         {def.maxChoices !== undefined && atChoiceLimit(def, selected) ? (
           <Text variant="label" accessibilityLiveRegion="polite" style={[styles.limit, { backgroundColor: panel, color: ink }]}>{`Choose up to ${def.maxChoices}. Tap one you chose to remove it.`}</Text>
         ) : null}

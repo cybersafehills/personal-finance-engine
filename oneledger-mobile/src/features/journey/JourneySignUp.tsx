@@ -6,14 +6,14 @@ import { Pressable, StyleSheet, View, type TextInputInstance } from "react-nativ
 
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
-import { PASSWORD_REQUIREMENT_HINT } from "@/features/auth/registration";
+import { passwordRequirementHint } from "@/features/auth/registration";
+import { useMessages } from "@/i18n";
 import { useSignUp } from "@/features/auth/useSignUp";
 import { loadDraft, setDraftConsent, type Draft } from "@/features/growth/draft";
 import { trackIntroExit } from "@/features/growth/intro-funnel";
 import { connectPreaccountTelemetry } from "@/features/growth/preaccount-events";
 import { isConfigured } from "@/lib/config";
 import { journey as c } from "@/theme/journey-art";
-import { COMPANY_LINE } from "../../../../web/shared/company";
 
 import { JourneyField, Problem } from "./Fields";
 import { JourneyFrame } from "./JourneyFrame";
@@ -52,24 +52,25 @@ export function JourneySignUp() {
   }
   const passwordField = useRef<TextInputInstance>(null);
   const confirmField = useRef<TextInputInstance>(null);
+  const m = useMessages();
   return (
     <JourneyFrame
       step={place}
       progress={place}
-      title={COPY.account.title}
+      title={m.steps.account.title}
       // A blank line until the draft is read, so the wrong words never flash up.
       subtitle={draft === undefined ? " " : accountSubtitle(draft)}
-      primary={{ label: COPY.account.cta, onPress: () => void submit(), loading: busy, disabled: !ready }}
+      primary={{ label: m.steps.account.cta, onPress: () => void submit(), loading: busy, disabled: !ready }}
       hint={NEED_HINT.account}
-      secondary={{ label: "Already have an account? Sign in", onPress: () => router.dismissTo("/sign-in") }}
+      secondary={{ label: m.signUp.alreadyHave, onPress: () => router.dismissTo("/sign-in") }}
       onBack={router.canGoBack() ? () => router.back() : undefined}
     >
-      <Problem>{isConfigured ? null : "This build isn't connected to OneLedger yet."}</Problem>
-      <JourneyField label="Email" value={email} onChangeText={setEmail} placeholder="Enter your email" autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" textContentType="username" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => passwordField.current?.focus()} error={emailError} />
+      <Problem>{isConfigured ? null : m.common.notConnected}</Problem>
+      <JourneyField label={m.common.email} value={email} onChangeText={setEmail} placeholder={m.common.emailPlaceholder} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" textContentType="username" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => passwordField.current?.focus()} error={emailError} />
       {/* "password", not "newPassword": with newPassword iOS offers a Strong Password and fills both
           fields, and closing that sheet with its cross empties them on screen without telling the app,
           so the hidden password stayed in state and could have made the account. */}
-      <JourneyField ref={passwordField} label="Password" value={password} onChangeText={setPassword} onEndEditing={endPassword} placeholder="Choose a password" secret autoCapitalize="none" autoComplete="password" textContentType="password" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => confirmField.current?.focus()} help={PASSWORD_REQUIREMENT_HINT} error={passwordError} />
+      <JourneyField ref={passwordField} label={m.common.password} value={password} onChangeText={setPassword} onEndEditing={endPassword} placeholder={m.signUp.passwordPlaceholder} secret autoCapitalize="none" autoComplete="password" textContentType="password" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => confirmField.current?.focus()} help={passwordRequirementHint()} error={passwordError} />
       <JourneyField ref={confirmField} label="Confirm password" value={confirm} onChangeText={setConfirm} onEndEditing={endConfirm} placeholder="Type it again" secret autoCapitalize="none" autoComplete="password" textContentType="password" returnKeyType="go" onSubmitEditing={submit} error={confirmError} />
       <Problem>{problem}</Problem>
       <PressableScale accessibilityRole="checkbox" accessibilityLabel={ANALYTICS_CONSENT.label} accessibilityState={{ checked: consent, disabled: draft === undefined }} disabled={draft === undefined} onPress={() => void toggleConsent()} style={[styles.consent, { backgroundColor: panel }]}>
@@ -77,9 +78,9 @@ export function JourneySignUp() {
         <Text variant="caption" style={[styles.consentText, sky]}>{ANALYTICS_CONSENT.text}</Text>
       </PressableScale>
       <Pressable accessibilityRole="link" onPress={() => router.push("/privacy-policy")} style={styles.privacy}>
-        <Text variant="label" style={[styles.privacyText, sky]}>Read our Privacy Policy</Text>
+        <Text variant="label" style={[styles.privacyText, sky]}>{m.common.privacyPolicy}</Text>
       </Pressable>
-      <Text variant="caption" style={sky}>{COMPANY_LINE}</Text>
+      <Text variant="caption" style={sky}>{m.common.companyLine}</Text>
     </JourneyFrame>
   );
 }

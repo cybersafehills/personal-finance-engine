@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useSession } from "@/features/auth/SessionProvider";
 import { confirmAfterPasswordChange, confirmPasswordError, registrationReady, validateRegistration } from "@/features/auth/registration";
 import { useLock } from "@/features/lock/LockProvider";
+import { getMessages } from "@/i18n";
 import { withTimeout } from "@/lib/with-timeout";
 
 export function useSignUp() {
@@ -37,7 +38,7 @@ export function useSignUp() {
       if (result.needsCode) router.push({ pathname: "/verify-email", params: { email: checked.email } });
       else releaseAfterSignIn();
     } catch {
-      setProblem("Couldn't finish creating your account. Check your email before trying again, in case a code was sent.");
+      setProblem(getMessages().signUp.failed);
     } finally { setBusy(false); }
   }
 
