@@ -779,7 +779,10 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Three plans and credits (20270325000000): 11 tables, all RLS on (credit_*, plan_service_allowances,
 # service_allowance_usage, subscription_product_sale): 219.
 # Lender summaries and AI assessments (20270325000100): 2 tables, RLS on: 221.
-if [ "$TABLE_COUNT" = "221" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Credit packs and purchases (20270325000200): credit_purchase_controls, credit_packs,
+# credit_purchases, all RLS on and service_role only (no authenticated grants, no customer
+# functions, so AUTHENTICATED_GRANT_COUNT and AUTHENTICATED_FN_EXEC_COUNT are unchanged): 224.
+if [ "$TABLE_COUNT" = "224" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
