@@ -25,7 +25,7 @@ const SETTLE = LinearTransition.duration(260);
  * moment to show by how much, then settles. Nothing is drawn while the balance is unknown or
  * balances aren't available, and a hidden balance stays hidden.
  */
-export function BalanceIsland({ accountId = null, testID = "balance-island", fallback = null }: { accountId?: string | null; testID?: string; /** Drawn instead while there is no balance to show (e.g. the page title). */ fallback?: ReactNode }) {
+export function BalanceIsland({ accountId = null, testID = "balance-island", fallback = null, stacked = false }: { accountId?: string | null; testID?: string; /** Home's crowded top row: "Balance" small, over the figure. */ stacked?: boolean; /** Drawn instead while there is no balance to show (e.g. the page title). */ fallback?: ReactNode }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const load = useCallback(() => fetchWallets(), []);
@@ -54,8 +54,17 @@ export function BalanceIsland({ accountId = null, testID = "balance-island", fal
     <Animated.View entering={ZoomIn.duration(220)} layout={SETTLE} style={styles.island} testID={testID} accessible accessibilityRole="text" accessibilityLabel={line.accessibilityLabel}>
       {/* Solid for a confirmed balance, hollow for an estimate (also written as ≈). */}
       <View style={[styles.dot, sure ? { backgroundColor: colors.background } : styles.hollow]} />
-      <Text style={styles.label}>Balance</Text>
-      <Text style={styles.value} numberOfLines={1}>{sure ? value : `≈ ${value}`}</Text>
+      {stacked ? (
+        <View style={styles.stack}>
+          <Text style={styles.stackLabel}>Balance</Text>
+          <Text style={styles.stackValue} numberOfLines={1} adjustsFontSizeToFit>{sure ? value : `≈ ${value}`}</Text>
+        </View>
+      ) : (
+        <>
+          <Text style={styles.label}>Balance</Text>
+          <Text style={styles.value} numberOfLines={1}>{sure ? value : `≈ ${value}`}</Text>
+        </>
+      )}
       {change ? (
         <Animated.View key={change.key} entering={FadeIn.duration(180)} exiting={FadeOut.duration(160)} style={styles.change} accessibilityLiveRegion="polite" accessibilityLabel={`Balance ${change.up ? "up" : "down"} ${formatAmount(change.by, wallet.currency, false)}`}>
           <Feather name={change.up ? "arrow-down-left" : "arrow-up-right"} size={12} color={colors.background} />
@@ -68,7 +77,10 @@ export function BalanceIsland({ accountId = null, testID = "balance-island", fal
 
 function pick(wallets: readonly Wallet[], accountId: string | null): Wallet | null {
   if (accountId) return wallets.find((w) => w.id === accountId) ?? null;
-  return wallets.find((w) => w.isPrimary) ?? wallets[0] ?? null;
+  // Home: the primary account when its balance is known, else the first one that has a balance
+  // (often the mobile-money account Pay uses), so a cash account with no figure doesn't hide it.
+  const known = (w: Wallet) => w.balance.status !== "unavailable" && w.balance.amountMinor !== null;
+  return wallets.find((w) => w.isPrimary && known(w)) ?? wallets.find(known) ?? null;
 }
 
 /** The last move in the balance of one account, open for a moment. Switching accounts is not a move. */
@@ -90,10 +102,13 @@ function useChange(id: string | null, amount: bigint | null) {
 const useStyles = makeStyles((colors) =>
   StyleSheet.create({
     // Inverted from the page: white with black text in Minimal's dark scheme.
-    island: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 7, minHeight: 34, paddingHorizontal: 14, borderRadius: 17, borderCurve: "continuous", backgroundColor: colors.textPrimary, overflow: "hidden" },
+    island: { alignSelf: "center", maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 7, minHeight: 34, paddingHorizontal: 14, borderRadius: 17, borderCurve: "continuous", backgroundColor: colors.textPrimary, overflow: "hidden" },
     dot: { width: 7, height: 7, borderRadius: 4 },
     hollow: { borderWidth: 1.5, borderColor: colors.background },
     label: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.background, opacity: 0.6 },
+    stack: { flexShrink: 1, minWidth: 0, paddingVertical: 3 },
+    stackLabel: { fontFamily: fonts.regular, fontSize: 10, lineHeight: 12, color: colors.background, opacity: 0.6 },
+    stackValue: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, color: colors.background, fontVariant: ["tabular-nums"] },
     value: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 19, color: colors.background, fontVariant: ["tabular-nums"] },
     change: { flexDirection: "row", alignItems: "center", gap: 3, marginLeft: 2, paddingLeft: 8, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.background },
     changeText: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: colors.background, fontVariant: ["tabular-nums"] },

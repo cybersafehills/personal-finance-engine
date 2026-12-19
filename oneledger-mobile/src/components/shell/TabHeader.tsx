@@ -64,7 +64,7 @@ export function TabHeader({ page }: { page: TabPage }) {
           <>
             {/* Minimal Home: picture and tracking on the left, the balance island in the middle. */}
             <View style={styles.startTight}><You /></View>
-            <View style={styles.middle}><BalanceIsland testID="home-balance-island" /></View>
+            <View style={styles.middle}><BalanceIsland stacked testID="home-balance-island" /></View>
           </>
         ) : (
           <View style={styles.start}>{page === "index" ? <You /> : <PageName page={page} />}</View>

@@ -47,26 +47,24 @@ export function payingBalance(wallet: Wallet | null | undefined, hidden = false)
  * an "about" figure. Below zero, it says by how much the payment is over the balance.
  */
 export type AfterFee = { minor: bigint; saveOn: boolean; transfers?: number };
-export type AfterSending = { caption: string; value: string; math: string; short: boolean; accessibilityLabel: string };
+export type AfterSending = { main: string; sub: string; short: boolean; accessibilityLabel: string };
 
-/** Plain figures for the working line: "245,000". */
-// Grouped by hand: Hermes ignores locale grouping for bigint.
+/** Plain grouped figures: "250". Grouped by hand: Hermes ignores locale grouping for bigint. */
 const num = (v: bigint) => v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
 export function afterSending(wallet: Wallet | null | undefined, amount: number | null, hidden: boolean, fee: AfterFee | null): AfterSending | null {
   if (!wallet || hidden || amount === null || amount <= 0) return null;
   const { status, amountMinor } = wallet.balance;
   if (status === "unavailable" || amountMinor === null) return null;
-  const sent = BigInt(amount);
-  const left = amountMinor - sent - (fee?.minor ?? 0n);
+  const left = amountMinor - BigInt(amount) - (fee?.minor ?? 0n);
   const about = status === "confirmed" ? "" : "≈ ";
-  const feePart = !fee ? "fee not known" : fee.saveOn ? `${num(fee.minor)} fees${fee.transfers ? ` (${fee.transfers} transfers)` : ""}` : `${num(fee.minor)} fee`;
-  const math = `${num(amountMinor)} − ${num(sent)}${fee ? ` − ${feePart}` : ` · ${feePart}`}`;
-  const spoken = `${status === "confirmed" ? "" : "about "}`;
+  const spokenAbout = status === "confirmed" ? "" : "about ";
+  // One quiet note on what was counted; the working itself stays out of the way.
+  const sub = !fee ? "before fees" : fee.minor === 0n ? "no fee" : fee.saveOn ? `incl. ${num(fee.minor)} Save On fees` : `incl. ${num(fee.minor)} fee`;
   if (left < 0n) {
     const over = formatAmount(-left, wallet.currency, false);
-    return { caption: "Short by", value: `${about}${over}`, math, short: true, accessibilityLabel: `Short by ${spoken}${over}. ${math.replace(/−/g, "minus")}.` };
+    return { main: `${about}${over} short`, sub, short: true, accessibilityLabel: `Not enough balance: ${spokenAbout}${over} short, ${sub}.` };
   }
   const rest = formatAmount(left, wallet.currency, false);
-  return { caption: fee ? "Left after" : "Left after, before fees", value: `${about}${rest}`, math, short: false, accessibilityLabel: `Left after sending: ${spoken}${rest}. ${math.replace(/−/g, "minus")}.` };
+  return { main: `${about}${rest} left`, sub, short: false, accessibilityLabel: `Left after sending: ${spokenAbout}${rest}, ${sub}.` };
 }

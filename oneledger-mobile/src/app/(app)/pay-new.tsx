@@ -4,7 +4,7 @@ import { usePayPrompt } from "@/features/app-experience/payPrompt";
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import * as Linking from "expo-linking";
-import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from "react-native";
+import { BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 
@@ -678,6 +678,11 @@ export default function PayNew() {
       return (
         <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["left", "right"]}>
           <ScreenHeader title="" />
+          {/* Back always goes Home: Pay may be the first screen the app opened (nothing behind it),
+              or reached through the amount step on the same screen. */}
+          <Stack.Screen options={{
+            headerLeft: () => <Pressable accessibilityRole="button" accessibilityLabel="Back to Home" onPress={() => { Keyboard.dismiss(); router.navigate("/"); }} style={styles.headerBack}><Feather name="chevron-left" size={24} color={colors.textPrimary} /></Pressable>,
+          }} />
           <View style={{ flex: 1 }}>
             {/* Room under the content for the keypad and, once something is typed, Next. */}
             <ScrollView contentContainerStyle={[styles.content, styles.whoContent, { paddingBottom: keypadTop + (query || message ? 96 : 16) }]} keyboardShouldPersistTaps="handled">

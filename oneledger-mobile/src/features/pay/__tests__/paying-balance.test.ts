@@ -39,36 +39,33 @@ describe("payingBalance", () => {
 });
 
 describe("afterSending", () => {
-  it("takes the transfer fee off too, and shows the working", () => {
+  it("takes the transfer fee off too", () => {
     const after = afterSending(wallet({}), 50000, false, { minor: 250n, saveOn: false });
-    expect(after?.value).toMatch(/^RWF\s?28,650$/);
-    expect(after?.math).toBe("78,900 − 50,000 − 250 fee");
-    expect(after?.caption).toBe("Left after");
+    expect(after?.main).toMatch(/^RWF\s?28,650 left$/);
+    expect(after?.sub).toBe("incl. 250 fee");
   });
 
   it("takes Save On's fees when its transfers are the plan", () => {
-    const after = afterSending(wallet({}), 50000, false, { minor: 500n, saveOn: true, transfers: 2 });
-    expect(after?.value).toMatch(/^RWF\s?28,400$/);
-    expect(after?.math).toBe("78,900 − 50,000 − 500 fees (2 transfers)");
+    const after = afterSending(wallet({}), 50000, false, { minor: 1500n, saveOn: true, transfers: 2 });
+    expect(after?.main).toMatch(/^RWF\s?27,400 left$/);
+    expect(after?.sub).toBe("incl. 1,500 Save On fees");
   });
 
   it("never takes an unknown fee as zero", () => {
     const after = afterSending(wallet({}), 50000, false, null);
-    expect(after?.value).toMatch(/^RWF\s?28,900$/);
-    expect(after?.caption).toBe("Left after, before fees");
-    expect(after?.math).toBe("78,900 − 50,000 · fee not known");
+    expect(after?.main).toMatch(/^RWF\s?28,900 left$/);
+    expect(after?.sub).toBe("before fees");
   });
 
   it("marks an estimated or old balance as approximate", () => {
-    expect(afterSending(wallet({ status: "estimated" }), 900, false, null)?.value).toMatch(/^≈ RWF\s?78,000/);
-    expect(afterSending(wallet({ status: "stale" }), 900, false, null)?.value).toMatch(/^≈/);
+    expect(afterSending(wallet({ status: "estimated" }), 900, false, null)?.main).toMatch(/^≈ RWF\s?78,000/);
+    expect(afterSending(wallet({ status: "stale" }), 900, false, null)?.main).toMatch(/^≈/);
   });
 
   it("says how much is missing when the payment and its fee are over the balance", () => {
     const after = afterSending(wallet({}), 78800, false, { minor: 250n, saveOn: false });
     expect(after?.short).toBe(true);
-    expect(after?.caption).toBe("Short by");
-    expect(after?.value).toMatch(/^RWF\s?150$/);
+    expect(after?.main).toMatch(/^RWF\s?150 short$/);
   });
 
   it("shows nothing without an amount, a known balance, or when balances are hidden", () => {
