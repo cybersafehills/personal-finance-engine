@@ -60,3 +60,18 @@ export function payNowRoute(
   const name = p.counterpartyName?.trim();
   return { pathname: "/pay-new", params: { type: "pay_person", amount, ...(name ? { name } : {}) } };
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Marked paid for 20 Nov: a matching payment went out." when an arriving payment settled it; else null. */
+export function matchedText(
+  p: Pick<RecurringPayment, "settledByMatch" | "lastSettledOn" | "direction">,
+  today: string,
+): string | null {
+  if (!p.settledByMatch || !p.lastSettledOn || !/^\d{4}-\d{2}-\d{2}$/.test(p.lastSettledOn)) return null;
+  const [y, m, day] = p.lastSettledOn.split("-").map(Number);
+  const date = `${day} ${MONTHS[m - 1]}${today.slice(0, 4) === String(y) ? "" : ` ${y}`}`;
+  return p.direction === "in"
+    ? `Marked received for ${date}: a matching payment came in.`
+    : `Marked paid for ${date}: a matching payment went out.`;
+}

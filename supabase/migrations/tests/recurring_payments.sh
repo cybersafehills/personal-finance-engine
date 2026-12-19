@@ -213,3 +213,106 @@ else
   pass 'Recurring payments: only the server can run the reminder sweep'
 fi
 
+# --- An arriving payment settles its due date (20270323000000) ---------------
+RP_MACC="$(rp_q "insert into public.accounts (workspace_id, name, provider, currency) values ('$RP_WS', 'Match wallet', 'other', 'RWF') returning id;" | head -1)"
+RP_MN=0
+rp_txn() { # direction amount day name [status] [ref] [type] [account]
+  RP_MN=$((RP_MN + 1))
+  rp_q "set role service_role; insert into public.transactions (source, account_id, workspace_id, transaction_type, direction, status, amount_rwf, fee_rwf, occurred_at, parser_version, dedupe_fingerprint, counterparty_name, counterparty_reference)
+        values ('manual', '${8:-$RP_MACC}', '$RP_WS', '${7:-send_money}', '$1', '${5:-success}', $2, 0, '$3 09:00+02', 'test', 'rp-match-$RP_MN', $4, ${6:-null}) returning id;" | tail -1
+}
+rp_plan() { # name counterparty amount due [varies] [source_txn]
+  local src="'manual'" txn="null"
+  if [ -n "${6:-}" ]; then src="'transaction'"; txn="'$6'"; fi
+  rp_q "insert into public.recurring_payments (workspace_id, name, amount_minor, amount_varies, counterparty_name, cadence, anchor_date, next_due_date, reminder_days_before, source, source_transaction_id, created_by)
+        values ('$RP_WS', '$1', $3, ${5:-false}, $2, 'monthly', '$4', '$4', 0, $src, $txn, '$RP_A') returning id;" | head -1
+}
+rp_state() { rp_q "select next_due_date || ',' || coalesce(last_settled_by, '-') from public.recurring_payments where id = '$1';"; }
+
+RP_M1="$(rp_plan 'Rent' "'Landlord'" 50000 2027-06-10)"
+rp_tick 2027-06-10 >/dev/null
+RP_MT1="$(rp_txn out 50000 2027-06-08 "' landlord '")"
+rp_check 'a payment to the same payee, same amount, near the due date marks it paid' "$(rp_state "$RP_M1")" '2027-07-10,match'
+rp_check 'and records which payment it was' "$(rp_q "select last_settled_transaction_id = '$RP_MT1' from public.recurring_payments where id = '$RP_M1';")" 't'
+rp_check 'and its "due" reminder leaves the inbox' "$(rp_alerts "$RP_M1")" '0'
+rp_txn out 50000 2027-06-09 "'Landlord'" >/dev/null
+rp_check 'a second payment that month does not settle next month early' "$(rp_state "$RP_M1")" '2027-07-10,match'
+
+RP_M2="$(rp_plan 'Gym' "'Fit Club'" 20000 2027-06-12)"
+rp_txn out 21000 2027-06-12 "'Fit Club'" >/dev/null
+rp_check 'a different amount does not match a fixed one' "$(rp_state "$RP_M2")" '2027-06-12,-'
+rp_txn in 20000 2027-06-12 "'Fit Club'" >/dev/null
+rp_check 'nor money going the other way' "$(rp_state "$RP_M2")" '2027-06-12,-'
+rp_txn out 20000 2027-06-01 "'Fit Club'" >/dev/null
+rp_check 'nor a payment well before the due date' "$(rp_state "$RP_M2")" '2027-06-12,-'
+RP_MP="$(rp_txn out 20000 2027-06-12 "'Fit Club'" pending)"
+rp_check 'nor one still pending' "$(rp_state "$RP_M2")" '2027-06-12,-'
+rp_q "set role service_role; update public.transactions set status = 'success' where id = '$RP_MP';" >/dev/null
+rp_check 'but it does once that payment succeeds' "$(rp_state "$RP_M2")" '2027-07-12,match'
+
+RP_M3="$(rp_plan 'Water' "'WASAC'" 9000 2027-06-15 true)"
+RP_MT3="$(rp_txn out 10000 2027-06-16 "'Wasac'")"
+rp_check '"about this much" allows a usage bill to vary a little' "$(rp_state "$RP_M3")" '2027-07-15,match'
+
+RP_M4="$(rp_plan 'Fees A' "'School'" 30000 2027-06-20)"; RP_M5="$(rp_plan 'Fees B' "'School'" 30000 2027-06-21)"
+rp_txn out 30000 2027-06-20 "'School'" >/dev/null
+rp_check 'when two could be the one, neither is settled: a person decides' "$(rp_state "$RP_M4");$(rp_state "$RP_M5")" '2027-06-20,-;2027-06-21,-'
+
+RP_M6="$(rp_plan 'No payee' null 7000 2027-06-22)"
+rp_txn out 7000 2027-06-22 null >/dev/null
+rp_check 'one with no payee name is never matched' "$(rp_state "$RP_M6")" '2027-06-22,-'
+
+RP_MSRC="$(rp_txn out 15000 2027-05-03 "'Aline'" success "'250788000111'")"
+RP_M7="$(rp_plan 'Aline' "'Aline'" 15000 2027-06-03 false "$RP_MSRC")"
+rp_txn out 15000 2027-06-03 "'Aline'" success "'250788000999'" >/dev/null
+rp_check 'made from a payment: a different number with the same name is not it' "$(rp_state "$RP_M7")" '2027-06-03,-'
+rp_txn out 15000 2027-06-04 "'ALINE U.'" success "'250788000111'" >/dev/null
+rp_check 'the same number is, whatever name the message gives' "$(rp_state "$RP_M7")" '2027-07-03,match'
+
+RP_OTHER_ACC="$(rp_q "insert into public.accounts (workspace_id, name, provider, currency) values ('$RP_WS', 'Other wallet', 'other', 'RWF') returning id;" | head -1)"
+RP_M8="$(rp_q "insert into public.recurring_payments (workspace_id, name, amount_minor, counterparty_name, cadence, anchor_date, next_due_date, account_id, created_by) values ('$RP_WS', 'TV', 12000, 'Canal', 'monthly', '2027-06-25', '2027-06-25', '$RP_MACC', '$RP_A') returning id;" | head -1)"
+rp_txn out 12000 2027-06-25 "'Canal'" success null send_money "$RP_OTHER_ACC" >/dev/null
+rp_check 'one tied to a wallet ignores the same payment from another wallet' "$(rp_state "$RP_M8")" '2027-06-25,-'
+
+rp_check '"That wasn'"'"'t it" puts the due date back' \
+  "$(as_user "$RP_A" "select public.undo_recurring_match('$RP_M1');" | tail -1),$(rp_state "$RP_M1")" '2027-06-10,2027-06-10,-'
+rp_check 'and a person marking it paid is recorded as a person' \
+  "$(as_user "$RP_A" "select public.advance_recurring_payment('$RP_M1', '2027-06-10');" >/dev/null; rp_state "$RP_M1")" '2027-07-10,person'
+rp_check 'undo does nothing to a person'"'"'s own Paid' \
+  "$(as_user "$RP_A" "select public.undo_recurring_match('$RP_M1');" | tail -1)" '2027-07-10'
+rp_check 'nobody can claim a match from the app' \
+  "$(as_user "$RP_A" "update public.recurring_payments set last_settled_by = 'match' where id = '$RP_M1';" 2>&1 | grep -c 'permission denied')" '1'
+rp_check 'someone outside the Space cannot undo one' \
+  "$(as_user "$RP_B" "select public.undo_recurring_match('$RP_M2');" >/dev/null 2>&1; rp_state "$RP_M2")" '2027-07-12,match'
+
+rp_check 'a matched payment that is reversed makes that date due again' \
+  "$(rp_q "set role service_role; update public.transactions set status = 'reversed' where id = '$RP_MP';" >/dev/null; rp_state "$RP_M2")" '2027-06-12,-'
+rp_check 'after "That wasn'"'"'t it", re-importing the same payment does not match it again' \
+  "$(as_user "$RP_A" "select public.undo_recurring_match('$RP_M3');" >/dev/null; rp_q "set role service_role; update public.transactions set status = 'success' where id = '$RP_MT3';" >/dev/null; rp_state "$RP_M3")" '2027-06-15,-'
+rp_check 'undo does nothing once the schedule has moved since the match' \
+  "$(as_user "$RP_A" "update public.recurring_payments set next_due_date = '2027-07-10' where id = '$RP_M7';" >/dev/null; as_user "$RP_A" "select public.undo_recurring_match('$RP_M7');" | tail -1)" '2027-07-10'
+rp_check 'a match cannot be faked when saving one' \
+  "$(as_user "$RP_A" "insert into public.recurring_payments (workspace_id, name, amount_minor, cadence, anchor_date, next_due_date, created_by, last_settled_by) values ('$RP_WS', 'Forged', 1, 'monthly', '2027-01-01', '2027-01-01', '$RP_A', 'match') returning coalesce(last_settled_by, 'none');" | tail -1)" 'none'
+
+RP_MW="$(rp_q "insert into public.recurring_payments (workspace_id, name, amount_minor, counterparty_name, cadence, anchor_date, next_due_date, created_by) values ('$RP_WS', 'Helper', 5000, 'Helper', 'weekly', '2027-08-02', '2027-08-02', '$RP_A') returning id;" | head -1)"
+rp_txn out 5000 2027-08-06 "'Helper'" >/dev/null
+rp_check 'a weekly one only looks 3 days either side, never into the next week' "$(rp_state "$RP_MW")" '2027-08-02,-'
+rp_txn out 5000 2027-08-05 "'Helper'" >/dev/null
+rp_check 'within 3 days it matches' "$(rp_state "$RP_MW")" '2027-08-09,match'
+
+# Paid late, tapped Paid, then the message arrives: it was this date's payment, not the next one's.
+RP_ML="$(rp_q "insert into public.recurring_payments (workspace_id, name, amount_minor, counterparty_name, cadence, anchor_date, next_due_date, created_by) values ('$RP_WS', 'Late rent', 60000, 'Owner B', 'monthly', '2026-10-15', '2026-11-15', '$RP_A') returning id;" | head -1)"
+as_user "$RP_A" "select public.advance_recurring_payment('$RP_ML', '2026-11-15');" >/dev/null
+rp_txn out 60000 2026-12-14 "'Owner B'" >/dev/null
+rp_check 'a payment made before someone tapped Paid does not settle the next date too' "$(rp_state "$RP_ML")" '2026-12-15,person'
+
+# In a household, another member's private payment never settles your plan.
+rp_hh_txn() { # source account fingerprint
+  rp_q "set role service_role; insert into public.transactions (source, financial_source_id, account_id, workspace_id, transaction_type, direction, status, amount_rwf, fee_rwf, occurred_at, parser_version, dedupe_fingerprint, counterparty_name)
+    values ('manual', '$1', '$2', '$RP_PH', 'send_money', 'out', 'success', 9000, 0, '2027-04-12 09:00+02', 'test', '$3', 'Cleaner') returning id;" | tail -1
+}
+RP_P_CLEAN="$(as_user "$RP_PO" "insert into public.recurring_payments (workspace_id, name, amount_minor, counterparty_name, cadence, anchor_date, next_due_date, created_by) values ('$RP_PH', 'Cleaner', 9000, 'Cleaner', 'monthly', '2027-04-12', '2027-04-12', '$RP_PO') returning id;")"
+rp_hh_txn "$RP_S_MPRIV" "$RP_A_MPRIV" rp-match-hh-1 >/dev/null
+rp_check "in a household, a member's private payment does not settle the owner's plan" "$(rp_state "$RP_P_CLEAN")" '2027-04-12,-'
+rp_hh_txn "$RP_S_OPRIV" "$RP_A_OPRIV" rp-match-hh-2 >/dev/null
+rp_check "the owner's own payment does" "$(rp_state "$RP_P_CLEAN")" '2027-05-12,match'

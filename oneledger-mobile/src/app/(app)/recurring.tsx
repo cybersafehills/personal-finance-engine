@@ -3,9 +3,10 @@ import { useCallback, useState } from "react";
 import { Alert, View } from "react-native";
 
 import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, SkeletonRows, Text } from "@/components/ds";
-import { monthlyTotals, monthlyTotalText, kigaliToday, payNowRoute, recurringAmount } from "@/features/recurring/display";
+import { monthlyTotals, monthlyTotalText, kigaliToday, matchedText, payNowRoute, recurringAmount } from "@/features/recurring/display";
 import {
   deleteRecurring, listRecurring, pauseRecurring, resumeRecurring, settleRecurring, type RecurringPayment,
+  undoRecurringMatch,
 } from "@/features/recurring/queries";
 import { useMoreFlagsState } from "@/features/more/flags-cache";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
@@ -94,6 +95,7 @@ export default function Recurring() {
                   canEdit={canEdit}
                   canPay={flags?.assistedPay === true}
                   onSettle={(action) => act(() => settleRecurring(p.id, p.nextDueDate, action))}
+                  onUndoMatch={() => act(() => undoRecurringMatch(p.id))}
                   onToggle={() => act(() => (p.status === "paused" ? resumeRecurring(p, today) : pauseRecurring(p)))}
                   onDelete={() => Alert.alert(`Delete ${p.name}?`, "It stops reminding you. Payments already made are not affected.", [
                     { text: "Cancel", style: "cancel" },
@@ -109,13 +111,14 @@ export default function Recurring() {
   );
 }
 
-function RecurringCard({ payment: p, today, canEdit, canPay, onSettle, onToggle, onDelete }: {
+function RecurringCard({ payment: p, today, canEdit, canPay, onSettle, onUndoMatch, onToggle, onDelete }: {
   payment: RecurringPayment;
   today: string;
   canEdit: boolean;
   /** Paying from OneLedger is switched on for this Space. */
   canPay: boolean;
   onSettle: (action: "paid" | "skipped") => void;
+  onUndoMatch: () => void;
   onToggle: () => void;
   onDelete: () => void;
 }) {
@@ -126,6 +129,7 @@ function RecurringCard({ payment: p, today, canEdit, canPay, onSettle, onToggle,
   const late = p.status === "active" && state === "overdue";
   const near = p.status === "active" && (state === "today" || state === "tomorrow");
   const pay = canPay ? payNowRoute(p) : null;
+  const matched = matchedText(p, today);
 
   return (
     <Card style={{ gap: space[2] }} testID={`recurring-${p.id}`}>
@@ -151,6 +155,15 @@ function RecurringCard({ payment: p, today, canEdit, canPay, onSettle, onToggle,
       ) : (
         <Text variant="label" color="textMuted">{p.status === "paused" ? "Paused: no reminders" : "Ended"}</Text>
       )}
+      {matched ? (
+        <View style={{ gap: space[1] }}>
+          <Text variant="caption" color="textSecondary">{matched}</Text>
+          {canEdit ? (
+            <Button label="That wasn't it" size="sm" variant="secondary" onPress={onUndoMatch}
+              accessibilityHint={`Makes the ${p.name} due date it settled due again`} />
+          ) : null}
+        </View>
+      ) : null}
       {canEdit ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           {p.status === "active" ? (

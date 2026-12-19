@@ -31,12 +31,13 @@ type DbRow = {
   account_id: string | null;
   note: string | null;
   last_settled_on: string | null;
+  last_settled_by: "person" | "match" | null;
   source_transaction_id: string | null;
 };
 
 // amount_minor is cast to text so a bigint never passes through a JS number.
 const COLUMNS =
-  "id, name, direction, amount_minor::text, currency, amount_varies, counterparty_name, category, cadence, interval_count, anchor_date, next_due_date, ends_on, reminder_days_before, status, account_id, note, last_settled_on, source_transaction_id";
+  "id, name, direction, amount_minor::text, currency, amount_varies, counterparty_name, category, cadence, interval_count, anchor_date, next_due_date, ends_on, reminder_days_before, status, account_id, note, last_settled_on, last_settled_by, source_transaction_id";
 
 type PayFrom = NonNullable<RecurringRow["payFrom"]>;
 
@@ -60,6 +61,7 @@ function toRow(r: DbRow, payable: ReadonlyMap<string, PayFrom["type"]>): Recurri
     accountId: r.account_id,
     note: r.note,
     lastSettledOn: r.last_settled_on,
+    settledByMatch: r.last_settled_by === "match" && r.last_settled_on !== null,
     payFrom: r.source_transaction_id && payable.has(r.source_transaction_id)
       ? { transactionId: r.source_transaction_id, type: payable.get(r.source_transaction_id)! }
       : null,
