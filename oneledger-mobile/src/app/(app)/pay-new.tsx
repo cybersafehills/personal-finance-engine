@@ -300,6 +300,25 @@ export default function PayNew() {
   }, [offerKey]);
 
 
+  // eKash: no Save On choice here (that's only over 10,000,000), but the fee is still worth knowing,
+  // so "left after sending" can take it off.
+  const ekashFeeKey = splitsOn && overEkash && !airtelMenu && !overLimit && typedAmount !== null ? JSON.stringify([chosenId, kind, typedAmount]) : null;
+  const [ekashFeeFor, setEkashFeeFor] = useState<{ key: string; fee: SingleTransferFee | null } | null>(null);
+  useEffect(() => {
+    if (ekashFeeKey === null || typedAmount === null) return;
+    let cancelled = false;
+    const handle = setTimeout(async () => {
+      const res = await Promise.resolve(fetchSaveOnOffer({ paymentType: kind, amountMinor: typedAmount, sourceAccountId: chosenId ?? undefined, networkSlug: "ekash" })).catch(() => null);
+      if (!cancelled) setEkashFeeFor({ key: ekashFeeKey, fee: res?.ok ? res.fee : null });
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(handle);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ekashFeeKey]);
+  const ekashFee = ekashFeeKey !== null && ekashFeeFor?.key === ekashFeeKey ? ekashFeeFor.fee : null;
+
   // Which offer's pop-up is open, and which one the person passed over for one transfer.
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const [passedFor, setPassedFor] = useState<string | null>(null);
@@ -622,7 +641,7 @@ export default function PayNew() {
   // The fee to take off the balance: Save On's total for its transfers while it is offered and
   // not passed over, else what one transfer costs. Unknown stays unknown (shown "before fees").
   const splitFee = offer?.kind === "fee_saving" && passedFor !== offerKey && offer.plannedFeeMinor !== null ? offer.plannedFeeMinor : null;
-  const oneFee = singleFee?.feeMinor ?? offer?.singleFeeMinor ?? null;
+  const oneFee = singleFee?.feeMinor ?? offer?.singleFeeMinor ?? ekashFee?.feeMinor ?? null;
   const afterFee: AfterFee | null = splitFee !== null ? { minor: BigInt(splitFee), saveOn: true, transfers: offer?.parts.length }
     : oneFee !== null ? { minor: BigInt(oneFee), saveOn: false } : null;
 

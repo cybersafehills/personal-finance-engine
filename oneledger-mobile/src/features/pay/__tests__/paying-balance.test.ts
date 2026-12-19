@@ -54,7 +54,7 @@ describe("afterSending", () => {
   it("never takes an unknown fee as zero", () => {
     const after = afterSending(wallet({}), 50000, false, null);
     expect(after?.main).toMatch(/^RWF\s?28,900 left$/);
-    expect(after?.sub).toBe("before fees");
+    expect(after?.sub).toBe("fee not listed");
   });
 
   it("marks an estimated or old balance as approximate", () => {

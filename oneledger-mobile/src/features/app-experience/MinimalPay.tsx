@@ -120,8 +120,9 @@ export function MinimalPay() {
 
   return (
     <Screen edges={["left", "right"]}>
-      {/* No search or Scan here: the orange Pay button opens both, one tap away. Home is for paying again. */}
-      <>
+      {/* No search or Scan here: the orange Pay button opens both, one tap away. Home is for paying again.
+          Sections stand apart with room between them: Minimal is about space, not density. */}
+      <View style={styles.page}>
           {/* Request money lives under More (Payments); Home is for paying. */}
           {!assistedOn ? (
             <View style={styles.actions}>
@@ -141,7 +142,7 @@ export function MinimalPay() {
                 {/* First in the row: someone new. */}
                 <PressableScale accessibilityRole="button" accessibilityLabel="Pay someone new" onPress={() => router.push({ pathname: "/pay-new", params: { type: "pay_person" } })} style={styles.person}>
                   <View style={[styles.avatar, styles.addAvatar]}>
-                    <Feather name="plus" size={24} color={colors.textPrimary} />
+                    <Feather name="plus" size={26} color={colors.textPrimary} />
                   </View>
                   <Text variant="caption" color="textSecondary" numberOfLines={1}>New</Text>
                 </PressableScale>
@@ -165,7 +166,7 @@ export function MinimalPay() {
                 {tiles.map((a) => (
                   <PressableScale key={a.id} accessibilityRole="button" accessibilityLabel={a.label} onPress={() => launchPayAction(a, payConfig)} style={styles.tileWrap}>
                     <View style={styles.tile}>
-                      <Feather name={TILE_ICONS[a.id] ?? "circle"} size={22} color={colors.textPrimary} />
+                      <Feather name={TILE_ICONS[a.id] ?? "circle"} size={24} color={colors.textPrimary} />
                     </View>
                     <Text variant="caption" color="textSecondary" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{TILE_LABELS[a.id] ?? a.label}</Text>
                   </PressableScale>
@@ -197,7 +198,7 @@ export function MinimalPay() {
           <PartnerHomePlacement ready={!contacts.loading && !activity.loading} blockedBy={contacts.loading || activity.loading ? "Home is still loading" : null} />
 
           {/* No handoff paragraph here: the confirm page says it where it matters, next to the dialer. */}
-      </>
+      </View>
     </Screen>
   );
 }
@@ -225,14 +226,15 @@ const useStyles = makeStyles((colors) =>
     bigPrimary: { backgroundColor: colors.accentSolid },
     bigSoft: { backgroundColor: softFill(colors) },
     bigLabel: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20 },
-    section: { gap: 12 },
+    page: { gap: 40, paddingTop: 12 },
+    section: { gap: 18 },
     people: { flexDirection: "row", justifyContent: "space-between" },
-    person: { width: 60, alignItems: "center", gap: 6 },
-    avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.accentBg, alignItems: "center", justifyContent: "center" },
+    person: { width: 64, alignItems: "center", gap: 8 },
+    avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.accentBg, alignItems: "center", justifyContent: "center" },
     addAvatar: { backgroundColor: "transparent", borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.textMuted },
-    avatarText: { fontFamily: fonts.semibold, fontSize: 17, color: colors.accent },
+    avatarText: { fontFamily: fonts.semibold, fontSize: 19, color: colors.accent },
     tiles: { flexDirection: "row", gap: 4 },
-    tileWrap: { flex: 1, alignItems: "center", gap: 6 },
-    tile: { width: 56, height: 56, borderRadius: 18, borderCurve: "continuous", backgroundColor: softFill(colors), alignItems: "center", justifyContent: "center" },
+    tileWrap: { flex: 1, alignItems: "center", gap: 8 },
+    tile: { width: 64, height: 64, borderRadius: 20, borderCurve: "continuous", backgroundColor: softFill(colors), alignItems: "center", justifyContent: "center" },
   }),
 );

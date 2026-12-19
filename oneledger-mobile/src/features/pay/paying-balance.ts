@@ -60,7 +60,7 @@ export function afterSending(wallet: Wallet | null | undefined, amount: number |
   const about = status === "confirmed" ? "" : "≈ ";
   const spokenAbout = status === "confirmed" ? "" : "about ";
   // One quiet note on what was counted; the working itself stays out of the way.
-  const sub = !fee ? "before fees" : fee.minor === 0n ? "no fee" : fee.saveOn ? `incl. ${num(fee.minor)} Save On fees` : `incl. ${num(fee.minor)} fee`;
+  const sub = !fee ? "fee not listed" : fee.minor === 0n ? "no fee" : fee.saveOn ? `incl. ${num(fee.minor)} Save On fees` : `incl. ${num(fee.minor)} fee`;
   if (left < 0n) {
     const over = formatAmount(-left, wallet.currency, false);
     return { main: `${about}${over} short`, sub, short: true, accessibilityLabel: `Not enough balance: ${spokenAbout}${over} short, ${sub}.` };
