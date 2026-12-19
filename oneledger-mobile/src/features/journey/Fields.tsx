@@ -18,12 +18,13 @@ const NO_RETURN = new Set(["number-pad", "phone-pad", "decimal-pad", "numeric"])
 
 /** iPhone's "Done" bar for a keyboard without a Return key; it puts the keyboard away. */
 export function DoneBar({ id }: { id: string }) {
+  const m = useMessages();
   if (Platform.OS !== "ios") return null;
   return (
     <InputAccessoryView nativeID={id}>
       <View style={styles.doneBar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Done" onPress={Keyboard.dismiss} hitSlop={8} style={styles.done}>
-          <Text variant="bodyStrong" style={styles.doneText}>Done</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={m.common.done} onPress={Keyboard.dismiss} hitSlop={8} style={styles.done}>
+          <Text variant="bodyStrong" style={styles.doneText}>{m.common.done}</Text>
         </Pressable>
       </View>
     </InputAccessoryView>
@@ -39,6 +40,9 @@ export function JourneyField({ label, help, error, secret, style, ref, onFocus, 
   const [shown, setShown] = useState(false);
   const reveal = useContext(RevealFocusedField);
   const id = useId();
+  const m = useMessages();
+  const confirming = label === m.common.confirmPassword;
+  const eyeLabel = shown ? (confirming ? m.common.hideConfirmPassword : m.common.hidePassword) : confirming ? m.common.showConfirmPassword : m.common.showPassword;
   const doneBar = Platform.OS === "ios" && !!input.keyboardType && NO_RETURN.has(input.keyboardType);
   return (
     <View style={styles.field}>
@@ -57,7 +61,7 @@ export function JourneyField({ label, help, error, secret, style, ref, onFocus, 
           {...input}
         />
         {secret ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`${shown ? "Hide" : "Show"} ${label.toLowerCase()}`} onPress={() => setShown(!shown)} style={styles.eye}>
+          <Pressable accessibilityRole="button" accessibilityLabel={eyeLabel} onPress={() => setShown(!shown)} style={styles.eye}>
             <Feather name={shown ? "eye-off" : "eye"} size={20} color={c.wood} />
           </Pressable>
         ) : null}

@@ -17,10 +17,11 @@ import { DemoRecord } from "./DemoRecord";
 import { Chips, Problem } from "./Fields";
 import { JourneyFrame } from "./JourneyFrame";
 import { journeyInk, useJourneyLook } from "./look";
-import { JOURNEY_STEPS, NEED_HINT, WELCOME_TIME, skyAt, type JourneyStepId } from "./steps";
+import { JOURNEY_STEPS, skyAt, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
 import { LOCALES } from "@/features/onboarding/options";
 import { lookup, setLocale, useLocale, useMessages } from "@/i18n";
+import en from "@/i18n/messages/en";
 
 type Screen = "welcome" | "value" | Question;
 type Order = Parameters<typeof orderedSteps>[0];
@@ -36,7 +37,7 @@ type Props =
   | { entry: "create"; onLeave(): void };
 
 /** A list question can be left empty; the label says it skips this question only, not the rest. */
-export const SKIP_QUESTION = "Skip this question";
+export const SKIP_QUESTION = en.questions.skipQuestion;
 
 export function JourneyQuestions(props: Props) {
   const [screen, setScreen] = useState<Screen>(props.entry === "welcome" ? "welcome" : "value");
@@ -125,13 +126,13 @@ export function JourneyQuestions(props: Props) {
         title={copy.title}
         subtitle={copy.sub}
         answers={answers}
-        primary={{ label: def.kind === "multi" && !selected.length ? SKIP_QUESTION : copy.cta, onPress: () => void next(), disabled: !canLeave(def, answers), loading: saving }}
+        primary={{ label: def.kind === "multi" && !selected.length ? m.questions.skipQuestion : copy.cta, onPress: () => void next(), disabled: !canLeave(def, answers), loading: saving }}
         secondary={screen === "welcome" && props.entry === "welcome" ? { label: copy.skip!, onPress: props.onSignIn } : undefined}
         onBack={back}
         // Only before the questions: on a question, its own Continue or "Skip this question" is the way on.
         onSkipToSignUp={screen === "welcome" || screen === "value" ? () => void skipToSignUp() : undefined}
-        hint={screen === "intent" ? NEED_HINT.intent : undefined}
-        note={screen === "welcome" ? <Text variant="caption" style={[styles.time, { color: c.cream }]}>{WELCOME_TIME}</Text> : null}
+        hint={screen === "intent" ? m.questions.intentHint : undefined}
+        note={screen === "welcome" ? <Text variant="caption" style={[styles.time, { color: c.cream }]}>{m.questions.time}</Text> : null}
       >
         {/* The language comes on the first screen of either way in (from sign-in the journey
             starts at "value"), so every screen after it is in that language. */}
@@ -139,7 +140,7 @@ export function JourneyQuestions(props: Props) {
         {screen === "value" ? <DemoRecord /> : null}
         {question ? <AnswerChoices question={question} options={optionsFor(def, answers.intent).map((o) => ({ id: o.id, label: lookup(m.wording, o.id) ?? o.label }))} selected={selected} full={atChoiceLimit(def, selected)} beckon={def.kind === "multi" && !selected.length && !touched.has(screen)} onToggle={toggle} /> : null}
         {def.maxChoices !== undefined && atChoiceLimit(def, selected) ? (
-          <Text variant="label" accessibilityLiveRegion="polite" style={[styles.limit, { backgroundColor: panel, color: ink }]}>{`Choose up to ${def.maxChoices}. Tap one you chose to remove it.`}</Text>
+          <Text variant="label" accessibilityLiveRegion="polite" style={[styles.limit, { backgroundColor: panel, color: ink }]}>{m.questions.choiceLimit(def.maxChoices)}</Text>
         ) : null}
         <Problem>{problem}</Problem>
       </JourneyFrame>

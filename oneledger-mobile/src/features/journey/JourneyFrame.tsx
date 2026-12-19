@@ -23,8 +23,9 @@ import { Ground } from "./Ground";
 import { Mountain, Sky } from "./Sky";
 import { journeyInk, setJourneyLook, useJourneyLook } from "./look";
 import { journeyProgress } from "./progress";
-import { CAST, JOURNEY_STEPS, NEED, NEED_LABEL, skyAt, type Need } from "./steps";
+import { CAST, JOURNEY_STEPS, NEED, skyAt, type Need } from "./steps";
 import { useMessages } from "@/i18n";
+import en from "@/i18n/messages/en";
 
 type Action = { label: string; onPress(): void; disabled?: boolean; loading?: boolean };
 
@@ -96,7 +97,7 @@ export function useKeyboardOpen() {
 }
 
 /** The way out of the questions, straight to creating an account. */
-export const SKIP_TO_SIGN_UP = "Skip to sign-up";
+export const SKIP_TO_SIGN_UP = en.frame.skipToSignUp;
 
 export function JourneyFrame({ step, progress, title, subtitle, primary, secondary, onBack, answers, note, need, hint, onSkipToSignUp, children }: JourneyFrameProps) {
   const window = useWindowDimensions();
@@ -110,7 +111,7 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
   const look = useJourneyLook();
   const night = look === "night";
   const { ink, track } = journeyInk(look);
-  const { count, label, done } = journeyProgress(progress);
+  const { count, label, done } = journeyProgress(progress, m);
   const titleSize = layout.compact ? 25 : step === 0 ? 39 : 31;
   const off = primary.disabled || primary.loading;
   // Only "Required" is marked; a step that can be skipped says so with its own Skip button.
@@ -136,7 +137,7 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
                 <Feather name="chevron-left" size={26} color={ink} />
               </Pressable>
             ) : <View style={styles.back} />}
-            <View style={[styles.track, { backgroundColor: track }]} accessible accessibilityRole="progressbar" accessibilityLabel={`${label}${mark ? `, ${mark}` : ""}`}>
+            <View style={[styles.track, { backgroundColor: track }]} accessible accessibilityRole="progressbar" accessibilityLabel={`${label}${mark ? `, ${m.frame.requiredSpoken}` : ""}`}>
               <View style={[styles.done, { width: `${done * 100}%` }]} />
               <View style={[styles.knob, { left: `${done * 100}%` }]} />
             </View>
@@ -154,7 +155,7 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
               <Text accessibilityRole="header" style={[styles.title, { color: ink, fontSize: titleSize, lineHeight: Math.round(titleSize * 1.12) }]}>{title}</Text>
               {mark ? (
                 <View style={[styles.mark, styles.markRequired]}>
-                  <Text variant="caption" style={[styles.markText, { color: journey.onAmber }]}>{NEED_LABEL[mark]}</Text>
+                  <Text variant="caption" style={[styles.markText, { color: journey.onAmber }]}>{m.frame.required}</Text>
                 </View>
               ) : null}
               {subtitle ? <Text style={[styles.sub, { color: ink }]}>{subtitle}</Text> : null}
@@ -187,8 +188,8 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
             {!typing && (secondary || onSkipToSignUp) ? (
               <View style={styles.links}>
                 {onSkipToSignUp ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={SKIP_TO_SIGN_UP} accessibilityHint="Leaves the questions and goes to creating your account" onPress={onSkipToSignUp} style={styles.skip}>
-                    <Text variant="label" style={[styles.skipIntroText, { color: journey.cream }]}>{SKIP_TO_SIGN_UP}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={m.frame.skipToSignUp} accessibilityHint={m.frame.skipToSignUpHint} onPress={onSkipToSignUp} style={styles.skip}>
+                    <Text variant="label" style={[styles.skipIntroText, { color: journey.cream }]}>{m.frame.skipToSignUp}</Text>
                   </Pressable>
                 ) : null}
                 {secondary ? (

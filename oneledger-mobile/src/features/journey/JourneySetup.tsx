@@ -11,13 +11,14 @@ import { setAfterSetupRoute } from "@/features/onboarding/after-setup";
 import { dialCode, internationalPhone } from "@/features/onboarding/phone";
 import { CURRENCIES, LOCALES, countryOptions, currencyForCountry, intentOptions, timezoneForCountry, timezoneOptions } from "@/features/onboarding/options";
 import { getMessages, setLocale, useLocale, useMessages } from "@/i18n";
+import en from "@/i18n/messages/en";
 import { completeSetup, createFirstAccount, hasAccount, saveContactPhone, saveIntent, savePreferences, saveProfile, type SaveResult } from "@/features/onboarding/service";
 import { useSetupGate } from "@/features/onboarding/SetupGate";
 
 import { Chips, Choices, JourneyField, Paper, PaperLine, Picked, Problem } from "./Fields";
 import { JourneyFrame, type JourneyFrameProps } from "./JourneyFrame";
 import { JourneyPlans } from "./JourneyPlans";
-import { COPY, JOURNEY_STEPS, NEED_HINT, type JourneyStepId } from "./steps";
+import { JOURNEY_STEPS, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
 import { usePlanStep } from "./usePlanStep";
 
@@ -138,9 +139,9 @@ export function JourneySetup() {
   // The name comes right after the email is confirmed, so the account already exists: going back
   // from here means leaving setup, which signs out. Nothing typed so far is lost.
   const leave = () =>
-    Alert.alert(LEAVE_SETUP.title, LEAVE_SETUP.message, [
-      { text: LEAVE_SETUP.stay, style: "cancel" },
-      { text: LEAVE_SETUP.leave, style: "destructive", onPress: () => void signOut() },
+    Alert.alert(m.setup.leaveTitle, m.setup.leaveMessage, [
+      { text: m.setup.stay, style: "cancel" },
+      { text: m.setup.leave, style: "destructive", onPress: () => void signOut() },
     ]);
   const back = busy ? undefined : previous ? () => go(previous) : step === "name" ? leave : undefined;
   useHardwareBack(back);
@@ -157,7 +158,7 @@ export function JourneySetup() {
       title: copy.title,
       subtitle: copy.sub,
       primary: { label: copy.cta, loading: busy, disabled: !firstName.trim(), onPress: () => void run(() => saveProfile({ firstName, lastName, countryCode: country, locale }), () => go("phone")) },
-      hint: NEED_HINT.name,
+      hint: m.setup.nameHint,
       children: (
         <>
           <JourneyField label={t.firstName} value={firstName} onChangeText={setFirstName} editable={!busy} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => lastNameField.current?.focus()} />
@@ -274,10 +275,5 @@ export function JourneySetup() {
   );
 }
 
-/** Back on the first setup step: the account exists, so leaving setup signs out. */
-export const LEAVE_SETUP = {
-  title: "Leave setup?",
-  message: "Your account is saved. Sign in again any time to finish setting up.",
-  stay: "Stay",
-  leave: "Sign out",
-} as const;
+/** Back on the first setup step: the account exists, so leaving setup signs out. English, for tests. */
+export const LEAVE_SETUP = { title: en.setup.leaveTitle, message: en.setup.leaveMessage, stay: en.setup.stay, leave: en.setup.leave } as const;

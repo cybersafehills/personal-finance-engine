@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View, type TextInputInstance } from "react-nativ
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { passwordRequirementHint } from "@/features/auth/registration";
-import { useMessages } from "@/i18n";
+import { getMessages, useMessages, type Messages } from "@/i18n";
 import { useSignUp } from "@/features/auth/useSignUp";
 import { loadDraft, setDraftConsent, type Draft } from "@/features/growth/draft";
 import { trackIntroExit } from "@/features/growth/intro-funnel";
@@ -18,13 +18,13 @@ import { journey as c } from "@/theme/journey-art";
 import { JourneyField, Problem } from "./Fields";
 import { JourneyFrame } from "./JourneyFrame";
 import { useJourneyInk } from "./look";
-import { ACCOUNT_SUB_NO_ANSWERS, ANALYTICS_CONSENT, COPY, JOURNEY_STEPS, NEED_HINT } from "./steps";
+import { JOURNEY_STEPS } from "./steps";
 
 const place = JOURNEY_STEPS.indexOf("account");
 
 /** "So your answers stay with you" only when there are answers to keep. */
-export const accountSubtitle = (draft: Pick<Draft, "answers" | "introSkipped"> | null): string =>
-  !draft || draft.introSkipped || Object.keys(draft.answers).length === 0 ? ACCOUNT_SUB_NO_ANSWERS : COPY.account.sub;
+export const accountSubtitle = (draft: Pick<Draft, "answers" | "introSkipped"> | null, m: Messages = getMessages()): string =>
+  !draft || draft.introSkipped || Object.keys(draft.answers).length === 0 ? m.signUp.subNoAnswers : m.steps.account.sub;
 
 export function JourneySignUp() {
   const { email, setEmail, password, setPassword, endPassword, confirm, setConfirm, endConfirm, confirmError, ready, emailError, passwordError, problem, busy, submit } = useSignUp();
@@ -59,9 +59,9 @@ export function JourneySignUp() {
       progress={place}
       title={m.steps.account.title}
       // A blank line until the draft is read, so the wrong words never flash up.
-      subtitle={draft === undefined ? " " : accountSubtitle(draft)}
+      subtitle={draft === undefined ? " " : accountSubtitle(draft, m)}
       primary={{ label: m.steps.account.cta, onPress: () => void submit(), loading: busy, disabled: !ready }}
-      hint={NEED_HINT.account}
+      hint={m.signUp.hint}
       secondary={{ label: m.signUp.alreadyHave, onPress: () => router.dismissTo("/sign-in") }}
       onBack={router.canGoBack() ? () => router.back() : undefined}
     >
@@ -71,11 +71,11 @@ export function JourneySignUp() {
           fields, and closing that sheet with its cross empties them on screen without telling the app,
           so the hidden password stayed in state and could have made the account. */}
       <JourneyField ref={passwordField} label={m.common.password} value={password} onChangeText={setPassword} onEndEditing={endPassword} placeholder={m.signUp.passwordPlaceholder} secret autoCapitalize="none" autoComplete="password" textContentType="password" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => confirmField.current?.focus()} help={passwordRequirementHint()} error={passwordError} />
-      <JourneyField ref={confirmField} label="Confirm password" value={confirm} onChangeText={setConfirm} onEndEditing={endConfirm} placeholder="Type it again" secret autoCapitalize="none" autoComplete="password" textContentType="password" returnKeyType="go" onSubmitEditing={submit} error={confirmError} />
+      <JourneyField ref={confirmField} label={m.common.confirmPassword} value={confirm} onChangeText={setConfirm} onEndEditing={endConfirm} placeholder={m.common.confirmPasswordPlaceholder} secret autoCapitalize="none" autoComplete="password" textContentType="password" returnKeyType="go" onSubmitEditing={submit} error={confirmError} />
       <Problem>{problem}</Problem>
-      <PressableScale accessibilityRole="checkbox" accessibilityLabel={ANALYTICS_CONSENT.label} accessibilityState={{ checked: consent, disabled: draft === undefined }} disabled={draft === undefined} onPress={() => void toggleConsent()} style={[styles.consent, { backgroundColor: panel }]}>
+      <PressableScale accessibilityRole="checkbox" accessibilityLabel={m.questions.consentLabel} accessibilityState={{ checked: consent, disabled: draft === undefined }} disabled={draft === undefined} onPress={() => void toggleConsent()} style={[styles.consent, { backgroundColor: panel }]}>
         <View style={[styles.box, { borderColor: ink }, consent && styles.boxOn]}>{consent ? <Feather name="check" size={16} color={c.onAmber} /> : null}</View>
-        <Text variant="caption" style={[styles.consentText, sky]}>{ANALYTICS_CONSENT.text}</Text>
+        <Text variant="caption" style={[styles.consentText, sky]}>{m.questions.consent}</Text>
       </PressableScale>
       <Pressable accessibilityRole="link" onPress={() => router.push("/privacy-policy")} style={styles.privacy}>
         <Text variant="label" style={[styles.privacyText, sky]}>{m.common.privacyPolicy}</Text>

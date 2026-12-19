@@ -12,7 +12,7 @@ import { fonts } from "@/theme/typography";
 import { DoneBar, JourneyField, Problem } from "./Fields";
 import { JourneyFrame } from "./JourneyFrame";
 import { useJourneyInk } from "./look";
-import { JOURNEY_STEPS, NEED_HINT } from "./steps";
+import { JOURNEY_STEPS } from "./steps";
 import { useMessages } from "@/i18n";
 
 const place = JOURNEY_STEPS.indexOf("verify");
@@ -41,7 +41,7 @@ export function JourneyVerifyEmail() {
       title={copy.title}
       subtitle={saved ? m.verify.sentTo(SIGNUP_CODE_LENGTH, saved) : m.verify.fromEmail}
       primary={{ label: copy.cta, onPress: () => void verify(), loading: busy, disabled: resending || code.length !== SIGNUP_CODE_LENGTH || !email }}
-      hint={NEED_HINT.verify}
+      hint={m.verify.hint}
       secondary={{ label: m.verify.usedLink, onPress: () => router.dismissTo("/sign-in") }}
       onBack={busy ? undefined : () => (router.canGoBack() ? router.back() : router.replace("/sign-up"))}
     >

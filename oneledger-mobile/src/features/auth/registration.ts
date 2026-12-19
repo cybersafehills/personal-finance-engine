@@ -10,8 +10,6 @@ export const RESEND_COOLDOWN_SECONDS = 60;
 
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 256;
-/** In English; screens show passwordRequirementHint(), in the current language. */
-export const PASSWORD_REQUIREMENT_HINT = `At least ${MIN_PASSWORD_LENGTH} characters, including a letter and a number.`;
 export const passwordRequirementHint = (): string => getMessages().signUp.passwordHint(MIN_PASSWORD_LENGTH);
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -59,7 +57,7 @@ export const mfaDigits = (text: string): string => text.replace(/\D/g, "").slice
 
 /** A message when the second password differs from the first, once both are typed; otherwise null. */
 export function confirmPasswordError(password: string, confirm: string): string | null {
-  return password && confirm && password !== confirm ? "Passwords don't match." : null;
+  return password && confirm && password !== confirm ? getMessages().registration.passwordsDiffer : null;
 }
 
 /** Enough typed to try creating the account: an email, a password and the same password again. */

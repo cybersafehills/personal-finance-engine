@@ -3,12 +3,12 @@ import { useRef } from "react";
 import type { TextInputInstance } from "react-native";
 
 import { AuthButton, AuthCompanyLine, AuthField, AuthLink, AuthNotice, AuthScene } from "@/features/auth/AuthScene";
-import { PASSWORD_REQUIREMENT_HINT } from "@/features/auth/registration";
+import { passwordRequirementHint } from "@/features/auth/registration";
 import { useSignUp } from "@/features/auth/useSignUp";
 import { journeyFlow } from "@/features/journey/enabled";
 import { JourneySignUp } from "@/features/journey/JourneySignUp";
+import { useMessages } from "@/i18n";
 import { isConfigured } from "@/lib/config";
-import { COMPANY_LINE } from "../../../web/shared/company";
 
 // Creating an account without leaving the app. The server emails an 8-digit code (and a
 // link); the next screen takes the code. The account's questions follow once it is confirmed.
@@ -20,20 +20,22 @@ function PlainSignUp() {
   const { email, setEmail, password, setPassword, endPassword, confirm, setConfirm, endConfirm, confirmError, ready, emailError, passwordError, problem, busy, submit } = useSignUp();
   const passwordField = useRef<TextInputInstance>(null);
   const confirmField = useRef<TextInputInstance>(null);
+  const m = useMessages();
+  const t = m.plainSignUp;
 
   return (
     <AuthScene
-      title="Create your account"
-      subtitle="Start in a minute. We'll email you a code to confirm your address."
-      footer={<AuthCompanyLine>{COMPANY_LINE}</AuthCompanyLine>}
+      title={t.title}
+      subtitle={t.sub}
+      footer={<AuthCompanyLine>{m.common.companyLine}</AuthCompanyLine>}
     >
-      {!isConfigured ? <AuthNotice title="Not connected" message="This build isn't connected to OneLedger yet." tone="attention" /> : null}
+      {!isConfigured ? <AuthNotice title={m.signIn.notConnectedTitle} message={m.common.notConnected} tone="attention" /> : null}
 
       <AuthField
-        label="Email"
+        label={m.common.email}
         value={email}
         onChangeText={setEmail}
-        placeholder="you@example.com"
+        placeholder={t.emailPlaceholder}
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="email"
@@ -49,11 +51,11 @@ function PlainSignUp() {
           so the hidden password stayed in state and could have made the account. */}
       <AuthField
         ref={passwordField}
-        label="Password"
+        label={m.common.password}
         value={password}
         onChangeText={setPassword}
         onEndEditing={endPassword}
-        placeholder="Choose a password"
+        placeholder={m.signUp.passwordPlaceholder}
         secret
         autoCapitalize="none"
         autoComplete="password"
@@ -61,16 +63,16 @@ function PlainSignUp() {
         returnKeyType="next"
         submitBehavior="submit"
         onSubmitEditing={() => confirmField.current?.focus()}
-        help={PASSWORD_REQUIREMENT_HINT}
+        help={passwordRequirementHint()}
         error={passwordError}
       />
       <AuthField
         ref={confirmField}
-        label="Confirm password"
+        label={m.common.confirmPassword}
         value={confirm}
         onChangeText={setConfirm}
         onEndEditing={endConfirm}
-        placeholder="Type it again"
+        placeholder={m.common.confirmPasswordPlaceholder}
         secret
         autoCapitalize="none"
         autoComplete="password"
@@ -80,11 +82,11 @@ function PlainSignUp() {
         error={confirmError}
       />
 
-      {problem ? <AuthNotice title="Couldn't create your account" message={problem} tone="attention" /> : null}
+      {problem ? <AuthNotice title={t.failedTitle} message={problem} tone="attention" /> : null}
 
-      <AuthButton label="Create account" loading={busy} disabled={!ready} onPress={submit} />
-      <AuthLink lead="Already have an account?" label="Sign in" onPress={() => router.dismissTo("/sign-in")} />
-      <AuthLink label="Read our Privacy Policy" onPress={() => router.push("/privacy-policy")} />
+      <AuthButton label={t.submit} loading={busy} disabled={!ready} onPress={submit} />
+      <AuthLink lead={t.haveAccount} label={m.signIn.submit} onPress={() => router.dismissTo("/sign-in")} />
+      <AuthLink label={m.common.privacyPolicy} onPress={() => router.push("/privacy-policy")} />
     </AuthScene>
   );
 }

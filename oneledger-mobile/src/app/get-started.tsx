@@ -13,6 +13,7 @@ import { OptionRow, Segmented } from "@/features/onboarding/OptionRow";
 import { storeOffer } from "@/features/plan/billing";
 import { INTERVALS, PLANS, offeredIntervals, type Interval, type PlanId } from "@/features/plan/catalog";
 import { plansVisible } from "@/features/plan/visibility";
+import { useMessages } from "@/i18n";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
@@ -29,6 +30,7 @@ export default function GetStarted() {
 
 function Questions() {
   const styles = useStyles();
+  const m = useMessages();
   const [step, setStep] = useState<StepId>("intent");
   const { draft, answers, resolved, configurationId, problem, saving, commit, saveChoices } = useQuestionDraft((at, _draft, pendingEmail) => {
     if (at === "account" || at === "verify") {
@@ -74,7 +76,7 @@ function Questions() {
 
       {def.kind === "single" || def.kind === "multi" ? (
         <View style={styles.options} accessibilityRole={def.kind === "single" ? "radiogroup" : undefined}>
-          {def.kind === "multi" ? <Text color="textSecondary">{def.maxChoices ? `Choose up to ${def.maxChoices}. You can skip this.` : "Choose any that apply. You can skip this."}</Text> : null}
+          {def.kind === "multi" ? <Text color="textSecondary">{def.maxChoices ? m.questions.chooseUpToSkippable(def.maxChoices) : m.questions.chooseAnySkippable}</Text> : null}
           {optionsFor(def, answers.intent).map((o) => {
             const value = def.answer ? answers[def.answer] : undefined;
             const selected = Array.isArray(value) ? value.includes(o.id) : value === o.id;

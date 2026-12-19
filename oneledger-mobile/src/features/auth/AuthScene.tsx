@@ -18,7 +18,7 @@ import { LookSwitch } from "@/features/journey/JourneyFrame";
 import { useJourneyLook } from "@/features/journey/look";
 import { RevealFocusedField, useFocusedFieldInView } from "@/hooks/useFocusedFieldInView";
 import { authScenes, journey } from "@/theme/journey-art";
-import { getMessages } from "@/i18n";
+import { getMessages, useMessages } from "@/i18n";
 import { fonts, MAX_FONT_SCALE } from "@/theme/typography";
 
 export const SCENES = authScenes;
@@ -89,6 +89,9 @@ export function AuthField({ label, help, error, secret, style, ref, onFocus, ...
   const [shown, setShown] = useState(false);
   const id = useId();
   const reveal = useContext(RevealFocusedField);
+  const m = useMessages();
+  const confirming = label === m.common.confirmPassword;
+  const eyeLabel = shown ? (confirming ? m.common.hideConfirmPassword : m.common.hidePassword) : confirming ? m.common.showConfirmPassword : m.common.showPassword;
   // iPhone's number pad has no Return key, so it gets a "Done" bar, as TextField does.
   const doneBar = Platform.OS === "ios" && (input.keyboardType === "number-pad" || input.keyboardType === "phone-pad");
   return (
@@ -111,7 +114,7 @@ export function AuthField({ label, help, error, secret, style, ref, onFocus, ...
           {...input}
         />
         {secret ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`${shown ? "Hide" : "Show"} ${label.toLowerCase()}`} onPress={() => setShown(!shown)} style={styles.eye}>
+          <Pressable accessibilityRole="button" accessibilityLabel={eyeLabel} onPress={() => setShown(!shown)} style={styles.eye}>
             <Feather name={shown ? "eye-off" : "eye"} size={20} color={s.soft} />
           </Pressable>
         ) : null}
