@@ -225,8 +225,21 @@ export async function getSingleTransferFee(args: {
 }): Promise<SingleTransferFee | null> {
   const { supabase, input } = args;
   const now = args.now ?? new Date();
-  if (input.currency !== "RWF" || input.networkSlug || input.paymentType !== "pay_person") return null;
+  if (input.currency !== "RWF") return null;
   if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) return null;
+  // eKash (to a bank account or another wallet): MTN publishes its charge for exactly this
+  // route ("to another wallet or bank via eKash"). Other payers' bank tariffs aren't said to
+  // be the eKash route, so they stay unknown, as in the capacity offer above.
+  if (input.networkSlug === EKASH_SLUG) {
+    if (input.paymentType !== "pay_person" && input.paymentType !== "pay_merchant") return null;
+    if (providerNetworkForAccount(input.accountProvider) !== "mtn") return null;
+    const loaded = await loadProviderTariffs(supabase, PROVIDER_SLUG.mtn, "bank_transfer");
+    const bands = loaded ? tariffToBands(loaded.tariffs, "RWF", now) : null;
+    if (!bands || bands.status !== "ok") return null;
+    const fee = feeForAmount(bands.bands, BigInt(input.amountMinor));
+    return fee === null ? null : { feeMinor: s(fee), source: { label: bands.sourceLabel, url: bands.sourceUrl, asOf: bands.verifiedAt } };
+  }
+  if (input.networkSlug || input.paymentType !== "pay_person") return null;
   const norm = input.recipientMsisdn ? normalizeRwandaMsisdn(input.recipientMsisdn) : null;
   const recipientProvider = norm?.normalized ? guessProvider(norm.normalized) : null;
   const payerProvider = providerNetworkForAccount(input.accountProvider);
