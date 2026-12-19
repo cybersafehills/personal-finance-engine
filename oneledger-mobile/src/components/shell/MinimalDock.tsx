@@ -4,6 +4,8 @@ import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, { cubicBezier, useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+
 import { PressableScale } from "@/components/ds/PressableScale";
 import { Text } from "@/components/ds/Text";
 import { haptic } from "@/motion/haptics";
@@ -58,6 +60,17 @@ export function MinimalDock({ arriving = false }: { arriving?: boolean }) {
   const iconDrop = useAnimatedStyle(() => ({ transform: [{ translateY: 11 * (compactProgress?.get() ?? 0) }] }));
   return (
     <View pointerEvents="box-none" style={{ height: DOCK_BODY + dockBottomGap(insets.bottom) }}>
+      {/* The page fades out under the bar, so rows never collide with it on a black screen. */}
+      <Svg pointerEvents="none" accessible={false} style={styles.fade} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 1 1">
+        <Defs>
+          <LinearGradient id="minimal-dock-fade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={colors.background} stopOpacity={0} />
+            <Stop offset="0.55" stopColor={colors.background} stopOpacity={0.85} />
+            <Stop offset="1" stopColor={colors.background} stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        <Rect x={0} y={0} width={1} height={1} fill="url(#minimal-dock-fade)" />
+      </Svg>
       <Animated.View pointerEvents="box-none" style={[styles.frame, { left: dockSide(insets), right: dockSide(insets) }, shrink]}>
       <Animated.View pointerEvents="none" entering={arriving ? surfaceIn(reduced) : undefined} style={styles.surface} />
       {/* Arriving from Classic: Plan has no place here, so it shrinks away where it stood. */}
@@ -114,7 +127,10 @@ const useStyles = makeStyles((colors) =>
     frame: { position: "absolute", top: 8, height: 64 },
     bar: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, flexDirection: "row", paddingTop: 8 },
     // Solid, like Classic's dock: content passing behind must not read through as clutter.
-    surface: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: 22, borderCurve: "continuous", backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderSubtle, boxShadow: "0 4px 16px rgba(0, 0, 0, 0.10)" },
+    // A raised grey pill with a visible edge: the page and its rows use the darker surface,
+    // so the bar no longer melts into them.
+    surface: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: 22, borderCurve: "continuous", backgroundColor: colors.navSelectedBg, borderWidth: 1, borderColor: colors.borderStrong, boxShadow: "0 8px 24px rgba(0, 0, 0, 0.35)" },
+    fade: { position: "absolute", left: 0, right: 0, top: -48, bottom: 0 },
     ghost: { position: "absolute", top: 12, width: 60, alignItems: "center", gap: 3 },
     slot: { flex: 1 },
     tab: { flex: 1, minHeight: 44, alignItems: "center", gap: 3 },

@@ -783,8 +783,7 @@ export default function PayNew() {
                   <Text variant="caption" color="textMuted">Or send from your own bank&apos;s menu instead</Text>
                 </PressableScale>
               ) : null}
-              {/* The Pay partner spot, as in Classic: below the choices, never between the steps. */}
-              <PartnerPlacement slot="bottom" id={person ? "pay-person" : "pay-merchant"} paused={recipientText.length > 0} />
+              {/* No partner spot here: the keypad is always up and would cover it. */}
             </ScrollView>
             {/* Next only once something is typed: picking from the list or contacts goes straight on. */}
             {/* Pinned to the top of the keypad: it may sit over the list, never under the keypad. */}

@@ -175,6 +175,12 @@ export function MinimalPay() {
             </View>
           ) : null}
 
+          {/* The Home partner spot: after the ways to pay, inset from the page edges so it reads
+              as a smaller card, not a full-width banner. */}
+          <View style={styles.partner}>
+            <PartnerHomePlacement ready={!contacts.loading && !activity.loading} blockedBy={contacts.loading || activity.loading ? "Home is still loading" : null} />
+          </View>
+
           {/* Without the keypad Pay screen, the full launcher is the way to every service. */}
           {!assistedOn ? <PayLauncher config={payConfig} onClose={() => {}} embedded /> : null}
 
@@ -194,8 +200,6 @@ export function MinimalPay() {
             </ListGroup>
           ) : null}
 
-          {/* The Home partner spot, as in Classic: at the end, once Home's own content has loaded. */}
-          <PartnerHomePlacement ready={!contacts.loading && !activity.loading} blockedBy={contacts.loading || activity.loading ? "Home is still loading" : null} />
 
           {/* No handoff paragraph here: the confirm page says it where it matters, next to the dialer. */}
       </View>
@@ -228,6 +232,7 @@ const useStyles = makeStyles((colors) =>
     bigLabel: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20 },
     page: { gap: 40, paddingTop: 12 },
     section: { gap: 18 },
+    partner: { paddingHorizontal: 20 },
     people: { flexDirection: "row", justifyContent: "space-between" },
     person: { width: 64, alignItems: "center", gap: 8 },
     avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.accentBg, alignItems: "center", justifyContent: "center" },
