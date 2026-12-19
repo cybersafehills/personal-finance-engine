@@ -6,6 +6,7 @@ import { darkColors, lightPalette, MINIMAL_PALETTES, type Palette } from "./colo
 import {
   DEFAULT_PREFERENCE,
   loadPreference,
+  loadPreferenceSync,
   resolveScheme,
   savePreference,
   type ColorScheme,
@@ -46,7 +47,7 @@ export function paletteFor(scheme: ColorScheme): Palette {
 }
 
 export function ThemeProvider({ children, initialPreference }: { children: ReactNode; initialPreference?: ThemePreference }) {
-  const [preference, setPreferenceState] = useState<ThemePreference>(initialPreference ?? DEFAULT_PREFERENCE);
+  const [preference, setPreferenceState] = useState<ThemePreference>(() => initialPreference ?? loadPreferenceSync() ?? DEFAULT_PREFERENCE);
   const system = useColorScheme();
 
   // The saved choice is read once. Until it arrives the phone's setting is used, so a
@@ -99,6 +100,17 @@ export function MinimalPaletteScope({ active, children }: { active: boolean; chi
     () => (active ? { ...parent, colors: parent.isDark ? MINIMAL_PALETTES.dark : MINIMAL_PALETTES.light } : parent),
     [parent, active],
   );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+/**
+ * Draws everything below it in the dark palette whatever the person chose: for the
+ * screens that continue the black launch splash (opening, app lock) so the app opens
+ * splash -> lock -> app with no colour jump.
+ */
+export function LaunchPaletteScope({ children }: { children: ReactNode }) {
+  const parent = useContext(ThemeContext);
+  const value = useMemo<Theme_>(() => ({ ...parent, scheme: "dark", isDark: true, colors: darkColors }), [parent]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

@@ -29,10 +29,12 @@ const draw = (value: NavigationChromeValue) => render(<NavigationChromeContext.P
 
 beforeEach(() => jest.clearAllMocks());
 
-it("leads with Scan to pay, recent people and what is still in progress", async () => {
+it("leads with recent people, someone new first, and what is still in progress; Pay covers search and Scan", async () => {
   await draw(chrome());
-  expect(screen.getByRole("button", { name: "Scan to pay" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Request" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Scan to pay" })).toBeNull();
+  expect(screen.queryByLabelText("Search")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Request money" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Pay someone new" })).toBeTruthy();
   expect(await screen.findByRole("button", { name: "Pay Aline Uwase" })).toBeTruthy();
   // Saved dial codes are not people.
   expect(screen.queryByRole("button", { name: "Pay Saved code" })).toBeNull();
@@ -49,10 +51,15 @@ it("opens the keypad Pay screen on the person: the amount and Pay are the only s
   expect(router.push).toHaveBeenCalledWith({ pathname: "/pay-new", params: { type: "pay_person", contact: "p1" } });
 });
 
+it("keeps Scan to pay on Home when the keypad Pay screen is off", async () => {
+  await draw(chrome({ assistedOn: false }));
+  expect(screen.getAllByRole("button", { name: "Scan to pay" }).length).toBeGreaterThan(0);
+});
+
 it("offers a merchant code instead of scanning when scan to pay is off, and no Request when requests are off", async () => {
-  await draw(chrome({ requestsOn: false, payConfig: { ...config, scanToPay: false } }));
+  await draw(chrome({ assistedOn: false, requestsOn: false, payConfig: { ...config, scanToPay: false } }));
   expect(screen.queryByRole("button", { name: "Scan to pay" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Request" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Request money" })).toBeNull();
   fireEvent.press(screen.getByRole("button", { name: "Merchant code" }));
   expect(router.push).toHaveBeenCalledWith({ pathname: "/pay-new", params: { type: "pay_merchant" } });
 });

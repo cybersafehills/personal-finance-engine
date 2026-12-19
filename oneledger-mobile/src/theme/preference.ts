@@ -1,4 +1,5 @@
 import { deviceStore } from "@/lib/device-store";
+import { readSync, writeSync } from "@/lib/sync-kv";
 
 // The appearance setting. "system" follows the phone (and changes with it, even
 // automatically at sunset); "light" and "dark" are the user's own choice. It is
@@ -28,10 +29,18 @@ export function resolveScheme(preference: ThemePreference, system: ColorScheme |
   return system === "dark" ? "dark" : "light";
 }
 
+/** The saved choice, read synchronously so the very first frame is drawn in it; null if never saved here. */
+export function loadPreferenceSync(): ThemePreference | null {
+  const raw = readSync(KEY);
+  return raw ? normalizePreference(raw) : null;
+}
+
 export async function loadPreference(): Promise<ThemePreference> {
   try {
     const raw = await deviceStore.get(KEY);
-    return raw ? normalizePreference(JSON.parse(raw)) : DEFAULT_PREFERENCE;
+    const preference = raw ? normalizePreference(JSON.parse(raw)) : DEFAULT_PREFERENCE;
+    writeSync(KEY, preference);
+    return preference;
   } catch {
     return DEFAULT_PREFERENCE;
   }
@@ -39,6 +48,7 @@ export async function loadPreference(): Promise<ThemePreference> {
 
 export async function savePreference(preference: ThemePreference): Promise<void> {
   try {
+    writeSync(KEY, preference);
     await deviceStore.set(KEY, JSON.stringify(preference));
   } catch {
     // Not saved: it still applies until the app closes.

@@ -104,7 +104,7 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
   {
     title: "Discover",
     links: [
-      { route: "/partner-offers", label: "Offers & partners", hint: "Explore clearly labelled partner benefits", showHint: true },
+      { route: "/partner-offers", label: "Offers & Partners", hint: "Explore clearly labelled partner benefits", showHint: true },
     ],
   },
   {

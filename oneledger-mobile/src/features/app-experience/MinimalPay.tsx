@@ -1,15 +1,16 @@
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, EmptyState, ListGroup, ListRow, MoneyAmount, Screen, Text, TextField } from "@/components/ds";
+import { Button, EmptyState, ListGroup, ListRow, MoneyAmount, Screen, Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { PayLauncher } from "@/components/shell/PayLauncher";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 import { getPaymentActivity, paymentHint, type PaymentRow } from "@/features/pay/activity";
 import { launchPayAction } from "@/features/pay/launch-action";
 import { actionAvailableHere, LAUNCHER_ACTIONS, type LauncherAction } from "@/features/pay/launcher";
+import { PartnerHomePlacement } from "@/features/partners/PartnerOfferCard";
 import { loadQuickContacts, type QuickContact } from "@/features/pay/quick-contacts";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
@@ -80,11 +81,10 @@ const initials = (name: string) =>
 export function MinimalPay() {
   const styles = useStyles();
   const { colors } = useTheme();
-  const { payConfig, configLoaded, assistedOn, requestsOn } = useNavigationChrome();
+  const { payConfig, configLoaded, assistedOn } = useNavigationChrome();
   const { activeId } = useActiveSpace();
   const favorites = useFavorites();
   const { amountsHidden } = usePrivacy();
-  const [query, setQuery] = useState("");
 
   const loadContacts = useCallback(async () => ({ spaceId: activeId, contacts: await loadQuickContacts() }), [activeId]);
   const contacts = useQuery(loadContacts, { refreshIntervalMs: 60000 });
@@ -115,75 +115,47 @@ export function MinimalPay() {
   const pending = (rows ?? []).filter((r) => PENDING_STATES.has(r.state));
   const tiles = payTiles(favorites, (a) => actionAvailableHere(a, payConfig));
   const scanOn = Boolean(payConfig.scanToPay);
-  const found = assistedOn ? matchPeople(people, query) : [];
-  const typed = assistedOn ? typedReceiver(query) : null;
 
   const payPerson = (c: QuickContact) => router.push({ pathname: "/pay-new", params: { type: c.kind, contact: c.key } });
   const openPending = (p: PaymentRow) => router.push({ pathname: "/pay/[id]", params: { id: p.id } });
 
   return (
     <Screen edges={["left", "right"]}>
-      {assistedOn ? (
-        <TextField
-          compact
-          label="Search"
-          placeholder="Name, number or merchant code"
-          value={query}
-          onChangeText={setQuery}
-          autoCorrect={false}
-          returnKeyType="search"
-          leading={<Feather name="search" size={19} color={colors.textMuted} />}
-        />
-      ) : null}
-
-      {query.trim() ? (
-        <ListGroup>
-          {found.map((c) => (
-            <ListRow key={c.key} label={c.name} hint={c.number} a11yLabel={`Pay ${c.name}`} onPress={() => payPerson(c)} />
-          ))}
-          {typed ? (
-            <ListRow
-              icon={typed.type === "pay_person" ? "phone" : "shopping-bag"}
-              label={typed.type === "pay_person" ? `Pay ${typed.to}` : `Pay merchant ${typed.to}`}
-              onPress={() => router.push({ pathname: "/pay-new", params: { type: typed.type, to: typed.to } })}
-            />
+      {/* No search or Scan here: the orange Pay button opens both, one tap away. Home is for paying again. */}
+      <>
+          {/* Request money lives under More (Payments); Home is for paying. */}
+          {!assistedOn ? (
+            <View style={styles.actions}>
+              <BigButton
+                primary
+                icon={scanOn ? "maximize" : "hash"}
+                label={scanOn ? "Scan to pay" : "Merchant code"}
+                onPress={() => (scanOn ? router.push("/scan") : router.push({ pathname: "/pay-new", params: { type: "pay_merchant" } }))}
+              />
+            </View>
           ) : null}
-          {!found.length && !typed ? <ListRow label="No one found" hint="Type a phone number or a merchant code to pay it." /> : null}
-        </ListGroup>
-      ) : (
-        <>
-          <View style={styles.actions}>
-            <BigButton
-              primary
-              icon={scanOn ? "maximize" : "hash"}
-              label={scanOn ? "Scan to pay" : "Merchant code"}
-              onPress={() => (scanOn ? router.push("/scan") : router.push({ pathname: "/pay-new", params: { type: "pay_merchant" } }))}
-            />
-            {requestsOn ? <BigButton icon="arrow-down-left" label="Request" onPress={() => router.push("/request-new")} /> : null}
-          </View>
 
           {assistedOn ? (
             <View style={styles.section}>
-              <View style={styles.sectionHead}>
-                <Text variant="heading" accessibilityRole="header">Recent</Text>
-                <PressableScale accessibilityRole="button" accessibilityLabel="Pay someone new" onPress={() => router.push({ pathname: "/pay-new", params: { type: "pay_person" } })} style={styles.headLink}>
-                  <Text variant="label" color="textMuted">New</Text>
+              <Text variant="heading" accessibilityRole="header">Recent</Text>
+              <View style={styles.people}>
+                {/* First in the row: someone new. */}
+                <PressableScale accessibilityRole="button" accessibilityLabel="Pay someone new" onPress={() => router.push({ pathname: "/pay-new", params: { type: "pay_person" } })} style={styles.person}>
+                  <View style={[styles.avatar, styles.addAvatar]}>
+                    <Feather name="plus" size={24} color={colors.textPrimary} />
+                  </View>
+                  <Text variant="caption" color="textSecondary" numberOfLines={1}>New</Text>
                 </PressableScale>
-              </View>
-              {recent.length ? (
-                <View style={styles.people}>
-                  {recent.map((c) => (
+                {recent.slice(0, RECENT_PEOPLE - 1).map((c) => (
                     <PressableScale key={c.key} accessibilityRole="button" accessibilityLabel={`Pay ${c.name}`} onPress={() => payPerson(c)} style={styles.person}>
                       <View style={styles.avatar}>
                         <Text style={styles.avatarText}>{initials(c.name)}</Text>
                       </View>
                       <Text variant="caption" color="textSecondary" numberOfLines={1}>{c.name.split(/\s+/)[0]}</Text>
                     </PressableScale>
-                  ))}
-                </View>
-              ) : (
-                <Text variant="caption" color="textMuted">People you pay show up here, so the next payment is one tap.</Text>
-              )}
+                ))}
+              </View>
+              {!recent.length ? <Text variant="caption" color="textMuted">People you pay show up here, so the next payment is one tap.</Text> : null}
             </View>
           ) : null}
 
@@ -222,9 +194,11 @@ export function MinimalPay() {
             </ListGroup>
           ) : null}
 
+          {/* The Home partner spot, as in Classic: at the end, once Home's own content has loaded. */}
+          <PartnerHomePlacement ready={!contacts.loading && !activity.loading} blockedBy={contacts.loading || activity.loading ? "Home is still loading" : null} />
+
           <Text variant="caption" color="textMuted">{APP_EXPERIENCE_COPY.handoff}</Text>
-        </>
-      )}
+      </>
     </Screen>
   );
 }
@@ -253,11 +227,10 @@ const useStyles = makeStyles((colors) =>
     bigSoft: { backgroundColor: softFill(colors) },
     bigLabel: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20 },
     section: { gap: 12 },
-    sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-    headLink: { minHeight: 44, minWidth: 44, alignItems: "flex-end", justifyContent: "center" },
     people: { flexDirection: "row", justifyContent: "space-between" },
     person: { width: 60, alignItems: "center", gap: 6 },
     avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.accentBg, alignItems: "center", justifyContent: "center" },
+    addAvatar: { backgroundColor: "transparent", borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.textMuted },
     avatarText: { fontFamily: fonts.semibold, fontSize: 17, color: colors.accent },
     tiles: { flexDirection: "row", gap: 4 },
     tileWrap: { flex: 1, alignItems: "center", gap: 6 },

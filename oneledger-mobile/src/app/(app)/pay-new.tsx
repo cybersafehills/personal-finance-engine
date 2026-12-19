@@ -647,54 +647,33 @@ export default function PayNew() {
 
     if (step === "receiver") {
       return (
-        <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
-          <ScreenHeader title="Pay" />
+        <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["left", "right", "bottom"]}>
+          <ScreenHeader title="" />
           <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
-            <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-              {scanOn ? (
-                <PressableScale accessibilityRole="button" accessibilityLabel="Scan to pay. A QR code or a merchant poster" onPress={() => router.push("/scan")} style={styles.scanCard}>
-                  <View style={styles.scanIcon}><MaterialCommunityIcons name="qrcode-scan" size={26} color={colors.onSolid} /></View>
-                  <View style={{ flex: 1 }}>
-                    <Text variant="bodyStrong">Scan to pay</Text>
-                    <Text variant="caption" color="textMuted">A QR code or a merchant poster</Text>
-                  </View>
-                  <Feather name="chevron-right" size={20} color={colors.textMuted} />
-                </PressableScale>
-              ) : null}
-
-              <Text variant="caption" color="textMuted" style={styles.sectionLabel}>Or send to</Text>
-              <View style={styles.searchField}>
-                <Feather name="search" size={18} color={colors.textMuted} />
+            <ScrollView contentContainerStyle={[styles.content, styles.whoContent]} keyboardShouldPersistTaps="handled">
+              {/* One question, one field, two ways to fill it: nothing else competes for attention. */}
+              <Text style={styles.whoTitle} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>Who are you paying?</Text>
+              <View>
                 <TextInput
                   accessibilityLabel="Receiver"
                   value={recipientText}
                   onChangeText={(t) => { setRecipientText(t); setPicked(null); setContactProblem(null); setMessage(null); }}
-                  placeholder="Name, number or code"
+                  placeholder="Phone number or merchant code"
                   placeholderTextColor={colors.placeholder}
                   autoCapitalize="none"
                   autoCorrect={false}
                   returnKeyType="next"
                   onSubmitEditing={toAmount}
                   maxFontSizeMultiplier={MAX_FONT_SCALE}
-                  style={styles.searchInput}
+                  style={styles.whoInput}
                 />
-                <ContactPickButton
-                  small
-                  pick={() => pickPhoneContact(undefined, { accounts: true })}
-                  onPicked={(c) => {
-                    setRecipientText(c.number); setPicked(null);
-                    if (c.name) setName(c.name);
-                    setContactProblem(null); setMessage(null); setActive("amount"); setStep("amount");
-                  }}
-                  onProblem={setContactProblem}
-                />
+                {receiverLabel(receiver) ? (
+                  <View style={styles.detected}>
+                    {detectedNetworkLogo(receiver)}
+                    <Text variant="caption" color="textSecondary">{receiverLabel(receiver)}</Text>
+                  </View>
+                ) : null}
               </View>
-              {receiverLabel(receiver) ? (
-                <View style={styles.detected}>
-                  {detectedNetworkLogo(receiver)}
-                  <Text variant="caption" color="textSecondary">{receiverLabel(receiver)}</Text>
-                </View>
-              ) : null}
               {contactProblem || missingDigitsNote(receiver) || note ? <Text variant="caption" color="attention">{contactProblem ?? missingDigitsNote(receiver) ?? note}</Text> : null}
               {receiver.kind === "ambiguous" ? (
                 <View style={{ flexDirection: "row", gap: space[2] }}>
@@ -703,37 +682,64 @@ export default function PayNew() {
                 </View>
               ) : null}
 
-              {matches.length ? <Text variant="caption" color="textMuted" style={styles.sectionLabel}>{query ? "Matches" : "Saved and recent"}</Text> : null}
-              {matches.map((c) => (
-                <PressableScale key={c.key} accessibilityRole="button" accessibilityLabel={`Pay ${c.name}`} onPress={() => choose(c)} style={styles.personRow}>
-                  <View style={styles.avatar}><Text variant="label">{initialsOf(c.name)}</Text></View>
-                  <View style={{ flex: 1 }}>
-                    <Text variant="bodyStrong" numberOfLines={1}>{c.name}</Text>
-                    {c.name !== c.number ? <Text variant="caption" color="textMuted" numberOfLines={1}>{c.kind === "pay_merchant" ? `Merchant code ${c.number}` : c.number}</Text> : null}
-                  </View>
-                  <Feather name="chevron-right" size={18} color={colors.textMuted} />
-                </PressableScale>
-              ))}
-              {getPayConfigCache()?.ussdDirectory ? (
-                <PressableScale accessibilityRole="link" onPress={() => router.push("/my-banks")} style={styles.personRow}>
-                  <View style={styles.avatar}><Feather name="credit-card" size={16} color={colors.textPrimary} /></View>
-                  <Text variant="bodyStrong" style={{ flex: 1 }}>Pay from a bank&apos;s own menu</Text>
-                  <Feather name="chevron-right" size={18} color={colors.textMuted} />
+              {!query ? (
+                <View style={styles.whoWays}>
+                  {scanOn ? (
+                    <PressableScale accessibilityRole="button" accessibilityLabel="Scan to pay. A QR code or a merchant poster" onPress={() => router.push("/scan")} style={styles.whoWay}>
+                      <MaterialCommunityIcons name="qrcode-scan" size={18} color={colors.textPrimary} />
+                      <Text variant="label">Scan QR</Text>
+                    </PressableScale>
+                  ) : null}
+                  <ContactPickButton
+                    quiet
+                    pick={() => pickPhoneContact(undefined, { accounts: true })}
+                    onPicked={(c) => {
+                      setRecipientText(c.number); setPicked(null);
+                      if (c.name) setName(c.name);
+                      setContactProblem(null); setMessage(null); setActive("amount"); setStep("amount");
+                    }}
+                    onProblem={setContactProblem}
+                  />
+                </View>
+              ) : null}
+
+              {matches.length ? (
+                <View>
+                  <Text variant="caption" color="textMuted" style={styles.whoLabel}>{query ? "Matches" : "Recent"}</Text>
+                  {matches.map((c) => (
+                    <PressableScale key={c.key} accessibilityRole="button" accessibilityLabel={`Pay ${c.name}`} onPress={() => choose(c)} style={styles.personRow}>
+                      <View style={styles.avatar}><Text variant="label">{initialsOf(c.name)}</Text></View>
+                      <View style={{ flex: 1 }}>
+                        <Text variant="bodyStrong" numberOfLines={1}>{c.name}</Text>
+                        {c.name !== c.number ? <Text variant="caption" color="textMuted" numberOfLines={1}>{c.kind === "pay_merchant" ? `Merchant ${c.number}` : c.number}</Text> : null}
+                      </View>
+                    </PressableScale>
+                  ))}
+                </View>
+              ) : null}
+              {getPayConfigCache()?.ussdDirectory && !query ? (
+                <PressableScale accessibilityRole="link" onPress={() => router.push("/my-banks")} style={styles.whoLink}>
+                  <Text variant="caption" color="textMuted">Paying from a bank? Use its own menu</Text>
                 </PressableScale>
               ) : null}
+              {/* The Pay partner spot, as in Classic: below the choices, never between the steps. */}
+              <PartnerPlacement slot="bottom" id={person ? "pay-person" : "pay-merchant"} paused={recipientText.length > 0} />
             </ScrollView>
-            <View style={styles.footer}>
-              {message ? <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>{message}</Text> : null}
-              {ussd ? <Button label="Dial code" fullWidth loading={submitting} disabled={!ussd.complete} onPress={send} />
-                : <Button label="Next" fullWidth disabled={!usable} onPress={toAmount} />}
-            </View>
+            {/* Next only once something is typed: picking from the list or contacts goes straight on. */}
+            {query || message ? (
+              <View style={styles.footer}>
+                {message ? <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>{message}</Text> : null}
+                {ussd ? <Button label="Dial code" fullWidth loading={submitting} disabled={!ussd.complete} onPress={send} />
+                  : <Button label="Next" fullWidth disabled={!usable} onPress={toAmount} />}
+              </View>
+            ) : null}
           </KeyboardAvoidingView>
         </SafeAreaView>
       );
     }
 
     return (
-      <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
+      <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["left", "right", "bottom"]}>
         <ScreenHeader title={person ? "Send money" : "Pay merchant"} />
         <Stack.Screen options={{
           gestureEnabled: false,
@@ -1089,12 +1095,14 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   clearAbs: { position: "absolute", right: 0, top: 0 },
   amountInput: { padding: 0, flexShrink: 1, height: 64, textAlign: "left", fontSize: 42, fontFamily: fonts.semibold, color: colors.textPrimary },
   // Minimal mode's steps.
-  scanCard: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, minHeight: 76, borderRadius: 20, borderWidth: 1.5, borderColor: colors.textPrimary, backgroundColor: colors.surface },
-  scanIcon: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentSolid },
-  sectionLabel: { marginTop: 12 },
-  searchField: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 54, paddingLeft: 14, paddingRight: 6, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
-  searchInput: { flex: 1, minHeight: 50, fontSize: 17, fontFamily: fonts.regular, color: colors.textPrimary },
-  detected: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 },
+  whoContent: { gap: 20, paddingTop: 4 },
+  whoTitle: { fontSize: 30, lineHeight: 36, fontFamily: fonts.semibold, color: colors.textPrimary, letterSpacing: -0.4 },
+  whoInput: { minHeight: 56, fontSize: 22, fontFamily: fonts.medium, color: colors.textPrimary, borderBottomWidth: 1.5, borderBottomColor: colors.textPrimary, paddingVertical: 8 },
+  whoWays: { flexDirection: "row", gap: 10 },
+  whoWay: { flex: 1, minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong },
+  whoLabel: { marginBottom: 4 },
+  whoLink: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  detected: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 8 },
   personRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 },
   avatar: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
   avatarSmall: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },

@@ -3,7 +3,8 @@ import { router,usePathname } from "expo-router";
 import { useCallback,useEffect,useMemo,useState,type ReactNode } from "react";
 import { Keyboard,Platform,StyleSheet,useWindowDimensions,View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated,{ReduceMotion,useAnimatedStyle,useSharedValue,withTiming} from "react-native-reanimated";
+import Animated,{FadeOut,ReduceMotion,useAnimatedStyle,useSharedValue,withTiming} from "react-native-reanimated";
+import { LEAVE_MS,MORPH_EASE,MORPH_MS } from "./dockMorph";
 import { fetchPayConfig } from "@/api/mobile-api";
 import { useQuery } from "@/hooks/useQuery";
 import { setPayConfigCache } from "@/features/pay/config-cache";
@@ -51,7 +52,12 @@ export function NavigationChromeProvider({children}:{children:ReactNode}){
  useEffect(()=>{const show=Keyboard.addListener(Platform.OS==="ios"?"keyboardWillShow":"keyboardDidShow",e=>setKeyboardHeight(e.endCoordinates.height));const hide=Keyboard.addListener(Platform.OS==="ios"?"keyboardWillHide":"keyboardDidHide",()=>setKeyboardHeight(0));return()=>{show.remove();hide.remove();};},[]);
  const load=useCallback(async()=>{const result=await fetchPayConfig();setPayConfigCache(result.ok?result:null);return result;},[]);
  useWarmMoreFlags();
- const {data}=useQuery(load,{refreshIntervalMs:60000});const payOn=data?showPayButton(data):false;const requestsOn=Boolean(data?.ok&&data.paymentRequests);const assistedOn=Boolean(data?.ok&&data.assistedPay);
+ const {data:fresh}=useQuery(load,{refreshIntervalMs:60000});
+ // A reload that fails (a dropped connection) keeps the last good config, so Pay and Minimal
+ // don't blink off and back on while the person is using the app.
+ const [lastGood,setLastGood]=useState<typeof fresh>(null);
+ if(fresh?.ok&&fresh!==lastGood)setLastGood(fresh);
+ const data=fresh?.ok?fresh:(lastGood??fresh);const payOn=data?showPayButton(data):false;const requestsOn=Boolean(data?.ok&&data.paymentRequests);const assistedOn=Boolean(data?.ok&&data.assistedPay);
  const payConfig=payOn&&data?.ok?data:null;const configLoaded=data!==null&&data!==undefined;const appExperienceOn=Boolean(data?.ok&&data.appExperience);
  const payFloating=payOn&&!onTabs&&payBelongs(path)&&!chromeHidden(path,keyboardHeight);
  const value=useMemo(()=>({payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,keyboardHeight,compactProgress,awayProgress,setCompact}),[payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,keyboardHeight,compactProgress,awayProgress,setCompact]);
@@ -67,12 +73,15 @@ function GlobalPayButton({config}:{config:Awaited<ReturnType<typeof fetchPayConf
  const lift=minimal?dockBottomGap(insets.bottom)+DOCK_BODY+16-payBottom(insets.bottom,0):0;
  const prefs=useHoldPrefs();const ready=config?.ok?config:null;const target=resolveHoldTarget(prefs,ready);
  const keyboard=useSharedValue(0);
+ // Switching Classic <-> Minimal: Pay rises over Activity or settles back into its slot, instead of jumping.
+ const liftNow=useSharedValue(lift);
+ useEffect(()=>{liftNow.set(withTiming(lift,{duration:MORPH_MS,easing:MORPH_EASE,reduceMotion:ReduceMotion.System}));},[lift,liftNow]);
  useEffect(()=>{keyboard.set(withTiming(keyboardHeight,{duration:180,reduceMotion:ReduceMotion.System}));},[keyboard,keyboardHeight]);
  const corner=useSharedValue(onTabs?0:1),shown=useSharedValue(belongs?1:0);
  // Where Pay doesn't belong it fades where it stands, so coming back to a tab doesn't slide it in from the corner.
  useEffect(()=>{if(belongs)corner.set(withTiming(onTabs?0:1,{duration:280,reduceMotion:ReduceMotion.System}));},[belongs,onTabs,corner]);
  useEffect(()=>{shown.set(withTiming(belongs?1:0,{duration:180,reduceMotion:ReduceMotion.System}));},[belongs,shown]);
- const animated=useAnimatedStyle(()=>{const away=corner.get(),c=compactProgress?.get()??0;return {opacity:shown.get(),display:shown.get()<=0?"none":"flex",left:(width-PAY_SIZE)/2+(width-insets.right-PAY_EDGE-PAY_SIZE-(width-PAY_SIZE)/2)*away,bottom:Math.max(keyboard.get()+18,payBottom(insets.bottom,c)+lift*(1-away)),transform:[{scale:(1+(PAY_CENTRE_SCALE-1)*(1-away))*(1-0.06*c)}]};});
+ const animated=useAnimatedStyle(()=>{const away=corner.get(),c=compactProgress?.get()??0;return {opacity:shown.get(),display:shown.get()<=0?"none":"flex",left:(width-PAY_SIZE)/2+(width-insets.right-PAY_EDGE-PAY_SIZE-(width-PAY_SIZE)/2)*away,bottom:Math.max(keyboard.get()+18,payBottom(insets.bottom,c)+liftNow.get()*(1-away)),transform:[{scale:(1+(PAY_CENTRE_SCALE-1)*(1-away))*(1-0.06*c)}]};});
  const labelStyle=useAnimatedStyle(()=>({opacity:(1-(compactProgress?.get()??0))*(1-corner.get())}));
  if(!payOn||chromeHidden(path,keyboardHeight))return null;
  return <View pointerEvents={belongs?"box-none":"none"} accessibilityElementsHidden={!belongs} importantForAccessibility={belongs?"auto":"no-hide-descendants"} style={StyleSheet.absoluteFill}><Animated.View testID="global-pay-position" style={[styles.floating,animated]}><GuideAnchor persistent id="pay-launcher"><PayTabButton floating onPress={()=>{Keyboard.dismiss();router.push(ready?.assistedPay?"/pay-new":"/pay-sheet");}} onHold={target?()=>{Keyboard.dismiss();router.push(target);}:undefined} holdMs={prefs.durationMs} hint={holdHint(prefs,ready)}/></GuideAnchor>{onTabs&&!minimal?<Animated.View accessibilityElementsHidden style={[{position:"absolute",top:54,width:48,alignItems:"center"},labelStyle]}><Text variant="caption" color="textPrimary" style={{fontSize:11,lineHeight:14}}>Pay</Text></Animated.View>:null}</Animated.View></View>;
@@ -83,10 +92,20 @@ function GlobalNavigation() {
  const path = usePathname();
  const { keyboardHeight, onTabs, awayProgress } = useNavigationChrome();
  const minimal = useMinimalMode();
+ // Only a switch made while the app is open plays the choreography; launching just shows the bar.
+ // Known in the same render as the switch, so the arriving bar mounts with its entrance.
+ const [shown, setShown] = useState({ minimal, arriving: false });
+ if (shown.minimal !== minimal) setShown({ minimal, arriving: true });
+ const arriving = shown.minimal !== minimal || shown.arriving;
+ useEffect(() => {
+   if (!shown.arriving) return;
+   const done = setTimeout(() => setShown((s) => ({ ...s, arriving: false })), MORPH_MS + 400);
+   return () => clearTimeout(done);
+ }, [shown.arriving]);
  const transition = useAnimatedStyle(() => {
    const away = awayProgress?.get() ?? 0;
    return { opacity: 1 - away, transform: [{ translateY: 14 * away }], display: away >= 1 ? "none" : "flex" };
  });
  if (chromeHidden(path, keyboardHeight)) return null;
- return <Animated.View testID="navigation-dock" pointerEvents={onTabs ? "box-none" : "none"} accessibilityElementsHidden={!onTabs} importantForAccessibility={onTabs ? "auto" : "no-hide-descendants"} style={[{position:"absolute",left:0,right:0,bottom:0,zIndex:90}, transition]}>{minimal?<MinimalDock/>:<MotionTabBar/>}</Animated.View>;
+ return <Animated.View testID="navigation-dock" pointerEvents={onTabs ? "box-none" : "none"} accessibilityElementsHidden={!onTabs} importantForAccessibility={onTabs ? "auto" : "no-hide-descendants"} style={[{position:"absolute",left:0,right:0,bottom:0,zIndex:90}, transition]}><Animated.View key={minimal?"minimal":"classic"} exiting={FadeOut.duration(LEAVE_MS)}>{minimal?<MinimalDock arriving={arriving}/>:<MotionTabBar arriving={arriving}/>}</Animated.View></Animated.View>;
 }

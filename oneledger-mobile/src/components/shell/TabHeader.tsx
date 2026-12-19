@@ -8,6 +8,7 @@ import { ListGroup, ListRow, Text } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { TrackingRing } from "@/features/ios-shortcuts/TrackingRing";
+import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { getUnreadNotificationCount } from "@/features/notifications/queries";
 import { AccountAvatar } from "@/features/profile/Avatar";
 import { ThemeCycleButton } from "@/features/settings/ThemeCycleButton";
@@ -100,13 +101,14 @@ function You() {
 
 function PageName({ page }: { page: Exclude<TabPage, "index"> }) {
   const styles = useStyles();
+  const minimal = useMinimalMode();
   const { colors } = useTheme();
   const { spaces, active } = useActiveSpace();
   const [open, setOpen] = useState(false);
   return (
     <>
       <GuideAnchor id={`page-${page}`} style={styles.shrink}>
-        <Text variant="title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{TITLES[page]}</Text>
+        <Text variant="title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{minimal && page === "transactions" ? "Activity" : TITLES[page]}</Text>
         {/* Which Space this page is about, only when there is more than one. More is not about a Space. */}
         {page !== "more" && spaces.length > 1 && active ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`Space: ${active.name}. Change Space`} hitSlop={{ top: 4, bottom: 10, left: 8, right: 8 }} onPress={() => setOpen(true)} style={styles.spaceLink}>

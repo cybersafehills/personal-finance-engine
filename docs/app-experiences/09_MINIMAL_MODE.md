@@ -302,3 +302,22 @@ launch, and no prices appear while pricing is on hold.
    the guided flow?
 5. Does the large-amount check exist on today's review screen, and at what amount?
    (Needed for 3.3.)
+
+## Revision, 19 December 2026 (round 5)
+
+- **Opening.** Every screen shown while the app opens is black with the OneLedger mark, continuous with the native splash. The native splash is now black in light mode too; this needs a new build to take effect. The app lock screen follows suit.
+- **No Classic flash.** The light/dark choice and the last style shown are kept in a small synchronous store (`src/lib/sync-kv.ts`), so the first frame is already drawn in them. A failed reload of the Pay config keeps the last good one, so Minimal no longer blinks off mid-use.
+- **Home.** Search, Scan and Request have been removed. The Pay button opens search and Scan, and Request lives under More, in Payments. Recent starts with a "+ New" circle.
+- **Pay, step 1.** The step asks "Who are you paying?" and has:
+  - one large field;
+  - two equal buttons, Scan QR and Contacts;
+  - a plain Recent list;
+  - the bank-menu link as quiet text.
+  Next shows only once something is typed.
+- **Bottom bar.** It floats as a rounded bar, like Classic's dock. Switching styles animates:
+  - Pay rises or settles;
+  - shared tabs slide between their slots;
+  - Plan shrinks away or grows back.
+  Only transform and opacity animate, and with Reduce Motion only the fades remain.
+- **Partner spots in Minimal.** One appears at the end of Home and one below the who-to-pay choices, never between steps.
+- **Black and white.** Activity is titled "Activity", and contact avatars are monochrome initials. Danger icons (sign out, delete account) stay red. The selected App style segment is inverted.

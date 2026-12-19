@@ -266,7 +266,6 @@ function monochrome(ink: string, soft: string, softInk: string, strong: string, 
     menuPeopleBg: tile.Bg, menuPeopleInk: tile.Ink,
     menuWarmBg: tile.Bg, menuWarmInk: tile.Ink,
     menuNeutralBg: tile.Bg, menuNeutralInk: tile.Ink,
-    menuDangerBg: tile.Bg,
   };
 }
 

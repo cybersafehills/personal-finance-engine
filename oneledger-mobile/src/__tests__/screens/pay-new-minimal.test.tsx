@@ -49,12 +49,14 @@ beforeEach(() => {
 });
 
 describe("Minimal Pay: who to pay first, then the amount", () => {
-  it("starts on who to pay, with Scan to pay up front, and needs a usable receiver for Next", async () => {
+  it("asks who you are paying, offers Scan and Contacts, and shows Next only once something is typed", async () => {
     setPayConfigCache({ scanToPay: true });
     await render(<PayNew />);
-    expect(await screen.findByRole("button", { name: "Scan to pay. A QR code or a merchant poster" })).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Who are you paying?" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Scan to pay. A QR code or a merchant poster" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose from my phone's contacts" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "1" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
     await fireEvent.changeText(screen.getByLabelText("Receiver"), "078 123 4567");
     expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
   });

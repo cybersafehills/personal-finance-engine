@@ -34,7 +34,7 @@ export function AppStyleSwitch() {
   return (
     <View style={styles.row}>
       <Text variant="caption" color="textMuted">App style</Text>
-      <SegmentedControl label="App style" options={STYLES} value={resolved.selected} onChange={(v) => void chooseStyle(v)} disabled={!userId} />
+      <SegmentedControl label="App style" options={STYLES} value={resolved.selected} onChange={(v) => void chooseStyle(v)} disabled={!userId} inverse={resolved.effective === "express"} />
     </View>
   );
 }

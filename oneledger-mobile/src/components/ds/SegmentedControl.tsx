@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
-import { makeStyles } from "@/theme/ThemeProvider";
+import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { PressableScale } from "./PressableScale";
 import { Text } from "./Text";
@@ -19,6 +19,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   label,
   disabled = false,
+  inverse = false,
 }: {
   options: readonly SegmentOption<T>[];
   value: T;
@@ -26,8 +27,11 @@ export function SegmentedControl<T extends string>({
   /** Names the group for assistive tech, e.g. "Direction". */
   label: string;
   disabled?: boolean;
+  /** Selected segment in the text colour (white on dark, black on light), for black-and-white screens. */
+  inverse?: boolean;
 }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.track}>
       {options.map((option) => {
@@ -40,9 +44,9 @@ export function SegmentedControl<T extends string>({
             accessibilityState={{ selected, checked: selected, disabled }}
             disabled={disabled}
             onPress={() => { if (!selected) onChange(option.value); }}
-            style={(pressed) => [styles.segment, selected && styles.selected, pressed && !selected && styles.pressed]}
+            style={(pressed) => [styles.segment, selected && styles.selected, selected && inverse && { backgroundColor: colors.textPrimary }, pressed && !selected && styles.pressed]}
           >
-            <Text variant={selected ? "bodyStrong" : "label"} color={selected ? "onSolid" : "textPrimary"} numberOfLines={2} style={styles.text}>
+            <Text variant={selected ? "bodyStrong" : "label"} color={selected ? "onSolid" : "textPrimary"} numberOfLines={2} style={[styles.text, selected && inverse && { color: colors.background }]}>
               {option.label}
             </Text>
           </PressableScale>
