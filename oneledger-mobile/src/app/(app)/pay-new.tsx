@@ -658,7 +658,7 @@ export default function PayNew() {
                   accessibilityLabel="Receiver"
                   value={recipientText}
                   onChangeText={(t) => { setRecipientText(t); setPicked(null); setContactProblem(null); setMessage(null); }}
-                  placeholder="Phone number or merchant code"
+                  placeholder="Phone, code or bank account"
                   placeholderTextColor={colors.placeholder}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -672,6 +672,9 @@ export default function PayNew() {
                     {detectedNetworkLogo(receiver)}
                     <Text variant="caption" color="textSecondary">{receiverLabel(receiver)}</Text>
                   </View>
+                ) : !query ? (
+                  // A bank account number is a receiver too: paid straight into the account through eKash.
+                  <Text variant="caption" color="textMuted" style={styles.whoHint}>Paying a bank account? Type its number: it goes through eKash, straight to the account.</Text>
                 ) : null}
               </View>
               {contactProblem || missingDigitsNote(receiver) || note ? <Text variant="caption" color="attention">{contactProblem ?? missingDigitsNote(receiver) ?? note}</Text> : null}
@@ -719,7 +722,7 @@ export default function PayNew() {
               ) : null}
               {getPayConfigCache()?.ussdDirectory && !query ? (
                 <PressableScale accessibilityRole="link" onPress={() => router.push("/my-banks")} style={styles.whoLink}>
-                  <Text variant="caption" color="textMuted">Paying from a bank? Use its own menu</Text>
+                  <Text variant="caption" color="textMuted">Or send from your own bank&apos;s menu instead</Text>
                 </PressableScale>
               ) : null}
               {/* The Pay partner spot, as in Classic: below the choices, never between the steps. */}
@@ -1101,6 +1104,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   whoWays: { flexDirection: "row", gap: 10 },
   whoWay: { flex: 1, minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong },
   whoLabel: { marginBottom: 4 },
+  whoHint: { paddingTop: 8 },
   whoLink: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   detected: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 8 },
   personRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 },
