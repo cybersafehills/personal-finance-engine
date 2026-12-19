@@ -2,12 +2,13 @@ import {fireEvent,render,screen,waitFor} from '@testing-library/react-native';
 import Create from '@/app/(app)/statement-create';
 import Settings from '@/app/(app)/report-settings';
 import {router,resetRouterMock} from '@/test/router-mock';
-const mockOptions=jest.fn(),mockPreview=jest.fn(),mockGenerate=jest.fn(),mockPrefs=jest.fn(),mockSave=jest.fn();
+const mockQuote=jest.fn(),mockOptions=jest.fn(),mockPreview=jest.fn(),mockGenerate=jest.fn(),mockPrefs=jest.fn(),mockSave=jest.fn();
 jest.mock('expo-router',()=>jest.requireActual('@/test/router-mock'));
 jest.mock('@/features/spaces/ActiveSpaceProvider',()=>({useActiveSpace:()=>({activeId:'w1',active:{name:'Personal'}})}));
+jest.mock('@/api/mobile-api',()=>({fetchCreditQuote:(s:string)=>mockQuote(s)}));
 jest.mock('@/features/statements/generation',()=>({fetchDocumentOptions:()=>mockOptions(),previewDocument:(d:unknown)=>mockPreview(d),generateDocument:(d:unknown)=>mockGenerate(d),fetchReportPreferences:()=>mockPrefs(),saveReportPreferences:(p:unknown)=>mockSave(p)}));
 const totals={currency:'RWF',openingBalanceMinor:null,closingBalanceMinor:null,totalCreditsMinor:50000,totalDebitsMinor:10000,totalFeesMinor:200,transactionCount:3,reconciles:null};
-beforeEach(()=>{resetRouterMock();[mockOptions,mockPreview,mockGenerate,mockPrefs,mockSave].forEach(m=>m.mockReset());mockOptions.mockResolvedValue({ok:true,value:{timezone:'Africa/Kigali',sources:[{id:'source-1',label:'My MoMo',currency:'RWF'}]}});mockPreview.mockResolvedValue({ok:true,value:{periodLabel:'October 2026',timezone:'Africa/Kigali',scope:'all_accounts',totals:[totals],warnings:['No opening balance available'],adjustments:[],coverageLabel:'Recorded activity',filterSummary:null}});mockGenerate.mockResolvedValue({ok:true,value:{id:'st-1',reference:'OL-ST-1'}});mockPrefs.mockResolvedValue({ok:true,value:{dailyReportEnabled:false,emailEnabled:false,timezone:'Africa/Kigali',generationTime:'00:05',deliveryTime:'07:00',deliveryEmail:'person@example.test'}});mockSave.mockResolvedValue({ok:true,value:true});});
+beforeEach(()=>{resetRouterMock();mockQuote.mockReset();mockQuote.mockResolvedValue({ok:true,quote:null,description:"This isn't available yet.",payable:false});[mockOptions,mockPreview,mockGenerate,mockPrefs,mockSave].forEach(m=>m.mockReset());mockOptions.mockResolvedValue({ok:true,value:{timezone:'Africa/Kigali',sources:[{id:'source-1',label:'My MoMo',currency:'RWF'}]}});mockPreview.mockResolvedValue({ok:true,value:{periodLabel:'October 2026',timezone:'Africa/Kigali',scope:'all_accounts',totals:[totals],warnings:['No opening balance available'],adjustments:[],coverageLabel:'Recorded activity',filterSummary:null}});mockGenerate.mockResolvedValue({ok:true,value:{id:'st-1',reference:'OL-ST-1'}});mockPrefs.mockResolvedValue({ok:true,value:{dailyReportEnabled:false,emailEnabled:false,timezone:'Africa/Kigali',generationTime:'00:05',deliveryTime:'07:00',deliveryEmail:'person@example.test'}});mockSave.mockResolvedValue({ok:true,value:true});});
 it('reviews canonical totals and generates only after explicit submission with the same request token',async()=>{
  await render(<Create/>);await screen.findByText('Accounts');
  expect(mockGenerate).not.toHaveBeenCalled();
@@ -30,3 +31,29 @@ it('loads saved schedule settings and writes only on Save',async()=>{
  await render(<Settings/>);await screen.findByLabelText('Daily summaries');expect(mockSave).not.toHaveBeenCalled();await fireEvent(screen.getByLabelText('Daily summaries'),'valueChange',true);await fireEvent.changeText(screen.getByLabelText('Generate at (HH:MM)'),'06:30');await fireEvent.press(screen.getByText('Save schedule'));await screen.findByText('Schedule saved.');expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({dailyReportEnabled:true,generationTime:'06:30',emailEnabled:false}));
 });
 it('does not save when preference loading failed',async()=>{mockPrefs.mockResolvedValue({ok:false,message:'Settings unavailable'});await render(<Settings/>);await waitFor(()=>expect(screen.getByText('Settings unavailable')).toBeTruthy());expect(screen.queryByText('Save schedule')).toBeNull();});
+
+const quote=(funding:string,balance:number)=>({ok:true,payable:funding==='credits',description:'',quote:{service:'pdf_statement',label:'Standard PDF statement',enabled:true,plan:'free',funding,creditCost:5,balance,allowanceIncluded:null,allowanceUsed:0,periodResetsAt:'2027-01-01'}});
+describe('statement price before Generate (OneLedger Credits)',()=>{
+ it('credits off: no price line and Generate still works (statements run free)',async()=>{
+  await render(<Create/>);await screen.findByText('Accounts');await fireEvent.press(screen.getByText('Review statement'));await screen.findByText('October 2026');
+  expect(mockQuote).toHaveBeenCalledWith('pdf_statement');expect(screen.queryByTestId('statement-credit-quote')).toBeNull();expect(screen.queryByText("This isn't available yet.")).toBeNull();
+  await fireEvent.press(screen.getByText('Generate PDF & CSV'));await screen.findByText('Statement requested');
+ });
+ it('a failed price check never blocks a statement',async()=>{
+  mockQuote.mockResolvedValue({ok:false,message:'Couldn\'t load the price.'});
+  await render(<Create/>);await screen.findByText('Accounts');await fireEvent.press(screen.getByText('Review statement'));await screen.findByText('October 2026');
+  await fireEvent.press(screen.getByText('Generate PDF & CSV'));await screen.findByText('Statement requested');
+ });
+ it('credits on: shows the price before Generate',async()=>{
+  mockQuote.mockResolvedValue(quote('credits',12));
+  await render(<Create/>);await screen.findByText('Accounts');await fireEvent.press(screen.getByText('Review statement'));
+  expect(await screen.findByText('Costs 5 credits. You have 12 credits.')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Generate PDF & CSV'));await screen.findByText('Statement requested');
+ });
+ it('credits on but not enough: shows why and does not generate',async()=>{
+  mockQuote.mockResolvedValue(quote('insufficient',3));
+  await render(<Create/>);await screen.findByText('Accounts');await fireEvent.press(screen.getByText('Review statement'));
+  expect(await screen.findByText('Needs 5 credits. You have 3 credits.')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Generate PDF & CSV'));expect(mockGenerate).not.toHaveBeenCalled();
+ });
+});

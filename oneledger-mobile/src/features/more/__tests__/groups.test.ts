@@ -106,6 +106,7 @@ describe("Paid services in More (dark by default)", () => {
   it.each([
     ["Lender summary", "lenderSummary", "/lender-summary"],
     ["Assess my finances", "aiAssessment", "/ai-assessment"],
+    ["Credits", "credits", "/credits"],
   ] as const)("%s shows only on an explicit true, under Documents", (label, flag, route) => {
     expect(labels(null)).not.toContain(label);
     expect(labels({})).not.toContain(label);
@@ -115,8 +116,10 @@ describe("Paid services in More (dark by default)", () => {
     expect(group?.title).toBe("Documents");
   });
 
-  it("reads both flags from the server's config", () => {
+  it("reads the paid-service and credits flags from the server's config", () => {
     expect(parseMoreFlags(200, { ok: true, config: { lenderSummary: true, aiAssessment: false } })).toEqual({ lenderSummary: true, aiAssessment: false });
     expect(parseMoreFlags(200, { ok: true, config: { lenderSummary: "true" } })).toEqual({});
+    expect(parseMoreFlags(200, { ok: true, config: { credits: true } })).toEqual({ credits: true });
+    expect(parseMoreFlags(200, { ok: true, config: { credits: "true" } })).toEqual({});
   });
 });

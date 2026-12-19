@@ -1,7 +1,7 @@
 import "server-only";
 
 import { supabaseSession } from "../supabase-session-server";
-import { type CreditQuote, type CreditService, parseQuote } from "../../shared/credits.ts";
+import { type CreditQuote, type CreditService, type ExpiringCredits, groupExpiring, parseQuote } from "../../shared/credits.ts";
 import { type Charged, type Outcome, type Rpc, NOT_AVAILABLE, chargeFor } from "./run.ts";
 
 // Server side of OneLedger Credits. Two switches, both off by default:
@@ -75,4 +75,18 @@ export async function getMyCreditSummary(): Promise<CreditSummary | null> {
       byStaff: (a.by_staff as string | null) ?? null, note: (a.note as string | null) ?? null,
     })),
   };
+}
+
+/**
+ * The signed-in person's unspent credits that will expire, soonest first, read under their own
+ * session (RLS: credit_lots_own). Purchased credits never expire and are never listed here.
+ */
+export async function getMyExpiringCredits(): Promise<ExpiringCredits[] | null> {
+  if (!isCreditsEnabled()) return null;
+  const session = await supabaseSession();
+  const { data, error } = await session.from("credit_lots").select("origin,remaining,expires_at")
+    .gt("remaining", 0).not("expires_at", "is", null).gt("expires_at", new Date().toISOString())
+    .order("expires_at", { ascending: true }).limit(50);
+  if (error) return null;
+  return groupExpiring((data ?? []) as { origin: string; remaining: number; expires_at: string }[]);
 }

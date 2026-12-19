@@ -81,8 +81,12 @@ export function quoteDescription(q: CreditQuote | null): string {
   return describeQuote(q);
 }
 
-/** The paid services the app may ask a quote for (GET /api/mobile/credits/quote). Statements have their own flow. */
-export const APP_QUOTE_SERVICES = ["specialized_report", "ai_assessment"] as const;
+/**
+ * The paid services the app may ask a quote for (GET /api/mobile/credits/quote). PDF statements are
+ * quoted too, so the app can show their cost before Generate; unlike the other two they still run
+ * free while credits are off, so a missing quote never blocks them.
+ */
+export const APP_QUOTE_SERVICES = ["pdf_statement", "specialized_report", "ai_assessment"] as const;
 export type AppQuoteService = (typeof APP_QUOTE_SERVICES)[number];
 
 export function parseAppQuoteService(v: unknown): AppQuoteService | null {
@@ -115,4 +119,19 @@ export function creditErrorMessage(message: string | undefined | null): string {
   if (m.includes("not_authorized")) return "You don't have access to this Space.";
   if (m.includes("idempotency_key_reused")) return "That request was already used for something else. Please try again.";
   return "Something went wrong with credits. Nothing was charged.";
+}
+
+/** One group of a person's unspent credits that expire together (rewards; purchased never expire). */
+export type ExpiringCredits = { origin: string; credits: number; expiresAt: string };
+
+/** Adds up unspent lots of the same origin that expire at the same moment, keeping their order. */
+export function groupExpiring(rows: { origin: string; remaining: number; expires_at: string | null }[]): ExpiringCredits[] {
+  const out: ExpiringCredits[] = [];
+  for (const r of rows) {
+    if (r.origin === "purchased" || !(r.remaining > 0) || !r.expires_at) continue;
+    const same = out.find((o) => o.origin === r.origin && o.expiresAt === r.expires_at);
+    if (same) same.credits += r.remaining;
+    else out.push({ origin: r.origin, credits: r.remaining, expiresAt: r.expires_at });
+  }
+  return out;
 }

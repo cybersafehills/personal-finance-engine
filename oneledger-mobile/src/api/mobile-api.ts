@@ -2,6 +2,7 @@ import { bearerGet, bearerPost, failureForOutcome } from "@/api/bearer";
 import { parseBudgetsResponse, type BudgetsResult } from "@/features/budgets/parse";
 import { settleAttempt, type AttemptResult } from "@/features/credits/attempt";
 import { parseQuoteResponse, type AppQuoteService, type QuoteResult } from "@/features/credits/quote";
+import { parseCreditSummaryResponse, type CreditSummaryResult } from "@/features/credits/summary";
 import {
   parseLenderCreateResult,
   parseLenderDocumentResponse,
@@ -651,4 +652,14 @@ export async function createAiAssessment(
 ): Promise<AttemptResult<{ assessment: Assessment; duplicate: boolean; disclaimer: string }>> {
   const result = await postPaid("/api/mobile/ai-assessments", { clientToken });
   return settleAttempt(result, parseAssessmentCreateResult, "The AI assessment");
+}
+
+/** The signed-in person's credits: balance, where they came from, what expires, and recent activity. */
+export async function fetchCreditSummary(): Promise<CreditSummaryResult> {
+  const result = await bearerGet("/api/mobile/credits");
+  if (result.kind !== "response") {
+    const f = failureForOutcome(result, "Your credits");
+    return { ok: false, message: f.message, reason: f.reason === "unavailable" ? "unavailable" : "failed" };
+  }
+  return parseCreditSummaryResponse(result.status, result.body);
 }

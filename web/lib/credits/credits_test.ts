@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
+  groupExpiring,
   creditErrorMessage,
   describeQuote,
   isQuotePayable,
@@ -54,10 +55,26 @@ Deno.test("only an enabled quote that something covers can be confirmed", () => 
   }
 });
 
-Deno.test("the app may only ask for the lender summary and AI assessment quotes", () => {
+Deno.test("the app may only ask for the statement, lender summary and AI assessment quotes", () => {
   assertEquals(parseAppQuoteService("specialized_report"), "specialized_report");
   assertEquals(parseAppQuoteService("ai_assessment"), "ai_assessment");
-  assertEquals(parseAppQuoteService("pdf_statement"), null);
+  // Statements are quoted so the app shows the price before Generate (they still run free while credits are off).
+  assertEquals(parseAppQuoteService("pdf_statement"), "pdf_statement");
+  assertEquals(parseAppQuoteService("csv_export"), null);
   assertEquals(parseAppQuoteService(null), null);
   assertEquals(parseAppQuoteService(["ai_assessment"]), null);
+});
+
+Deno.test("expiring credits are grouped by origin and expiry; purchased and spent lots are left out", () => {
+  const at = "2027-03-01T00:00:00Z", later = "2027-06-01T00:00:00Z";
+  assertEquals(groupExpiring([
+    { origin: "promotional", remaining: 10, expires_at: at },
+    { origin: "promotional", remaining: 5, expires_at: at },
+    { origin: "referral", remaining: 25, expires_at: later },
+    { origin: "promotional", remaining: 0, expires_at: later },
+    { origin: "purchased", remaining: 50, expires_at: null },
+  ]), [
+    { origin: "promotional", credits: 15, expiresAt: at },
+    { origin: "referral", credits: 25, expiresAt: later },
+  ]);
 });

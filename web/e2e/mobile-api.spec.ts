@@ -365,6 +365,7 @@ test.describe("mobile API", () => {
         "assistedPay",
         "bills",
         "businessSurfaces",
+        "credits",
         "developer",
         "fold",
         "insights",
