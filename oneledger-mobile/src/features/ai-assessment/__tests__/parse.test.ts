@@ -1,6 +1,6 @@
 import {
   assessmentPeriodLabel,
-  FALLBACK_DISCLAIMER,
+  disclaimerText,
   parseAssessmentCreateResult,
   parseAssessmentsResponse,
 } from "../parse";
@@ -19,8 +19,8 @@ describe("parseAssessmentsResponse", () => {
   });
 
   it("falls back to the same disclaimer wording when it is missing", () => {
-    expect(parseAssessmentsResponse(200, { ok: true, assessments: [] })).toEqual({ ok: true, assessments: [], disclaimer: FALLBACK_DISCLAIMER });
-    expect(FALLBACK_DISCLAIMER).toBe(disclaimer);
+    expect(parseAssessmentsResponse(200, { ok: true, assessments: [] })).toEqual({ ok: true, assessments: [], disclaimer: disclaimerText() });
+    expect(disclaimerText()).toBe(disclaimer);
   });
 
   it("maps the flag-off 404 to unavailable", () => {

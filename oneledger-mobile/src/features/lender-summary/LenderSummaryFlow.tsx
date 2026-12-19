@@ -12,6 +12,7 @@ import { Button, Card, EmptyState, SegmentedControl, Text } from "@/components/d
 import { saveBase64File } from "@/features/account/save-export";
 import { tokenAfter } from "@/features/credits/attempt";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n";
 
 import { LENDER_MONTHS, lenderPeriodLabel, type LenderMonths, type LenderSummary } from "./parse";
 
@@ -21,7 +22,6 @@ import { LENDER_MONTHS, lenderPeriodLabel, type LenderMonths, type LenderSummary
 // any finished answer, and new when the period changes. The parent keys this by Space, so
 // switching Space starts over with a new token.
 
-const OPTIONS = LENDER_MONTHS.map((m) => ({ value: String(m) as `${LenderMonths}`, label: `${m} months` }));
 const newToken = () => Crypto.randomUUID();
 
 export function LenderSummaryFlow() {
@@ -29,6 +29,9 @@ export function LenderSummaryFlow() {
   const loadList = useCallback(() => fetchLenderSummaries(), []);
   const quote = useQuery(loadQuote);
   const list = useQuery(loadList);
+  const p = useMessages().paid;
+  const w = p.lender;
+  const options = LENDER_MONTHS.map((n) => ({ value: String(n) as `${LenderMonths}`, label: w.months(n) }));
 
   const [months, setMonths] = useState<LenderMonths>(6);
   const [token, setToken] = useState(newToken);
@@ -38,7 +41,7 @@ export function LenderSummaryFlow() {
   const running = useRef(false);
 
   const payable = quote.data?.ok === true && quote.data.payable;
-  const quoteLine = quote.data ? (quote.data.ok ? quote.data.description : quote.data.message) : quote.error ?? "Checking the price…";
+  const quoteLine = quote.data ? (quote.data.ok ? quote.data.description : quote.data.message) : quote.error ?? p.common.checkingPrice;
 
   function choose(value: `${LenderMonths}`) {
     const next = Number(value) as LenderMonths;
@@ -74,18 +77,16 @@ export function LenderSummaryFlow() {
   return (
     <>
       <Text variant="caption" color="textMuted">
-        A PDF for a loan or rental application: average monthly income, spending and net cash flow, each
-        month&apos;s figures, recorded balances and regular income. Transfers between your own wallets are not
-        counted.
+        {w.intro}
       </Text>
 
       <Card style={{ gap: 12, padding: 16 }}>
-        <Text variant="bodyStrong">Period</Text>
-        <SegmentedControl label="Period" options={OPTIONS} value={String(months) as `${LenderMonths}`} onChange={choose} disabled={busy} />
-        <Text variant="caption" color="textMuted">Whole calendar months, ending with the last complete month.</Text>
+        <Text variant="bodyStrong">{w.period}</Text>
+        <SegmentedControl label={w.period} options={options} value={String(months) as `${LenderMonths}`} onChange={choose} disabled={busy} />
+        <Text variant="caption" color="textMuted">{w.wholeMonths}</Text>
         <Text variant="label" testID="lender-summary-quote">{quoteLine}</Text>
         <Button
-          label={busy ? "Creating…" : "Create lender summary"}
+          label={busy ? w.creating : w.create}
           fullWidth
           loading={busy}
           disabled={busy || !payable}
@@ -100,36 +101,36 @@ export function LenderSummaryFlow() {
 
       {createdId ? (
         <Card style={{ gap: 10, padding: 16 }}>
-          <Text variant="heading">Your summary is ready</Text>
+          <Text variant="heading">{w.ready}</Text>
           {createdSummary ? <Text variant="caption" color="textMuted">{lenderPeriodLabel(createdSummary)}</Text> : null}
-          <DownloadButton id={createdId} label="Download PDF" variant="primary" />
+          <DownloadButton id={createdId} label={p.common.downloadPdf} variant="primary" />
         </Card>
       ) : null}
 
-      <Text variant="bodyStrong">Your lender summaries</Text>
+      <Text variant="bodyStrong">{w.yours}</Text>
       {list.loading && !list.data ? (
-        <Text variant="caption" color="textMuted">Loading…</Text>
+        <Text variant="caption" color="textMuted">{p.common.loading}</Text>
       ) : list.data && !list.data.ok ? (
         <EmptyState
           title={list.data.message}
-          action={list.data.reason === "unavailable" ? undefined : <Button label="Try again" variant="secondary" onPress={list.refresh} />}
+          action={list.data.reason === "unavailable" ? undefined : <Button label={p.common.tryAgain} variant="secondary" onPress={list.refresh} />}
         />
       ) : list.error && !list.data ? (
-        <EmptyState title={list.error} action={<Button label="Try again" variant="secondary" onPress={list.refresh} />} />
+        <EmptyState title={list.error} action={<Button label={p.common.tryAgain} variant="secondary" onPress={list.refresh} />} />
       ) : summaries.length === 0 ? (
-        <EmptyState title="No lender summaries yet" description="Create one above. Downloading it again later is free." />
+        <EmptyState title={w.none} description={w.noneHelp} />
       ) : (
         summaries.map((s) => (
           <Card key={s.id} style={{ gap: 8, padding: 14 }}>
             <Text variant="bodyStrong" style={{ fontSize: 14, lineHeight: 20 }}>{lenderPeriodLabel(s)}</Text>
-            <Text variant="caption" color="textMuted">Created {s.createdAt.slice(0, 10)}</Text>
-            <DownloadButton id={s.id} label="Download PDF" variant="secondary" />
+            <Text variant="caption" color="textMuted">{w.created(s.createdAt.slice(0, 10))}</Text>
+            <DownloadButton id={s.id} label={p.common.downloadPdf} variant="secondary" />
           </Card>
         ))
       )}
 
       <Text variant="caption" color="textMuted">
-        Built from the transactions recorded in OneLedger. It is not a bank statement.
+        {w.notBankStatement}
       </Text>
     </>
   );
@@ -138,6 +139,7 @@ export function LenderSummaryFlow() {
 function DownloadButton({ id, label, variant }: { id: string; label: string; variant: "primary" | "secondary" }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; problem: boolean } | null>(null);
+  const w = useMessages().paid.lender;
 
   async function download() {
     setBusy(true);
@@ -149,9 +151,9 @@ function DownloadButton({ id, label, variant }: { id: string; label: string; var
         return;
       }
       const saved = await saveBase64File(doc.filename, doc.base64, "application/pdf");
-      setMessage(saved ? { text: "The PDF was saved or shared.", problem: false } : null);
+      setMessage(saved ? { text: w.saved, problem: false } : null);
     } catch {
-      setMessage({ text: "Couldn't save the PDF. Try again.", problem: true });
+      setMessage({ text: w.saveFailed, problem: true });
     } finally {
       setBusy(false);
     }

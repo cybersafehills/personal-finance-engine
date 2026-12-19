@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Platform } from "react-native";
 
 import Credits from "@/app/(app)/credits";
+import { resetLocaleForTests, setLocale } from "@/i18n";
 
 const mockSummary = jest.fn();
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
@@ -60,5 +61,20 @@ describe("Buy credits", () => {
     expect(await screen.findByText("50 credits were added.")).toBeTruthy();
     expect(packStore.buy).toHaveBeenCalledWith("p50");
     expect(mockSummary.mock.calls.length).toBeGreaterThan(1);
+  });
+});
+
+describe("in French", () => {
+  afterEach(() => resetLocaleForTests());
+  it("shows the Credits screen in French", async () => {
+    setLocale("fr", { persist: false });
+    mockSummary.mockResolvedValue({ ok: true, summary });
+    await render(<Credits />);
+    expect(await screen.findByText("25\u00a0crédits")).toBeTruthy();
+    expect(screen.getByText("Crédits")).toBeTruthy();
+    expect(screen.getByText("Achetés · n'expirent jamais")).toBeTruthy();
+    expect(screen.getByText("15\u00a0crédits (récompenses obtenues) expirent le 1 mars 2027.")).toBeTruthy();
+    expect(screen.getByText("Relevé PDF standard")).toBeTruthy();
+    expect(screen.getByText("Ajoutés · Récompenses obtenues")).toBeTruthy();
   });
 });

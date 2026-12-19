@@ -10,6 +10,7 @@ import { useMoreFlagsState } from "@/features/more/flags-cache";
 import { SkeletonMenu, Text, TextField } from "@/components/ds";
 import { TrackingConsole } from "@/features/tracking/TrackingConsole";
 import { InviteRow } from "@/features/referrals/InviteRow";
+import { useMessages } from "@/i18n";
 import { HELP_TITLE, INVITE_TITLE, visibleGroups, type MoreLink } from "@/features/more/groups";
 import { MORE_ICONS } from "@/features/more/icons";
 import { MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
@@ -22,6 +23,8 @@ export default function More() {
   const styles = useStyles();
   const { mode: partnerMode } = usePartnerPreview();
   const { flags, ready } = useMoreFlagsState();
+  // Redraws on a language change; visibleGroups reads the same catalog.
+  useMessages();
   const [message, setMessage] = useState<string | null>(null);
   const { guideReset } = useLocalSearchParams<{ guideReset?: string }>();
   const [searchState, setSearchState] = useState({ reset: guideReset, value: "" });

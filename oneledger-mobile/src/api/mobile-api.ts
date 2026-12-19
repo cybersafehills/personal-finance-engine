@@ -651,7 +651,7 @@ export async function createAiAssessment(
   clientToken: string,
 ): Promise<AttemptResult<{ assessment: Assessment; duplicate: boolean; disclaimer: string }>> {
   const result = await postPaid("/api/mobile/ai-assessments", { clientToken });
-  return settleAttempt(result, parseAssessmentCreateResult, "The AI assessment");
+  return settleAttempt(result, parseAssessmentCreateResult, "The AI assessment", "aiAssessment");
 }
 
 /** The signed-in person's credits: balance, where they came from, what expires, and recent activity. */

@@ -6,8 +6,9 @@ import { createAiAssessment, fetchAiAssessments, fetchCreditQuote } from "@/api/
 import { Button, Card, EmptyState, Text } from "@/components/ds";
 import { tokenAfter } from "@/features/credits/attempt";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n";
 
-import { assessmentPeriodLabel, FALLBACK_DISCLAIMER, type Assessment } from "./parse";
+import { assessmentPeriodLabel, type Assessment } from "./parse";
 
 // An AI-written look at the last 30 days of this Space's recorded transactions. Mirrors the web's
 // AiAssessmentFlow: disclaimer first, the cost, Confirm (disabled unless the quote can be paid),
@@ -21,6 +22,8 @@ export function AiAssessmentFlow() {
   const loadList = useCallback(() => fetchAiAssessments(), []);
   const quote = useQuery(loadQuote);
   const list = useQuery(loadList);
+  const p = useMessages().paid;
+  const w = p.ai;
 
   const [token, setToken] = useState(newToken);
   const [busy, setBusy] = useState(false);
@@ -29,8 +32,8 @@ export function AiAssessmentFlow() {
   const running = useRef(false);
 
   const payable = quote.data?.ok === true && quote.data.payable;
-  const quoteLine = quote.data ? (quote.data.ok ? quote.data.description : quote.data.message) : quote.error ?? "Checking the price…";
-  const disclaimer = list.data?.ok ? list.data.disclaimer : FALLBACK_DISCLAIMER;
+  const quoteLine = quote.data ? (quote.data.ok ? quote.data.description : quote.data.message) : quote.error ?? p.common.checkingPrice;
+  const disclaimer = w.disclaimer;
 
   async function confirm() {
     if (running.current || !payable) return;
@@ -56,11 +59,11 @@ export function AiAssessmentFlow() {
   return (
     <>
       <Card style={{ gap: 12, padding: 16 }}>
-        <Text variant="bodyStrong">Your last 30 days</Text>
+        <Text variant="bodyStrong">{w.last30}</Text>
         <Text variant="caption" color="textMuted" testID="ai-assessment-disclaimer">{disclaimer}</Text>
         <Text variant="label" testID="ai-assessment-quote">{quoteLine}</Text>
         <Button
-          label={busy ? "Assessing…" : "Assess my finances"}
+          label={busy ? w.assessing : w.assess}
           fullWidth
           loading={busy}
           disabled={busy || !payable}
@@ -75,18 +78,18 @@ export function AiAssessmentFlow() {
 
       {latest ? <AssessmentCard assessment={latest} fresh /> : null}
 
-      <Text variant="bodyStrong">Your assessments</Text>
+      <Text variant="bodyStrong">{w.yours}</Text>
       {list.loading && !list.data ? (
-        <Text variant="caption" color="textMuted">Loading…</Text>
+        <Text variant="caption" color="textMuted">{p.common.loading}</Text>
       ) : list.data && !list.data.ok ? (
         <EmptyState
           title={list.data.message}
-          action={list.data.reason === "unavailable" ? undefined : <Button label="Try again" variant="secondary" onPress={list.refresh} />}
+          action={list.data.reason === "unavailable" ? undefined : <Button label={p.common.tryAgain} variant="secondary" onPress={list.refresh} />}
         />
       ) : list.error && !list.data ? (
-        <EmptyState title={list.error} action={<Button label="Try again" variant="secondary" onPress={list.refresh} />} />
+        <EmptyState title={list.error} action={<Button label={p.common.tryAgain} variant="secondary" onPress={list.refresh} />} />
       ) : past.length === 0 && !latest ? (
-        <EmptyState title="No assessments yet" description="Your assessments will be kept here." />
+        <EmptyState title={w.none} description={w.noneHelp} />
       ) : (
         past.map((a) => <AssessmentCard key={a.id} assessment={a} />)
       )}
@@ -95,6 +98,7 @@ export function AiAssessmentFlow() {
 }
 
 function AssessmentCard({ assessment: a, fresh = false }: { assessment: Assessment; fresh?: boolean }) {
+  const w = useMessages().paid.ai;
   return (
     <Card style={{ gap: 8, padding: fresh ? 16 : 14 }}>
       <Text variant="caption" color="textMuted">{assessmentPeriodLabel(a)}</Text>
@@ -107,7 +111,7 @@ function AssessmentCard({ assessment: a, fresh = false }: { assessment: Assessme
           </Text>
         ))}
       </View>
-      <Text variant="caption" color="textMuted">Written by AI. Not financial advice.</Text>
+      <Text variant="caption" color="textMuted">{w.short}</Text>
     </Card>
   );
 }

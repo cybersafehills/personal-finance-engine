@@ -1,4 +1,7 @@
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
+import { getMessages } from "@/i18n";
+
+import { shortMonth } from "../credits/words";
 
 // Response shapes of the web's lender summary routes (web/app/api/mobile/lender-summaries/**):
 //   GET  /api/mobile/lender-summaries              -> {ok, summaries: [{id, months, periodStart, periodEnd, createdAt}]}
@@ -37,7 +40,7 @@ export function parseLenderSummariesResponse(status: number, body: unknown): Len
   if (status === 200 && isRecord(body) && body.ok === true && Array.isArray(body.summaries)) {
     return { ok: true, summaries: body.summaries.map(parseSummary).filter((s): s is LenderSummary => s !== null) };
   }
-  if (status === 200) return { ok: false, reason: "error", message: "The lender summaries response wasn't understood." };
+  if (status === 200) return { ok: false, reason: "error", message: getMessages().paid.lender.listNotUnderstood };
   return { ok: false, ...failureForStatus(status, "The lender summary") };
 }
 
@@ -48,20 +51,19 @@ export function parseLenderCreateResult(body: Record<string, unknown>):
   const r = body.result;
   if (isRecord(r) && r.ok === true && str(r.id)) return { ok: true, value: { id: r.id, deduped: r.deduped === true } };
   if (isRecord(r) && r.ok === false) {
-    return { ok: false, message: str(r.message) ? r.message : "The summary couldn't be created. Please try again." };
+    return { ok: false, message: str(r.message) ? r.message : getMessages().paid.lender.createFailed };
   }
-  return { ok: false, message: "The summary couldn't be created. Please try again." };
+  return { ok: false, message: getMessages().paid.lender.createFailed };
 }
 
 export type LenderDocumentResult =
   | { ok: true; filename: string; base64: string }
   | { ok: false; message: string };
 
-const DOCUMENT_MESSAGES = {
-  unavailable: "Lender summaries aren't available yet.",
-  not_found: "That summary couldn't be found.",
-  failed: "Couldn't prepare the PDF. Try again.",
-} as const;
+const documentMessage = (reason: "unavailable" | "not_found" | "failed"): string => {
+  const w = getMessages().paid.lender;
+  return reason === "unavailable" ? w.unavailable : reason === "not_found" ? w.notFound : w.prepareFailed;
+};
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 /** The server renders a few kilobytes; anything far larger is refused rather than written to disk. */
@@ -84,17 +86,15 @@ export function parseLenderDocumentResponse(status: number, body: unknown): Lend
       return { ok: true, filename: safePdfFilename(d.filename), base64: d.base64 };
     }
     const reason = body.reason;
-    if (reason === "unavailable" || reason === "not_found") return { ok: false, message: DOCUMENT_MESSAGES[reason] };
-    return { ok: false, message: DOCUMENT_MESSAGES.failed };
+    if (reason === "unavailable" || reason === "not_found") return { ok: false, message: documentMessage(reason) };
+    return { ok: false, message: documentMessage("failed") };
   }
   return { ok: false, message: failureForStatus(status, "That summary").message };
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 function monthYear(dateKey: string): string {
   const [y, m] = dateKey.split("-");
-  return `${MONTHS[Number(m) - 1] ?? m} ${y}`;
+  return `${shortMonth(Number(m)) ?? m} ${y}`;
 }
 
 /** "Jun 2026 – Nov 2026 · 6 months" from the stored date keys (no time zone maths). */
@@ -102,5 +102,5 @@ export function lenderPeriodLabel(s: Pick<LenderSummary, "months" | "periodStart
   const start = monthYear(s.periodStart);
   const end = monthYear(s.periodEnd);
   const range = start === end ? start : `${start} – ${end}`;
-  return `${range} · ${s.months} ${s.months === 1 ? "month" : "months"}`;
+  return getMessages().paid.lender.periodMonths(range, s.months);
 }

@@ -1,4 +1,7 @@
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
+import { getMessages } from "@/i18n";
+
+import { shortMonth } from "../credits/words";
 
 // Response shapes of web/app/api/mobile/ai-assessments/route.ts:
 //   GET  -> {ok, assessments: AssessmentRecord[], disclaimer}
@@ -6,9 +9,8 @@ import { failureForStatus, type BearerFailure } from "@/api/bearer";
 // 404 "unavailable" while AI_ASSESSMENT_ENABLED is off. A household Space is refused inside
 // `result` with a message, like any other finished refusal.
 
-/** Used only until the server's own wording has arrived (it is the same sentence). */
-export const FALLBACK_DISCLAIMER =
-  "Written by AI from the transactions recorded in this Space. It only repeats figures from your records and is not financial advice.";
+/** The disclaimer, in the person's language (the server's is the same sentence in English). */
+export const disclaimerText = (): string => getMessages().paid.ai.disclaimer;
 
 export type Assessment = {
   id: string;
@@ -39,17 +41,16 @@ export function parseAssessment(raw: unknown): Assessment | null {
   };
 }
 
-const disclaimerOf = (body: Record<string, unknown>) => (str(body.disclaimer) ? body.disclaimer : FALLBACK_DISCLAIMER);
 
 export function parseAssessmentsResponse(status: number, body: unknown): AssessmentsResult {
   if (status === 200 && isRecord(body) && body.ok === true && Array.isArray(body.assessments)) {
     return {
       ok: true,
       assessments: body.assessments.map(parseAssessment).filter((a): a is Assessment => a !== null),
-      disclaimer: disclaimerOf(body),
+      disclaimer: disclaimerText(),
     };
   }
-  if (status === 200) return { ok: false, reason: "error", message: "The assessments response wasn't understood." };
+  if (status === 200) return { ok: false, reason: "error", message: getMessages().paid.ai.listNotUnderstood };
   return { ok: false, ...failureForStatus(status, "The AI assessment") };
 }
 
@@ -60,16 +61,15 @@ export function parseAssessmentCreateResult(body: Record<string, unknown>):
   const r = body.result;
   if (isRecord(r) && r.ok === true) {
     const assessment = parseAssessment(r.assessment);
-    if (assessment) return { ok: true, value: { assessment, duplicate: r.duplicate === true, disclaimer: disclaimerOf(body) } };
+    if (assessment) return { ok: true, value: { assessment, duplicate: r.duplicate === true, disclaimer: disclaimerText() } };
   }
   if (isRecord(r) && r.ok === false && str(r.message)) return { ok: false, message: r.message };
-  return { ok: false, message: "The assessment couldn't be shown. Please try again." };
+  return { ok: false, message: getMessages().paid.ai.showFailed };
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayMonth = (key: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
-  return m ? { y: m[1], text: `${Number(m[3])} ${MONTHS[Number(m[2]) - 1] ?? m[2]}` } : null;
+  return m ? { y: m[1], text: `${Number(m[3])} ${shortMonth(Number(m[2])) ?? m[2]}` } : null;
 };
 
 /** "18 Nov – 17 Dec 2026" from the stored date keys; the raw keys when they aren't dates. */

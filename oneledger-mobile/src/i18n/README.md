@@ -17,7 +17,15 @@ English (`en`) and French (`fr`) are live; Kinyarwanda (`rw`) is prepared but no
 ## Covered today
 
 The onboarding journey (welcome, questions, sign-up, email code, setup, camp, plans),
-sign-in and its two-step code screen, and the messages they show. The rest of the app is still English and moves over
+sign-in and its two-step code screen, and the messages they show.
+
+Also covered (block `paid` in the catalogs, kept apart for merges): the plans screen and its
+sheets, the trial screens and Home trial card, the plan preview card, App Store purchase
+messages, Credits, Buy credits, the Lender summary, the AI assessment, the statement price
+line and their More entries. Codes from the server (credit origins, ledger entry types,
+services, quote funding, purchase refusals) are named from the catalog. Still English there:
+the shared `failureForStatus` / `failureForOutcome` sentences, refusal sentences the server
+writes (credit and plan-intent refusals), ledger notes, and the AI assessment's own text. The rest of the app is still English and moves over
 section by section: add a section to `en.ts`, translate it in `fr.ts`, switch the screens.
 
 Not yet translated: text that comes from the server (for example the plan recommendation

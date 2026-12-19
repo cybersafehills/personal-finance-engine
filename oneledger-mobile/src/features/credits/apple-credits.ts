@@ -1,6 +1,8 @@
 import { bearerGet, bearerPost, type BearerResponse } from "@/api/bearer";
+import { getMessages } from "@/i18n";
 
 import type { NativeStore, StoreTransaction } from "../plan/apple-store";
+import { creditAmount } from "./words";
 
 // OneLedger Credit packs through the App Store (StoreKit 2 consumables), iOS only. Same order as
 // subscriptions (features/plan/apple-store.ts):
@@ -28,8 +30,13 @@ export type BuyResult =
   | { status: "pending"; message: string }
   | { status: "failed"; message: string };
 
-const NO_ANSWER = "Your payment went through, but we couldn't reach OneLedger yet. Your credits will be added automatically. You won't be charged again.";
-const PENDING = "Your purchase is waiting for approval. The credits are added once it's approved.";
+const words = () => getMessages().paid.buy;
+/** The server's refusal, by code, in the person's language; null for anything else. */
+function refusal(b: Record<string, unknown> | null): string | null {
+  if (b?.error === "belongs_to_another_account") return words().otherAccount;
+  if (b?.error === "not_added_yet") return words().notAddedYet;
+  return null;
+}
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const body = (r: BearerResponse): Record<string, unknown> | null => (r.kind === "response" && isRecord(r.body) ? r.body : null);
@@ -78,7 +85,7 @@ export function createCreditPackStore(native: PackNativeStore, userId: string): 
         changed();
         return { ok: true as const, credits: b.status === "granted" && typeof b.credits === "number" ? b.credits : 0 };
       }
-      return { ok: false as const, message: typeof b?.message === "string" ? b.message : null };
+      return { ok: false as const, message: refusal(b) };
     })().finally(() => { sending.delete(t.transactionId); });
     sending.set(t.transactionId, work);
     return work;
@@ -103,19 +110,19 @@ export function createCreditPackStore(native: PackNativeStore, userId: string): 
 
     async buy(productId) {
       const pack = forSale.find((p) => p.productId === productId);
-      if (!pack) return { status: "failed", message: "That pack isn't available right now. Nothing was charged." };
+      if (!pack) return { status: "failed", message: words().packUnavailable };
       if (buying) return { status: "cancelled" };
       buying = true;
       try {
         let result: Awaited<ReturnType<NativeStore["purchase"]>>;
         // The person's own user id ties the payment to them; the server refuses anyone else.
         try { result = await native.purchase(pack.productId, userId); }
-        catch { return { status: "failed", message: "The App Store couldn't complete this purchase. If you were charged, your credits will be added by themselves." }; }
-        if (result.status === "pending") return { status: "pending", message: PENDING };
+        catch { return { status: "failed", message: words().storeFailed }; }
+        if (result.status === "pending") return { status: "pending", message: words().pending };
         if (result.status !== "purchased") return { status: "cancelled" };
         const sent = await submit(result.transaction);
-        if (sent.ok) return { status: "added", credits: sent.credits, message: `${sent.credits || pack.credits} credits were added.` };
-        return { status: "pending", message: sent.message ?? NO_ANSWER };
+        if (sent.ok) return { status: "added", credits: sent.credits, message: words().added(creditAmount(sent.credits || pack.credits)) };
+        return { status: "pending", message: sent.message ?? words().noAnswer };
       } finally {
         buying = false;
       }

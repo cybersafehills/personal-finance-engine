@@ -4,74 +4,76 @@ import { View } from "react-native";
 import { fetchCreditSummary } from "@/api/mobile-api";
 import { Button, Card, EmptyState, Text } from "@/components/ds";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n";
 
 import { activityLabel, plural, signedAmount, type CreditSummary } from "./summary";
+import { longDate as formatDate, originName, serviceName } from "./words";
 
 // OneLedger Credits for the signed-in person: balance, purchased (never expire) apart from rewards
 // (which may expire), what each service costs, and the ledger. Read-only; the server is the only
 // authority on balances. Reached from More only when the server says credits are on.
 // `buy` is the optional "Buy credits" section (iOS, shown only when packs are on sale).
 
-const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Kigali" });
-
 export function CreditsView({ buy }: { buy?: (onBought: () => void) => ReactNode }) {
   const load = useCallback(() => fetchCreditSummary(), []);
   const q = useQuery(load);
+  const m = useMessages().paid;
 
-  if (q.loading && !q.data) return <Text variant="caption" color="textMuted">Loading…</Text>;
+  if (q.loading && !q.data) return <Text variant="caption" color="textMuted">{m.common.loading}</Text>;
   if (q.data && !q.data.ok) {
     return (
       <EmptyState
         title={q.data.message}
-        action={q.data.reason === "unavailable" ? undefined : <Button label="Try again" variant="secondary" onPress={q.refresh} />}
+        action={q.data.reason === "unavailable" ? undefined : <Button label={m.common.tryAgain} variant="secondary" onPress={q.refresh} />}
       />
     );
   }
-  if (!q.data) return <EmptyState title={q.error ?? "Your credits can't be shown right now."} action={<Button label="Try again" variant="secondary" onPress={q.refresh} />} />;
+  if (!q.data) return <EmptyState title={q.error ?? m.credits.cantShow} action={<Button label={m.common.tryAgain} variant="secondary" onPress={q.refresh} />} />;
   return <Summary summary={q.data.summary} buy={buy?.(q.refresh)} />;
 }
 
 function Summary({ summary: s, buy }: { summary: CreditSummary; buy: ReactNode }) {
+  // Read for the redraw on a language change; the helpers below read the same catalog.
+  const w = useMessages().paid.credits;
   return (
     <>
       <Card style={{ gap: 6, padding: 16 }}>
-        <Text variant="caption" color="textSecondary">Available</Text>
+        <Text variant="caption" color="textSecondary">{w.available}</Text>
         <Text variant="heading" testID="credits-balance">{plural(s.balance)}</Text>
-        {!s.enabled ? <Text variant="caption" color="textMuted">Credits are not in use yet. Nothing is charged.</Text> : null}
+        {!s.enabled ? <Text variant="caption" color="textMuted">{w.notInUse}</Text> : null}
       </Card>
 
       <Card style={{ gap: 8, padding: 16 }}>
-        <Text variant="bodyStrong">Where they came from</Text>
-        <Row label="Purchased · never expire" value={String(s.purchased)} testID="credits-purchased" />
-        {s.byOrigin.map((o) => <Row key={o.origin} label={o.label} value={String(o.credits)} />)}
+        <Text variant="bodyStrong">{w.whereFrom}</Text>
+        <Row label={w.purchasedRow} value={String(s.purchased)} testID="credits-purchased" />
+        {s.byOrigin.map((o) => <Row key={o.origin} label={originName(o.origin)} value={String(o.credits)} />)}
         {s.expiring.length === 0 ? (
-          <Text variant="caption" color="textMuted">None of your credits are due to expire.</Text>
+          <Text variant="caption" color="textMuted">{w.noneExpiring}</Text>
         ) : (
           s.expiring.map((e) => (
             <Text key={`${e.origin}:${e.expiresAt}`} variant="caption" color="textMuted">
-              {plural(e.credits)} ({e.label.toLowerCase()}) expire on {formatDate(e.expiresAt)}.
+              {w.expiresOn(plural(e.credits), originName(e.origin).toLowerCase(), formatDate(e.expiresAt))}
             </Text>
           ))
         )}
-        <Text variant="caption" color="textMuted">Rewards are used before purchased credits, soonest to expire first.</Text>
+        <Text variant="caption" color="textMuted">{w.rewardsFirst}</Text>
       </Card>
 
       {buy}
 
       <Card style={{ gap: 8, padding: 16 }}>
-        <Text variant="bodyStrong">What they pay for</Text>
+        <Text variant="bodyStrong">{w.whatFor}</Text>
         {s.services.map((svc) => (
-          <Row key={svc.service} label={svc.label} value={svc.enabled && svc.creditCost !== null ? plural(svc.creditCost) : "Not offered yet"} />
+          <Row key={svc.service} label={serviceName(svc.service, svc.label)} value={svc.enabled && svc.creditCost !== null ? plural(svc.creditCost) : w.notOffered} />
         ))}
         <Text variant="caption" color="textMuted">
-          Your plan may include some of these. You&apos;re only charged when the document is delivered; if it fails, the credits come back.
+          {w.chargedOnDelivery}
         </Text>
       </Card>
 
-      <Text variant="bodyStrong">Activity</Text>
+      <Text variant="bodyStrong">{w.activity}</Text>
       {s.activity.length === 0 ? (
-        <EmptyState title="Nothing yet" description="Credits you get or use will appear here." />
+        <EmptyState title={w.nothingYet} description={w.nothingYetHelp} />
       ) : (
         <Card style={{ gap: 10, padding: 16 }}>
           {s.activity.map((a) => (
@@ -87,7 +89,7 @@ function Summary({ summary: s, buy }: { summary: CreditSummary; buy: ReactNode }
       )}
 
       <Text variant="caption" color="textMuted">
-        Credits are for OneLedger services only. They are not money, can&apos;t be transferred or cashed out, and are never needed to record your transactions.
+        {w.notMoney}
       </Text>
     </>
   );

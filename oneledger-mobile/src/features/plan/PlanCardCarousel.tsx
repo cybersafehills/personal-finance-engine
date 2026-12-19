@@ -5,6 +5,7 @@ import { Image, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent,
 import { Text } from "@/components/ds";
 import { isBrandMotionEnabled, useFoldEnabled } from "@/components/brand/flags";
 import { useMotionReduced } from "@/motion/preferences";
+import { lookup, useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { PLANS as ALL_PLANS, isPlanForSale, type PlanId } from "./catalog";
@@ -41,6 +42,8 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
   const index = Math.max(0, PLANS.findIndex(p => p.id === selected));
   const stride = tileSize + GAP;
   const { room, ink } = PLAN_ROOM[selected];
+  const w = useMessages().paid.carousel;
+  const activity = (id: PlanId) => lookup(w, id) ?? ACTIVITIES[artIndex(id)];
   useEffect(() => {
     scroll.current?.scrollTo({ x: index * stride, animated: !reduced && isBrandMotionEnabled() });
   }, [index, stride, reduced]);
@@ -71,8 +74,8 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
             accessible={false} onError={() => setFailed(old => ({ ...old, [i]: true }))} accessibilityIgnoresInvertColors />
         </Pressable>
           : <View style={styles.fallback}><Feather name={ICONS[artIndex(plan.id)]} size={30} color={colors.insightInk}/>
-            <Text variant="caption" color="insightInk" style={styles.center}>{ACTIVITIES[artIndex(plan.id)]}</Text>
-            {enabled ? <Pressable accessibilityRole="button" accessibilityLabel={`Retry ${plan.name} illustration`} style={styles.retry} onPress={() => setFailed(old => ({ ...old, [i]: false }))}><Feather name="refresh-cw" size={16} color={colors.textPrimary}/><Text variant="caption">Reload image</Text></Pressable> : null}
+            <Text variant="caption" color="insightInk" style={styles.center}>{activity(plan.id)}</Text>
+            {enabled ? <Pressable accessibilityRole="button" accessibilityLabel={w.retry(plan.name)} style={styles.retry} onPress={() => setFailed(old => ({ ...old, [i]: false }))}><Feather name="refresh-cw" size={16} color={colors.textPrimary}/><Text variant="caption">{w.reload}</Text></Pressable> : null}
           </View>}
       </View>)}
     </ScrollView>
@@ -80,7 +83,7 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
       <Text style={styles.wordmark}>OneLedger</Text>
       <View style={[styles.tag, { backgroundColor: colors[ink] }]}><Text variant="label" color={room}>{PLANS[index].name}</Text></View>
     </View>
-    <View style={styles.dots}>{PLANS.map((plan, i) => <Pressable key={plan.id} accessibilityRole="button" accessibilityLabel={`Show ${plan.name}`} accessibilityState={{ selected: index === i }} onPress={() => onSelect(plan.id)} style={styles.dotTarget}>
+    <View style={styles.dots}>{PLANS.map((plan, i) => <Pressable key={plan.id} accessibilityRole="button" accessibilityLabel={w.show(plan.name)} accessibilityState={{ selected: index === i }} onPress={() => onSelect(plan.id)} style={styles.dotTarget}>
       <View style={[styles.dot, index === i ? styles.dotOn : null]} />
     </Pressable>)}</View>
   </View>;

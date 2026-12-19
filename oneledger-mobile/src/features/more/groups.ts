@@ -4,6 +4,8 @@
 // answer (offline, older server) hides nothing, so nothing that worked
 // before disappears.
 
+import { getMessages } from "@/i18n";
+
 export type MoreFlag = "fold" | "referrals" | "support" | "wallets" | "people" | "paymentRequests" | "insightsCenter" | "statements" | "insights" | "spaces" | "bills" | "integrations" | "developer" | "assistedPay" | "ussdDirectory" | "paySplits" | "lenderSummary" | "aiAssessment" | "credits";
 
 export type MoreFlags = Partial<Record<MoreFlag, boolean>>;
@@ -122,6 +124,12 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
   },
 ];
 
+/** A link's words in the person's language, where the catalog has them (credits work only so far). */
+function translated(link: MoreLink): MoreLink {
+  const words = (getMessages().paid.more as Record<string, { label: string; hint: string } | undefined>)[link.route];
+  return words ? { ...link, ...words } : link;
+}
+
 /** Groups with switched-off features removed; empty groups are dropped. An explicit `false` hides; dark-by-default features need an explicit `true`. */
 export function visibleGroups(flags: MoreFlags | null): MoreGroup[] {
   return MORE_GROUPS.map((group) => ({
@@ -129,7 +137,7 @@ export function visibleGroups(flags: MoreFlags | null): MoreGroup[] {
     links: group.links.filter((l) => {
       if (!l.requires) return true;
       return l.onlyWhenOn ? flags?.[l.requires] === true : flags?.[l.requires] !== false;
-    }),
+    }).map(translated),
   })).filter((group) => group.links.length > 0);
 }
 

@@ -1,14 +1,10 @@
 import { failureForStatus } from "@/api/bearer";
 
-import {
-  CREDIT_ORIGINS,
-  ENTRY_LABEL,
-  ORIGIN_LABEL,
-  describeQuote,
-  plural,
-  type CreditOrigin,
-} from "../../../../web/shared/credits";
+import { getMessages } from "@/i18n";
+
+import { CREDIT_ORIGINS, type CreditOrigin } from "../../../../web/shared/credits";
 import type { QuoteResult } from "./quote";
+import { creditAmount, entryName, originName, quoteLine, serviceName } from "./words";
 
 // GET /api/mobile/credits answers {ok, summary, expiring}: the person's balance, balance by origin,
 // credits that will expire, prices and the latest ledger entries (web/lib/credits/server.ts
@@ -46,7 +42,8 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const count = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v);
 const text = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
-const originLabel = (o: string): string => (ORIGIN_LABEL as Record<string, string>)[o] ?? "Other";
+// Labels are read in the current language; screens name things again at render (words.ts).
+const originLabel = originName;
 
 export function parseCreditSummary(raw: unknown, expiringRaw: unknown): CreditSummary | null {
   if (!isRecord(raw) || !count(raw.balance) || typeof raw.enabled !== "boolean") return null;
@@ -56,7 +53,7 @@ export function parseCreditSummary(raw: unknown, expiringRaw: unknown): CreditSu
     if (!isRecord(s) || !text(s.service)) return [];
     return [{
       service: s.service as string,
-      label: text(s.label) ?? (s.service as string),
+      label: serviceName(s.service as string, text(s.label) ?? (s.service as string)),
       creditCost: count(s.creditCost) ? s.creditCost : null,
       enabled: s.enabled === true,
     }];
@@ -78,7 +75,7 @@ export function parseCreditSummary(raw: unknown, expiringRaw: unknown): CreditSu
     balance: raw.balance,
     purchased: amountOf("purchased"),
     byOrigin: CREDIT_ORIGINS.filter((o) => o !== "purchased" && amountOf(o) > 0)
-      .map((o) => ({ origin: o, label: ORIGIN_LABEL[o], credits: amountOf(o) })),
+      .map((o) => ({ origin: o, label: originName(o), credits: amountOf(o) })),
     expiring,
     services,
     activity,
@@ -88,19 +85,20 @@ export function parseCreditSummary(raw: unknown, expiringRaw: unknown): CreditSu
 export function parseCreditSummaryResponse(status: number, body: unknown): CreditSummaryResult {
   if (status === 200 && isRecord(body) && body.ok === true) {
     const summary = parseCreditSummary(body.summary, body.expiring);
-    return summary ? { ok: true, summary } : { ok: false, message: "Your credits can't be shown right now. Please try again later.", reason: "failed" };
+    return summary ? { ok: true, summary } : { ok: false, message: getMessages().paid.credits.cantShowLater, reason: "failed" };
   }
-  if (status === 404) return { ok: false, message: "Credits aren't available right now.", reason: "unavailable" };
+  if (status === 404) return { ok: false, message: getMessages().paid.credits.unavailable, reason: "unavailable" };
   return { ok: false, message: failureForStatus(status, "Your credits", body).message, reason: "failed" };
 }
 
 /** A plain line for one ledger entry, e.g. "Charged for Standard PDF statement" or "Added · Earned rewards". */
 export function activityLabel(a: CreditActivity, services: CreditSummary["services"]): string {
-  const base = ENTRY_LABEL[a.entryType] ?? "Changed";
-  const service = a.service ? services.find((s) => s.service === a.service)?.label ?? "a OneLedger service" : null;
+  const w = getMessages().paid.credits;
+  const base = entryName(a.entryType);
+  const service = a.service ? serviceName(a.service, services.find((s) => s.service === a.service)?.label ?? w.someService) : null;
   let line = service ? `${base} ${service}` : base;
   if (!service && a.origin && (a.entryType === "grant" || a.entryType === "expire")) line += ` · ${originLabel(a.origin)}`;
-  if (a.byStaff && a.entryType !== "adjust") line += " · by OneLedger";
+  if (a.byStaff && a.entryType !== "adjust") line += ` · ${w.byOneLedger}`;
   return line;
 }
 
@@ -118,7 +116,8 @@ export function statementCost(result: QuoteResult | null): { line: string | null
     return { line: null, blocked: false };
   }
   const q = result.quote;
-  return { line: describeQuote(q), blocked: q.funding === "insufficient" || q.funding === "unavailable" };
+  return { line: quoteLine(q), blocked: q.funding === "insufficient" || q.funding === "unavailable" };
 }
 
-export { plural };
+/** "5 credits" / "5\u00a0crédits". */
+export const plural = creditAmount;

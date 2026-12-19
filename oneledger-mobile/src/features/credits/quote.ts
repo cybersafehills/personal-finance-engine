@@ -1,14 +1,15 @@
 import { failureForStatus } from "@/api/bearer";
+import { getMessages } from "@/i18n";
 
 import {
   CREDIT_SERVICES,
-  CREDITS_NOT_AVAILABLE,
   isQuotePayable,
   type AppQuoteService,
   type CreditFunding,
   type CreditQuote,
   type CreditService,
 } from "../../../../web/shared/credits";
+import { quoteLine } from "./words";
 
 // GET /api/mobile/credits/quote?service=... answers {ok, quote: CreditQuote | null, description}.
 // The quote arrives already in camelCase (the server parsed the database's snake_case), so it is
@@ -53,11 +54,13 @@ export function parseQuoteResponse(status: number, body: unknown, service: AppQu
     // A quote for another service than the one asked for is never shown as this one's price.
     const usable = quote !== null && quote.service === service ? quote : null;
     const payable = isQuotePayable(usable);
-    const description = usable && typeof body.description === "string" && body.description
-      ? body.description
-      : CREDITS_NOT_AVAILABLE;
+    // Worded here from the quote, in the person's language (the server's description is English).
+    // The same rule as web/shared/credits.ts quoteDescription.
+    const description = usable && usable.enabled && usable.funding !== "unavailable"
+      ? quoteLine(usable)
+      : getMessages().paid.common.notAvailableYet;
     return { ok: true, quote: usable, description, payable };
   }
-  if (status === 200) return { ok: false, message: CREDITS_NOT_AVAILABLE };
+  if (status === 200) return { ok: false, message: getMessages().paid.common.notAvailableYet };
   return { ok: false, message: failureForStatus(status, "The price").message };
 }

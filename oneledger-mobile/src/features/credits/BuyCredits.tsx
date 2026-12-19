@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 
 import { Button, Card, Text } from "@/components/ds";
+import { useMessages } from "@/i18n";
 
 import type { CreditPackStore } from "./apple-credits";
 import { usePacks } from "./AppleCreditsSession";
+import { creditAmount } from "./words";
 
 // "Buy credits" on the Credits screen. iOS only, and hidden entirely unless the server lists active
 // packs (credits and App Store purchases on, owner-approved packs in the catalogue) and Apple returns
@@ -12,6 +14,7 @@ import { usePacks } from "./AppleCreditsSession";
 
 export function BuyCredits({ store, onBought }: { store: CreditPackStore | null; onBought: () => void }) {
   const packs = usePacks(store);
+  const w = useMessages().paid.buy;
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; problem: boolean } | null>(null);
 
@@ -35,11 +38,11 @@ export function BuyCredits({ store, onBought }: { store: CreditPackStore | null;
 
   return (
     <Card style={{ gap: 10, padding: 16 }} testID="buy-credits">
-      <Text variant="bodyStrong">Buy credits</Text>
+      <Text variant="bodyStrong">{w.title}</Text>
       {packs.map((p) => (
         <Button
           key={p.productId}
-          label={`${p.label} · ${p.displayPrice}`}
+          label={w.pack(creditAmount(p.credits), p.displayPrice)}
           variant="secondary"
           loading={busy === p.productId}
           disabled={busy !== null}
@@ -50,8 +53,7 @@ export function BuyCredits({ store, onBought }: { store: CreditPackStore | null;
         <Text variant="label" color={message.problem ? "attention" : "textSecondary"} accessibilityLiveRegion="polite">{message.text}</Text>
       ) : null}
       <Text variant="caption" color="textMuted">
-        Paid through your Apple Account. Purchased credits never expire and are used after your reward credits.
-        They can&apos;t be transferred or cashed out.
+        {w.footer}
       </Text>
     </Card>
   );

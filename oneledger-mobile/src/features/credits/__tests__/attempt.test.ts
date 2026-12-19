@@ -1,6 +1,6 @@
 import type { BearerResponse } from "@/api/bearer";
 
-import { NO_RESPONSE_MESSAGE, settleAttempt, tokenAfter } from "../attempt";
+import { noResponseMessage, settleAttempt, tokenAfter } from "../attempt";
 
 const parse = (body: Record<string, unknown>) => {
   const r = body.result as { ok: boolean; id?: string; message?: string };
@@ -36,7 +36,7 @@ describe("settleAttempt", () => {
   });
 
   it("treats a network failure or timeout as no response", () => {
-    expect(settle({ kind: "network" })).toEqual({ ok: false, message: NO_RESPONSE_MESSAGE, noResponse: true });
+    expect(settle({ kind: "network" })).toEqual({ ok: false, message: noResponseMessage(), noResponse: true });
   });
 
   it("treats a gateway page with no OneLedger envelope as no response (the server may still deliver)", () => {
