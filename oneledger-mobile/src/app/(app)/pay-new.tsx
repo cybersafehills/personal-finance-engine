@@ -17,6 +17,8 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ServiceTiles } from "@/features/pay/ServiceTiles";
 import { getPaymentTemplate } from "@/features/pay/activity";
 import { getPayConfigCache } from "@/features/pay/config-cache";
+import { MinimalSaveOnSheet } from "@/features/save-on/MinimalSaveOnSheet";
+import { SaveOnLine } from "@/features/save-on/SaveOnLine";
 import { SaveOnStatusRow } from "@/features/save-on/SaveOnStatusRow";
 import { SaveOnBanner, SaveOnSheet } from "@/features/save-on/SaveOnSheet";
 import type { SaveOnOffer } from "@/features/save-on/types";
@@ -659,11 +661,11 @@ export default function PayNew() {
                   value={recipientText}
                   onChangeText={(t) => { setRecipientText(t); setPicked(null); setContactProblem(null); setMessage(null); }}
                   placeholder="Phone, code or bank account"
+                  // Always the number keypad: phones, merchant codes and account numbers are digits.
+                  keyboardType="phone-pad"
                   placeholderTextColor={colors.placeholder}
                   autoCapitalize="none"
                   autoCorrect={false}
-                  returnKeyType="next"
-                  onSubmitEditing={toAmount}
                   maxFontSizeMultiplier={MAX_FONT_SCALE}
                   style={styles.whoInput}
                 />
@@ -672,9 +674,6 @@ export default function PayNew() {
                     {detectedNetworkLogo(receiver)}
                     <Text variant="caption" color="textSecondary">{receiverLabel(receiver)}</Text>
                   </View>
-                ) : !query ? (
-                  // A bank account number is a receiver too: paid straight into the account through eKash.
-                  <Text variant="caption" color="textMuted" style={styles.whoHint}>Paying a bank account? Type its number: it goes through eKash, straight to the account.</Text>
                 ) : null}
               </View>
               {contactProblem || missingDigitsNote(receiver) || note ? <Text variant="caption" color="attention">{contactProblem ?? missingDigitsNote(receiver) ?? note}</Text> : null}
@@ -764,28 +763,23 @@ export default function PayNew() {
             {loading ? <Text variant="caption" color="textMuted">Loading your accounts…</Text>
               : accounts && accounts.length === 0 ? <Text variant="caption" color="attention" style={styles.center}>{person ? "You need a mobile-money account in OneLedger to prepare a payment." : "Merchant payments need an MTN MoMo account in OneLedger."}</Text>
               : accounts ? <AccountPicker accounts={accounts} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} /> : null}
-            <PayingBalanceLine accountId={chosenId} />
+            {/* The balance sits right under the amount it has to cover. */}
+            <PayingBalanceLine accountId={chosenId} amount={amount} center />
           </View>
         </ScrollView>
         <View style={[styles.footer, styles.amountFooter]} testID="pay-footer">
-          {offer ? <SaveOnBanner offer={offer} onOpen={() => { setMessage(null); setSheetFor(offerKey); }} /> : null}
-          {saveOnStatus ? <SaveOnStatusRow status={saveOnStatus} amount={formatRwf(typedAmount!)} disabled={submitting || saveOnBusy}
-            onSettings={() => router.push("/save-on")} onRetry={() => { setOfferFor(null); setOfferRevision(v => v + 1); }} /> : null}
-          <View style={styles.presets}>
-            {PRESETS.map((value) => (
-              <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Set amount to ${formatRwf(value)}`} disabled={submitting} onPress={() => { setAmountText(String(value)); setMessage(null); }} style={({ pressed }) => [styles.preset, pressed && { backgroundColor: colors.accentBg }]}>
-                <Text variant="label">{value.toLocaleString("en-US")}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting} />
           {overLimit ? <Text variant="label" color="attention" style={styles.center}>eKash sends up to 10,000,000 RWF at a time. Enter a smaller amount.</Text> : null}
           {draft.notice ? <Text variant="caption" color="attention" accessibilityRole="alert">{draft.notice}</Text> : null}
           {message && !(offer && sheetFor === offerKey) ? <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>{message}</Text> : null}
+          <SaveOnLine offer={offer} status={saveOnStatus} amount={typedAmount !== null ? formatRwf(typedAmount) : ""} disabled={submitting || saveOnBusy}
+            onOpen={() => { setMessage(null); setSheetFor(offerKey); }}
+            onSettings={() => router.push("/save-on")} onRetry={() => { setOfferFor(null); setOfferRevision(v => v + 1); }} />
+          {/* Send sits above the keypad, where the thumb ends after the last digit. */}
           <Button label={sendLabel} fullWidth loading={submitting} disabled={amount === null || saveOnBusy || (!overEkash && (!accounts || accounts.length === 0))} onPress={send} />
+          <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting} />
         </View>
         {offer ? (
-          <SaveOnSheet offer={offer} visible={sheetFor === offerKey} busy={saveOnBusy} problem={message} onAccept={onSaveOn}
+          <MinimalSaveOnSheet offer={offer} visible={sheetFor === offerKey} busy={saveOnBusy} problem={message} onAccept={onSaveOn}
             onSendOne={offer.kind === "fee_saving" ? () => { setPassedFor(offerKey); setSheetFor(null); void submit(); } : undefined}
             onClose={() => setSheetFor(null)} onLearnMore={() => { setSheetFor(null); router.push("/save-on"); }} />
         ) : null}
@@ -1104,7 +1098,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   whoWays: { flexDirection: "row", gap: 10 },
   whoWay: { flex: 1, minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong },
   whoLabel: { marginBottom: 4 },
-  whoHint: { paddingTop: 8 },
   whoLink: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   detected: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 8 },
   personRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 },

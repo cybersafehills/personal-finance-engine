@@ -55,8 +55,7 @@ describe("Minimal Pay: who to pay first, then the amount", () => {
     expect(await screen.findByRole("header", { name: "Who are you paying?" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Scan to pay. A QR code or a merchant poster" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose from my phone's contacts" })).toBeTruthy();
-    // Bank accounts are receivers too, paid through eKash: not the same as your own bank's menu.
-    expect(screen.getByText(/Paying a bank account\? Type its number: it goes through eKash/)).toBeTruthy();
+    expect(screen.getByLabelText("Receiver").props.keyboardType).toBe("phone-pad");
     expect(screen.queryByRole("button", { name: "1" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
     await fireEvent.changeText(screen.getByLabelText("Receiver"), "078 123 4567");
