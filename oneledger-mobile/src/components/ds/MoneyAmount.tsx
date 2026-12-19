@@ -1,6 +1,6 @@
 import { formatAmount, isCurrency } from "../../../../web/shared/financial";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
-import { formatRwf, formatSignedRwf } from "@/lib/money";
+import { formatRwf, formatSignedRwf, localizeAmount } from "@/lib/money";
 import type { ColorToken } from "@/theme/tokens";
 import type { TextVariant } from "@/theme/typography";
 
@@ -63,7 +63,7 @@ export function MoneyAmount({
   return (
     <Text variant={SIZES[size]} color={color} tabular>
       {currency && currency !== "RWF"
-        ? formatAmount(unsigned ? Math.abs(amountRwf) : amountRwf, currency, !unsigned)
+        ? localizeAmount(formatAmount(unsigned ? Math.abs(amountRwf) : amountRwf, currency, !unsigned))
         : unsigned
           ? formatRwf(amountRwf)
           : formatSignedRwf(amountRwf)}

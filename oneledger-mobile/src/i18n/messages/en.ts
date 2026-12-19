@@ -1,3 +1,11 @@
+import activity from "../areas/activity";
+import insights from "../areas/insights";
+import pay from "../areas/pay";
+import planning from "../areas/planning";
+import connect from "../areas/connect";
+import account from "../areas/account";
+import spaces from "../areas/spaces";
+import growth from "../areas/growth";
 import { COMPANY_LINE } from "../../../../web/shared/company";
 
 // The English words: the source every other language is checked against. A French or
@@ -9,6 +17,14 @@ import { COMPANY_LINE } from "../../../../web/shared/company";
 // by section.
 
 const en = {
+  activity: activity.en,
+  insights: insights.en,
+  pay: pay.en,
+  planning: planning.en,
+  connect: connect.en,
+  account: account.en,
+  spaces: spaces.en,
+  growth: growth.en,
   common: {
     companyLine: COMPANY_LINE,
     back: "Back",
@@ -25,6 +41,18 @@ const en = {
     showPassword: "Show password",
     hidePassword: "Hide password",
     done: "Done",
+    save: "Save",
+    cancel: "Cancel",
+    tryAgain: "Try again",
+    retry: "Retry",
+    delete: "Delete",
+    edit: "Edit",
+    add: "Add",
+    remove: "Remove",
+    confirm: "Confirm",
+    search: "Search",
+    loading: "Loading…",
+    somethingWrong: "Something went wrong.",
   },
 
   /** The words on each step of the drawn journey. */

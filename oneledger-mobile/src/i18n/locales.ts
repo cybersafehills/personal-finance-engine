@@ -8,6 +8,9 @@ export type Locale = (typeof SUPPORTED_LOCALES)[number];
 /** What the language choices show. Each name is written in its own language. */
 export const LOCALE_NAMES: Record<Locale, string> = { en: "English", fr: "Français", rw: "Ikinyarwanda" };
 
+/** The flag shown beside each name. Decorative: the name is what is read aloud. */
+export const LOCALE_FLAGS: Record<Locale, string> = { en: "🇬🇧", fr: "🇫🇷", rw: "🇷🇼" };
+
 /**
  * The languages a person can pick today. Add "rw" here once its catalog is complete and
  * reviewed, and once the database accepts it (save_onboarding_profile and

@@ -2,7 +2,7 @@
 // (web/lib/profile-onboarding.ts and web/lib/timezones.ts), because the same database
 // functions accept only these values. The labels here are English; screens show them in the
 // current language with the *Options helpers at the end.
-import { lookup, LOCALE_NAMES, PICKER_LOCALES, type Locale, type Messages } from "@/i18n";
+import { lookup, LOCALE_FLAGS, LOCALE_NAMES, PICKER_LOCALES, type Locale, type Messages } from "@/i18n";
 
 export const COUNTRIES = [
   { value: "RW", label: "Rwanda", currency: "RWF", timezone: "Africa/Kigali" },
@@ -20,7 +20,7 @@ export const COUNTRIES = [
 export const CURRENCIES = ["RWF", "USD", "EUR", "GBP", "KES", "UGX", "TZS", "BIF", "CDF", "ZAR"] as const;
 
 /** The languages a person can pick: each named in its own language. Kinyarwanda joins via PICKER_LOCALES. */
-export const LOCALES: readonly { value: Locale; label: string }[] = PICKER_LOCALES.map((value) => ({ value, label: LOCALE_NAMES[value] }));
+export const LOCALES: readonly { value: Locale; label: string; mark: string }[] = PICKER_LOCALES.map((value) => ({ value, label: LOCALE_NAMES[value], mark: LOCALE_FLAGS[value] }));
 
 export const TIMEZONES: readonly { value: string; label: string }[] = [
   { value: "Africa/Kigali", label: "Kigali (Rwanda)" },
