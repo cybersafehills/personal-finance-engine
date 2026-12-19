@@ -35,7 +35,7 @@ export const payBelongs=(path:string)=>!NO_PAY_PATHS.includes(path)&&!path.start
 
 /** Screens (and the open keyboard) where neither the dock nor the Pay button shows. */
 function chromeHidden(path:string,keyboardHeight:number){
- return keyboardHeight>0||["/pay-sheet","/scan","/connect","/plan-billing"].includes(path)||path.startsWith("/pay-new")||path.startsWith("/pay-again");
+ return keyboardHeight>0||["/pay-sheet","/scan","/connect","/plan-billing"].includes(path)||path.startsWith("/pay-new")||path.startsWith("/pay-again")||path.startsWith("/pay-utility");
 }
 
 export function NavigationChromeProvider({children}:{children:ReactNode}){
