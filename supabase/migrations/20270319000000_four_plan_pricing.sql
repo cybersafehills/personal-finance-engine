@@ -159,7 +159,22 @@ begin
       if tg_op='UPDATE' then previously:=old.status not in ('paused','revoked') and old.legacy_ingestion_connection_id is null and old.auth_mode <> 'none' and old.home_workspace_id=ws; end if;
     else raise exception 'unknown pricing configuration';
   end case;
-  if active and not previously then perform public.check_plan_limit(ws,kind); end if;
+  if active and not previously then
+    -- Serialize before checking an INSERT's conflict identity. Postgres runs BEFORE INSERT
+    -- triggers even when an upsert ultimately edits an existing row at its plan ceiling.
+    perform 1 from public.workspace_plans where workspace_id=ws for update;
+    if tg_op='INSERT' then
+      case tg_table_name
+        when 'categorization_policies' then select exists(select 1 from public.categorization_policies r where r.workspace_id=ws and r.id=new.id and r.is_active and r.rule_source='manual') into previously;
+        when 'statement_schedules' then select exists(select 1 from public.statement_schedules r where r.workspace_id=ws and r.id=new.id and r.enabled) into previously;
+        when 'import_templates' then select exists(select 1 from public.import_templates r where r.workspace_id=ws and (r.id=new.id or r.name=new.name)) into previously;
+        when 'report_preferences' then select exists(select 1 from public.report_preferences r where r.workspace_id=ws and r.user_id=new.user_id and r.email_enabled) into previously;
+        when 'ingestion_connections' then select exists(select 1 from public.ingestion_connections r where r.workspace_id=ws and r.account_id=new.account_id and r.status='active') into previously;
+        when 'connector_installations' then select exists(select 1 from public.connector_installations r where r.home_workspace_id=ws and r.id=new.id and r.status not in ('paused','revoked') and r.legacy_ingestion_connection_id is null and r.auth_mode<>'none') into previously;
+      end case;
+    end if;
+    if not previously then perform public.check_plan_limit(ws,kind); end if;
+  end if;
   return new;
 end $$;
 revoke all on function public.pricing_check_config() from public,anon,authenticated;

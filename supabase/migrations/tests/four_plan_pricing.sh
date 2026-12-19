@@ -2,7 +2,7 @@
 # these disposable assertions exercise the activated policy inside a rollback.
 if psql -d pfe_rls -v ON_ERROR_STOP=1 > "$ARTIFACT_DIR/four_plan_pricing.log" 2>&1 <<'SQL'
 begin;
-insert into auth.users (id,email) values ('ec000000-0000-4000-8000-000000000001','pricing-v4@example.test');
+insert into auth.users (id,email,email_confirmed_at) values ('ec000000-0000-4000-8000-000000000001','pricing-v4@example.test',now());
 do $$
 declare ws uuid; uid uuid:='ec000000-0000-4000-8000-000000000001'; k integer; result text; first_key text; n integer;
 begin
@@ -45,6 +45,9 @@ begin
   update public.workspace_plans set plan='personal_plus' where workspace_id=ws;
   assert public.workspace_plan_limit(ws,'wallets')=5;
   assert public.workspace_plan_limit(ws,'budgets')=5;
+  insert into public.report_preferences(workspace_id,user_id,email_enabled,delivery_email) values(ws,uid,true,'pricing-v4@example.test');
+  insert into public.report_preferences(workspace_id,user_id,email_enabled,delivery_email) values(ws,uid,true,'pricing-v4@example.test') on conflict(workspace_id,user_id) do update set delivery_time='08:00';
+  assert public.plan_limit_used(ws,'email_recipients')=1;
   assert public.pricing_reserve_credit(ws,'reports','report-5')='acquired';
   perform public.pricing_finish_credit(ws,'reports','report-5',true);
   update public.workspace_plans set plan='household' where workspace_id=ws;
