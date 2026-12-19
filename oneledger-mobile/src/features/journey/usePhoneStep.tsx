@@ -7,6 +7,7 @@ import { useState } from "react";
 import { dialCode, internationalPhone } from "@/features/onboarding/phone";
 import { checkPhoneCode, makePhonePrimary, sendPhoneCode } from "@/features/onboarding/phone-verification";
 import { saveContactPhone, type SaveResult } from "@/features/onboarding/service";
+import { PHONE_WORDS } from "@/features/phone/words";
 
 import { JourneyField, PaperLine, Paper } from "./Fields";
 import type { JourneyFrameProps } from "./JourneyFrame";
@@ -17,6 +18,8 @@ type State =
   | { at: "number" }
   | { at: "code"; challengeId: string; number: string }
   | { at: "verified"; number: string; phoneId: string; isPrimary: boolean };
+
+const words = PHONE_WORDS.en.setup;
 
 export function usePhoneStep(options: {
   country: string;
@@ -47,7 +50,7 @@ export function usePhoneStep(options: {
 
   async function submitNumber(): Promise<SaveResult> {
     const number = internationalPhone(phone, country);
-    if (!number) return { ok: false, message: `Check the number. It should look like ${dialCode(country)} 788 123 456.` };
+    if (!number) return { ok: false, message: words.checkNumber(`${dialCode(country)} 788 123 456`) };
     // Only the first number is the contact number.
     if (!primary) {
       const saved = await saveContactPhone(number);
@@ -63,10 +66,10 @@ export function usePhoneStep(options: {
 
   if (state.at === "code") {
     return {
-      title: "Enter your code",
-      subtitle: `We texted a 6-digit code to ${state.number}.`,
+      title: words.codeTitle,
+      subtitle: words.codeSub(state.number),
       primary: {
-        label: "Verify",
+        label: words.verify,
         loading: busy,
         disabled: code.trim().length < 6,
         onPress: () => void run(async () => {
@@ -81,37 +84,37 @@ export function usePhoneStep(options: {
           return { ok: true };
         }, () => {}),
       },
-      secondary: { label: "Change number", onPress: () => setState({ at: "number" }) },
-      children: <JourneyField label="Code" value={code} onChangeText={setCode} editable={!busy} keyboardType="number-pad" autoComplete="sms-otp" textContentType="oneTimeCode" maxLength={6} />,
+      secondary: { label: words.changeNumber, onPress: () => setState({ at: "number" }) },
+      children: <JourneyField label={words.codeLabel} value={code} onChangeText={setCode} editable={!busy} keyboardType="number-pad" autoComplete="sms-otp" textContentType="oneTimeCode" maxLength={6} />,
     };
   }
 
   if (state.at === "verified") {
-    const another = { label: "Add another number", onPress: () => { setPhone(""); setState({ at: "number" }); } };
+    const another = { label: words.addAnother, onPress: () => { setPhone(""); setState({ at: "number" }); } };
     return state.isPrimary
       ? {
-        title: "Is this the phone you'll use?",
-        subtitle: "Number verified. OneLedger treats it as the phone you make transactions from.",
-        primary: { label: "Yes, use this phone", loading: busy, onPress: onDone },
+        title: words.primaryTitle,
+        subtitle: words.primarySub,
+        primary: { label: words.useThisPhone, loading: busy, onPress: onDone },
         secondary: another,
-        children: <Paper><PaperLine name="Primary number" value={state.number} /></Paper>,
+        children: <Paper><PaperLine name={words.primaryName} value={state.number} /></Paper>,
       }
       : {
-        title: "Which phone will you use?",
-        subtitle: "Both numbers are verified. Choose the one you make transactions from.",
+        title: words.chooseTitle,
+        subtitle: words.chooseSub,
         primary: {
-          label: "Use the new number",
+          label: words.useNew,
           loading: busy,
           onPress: () => void run(async () => {
             const res = await makePhonePrimary(state.phoneId);
             return res.kind === "error" ? { ok: false, message: res.message } : { ok: true };
           }, onDone),
         },
-        secondary: { label: "Keep the first one", onPress: onDone },
+        secondary: { label: words.keepFirst, onPress: onDone },
         children: (
           <Paper>
-            <PaperLine name="First number" value={primary ?? ""} />
-            <PaperLine name="New number" value={state.number} />
+            <PaperLine name={words.firstName} value={primary ?? ""} />
+            <PaperLine name={words.newName} value={state.number} />
           </Paper>
         ),
       };
@@ -122,6 +125,6 @@ export function usePhoneStep(options: {
     subtitle: copy.sub,
     primary: { label: copy.cta, loading: busy, disabled: !phone.trim(), onPress: () => void run(submitNumber, () => {}) },
     secondary: skip,
-    children: <JourneyField label="Mobile number" value={phone} onChangeText={setPhone} editable={!busy} placeholder={`${dialCode(country)} 788 123 456`} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={24} help="Optional. The phone you make transactions from." />,
+    children: <JourneyField label={words.numberLabel} value={phone} onChangeText={setPhone} editable={!busy} placeholder={`${dialCode(country)} 788 123 456`} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={24} help={words.numberHelp} />,
   };
 }

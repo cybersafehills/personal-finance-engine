@@ -22,3 +22,4 @@ async function call(body: Record<string, unknown>): Promise<PhoneResult> {
 export const sendPhoneCode = (phone: string) => call({ action: "start", phone });
 export const checkPhoneCode = (challengeId: string, code: string) => call({ action: "confirm", challengeId, code });
 export const makePhonePrimary = (phoneId: string) => call({ action: "primary", phoneId });
+export const removePhone = (phoneId: string) => call({ action: "remove", phoneId });

@@ -294,12 +294,13 @@ const intentFailure = (result: Exclude<Awaited<ReturnType<typeof bearerGet>>, { 
 
 export type CreatePayIntentBody = {
   networkSlug?: "ekash";
-  paymentType: "pay_person" | "pay_merchant";
+  paymentType: "pay_person" | "pay_merchant" | "buy_airtime" | "buy_electricity";
   amountMinor: number;
   idempotencyKey: string;
   recipientName?: string;
   recipientMsisdn?: string;
   merchantCode?: string;
+  meterNumber?: string;
   sourceAccountId?: string;
 };
 

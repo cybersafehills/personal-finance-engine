@@ -15,6 +15,7 @@ import {
   isTrustedRecipientsEnabled,
   isUssdDirectoryEnabled,
 } from "./pay/gate";
+import { isPhoneVerificationEnabled } from "./phone-numbers/gate";
 import { isSpacesEnabled } from "./spaces/gate";
 import { isAppExperienceEnabled } from "./app-experience/gate";
 import { isPaymentRequestsEnabledForWorkspace } from "./payment-requests/owner";
@@ -35,6 +36,11 @@ export type MobileConfig = {
   pay: boolean;
   assistedPay: boolean;
   ussdDirectory: boolean;
+  /** The server prepares airtime and electricity payments and keeps meters.
+   *  An app talking to an older server falls back to the USSD directory. */
+  utilityPayments: boolean;
+  /** Mobile numbers can be verified by text message (/api/mobile/phones). */
+  phoneVerification: boolean;
   scanToPay: boolean;
   /** "Save On": a payment sent as several transfers. */
   paySplits: boolean;
@@ -65,6 +71,8 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
     pay: isPayServicesEnabled(workspaceId),
     assistedPay: isAssistedPayEnabled(workspaceId),
     ussdDirectory: isUssdDirectoryEnabled(workspaceId),
+    utilityPayments: isAssistedPayEnabled(workspaceId),
+    phoneVerification: isPhoneVerificationEnabled(),
     scanToPay: isScanToPayEnabled(workspaceId),
     paySplits: isPaySplitsEnabled(workspaceId),
     trustedRecipients: isTrustedRecipientsEnabled(workspaceId),
