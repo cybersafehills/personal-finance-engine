@@ -28,7 +28,7 @@ const NO_PAY_PATHS=[
  "/pay-button","/security","/sign-in-security","/privacy","/delete-account","/notifications","/growth-preferences","/partner-preferences",
  "/report-settings","/categorization-rules","/space-members","/create-space","/account-sharing",
  // Forms: Pay would sit on their fields, and their own button is the action
- "/add-transaction","/request-new","/request-pay","/import-statement","/statement-create","/support/new","/ekash",
+ "/add-transaction","/request-new","/request-pay","/import-statement","/statement-create","/support/new","/ekash","/phone-numbers",
 ];
 /** Choosing a transaction's category is a step inside another task. */
 export const payBelongs=(path:string)=>!NO_PAY_PATHS.includes(path)&&!path.startsWith("/category/");

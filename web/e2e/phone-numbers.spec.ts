@@ -16,6 +16,9 @@ let gateway: Server;
 const texts: { to: string; text: string; sender: string }[] = [];
 const intents: string[] = [];
 
+// The second test uses the numbers and account the first leaves, so retry both.
+test.describe.configure({ mode: "serial" });
+
 test.beforeAll(async () => {
   gateway = createServer((req, res) => {
     let body = "";
