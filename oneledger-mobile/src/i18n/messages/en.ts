@@ -243,6 +243,15 @@ const en = {
     openFailed: "Couldn't open that page. Please try again.",
     intervals: { weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" },
     units: { weekly: "week", monthly: "month", yearly: "year" },
+    /** Why a plan is suggested (features/growth/recommendation.ts). Plan names stay as sold. */
+    reasons: {
+      business: "Business adds cash-flow analysis for your business and up to 3 people, including you.",
+      vipShared: "VIP includes a Shared Space for a partner or family.",
+      vipForecast: "VIP includes cash-flow forecasting to prepare for future expenses.",
+      vipWallets: "VIP adds multi-wallet intelligence and removes the wallet limit.",
+      personal: "Personal covers everyday spending, budgets and savings goals.",
+      chose: (plan: string) => `You chose ${plan}.`,
+    },
     benefits: {
       personal: ["Up to 5 wallets", "5 budgets · 3 savings goals", "Unlimited transaction history", "Everyday insights & reports"],
       vip: ["Unlimited wallets, budgets & goals", "A Shared Space for your household", "Unusual-payment insights", "Cash-flow forecasting"],

@@ -234,6 +234,14 @@ const fr: Messages = {
     openFailed: "Impossible d'ouvrir cette page. Veuillez réessayer.",
     intervals: { weekly: "Hebdomadaire", monthly: "Mensuel", yearly: "Annuel" },
     units: { weekly: "semaine", monthly: "mois", yearly: "an" },
+    reasons: {
+      business: "Business ajoute l'analyse de trésorerie de votre entreprise et jusqu'à 3 personnes, vous compris.",
+      vipShared: "VIP comprend un Espace partagé pour un partenaire ou la famille.",
+      vipForecast: "VIP comprend la prévision de trésorerie pour anticiper les dépenses à venir.",
+      vipWallets: "VIP ajoute l'analyse multi-portefeuilles et supprime la limite de portefeuilles.",
+      personal: "Personal couvre les dépenses du quotidien, les budgets et les objectifs d'épargne.",
+      chose: (plan) => `Vous avez choisi ${plan}.`,
+    },
     benefits: {
       personal: ["Jusqu'à 5 portefeuilles", "5 budgets · 3 objectifs d'épargne", "Historique illimité des transactions", "Analyses et rapports au quotidien"],
       vip: ["Portefeuilles, budgets et objectifs illimités", "Un Espace partagé pour votre foyer", "Alertes sur les paiements inhabituels", "Prévision de trésorerie"],
