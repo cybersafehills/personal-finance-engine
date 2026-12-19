@@ -9,7 +9,8 @@ HMAC, expire after 10 minutes, allow 5 tries, and sending is capped per person
 can start or check a code. `profiles.contact_phone` is unchanged and unverified.
 
 Where: web `/onboarding/phone` and `/settings/phone-numbers`, a prompt on
-`/pay`, the mobile setup screens (`POST /api/mobile/phones`).
+`/pay`, the mobile setup screens, the app's Settings → Mobile numbers, and the
+app's airtime and electricity screen (`/api/mobile/phones`, `/api/mobile/meters`).
 
 ### Switching it on (web project environment)
 
@@ -20,8 +21,12 @@ Where: web `/onboarding/phone` and `/settings/phone-numbers`, a prompt on
 | `PINDO_API_TOKEN` | from the Pindo dashboard |
 | `PINDO_SENDER_ID` | approved sender name (default `OneLedger`) |
 
+Then verify one real number end to end before telling testers: no SMS has been
+sent through Pindo yet.
+
 For local development, `PHONE_SMS_TRANSPORT=log` prints the code instead of
-sending it (ignored in production).
+sending it (ignored in production). `PINDO_BASE_URL` points the browser tests at
+a stand-in; leave it unset.
 
 ## Utility codes
 
@@ -36,4 +41,13 @@ an MTN publication. "Own number" means no number or the primary number
 (`web/lib/pay/utility.ts`). The main electricity meter is a saved payee of kind
 `meter` with `is_default`, one per Space.
 
-The airtime and electricity codes do not depend on the phone flag.
+The airtime and electricity codes do not depend on the phone flag: they go live
+when the migration is applied, which also changes what the existing
+`mtn-airtime-self` directory entry dials.
+
+## Not done
+
+French strings sit beside the English ones in the app
+(`features/phone/words.ts`, `features/pay/utility-words.ts`) but are not shown:
+wiring them waits for the language system, and they need a native reader. The
+privacy policy wording about Pindo is a draft for the owner to approve.

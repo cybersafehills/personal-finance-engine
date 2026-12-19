@@ -187,7 +187,8 @@ cannot read, so this runs the web's own gate functions (`lib/mobile-config.ts`).
 Read-only; same guard as the others.
 
 - `200 { ok: true, config: { pay, assistedPay, ussdDirectory, scanToPay,
-  statements, insights, bills, spaces, integrations, businessSurfaces } }`, all
+  statements, insights, bills, spaces, integrations, businessSurfaces, utilityPayments,
+  phoneVerification } }`, among others, all
   booleans. No env values, allowlists or ids are exposed. `401`, `403
   mfa_required`, `404` flag off, `429`, `500` as for the other endpoints.
 - Resolved for the active Space (`X-Workspace-Id`, else the personal Space), like the Inbox. The pay flags are per Space, so this is the answer for the Space a draft would be created in.
@@ -212,14 +213,18 @@ plus the USSD instruction to hand off with.
   code, and the idempotent, membership-checked `create_payment_intent` RPC.
   On top of that this route checks the assisted-pay gate and that any
   `sourceAccountId` belongs to the workspace (the RPC does not).
-- **Body:** `{ paymentType: pay_person | pay_merchant, amountMinor,
-  idempotencyKey (UUID, required), recipientMsisdn (person) | merchantCode
-  (merchant), recipientName?, sourceAccountId (required for a merchant) }`.
+- **Body:** `{ paymentType: pay_person | pay_merchant | buy_airtime |
+  buy_electricity, amountMinor, meterNumber (electricity), idempotencyKey (UUID, required), recipientMsisdn (person) | merchantCode
+  (merchant), recipientName?, sourceAccountId (required for a merchant, airtime
+  and electricity) }`.
   Nothing else is read (no note, category, budget, provider or
-  trusted-recipient ids). Only these two types have a genuine verified USSD
-  route: airtime is deliberately not offered (the directory resolves
-  `buy_airtime` to the *send-money* code, which would transfer money rather than
-  buy airtime) and bill payments have no route yet.
+  trusted-recipient ids). Bill payments have no route yet.
+- **Airtime and electricity** need an MTN paying account (`422
+  invalid_account` otherwise). The server picks the code: airtime with no
+  `recipientMsisdn`, or the caller's primary verified number, dials the
+  own-number code; any other number dials the other-person code. See
+  `docs/phone-numbers-and-utility-payments.md`. A server older than this does
+  not send `utilityPayments`, and the app keeps the USSD directory.
 - **Which network to dial:** a person payment uses the recipient's number; a
   merchant has no number, so the **paying account's own network** decides. It is
   read from the account row server-side (`providerNetworkForAccount`), never from
@@ -418,6 +423,13 @@ shared bearer guard (second factor required when the account has one).
   erasure is the `ACCOUNT_DELETION_EXECUTE_ENABLED` job.
 - `GET .../export` returns `{ filename, data }`, the same bundle as the web
   export. It is not behind the deletion switch.
+
+## `GET`/`POST /api/mobile/phones`, `GET`/`POST /api/mobile/meters`
+
+Phones: `GET` returns `{ enabled, phones }`; `POST` takes an `action` (send a
+code, confirm it, make primary, remove). Meters: `GET` lists the Space's saved
+meters; `POST { meterNumber, name?, makeDefault }` saves one (`403` when
+assisted pay is off). Same guard as the rest.
 
 ## Rollout
 
