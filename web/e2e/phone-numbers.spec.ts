@@ -73,6 +73,8 @@ test("verify two numbers and choose the one used for transactions", async ({ pag
   await page.getByRole("button", { name: "Add another number" }).click();
   await verify(page, SECOND);
   await expect(page.getByRole("button", { name: "Yes, make it primary" })).toBeVisible();
+  await expect(page.getByText("078 900 0222")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Yes, make it primary" })).toBeEnabled();
   await shot("settings-second");
   await page.getByRole("button", { name: /^No, keep/ }).click();
 

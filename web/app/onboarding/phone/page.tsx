@@ -33,7 +33,7 @@ export default async function OnboardingPhonePage() {
             ? "inline-flex min-h-11 items-center rounded-control bg-accent px-5 text-sm font-semibold text-accent-foreground"
             : "inline-flex min-h-11 items-center text-sm font-medium text-text-secondary underline underline-offset-4"}
         >
-          {phones.length ? "Continue" : "Skip for now"}
+          {phones.length ? "Continue" : "Skip this step"}
         </Link>
       </div>
     </StepWizard>
