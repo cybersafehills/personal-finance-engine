@@ -1,3 +1,5 @@
+import { getMessages } from "@/i18n";
+
 import { intervalFor, type Interval, type PlanId } from "../plan/catalog";
 import type { Answers } from "./flow";
 
@@ -10,16 +12,14 @@ export type Recommendation = { plan: PlanId; reason: string };
 // VIP is retired from sale (18 December 2026). Its insights moved to Personal and sharing to Business,
 // so a need that used to suggest VIP now suggests the plan that sells it.
 
+/** Why a plan, in the person's terms and language. */
 export function recommendPlan(answers: Answers): Recommendation {
-  if (answers.intent === "business" || answers.goals?.includes("business_organisation")) {
-    return { plan: "business", reason: "Business adds cash-flow analysis for your business and up to 3 people, including you." };
-  }
-  if (answers.intent === "household" || answers.challenges?.includes("shared_finances")) {
-    return { plan: "business", reason: "Business includes sharing a Space with up to 3 people, including you, with roles." };
-  }
-  if (answers.goals?.includes("prepare_future")) return { plan: "personal", reason: "Personal includes cash-flow forecasting to prepare for future expenses." };
-  if (answers.intent === "multiple_wallets") return { plan: "personal", reason: "Personal removes the one-wallet limit and adds multi-wallet intelligence." };
-  return { plan: "personal", reason: "Personal covers unlimited wallets, monthly budgets and advanced insights." };
+  const why = getMessages().plans.reasons;
+  if (answers.intent === "business" || answers.goals?.includes("business_organisation")) return { plan: "business", reason: why.business };
+  if (answers.intent === "household" || answers.challenges?.includes("shared_finances")) return { plan: "business", reason: why.businessShared };
+  if (answers.goals?.includes("prepare_future")) return { plan: "personal", reason: why.personalForecast };
+  if (answers.intent === "multiple_wallets") return { plan: "personal", reason: why.personalWallets };
+  return { plan: "personal", reason: why.personal };
 }
 
 export type Choice = { plan: PlanId; interval: Interval } | null;
@@ -55,6 +55,6 @@ export function resolveSelection(input: { explicit: Choice; marketing: Choice; a
     interval,
     source: input.explicit ? "explicit" : "marketing",
     alternative: rec.plan === picked.plan ? null : rec,
-    reason: rec.plan === picked.plan ? rec.reason : `You chose ${picked.plan === "vip" ? "VIP" : picked.plan === "business" ? "Business" : "Personal"}.`,
+    reason: rec.plan === picked.plan ? rec.reason : getMessages().plans.reasons.chose(picked.plan === "business" ? "Business" : "Personal"),
   };
 }

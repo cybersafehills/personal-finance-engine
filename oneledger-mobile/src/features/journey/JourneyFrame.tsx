@@ -23,6 +23,7 @@ import { Ground } from "./Ground";
 import { Mountain, Sky } from "./Sky";
 import { journeyInk, setJourneyLook, useJourneyLook } from "./look";
 import { CAST, skyAt } from "./steps";
+import { useMessages } from "@/i18n";
 
 type Action = { label: string; onPress(): void; disabled?: boolean; loading?: boolean };
 
@@ -86,6 +87,7 @@ function useKeyboardOpen() {
 
 export function JourneyFrame({ step, progress, title, subtitle, primary, secondary, onBack, answers, note, children }: JourneyFrameProps) {
   const window = useWindowDimensions();
+  const m = useMessages();
   const still = useMotionReduced();
   const typing = useKeyboardOpen();
   const page = useRef<ScrollViewInstance>(null);
@@ -115,15 +117,15 @@ export function JourneyFrame({ step, progress, title, subtitle, primary, seconda
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <View style={styles.header}>
             {onBack ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={styles.back}>
+              <Pressable accessibilityRole="button" accessibilityLabel={m.common.back} onPress={onBack} hitSlop={8} style={styles.back}>
                 <Feather name="chevron-left" size={26} color={ink} />
               </Pressable>
             ) : <View style={styles.back} />}
-            <View style={[styles.track, { backgroundColor: track }]} accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${progress.index + 1} of ${progress.total}`}>
+            <View style={[styles.track, { backgroundColor: track }]} accessible accessibilityRole="progressbar" accessibilityLabel={m.frame.progress(progress.index + 1, progress.total)}>
               <View style={[styles.done, { width: `${done * 100}%` }]} />
               <View style={[styles.knob, { left: `${done * 100}%` }]} />
             </View>
-            <Text variant="caption" style={[styles.count, { color: ink }]}>{progress.index + 1} of {progress.total}</Text>
+            <Text variant="caption" style={[styles.count, { color: ink }]}>{m.frame.count(progress.index + 1, progress.total)}</Text>
             <LookSwitch />
           </View>
 
@@ -168,11 +170,12 @@ export function LookSwitch() {
   const look = useJourneyLook();
   const { ink } = journeyInk(look);
   const night = look === "night";
+  const m = useMessages();
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityLabel="Night look"
-      accessibilityHint={night ? "Switches to the day look" : "Switches to the night look"}
+      accessibilityLabel={m.frame.nightLook}
+      accessibilityHint={night ? m.frame.toDay : m.frame.toNight}
       accessibilityState={{ checked: night }}
       onPress={() => setJourneyLook(night ? "day" : "night")}
       hitSlop={6}
