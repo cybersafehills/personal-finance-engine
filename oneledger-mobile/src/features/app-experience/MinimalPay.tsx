@@ -177,9 +177,7 @@ export function MinimalPay() {
 
           {/* The Home partner spot: after the ways to pay, inset from the page edges so it reads
               as a smaller card, not a full-width banner. */}
-          <View style={styles.partner}>
-            <PartnerHomePlacement ready={!contacts.loading && !activity.loading} blockedBy={contacts.loading || activity.loading ? "Home is still loading" : null} />
-          </View>
+          <PartnerHomePlacement style={styles.partner} ready={!contacts.loading && !activity.loading} blockedBy={contacts.loading || activity.loading ? "Home is still loading" : null} />
 
           {/* Without the keypad Pay screen, the full launcher is the way to every service. */}
           {!assistedOn ? <PayLauncher config={payConfig} onClose={() => {}} embedded /> : null}

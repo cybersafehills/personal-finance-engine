@@ -41,7 +41,7 @@ const isSelected = (tab: string, path: string) => (tab === "/" ? path === "/" ||
  */
 export function MinimalDock({ arriving = false }: { arriving?: boolean }) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const reduced = useMotionReduced();
@@ -60,8 +60,9 @@ export function MinimalDock({ arriving = false }: { arriving?: boolean }) {
   const iconDrop = useAnimatedStyle(() => ({ transform: [{ translateY: 11 * (compactProgress?.get() ?? 0) }] }));
   return (
     <View pointerEvents="box-none" style={{ height: DOCK_BODY + dockBottomGap(insets.bottom) }}>
-      {/* The page fades out under the bar, so rows never collide with it on a black screen. */}
-      <Svg pointerEvents="none" accessible={false} style={styles.fade} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 1 1">
+      {/* On black, the page fades out under the bar so rows never collide with it. Light pages
+          differ in colour (More is off-white), and the bar already stands out there. */}
+      {isDark ? <Svg pointerEvents="none" accessible={false} style={styles.fade} preserveAspectRatio="none" viewBox="0 0 1 1">
         <Defs>
           <LinearGradient id="minimal-dock-fade" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={colors.background} stopOpacity={0} />
@@ -70,7 +71,7 @@ export function MinimalDock({ arriving = false }: { arriving?: boolean }) {
           </LinearGradient>
         </Defs>
         <Rect x={0} y={0} width={1} height={1} fill="url(#minimal-dock-fade)" />
-      </Svg>
+      </Svg> : null}
       <Animated.View pointerEvents="box-none" style={[styles.frame, { left: dockSide(insets), right: dockSide(insets) }, shrink]}>
       <Animated.View pointerEvents="none" entering={arriving ? surfaceIn(reduced) : undefined} style={styles.surface} />
       {/* Arriving from Classic: Plan has no place here, so it shrinks away where it stood. */}

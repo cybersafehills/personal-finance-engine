@@ -255,9 +255,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
         // Minimal: the sponsored spot sits between the first period and the next, with room around it.
         renderSectionFooter={({ section }) =>
           minimal && "closesFirstPeriod" in section && section.closesFirstPeriod ? (
-            <View style={{ marginTop: space[6], paddingHorizontal: space[4] }}>
-              <PartnerPlacement id="transactions" ready={!loading && !error && displayedRows.length > 0} />
-            </View>
+            <PartnerPlacement id="transactions" style={{ marginTop: space[6], paddingHorizontal: space[4] }} ready={!loading && !error && displayedRows.length > 0} />
           ) : null
         }
         renderItem={({ item }) => (

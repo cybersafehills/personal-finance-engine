@@ -1,6 +1,6 @@
 import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useState } from "react";
-import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Animated, Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
 import { Text } from "@/components/ds";
 import { useMotionReduced } from "@/motion/preferences";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -119,7 +119,8 @@ export function PartnerOfferBar({ offer }: { offer: PartnerOffer }) {
  * One placement, driven by Partner Placement Settings: static card or auto-rotating carousel.
  * Rotation pauses while `paused` (typing/submitting), when the user prefers reduced motion, and on the last creative if not looping.
  */
-export function PartnerPlacement({ id, ready = true, paused = false, blockedBy = null, slot }: { id: PlacementId; ready?: boolean; paused?: boolean; blockedBy?: string | null; slot?: PlacementPosition }) {
+/** `style` frames the spot (an inset, a top margin); nothing is drawn when there is no spot. */
+export function PartnerPlacement({ id, ready = true, paused = false, blockedBy = null, slot, style }: { id: PlacementId; ready?: boolean; paused?: boolean; blockedBy?: string | null; slot?: PlacementPosition; style?: StyleProp<ViewStyle> }) {
   const { state, today, dismissHome, mode, catalog } = usePartnerPreview();
   const guides = useGuides();
   const { colors } = useTheme();
@@ -148,7 +149,7 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
   if (mode === "off") return null;
   // Design-preview aid: when the preview is on, never fail silently; say why nothing is shown.
   const why = guides?.active ? "A guide is open" : !count ? (placementReason(state, id, today) ?? "No eligible example offer matches your language, interests and hidden brands") : !ready ? (blockedBy ?? "Essential content has not loaded yet") : null;
-  if (why) return mode === "preview" && config.enabled ? <View testID={`partner-${id}-waiting`} style={{ gap: 2, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderStrong }}><Text variant="caption" color="textMuted">Sponsored preview is waiting</Text><Text variant="caption" color="textMuted">{why}. Real placements stay hidden in this state.</Text></View> : null;
+  if (why) return mode === "preview" && config.enabled ? <View testID={`partner-${id}-waiting`} style={[style, { gap: 2, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderStrong }]}><Text variant="caption" color="textMuted">Sponsored preview is waiting</Text><Text variant="caption" color="textMuted">{why}. Real placements stay hidden in this state.</Text></View> : null;
   const format = config.format;
   const first = offers[current];
   const second = offers[(current + 1) % count];
@@ -156,7 +157,7 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
   const pair = format === "square" && count > 1;
   const single = format === "half" || (format === "square" && count <= 1);
   const dots = config.mode === "carousel" && count > 1 ? <View style={styles.dots} accessibilityLabel={`Offer ${current + 1} of ${count}`}>{offers.map((offer, i) => <Pressable key={offer.id} accessibilityRole="button" accessibilityLabel={`Show offer ${i + 1} of ${count}`} hitSlop={10} onPress={() => setIndex(i)} style={[styles.dot, { backgroundColor: i === current ? colors.accent : colors.borderStrong, width: i === current ? 18 : 6 }]}/>)}</View> : null;
-  return <View testID={id === "home" ? "partner-home-placement" : `partner-${id}-placement`} style={{ gap: 6 }}>
+  return <View testID={id === "home" ? "partner-home-placement" : `partner-${id}-placement`} style={[style, { gap: 6 }]}>
     {format === "bar" ? null : <PartnerPreviewNotice/>}
     <Animated.View style={{ opacity: fade }}>
       {format === "bar" ? <PartnerOfferBar offer={first}/>
@@ -168,7 +169,7 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
     {dots}
   </View>;
 }
-export function PartnerHomePlacement({ ready, blockedBy }: { ready: boolean; blockedBy?: string | null }) { return <PartnerPlacement id="home" ready={ready} blockedBy={blockedBy}/>; }
+export function PartnerHomePlacement({ ready, blockedBy, style }: { ready: boolean; blockedBy?: string | null; style?: StyleProp<ViewStyle> }) { return <PartnerPlacement id="home" ready={ready} blockedBy={blockedBy} style={style}/>; }
 const useStyles = makeStyles(colors => StyleSheet.create({
   card: { borderRadius: 24, borderCurve: "continuous", overflow: "hidden", padding: 20, gap: 16, flexGrow: 1 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8, zIndex: 1 },
