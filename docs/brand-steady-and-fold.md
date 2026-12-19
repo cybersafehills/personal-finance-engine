@@ -1,6 +1,7 @@
 # Steady identity and Fold
 
-OneLedger's identity is **Steady** (olive `#384717`, lime `#BED742`). The guide
+OneLedger's identity is **Steady**: a black `#111111` and lime `#BED742` logo
+(see the Black + lime note below), with olive `#384717` as a UI accent. The guide
 character is **Fold** ("B · Fold" in the design files). This is the usage map,
 provenance, rollback and release record.
 
@@ -26,14 +27,27 @@ Regenerate every runtime asset (the script prints each source file's SHA-256):
 node scripts/generate-brand-assets.mjs <logo-kit-dir> <mascot-kit-dir>
 ```
 
-> **App icons are now "Black + lime" (2026-12-18).** The icon and favicon rows
-> below describe the original olive tile. Those files are now produced by
-> `python3 brand-source/oneledger/generate-app-icons.py`: black `#111111` ground,
-> white letters, lime `#BED742` bar, at the same mark proportions as before. The
-> Android adaptive background in `oneledger-mobile/app.json` is `#111111`.
-> Running `generate-brand-assets.mjs` again overwrites them with the kit's olive
-> icons, so run `generate-app-icons.py` straight after it. The monochrome,
-> notification, splash and startup images are unchanged.
+> **The logo is now "Black + lime" (app icons 2026-12-18, every other logo
+> 2026-12-19).** Olive and cream in the logo are replaced; lime stays:
+>
+> - Light surfaces (theme key `olive-lime`): black `#111111` letters and
+>   wordmark, lime `#BED742` bar.
+> - Dark surfaces (theme key `reverse`): white letters and wordmark, lime bar.
+> - App icons and favicons: black tile, white letters, lime bar. The Android
+>   adaptive background in `oneledger-mobile/app.json` is `#111111`.
+> - Unchanged: the one-colour `black` and `white` themes, the Android
+>   monochrome and notification silhouettes, and olive as a UI colour (buttons,
+>   accents, the sign-in and error backgrounds, email bullets).
+>
+> The theme keys keep their old names so no code that picks a logo changes.
+> All these files (logo SVGs, logo PNGs, splash and PWA launch images, email
+> logos, icons) are produced by
+> `python3 brand-source/oneledger/apply-black-lime-brand.py`, from the untouched
+> olive masters in `brand-source/oneledger/steady-masters/`. The inline marks
+> (`web/components/brand/SteadyMark.tsx`, mobile `SteadyMark` via `brandInk` /
+> `brandPaper`) are set in code. The tables below describe the original olive
+> files. Running `generate-brand-assets.mjs` again writes those olive files back,
+> so run `apply-black-lime-brand.py` straight after it.
 
 | Output | Source | Change made |
 | --- | --- | --- |
