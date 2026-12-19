@@ -4,7 +4,7 @@ import { usePayPrompt } from "@/features/app-experience/payPrompt";
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Linking from "expo-linking";
-import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type ViewInstance } from "react-native";
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, recordPayHandoff, startSaveOn } from "@/api/mobile-api";
@@ -87,6 +87,8 @@ export default function PayNew() {
   const payPrompt = usePayPrompt();
   // The Express pop-up sits just below this box.
   const receiverBox = useRef<ViewInstance>(null);
+  // Minimal's who-to-pay field: focused whenever the page shows, so the keypad is always up.
+  const whoField = useRef<TextInputInstance>(null);
   const { colors } = useTheme();
 
   // Every mobile-money account: a merchant code additionally needs the chosen one to be MTN.
@@ -293,6 +295,16 @@ export default function PayNew() {
   // Which offer's pop-up is open, and which one the person passed over for one transfer.
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const [passedFor, setPassedFor] = useState<string | null>(null);
+
+  // Minimal: coming back to who to pay (from the amount, Scan or a menu) brings the keypad back.
+  useFocusEffect(useCallback(() => {
+    if (!minimal || step !== "receiver") return;
+    const t = setTimeout(() => whoField.current?.focus(), 250);
+    return () => clearTimeout(t);
+  }, [minimal, step]));
+  useEffect(() => {
+    if (minimal && step === "receiver") whoField.current?.focus();
+  }, [minimal, step]);
 
   // Minimal: Android's back on the amount step returns to who to pay, not out of the payment.
   const backToReceiver = minimal && step === "amount";
@@ -657,6 +669,10 @@ export default function PayNew() {
               <Text style={styles.whoTitle} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>Who are you paying?</Text>
               <View>
                 <TextInput
+                  ref={whoField}
+                  // The keypad is part of this page: it opens with it and stays up.
+                  autoFocus
+                  blurOnSubmit={false}
                   accessibilityLabel="Receiver"
                   value={recipientText}
                   onChangeText={(t) => { setRecipientText(t); setPicked(null); setContactProblem(null); setMessage(null); }}
@@ -708,8 +724,10 @@ export default function PayNew() {
               {matches.length ? (
                 <View>
                   <Text variant="caption" color="textMuted" style={styles.whoLabel}>{query ? "Matches" : "Recent"}</Text>
+                  {/* Four rows show; the rest scroll inside this window, above the keypad. */}
+                  <ScrollView style={[styles.whoList, { maxHeight: WHO_ROWS * WHO_ROW }]} nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={matches.length > WHO_ROWS} testID="who-recent">
                   {matches.map((c) => (
-                    <PressableScale key={c.key} accessibilityRole="button" accessibilityLabel={`Pay ${c.name}`} onPress={() => choose(c)} style={styles.personRow}>
+                    <PressableScale key={c.key} accessibilityRole="button" accessibilityLabel={`Pay ${c.name}`} onPress={() => choose(c)} style={styles.whoRow}>
                       <View style={styles.avatar}><Text variant="label">{initialsOf(c.name)}</Text></View>
                       <View style={{ flex: 1 }}>
                         <Text variant="bodyStrong" numberOfLines={1}>{c.name}</Text>
@@ -717,6 +735,7 @@ export default function PayNew() {
                       </View>
                     </PressableScale>
                   ))}
+                  </ScrollView>
                 </View>
               ) : null}
               {getPayConfigCache()?.ussdDirectory && !query ? (
@@ -1071,6 +1090,10 @@ export default function PayNew() {
   );
 }
 
+/** Minimal who to pay: Recent shows this many rows of this height, then scrolls inside. */
+const WHO_ROWS = 4;
+const WHO_ROW = 56;
+
 const useStyles = makeStyles((colors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   content: { paddingHorizontal: 20, paddingVertical: 6, gap: 8, width: "100%", maxWidth: 480, alignSelf: "center" },
@@ -1092,12 +1115,14 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   clearAbs: { position: "absolute", right: 0, top: 0 },
   amountInput: { padding: 0, flexShrink: 1, height: 64, textAlign: "left", fontSize: 42, fontFamily: fonts.semibold, color: colors.textPrimary },
   // Minimal mode's steps.
-  whoContent: { gap: 20, paddingTop: 4 },
+  whoContent: { gap: 16, paddingTop: 4 },
   whoTitle: { fontSize: 30, lineHeight: 36, fontFamily: fonts.semibold, color: colors.textPrimary, letterSpacing: -0.4 },
   whoInput: { minHeight: 56, fontSize: 22, fontFamily: fonts.medium, color: colors.textPrimary, borderBottomWidth: 1.5, borderBottomColor: colors.textPrimary, paddingVertical: 8 },
   whoWays: { flexDirection: "row", gap: 10 },
   whoWay: { flex: 1, minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong },
-  whoLabel: { marginBottom: 4 },
+  whoLabel: { marginBottom: 6 },
+  whoList: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong, paddingHorizontal: 12 },
+  whoRow: { flexDirection: "row", alignItems: "center", gap: 12, height: WHO_ROW },
   whoLink: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   detected: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 8 },
   personRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 },

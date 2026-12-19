@@ -37,3 +37,29 @@ export function payingBalance(wallet: Wallet | null | undefined, hidden = false)
     accessibilityLabel: `Last known balance of ${wallet.name}: ${amount}${when ? `, as of ${when}` : ""}. It may no longer be right.`,
   };
 }
+
+/**
+ * What is left on the paying account once this amount is sent, worked out as the person
+ * types. Never shown when the balance is hidden or unknown. Fees are not included (the
+ * provider sets them), and an estimated or old balance gives an "about" figure. A result
+ * below zero says by how much the amount is over the balance.
+ */
+export type BalanceAfter = { text: string; accessibilityLabel: string; short: boolean };
+
+export function balanceAfter(wallet: Wallet | null | undefined, amount: number | null, hidden = false): BalanceAfter | null {
+  if (!wallet || hidden || amount === null || amount <= 0) return null;
+  const { status, amountMinor } = wallet.balance;
+  if (status === "unavailable" || amountMinor === null) return null;
+  const left = amountMinor - BigInt(amount);
+  const about = status === "confirmed" ? "" : "about ";
+  if (left < 0n) {
+    const over = formatAmount(-left, wallet.currency, false);
+    return { text: `${about}${over} more than your balance`, accessibilityLabel: `The amount is ${about}${over} more than your balance.`, short: true };
+  }
+  const rest = formatAmount(left, wallet.currency, false);
+  return {
+    text: `Left after sending: ${about}${rest} · before fees`,
+    accessibilityLabel: `Left after sending: ${about}${rest}, before fees.`,
+    short: false,
+  };
+}

@@ -59,3 +59,18 @@ it("keeps the line's height while there is nothing to show, so Send to doesn't m
   await render(<PayingBalanceLine accountId={null} />);
   expect(screen.getByTestId("paying-balance-space", { includeHiddenElements: true })).toBeTruthy();
 });
+
+it("works out the balance left after the amount as it is typed", async () => {
+  const { rerender } = await render(<PayingBalanceLine accountId="a1" amount={null} />);
+  expect(screen.queryByTestId("balance-after")).toBeNull();
+  await rerender(<PayingBalanceLine accountId="a1" amount={1200} />);
+  expect(screen.getByTestId("balance-after")).toHaveTextContent(/Left after sending: about RWF\s?3,800 · before fees/);
+  await rerender(<PayingBalanceLine accountId="a1" amount={6000} />);
+  expect(screen.getByTestId("balance-after")).toHaveTextContent(/about RWF\s?1,000 more than your balance/);
+});
+
+it("never works out a balance-after when balances are hidden", async () => {
+  mockPrivacy = { amountsHidden: true, fullPrivacy: false };
+  await render(<PayingBalanceLine accountId="a1" amount={1200} />);
+  expect(screen.queryByTestId("balance-after")).toBeNull();
+});
