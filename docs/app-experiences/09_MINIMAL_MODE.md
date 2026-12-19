@@ -17,12 +17,15 @@ Status: slice 1 built on branch `claude/one-ledger-minimal-theme-0b216e`, 2026-1
     olive accent, menu icon tiles, hero and icon gradients, and the tracking ring. Two
     things keep their colour: the orange Pay button, and the meaning colours (money in
     and out, attention, danger, the notification badge).
-  - Pay, in two steps on the one keypad Pay screen:
-    1. The amount, on a keypad, with Next.
-    2. Who to pay. The amount is kept above the keypad (tap it to change it), and Send
-       prepares the payment as before.
+  - Pay, in steps on the one Pay screen (reordered the same day, receiver first):
+    1. Who to pay: a Scan to pay card (QR code or merchant poster) on top, then one
+       search field (name, number or code, plus phone contacts), then saved and recent
+       people and shops. A pick goes straight on; a typed number needs Next.
+    2. The amount on a keypad, with who is being paid (tap to change) and the paying
+       account. Send prepares the payment.
+    3. The existing payment status page: review, dial, confirm.
     - Back on step 2 returns to step 1.
-    - A known receiver (Recent, a link, a template) shows on step 1.
+    - Opened with a known receiver (Recent, a link, a template), it starts on step 2.
     - Classic keeps its one-screen form.
   - More:
     - The App style switch (Classic / Minimal) is at the top in both styles.

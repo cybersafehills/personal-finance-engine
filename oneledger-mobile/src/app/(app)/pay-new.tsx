@@ -49,6 +49,7 @@ import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { usePaymentDraft } from "@/features/pay/usePaymentDraft";
 import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
+import { PressableScale } from "@/components/ds/PressableScale";
 import { PaymentClearButton } from "@/features/pay/PaymentClearButton";
 
 const MAX_RWF = 999_999_999;
@@ -118,20 +119,13 @@ export default function PayNew() {
   // Why a phone contact could not be used: shown under the number it was meant to fill.
   const [contactProblem, setContactProblem] = useState<string | null>(null);
   // Which box the dial pad types into; null while the phone's own keyboard is in use (the name).
-  // Minimal mode asks in two steps, amount first (09_MINIMAL_MODE.md): the keypad screen
-  // types only the amount, then the receiver step types only the receiver. Classic keeps
-  // one screen. Either way this screen is the only one that prepares a payment.
+  // Minimal mode asks in steps (09_MINIMAL_MODE.md): who to pay first, then the amount on
+  // a keypad, then Send. Classic keeps one screen. Either way this screen is the only one
+  // that prepares a payment.
   const minimal = useMinimalMode();
-  const [step, setStepState] = useState<"amount" | "receiver">("amount");
-  const [active, setActiveRaw] = useState<"number" | "amount" | null>(() => (minimal || params.contact || params.to || params.saved || params.template || params.merchantCode ? "amount" : "number"));
-  // On the receiver step the amount is settled, so nothing moves the pad back to it.
-  const amountLocked = minimal && step === "receiver";
-  const setActive = useCallback((next: "number" | "amount" | null | ((current: "number" | "amount" | null) => "number" | "amount" | null)) => {
-    setActiveRaw((current) => {
-      const value = typeof next === "function" ? next(current) : next;
-      return value === "amount" && amountLocked ? null : value;
-    });
-  }, [amountLocked]);
+  const [step, setStep] = useState<"receiver" | "amount">(() =>
+    params.contact || params.to || params.saved || params.template || params.merchantCode || posterPrefill(params).merchantCode ? "amount" : "receiver");
+  const [active, setActive] = useState<"number" | "amount" | null>(() => (params.contact || params.to || params.saved || params.template || params.merchantCode ? "amount" : "number"));
   // Someone picked from the row: their number is already known, so only the amount is asked.
   const [picked, setPicked] = useState<string | null>(null);
   const [moreName, setMoreName] = useState(false);
@@ -147,7 +141,7 @@ export default function PayNew() {
     setReceiverChoice(saved.choice ? { text: saved.receiver, choice: saved.choice } : null);
     if (saved.request) tracker.restore(saved.request);
     setActive(saved.receiver ? "amount" : "number"); setRestored(true);
-    if (saved.receiver && saved.amount) setStepState("receiver");
+    if (saved.receiver) setStep("amount");
   });
 
   // People paid before, rebuilt here from the user's own data.
@@ -179,7 +173,7 @@ export default function PayNew() {
     }
     setName(contact?.name ?? template.recipientName ?? "");
     if (template.defaultAmountMinor) setAmountText(String(template.defaultAmountMinor));
-    if (template.defaultAmountMinor && number) { setStepState("receiver"); setActiveRaw(null); }
+    if (number) setStep("amount");
   }
 
   // Opened from a person's page ("Pay this person"): their number or code and name, once.
@@ -229,6 +223,7 @@ export default function PayNew() {
     setPicked(c.key);
     setMoreName(false);
     setActive("amount");
+    setStep("amount");
   };
   // Opened from Home's Quick transfer. A key that isn't one of the user's own payees fills nothing.
   const [quickApplied, setQuickApplied] = useState(false);
@@ -297,13 +292,13 @@ export default function PayNew() {
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const [passedFor, setPassedFor] = useState<string | null>(null);
 
-  // Minimal: Android's back on the receiver step goes to the amount, not out of the payment.
-  const backToAmount = minimal && step === "receiver";
+  // Minimal: Android's back on the amount step returns to who to pay, not out of the payment.
+  const backToReceiver = minimal && step === "amount";
   useEffect(() => {
-    if (!backToAmount) return;
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => { setMessage(null); setStepState("amount"); setActiveRaw("amount"); return true; });
+    if (!backToReceiver) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { setMessage(null); setStep("receiver"); return true; });
     return () => sub.remove();
-  }, [backToAmount]);
+  }, [backToReceiver]);
 
   if (!supported) {
     return (
@@ -591,20 +586,6 @@ export default function PayNew() {
   const fromLink = (!!linkNumber && digits(recipientText) === digits(linkNumber)) || (!!linkName && name.trim() === linkName.trim());
 
   const amount = parseAmountRwf(amountText);
-  const amountStep = minimal && step === "amount";
-  function toReceiverStep() {
-    if (amount === null) return setMessage("Enter an amount greater than zero, in whole RWF.");
-    setMessage(null);
-    setStepState("receiver");
-    setActiveRaw(recipientText.trim() ? null : "number");
-  }
-  function toAmountStep() {
-    setMessage(null);
-    setStepState("amount");
-    setActiveRaw("amount");
-  }
-  // The header's back on the receiver step goes to the amount (Android's back: see above).
-  const onReceiverStep = minimal && step === "receiver";
   // What the box can be read as instead, when the same digits allow it.
   const other = (receiver.kind === "merchant" || receiver.kind === "ekash_account") ? receiver.canBe[0] : undefined;
   const note = ussd ? null
@@ -651,33 +632,165 @@ export default function PayNew() {
     </View>
   );
 
+  if (minimal) {
+    const query = recipientText.trim().toLowerCase();
+    const queryDigits = query.replace(/\D/g, "");
+    const matches = rowContacts.filter((c) => !query || c.name.toLowerCase().includes(query) || (!!queryDigits && c.number.replace(/\D/g, "").includes(queryDigits)));
+    const usable = ["momo", "ekash_wallet", "merchant", "ekash_account"].includes(receiver.kind);
+    const toReceiver = () => { setMessage(null); setStep("receiver"); };
+    const toAmount = () => {
+      if (!usable) return setMessage(receiver.kind === "empty" ? "Enter a number or merchant code, or choose someone." : receiverProblem(receiver) ?? "Check the number or code.");
+      setMessage(null); setActive("amount"); setStep("amount");
+    };
+    const scanOn = !!getPayConfigCache()?.scanToPay;
+    const sendLabel = airtelMenu ? "Open Airtel menu" : `${person ? "Send" : "Pay"}${amount !== null ? ` ${formatRwf(amount)}` : ""}`;
+
+    if (step === "receiver") {
+      return (
+        <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
+          <ScreenHeader title="Pay" />
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
+            <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+              {scanOn ? (
+                <PressableScale accessibilityRole="button" accessibilityLabel="Scan to pay. A QR code or a merchant poster" onPress={() => router.push("/scan")} style={styles.scanCard}>
+                  <View style={styles.scanIcon}><MaterialCommunityIcons name="qrcode-scan" size={26} color={colors.onSolid} /></View>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="bodyStrong">Scan to pay</Text>
+                    <Text variant="caption" color="textMuted">A QR code or a merchant poster</Text>
+                  </View>
+                  <Feather name="chevron-right" size={20} color={colors.textMuted} />
+                </PressableScale>
+              ) : null}
+
+              <Text variant="caption" color="textMuted" style={styles.sectionLabel}>Or send to</Text>
+              <View style={styles.searchField}>
+                <Feather name="search" size={18} color={colors.textMuted} />
+                <TextInput
+                  accessibilityLabel="Receiver"
+                  value={recipientText}
+                  onChangeText={(t) => { setRecipientText(t); setPicked(null); setContactProblem(null); setMessage(null); }}
+                  placeholder="Name, number or code"
+                  placeholderTextColor={colors.placeholder}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="next"
+                  onSubmitEditing={toAmount}
+                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                  style={styles.searchInput}
+                />
+                <ContactPickButton
+                  small
+                  pick={() => pickPhoneContact(undefined, { accounts: true })}
+                  onPicked={(c) => {
+                    setRecipientText(c.number); setPicked(null);
+                    if (c.name) setName(c.name);
+                    setContactProblem(null); setMessage(null); setActive("amount"); setStep("amount");
+                  }}
+                  onProblem={setContactProblem}
+                />
+              </View>
+              {receiverLabel(receiver) ? (
+                <View style={styles.detected}>
+                  {detectedNetworkLogo(receiver)}
+                  <Text variant="caption" color="textSecondary">{receiverLabel(receiver)}</Text>
+                </View>
+              ) : null}
+              {contactProblem || missingDigitsNote(receiver) || note ? <Text variant="caption" color="attention">{contactProblem ?? missingDigitsNote(receiver) ?? note}</Text> : null}
+              {receiver.kind === "ambiguous" ? (
+                <View style={{ flexDirection: "row", gap: space[2] }}>
+                  {receiver.msisdn ? <View style={{ flex: 1 }}><Button label="Phone number" variant="secondary" fullWidth onPress={() => { setReceiverChoice({ text: recipientText, choice: "phone" }); setMessage(null); }} /></View> : null}
+                  <View style={{ flex: 1 }}><Button label="Bank account" variant="secondary" fullWidth onPress={() => { setReceiverChoice({ text: recipientText, choice: "account" }); setMessage(null); }} /></View>
+                </View>
+              ) : null}
+
+              {matches.length ? <Text variant="caption" color="textMuted" style={styles.sectionLabel}>{query ? "Matches" : "Saved and recent"}</Text> : null}
+              {matches.map((c) => (
+                <PressableScale key={c.key} accessibilityRole="button" accessibilityLabel={`Pay ${c.name}`} onPress={() => choose(c)} style={styles.personRow}>
+                  <View style={styles.avatar}><Text variant="label">{initialsOf(c.name)}</Text></View>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="bodyStrong" numberOfLines={1}>{c.name}</Text>
+                    {c.name !== c.number ? <Text variant="caption" color="textMuted" numberOfLines={1}>{c.kind === "pay_merchant" ? `Merchant code ${c.number}` : c.number}</Text> : null}
+                  </View>
+                  <Feather name="chevron-right" size={18} color={colors.textMuted} />
+                </PressableScale>
+              ))}
+              {getPayConfigCache()?.ussdDirectory ? (
+                <PressableScale accessibilityRole="link" onPress={() => router.push("/my-banks")} style={styles.personRow}>
+                  <View style={styles.avatar}><Feather name="credit-card" size={16} color={colors.textPrimary} /></View>
+                  <Text variant="bodyStrong" style={{ flex: 1 }}>Pay from a bank&apos;s own menu</Text>
+                  <Feather name="chevron-right" size={18} color={colors.textMuted} />
+                </PressableScale>
+              ) : null}
+            </ScrollView>
+            <View style={styles.footer}>
+              {message ? <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>{message}</Text> : null}
+              {ussd ? <Button label="Dial code" fullWidth loading={submitting} disabled={!ussd.complete} onPress={send} />
+                : <Button label="Next" fullWidth disabled={!usable} onPress={toAmount} />}
+            </View>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      );
+    }
+
+    return (
+      <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
+        <ScreenHeader title={person ? "Send money" : "Pay merchant"} />
+        <Stack.Screen options={{
+          gestureEnabled: false,
+          headerLeft: () => <Pressable accessibilityRole="button" accessibilityLabel="Back to who to pay" onPress={toReceiver} style={styles.headerBack}><Feather name="chevron-left" size={24} color={colors.textPrimary} /></Pressable>,
+        }} />
+        <ScrollView contentContainerStyle={[styles.content, styles.amountContent]}>
+          <View style={styles.amountStep}>
+            <PressableScale accessibilityRole="button" accessibilityLabel={`To ${name.trim() || recipientText}. Change`} onPress={toReceiver} style={styles.toChip}>
+              <View style={styles.avatarSmall}><Text variant="caption">{initialsOf(name.trim() || recipientText)}</Text></View>
+              <Text variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>{name.trim() || recipientText}</Text>
+              <Feather name="edit-2" size={14} color={colors.textMuted} />
+            </PressableScale>
+            <View style={styles.bigAmountLine} accessible accessibilityLabel={`Amount, ${amount !== null ? formatRwf(amount) : "none yet"}`}>
+              <Text variant="heading" color={amountText ? "textPrimary" : "textMuted"}>RWF</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} adjustsFontSizeToFit numberOfLines={1} style={[styles.bigAmount, !amountText && { color: colors.placeholder }]}>
+                {amount !== null ? amount.toLocaleString("en-US") : "0"}
+              </Text>
+            </View>
+            {loading ? <Text variant="caption" color="textMuted">Loading your accounts…</Text>
+              : accounts && accounts.length === 0 ? <Text variant="caption" color="attention" style={styles.center}>{person ? "You need a mobile-money account in OneLedger to prepare a payment." : "Merchant payments need an MTN MoMo account in OneLedger."}</Text>
+              : accounts ? <AccountPicker accounts={accounts} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} /> : null}
+            <PayingBalanceLine accountId={chosenId} />
+          </View>
+        </ScrollView>
+        <View style={[styles.footer, styles.amountFooter]} testID="pay-footer">
+          {offer ? <SaveOnBanner offer={offer} onOpen={() => { setMessage(null); setSheetFor(offerKey); }} /> : null}
+          {saveOnStatus ? <SaveOnStatusRow status={saveOnStatus} amount={formatRwf(typedAmount!)} disabled={submitting || saveOnBusy}
+            onSettings={() => router.push("/save-on")} onRetry={() => { setOfferFor(null); setOfferRevision(v => v + 1); }} /> : null}
+          <View style={styles.presets}>
+            {PRESETS.map((value) => (
+              <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Set amount to ${formatRwf(value)}`} disabled={submitting} onPress={() => { setAmountText(String(value)); setMessage(null); }} style={({ pressed }) => [styles.preset, pressed && { backgroundColor: colors.accentBg }]}>
+                <Text variant="label">{value.toLocaleString("en-US")}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting} />
+          {overLimit ? <Text variant="label" color="attention" style={styles.center}>eKash sends up to 10,000,000 RWF at a time. Enter a smaller amount.</Text> : null}
+          {draft.notice ? <Text variant="caption" color="attention" accessibilityRole="alert">{draft.notice}</Text> : null}
+          {message && !(offer && sheetFor === offerKey) ? <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>{message}</Text> : null}
+          <Button label={sendLabel} fullWidth loading={submitting} disabled={amount === null || saveOnBusy || (!overEkash && (!accounts || accounts.length === 0))} onPress={send} />
+        </View>
+        {offer ? (
+          <SaveOnSheet offer={offer} visible={sheetFor === offerKey} busy={saveOnBusy} problem={message} onAccept={onSaveOn}
+            onSendOne={offer.kind === "fee_saving" ? () => { setPassedFor(offerKey); setSheetFor(null); void submit(); } : undefined}
+            onClose={() => setSheetFor(null)} onLearnMore={() => { setSheetFor(null); router.push("/save-on"); }} />
+        ) : null}
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
       <ScreenHeader title={person ? "Send money" : "Pay merchant"} />
-      <Stack.Screen options={{
-        gestureEnabled: !onReceiverStep,
-        headerLeft: onReceiverStep ? () => <Pressable accessibilityRole="button" accessibilityLabel="Back to amount" onPress={toAmountStep} style={styles.headerBack}><Feather name="chevron-left" size={24} color={colors.textPrimary} /></Pressable> : undefined,
-        headerRight: () => <Pressable accessibilityRole="button" accessibilityLabel="More ways to pay" disabled={submitting} onPress={() => router.push("/pay-sheet")} style={styles.headerMore}><Feather name="more-horizontal" size={22} color={colors.textPrimary}/></Pressable> }} />
+      <Stack.Screen options={{ headerRight: () => <Pressable accessibilityRole="button" accessibilityLabel="More ways to pay" disabled={submitting} onPress={() => router.push("/pay-sheet")} style={styles.headerMore}><Feather name="more-horizontal" size={22} color={colors.textPrimary}/></Pressable> }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
-        <ScrollView contentContainerStyle={[styles.content, amountStep && styles.amountContent]} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {missingDraftAccount ? <Text color="attention" accessibilityRole="alert">The saved paying account is no longer available. Choose an account before continuing.</Text> : null}
-          {amountStep ? (
-            <View style={styles.amountStep}>
-              <View style={styles.bigAmountLine} accessible accessibilityLabel={`Amount, ${amount !== null ? formatRwf(amount) : "none yet"}`}>
-                <Text variant="heading" color={amountText ? "textPrimary" : "textMuted"}>RWF</Text>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} adjustsFontSizeToFit numberOfLines={1} style={[styles.bigAmount, !amountText && { color: colors.placeholder }]}>
-                  {amount !== null ? amount.toLocaleString("en-US") : "0"}
-                </Text>
-              </View>
-              {recipientText.trim() ? (
-                <View style={styles.toChip}>
-                  <Text variant="caption" color="textMuted">To</Text>
-                  <Text variant="label" numberOfLines={1}>{name.trim() || recipientText}</Text>
-                </View>
-              ) : null}
-              <PayingBalanceLine accountId={chosenId} />
-            </View>
-          ) : <>
           {/* The Express suggestion, only on an untouched form, as a pop-up just below the receiver box;
               one card at a time, so a partner offer waits. */}
           {!submitting && !recipientText && !amountText ? <PayPromptCard config={getPayConfigCache() ?? {}} anchor={receiverBox} /> : null}
@@ -864,40 +977,9 @@ export default function PayNew() {
 
           {/* Sponsored, below the form; rotation pauses while the form is in use. */}
           <PartnerPlacement slot="bottom" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} />
-          </>}
         </ScrollView>
 
-        {amountStep ? (
-          <View style={[styles.footer, styles.amountFooter]} testID="pay-footer">
-            <View style={styles.presets}>
-              {PRESETS.map((value) => (
-                <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Set amount to ${formatRwf(value)}`} onPress={() => { setAmountText(String(value)); setMessage(null); }} style={({ pressed }) => [styles.preset, pressed && { backgroundColor: colors.accentBg }]}>
-                  <Text variant="label">{value.toLocaleString("en-US")}</Text>
-                </Pressable>
-              ))}
-            </View>
-            <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} />
-            {message ? <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>{message}</Text> : null}
-            <View style={styles.actions}>
-              <View style={{ flex: 1 }}>
-                <Button label="Next" fullWidth disabled={amount === null} onPress={toReceiverStep} />
-              </View>
-              {getPayConfigCache()?.scanToPay ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Scan to pay" onPress={() => router.push("/scan")} style={({ pressed }) => [styles.scan, pressed && { opacity: 0.7 }]}>
-                  <MaterialCommunityIcons name="qrcode-scan" size={24} color={colors.accent} />
-                </Pressable>
-              ) : null}
-            </View>
-          </View>
-        ) : (
         <View style={styles.footer} testID="pay-footer">
-          {onReceiverStep && !ussd ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Amount ${amount !== null ? formatRwf(amount) : ""}. Change amount`} onPress={toAmountStep} style={styles.amountSummary}>
-              <Text variant="caption" color="textMuted">Amount</Text>
-              <Text variant="bodyStrong" style={{ flex: 1 }}>{amount !== null ? formatRwf(amount) : "—"}</Text>
-              <Text variant="label" color="accent">Change</Text>
-            </Pressable>
-          ) : null}
           {offer ? <SaveOnBanner offer={offer} onOpen={() => { setMessage(null); setSheetFor(offerKey); }} /> : null}
           {saveOnStatus ? <SaveOnStatusRow status={saveOnStatus} amount={formatRwf(typedAmount!)} disabled={submitting || saveOnBusy}
             onSettings={() => router.push("/save-on")} onRetry={() => { setOfferFor(null); setOfferRevision(v => v + 1); }} /> : null}
@@ -906,7 +988,7 @@ export default function PayNew() {
           {active ? (
             <>
             {ussd ? <View style={styles.captionRow}><Text variant="caption" color="textMuted" style={styles.center}>Dial any code: airtime, data or a bill.</Text><View style={styles.clearAbs}>{clearButton}</View></View> : null}
-            {ussd || onReceiverStep ? null : <Pressable onPress={() => setActive("amount")} accessible={false} style={styles.amountBlock}>
+            {ussd ? null : <Pressable onPress={() => setActive("amount")} accessible={false} style={styles.amountBlock}>
               <View style={styles.captionRow}>
                 <Text variant="caption" color="textMuted">Enter amount</Text>
                 <View style={styles.clearAbs}>{clearButton}</View>
@@ -969,7 +1051,6 @@ export default function PayNew() {
             ) : null}
           </View>
         </View>
-        )}
       </KeyboardAvoidingView>
       {offer ? (
         <SaveOnSheet
@@ -1007,13 +1088,22 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   captionRow: { width: "100%", minHeight: 44, alignItems: "center", justifyContent: "center" },
   clearAbs: { position: "absolute", right: 0, top: 0 },
   amountInput: { padding: 0, flexShrink: 1, height: 64, textAlign: "left", fontSize: 42, fontFamily: fonts.semibold, color: colors.textPrimary },
+  // Minimal mode's steps.
+  scanCard: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, minHeight: 76, borderRadius: 20, borderWidth: 1.5, borderColor: colors.textPrimary, backgroundColor: colors.surface },
+  scanIcon: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentSolid },
+  sectionLabel: { marginTop: 12 },
+  searchField: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 54, paddingLeft: 14, paddingRight: 6, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
+  searchInput: { flex: 1, minHeight: 50, fontSize: 17, fontFamily: fonts.regular, color: colors.textPrimary },
+  detected: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 },
+  personRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 },
+  avatar: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
+  avatarSmall: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   amountContent: { flexGrow: 1, justifyContent: "center" },
   amountStep: { alignItems: "center", gap: 14 },
-  toChip: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%", paddingHorizontal: 14, minHeight: 36, borderRadius: 999, backgroundColor: colors.accentBg },
+  toChip: { flexDirection: "row", alignItems: "center", gap: 8, maxWidth: "100%", paddingLeft: 5, paddingRight: 14, minHeight: 38, borderRadius: 999, backgroundColor: colors.accentBg },
   amountFooter: { borderTopWidth: 0, gap: 10 },
   bigAmountLine: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 8, minHeight: 76 },
   bigAmount: { fontSize: 60, lineHeight: 72, fontFamily: fonts.semibold, color: colors.textPrimary, flexShrink: 1 },
-  amountSummary: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.background },
   headerBack: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   presets: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 },
   preset: { flex: 1, minHeight: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
@@ -1026,4 +1116,10 @@ function detectedNetworkLogo(receiver: ReturnType<typeof readReceiver>) {
   return network === "mtn"
     ? <ProviderLogo logo="mtn-rwanda" name="MTN Rwanda" size={20} />
     : <ProviderLogo logo="airtel-rwanda" name="Airtel Rwanda" size={20} />;
+}
+
+/** Up to two initials for a person or shop; digits only (a number or code) give "#". */
+function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter((w) => /[a-z]/i.test(w));
+  return words.length ? words.slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") : "#";
 }

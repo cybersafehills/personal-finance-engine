@@ -48,45 +48,42 @@ beforeEach(() => {
   setParams({ type: "pay_person" });
 });
 
-describe("Minimal Pay: amount first, then the receiver", () => {
-  it("asks only for the amount first; Next waits for one", async () => {
+describe("Minimal Pay: who to pay first, then the amount", () => {
+  it("starts on who to pay, with Scan to pay up front, and needs a usable receiver for Next", async () => {
+    setPayConfigCache({ scanToPay: true });
     await render(<PayNew />);
-    expect(screen.queryByLabelText("Receiver")).toBeNull();
+    expect(await screen.findByRole("button", { name: "Scan to pay. A QR code or a merchant poster" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "1" })).toBeNull();
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-    await dial("5000");
-    expect(screen.getByLabelText("Amount, 5,000 RWF")).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("Receiver"), "078 123 4567");
     expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
   });
 
-  it("keeps the confirmed amount while the receiver is dialled, then prepares the payment", async () => {
+  it("goes receiver, amount on the keypad, then prepares the payment", async () => {
     await render(<PayNew />);
-    await dial("5000");
+    await fireEvent.changeText(await screen.findByLabelText("Receiver"), "078 123 4567");
     await press("Next");
-    expect(await screen.findByLabelText("Receiver")).toBeTruthy();
-    // A full number puts the pad away instead of moving it to the amount, which stays as confirmed.
-    await dial("0781234567");
-    expect(screen.queryByRole("button", { name: "1" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Amount 5,000 RWF. Change amount" })).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: PAY }));
+    await dial("5000");
+    expect(screen.getByLabelText("Amount, 5,000 RWF")).toBeTruthy();
+    await fireEvent.press(await screen.findByRole("button", { name: PAY }));
     await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ amountMinor: 5000, recipientMsisdn: "250781234567", sourceAccountId: "acc1" })));
     expect(router.replace).toHaveBeenCalledWith({ pathname: "/pay/[id]", params: { id: "i1" } });
   });
 
-  it("goes back to the amount from the receiver step, keeping it", async () => {
+  it("picking a saved person goes straight to the amount; the chip goes back", async () => {
+    mockQuick.mockResolvedValue([{ key: "p1", kind: "pay_person", name: "Mama Jeanne", number: "078 123 4567", trusted: true }]);
     await render(<PayNew />);
-    await dial("250");
-    await press("Next");
-    await press("Amount 250 RWF. Change amount");
-    expect(screen.queryByLabelText("Receiver")).toBeNull();
-    expect(screen.getByLabelText("Amount, 250 RWF")).toBeTruthy();
+    await fireEvent.press(await screen.findByRole("button", { name: "Pay Mama Jeanne" }));
+    expect(await screen.findByLabelText("Amount, none yet")).toBeTruthy();
+    await press("To Mama Jeanne. Change");
+    expect(await screen.findByLabelText("Receiver")).toBeTruthy();
   });
 
-  it("shows who is being paid on the amount step when the receiver is already known", async () => {
+  it("opens on the amount when the receiver is already known", async () => {
     setParams({ type: "pay_person", to: "0781234567", name: "Alice" });
     await render(<PayNew />);
     expect(await screen.findByText("Alice")).toBeTruthy();
     await dial("1000");
-    await press("Next");
     await fireEvent.press(screen.getByRole("button", { name: PAY }));
     await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ amountMinor: 1000, recipientMsisdn: "250781234567" })));
   });
