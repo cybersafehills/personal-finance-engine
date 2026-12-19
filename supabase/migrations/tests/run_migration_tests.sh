@@ -1213,10 +1213,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Import into the first account (20270318000000): prepare_personal_import_accounts = 295.
 # Recurring payments (20270320000000): recurring_occurrence, recurring_next_due and
 # advance_recurring_payment (security invoker, under the table's RLS) = 298.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "298" ]; then
-  pass "authenticated holds EXECUTE on exactly the 298 functions expected, no more"
+# Recurring household privacy (20270322000000): can_view_recurring_payment (row-policy primitive) = 299.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "299" ]; then
+  pass "authenticated holds EXECUTE on exactly the 299 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 298 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 299 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
