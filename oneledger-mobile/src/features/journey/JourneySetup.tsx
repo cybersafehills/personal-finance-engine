@@ -7,9 +7,8 @@ import { Platform } from "react-native";
 import { captureSupported } from "@/features/capture/capture";
 import { useLock } from "@/features/lock/LockProvider";
 import { setAfterSetupRoute } from "@/features/onboarding/after-setup";
-import { dialCode, internationalPhone } from "@/features/onboarding/phone";
 import { COUNTRIES, CURRENCIES, INTENTS, LOCALES, TIMEZONES, currencyForCountry, timezoneForCountry } from "@/features/onboarding/options";
-import { completeSetup, createFirstAccount, hasAccount, saveContactPhone, saveIntent, savePreferences, saveProfile, type SaveResult } from "@/features/onboarding/service";
+import { completeSetup, createFirstAccount, hasAccount, saveIntent, savePreferences, saveProfile, type SaveResult } from "@/features/onboarding/service";
 import { useSetupGate } from "@/features/onboarding/SetupGate";
 
 import { Chips, Choices, JourneyField, Paper, PaperLine, Picked, Problem } from "./Fields";
@@ -17,6 +16,7 @@ import { JourneyFrame, type JourneyFrameProps } from "./JourneyFrame";
 import { JourneyPlans } from "./JourneyPlans";
 import { COPY, JOURNEY_STEPS, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
+import { usePhoneStep } from "./usePhoneStep";
 import { usePlanStep } from "./usePlanStep";
 
 type Step = "name" | "phone" | "preferences" | "intent" | "lock" | "ready" | "account" | "plans";
@@ -47,7 +47,6 @@ export function JourneySetup() {
   const [locale, setLocale] = useState<string>(saved?.locale === "fr" ? "fr" : "en");
   const [currency, setCurrency] = useState(saved?.currency ?? currencyForCountry(saved?.countryCode ?? "RW"));
   const [timezone, setTimezone] = useState(saved?.timezone ?? timezoneForCountry(saved?.countryCode ?? "RW"));
-  const [phone, setPhone] = useState("");
   const [savedPhone, setSavedPhone] = useState<string | null>(null);
   const [intent, setIntent] = useState<string>(saved?.intent ?? "personal");
   const [intentKnown, setIntentKnown] = useState(!!saved?.intent);
@@ -127,6 +126,9 @@ export function JourneySetup() {
   const back = previous && !busy ? () => go(previous) : undefined;
   useHardwareBack(back);
 
+  // A hook, so it is called on every screen and keeps what was typed when going back.
+  const phoneScreen = usePhoneStep({ country, copy: COPY.phone, busy, run, onSaved: setSavedPhone, onDone: () => go("preferences") });
+
   const id = PLACE[step];
   const place = JOURNEY_STEPS.indexOf(id);
   const copy = COPY[id];
@@ -148,24 +150,7 @@ export function JourneySetup() {
       ),
     };
   } else if (step === "phone") {
-    screen = {
-      title: copy.title,
-      subtitle: copy.sub,
-      primary: {
-        label: copy.cta,
-        loading: busy,
-        disabled: !phone.trim(),
-        onPress: () => void run(async () => {
-          const number = internationalPhone(phone, country);
-          if (!number) return { ok: false, message: "Check the number. It should look like " + dialCode(country) + " 788 123 456." };
-          const result = await saveContactPhone(number);
-          if (result.ok) setSavedPhone(number);
-          return result;
-        }, () => go("preferences")),
-      },
-      secondary: { label: copy.skip!, onPress: () => go("preferences") },
-      children: <JourneyField label="Mobile number" value={phone} onChangeText={setPhone} editable={!busy} placeholder={`${dialCode(country)} 788 123 456`} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={24} help="Optional. We don't send a code to check it." />,
-    };
+    screen = phoneScreen;
   } else if (step === "preferences") {
     screen = {
       title: copy.title,

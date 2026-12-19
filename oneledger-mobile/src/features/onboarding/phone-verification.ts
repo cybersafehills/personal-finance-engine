@@ -1,0 +1,24 @@
+import { bearerPost } from "@/api/bearer";
+
+// Text-message verification of a mobile number, through POST /api/mobile/phones.
+// "unavailable" means this server or build doesn't verify numbers (switched off,
+// not configured): setup then carries on with the unverified contact number.
+
+export type PhoneResult =
+  | { kind: "ok"; body: Record<string, unknown> }
+  | { kind: "unavailable" }
+  | { kind: "error"; message: string };
+
+async function call(body: Record<string, unknown>): Promise<PhoneResult> {
+  const res = await bearerPost("/api/mobile/phones", body);
+  if (res.kind === "unconfigured") return { kind: "unavailable" };
+  if (res.kind !== "response") return { kind: "error", message: "Couldn't reach OneLedger. Check your connection and try again." };
+  const json = (typeof res.body === "object" && res.body !== null ? res.body : {}) as Record<string, unknown>;
+  if (res.status === 200) return { kind: "ok", body: json };
+  if (res.status === 404 || json.error === "feature_disabled") return { kind: "unavailable" };
+  return { kind: "error", message: typeof json.message === "string" ? json.message : "Couldn't verify the number. Try again." };
+}
+
+export const sendPhoneCode = (phone: string) => call({ action: "start", phone });
+export const checkPhoneCode = (challengeId: string, code: string) => call({ action: "confirm", challengeId, code });
+export const makePhonePrimary = (phoneId: string) => call({ action: "primary", phoneId });
