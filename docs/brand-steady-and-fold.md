@@ -26,6 +26,15 @@ Regenerate every runtime asset (the script prints each source file's SHA-256):
 node scripts/generate-brand-assets.mjs <logo-kit-dir> <mascot-kit-dir>
 ```
 
+> **App icons are now "Black + lime" (2026-12-18).** The icon and favicon rows
+> below describe the original olive tile. Those files are now produced by
+> `python3 brand-source/oneledger/generate-app-icons.py`: black `#111111` ground,
+> white letters, lime `#BED742` bar, at the same mark proportions as before. The
+> Android adaptive background in `oneledger-mobile/app.json` is `#111111`.
+> Running `generate-brand-assets.mjs` again overwrites them with the kit's olive
+> icons, so run `generate-app-icons.py` straight after it. The monochrome,
+> notification, splash and startup images are unchanged.
+
 | Output | Source | Change made |
 | --- | --- | --- |
 | `web/public/brand/oneledger/steady/*.svg` | 12 mark, horizontal and wordmark SVGs | none (byte copy) |

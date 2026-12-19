@@ -165,6 +165,9 @@ for (const pose of ["welcome", "spending-review", "guide", "seated", "thinking"]
 }
 
 // Home-screen and browser icons.
+// NOTE: the shipped app icons are now "Black + lime" and come from
+// brand-source/oneledger/generate-app-icons.py. This script writes the kit's
+// olive icons; run that Python script straight after this one.
 copy(logoKit, "oneledger-app-icon-512.png", "web/app/icon.png");
 copy(logoKit, "oneledger-app-icon-512.png", "platform/app/icon.png");
 await png("web/app/apple-icon.png", { src: iconUri, width: 180, height: 180, background: OLIVE });
