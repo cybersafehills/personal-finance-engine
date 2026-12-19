@@ -9,6 +9,7 @@ import { useSession } from "@/features/auth/SessionProvider";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { TrackingRing } from "@/features/ios-shortcuts/TrackingRing";
 import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
+import { BalanceIsland } from "@/features/pay/BalanceIsland";
 import { getUnreadNotificationCount } from "@/features/notifications/queries";
 import { AccountAvatar } from "@/features/profile/Avatar";
 import { ThemeCycleButton } from "@/features/settings/ThemeCycleButton";
@@ -52,13 +53,22 @@ export function TabHeader({ page }: { page: TabPage }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const islandHere = useMinimalMode() && page === "index";
   // Read again while the tab is showing: a notification that arrives in the app changes the count without any navigation.
   const { data: unread } = useQuery(getUnreadNotificationCount, { ...REFRESH, cacheKey: "shell:unread" });
 
   return (
     <View testID="tab-header" style={{ paddingTop: insets.top, backgroundColor: page === "more" ? colors.menuCanvas : colors.background }}>
       <View style={styles.row}>
-        <View style={styles.start}>{page === "index" ? <You /> : <PageName page={page} />}</View>
+        {islandHere ? (
+          <>
+            {/* Minimal Home: picture and tracking on the left, the balance island in the middle. */}
+            <View style={styles.startTight}><You /></View>
+            <View style={styles.middle}><BalanceIsland testID="home-balance-island" /></View>
+          </>
+        ) : (
+          <View style={styles.start}>{page === "index" ? <You /> : <PageName page={page} />}</View>
+        )}
         {ACTIONS[page]}
         {page === "index" || page === "more" ? null : <InboxButton selected={page === "inbox"} />}
         <HeaderButton
@@ -164,6 +174,8 @@ function SpaceSheet({ visible, onClose }: { visible: boolean; onClose(): void })
 const useStyles = makeStyles((colors) => StyleSheet.create({
   row: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4], paddingVertical: space[2], width: "100%", maxWidth: 480, alignSelf: "center" },
   start: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space[2] },
+  startTight: { flexShrink: 0, flexDirection: "row", alignItems: "center", gap: space[2] },
+  middle: { flex: 1, minWidth: 0, alignItems: "center" },
   shrink: { flexShrink: 1, minWidth: 0 },
   avatar: { width: HEADER_CONTROL, height: HEADER_CONTROL, borderRadius: HEADER_CONTROL / 2 },
   spaceLink: { flexDirection: "row", alignItems: "center", gap: 2 },

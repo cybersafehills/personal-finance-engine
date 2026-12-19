@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 
 import { fetchWallets } from "@/api/mobile-api";
 import { Text } from "@/components/ds";
@@ -7,7 +7,7 @@ import { useAppExperience } from "@/features/app-experience/ExperienceLaunch";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useQuery } from "@/hooks/useQuery";
 
-import { balanceAfter, payingBalance } from "./paying-balance";
+import { payingBalance } from "./paying-balance";
 
 /**
  * Express only: a small line with the recorded balance of the paying account.
@@ -30,20 +30,14 @@ function Line({ accountId, amount, center }: { accountId: string | null; amount:
   if (!line) {
     return <Text variant="caption" accessibilityElementsHidden importantForAccessibility="no" testID="paying-balance-space" style={styles.line}>{" "}</Text>;
   }
-  // Worked out live as the amount is typed: what stays on the account afterwards.
-  const after = balanceAfter(wallet, amount, amountsHidden || fullPrivacy);
+  // Only a confirmed balance is compared: an estimate or an old figure is no reason to warn.
+  const confirmed = wallet?.balance.status === "confirmed" && wallet.balance.amountMinor !== null ? wallet.balance.amountMinor : null;
+  const over = !amountsHidden && !fullPrivacy && amount !== null && confirmed !== null && BigInt(amount) > confirmed;
   return (
-    <View style={styles.block}>
-      <Text variant="caption" color="textSecondary" accessibilityLabel={line.accessibilityLabel} numberOfLines={1} style={[styles.line, center && styles.center]}>
-        {line.text}
-      </Text>
-      {after ? (
-        <Text variant="caption" color={after.short ? "attention" : "textPrimary"} accessibilityLabel={after.accessibilityLabel} accessibilityLiveRegion="polite" numberOfLines={1} testID="balance-after" style={[styles.line, center && styles.center]}>
-          {after.text}
-        </Text>
-      ) : null}
-    </View>
+    <Text variant="caption" color={over ? "attention" : "textSecondary"} accessibilityLabel={over ? `${line.accessibilityLabel}. The amount is more than this balance.` : line.accessibilityLabel} numberOfLines={1} style={[styles.line, center && styles.center]}>
+      {over ? `${line.text} · more than your balance` : line.text}
+    </Text>
   );
 }
 
-const styles = StyleSheet.create({ block: { gap: 2 }, line: { paddingHorizontal: 4 }, center: { textAlign: "center" } });
+const styles = StyleSheet.create({ line: { paddingHorizontal: 4 }, center: { textAlign: "center" } });

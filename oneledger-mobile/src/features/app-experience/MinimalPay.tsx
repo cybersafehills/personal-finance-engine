@@ -18,7 +18,6 @@ import { useQuery } from "@/hooks/useQuery";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 
-import { APP_EXPERIENCE_COPY } from "../../../../web/shared/app-experience";
 import { useFavorites } from "./favorites";
 
 type IconName = React.ComponentProps<typeof Feather>["name"];
@@ -197,7 +196,7 @@ export function MinimalPay() {
           {/* The Home partner spot, as in Classic: at the end, once Home's own content has loaded. */}
           <PartnerHomePlacement ready={!contacts.loading && !activity.loading} blockedBy={contacts.loading || activity.loading ? "Home is still loading" : null} />
 
-          <Text variant="caption" color="textMuted">{APP_EXPERIENCE_COPY.handoff}</Text>
+          {/* No handoff paragraph here: the confirm page says it where it matters, next to the dialer. */}
       </>
     </Screen>
   );

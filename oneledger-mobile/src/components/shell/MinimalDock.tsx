@@ -1,7 +1,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import { router, usePathname } from "expo-router";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
-import Animated, { cubicBezier } from "react-native-reanimated";
+import Animated, { cubicBezier, useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PressableScale } from "@/components/ds/PressableScale";
@@ -10,6 +10,7 @@ import { haptic } from "@/motion/haptics";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { DOCK_BODY, dockBottomGap } from "./dockClearance";
+import { useNavigationChrome } from "./NavigationChromeContext";
 import { DOCK_SLOTS, classicCentre, dockSide, minimalCentre, popIn, slideFrom, surfaceIn } from "./dockMorph";
 import { useMotionReduced } from "@/motion/preferences";
 
@@ -26,6 +27,9 @@ export const MINIMAL_TABS: readonly { path: "/" | "/transactions" | "/more"; lab
   { path: "/more", label: "More", icon: "more-horizontal", route: "more" },
 ];
 
+/** Room the shrunk bar leaves on its right for the Pay button (48) and a gap. */
+export const MINIMAL_PAY_ROOM = 64;
+
 const isSelected = (tab: string, path: string) => (tab === "/" ? path === "/" || path === "/index" : path === tab);
 
 /**
@@ -40,9 +44,22 @@ export function MinimalDock({ arriving = false }: { arriving?: boolean }) {
   const { width } = useWindowDimensions();
   const reduced = useMotionReduced();
   const path = usePathname();
+  const { compactProgress } = useNavigationChrome();
+  const barWidth = width - dockSide(insets) * 2;
+  // Scrolling down: the bar shrinks toward the left, leaving room on its right for Pay
+  // (NavigationChrome moves it there in the same motion). Driven by the same progress, so
+  // the two never drift apart, and it runs on the UI thread.
+  const shrink = useAnimatedStyle(() => {
+    const c = compactProgress?.get() ?? 0;
+    const scale = 1 - (MINIMAL_PAY_ROOM / barWidth) * c;
+    return { transform: [{ translateX: (-MINIMAL_PAY_ROOM / 2) * c }, { scale }] };
+  });
+  const labelFade = useAnimatedStyle(() => ({ opacity: 1 - (compactProgress?.get() ?? 0) }));
+  const iconDrop = useAnimatedStyle(() => ({ transform: [{ translateY: 11 * (compactProgress?.get() ?? 0) }] }));
   return (
     <View pointerEvents="box-none" style={{ height: DOCK_BODY + dockBottomGap(insets.bottom) }}>
-      <Animated.View pointerEvents="none" entering={arriving ? surfaceIn(reduced) : undefined} style={[styles.surface, { left: dockSide(insets), right: dockSide(insets) }]} />
+      <Animated.View pointerEvents="box-none" style={[styles.frame, { left: dockSide(insets), right: dockSide(insets) }, shrink]}>
+      <Animated.View pointerEvents="none" entering={arriving ? surfaceIn(reduced) : undefined} style={styles.surface} />
       {/* Arriving from Classic: Plan has no place here, so it shrinks away where it stood. */}
       {arriving && !reduced ? (
         <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
@@ -54,7 +71,7 @@ export function MinimalDock({ arriving = false }: { arriving?: boolean }) {
           <Text variant="caption" style={[styles.label, { color: colors.textMuted }]}>Plan</Text>
         </Animated.View>
       ) : null}
-      <View accessibilityRole="tablist" accessibilityLabel="Main navigation" style={[styles.bar, { left: dockSide(insets), right: dockSide(insets) }]}>
+      <View accessibilityRole="tablist" accessibilityLabel="Main navigation" style={styles.bar}>
       {MINIMAL_TABS.map((tab, slot) => {
         const selected = isSelected(tab.path, path);
         const ink = selected ? colors.textPrimary : colors.textMuted;
@@ -74,26 +91,34 @@ export function MinimalDock({ arriving = false }: { arriving?: boolean }) {
             }}
             style={styles.tab}
           >
-            <Feather name={tab.icon} size={22} color={ink} />
-            <Text variant="caption" style={[styles.label, { color: ink }]}>{tab.label}</Text>
-            <View style={[styles.dot, { backgroundColor: selected ? colors.accent : "transparent" }]} />
+            <Animated.View style={iconDrop}>
+              <Feather name={tab.icon} size={22} color={ink} />
+            </Animated.View>
+            {/* Shrunk while scrolling: the words go, the icons stay (the label is still read out). */}
+            <Animated.View style={[styles.under, labelFade]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              <Text variant="caption" style={[styles.label, { color: ink }]}>{tab.label}</Text>
+              <View style={[styles.dot, { backgroundColor: selected ? colors.accent : "transparent" }]} />
+            </Animated.View>
           </PressableScale>
           </Animated.View>
         );
       })}
       </View>
+      </Animated.View>
     </View>
   );
 }
 
 const useStyles = makeStyles((colors) =>
   StyleSheet.create({
-    bar: { position: "absolute", top: 8, height: 64, flexDirection: "row", paddingTop: 8 },
+    frame: { position: "absolute", top: 8, height: 64 },
+    bar: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, flexDirection: "row", paddingTop: 8 },
     // Solid, like Classic's dock: content passing behind must not read through as clutter.
-    surface: { position: "absolute", top: 8, height: 64, borderRadius: 22, borderCurve: "continuous", backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderSubtle, boxShadow: "0 4px 16px rgba(0, 0, 0, 0.10)" },
+    surface: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: 22, borderCurve: "continuous", backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderSubtle, boxShadow: "0 4px 16px rgba(0, 0, 0, 0.10)" },
     ghost: { position: "absolute", top: 12, width: 60, alignItems: "center", gap: 3 },
     slot: { flex: 1 },
     tab: { flex: 1, minHeight: 44, alignItems: "center", gap: 3 },
+    under: { alignItems: "center", gap: 3 },
     label: { fontSize: 12, lineHeight: 15 },
     dot: { width: 4, height: 4, borderRadius: 2 },
   }),

@@ -1,4 +1,4 @@
-import { balanceAfter, payingBalance } from "../paying-balance";
+import { afterSending, payingBalance } from "../paying-balance";
 import type { Wallet, WalletBalance } from "@/features/wallets/types";
 
 const wallet = (balance: Partial<WalletBalance>): Wallet => ({
@@ -38,27 +38,44 @@ describe("payingBalance", () => {
   });
 });
 
-describe("balanceAfter", () => {
-  it("works out what is left, before fees", () => {
-    expect(balanceAfter(wallet({}), 50000)?.text).toMatch(/^Left after sending: RWF\s?28,900 · before fees$/);
+describe("afterSending", () => {
+  it("takes the transfer fee off too, and shows the working", () => {
+    const after = afterSending(wallet({}), 50000, false, { minor: 250n, saveOn: false });
+    expect(after?.value).toMatch(/^RWF\s?28,650$/);
+    expect(after?.math).toBe("78,900 − 50,000 − 250 fee");
+    expect(after?.caption).toBe("Left after");
   });
 
-  it("says about for an estimated or old balance", () => {
-    expect(balanceAfter(wallet({ status: "estimated" }), 900)?.text).toMatch(/^Left after sending: about RWF\s?78,000/);
-    expect(balanceAfter(wallet({ status: "stale" }), 900)?.text).toMatch(/about/);
+  it("takes Save On's fees when its transfers are the plan", () => {
+    const after = afterSending(wallet({}), 50000, false, { minor: 500n, saveOn: true, transfers: 2 });
+    expect(after?.value).toMatch(/^RWF\s?28,400$/);
+    expect(after?.math).toBe("78,900 − 50,000 − 500 fees (2 transfers)");
   });
 
-  it("says by how much the amount is over the balance", () => {
-    const after = balanceAfter(wallet({}), 80000);
+  it("never takes an unknown fee as zero", () => {
+    const after = afterSending(wallet({}), 50000, false, null);
+    expect(after?.value).toMatch(/^RWF\s?28,900$/);
+    expect(after?.caption).toBe("Left after, before fees");
+    expect(after?.math).toBe("78,900 − 50,000 · fee not known");
+  });
+
+  it("marks an estimated or old balance as approximate", () => {
+    expect(afterSending(wallet({ status: "estimated" }), 900, false, null)?.value).toMatch(/^≈ RWF\s?78,000/);
+    expect(afterSending(wallet({ status: "stale" }), 900, false, null)?.value).toMatch(/^≈/);
+  });
+
+  it("says how much is missing when the payment and its fee are over the balance", () => {
+    const after = afterSending(wallet({}), 78800, false, { minor: 250n, saveOn: false });
     expect(after?.short).toBe(true);
-    expect(after?.text).toMatch(/^RWF\s?1,100 more than your balance$/);
+    expect(after?.caption).toBe("Short by");
+    expect(after?.value).toMatch(/^RWF\s?150$/);
   });
 
-  it("stays quiet without an amount, a known balance, or when hidden", () => {
-    expect(balanceAfter(wallet({}), null)).toBeNull();
-    expect(balanceAfter(wallet({}), 0)).toBeNull();
-    expect(balanceAfter(wallet({ status: "unavailable", amountMinor: null }), 500)).toBeNull();
-    expect(balanceAfter(wallet({}), 500, true)).toBeNull();
-    expect(balanceAfter(null, 500)).toBeNull();
+  it("shows nothing without an amount, a known balance, or when balances are hidden", () => {
+    expect(afterSending(wallet({}), null, false, null)).toBeNull();
+    expect(afterSending(wallet({}), 0, false, null)).toBeNull();
+    expect(afterSending(wallet({ status: "unavailable", amountMinor: null }), 500, false, null)).toBeNull();
+    expect(afterSending(wallet({}), 500, true, null)).toBeNull();
+    expect(afterSending(null, 500, false, null)).toBeNull();
   });
 });

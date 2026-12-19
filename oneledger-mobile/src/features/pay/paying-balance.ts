@@ -39,27 +39,34 @@ export function payingBalance(wallet: Wallet | null | undefined, hidden = false)
 }
 
 /**
- * What is left on the paying account once this amount is sent, worked out as the person
- * types. Never shown when the balance is hidden or unknown. Fees are not included (the
- * provider sets them), and an estimated or old balance gives an "about" figure. A result
- * below zero says by how much the amount is over the balance.
+ * What is left on the paying account once this amount and its fee are sent, worked out as
+ * the person types. The fee is the one they will actually pay: Save On's total for its
+ * transfers when it is on and they haven't chosen one transfer, else the single-transfer
+ * fee. A fee we don't know is never taken as zero: the figure then says "before fees".
+ * Never shown when the balance is hidden or unknown; an estimated or old balance gives
+ * an "about" figure. Below zero, it says by how much the payment is over the balance.
  */
-export type BalanceAfter = { text: string; accessibilityLabel: string; short: boolean };
+export type AfterFee = { minor: bigint; saveOn: boolean; transfers?: number };
+export type AfterSending = { caption: string; value: string; math: string; short: boolean; accessibilityLabel: string };
 
-export function balanceAfter(wallet: Wallet | null | undefined, amount: number | null, hidden = false): BalanceAfter | null {
+/** Plain figures for the working line: "245,000". */
+// Grouped by hand: Hermes ignores locale grouping for bigint.
+const num = (v: bigint) => v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+export function afterSending(wallet: Wallet | null | undefined, amount: number | null, hidden: boolean, fee: AfterFee | null): AfterSending | null {
   if (!wallet || hidden || amount === null || amount <= 0) return null;
   const { status, amountMinor } = wallet.balance;
   if (status === "unavailable" || amountMinor === null) return null;
-  const left = amountMinor - BigInt(amount);
-  const about = status === "confirmed" ? "" : "about ";
+  const sent = BigInt(amount);
+  const left = amountMinor - sent - (fee?.minor ?? 0n);
+  const about = status === "confirmed" ? "" : "≈ ";
+  const feePart = !fee ? "fee not known" : fee.saveOn ? `${num(fee.minor)} fees${fee.transfers ? ` (${fee.transfers} transfers)` : ""}` : `${num(fee.minor)} fee`;
+  const math = `${num(amountMinor)} − ${num(sent)}${fee ? ` − ${feePart}` : ` · ${feePart}`}`;
+  const spoken = `${status === "confirmed" ? "" : "about "}`;
   if (left < 0n) {
     const over = formatAmount(-left, wallet.currency, false);
-    return { text: `${about}${over} more than your balance`, accessibilityLabel: `The amount is ${about}${over} more than your balance.`, short: true };
+    return { caption: "Short by", value: `${about}${over}`, math, short: true, accessibilityLabel: `Short by ${spoken}${over}. ${math.replace(/−/g, "minus")}.` };
   }
   const rest = formatAmount(left, wallet.currency, false);
-  return {
-    text: `Left after sending: ${about}${rest} · before fees`,
-    accessibilityLabel: `Left after sending: ${about}${rest}, before fees.`,
-    short: false,
-  };
+  return { caption: fee ? "Left after" : "Left after, before fees", value: `${about}${rest}`, math, short: false, accessibilityLabel: `Left after sending: ${spoken}${rest}. ${math.replace(/−/g, "minus")}.` };
 }

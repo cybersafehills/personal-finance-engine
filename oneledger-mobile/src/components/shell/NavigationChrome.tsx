@@ -4,7 +4,7 @@ import { useCallback,useEffect,useMemo,useState,type ReactNode } from "react";
 import { Keyboard,Platform,StyleSheet,useWindowDimensions,View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated,{FadeOut,ReduceMotion,useAnimatedStyle,useSharedValue,withTiming} from "react-native-reanimated";
-import { LEAVE_MS,MORPH_EASE,MORPH_MS } from "./dockMorph";
+import { dockSide,LEAVE_MS,MORPH_EASE,MORPH_MS } from "./dockMorph";
 import { fetchPayConfig } from "@/api/mobile-api";
 import { useQuery } from "@/hooks/useQuery";
 import { setPayConfigCache } from "@/features/pay/config-cache";
@@ -17,7 +17,7 @@ import { DOCK_BODY,dockBottomGap,payBottom,PAY_CENTRE_SCALE,PAY_EDGE,PAY_SIZE } 
 import { isHomePath,isTabPath } from "./useChromeScroll";
 import { Text } from "@/components/ds/Text";
 import { MotionTabBar } from "./MotionTabBar";
-import { MinimalDock } from "./MinimalDock";
+import { MINIMAL_PAY_ROOM,MinimalDock } from "./MinimalDock";
 import { MinimalThemeScope, useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { PayTabButton } from "./PayTabButton";
 
@@ -34,7 +34,7 @@ const NO_PAY_PATHS=[
  "/add-transaction","/request-new","/request-pay","/import-statement","/statement-create","/support/new","/ekash",
 ];
 /** Choosing a transaction's category is a step inside another task. */
-export const payBelongs=(path:string)=>!NO_PAY_PATHS.includes(path)&&!path.startsWith("/category/");
+export const payBelongs=(path:string)=>!NO_PAY_PATHS.includes(path)&&!path.startsWith("/category/")&&!path.startsWith("/pay/");
 
 /** Screens (and the open keyboard) where neither the dock nor the Pay button shows. */
 function chromeHidden(path:string,keyboardHeight:number){
@@ -81,7 +81,9 @@ function GlobalPayButton({config}:{config:Awaited<ReturnType<typeof fetchPayConf
  // Where Pay doesn't belong it fades where it stands, so coming back to a tab doesn't slide it in from the corner.
  useEffect(()=>{if(belongs)corner.set(withTiming(onTabs?0:1,{duration:280,reduceMotion:ReduceMotion.System}));},[belongs,onTabs,corner]);
  useEffect(()=>{shown.set(withTiming(belongs?1:0,{duration:180,reduceMotion:ReduceMotion.System}));},[belongs,shown]);
- const animated=useAnimatedStyle(()=>{const away=corner.get(),c=compactProgress?.get()??0;return {opacity:shown.get(),display:shown.get()<=0?"none":"flex",left:(width-PAY_SIZE)/2+(width-insets.right-PAY_EDGE-PAY_SIZE-(width-PAY_SIZE)/2)*away,bottom:Math.max(keyboard.get()+18,payBottom(insets.bottom,c)+liftNow.get()*(1-away)),transform:[{scale:(1+(PAY_CENTRE_SCALE-1)*(1-away))*(1-0.06*c)}]};});
+ // Minimal, scrolling down: the bar shrinks to the left and Pay slides into the room on its right, level with the bar.
+ const side=dockSide(insets),besideLeft=width-side-(MINIMAL_PAY_ROOM+PAY_SIZE)/2,besideBottom=dockBottomGap(insets.bottom)+DOCK_BODY-40-PAY_SIZE/2;
+ const animated=useAnimatedStyle(()=>{const away=corner.get(),c=compactProgress?.get()??0,m=minimal?c*(1-away):0;const left=(width-PAY_SIZE)/2+(width-insets.right-PAY_EDGE-PAY_SIZE-(width-PAY_SIZE)/2)*away;const bottom=payBottom(insets.bottom,c)+liftNow.get()*(1-away);return {opacity:shown.get(),display:shown.get()<=0?"none":"flex",left:left+(besideLeft-left)*m,bottom:Math.max(keyboard.get()+18,bottom+(besideBottom-bottom)*m),transform:[{scale:(1+(PAY_CENTRE_SCALE-1)*(1-away)*(1-m))*(1-0.06*c*(minimal?0:1))}]};});
  const labelStyle=useAnimatedStyle(()=>({opacity:(1-(compactProgress?.get()??0))*(1-corner.get())}));
  if(!payOn||chromeHidden(path,keyboardHeight))return null;
  return <View pointerEvents={belongs?"box-none":"none"} accessibilityElementsHidden={!belongs} importantForAccessibility={belongs?"auto":"no-hide-descendants"} style={StyleSheet.absoluteFill}><Animated.View testID="global-pay-position" style={[styles.floating,animated]}><GuideAnchor persistent id="pay-launcher"><PayTabButton floating onPress={()=>{Keyboard.dismiss();router.push(ready?.assistedPay?"/pay-new":"/pay-sheet");}} onHold={target?()=>{Keyboard.dismiss();router.push(target);}:undefined} holdMs={prefs.durationMs} hint={holdHint(prefs,ready)}/></GuideAnchor>{onTabs&&!minimal?<Animated.View accessibilityElementsHidden style={[{position:"absolute",top:54,width:48,alignItems:"center"},labelStyle]}><Text variant="caption" color="textPrimary" style={{fontSize:11,lineHeight:14}}>Pay</Text></Animated.View>:null}</Animated.View></View>;

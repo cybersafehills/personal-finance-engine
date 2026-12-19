@@ -2,10 +2,11 @@ import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
 import { PayPromptCard } from "@/features/app-experience/PayPromptCard";
 import { usePayPrompt } from "@/features/app-experience/payPrompt";
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import * as Linking from "expo-linking";
 import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
+import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 
 import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, recordPayHandoff, startSaveOn } from "@/api/mobile-api";
 import { ReceiverField } from "@/features/pay/ReceiverField";
@@ -21,7 +22,8 @@ import { MinimalSaveOnSheet } from "@/features/save-on/MinimalSaveOnSheet";
 import { SaveOnLine } from "@/features/save-on/SaveOnLine";
 import { SaveOnStatusRow } from "@/features/save-on/SaveOnStatusRow";
 import { SaveOnBanner, SaveOnSheet } from "@/features/save-on/SaveOnSheet";
-import type { SaveOnOffer } from "@/features/save-on/types";
+import type { SaveOnOffer, SingleTransferFee } from "@/features/save-on/types";
+import type { AfterFee } from "@/features/pay/paying-balance";
 import type { PayIntent } from "@/features/pay/types";
 import { Button, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -35,6 +37,8 @@ import { accountNetwork, formatLocalMsisdn } from "@/features/pay/target";
 import { EKASH_LIMIT_RWF, missingDigitsNote, networkOf, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
 import { AccountPicker } from "@/features/pay/AccountPicker";
 import { PayingBalanceLine } from "@/features/pay/PayingBalanceLine";
+import { AfterSendingCard } from "@/features/pay/AfterSendingCard";
+import { BalanceIsland } from "@/features/pay/BalanceIsland";
 import { ProviderLogo } from "@/components/brand/ProviderLogo";
 import { createKeyTracker } from "@/features/pay/key";
 import { type PayKind } from "@/features/pay/new-form";
@@ -127,6 +131,9 @@ export default function PayNew() {
   // a keypad, then Send. Classic keeps one screen. Either way this screen is the only one
   // that prepares a payment.
   const minimal = useMinimalMode();
+  const { keyboardHeight } = useNavigationChrome();
+  // The context, not the hook, so the screen still renders without a provider (tests).
+  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const [step, setStep] = useState<"receiver" | "amount">(() =>
     params.contact || params.to || params.saved || params.template || params.merchantCode || posterPrefill(params).merchantCode ? "amount" : "receiver");
   const [active, setActive] = useState<"number" | "amount" | null>(() => (params.contact || params.to || params.saved || params.template || params.merchantCode ? "amount" : "number"));
@@ -263,7 +270,7 @@ export default function PayNew() {
   const [seenCode, setSeenCode] = useState<string | null>(null);
   // The last eKash code handed to the dialer, offered for sharing while the receiver is unchanged.
   const [dialled, setDialled] = useState<{ code: string; receiver: string } | null>(null);
-  const [offerFor, setOfferFor] = useState<{ key: string; offer: SaveOnOffer | null; problem?: boolean; off?: boolean } | null>(null);
+  const [offerFor, setOfferFor] = useState<{ key: string; offer: SaveOnOffer | null; fee?: SingleTransferFee | null; problem?: boolean; off?: boolean } | null>(null);
   const [saveOnBusy, setSaveOnBusy] = useState(false);
   const [contactBusy, setContactBusy] = useState(false);
   // Bumped on return to this screen, so a changed Save On setting is asked about again.
@@ -273,6 +280,7 @@ export default function PayNew() {
   const offerKey =
     splitsOn && kind === "pay_person" && receiver.kind === "momo" && typedAmount !== null ? JSON.stringify([chosenId, receiver.msisdn, typedAmount, offerRevision]) : null;
   const offer = offerKey !== null && offerFor?.key === offerKey ? offerFor.offer : null;
+  const singleFee = offerKey !== null && offerFor?.key === offerKey ? offerFor.fee ?? null : null;
   useEffect(() => {
     if (offerKey === null || !kind || typedAmount === null || receiver.kind !== "momo") return;
     let cancelled = false;
@@ -282,7 +290,7 @@ export default function PayNew() {
       const found = res?.ok ? res.offer : null;
       // No offer can mean Save On is switched off, which is worth saying.
       const prefs = res?.ok && !found ? await Promise.resolve().then(() => fetchSaveOnPrefs()).catch(() => null) : null;
-      if (!cancelled) setOfferFor({ key: offerKey, offer: found, problem: !res?.ok, off: prefs?.ok === true && !prefs.preferences.feeSavingEnabled });
+      if (!cancelled) setOfferFor({ key: offerKey, offer: found, fee: res?.ok ? res.fee : null, problem: !res?.ok, off: prefs?.ok === true && !prefs.preferences.feeSavingEnabled });
     }, 400);
     return () => {
       cancelled = true;
@@ -611,6 +619,12 @@ export default function PayNew() {
     : offerFor?.key !== offerKey ? "checking"
     : offerFor.problem ? "unavailable"
     : offerFor.off ? "off" : "none";
+  // The fee to take off the balance: Save On's total for its transfers while it is offered and
+  // not passed over, else what one transfer costs. Unknown stays unknown (shown "before fees").
+  const splitFee = offer?.kind === "fee_saving" && passedFor !== offerKey && offer.plannedFeeMinor !== null ? offer.plannedFeeMinor : null;
+  const oneFee = singleFee?.feeMinor ?? offer?.singleFeeMinor ?? null;
+  const afterFee: AfterFee | null = splitFee !== null ? { minor: BigInt(splitFee), saveOn: true, transfers: offer?.parts.length }
+    : oneFee !== null ? { minor: BigInt(oneFee), saveOn: false } : null;
 
   if (services) {
     return (
@@ -660,11 +674,13 @@ export default function PayNew() {
     const sendLabel = airtelMenu ? "Open Airtel menu" : `${person ? "Send" : "Pay"}${amount !== null ? ` ${formatRwf(amount)}` : ""}`;
 
     if (step === "receiver") {
+      const keypadTop = keyboardHeight > 0 ? keyboardHeight : bottomInset;
       return (
-        <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["left", "right", "bottom"]}>
+        <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["left", "right"]}>
           <ScreenHeader title="" />
-          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
-            <ScrollView contentContainerStyle={[styles.content, styles.whoContent]} keyboardShouldPersistTaps="handled">
+          <View style={{ flex: 1 }}>
+            {/* Room under the content for the keypad and, once something is typed, Next. */}
+            <ScrollView contentContainerStyle={[styles.content, styles.whoContent, { paddingBottom: keypadTop + (query || message ? 96 : 16) }]} keyboardShouldPersistTaps="handled">
               {/* One question, one field, two ways to fill it: nothing else competes for attention. */}
               <Text style={styles.whoTitle} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>Who are you paying?</Text>
               <View>
@@ -747,14 +763,15 @@ export default function PayNew() {
               <PartnerPlacement slot="bottom" id={person ? "pay-person" : "pay-merchant"} paused={recipientText.length > 0} />
             </ScrollView>
             {/* Next only once something is typed: picking from the list or contacts goes straight on. */}
+            {/* Pinned to the top of the keypad: it may sit over the list, never under the keypad. */}
             {query || message ? (
-              <View style={styles.footer}>
+              <View style={[styles.whoFooter, { bottom: keypadTop }]} testID="who-next">
                 {message ? <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>{message}</Text> : null}
                 {ussd ? <Button label="Dial code" fullWidth loading={submitting} disabled={!ussd.complete} onPress={send} />
                   : <Button label="Next" fullWidth disabled={!usable} onPress={toAmount} />}
               </View>
             ) : null}
-          </KeyboardAvoidingView>
+          </View>
         </SafeAreaView>
       );
     }
@@ -764,6 +781,8 @@ export default function PayNew() {
         <ScreenHeader title={person ? "Send money" : "Pay merchant"} />
         <Stack.Screen options={{
           gestureEnabled: false,
+          // The balance takes the title's place; the title comes back while it isn't known.
+          headerTitle: () => <BalanceIsland accountId={chosenId} fallback={<Text variant="bodyStrong">{person ? "Send money" : "Pay merchant"}</Text>} />,
           headerLeft: () => <Pressable accessibilityRole="button" accessibilityLabel="Back to who to pay" onPress={toReceiver} style={styles.headerBack}><Feather name="chevron-left" size={24} color={colors.textPrimary} /></Pressable>,
         }} />
         <ScrollView contentContainerStyle={[styles.content, styles.amountContent]}>
@@ -782,8 +801,9 @@ export default function PayNew() {
             {loading ? <Text variant="caption" color="textMuted">Loading your accounts…</Text>
               : accounts && accounts.length === 0 ? <Text variant="caption" color="attention" style={styles.center}>{person ? "You need a mobile-money account in OneLedger to prepare a payment." : "Merchant payments need an MTN MoMo account in OneLedger."}</Text>
               : accounts ? <AccountPicker accounts={accounts} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} /> : null}
-            {/* The balance sits right under the amount it has to cover. */}
-            <PayingBalanceLine accountId={chosenId} amount={amount} center />
+            {/* What stays once this payment and its fee go: the fee Save On would charge
+                unless one transfer was chosen, else the single-transfer fee. */}
+            <AfterSendingCard accountId={chosenId} amount={amount} fee={afterFee} />
           </View>
         </ScrollView>
         <View style={[styles.footer, styles.amountFooter]} testID="pay-footer">
@@ -1097,6 +1117,7 @@ const WHO_ROW = 56;
 const useStyles = makeStyles((colors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   content: { paddingHorizontal: 20, paddingVertical: 6, gap: 8, width: "100%", maxWidth: 480, alignSelf: "center" },
+  whoFooter: { position: "absolute", left: 0, right: 0, paddingHorizontal: 20, paddingVertical: 10, gap: 6, backgroundColor: colors.background },
   footer: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 8, gap: 6, width: "100%", maxWidth: 480, alignSelf: "center", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle, backgroundColor: colors.surface },
   center: { textAlign: "center" },
   nameButton: { width: 44, height: 44, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
