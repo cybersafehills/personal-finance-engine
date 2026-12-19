@@ -1,3 +1,5 @@
+import { COMPANY_LINE } from "../../../../web/shared/company";
+
 // The English words: the source every other language is checked against. A French or
 // Kinyarwanda catalog has exactly this shape (see ../messages.ts), so a key added here and
 // forgotten in French fails the type check instead of silently showing English.
@@ -8,6 +10,7 @@
 
 const en = {
   common: {
+    companyLine: COMPANY_LINE,
     back: "Back",
     change: "Change",
     close: "Close",
@@ -109,6 +112,7 @@ const en = {
     from: "MoMo message (example)",
     body: "TxId 4471. Your payment of 12,500 RWF to Simba Supermarket has been completed.",
     category: "Groceries, today 18:04",
+    amount: "−12,500",
     budget: "Groceries: RWF 62,000 of 100,000 this month",
     waiting: "Waiting for your tap",
   },

@@ -173,3 +173,10 @@ test("offers the language on the first screen and switches the journey at once",
   await press(fr.steps.welcome.cta);
   await header(fr.steps.value.title);
 });
+
+test("offers the language on the first screen when the journey starts from sign-in", async () => {
+  await render(<GetStarted />);
+  await header(COPY.value.title);
+  await fireEvent.press(screen.getByRole("radio", { name: "Français" }));
+  await header(fr.steps.value.title);
+});

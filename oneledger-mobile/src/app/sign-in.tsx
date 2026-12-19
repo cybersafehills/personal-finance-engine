@@ -9,7 +9,6 @@ import { useLock } from "@/features/lock/LockProvider";
 import { takePendingSignUp } from "@/features/welcome/pending-sign-up";
 import { getMessages, useMessages } from "@/i18n";
 import { config, isConfigured } from "@/lib/config";
-import { COMPANY_LINE } from "../../../web/shared/company";
 
 export default function SignIn() {
   // "Create account" on the welcome pages lands here first, then opens sign-up.
@@ -49,7 +48,7 @@ export default function SignIn() {
     <AuthScene
       title={t.title}
       subtitle={t.sub}
-      footer={<AuthCompanyLine>{COMPANY_LINE}</AuthCompanyLine>}
+      footer={<AuthCompanyLine>{m.common.companyLine}</AuthCompanyLine>}
     >
       {!isConfigured ? (
         <AuthNotice title={t.notConnectedTitle} message={t.notConnectedDev} tone="attention" />

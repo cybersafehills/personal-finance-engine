@@ -127,8 +127,9 @@ export function JourneyQuestions(props: Props) {
           </PressableScale>
         ) : null}
       >
-        {/* The language comes first, so every screen after this one is in it. */}
-        {screen === "welcome" ? <Chips label={m.common.language} options={LOCALES} value={locale} onChange={(next) => setLocale(next)} /> : null}
+        {/* The language comes on the first screen of either way in (from sign-in the journey
+            starts at "value"), so every screen after it is in that language. */}
+        {screen === (props.entry === "welcome" ? "welcome" : "value") ? <Chips label={m.common.language} options={LOCALES} value={locale} onChange={(next) => setLocale(next)} /> : null}
         {screen === "value" ? <DemoRecord /> : null}
         {question ? <AnswerChoices question={question} options={optionsFor(def, answers.intent).map((o) => ({ id: o.id, label: lookup(m.wording, o.id) ?? o.label }))} selected={selected} onToggle={toggle} /> : null}
         <Problem>{problem}</Problem>

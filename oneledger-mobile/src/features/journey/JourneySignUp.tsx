@@ -7,7 +7,6 @@ import { passwordRequirementHint } from "@/features/auth/registration";
 import { useMessages } from "@/i18n";
 import { useSignUp } from "@/features/auth/useSignUp";
 import { isConfigured } from "@/lib/config";
-import { COMPANY_LINE } from "../../../../web/shared/company";
 
 import { JourneyField, Problem } from "./Fields";
 import { JourneyFrame } from "./JourneyFrame";
@@ -38,7 +37,7 @@ export function JourneySignUp() {
       <Pressable accessibilityRole="link" onPress={() => router.push("/privacy-policy")} style={styles.privacy}>
         <Text variant="label" style={[styles.privacyText, sky]}>{m.common.privacyPolicy}</Text>
       </Pressable>
-      <Text variant="caption" style={sky}>{COMPANY_LINE}</Text>
+      <Text variant="caption" style={sky}>{m.common.companyLine}</Text>
     </JourneyFrame>
   );
 }

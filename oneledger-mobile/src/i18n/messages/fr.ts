@@ -1,3 +1,4 @@
+import { COMPANY_NAME } from "../../../../web/shared/company";
 import type { Messages } from "./en";
 
 // Le français. Même forme que l'anglais (en.ts) : une clé oubliée ici fait échouer la
@@ -9,6 +10,7 @@ import type { Messages } from "./en";
 
 const fr: Messages = {
   common: {
+    companyLine: `OneLedger est un produit de ${COMPANY_NAME}.`,
     back: "Retour",
     change: "Modifier",
     close: "Fermer",
@@ -104,6 +106,7 @@ const fr: Messages = {
     from: "Message MoMo (exemple)",
     body: "TxId 4471. Votre paiement de 12 500 RWF à Simba Supermarket a été effectué.",
     category: "Courses, aujourd'hui 18:04",
+    amount: "−12\u00a0500",
     budget: "Courses\u00a0: 62 000 RWF sur 100 000 ce mois-ci",
     waiting: "En attente de votre toucher",
   },

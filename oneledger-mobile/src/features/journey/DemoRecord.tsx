@@ -33,7 +33,7 @@ export function DemoRecord() {
                 <Text style={[sky, styles.name]}>Simba Supermarket</Text>
                 <Text style={[sky, styles.small]}>{m.category}</Text>
               </View>
-              <Text style={[sky, styles.amount]}>−12,500</Text>
+              <Text style={[sky, styles.amount]}>{m.amount}</Text>
             </View>
             <View style={styles.meter}><View style={styles.used} /></View>
             <Text style={[sky, styles.small]}>{m.budget}</Text>
