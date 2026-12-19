@@ -7,7 +7,7 @@ import { useState } from "react";
 import { dialCode, internationalPhone } from "@/features/onboarding/phone";
 import { checkPhoneCode, makePhonePrimary, sendPhoneCode } from "@/features/onboarding/phone-verification";
 import { saveContactPhone, type SaveResult } from "@/features/onboarding/service";
-import { PHONE_WORDS } from "@/features/phone/words";
+import { useMessages } from "@/i18n";
 
 import { JourneyField, PaperLine, Paper } from "./Fields";
 import type { JourneyFrameProps } from "./JourneyFrame";
@@ -19,8 +19,6 @@ type State =
   | { at: "code"; challengeId: string; number: string }
   | { at: "verified"; number: string; phoneId: string; isPrimary: boolean };
 
-const words = PHONE_WORDS.en.setup;
-
 export function usePhoneStep(options: {
   country: string;
   copy: { title: string; sub: string; cta: string; skip?: string };
@@ -30,6 +28,7 @@ export function usePhoneStep(options: {
   onDone: () => void;
 }): Screen {
   const { country, copy, busy, run, onSaved, onDone } = options;
+  const words = useMessages().phone.setup;
   const [state, setState] = useState<State>({ at: "number" });
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");

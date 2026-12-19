@@ -18,6 +18,3 @@ export async function hashCode(secret: string, userId: string, msisdn: string, c
   const mac = await crypto.subtle.sign("HMAC", key, enc.encode(`${userId}:${msisdn}:${code}`));
   return Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
 }
-
-export const smsText = (code: string): string =>
-  `${code} is your OneLedger code. It expires in 10 minutes. Never share it.`;

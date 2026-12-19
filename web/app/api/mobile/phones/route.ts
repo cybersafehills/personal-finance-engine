@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 
 import { isPhoneVerificationEnabled } from "../../../../lib/phone-numbers/gate";
 import { changePhoneNumber, confirmVerification, listPhoneNumbers, startVerification } from "../../../../lib/phone-numbers/service";
+import { smsLocale } from "../../../../lib/phone-numbers/words";
 import { MobileApiError, mobileGet, mobilePost, mobilePostOptions } from "../../../../lib/mobile-request";
 
 // GET /api/mobile/phones - the person's verified numbers. POST - verify the
@@ -27,14 +28,17 @@ export function POST(request: NextRequest) {
     const b = (body ?? {}) as Record<string, unknown>;
     const text = (v: unknown) => (typeof v === "string" && v.length <= 64 ? v : null);
 
+    // The language the app is showing: the text message and errors follow it.
+    const locale = smsLocale(b.locale);
+
     const result = b.action === "start" && text(b.phone)
-      ? await startVerification(userId, text(b.phone)!)
+      ? await startVerification(userId, text(b.phone)!, locale)
       : b.action === "confirm" && text(b.challengeId) && text(b.code)
-      ? await confirmVerification(userId, text(b.challengeId)!, text(b.code)!)
+      ? await confirmVerification(userId, text(b.challengeId)!, text(b.code)!, locale)
       : b.action === "primary" && text(b.phoneId)
-      ? await changePhoneNumber("primary", text(b.phoneId)!)
+      ? await changePhoneNumber("primary", text(b.phoneId)!, locale)
       : b.action === "remove" && text(b.phoneId)
-      ? await changePhoneNumber("remove", text(b.phoneId)!)
+      ? await changePhoneNumber("remove", text(b.phoneId)!, locale)
       : null;
     if (!result) throw new MobileApiError(422, "invalid_request", "Send a phone number or a code.");
     // Setup resumed after verifying: nothing left to do for this number.

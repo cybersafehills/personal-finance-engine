@@ -5,17 +5,16 @@ import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text, TextField 
 import { checkPhoneCode, makePhonePrimary, removePhone, sendPhoneCode, type PhoneResult } from "@/features/onboarding/phone-verification";
 import { normalizeRwandaMsisdn, formatLocalMsisdn } from "@/features/pay/target";
 import { fetchPhones } from "@/features/phone/api";
-import { PHONE_WORDS } from "@/features/phone/words";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n";
 import { space } from "@/theme/tokens";
 
-const words = PHONE_WORDS.en.manage;
-const setup = PHONE_WORDS.en.setup;
 const MAX_NUMBERS = 3;
 
 // The numbers you pay from: add one (proved by a texted code), choose the primary
 // one, remove one. Same rules as the web page; the server enforces them.
 export default function PhoneNumbers() {
+  const { manage: words, setup } = useMessages().phone;
   const load = useCallback(() => fetchPhones(), []);
   const { data, loading, refresh } = useQuery(load);
   const [phone, setPhone] = useState("");

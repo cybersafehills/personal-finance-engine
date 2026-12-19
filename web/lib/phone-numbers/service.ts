@@ -2,8 +2,9 @@ import "server-only";
 import { supabaseServer } from "../supabase-server";
 import { supabaseSession } from "../supabase-session-server";
 import { formatLocalMsisdn, normalizeRwandaMsisdn } from "../pay/phone";
-import { generateCode, hashCode, smsText } from "./otp";
+import { generateCode, hashCode } from "./otp";
 import { sendSms } from "./sms";
+import { PHONE_SERVER_WORDS, type SmsLocale } from "./words";
 
 // Shared by the web server actions and POST /api/mobile/phones. Callers MUST
 // have checked the gate and identity: `userId` is trusted here, because only
@@ -35,12 +36,10 @@ export async function listPhoneNumbers(): Promise<PhoneNumber[]> {
   }));
 }
 
-const FAILED = "Couldn't send the code. Try again in a moment.";
-const LIMITED = "Too many codes have been sent. Try again later.";
-
-export async function startVerification(userId: string, input: string): Promise<StartResult> {
+export async function startVerification(userId: string, input: string, locale: SmsLocale = "en"): Promise<StartResult> {
+  const words = PHONE_SERVER_WORDS[locale];
   const { normalized } = normalizeRwandaMsisdn(input);
-  if (!normalized) return { ok: false, error: "Enter a Rwandan mobile number, e.g. 078 812 3456." };
+  if (!normalized) return { ok: false, error: words.badNumber };
 
   const code = generateCode();
   const admin = supabaseServer();
@@ -51,30 +50,31 @@ export async function startVerification(userId: string, input: string): Promise<
   });
   if (error) {
     console.error("start_phone_verification failed:", error.message);
-    return { ok: false, error: FAILED };
+    return { ok: false, error: words.sendFailed };
   }
   const res = data as { status: string; id?: string; retry_after?: number };
   switch (res.status) {
     case "send":
       break;
     case "already_verified":
-      return { ok: false, error: "You've already verified that number.", alreadyVerified: true };
+      return { ok: false, error: words.alreadyVerified, alreadyVerified: true };
     case "too_many_numbers":
-      return { ok: false, error: "You can keep up to 3 numbers. Remove one first." };
+      return { ok: false, error: words.full };
     case "wait":
-      return { ok: false, error: `Wait ${res.retry_after ?? 60} seconds before asking for another code.` };
+      return { ok: false, error: words.wait(res.retry_after ?? 60) };
     default:
-      return { ok: false, error: LIMITED };
+      return { ok: false, error: words.limited };
   }
   // A refused send keeps its row: retrying a broken gateway stays throttled.
-  if (!(await sendSms(normalized, smsText(code)))) return { ok: false, error: FAILED };
+  if (!(await sendSms(normalized, words.sms(code)))) return { ok: false, error: words.sendFailed };
   return { ok: true, challengeId: res.id!, display: formatLocalMsisdn(normalized) };
 }
 
-export async function confirmVerification(userId: string, challengeId: string, typed: string): Promise<ConfirmResult> {
+export async function confirmVerification(userId: string, challengeId: string, typed: string, locale: SmsLocale = "en"): Promise<ConfirmResult> {
+  const words = PHONE_SERVER_WORDS[locale];
   const code = typed.replace(/\s/g, "");
-  if (!/^\d{6}$/.test(code)) return { ok: false, error: "Enter the 6-digit code." };
-  const expired = { ok: false as const, error: "That code has expired. Ask for a new one." };
+  if (!/^\d{6}$/.test(code)) return { ok: false, error: words.codeShape };
+  const expired = { ok: false as const, error: words.expired };
   const admin = supabaseServer();
 
   // The hash is bound to the number, so read which number this challenge was for.
@@ -93,25 +93,25 @@ export async function confirmVerification(userId: string, challengeId: string, t
   });
   if (error) {
     console.error("check_phone_verification failed:", error.message);
-    return { ok: false, error: "Couldn't check the code. Try again." };
+    return { ok: false, error: words.checkFailed };
   }
   const res = data as { status: string; phone_id?: string; is_primary?: boolean; attempts_left?: number };
   switch (res.status) {
     case "verified":
       return { ok: true, phoneId: res.phone_id!, isPrimary: res.is_primary === true };
     case "wrong":
-      return { ok: false, error: res.attempts_left ? `That code isn't right. ${res.attempts_left} tries left.` : "That code isn't right. Ask for a new one." };
+      return { ok: false, error: res.attempts_left ? words.triesLeft(res.attempts_left) : words.wrong };
     case "locked":
-      return { ok: false, error: "Too many wrong tries. Ask for a new code." };
+      return { ok: false, error: words.locked };
     case "too_many_numbers":
-      return { ok: false, error: "You can keep up to 3 numbers. Remove one first." };
+      return { ok: false, error: words.full };
     default:
       return expired;
   }
 }
 
-export async function changePhoneNumber(action: "primary" | "remove", id: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function changePhoneNumber(action: "primary" | "remove", id: string, locale: SmsLocale = "en"): Promise<{ ok: true } | { ok: false; error: string }> {
   const supabase = await supabaseSession();
   const { error } = await supabase.rpc(action === "primary" ? "set_primary_phone_number" : "remove_phone_number", { p_id: id });
-  return error ? { ok: false, error: "Couldn't update your numbers. Try again." } : { ok: true };
+  return error ? { ok: false, error: PHONE_SERVER_WORDS[locale].updateFailed } : { ok: true };
 }

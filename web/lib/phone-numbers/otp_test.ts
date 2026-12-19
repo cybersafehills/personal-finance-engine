@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
-import { generateCode, hashCode, smsText } from "./otp.ts";
+import { generateCode, hashCode } from "./otp.ts";
+import { PHONE_SERVER_WORDS, smsLocale } from "./words.ts";
 
 Deno.test("a code is six digits, and varies", () => {
   const codes = Array.from({ length: 50 }, generateCode);
@@ -15,7 +16,16 @@ Deno.test("the stored hash is bound to the secret, person, number and code", asy
   }
 });
 
-Deno.test("the message carries the code and fits one SMS", () => {
-  assert(smsText("123456").startsWith("123456 "));
-  assert(smsText("123456").length <= 160);
+Deno.test("the message carries the code and fits one SMS in each language", () => {
+  for (const words of Object.values(PHONE_SERVER_WORDS)) {
+    const text = words.sms("123456");
+    assert(text.startsWith("123456 "));
+    // Plain ASCII keeps one message at 160 characters.
+    assert(/^[\x20-\x7e]{1,160}$/.test(text));
+  }
+});
+
+Deno.test("only a language the app offers is used", () => {
+  assertEquals(smsLocale("fr"), "fr");
+  for (const other of ["en", "rw", "FR", "", undefined, 1]) assertEquals(smsLocale(other), "en");
 });

@@ -17,7 +17,8 @@ English (`en`) and French (`fr`) are live; Kinyarwanda (`rw`) is prepared but no
 ## Covered today
 
 The onboarding journey (welcome, questions, sign-up, email code, setup, camp, plans),
-sign-in and its two-step code screen, and the messages they show. The rest of the app is still English and moves over
+sign-in and its two-step code screen, mobile number verification and management,
+buying airtime and electricity, and the messages they show. The rest of the app is still English and moves over
 section by section: add a section to `en.ts`, translate it in `fr.ts`, switch the screens.
 
 Not yet translated: text that comes from the server (for example the plan recommendation

@@ -13,13 +13,12 @@ import { fetchMeters, saveMeter, type Meter } from "@/features/pay/meters";
 import { loadPayableAccounts } from "@/features/pay/payment-accounts";
 import { pickPhoneContact } from "@/features/pay/phone-contacts";
 import { formatLocalMsisdn, normalizeRwandaMsisdn } from "@/features/pay/target";
-import { UTILITY_WORDS } from "@/features/pay/utility-words";
 import { fetchPhones } from "@/features/phone/api";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n";
 import { formatRwf } from "@/lib/money";
 import { space } from "@/theme/tokens";
 
-const words = UTILITY_WORDS.en;
 const METER = /^\d{6,20}$/;
 
 // Airtime and electricity. The server picks the code (own number, someone else's,
@@ -27,10 +26,11 @@ const METER = /^\d{6,20}$/;
 // then opens the dialer with the code the server built, as the Pay screen does.
 export default function PayUtility() {
   const { type } = useLocalSearchParams<{ type?: string }>();
+  const words = useMessages().utility;
   if (type !== "buy_airtime" && type !== "buy_electricity") {
     return (
       <Screen>
-        <EmptyState title="Nothing to pay here" description="Open Pay and choose a service." />
+        <EmptyState title={words.nothingTitle} description={words.nothingSub} />
       </Screen>
     );
   }
@@ -38,6 +38,7 @@ export default function PayUtility() {
 }
 
 function UtilityForm({ kind }: { kind: "buy_airtime" | "buy_electricity" }) {
+  const words = useMessages().utility;
   const airtime = kind === "buy_airtime";
 
   // Both codes are published for MTN only: the same accounts a merchant payment can use.

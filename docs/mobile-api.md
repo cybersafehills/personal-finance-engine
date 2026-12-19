@@ -427,7 +427,8 @@ shared bearer guard (second factor required when the account has one).
 ## `GET`/`POST /api/mobile/phones`, `GET`/`POST /api/mobile/meters`
 
 Phones: `GET` returns `{ enabled, phones }`; `POST` takes an `action` (send a
-code, confirm it, make primary, remove). Meters: `GET` lists the Space's saved
+code, confirm it, make primary, remove) and an optional `locale` (`"en"` default,
+`"fr"`) for the text message and error sentences. Meters: `GET` lists the Space's saved
 meters; `POST { meterNumber, name?, makeDefault }` saves one (`403` when
 assisted pay is off). Same guard as the rest.
 

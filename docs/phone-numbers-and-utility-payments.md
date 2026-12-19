@@ -47,7 +47,10 @@ when the migration is applied, which also changes what the existing
 
 ## Not done
 
-French strings sit beside the English ones in the app
-(`features/phone/words.ts`, `features/pay/utility-words.ts`) but are not shown:
-wiring them waits for the language system, and they need a native reader. The
-privacy policy wording about Pindo is a draft for the owner to approve.
+The app's number and utility screens are in English and French
+(`oneledger-mobile/src/i18n`). The app sends its language to `/api/mobile/phones`,
+so the text message and the errors follow it (`web/lib/phone-numbers/words.ts`).
+Web pages are English. The French needs a native reader. The "Mobile numbers"
+row in Settings and errors from preparing a payment are still English, like the
+rest of those screens. The privacy policy wording about Pindo is a draft for the
+owner to approve.
