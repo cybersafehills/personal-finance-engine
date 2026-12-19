@@ -20,7 +20,7 @@ export function POST(request: NextRequest) {
     const parsed = parseSplitOffer(body);
     if (!parsed.ok) throw new MobileApiError(422, "invalid_request", parsed.message);
     const { ctx, splitsOn } = await mobileSplitCtx(userId, token, { offerOnly: true });
-    if (!splitsOn) return { offer: null };
+    if (!splitsOn) return { offer: null, fee: null };
     return unwrapSplit(await offerForPayment(ctx, parsed.value));
   });
 }

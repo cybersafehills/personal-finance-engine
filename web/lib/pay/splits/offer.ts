@@ -205,3 +205,37 @@ export async function getSplitOffer(args: {
     threshold: prefs.threshold,
   };
 }
+
+/**
+ * The fee for sending the whole amount as ONE transfer, for the "left after sending"
+ * figure in the app. Only from a verified provider tariff, and only where the route is
+ * known: a person transfer to a number on the payer's own network. Anything else
+ * (merchants, eKash, other networks, no verified tariff) is null, meaning "not known",
+ * never zero. Independent of the person's Save On setting.
+ */
+export type SingleTransferFee = {
+  feeMinor: string;
+  source: { label: string; url: string | null; asOf: string | null };
+};
+
+export async function getSingleTransferFee(args: {
+  supabase: Session;
+  input: SplitOfferInput;
+  now?: Date;
+}): Promise<SingleTransferFee | null> {
+  const { supabase, input } = args;
+  const now = args.now ?? new Date();
+  if (input.currency !== "RWF" || input.networkSlug || input.paymentType !== "pay_person") return null;
+  if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) return null;
+  const norm = input.recipientMsisdn ? normalizeRwandaMsisdn(input.recipientMsisdn) : null;
+  const recipientProvider = norm?.normalized ? guessProvider(norm.normalized) : null;
+  const payerProvider = providerNetworkForAccount(input.accountProvider);
+  if (!payerProvider || payerProvider !== recipientProvider) return null;
+  const loaded = await loadProviderTariffs(supabase, PROVIDER_SLUG[payerProvider], "send_money");
+  if (!loaded) return null;
+  const bands = tariffToBands(loaded.tariffs, "RWF", now);
+  if (bands.status !== "ok") return null;
+  const fee = feeForAmount(bands.bands, BigInt(input.amountMinor));
+  if (fee === null) return null;
+  return { feeMinor: s(fee), source: { label: bands.sourceLabel, url: bands.sourceUrl, asOf: bands.verifiedAt } };
+}
