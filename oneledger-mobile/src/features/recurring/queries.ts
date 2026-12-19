@@ -29,6 +29,8 @@ export type RecurringPayment = {
   status: "active" | "paused" | "ended";
   lastSettledOn: string | null;
   lastSettledAction: "paid" | "skipped" | null;
+  /** The last due date was settled by a payment that arrived (it can be undone). */
+  settledByMatch: boolean;
   note: string | null;
   /**
    * The transaction it was made from, kept only when that payee can be paid again
@@ -39,14 +41,14 @@ export type RecurringPayment = {
 };
 
 const COLUMNS =
-  "id, name, direction, amount_minor, amount_varies, currency, account_id, counterparty_name, cadence, interval_count, anchor_date, next_due_date, ends_on, reminder_days_before, status, last_settled_on, last_settled_action, note, source_transaction_id, accounts(name)";
+  "id, name, direction, amount_minor, amount_varies, currency, account_id, counterparty_name, cadence, interval_count, anchor_date, next_due_date, ends_on, reminder_days_before, status, last_settled_on, last_settled_action, last_settled_by, note, source_transaction_id, accounts(name)";
 
 type Row = {
   id: string; name: string; direction: "out" | "in"; amount_minor: number | string; amount_varies: boolean;
   currency: string; account_id: string | null; counterparty_name: string | null; cadence: Cadence;
   interval_count: number; anchor_date: string; next_due_date: string; ends_on: string | null;
   reminder_days_before: number | null; status: RecurringPayment["status"]; last_settled_on: string | null;
-  last_settled_action: RecurringPayment["lastSettledAction"]; note: string | null; source_transaction_id?: string | null;
+  last_settled_action: RecurringPayment["lastSettledAction"]; last_settled_by?: "person" | "match" | null; note: string | null; source_transaction_id?: string | null;
   accounts?: { name: string } | { name: string }[] | null;
 };
 
@@ -57,7 +59,7 @@ function fromRow(r: Row): RecurringPayment {
     currency: r.currency, accountId: r.account_id, accountName: account?.name ?? null, counterpartyName: r.counterparty_name,
     cadence: r.cadence, intervalCount: r.interval_count, anchorDate: r.anchor_date, nextDueDate: r.next_due_date,
     endsOn: r.ends_on, reminderDaysBefore: r.reminder_days_before, status: r.status, lastSettledOn: r.last_settled_on,
-    lastSettledAction: r.last_settled_action, note: r.note, sourceTransactionId: r.source_transaction_id ?? null,
+    lastSettledAction: r.last_settled_action, settledByMatch: r.last_settled_by === "match" && r.last_settled_on !== null, note: r.note, sourceTransactionId: r.source_transaction_id ?? null,
   };
 }
 
@@ -226,4 +228,10 @@ export async function settleRecurring(id: string, dueDate: string, action: "paid
   const { data, error } = await client().rpc("advance_recurring_payment", { p_id: id, p_from: dueDate, p_action: action });
   if (error) throw new Error("Couldn't update it. Check your connection and try again.");
   return data as string;
+}
+
+/** "That wasn't it": an arriving payment was wrongly taken as this one; its due date is due again. */
+export async function undoRecurringMatch(id: string): Promise<void> {
+  const { error } = await client().rpc("undo_recurring_match", { p_id: id });
+  if (error) throw new Error("Couldn't undo that. Check your connection and try again.");
 }

@@ -1,5 +1,5 @@
 import { howOftenFor, parseRecurringDraft, remindDays, remindValue, type RecurringDraft } from "../form";
-import { monthlyTotals, monthlyTotalText, payNowRoute, recurringAmount } from "../display";
+import { matchedText, monthlyTotals, monthlyTotalText, payNowRoute, recurringAmount } from "../display";
 import { sortRecurring, type RecurringPayment } from "../queries";
 
 jest.mock("@/api/supabase", () => ({ supabase: null }));
@@ -52,7 +52,7 @@ const p = (over: Partial<RecurringPayment>): RecurringPayment => ({
   id: "r", name: "Rent", direction: "out", amountMinor: 150000, amountVaries: false, currency: "RWF", accountId: null,
   accountName: null, counterpartyName: null, cadence: "monthly", intervalCount: 1, anchorDate: "2026-01-05",
   nextDueDate: "2027-01-05", endsOn: null, reminderDaysBefore: 1, status: "active", lastSettledOn: null,
-  lastSettledAction: null, note: null, sourceTransactionId: null, ...over,
+  lastSettledAction: null, settledByMatch: false, note: null, sourceTransactionId: null, ...over,
 });
 
 describe("showing recurring payments", () => {
@@ -87,5 +87,17 @@ describe("Pay now", () => {
     expect(payNowRoute(p({ status: "paused" }))).toBeNull();
     expect(payNowRoute(p({ status: "ended" }))).toBeNull();
     expect(payNowRoute(p({ currency: "USD" }))).toBeNull();
+  });
+});
+
+describe("matchedText", () => {
+  const p = { settledByMatch: true, lastSettledOn: "2026-12-19", direction: "out" as const };
+  it("says an arriving payment settled it, dated without the year this year", () => {
+    expect(matchedText(p, "2026-12-20")).toBe("Marked paid for 19 Dec: a matching payment went out.");
+    expect(matchedText({ ...p, direction: "in" }, "2027-01-02")).toBe("Marked received for 19 Dec 2026: a matching payment came in.");
+  });
+  it("says nothing when a person settled it", () => {
+    expect(matchedText({ ...p, settledByMatch: false }, "2026-12-20")).toBeNull();
+    expect(matchedText({ ...p, lastSettledOn: null }, "2026-12-20")).toBeNull();
   });
 });
