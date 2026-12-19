@@ -4,7 +4,9 @@
 // answer (offline, older server) hides nothing, so nothing that worked
 // before disappears.
 
-export type MoreFlag = "fold" | "referrals" | "support" | "wallets" | "people" | "paymentRequests" | "insightsCenter" | "statements" | "insights" | "spaces" | "bills" | "integrations" | "developer" | "assistedPay" | "ussdDirectory" | "paySplits";
+import { getMessages } from "@/i18n";
+
+export type MoreFlag = "fold" | "referrals" | "support" | "wallets" | "people" | "paymentRequests" | "insightsCenter" | "statements" | "insights" | "spaces" | "bills" | "integrations" | "developer" | "assistedPay" | "ussdDirectory" | "paySplits" | "lenderSummary" | "aiAssessment" | "credits";
 
 export type MoreFlags = Partial<Record<MoreFlag, boolean>>;
 
@@ -12,13 +14,16 @@ export type MoreFlags = Partial<Record<MoreFlag, boolean>>;
 export type MoreRoute =
   | "/accounts"
   | "/account-sharing"
+  | "/ai-assessment"
   | "/bills"
   | "/categories"
+  | "/credits"
   | "/goals"
   | "/guides"
   | "/import-statement"
   | "/insights"
   | "/integrations"
+  | "/lender-summary"
   | "/my-banks"
   | "/partner-offers"
   | "/payment-activity"
@@ -89,6 +94,9 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
     links: [
       { route: "/reports", label: "Reports", hint: "Your daily financial reports." },
       { route: "/statements", label: "Statements", hint: "Generated statements to view or download.", requires: "statements" },
+      { route: "/lender-summary", label: "Lender summary", hint: "A PDF of your income and spending for a loan or rental application.", showHint: true, requires: "lenderSummary", onlyWhenOn: true },
+      { route: "/ai-assessment", label: "Assess my finances", hint: "An AI-written look at your last 30 days of recorded transactions.", showHint: true, requires: "aiAssessment", onlyWhenOn: true },
+      { route: "/credits", label: "Credits", hint: "Your OneLedger Credits for statements, reports and AI assessments.", showHint: true, requires: "credits", onlyWhenOn: true },
       { route: "/import-statement", label: "Import a statement", hint: "Add past transactions from a CSV file.", showHint: true },
     ],
   },
@@ -116,6 +124,12 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
   },
 ];
 
+/** A link's words in the person's language, where the catalog has them (credits work only so far). */
+function translated(link: MoreLink): MoreLink {
+  const words = (getMessages().paid.more as Record<string, { label: string; hint: string } | undefined>)[link.route];
+  return words ? { ...link, ...words } : link;
+}
+
 /** Groups with switched-off features removed; empty groups are dropped. An explicit `false` hides; dark-by-default features need an explicit `true`. */
 export function visibleGroups(flags: MoreFlags | null): MoreGroup[] {
   return MORE_GROUPS.map((group) => ({
@@ -123,7 +137,7 @@ export function visibleGroups(flags: MoreFlags | null): MoreGroup[] {
     links: group.links.filter((l) => {
       if (!l.requires) return true;
       return l.onlyWhenOn ? flags?.[l.requires] === true : flags?.[l.requires] !== false;
-    }),
+    }).map(translated),
   })).filter((group) => group.links.length > 0);
 }
 
@@ -134,7 +148,7 @@ export function parseMoreFlags(status: number, body: unknown): MoreFlags | null 
   if (b.ok !== true || typeof b.config !== "object" || b.config === null) return null;
   const c = b.config as Record<string, unknown>;
   const flags: MoreFlags = {};
-  for (const key of ["fold", "referrals", "support", "wallets", "people", "paymentRequests", "insightsCenter", "statements", "insights", "spaces", "bills", "integrations", "developer", "assistedPay", "ussdDirectory", "paySplits"] as const) {
+  for (const key of ["fold", "referrals", "support", "wallets", "people", "paymentRequests", "insightsCenter", "statements", "insights", "spaces", "bills", "integrations", "developer", "assistedPay", "ussdDirectory", "paySplits", "lenderSummary", "aiAssessment", "credits"] as const) {
     if (typeof c[key] === "boolean") flags[key] = c[key];
   }
   return flags;

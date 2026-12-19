@@ -2,6 +2,7 @@ import { GrowthSession } from "@/features/growth/GrowthSession";
 import { config } from "@/lib/config";
 import { NavigationTheme } from "@/theme/NavigationTheme";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
+import { loadSavedLocale } from "@/i18n";
 import { Geist_400Regular } from "@expo-google-fonts/geist/400Regular";
 import { Geist_500Medium } from "@expo-google-fonts/geist/500Medium";
 import { Geist_600SemiBold } from "@expo-google-fonts/geist/600SemiBold";
@@ -9,6 +10,7 @@ import { Geist_700Bold } from "@expo-google-fonts/geist/700Bold";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { AppleStoreSession } from "@/features/plan/AppleStoreSession";
+import { AppleCreditsSession } from "@/features/credits/AppleCreditsSession";
 import { useEffect, useState } from "react";
 import { useOpenPendingLink } from "@/features/native-actions/useOpenPendingLink";
 
@@ -83,6 +85,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     <WelcomeContext.Provider value={welcome.markSeen}>
       <AccountScreens.Provider value={{ open: accountOpen, ask: () => setAccountAsked(true) }}>
       {session && !mfaRequired ? <AppleStoreSession key={session.user.id} /> : null}
+      {session && !mfaRequired ? <AppleCreditsSession key={`credits-${session.user.id}`} userId={session.user.id} /> : null}
       {config.growthOnboarding && !setup.loading ? <GrowthSession /> : null}
       <Stack
         screenOptions={{
@@ -147,6 +150,8 @@ export default function RootLayout() {
   // Read the remembered More/Settings flags while fonts and the session start, so those
   // screens have their full shape on first paint rather than rows arriving one by one.
   useEffect(() => { void hydrateMoreFlags(); }, []);
+  // The language chosen earlier on this phone (the phone's own language until then).
+  useEffect(() => { void loadSavedLocale(); }, []);
 
   // Render nothing until Geist is ready so text never flashes in a fallback
   // face. On a font error, carry on with the system font rather than block.

@@ -9,6 +9,9 @@ import { CHALLENGE_OPTIONS, GOAL_OPTIONS, HABIT_OPTIONS, INTENT_OPTIONS, PROVIDE
 
 import { AccountScreens } from "../AccountScreens";
 import { resetJourneyLookForTests, setJourneyLook } from "../look";
+import { setLocale } from "@/i18n";
+import fr from "@/i18n/messages/fr";
+
 import { COPY } from "../steps";
 import { SIGN, WORDING } from "../wording";
 
@@ -75,7 +78,8 @@ test("walks from welcome to sign-up, saving answers and the plan choice", async 
   }
   await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/sign-up"));
   expect(mockPush).toHaveBeenCalledTimes(1);
-  expect(stored()).toMatchObject({ analyticsConsent: true, step: "account", answers: { intent: "household", challenges: ["shared_finances"] }, selection: { plan: "vip", interval: "yearly" }, selectionSource: "marketing", attribution: { source: "ig" } });
+  expect(stored()).toMatchObject({ analyticsConsent: true, step: "account", answers: { intent: "household", challenges: ["shared_finances"] }, selection: { plan: "personal", interval: "yearly" }, selectionSource: "marketing", attribution: { source: "ig" } });
+  // The link's VIP is retired: it is saved as Personal, keeping yearly (on sale), still the marketing choice.
   expect(JSON.stringify(stored())).not.toMatch(/password|token|@/);
   expect(onSignIn).not.toHaveBeenCalled();
 });
@@ -148,4 +152,32 @@ test.each(["day", "night"] as const)("says so, readably by %s, when an answer ca
     failing.mockRestore();
     resetJourneyLookForTests();
   }
+});
+
+test("speaks French from the first screen when the phone or an earlier choice is French", async () => {
+  setLocale("fr", { persist: false });
+  await render(<Welcome />);
+  await header(fr.steps.welcome.title);
+  await press(fr.steps.welcome.cta);
+  await header(fr.steps.value.title);
+  await press(fr.steps.value.cta);
+  await header(fr.steps.intent.title);
+  expect(screen.getByText(fr.wording.personal_finances)).toBeTruthy();
+});
+
+test("offers the language on the first screen and switches the journey at once", async () => {
+  await render(<Welcome />);
+  await header(COPY.welcome.title);
+  expect(screen.getByRole("radio", { name: "English" })).toHaveProp("accessibilityState", expect.objectContaining({ checked: true }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Français" }));
+  await header(fr.steps.welcome.title);
+  await press(fr.steps.welcome.cta);
+  await header(fr.steps.value.title);
+});
+
+test("offers the language on the first screen when the journey starts from sign-in", async () => {
+  await render(<GetStarted />);
+  await header(COPY.value.title);
+  await fireEvent.press(screen.getByRole("radio", { name: "Français" }));
+  await header(fr.steps.value.title);
 });

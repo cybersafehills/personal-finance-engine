@@ -46,6 +46,9 @@ export default async function SettingsPage() {
       {process.env.SUPPORT_ENABLED === "true" ? (
         <Link href="/settings/support" className="mb-2 block min-h-11 text-accent underline">Help &amp; support</Link>
       ) : null}
+      {process.env.CREDITS_ENABLED === "true" ? (
+        <Link href="/settings/credits" className="mb-2 block min-h-11 text-accent underline">Credits</Link>
+      ) : null}
       {process.env.REFERRALS_ENABLED === "true" ? (
         <Link href="/settings/referrals" className="mb-5 block min-h-11 text-accent underline">Invite friends</Link>
       ) : null}

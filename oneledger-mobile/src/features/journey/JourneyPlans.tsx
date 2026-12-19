@@ -7,39 +7,44 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { storeOffer } from "@/features/plan/billing";
-import { INTERVALS, intervalFor, offeredIntervals, PAYWALL_BENEFITS, PLANS, type Interval, type PlanId } from "@/features/plan/catalog";
+import { INTERVALS, intervalFor, isPlanForSale, offeredIntervals, PAYWALL_BENEFITS, PLANS, type Interval, type PlanId } from "@/features/plan/catalog";
 import { config } from "@/lib/config";
 import { journey as c } from "@/theme/journey-art";
+
+import { useMessages } from "@/i18n";
 
 import { Chips, Problem } from "./Fields";
 
 type Props = { plan: PlanId; interval: Interval; reason: string; onPlan(plan: PlanId): void; onInterval(interval: Interval): void };
 
 export function JourneyPlans({ plan, interval, reason, onPlan, onInterval }: Props) {
+  const m = useMessages().plans;
+  const intervalName = (i: Interval) => (m.intervals as Record<string, string | undefined>)[i] ?? INTERVALS[i].label;
+  const unitName = (i: Interval) => (m.units as Record<string, string | undefined>)[i] ?? INTERVALS[i].unit;
   const [problem, setProblem] = useState<string | null>(null);
   async function open(url: string) {
     setProblem(null);
-    try { await Linking.openURL(url); } catch { setProblem("Couldn't open that page. Please try again."); }
+    try { await Linking.openURL(url); } catch { setProblem(m.openFailed); }
   }
   return (
     <View>
-      <Chips label="Billing" options={offeredIntervals(plan).map((i) => ({ value: i, label: INTERVALS[i].label }))} value={interval} onChange={(v) => onInterval(v as Interval)} />
-      <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Plan">
-        {PLANS.map((p) => {
+      <Chips label={m.billing} options={offeredIntervals(plan).map((i) => ({ value: i, label: intervalName(i) }))} value={interval} onChange={(v) => onInterval(v as Interval)} />
+      <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={m.plan}>
+        {PLANS.filter((p) => isPlanForSale(p.id)).map((p) => {
           const on = p.id === plan;
           const shown = intervalFor(p.id, interval);
           const offer = storeOffer({ plan: p.id, interval: shown });
-          const price = offer ? `${offer.price} per ${INTERVALS[shown].unit}` : "Not available";
+          const price = offer ? m.per(offer.price, unitName(shown)) : m.notAvailable;
           return (
             <PressableScale key={p.id} accessibilityRole="radio" accessibilityLabel={`${p.name}, ${price}`} accessibilityState={{ checked: on }} onPress={() => onPlan(p.id)} style={[styles.card, on && styles.on]}>
               <View style={styles.head}>
                 <Text variant="bodyStrong" style={styles.ink}>{p.name}</Text>
                 <Text variant="label" tabular style={styles.ink}>{price}</Text>
               </View>
-              {on ? PAYWALL_BENEFITS[p.id].map((b) => (
+              {on ? PAYWALL_BENEFITS[p.id].map((b, k) => (
                 <View key={b.label} style={styles.benefit}>
                   <Feather name="check" size={14} color={c.amber} />
-                  <Text variant="caption" style={[styles.ink, styles.fill]}>{b.label}</Text>
+                  <Text variant="caption" style={[styles.ink, styles.fill]}>{(m.benefits as Record<string, readonly string[] | undefined>)[p.id]?.[k] ?? b.label}</Text>
                 </View>
               )) : null}
             </PressableScale>
@@ -48,10 +53,10 @@ export function JourneyPlans({ plan, interval, reason, onPlan, onInterval }: Pro
       </View>
       <View style={styles.foot}>
         <Text variant="caption" style={styles.ink}>{reason}</Text>
-        <Text variant="caption" style={styles.ink}>Nothing is charged here. Subscribe when you are ready in Settings, under Plan & billing.</Text>
+        <Text variant="caption" style={styles.ink}>{m.nothingCharged}</Text>
         <View style={styles.links}>
-          <Pressable accessibilityRole="link" onPress={() => void open(`${config.apiBaseUrl}/legal/terms`)} style={styles.link}><Text variant="caption" style={styles.linkText}>Terms</Text></Pressable>
-          <Pressable accessibilityRole="link" onPress={() => void open(`${config.apiBaseUrl}/legal/privacy`)} style={styles.link}><Text variant="caption" style={styles.linkText}>Privacy notice</Text></Pressable>
+          <Pressable accessibilityRole="link" onPress={() => void open(`${config.apiBaseUrl}/legal/terms`)} style={styles.link}><Text variant="caption" style={styles.linkText}>{m.terms}</Text></Pressable>
+          <Pressable accessibilityRole="link" onPress={() => void open(`${config.apiBaseUrl}/legal/privacy`)} style={styles.link}><Text variant="caption" style={styles.linkText}>{m.privacy}</Text></Pressable>
         </View>
       </View>
       <Problem>{problem}</Problem>

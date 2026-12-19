@@ -8,9 +8,9 @@
 // per Space, owner-only purchases, one trial per customer, and tier mapping.
 import { normalizeAppleNotification, type AppleNotification, type AppleRenewal, type AppleTransaction } from "../../shared/billing/apple.ts";
 import { toVerifiedEvent, type BillingEvent, type VerifiedEventArgs, type VerifiedStatus } from "../../shared/billing/lifecycle.ts";
-import { productByKey } from "../../shared/billing/products.ts";
-import { auditAppleTrial, planHasTrial, type TrialRecord } from "../../shared/billing/trials.ts";
+import { auditAppleTrial, type TrialRecord } from "../../shared/billing/trials.ts";
 import type { AppleVerifier, JwsResult } from "./apple-types.ts";
+import { applyApplePackNotification, isApplePack, type CreditPurchaseStore } from "../credits/purchases.ts";
 
 export type LedgerRow = {
   provider: "apple"; transactionId: string; originalTransactionId: string; productKey: string;
@@ -62,7 +62,13 @@ function checked<T>(r: JwsResult<unknown>, label: string): { ok: true; payload: 
 }
 
 export async function processAppleNotification(
-  signedPayload: string, d: { verify: AppleVerifier; store: BillingStore; expectedBundleId: string },
+  signedPayload: string, d: {
+    verify: AppleVerifier; store: BillingStore; expectedBundleId: string;
+    /** Credit packs (consumables, migration 20270325000200): their refunds go to the credits ledger. */
+    credits?: CreditPurchaseStore;
+    /** False while subscriptions are off (BILLING_APPLE_ENABLED): other notifications are acknowledged and ignored. */
+    subscriptionsOn?: boolean;
+  },
 ): Promise<ProcessResult> {
   const outer = checked<AppleNotification & { data?: SignedData }>(await d.verify.notification(signedPayload), "signature");
   if (!outer.ok) return outer.result;
@@ -76,6 +82,16 @@ export async function processAppleNotification(
     if (!t.ok) return t.result;
     tx = t.payload;
   }
+  // A credit pack is not a subscription: normalizeAppleNotification would call it an unknown product
+  // and the refund would be lost. Packs are recognised by the catalogue (active or not).
+  if (d.credits && tx && await isApplePack(tx.productId, d.credits)) {
+    if (n.data?.environment && tx.environment && n.data.environment !== tx.environment) return { status: "rejected", reason: "environment_mismatch" };
+    const r = await applyApplePackNotification(n, tx, d.credits);
+    if (r.status === "rejected") return r;
+    if (r.status === "refused") return { status: "skipped", detail: `credit_pack:${r.reason}` };
+    return { status: r.status === "skipped" ? "skipped" : r.status === "duplicate" ? "duplicate" : "applied", detail: `credit_pack:${r.detail}` };
+  }
+  if (d.subscriptionsOn === false) return { status: "skipped", detail: "subscriptions_off" };
   if (n.data?.signedRenewalInfo) {
     const r = checked<AppleRenewal>(await d.verify.renewal(n.data.signedRenewalInfo), "renewal");
     if (!r.ok) return r.result;
@@ -165,8 +181,8 @@ async function applyNormalized(
 
   // Apple's trial is authoritative. Flag (never block) a conflict with OneLedger's own history.
   let flagged: string | null = null;
-  const plan = productByKey(event.productKey)!.plan;
-  if (event.isTrial && planHasTrial(plan)) {
+  // Any trial Apple granted is audited: Personal, Business, and a legacy VIP one (VIP is no longer offered a trial).
+  if (event.isTrial) {
     const owner = await store.intentOwner(intentId);
     if (owner) {
       flagged = auditAppleTrial(await store.trialHistory(owner.userId, owner.workspaceId),

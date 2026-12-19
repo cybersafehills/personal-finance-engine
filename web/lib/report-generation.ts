@@ -130,7 +130,7 @@ export function isGenerationDue(
     candidate.generation_time;
 }
 
-type SettledTransactionRow = {
+export type SettledTransactionRow = {
   id: string;
   direction: "in" | "out" | "neutral";
   principal_effect_rwf: number;
@@ -143,7 +143,7 @@ type SettledTransactionRow = {
 const SETTLED_TRANSACTION_COLUMNS =
   "id, direction, principal_effect_rwf, fee_effect_rwf, category, counterparty_name, occurred_at";
 
-async function fetchSettledTransactions(
+export async function fetchSettledTransactions(
   supabase: ServiceClient,
   workspaceId: string,
   startUtc: Date,
@@ -177,7 +177,7 @@ async function fetchSettledTransactions(
   );
 }
 
-function toReportTransactionFacts(
+export function toReportTransactionFacts(
   rows: SettledTransactionRow[],
 ): ReportTransactionFact[] {
   return rows.map((row) => ({

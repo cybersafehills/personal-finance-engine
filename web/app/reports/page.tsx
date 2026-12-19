@@ -8,6 +8,8 @@ import { StatementsTabs } from "../../components/StatementsTabs";
 import { isFinancialStatementsEnabled } from "../../lib/financial-statements";
 import { isInsightsCenterEnabled } from "../../lib/insights/insights-page-data";
 import { formatZonedDate, formatZonedDateTime } from "../../lib/format";
+import { isAiAssessmentEnabled } from "../../lib/ai/assessment-flag";
+import { isLenderSummaryEnabled } from "../../lib/lender-summary-flag";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +19,8 @@ export default async function ReportsPage() {
     isInsightsCenterEnabled(),
   ]);
   const statementsEnabled = isFinancialStatementsEnabled();
+  const assessmentEnabled = isAiAssessmentEnabled();
+  const lenderSummaryEnabled = isLenderSummaryEnabled();
 
   return (
     <div>
@@ -26,6 +30,22 @@ export default async function ReportsPage() {
         subtitle="Your daily financial reports"
         action={
           <div className="flex items-center gap-4">
+            {lenderSummaryEnabled && (
+              <Link
+                href="/reports/lender-summary"
+                className="text-sm font-medium text-accent hover:underline"
+              >
+                Lender summary
+              </Link>
+            )}
+            {assessmentEnabled && (
+              <Link
+                href="/reports/assessment"
+                className="text-sm font-medium text-accent hover:underline"
+              >
+                Assess my finances
+              </Link>
+            )}
             {insightsEnabled && (
               <Link
                 href="/insights"

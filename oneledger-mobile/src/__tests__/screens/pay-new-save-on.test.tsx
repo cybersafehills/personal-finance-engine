@@ -5,6 +5,12 @@ import PayNew from "@/app/(app)/pay-new";
 import { setPayConfigCache } from "@/features/pay/config-cache";
 import { resetRouterMock, router, setParams } from "@/test/router-mock";
 
+/** The accounts have loaded: the Send/Pay button stops being disabled. */
+async function accountsReady() {
+  await waitFor(() => expect(screen.getByRole("button", { name: /^(Send|Pay)$/ })).toBeEnabled());
+}
+
+
 const mockOffer = jest.fn();
 const mockStart = jest.fn();
 const mockAccounts = jest.fn();
@@ -65,7 +71,7 @@ async function fill(recipient: string, amount: string) {
 describe("Pay a person with Save On", () => {
   it("offers no split over eKash, which the live server would code for the wrong network", async () => {
     await render(<PayNew />);
-    await screen.findByLabelText("Paying from MTN MoMo");
+    await accountsReady();
     await fill("072 588 5223", "25000000");
     expect(screen.getByText(/eKash sends up to 10,000,000 RWF/)).toBeTruthy();
     await new Promise((r) => setTimeout(r, 600));

@@ -32,7 +32,10 @@ it("uses only real completion facts to suppress activation tasks", () => {
 });
 it("sanitizes stored profiles and never treats a selection as a subscription", () => {
   const parsed=parseGrowthProfile({answers:{intent:"business",secret:"password"},selection:{plan:"business",interval:"yearly"},selection_source:"marketing",analytics_consent:false});
+  // Yearly is on sale, so a stored yearly choice is kept.
   expect(parsed).toMatchObject({answers:{intent:"business"},selection:{plan:"business",interval:"yearly"},source:"marketing",paywallSeen:false});
+  // Weekly is retired from sale, so a stored weekly choice is read as monthly.
+  expect(parseGrowthProfile({selection:{plan:"personal",interval:"weekly"},selection_source:"marketing"})).toMatchObject({selection:{plan:"personal",interval:"monthly"}});
   expect(parsed).not.toHaveProperty("entitlements");
 });
 

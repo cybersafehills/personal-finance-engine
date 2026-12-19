@@ -10,7 +10,8 @@ export function POST(request:NextRequest){return mobilePost(request,"statement-g
  available();
  if(!isDocumentRecord(body)||!['preview','generate'].includes(String(body.action)))throw new MobileApiError(400,"invalid_request","Choose preview or generate.");
  const input=parseDocumentRequest(body.request);if(!input)throw new MobileApiError(400,"invalid_request","Check the statement details and try again.");
- const {previewStatement,createStatement}=await import("../../../../../lib/statement-generation");
+ const {previewStatement}=await import("../../../../../lib/statement-generation");
  if(body.action==='preview'){const result=await previewStatement(input);return {result:result.ok?{ok:true,preview:documentPreview(result.preview)}:result};}
- return {result:await createStatement(input)};
+ const {createStatementWithCredits}=await import("../../../../../lib/credits/statements");
+ return {result:await createStatementWithCredits(input)};
 });}

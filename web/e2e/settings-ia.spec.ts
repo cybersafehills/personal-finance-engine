@@ -46,7 +46,18 @@ test("Billing & Plan shows existing access and keeps checkout unavailable", asyn
     page.getByText("This Space is on the Existing access plan"),
   ).toBeVisible();
   await expect(page.getByText("Paid plans aren’t available to buy yet.", { exact: false })).toBeVisible();
-  await expect(page.getByText("Checkout has not launched. No payment is taken here.")).toHaveCount(3);
+  // The three plans for sale are listed (Free, Personal, Business), but none can be bought here:
+  // one note says web checkout has not launched and no payment is taken, and the page offers no
+  // buy, subscribe, upgrade or checkout control.
+  for (const plan of ["Free", "Personal", "Business"]) {
+    await expect(page.locator("main").getByRole("heading", { level: 2, name: plan, exact: true })).toBeVisible();
+  }
+  await expect(
+    page.getByText("Checkout on the web has not launched, and no payment is taken here.", { exact: false }),
+  ).toHaveCount(1);
+  const main = page.locator("main");
+  await expect(main.getByRole("button", { name: /buy|subscribe|upgrade|checkout/i })).toHaveCount(0);
+  await expect(main.getByRole("link", { name: /buy|subscribe|upgrade|checkout/i })).toHaveCount(0);
 });
 
 test("Security and Privacy are one group with two distinct pages", async ({
