@@ -9,6 +9,7 @@ import SignUp from "@/app/sign-up";
 import VerifyEmail from "@/app/verify-email";
 import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
 
+import { setLocale } from "@/i18n";
 import fr from "@/i18n/messages/fr";
 
 import { LEAVE_SETUP } from "../JourneySetup";
@@ -423,4 +424,43 @@ test("switches setup to French the moment Français is chosen, and saves that la
   await waitFor(() => expect(mockProfile).toHaveBeenCalledWith(expect.objectContaining({ firstName: "Aline", locale: "fr" })));
   await header(fr.steps.phone.title);
   expect(screen.getByRole("button", { name: fr.steps.phone.skip! })).toBeTruthy();
+});
+
+test("in French, the account step has its confirm field, consent, hint and post-skip subtitle", async () => {
+  setLocale("fr", { persist: false });
+  putDraft({ step: "account", introSkipped: true });
+  await render(<SignUp />);
+  await header(fr.steps.account.title);
+  await waitFor(() => expect(screen.getByText(fr.signUp.subNoAnswers)).toBeTruthy());
+  expect(screen.getByText("Étape 1 sur 8")).toBeTruthy();
+  expect(screen.getByLabelText("Étape 1 sur 8, obligatoire")).toBeTruthy();
+  expect(screen.getByText("Obligatoire")).toBeTruthy();
+  expect(screen.getByText(fr.signUp.hint)).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: fr.questions.consentLabel })).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText(fr.common.password), "abcdefg1");
+  await fireEvent.changeText(screen.getByLabelText(fr.common.confirmPassword), "abcdefg2");
+  expect(screen.getByText(fr.registration.passwordsDiffer)).toBeTruthy();
+  expect(screen.getByRole("button", { name: fr.common.showPassword })).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: fr.common.showConfirmPassword }));
+  expect(screen.getByRole("button", { name: fr.common.hideConfirmPassword })).toBeTruthy();
+});
+
+test("in French, the code step says what it waits for", async () => {
+  setLocale("fr", { persist: false });
+  await render(<VerifyEmail />);
+  await header(fr.steps.verify.title);
+  expect(screen.getByText(fr.verify.hint)).toBeTruthy();
+  expect(screen.getByRole("button", { name: fr.common.back })).toBeTruthy();
+});
+
+test("in French, leaving setup is asked in French", async () => {
+  setLocale("fr", { persist: false });
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  await render(<Setup />);
+  await header(fr.steps.name.title);
+  expect(screen.getByText(fr.setup.nameHint)).toBeTruthy();
+  await press(fr.common.back);
+  expect(alert).toHaveBeenCalledWith(fr.setup.leaveTitle, fr.setup.leaveMessage, expect.any(Array));
+  expect((alert.mock.calls[0][2] as { text: string }[]).map((b) => b.text)).toEqual([fr.setup.stay, fr.setup.leave]);
+  alert.mockRestore();
 });

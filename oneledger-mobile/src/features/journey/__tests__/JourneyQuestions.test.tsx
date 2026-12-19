@@ -333,3 +333,24 @@ test("offers the language on the first screen when the journey starts from sign-
   await fireEvent.press(screen.getByRole("radio", { name: "Français" }));
   await header(fr.steps.value.title);
 });
+
+test("in French, the welcome, the skip link, the counter and the three-answer cap are French", async () => {
+  setLocale("fr", { persist: false });
+  await render(<Welcome />);
+  await header(fr.steps.welcome.title);
+  expect(screen.getByText(fr.questions.time)).toBeTruthy();
+  expect(screen.getByLabelText(fr.frame.gettingStarted)).toBeTruthy();
+  expect(screen.getByRole("button", { name: fr.frame.skipToSignUp })).toHaveProp("accessibilityHint", fr.frame.skipToSignUpHint);
+  await press(fr.steps.welcome.cta);
+  await header(fr.steps.value.title);
+  await press(fr.steps.value.cta);
+  await header(fr.steps.intent.title);
+  expect(screen.getByText("Question 1 sur 5")).toBeTruthy();
+  expect(screen.getByText(fr.questions.intentHint)).toBeTruthy();
+  await fireEvent.press(screen.getByRole("radio", { name: fr.wording.household }));
+  await press(fr.common.continue);
+  await header(fr.steps.challenges.title);
+  expect(screen.getByRole("button", { name: fr.questions.skipQuestion })).toBeTruthy();
+  for (const box of screen.getAllByRole("checkbox").slice(0, 3)) await fireEvent.press(box);
+  expect(screen.getByText(fr.questions.choiceLimit(3))).toBeTruthy();
+});

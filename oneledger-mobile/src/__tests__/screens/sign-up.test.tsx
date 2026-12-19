@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import SignUp from "@/app/sign-up";
+import { setLocale } from "@/i18n";
+import fr from "@/i18n/messages/fr";
 import { router } from "@/test/router-mock";
 
 const mockSignUp = jest.fn();
@@ -85,4 +87,12 @@ it("returns to sign-in even when growth questions precede registration", async (
   await render(<SignUp />);
   await fireEvent.press(screen.getByRole("button", { name: "Already have an account? Sign in" }));
   expect(router.dismissTo).toHaveBeenCalledWith("/sign-in");
+});
+
+it("is in French when French is chosen", async () => {
+  setLocale("fr", { persist: false });
+  await render(<SignUp />);
+  expect(screen.getByText(fr.plainSignUp.sub)).toBeTruthy();
+  expect(screen.getByLabelText(fr.common.confirmPassword)).toBeTruthy();
+  expect(screen.getByRole("button", { name: fr.plainSignUp.submit })).toBeTruthy();
 });
