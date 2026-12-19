@@ -1,17 +1,26 @@
 // Steps 8 to 15: the account, the code, setup, camp and the plans.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act } from "react";
+import { router } from "expo-router";
+import { Alert, Keyboard, StyleSheet } from "react-native";
 
 import Setup from "@/app/setup";
 import SignUp from "@/app/sign-up";
 import VerifyEmail from "@/app/verify-email";
 import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
 
-import { COPY } from "../steps";
+import { setLocale } from "@/i18n";
+import fr from "@/i18n/messages/fr";
+
+import { LEAVE_SETUP } from "../JourneySetup";
+import { HIDDEN_FIELD_OPACITY } from "../JourneyVerifyEmail";
+import { ACCOUNT_SUB_NO_ANSWERS, COPY, NEED_HINT } from "../steps";
 
 const calls: string[] = [];
 const ok = (name: string) => jest.fn(async (..._a: unknown[]) => { calls.push(name); return { ok: true as const }; });
 const mockSignUp = jest.fn();
 const mockVerify = jest.fn();
+const mockSignOut = jest.fn(async () => {});
 const mockProfile = ok("profile");
 const mockPrefs = ok("preferences");
 const mockIntent = ok("intent");
@@ -45,7 +54,15 @@ jest.mock("react-native-safe-area-context", () => {
   const { View } = jest.requireActual("react-native");
   return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
-jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ signUp: (e: string, p: string) => mockSignUp(e, p), verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: jest.fn() }) }));
+const mockStore = new Map<string, string>();
+jest.mock("@/lib/device-store", () => ({
+  deviceStore: {
+    get: async (k: string) => mockStore.get(k) ?? null,
+    set: async (k: string, v: string) => { mockStore.set(k, v); },
+    remove: async (k: string) => { mockStore.delete(k); },
+  },
+}));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ signUp: (e: string, p: string) => mockSignUp(e, p), verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: jest.fn(), signOut: () => mockSignOut() }) }));
 jest.mock("@/features/auth/pending-signup", () => ({ loadPendingSignupDetails: async () => null, savePendingSignup: async () => {} }));
 jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ ...mockLock, setEnabled: (v: boolean) => mockSetLock(v), releaseAfterSignIn: jest.fn() }) }));
 jest.mock("@/features/capture/capture", () => ({ captureSupported: true }));
@@ -66,6 +83,7 @@ let mockPlansVisible = true;
 jest.mock("@/features/plan/visibility", () => ({ plansVisible: () => mockPlansVisible }));
 
 beforeEach(() => {
+  mockStore.clear();
   calls.length = 0;
   [mockProfile, mockPhone, mockPrefs, mockIntent, mockComplete, mockAccount, mockMarkSeen, mockSaveGrowth, mockPush].forEach((m) => m.mockClear());
   mockSignUp.mockReset().mockResolvedValue({ ok: true, needsCode: true });
@@ -87,12 +105,177 @@ const offered = () => ({ userId: "u1", answers: { intent: "household" }, selecti
 test("creates the account and asks for the code", async () => {
   await render(<SignUp />);
   await header(COPY.account.title);
+  expect(screen.getByText("Required")).toBeTruthy();
+  expect(screen.getByLabelText(/^Step 1 of 8, required$/)).toBeTruthy();
+  expect(screen.getByText("Step 1 of 8")).toBeTruthy();
+  const create = screen.getByRole("button", { name: COPY.account.cta });
+  expect(create.props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByText(NEED_HINT.account)).toBeTruthy();
   await press(COPY.account.cta);
   expect(mockSignUp).not.toHaveBeenCalled();
   await fireEvent.changeText(screen.getByLabelText("Email"), "me@example.com");
   await fireEvent.changeText(screen.getByLabelText("Password"), "abcdefg1");
+  await fireEvent.changeText(screen.getByLabelText("Confirm password"), "abcdefg2");
+  expect(screen.getByText("Passwords don't match.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: COPY.account.cta }).props.accessibilityState.disabled).toBe(true);
+  // Return on the keyboard does not get round the off button.
+  await fireEvent(screen.getByLabelText("Confirm password"), "submitEditing");
+  expect(mockSignUp).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText("Confirm password"), "abcdefg1");
+  expect(screen.queryByText("Passwords don't match.")).toBeNull();
+  expect(screen.queryByText(NEED_HINT.account)).toBeNull();
   await press(COPY.account.cta);
   await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: "/verify-email", params: { email: "me@example.com" } }));
+});
+
+const DRAFT = "growth.onboarding.draft";
+const putDraft = (patch: object) => mockStore.set(DRAFT, JSON.stringify({ v: 1, answers: {}, selection: null, attribution: {}, updatedAt: Date.now(), ...patch }));
+const storedDraft = () => JSON.parse(mockStore.get(DRAFT)!);
+const CONSENT = "Help improve onboarding by sharing product usage";
+/** The pre-account queue, as the chunked store keeps it. */
+const queued = async (): Promise<{ event: string; props: Record<string, string> }[]> => {
+  const { growthQueueStore } = jest.requireActual("@/features/growth/storage");
+  return JSON.parse((await growthQueueStore.get("growth.preaccount.events")) ?? "[]");
+};
+
+test("with answers kept, the account says they stay with you", async () => {
+  putDraft({ step: "account", answers: { intent: "household", goals: ["save_more"] } });
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  await waitFor(() => expect(screen.getByText(COPY.account.sub)).toBeTruthy());
+  expect(screen.queryByText(ACCOUNT_SUB_NO_ANSWERS)).toBeNull();
+});
+
+test.each([
+  ["skipped the questions", { step: "account", introSkipped: true, introSkippedFrom: "welcome", answers: { goals: ["save_more"] } }],
+  ["answered none", { step: "account", answers: {} }],
+  ["has no draft at all", null],
+])("someone who %s is asked to create an account to start tracking", async (_name, patch) => {
+  if (patch) putDraft(patch);
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  await waitFor(() => expect(screen.getByText(ACCOUNT_SUB_NO_ANSWERS)).toBeTruthy());
+  expect(screen.queryByText(COPY.account.sub)).toBeNull();
+  expect(ACCOUNT_SUB_NO_ANSWERS).not.toMatch(/free/i);
+});
+
+test("the measurement checkbox is on the account step, off until ticked, and kept in the draft", async () => {
+  putDraft({ step: "account", answers: { intent: "household" } });
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  const box = () => screen.getByRole("checkbox", { name: CONSENT });
+  await waitFor(() => expect(box().props.accessibilityState).toMatchObject({ checked: false, disabled: false }));
+  await fireEvent.press(box());
+  await waitFor(() => expect(box().props.accessibilityState.checked).toBe(true));
+  expect(storedDraft()).toMatchObject({ analyticsConsent: true, step: "account", answers: { intent: "household" } });
+  // Answering every question is reported once the person agrees, and waits on the phone for the account.
+  await waitFor(async () => expect(await queued()).toEqual(expect.arrayContaining([expect.objectContaining({ event: "onboarding_step_completed", props: { step: "intro" } })])));
+  await fireEvent.press(box());
+  await waitFor(() => expect(box().props.accessibilityState.checked).toBe(false));
+  expect(storedDraft().analyticsConsent).toBe(false);
+  // Taken back: nothing stays queued.
+  await waitFor(async () => expect(await queued()).toEqual([]));
+});
+
+test("a skip is reported, with the screen it came from, only once the person agrees", async () => {
+  putDraft({ step: "account", introSkipped: true, introSkippedFrom: "value" });
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  await waitFor(() => expect(screen.getByRole("checkbox", { name: CONSENT }).props.accessibilityState.disabled).toBe(false));
+  expect(await queued()).toEqual([]);
+  await fireEvent.press(screen.getByRole("checkbox", { name: CONSENT }));
+  await waitFor(async () => expect((await queued()).map((e) => [e.event, e.props.step])).toEqual([["onboarding_step_skipped", "intro_from_value"]]));
+});
+
+test("the account step has no Skip to sign-up, and never asks iOS for a new password", async () => {
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  expect(screen.queryByRole("button", { name: "Skip to sign-up" })).toBeNull();
+  for (const name of ["Password", "Confirm password"]) {
+    const field = screen.getByLabelText(name);
+    expect([field.props.textContentType, field.props.autoComplete]).toEqual(["password", "password"]);
+  }
+  expect(screen.getByLabelText("Email").props.textContentType).toBe("username");
+});
+
+test("a password emptied on screen without a change event is not used", async () => {
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  await fireEvent.changeText(screen.getByLabelText("Email"), "me@example.com");
+  // As iOS's Strong Password sheet did: both fields filled with a password the person never saw...
+  await fireEvent.changeText(screen.getByLabelText("Password"), "Gen3rated-Pw");
+  await fireEvent.changeText(screen.getByLabelText("Confirm password"), "Gen3rated-Pw");
+  expect(screen.getByRole("button", { name: COPY.account.cta }).props.accessibilityState.disabled).toBe(false);
+  // ...then emptied natively. Typing ends with the field's real, empty text.
+  await fireEvent(screen.getByLabelText("Password"), "endEditing", { nativeEvent: { text: "" } });
+  expect(screen.getByLabelText("Password").props.value).toBe("");
+  expect(screen.getByLabelText("Confirm password").props.value).toBe("");
+  expect(screen.getByRole("button", { name: COPY.account.cta }).props.accessibilityState.disabled).toBe(true);
+  await press(COPY.account.cta);
+  expect(mockSignUp).not.toHaveBeenCalled();
+});
+
+test("changing the first password empties a confirmation that no longer matches", async () => {
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  await fireEvent.changeText(screen.getByLabelText("Password"), "abcdefg1");
+  await fireEvent.changeText(screen.getByLabelText("Confirm password"), "abcdefg1");
+  await fireEvent.changeText(screen.getByLabelText("Password"), "abcdefg12");
+  expect(screen.getByLabelText("Confirm password").props.value).toBe("");
+});
+
+test("Return moves from email to password to confirmation", async () => {
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  expect(screen.getByLabelText("Email").props.returnKeyType).toBe("next");
+  expect(screen.getByLabelText("Email").props.submitBehavior).toBe("submit");
+  expect(screen.getByLabelText("Password").props.returnKeyType).toBe("next");
+  expect(screen.getByLabelText("Confirm password").props.returnKeyType).toBe("go");
+});
+
+test("while the keyboard is up, only the main button stays below the form", async () => {
+  const listeners: Record<string, () => void> = {};
+  const spy = jest.spyOn(Keyboard, "addListener").mockImplementation(((name: string, run: () => void) => { listeners[name] = run; return { remove: jest.fn() }; }) as never);
+  try {
+    await render(<SignUp />);
+    await header(COPY.account.title);
+    expect(screen.getByRole("button", { name: "Already have an account? Sign in" })).toBeTruthy();
+    expect(screen.getByText(NEED_HINT.account)).toBeTruthy();
+    await act(async () => listeners.keyboardWillShow());
+    expect(screen.queryByRole("button", { name: "Already have an account? Sign in" })).toBeNull();
+    expect(screen.queryByText(NEED_HINT.account)).toBeNull();
+    expect(screen.getByRole("button", { name: COPY.account.cta }).props.accessibilityState.disabled).toBe(true);
+    await act(async () => listeners.keyboardWillHide());
+    expect(screen.getByRole("button", { name: "Already have an account? Sign in" })).toBeTruthy();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test("both password fields can be shown and hidden", async () => {
+  await render(<SignUp />);
+  await header(COPY.account.title);
+  expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(true);
+  expect(screen.getByLabelText("Confirm password").props.secureTextEntry).toBe(true);
+  await fireEvent.press(screen.getByRole("button", { name: "Show password" }));
+  expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(false);
+  expect(screen.getByLabelText("Confirm password").props.secureTextEntry).toBe(true);
+  await fireEvent.press(screen.getByRole("button", { name: "Show confirm password" }));
+  expect(screen.getByLabelText("Confirm password").props.secureTextEntry).toBe(false);
+  await fireEvent.press(screen.getByRole("button", { name: "Hide password" }));
+  expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(true);
+});
+
+test("the code's own field is unseen, so each digit shows once, in its box", async () => {
+  await render(<VerifyEmail />);
+  await header(COPY.verify.title);
+  const field = screen.getByLabelText("Verification code");
+  const style = StyleSheet.flatten(field.props.style);
+  expect(style.opacity).toBe(HIDDEN_FIELD_OPACITY);
+  expect(style.opacity).toBeGreaterThan(0.01);
+  expect(style.opacity).toBeLessThan(0.05);
+  await fireEvent.changeText(field, "12345678");
+  expect(screen.getAllByText("1", { includeHiddenElements: true })).toHaveLength(1);
 });
 
 test("keeps Confirm off until all eight digits are in", async () => {
@@ -106,9 +289,33 @@ test("keeps Confirm off until all eight digits are in", async () => {
   await waitFor(() => expect(mockVerify).toHaveBeenCalledWith("me@example.com", "12345678"));
 });
 
+test("the code step has a back arrow to the account step", async () => {
+  await render(<VerifyEmail />);
+  await header(COPY.verify.title);
+  await press("Back");
+  expect(router.back).toHaveBeenCalled();
+});
+
+test("back on the name step asks before leaving setup, and signs out only when confirmed", async () => {
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  await render(<Setup />);
+  await header(COPY.name.title);
+  await press("Back");
+  expect(alert).toHaveBeenCalledWith(LEAVE_SETUP.title, LEAVE_SETUP.message, expect.any(Array));
+  expect(mockSignOut).not.toHaveBeenCalled();
+  const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+  buttons.find((b) => b.text === LEAVE_SETUP.leave)?.onPress?.();
+  expect(mockSignOut).toHaveBeenCalledTimes(1);
+  alert.mockRestore();
+});
+
 test("saves name and money settings, shows camp and finishes without plans", async () => {
   await render(<Setup />);
   await header(COPY.name.title);
+  expect(screen.getByRole("button", { name: COPY.name.cta }).props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByText(NEED_HINT.name)).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText("First name"), "   ");
+  expect(screen.getByRole("button", { name: COPY.name.cta }).props.accessibilityState.disabled).toBe(true);
   await fireEvent.changeText(screen.getByLabelText("First name"), "Aline");
   await press(COPY.name.cta);
   await header(COPY.phone.title);
@@ -205,4 +412,55 @@ test("offers the number again after closing the app, and it can be left for late
   await press(COPY.phone.skip!);
   await header(COPY.preferences.title);
   expect(mockPhone).not.toHaveBeenCalled();
+});
+
+test("switches setup to French the moment Français is chosen, and saves that language", async () => {
+  await render(<Setup />);
+  await header(COPY.name.title);
+  await fireEvent.press(screen.getByRole("radio", { name: "Français" }));
+  await header(fr.steps.name.title);
+  await fireEvent.changeText(screen.getByLabelText(fr.setup.firstName), "Aline");
+  await press(fr.steps.name.cta);
+  await waitFor(() => expect(mockProfile).toHaveBeenCalledWith(expect.objectContaining({ firstName: "Aline", locale: "fr" })));
+  await header(fr.steps.phone.title);
+  expect(screen.getByRole("button", { name: fr.steps.phone.skip! })).toBeTruthy();
+});
+
+test("in French, the account step has its confirm field, consent, hint and post-skip subtitle", async () => {
+  setLocale("fr", { persist: false });
+  putDraft({ step: "account", introSkipped: true });
+  await render(<SignUp />);
+  await header(fr.steps.account.title);
+  await waitFor(() => expect(screen.getByText(fr.signUp.subNoAnswers)).toBeTruthy());
+  expect(screen.getByText("Étape 1 sur 8")).toBeTruthy();
+  expect(screen.getByLabelText("Étape 1 sur 8, obligatoire")).toBeTruthy();
+  expect(screen.getByText("Obligatoire")).toBeTruthy();
+  expect(screen.getByText(fr.signUp.hint)).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: fr.questions.consentLabel })).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText(fr.common.password), "abcdefg1");
+  await fireEvent.changeText(screen.getByLabelText(fr.common.confirmPassword), "abcdefg2");
+  expect(screen.getByText(fr.registration.passwordsDiffer)).toBeTruthy();
+  expect(screen.getByRole("button", { name: fr.common.showPassword })).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: fr.common.showConfirmPassword }));
+  expect(screen.getByRole("button", { name: fr.common.hideConfirmPassword })).toBeTruthy();
+});
+
+test("in French, the code step says what it waits for", async () => {
+  setLocale("fr", { persist: false });
+  await render(<VerifyEmail />);
+  await header(fr.steps.verify.title);
+  expect(screen.getByText(fr.verify.hint)).toBeTruthy();
+  expect(screen.getByRole("button", { name: fr.common.back })).toBeTruthy();
+});
+
+test("in French, leaving setup is asked in French", async () => {
+  setLocale("fr", { persist: false });
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  await render(<Setup />);
+  await header(fr.steps.name.title);
+  expect(screen.getByText(fr.setup.nameHint)).toBeTruthy();
+  await press(fr.common.back);
+  expect(alert).toHaveBeenCalledWith(fr.setup.leaveTitle, fr.setup.leaveMessage, expect.any(Array));
+  expect((alert.mock.calls[0][2] as { text: string }[]).map((b) => b.text)).toEqual([fr.setup.stay, fr.setup.leave]);
+  alert.mockRestore();
 });

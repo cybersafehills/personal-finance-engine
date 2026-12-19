@@ -1,8 +1,10 @@
 import { useState } from "react";
 
 import { AuthButton, AuthField, AuthLink, AuthNote, AuthScene } from "@/features/auth/AuthScene";
+import { mfaDigits } from "@/features/auth/registration";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useLock } from "@/features/lock/LockProvider";
+import { getMessages, useMessages } from "@/i18n";
 import { withTimeout } from "@/lib/with-timeout";
 
 // Second step for accounts with an authenticator app enrolled (same rule as
@@ -12,6 +14,7 @@ export default function Mfa() {
   const { verifyMfa, signOut } = useSession();
   const { releaseAfterSignIn } = useLock();
   const [code, setCode] = useState("");
+  const t = useMessages().mfa;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -19,7 +22,7 @@ export default function Mfa() {
     if (busy) return;
     const digits = code.replace(/\D/g, "");
     if (digits.length !== 6) {
-      setError("Enter the 6-digit code from your authenticator app.");
+      setError(getMessages().mfa.sub);
       return;
     }
     setBusy(true);
@@ -29,7 +32,7 @@ export default function Mfa() {
       // Bounded: a stalled connection must not leave the button spinning forever.
       result = await withTimeout(() => verifyMfa(digits));
     } catch {
-      result = { ok: false, message: "Couldn't verify the code. Check your connection and try again." };
+      result = { ok: false, message: getMessages().mfa.failed };
     } finally {
       setBusy(false);
     }
@@ -42,11 +45,11 @@ export default function Mfa() {
   }
 
   return (
-    <AuthScene title="Confirm it's you" subtitle="Enter the 6-digit code from your authenticator app.">
+    <AuthScene title={t.title} subtitle={t.sub}>
       <AuthField
-        label="Code"
+        label={t.code}
         value={code}
-        onChangeText={setCode}
+        onChangeText={(text) => setCode(mfaDigits(text))}
         keyboardType="number-pad"
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
@@ -54,11 +57,11 @@ export default function Mfa() {
         autoFocus
         onSubmitEditing={submit}
         error={error}
-        help="You can paste the code, or use your phone's autofill."
+        help={t.help}
       />
-      <AuthButton label="Verify" loading={busy} onPress={submit} />
-      <AuthNote>Lost your authenticator? Sign in on the OneLedger website and use a recovery code.</AuthNote>
-      <AuthLink label="Sign out" onPress={signOut} />
+      <AuthButton label={t.verify} loading={busy} onPress={submit} />
+      <AuthNote>{t.lost}</AuthNote>
+      <AuthLink label={t.signOut} onPress={signOut} />
     </AuthScene>
   );
 }

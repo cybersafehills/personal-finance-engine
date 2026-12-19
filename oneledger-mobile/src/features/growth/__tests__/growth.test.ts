@@ -2,6 +2,8 @@ import { buildGrowthEvent, setGrowthSink, trackGrowth } from "../analytics";
 import { mergeFirstTouch, parseHandoff } from "../attribution";
 import { draftStep, emptyDraft, parseDraft, reconcileWithAccount, updateDraft } from "../draft";
 import { FLOW_VERSION, INTENT_OPTIONS, STEPS, canLeave, dbIntent, nextStep, optionsFor, previousStep, resumeStep, sanitizeAnswers, visibleSteps } from "../flow";
+import { setLocale } from "@/i18n";
+
 import { recommendPlan, resolveSelection } from "../recommendation";
 
 jest.mock("@/lib/device-store", () => ({ deviceStore: { get: jest.fn(), set: jest.fn(), remove: jest.fn() } }));
@@ -44,6 +46,25 @@ describe("flow", () => {
   it("sanitizes unknown vocabulary", () => {
     expect(sanitizeAnswers({ intent: "x", goals: ["save_more", "<script>", 4], providers: ["mtn_momo", "mtn_momo"], extra: 1 })).toEqual({ goals: ["save_more"], providers: ["mtn_momo"] });
     expect(sanitizeAnswers(null)).toEqual({});
+  });
+});
+
+describe("skipping the questions", () => {
+  it("resumes at the account, not the intent question, once Skip to sign-up was chosen", () => {
+    const skipped = updateDraft(emptyDraft(NOW), { step: "account", introSkipped: true, answers: { habits: ["bank_app"] } }, NOW);
+    const back = parseDraft(JSON.stringify(skipped), NOW + 1)!;
+    expect(back.introSkipped).toBe(true);
+    expect(back.answers).toEqual({ habits: ["bank_app"] });
+    expect(draftStep(back, false)).toBe("account");
+    expect(draftStep({ ...back, introSkipped: undefined }, false)).toBe("intent");
+    expect(resumeStep("verify", {}, { signedIn: false, introSkipped: true })).toBe("verify");
+  });
+  it("drops a forged flag that is not exactly true", () => {
+    expect(parseDraft(JSON.stringify({ ...emptyDraft(NOW), introSkipped: "yes" }), NOW)!.introSkipped).toBeUndefined();
+  });
+  it("suggests the default plan, monthly, when no question was answered", () => {
+    expect(recommendPlan({}).plan).toBe("personal");
+    expect(resolveSelection({ explicit: null, marketing: null, answers: {} })).toMatchObject({ plan: "personal", interval: "monthly", source: "recommended" });
   });
 });
 
@@ -138,4 +159,10 @@ describe("analytics", () => {
     expect(() => trackGrowth("onboarding_started", {}, "b")).not.toThrow();
     setGrowthSink(null);
   });
+});
+
+test("gives the plan reason in the chosen language", () => {
+  setLocale("fr", { persist: false });
+  expect(recommendPlan({ intent: "household" }).reason).toBe("VIP comprend un Espace partagé pour un partenaire ou la famille.");
+  expect(resolveSelection({ explicit: { plan: "business", interval: "monthly" }, marketing: null, answers: { intent: "personal_finances" } }).reason).toBe("Vous avez choisi Business.");
 });

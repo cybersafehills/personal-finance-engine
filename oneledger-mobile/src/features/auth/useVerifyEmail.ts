@@ -7,6 +7,7 @@ import { useSession } from "@/features/auth/SessionProvider";
 import { loadPendingSignupDetails, savePendingSignup } from "@/features/auth/pending-signup";
 import { cleanCode, RESEND_COOLDOWN_SECONDS } from "@/features/auth/registration";
 import { useLock } from "@/features/lock/LockProvider";
+import { getMessages } from "@/i18n";
 import { withTimeout } from "@/lib/with-timeout";
 
 export function useVerifyEmail() {
@@ -60,7 +61,7 @@ export function useVerifyEmail() {
       if (result.ok) return releaseAfterSignIn();
       if (mounted.current) setProblem(result.message);
     } catch {
-      if (mounted.current) setProblem("Couldn't verify this code. Check your connection and try again.");
+      if (mounted.current) setProblem(getMessages().verify.verifyFailed);
     } finally {
       inFlight.current = false;
       if (mounted.current) setBusy(false);
@@ -79,16 +80,17 @@ export function useVerifyEmail() {
       if (!result.ok) return setProblem(result.message);
       setNextSendAt(Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
       setWait(RESEND_COOLDOWN_SECONDS);
-      setNote("A new code is on its way.");
+      setNote(getMessages().verify.sent);
       await savePendingSignup(email);
     } catch {
-      if (mounted.current) setProblem("Couldn't request a new code. Check your connection and try again.");
+      if (mounted.current) setProblem(getMessages().verify.resendFailed);
     } finally {
       inFlight.current = false;
       if (mounted.current) setResending(false);
     }
   }
 
-  const enterCode = (t: string) => { setCode(cleanCode(t)); setProblem(null); };
+  /** Keeps the digits of what was typed or pasted and returns them, so an unmanaged field can be corrected. */
+  const enterCode = (t: string): string => { const clean = cleanCode(t); setCode(clean); setProblem(null); return clean; };
   return { saved, typed, setTyped, email, code, enterCode, problem, note, busy, resending, wait, verify, resend };
 }

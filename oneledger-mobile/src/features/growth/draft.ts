@@ -20,12 +20,21 @@ export type Draft = {
   analyticsConsent?: boolean;
   userId?: string;
   questionOrder?: OptionalQuestion[];
+  /** "Skip to sign-up" was chosen: the questions are not owed, so resume never returns to them. */
+  introSkipped?: boolean;
+  /** The screen "Skip to sign-up" was chosen on, reported once the person agrees to measurement. */
+  introSkippedFrom?: IntroScreen;
   configurationId?: string;
   attribution: Attribution;
   updatedAt: number;
 };
 
 const KEY = "growth.onboarding.draft";
+
+/** The screens where "Skip to sign-up" is offered: the welcome and the example, before the questions. */
+export const INTRO_SCREEN_IDS = ["welcome", "value"] as const;
+export type IntroScreen = (typeof INTRO_SCREEN_IDS)[number];
+const isIntroScreen = (v: unknown): v is IntroScreen => typeof v === "string" && (INTRO_SCREEN_IDS as readonly string[]).includes(v);
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const emptyDraft = (now: number): Draft => ({ v: FLOW_VERSION, answers: {}, selection: null, attribution: {}, updatedAt: now });
@@ -62,6 +71,8 @@ export function parseDraft(raw: string | null, now: number): Draft | null {
     analyticsConsent: d.analyticsConsent === true,
     userId: typeof d.userId === "string" ? d.userId : undefined,
     questionOrder: questionOrder(d.questionOrder),
+    introSkipped: d.introSkipped === true ? true : undefined,
+    introSkippedFrom: isIntroScreen(d.introSkippedFrom) ? d.introSkippedFrom : undefined,
     configurationId: typeof d.configurationId === "string" && /^[0-9a-f-]{36}$/i.test(d.configurationId) ? d.configurationId : undefined,
     attribution,
     updatedAt: d.updatedAt,
@@ -69,7 +80,7 @@ export function parseDraft(raw: string | null, now: number): Draft | null {
 }
 
 /** Records an answer or step and returns the new draft; the first marketing touch is preserved. */
-export function updateDraft(draft: Draft, patch: { step?: StepId; answers?: Answers; selection?: Choice; selectionSource?: SelectionSource; analyticsConsent?: boolean; userId?: string; attribution?: Attribution }, now: number): Draft {
+export function updateDraft(draft: Draft, patch: { step?: StepId; answers?: Answers; selection?: Choice; selectionSource?: SelectionSource; analyticsConsent?: boolean; introSkipped?: boolean; introSkippedFrom?: IntroScreen; userId?: string; attribution?: Attribution }, now: number): Draft {
   return {
     ...draft,
     v: FLOW_VERSION,
@@ -78,6 +89,8 @@ export function updateDraft(draft: Draft, patch: { step?: StepId; answers?: Answ
     selection: patch.selection === undefined ? draft.selection : patch.selection,
     selectionSource: patch.selectionSource ?? draft.selectionSource,
     analyticsConsent: patch.analyticsConsent ?? draft.analyticsConsent,
+    introSkipped: patch.introSkipped ?? draft.introSkipped,
+    introSkippedFrom: patch.introSkippedFrom ?? draft.introSkippedFrom,
     userId: patch.userId ?? draft.userId,
     attribution: patch.attribution ? mergeFirstTouch(draft.attribution, patch.attribution) : draft.attribution,
     updatedAt: now,
@@ -85,7 +98,7 @@ export function updateDraft(draft: Draft, patch: { step?: StepId; answers?: Answ
 }
 
 /** Where the flow opens for this draft and context. */
-export const draftStep = (draft: Draft, signedIn: boolean): StepId => resumeStep(draft.step, draft.answers, { signedIn });
+export const draftStep = (draft: Draft, signedIn: boolean): StepId => resumeStep(draft.step, draft.answers, { signedIn, introSkipped: draft.introSkipped });
 
 /**
  * What to do with a stored draft once the account state is known. An existing user (setup
@@ -106,6 +119,24 @@ export function saveDraft(draft: Draft): Promise<void> {
   writes = next;
   return next;
 }
+/**
+ * The measurement choice can be changed from a screen that does not hold the draft (the
+ * account step, over the questions). It is written here, and whoever does hold a copy is told,
+ * so a later save from that copy never puts the old choice back.
+ */
+const consentListeners = new Set<(consent: boolean) => void>();
+export function onDraftConsent(listener: (consent: boolean) => void): () => void {
+  consentListeners.add(listener);
+  return () => { consentListeners.delete(listener); };
+}
+export async function setDraftConsent(consent: boolean, now: number = Date.now()): Promise<Draft> {
+  await writes.catch(() => {});
+  const next = updateDraft((await loadDraft(now)) ?? emptyDraft(now), { analyticsConsent: consent }, now);
+  await saveDraft(next);
+  for (const listener of consentListeners) listener(consent);
+  return next;
+}
+
 export async function clearDraft(): Promise<void> {
   await writes.catch(() => {});
   await clearPreaccountTelemetry();

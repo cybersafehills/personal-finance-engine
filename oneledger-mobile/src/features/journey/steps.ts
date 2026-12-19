@@ -1,8 +1,10 @@
 // The journey's screens, in walking order: what each sky looks like, where the path runs and
 // where Fold stands. Ids match web/shared/growth-flow.ts where the app already has a step.
-// Wording here is the journey's own; the shared option labels stay as they are.
+// Its words, in every language, are in src/i18n/messages.
 import type { FoldPose } from "@/components/brand/fold";
 import { DAY_SKIES, NIGHT_SKIES } from "@/theme/journey-art";
+
+import en from "@/i18n/messages/en";
 
 import type { JourneyLook } from "./look";
 
@@ -31,22 +33,36 @@ export const FEET: Record<FoldPose, readonly [number, number]> = {
 /** The questions with a list of choices. Fold steps back on these when room is short. */
 export const isListStep = (i: number): boolean => i >= 2 && i <= 6;
 
-type Copy = { title: string; sub: string; cta: string; skip?: string };
+/**
+ * The English words of each step, for tests and tools. Screens read the current language
+ * with useMessages().steps instead (src/i18n/messages).
+ */
+export const COPY = en.steps;
 
-export const COPY: Record<JourneyStepId, Copy> = {
-  welcome: { title: "Your money has a story. Let's read\u00a0it.", sub: "OneLedger keeps your MoMo, bank and cash in one clear record.", cta: "Start my journey", skip: "I already have an account" },
-  value: { title: "A message becomes a record", sub: "Tap the message to see what OneLedger does with it.", cta: "That's useful" },
-  intent: { title: "Which way are you heading?", sub: "Pick the one that matters most today.", cta: "Continue" },
-  challenges: { title: "What's in your way?", sub: "Choose any that sound like you.", cta: "Continue" },
-  goals: { title: "Where do you want to get to?", sub: "Choose your destinations. You can change them later.", cta: "Continue" },
-  habits: { title: "How do you keep track today?", sub: "No wrong answers here.", cta: "Continue" },
-  providers: { title: "Where does your money live?", sub: "We only ask for the type. No numbers or balances.", cta: "Continue" },
-  account: { title: "Keep what you've told\u00a0us", sub: "Create your account so your answers stay with you.", cta: "Create my account" },
-  verify: { title: "Check your email", sub: "Enter the eight-digit code we sent you.", cta: "Confirm email" },
-  name: { title: "What should we call you?", sub: "And where are you? This sets sensible defaults.", cta: "That's me" },
-  phone: { title: "Add your mobile number", sub: "It completes your profile. It does not switch on automatic recording.", cta: "Save my number", skip: "Add it later" },
-  preferences: { title: "How should your money read?", sub: "Set from your country. Change anything that looks wrong.", cta: "Looks right" },
-  lock: { title: "Keep it for your eyes only", sub: "Ask for your face, fingerprint or passcode when OneLedger opens.", cta: "Turn on app lock", skip: "Not now" },
-  ready: { title: "You've reached camp", sub: "Your profile so far. Automatic recording can wait until you want it.", cta: "See my plan options" },
-  plans: { title: "Choose how far to climb", sub: "List prices. Checkout isn't available yet, so nothing is charged.", cta: "Continue to my finances" },
+/** Only a step that must be answered is marked. One that can be skipped has its own Skip button. */
+export type Need = "required";
+
+/** Which steps must be answered to go on. The rest carry no mark. */
+export const NEED: Partial<Record<JourneyStepId, Need>> = {
+  intent: "required", account: "required", verify: "required", name: "required", preferences: "required",
 };
+
+// The English words of what the screens say, for tests (screens read useMessages()).
+export const NEED_LABEL: Record<Need, string> = { required: en.frame.required };
+
+/** What to do before a required step's button wakes up. */
+export const NEED_HINT = {
+  intent: en.questions.intentHint,
+  account: en.signUp.hint,
+  verify: en.verify.hint,
+  name: en.setup.nameHint,
+} as const;
+
+/** Just above the welcome's main button, so the person knows what they are starting. */
+export const WELCOME_TIME = en.questions.time;
+
+/** The account's subtitle when the questions were skipped or none was answered. */
+export const ACCOUNT_SUB_NO_ANSWERS = en.signUp.subNoAnswers;
+
+/** The optional measurement checkbox, on the account step so everyone who signs up sees it. */
+export const ANALYTICS_CONSENT = { label: en.questions.consentLabel, text: en.questions.consent } as const;
