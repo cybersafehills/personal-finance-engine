@@ -77,6 +77,8 @@ export type EmailOptions = {
   logoSrc?: string;
   /** Where the footer's "OneLedger" link goes. */
   homeUrl?: string;
+  /** The language of the words, for the lang attribute and the footer line. */
+  lang?: "en" | "fr";
 };
 
 const LOGO_PATH = "/brand/oneledger/email/v2/logo.png";
@@ -173,6 +175,11 @@ function headingRow(o: EmailOptions): string {
   }" align="right" valign="middle" style="padding-left:14px;"><img src="${m.src}" width="${m.width}" height="${m.height}" alt="" style="display:block;border:0;"></td></tr></table></td></tr>`;
 }
 
+const TAGLINE = {
+  en: "Your money, in one clear ledger.",
+  fr: "Votre argent, dans un seul registre clair.",
+};
+
 /** The whole email as one HTML document. */
 export function renderEmail(o: EmailOptions): string {
   const logo = o.logoSrc ?? `${o.assetBase}${LOGO_PATH}`;
@@ -180,7 +187,7 @@ export function renderEmail(o: EmailOptions): string {
   const blocks = o.blocks.map(renderBlock).join("\n        ");
   const preheader = `${esc(o.preheader)}${"&nbsp;&zwnj;".repeat(40)}`;
   return `<!doctype html>
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<html lang="${o.lang ?? "en"}" xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -212,7 +219,7 @@ export function renderEmail(o: EmailOptions): string {
       ${o.reason}<br>
       <a href="${
     esc(home)
-  }" style="color:${BRAND.ink};text-decoration:underline;">OneLedger</a> &middot; Your money, in one clear ledger.
+  }" style="color:${BRAND.ink};text-decoration:underline;">OneLedger</a> &middot; ${TAGLINE[o.lang ?? "en"]}
     </td></tr>
   </table>
 </td></tr></table>

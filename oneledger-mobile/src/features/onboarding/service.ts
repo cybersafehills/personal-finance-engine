@@ -54,12 +54,26 @@ async function call(fn: string, args: Record<string, unknown>, failure: string):
   return error ? { ok: false, message: failure } : { ok: true };
 }
 
+/** Account emails are written in the language on the account's metadata, so keep it current.
+ * A failure only leaves the emails in the previous language, so it never fails the save. */
+async function saveThenRememberEmailLanguage(saving: Promise<SaveResult>, locale: string): Promise<SaveResult> {
+  const result = await saving;
+  if (result.ok) {
+    try {
+      await supabase?.auth.updateUser({ data: { locale: locale.toLowerCase() } });
+    } catch {
+      // Offline straight after saving: the next save tries again.
+    }
+  }
+  return result;
+}
+
 export function saveProfile(input: { firstName: string; lastName: string; countryCode: string; locale: string }): Promise<SaveResult> {
   const firstName = input.firstName.trim();
   const lastName = input.lastName.trim();
   if (!firstName || firstName.length > 80) return Promise.resolve({ ok: false, message: getMessages().saving.firstName });
   if (lastName.length > 80) return Promise.resolve({ ok: false, message: getMessages().saving.lastName });
-  return call("save_onboarding_profile", { p_first_name: firstName, p_last_name: lastName || null, p_country_code: input.countryCode.toUpperCase(), p_locale: input.locale.toLowerCase() }, getMessages().saving.profile);
+  return saveThenRememberEmailLanguage(call("save_onboarding_profile", { p_first_name: firstName, p_last_name: lastName || null, p_country_code: input.countryCode.toUpperCase(), p_locale: input.locale.toLowerCase() }, getMessages().saving.profile), input.locale);
 }
 
 /** The optional contact number. The person can only write their own profile row. */
@@ -73,7 +87,7 @@ export async function saveContactPhone(phone: string): Promise<SaveResult> {
 }
 
 export const savePreferences = (input: { currency: string; timezone: string; locale: string }): Promise<SaveResult> =>
-  call("save_onboarding_preferences", { p_preferred_currency: input.currency.toUpperCase(), p_timezone: input.timezone, p_locale: input.locale.toLowerCase() }, getMessages().saving.preferences);
+  saveThenRememberEmailLanguage(call("save_onboarding_preferences", { p_preferred_currency: input.currency.toUpperCase(), p_timezone: input.timezone, p_locale: input.locale.toLowerCase() }, getMessages().saving.preferences), input.locale);
 
 export const saveIntent = (intent: string): Promise<SaveResult> => call("set_onboarding_intent", { p_intent: intent }, getMessages().saving.intent);
 

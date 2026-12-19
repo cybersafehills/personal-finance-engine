@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { getLocale } from "@/i18n/store";
 import { signInWithPassword } from "@/api/mobile-api";
 import { config } from "@/lib/config";
 import { clearPendingSignup, savePendingSignup } from "./pending-signup";
@@ -179,7 +180,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       email: checked.email,
       password,
       // The link in the same email lands on the web's confirm page; the code works in the app.
-      options: config.apiBaseUrl ? { emailRedirectTo: `${config.apiBaseUrl}/auth/confirm` } : undefined,
+      // `locale` chooses the language of the account emails.
+      options: { data: { locale: getLocale() }, ...(config.apiBaseUrl ? { emailRedirectTo: `${config.apiBaseUrl}/auth/confirm` } : {}) },
     }), (created) => !!created.data.session);
     if (error) return { ok: false, message: registrationErrorMessage(error.message) };
     // An address that already has an account comes back as a user with no identities, and no email is sent.
