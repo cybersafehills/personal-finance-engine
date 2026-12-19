@@ -265,10 +265,12 @@ export function RecurringPaymentForm({
           <select
             id={ids.remind}
             className={field}
-            value={String(v.reminderDaysBefore)}
-            onChange={(e) => set("reminderDaysBefore", Number(e.target.value))}
+            value={v.reminderDaysBefore === null ? "none" : String(v.reminderDaysBefore)}
+            onChange={(e) => set("reminderDaysBefore", e.target.value === "none" ? null : Number(e.target.value))}
           >
-            {remindOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            {remindOptions.map((o) => (
+              <option key={o.value ?? "none"} value={o.value ?? "none"}>{o.label}</option>
+            ))}
           </select>
         </div>
       </div>

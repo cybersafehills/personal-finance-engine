@@ -1,4 +1,5 @@
 import "server-only";
+import { payAgainTarget } from "../home/quick-contacts";
 import { kigaliDateKey } from "../kigali-time";
 import type { supabaseSession } from "../supabase-session-server";
 import { type PrefillTransaction, type RecurringRow, sortRecurring } from "./recurring-display";
@@ -25,18 +26,21 @@ type DbRow = {
   anchor_date: string;
   next_due_date: string;
   ends_on: string | null;
-  reminder_days_before: number;
+  reminder_days_before: number | null;
   status: RecurringRow["status"];
   account_id: string | null;
   note: string | null;
   last_settled_on: string | null;
+  source_transaction_id: string | null;
 };
 
 // amount_minor is cast to text so a bigint never passes through a JS number.
 const COLUMNS =
-  "id, name, direction, amount_minor::text, currency, amount_varies, counterparty_name, category, cadence, interval_count, anchor_date, next_due_date, ends_on, reminder_days_before, status, account_id, note, last_settled_on";
+  "id, name, direction, amount_minor::text, currency, amount_varies, counterparty_name, category, cadence, interval_count, anchor_date, next_due_date, ends_on, reminder_days_before, status, account_id, note, last_settled_on, source_transaction_id";
 
-function toRow(r: DbRow): RecurringRow {
+type PayFrom = NonNullable<RecurringRow["payFrom"]>;
+
+function toRow(r: DbRow, payable: ReadonlyMap<string, PayFrom["type"]>): RecurringRow {
   return {
     id: r.id,
     name: r.name,
@@ -51,12 +55,48 @@ function toRow(r: DbRow): RecurringRow {
     anchorDate: r.anchor_date,
     nextDueDate: r.next_due_date,
     endsOn: r.ends_on,
-    reminderDaysBefore: Number(r.reminder_days_before),
+    reminderDaysBefore: r.reminder_days_before === null ? null : Number(r.reminder_days_before),
     status: r.status,
     accountId: r.account_id,
     note: r.note,
     lastSettledOn: r.last_settled_on,
+    payFrom: r.source_transaction_id && payable.has(r.source_transaction_id)
+      ? { transactionId: r.source_transaction_id, type: payable.get(r.source_transaction_id)! }
+      : null,
   };
+}
+
+/**
+ * Which source transactions name a payee that can be paid again, and how. A
+ * failed read only loses "pay that payee again" (Pay now falls back to the
+ * blank pay form); it never fails the page.
+ */
+async function payableSources(
+  supabase: Session,
+  workspaceId: string,
+  ids: string[],
+): Promise<Map<string, PayFrom["type"]>> {
+  const out = new Map<string, PayFrom["type"]>();
+  if (ids.length === 0) return out;
+  const { data, error } = await supabase
+    .from("transactions")
+    .select("id, transaction_type, counterparty_reference, counterparty_name")
+    .eq("workspace_id", workspaceId)
+    .in("id", ids);
+  if (error) {
+    console.error("recurring: source transactions unreadable", error.code);
+    return out;
+  }
+  for (const t of (data ?? []) as {
+    id: string;
+    transaction_type: string;
+    counterparty_reference: string | null;
+    counterparty_name: string | null;
+  }[]) {
+    const target = payAgainTarget(t);
+    if (target) out.set(t.id, target.type);
+  }
+  return out;
 }
 
 /** The Space's recurring payments (sorted) and its live wallets. Throws on a query error. */
@@ -76,8 +116,12 @@ export async function loadRecurring(
   ]);
   if (payments.error) throw new Error(`recurring_payments: ${payments.error.message}`);
   if (accounts.error) throw new Error(`accounts: ${accounts.error.message}`);
+  const rows = (payments.data ?? []) as unknown as DbRow[];
+  const sourceIds = [...new Set(rows.filter((r) => r.status === "active" && r.direction === "out")
+    .map((r) => r.source_transaction_id).filter((id): id is string => !!id))];
+  const payable = await payableSources(supabase, workspaceId, sourceIds);
   return {
-    payments: sortRecurring(((payments.data ?? []) as unknown as DbRow[]).map(toRow)),
+    payments: sortRecurring(rows.map((r) => toRow(r, payable))),
     wallets: ((accounts.data ?? []) as { id: string; name: string; currency: string }[]).map((a) => ({
       id: a.id,
       name: a.name,

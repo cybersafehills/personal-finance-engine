@@ -331,6 +331,21 @@ describe("Opened from a person's page", () => {
   });
 });
 
+describe("Opened from a recurring payment's Pay now", () => {
+  it("fills the amount and who it's for, leaving the number to type", async () => {
+    setParams({ type: "pay_person", amount: "150000", name: "Landlord" });
+    await render(<PayNew />);
+    expect((await screen.findByLabelText("Receiver")).props.value).toBe("");
+    await expectStoredName("Landlord");
+    expect(screen.getByLabelText("Amount (RWF)").props.value).toBe("150000");
+  });
+  it("ignores an amount that isn't whole RWF", async () => {
+    setParams({ type: "pay_person", amount: "12.5" });
+    await render(<PayNew />);
+    expect((await screen.findByLabelText("Amount (RWF)")).props.value).toBe("");
+  });
+});
+
 it("prefills a scanned merchant without creating a payment until an amount is entered and submitted", async () => {
   setParams({ type: "pay_merchant", merchantCode: "025406", merchantName: "AIMEE" });
   await render(<PayNew />);

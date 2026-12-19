@@ -66,3 +66,150 @@ RP_ACC="$(as_user "$RP_A" "insert into public.accounts (workspace_id, name, prov
 RP_ID2="$(as_user "$RP_A" "insert into public.recurring_payments (workspace_id, account_id, name, amount_minor, cadence, anchor_date, next_due_date, created_by) values ('$RP_WS', '$RP_ACC', 'Water', 9000, 'monthly', '2027-01-05', '2027-01-05', '$RP_A') returning id;")"
 rp_q "delete from public.accounts where id = '$RP_ACC';" >/dev/null 2>&1 || true
 rp_check 'a deleted wallet only clears the link' "$(rp_q "select coalesce(account_id::text, 'none') from public.recurring_payments where id = '$RP_ID2';")" 'none'
+
+# --- Reminders (20270321000000_recurring_reminders.sql) ----------------------
+rp_check 'the alert catalog keeps every earlier event and adds recurring.due' \
+  "$(rp_q "select (count(*) >= 21) || ',' || count(*) filter (where event_key in ('transaction.large','support.update','referral.activity','payment_request.activity','subscription.billing','insight.forecast_update','budget.exceeded','member.joined','recurring.due')) from public.notification_event_catalog();")" 'true,9'
+rp_check 'reminders are on in the inbox and off by email by default' \
+  "$(rp_q "select public.notification_default_enabled('recurring.due','in_app') || ',' || public.notification_default_enabled('recurring.due','email');")" 'true,false'
+rp_check 'a standard lock screen keeps a reminder generic' \
+  "$(rp_q "select title from public.notification_push_text('standard','recurring.due',false,'Rent is due today','x');")" 'OneLedger'
+
+rp_new() { # name direction due remind status created_by
+  rp_q "insert into public.recurring_payments (workspace_id, name, direction, amount_minor, cadence, anchor_date, next_due_date, reminder_days_before, status, created_by)
+        values ('$RP_WS', '$1', '$2', 5000, 'monthly', '$3', '$3', $4, '$5', $6) returning id;" | head -1
+}
+rp_tick() { rp_q "select public.run_recurring_payment_reminders('$1 08:00+02'::timestamptz${2:+, $2})->>'sent';"; }
+rp_alerts() { rp_q "select count(*) from public.notifications where event_key = 'recurring.due' and resource_id = '$1';"; }
+rp_titles() { rp_q "select string_agg(title, ' | ' order by created_at, title) from public.notifications where event_key = 'recurring.due' and resource_id = '$1';"; }
+
+RP_R1="$(rp_new 'School fees' out 2027-02-10 2 active "'$RP_A'")"
+RP_R2="$(rp_new 'Salary' in 2027-02-10 0 active "'$RP_A'")"
+RP_R3="$(rp_new 'Paused gym' out 2027-02-10 2 paused "'$RP_A'")"
+RP_R4="$(rp_new 'Quiet one' out 2027-02-10 null active "'$RP_A'")"
+RP_R5="$(rp_new 'Nobody made me' out 2027-02-10 1 active null)"
+
+rp_tick 2027-02-07 >/dev/null
+rp_check 'nothing before the reminder window opens' "$(rp_alerts "$RP_R1")" '0'
+rp_tick 2027-02-08 >/dev/null
+rp_check 'the first reminder comes reminder_days_before the due date' "$(rp_titles "$RP_R1")" 'School fees is due in 2 days'
+rp_tick 2027-02-08 >/dev/null; rp_tick 2027-02-09 >/dev/null
+rp_check 'running again, or the next day, sends no second "coming up" alert' "$(rp_alerts "$RP_R1")" '1'
+rp_tick 2027-02-10 >/dev/null; rp_tick 2027-02-10 >/dev/null
+rp_check 'on the day comes one "due today" alert' "$(rp_titles "$RP_R1")" 'School fees is due in 2 days | School fees is due today'
+rp_check 'income says expected, and "on the day" means no early alert' "$(rp_titles "$RP_R2")" 'Salary is expected today'
+rp_check 'it goes to the person who set it up' "$(rp_q "select string_agg(distinct user_id::text, ',') from public.notifications where resource_id = '$RP_R1';")" "$RP_A"
+rp_check 'no alert carries an amount' "$(rp_q "select count(*) from public.notifications where event_key = 'recurring.due' and (title ~ '5[ ,.]?000' or body ~ '5[ ,.]?000');")" '0'
+rp_check 'paused payments are left alone' "$(rp_alerts "$RP_R3")" '0'
+rp_check '"Don'"'"'t remind me" means no alerts' "$(rp_alerts "$RP_R4")" '0'
+rp_check 'with no creator, the Space owner is told' "$(rp_q "select string_agg(distinct user_id::text, ',') from public.notifications where resource_id = '$RP_R5';")" "$RP_A"
+rp_check 'someone in another Space hears nothing' "$(rp_q "select count(*) from public.notifications where event_key = 'recurring.due' and user_id = '$RP_B';")" '0'
+
+RP_R6="$(rp_new 'Missed tick' out 2027-02-10 1 active "'$RP_A'")"
+rp_tick 2027-02-15 >/dev/null
+rp_check 'a missed week of ticks sends no stale alerts' "$(rp_alerts "$RP_R6")" '0'
+RP_R7="$(rp_new 'Late tick' out 2027-02-14 0 active "'$RP_A'")"
+rp_tick 2027-02-15 >/dev/null
+rp_check 'a day late, it still says so plainly' "$(rp_titles "$RP_R7")" 'Late tick was due yesterday'
+RP_R8="$(rp_new 'Other Space only' out 2027-02-20 0 active "'$RP_A'")"
+rp_tick 2027-02-20 "array['00000000-0000-0000-0000-000000000000']::uuid[]" >/dev/null
+rp_check 'only the allowlisted Spaces are reminded' "$(rp_alerts "$RP_R8")" '0'
+# A shared Space: the person who set it up is told; the other member and the viewer are not.
+RP_HM="$(rp_user rp-hm@example.com)"; RP_HV="$(rp_user rp-hv@example.com)"
+RP_HH="$(rp_q "insert into public.workspaces (kind, name, created_by) values ('household', 'RP Home', '$RP_A') returning id;")"
+rp_q "insert into public.workspace_memberships (workspace_id, user_id, role, status, joined_at) values
+  ('$RP_HH', '$RP_A', 'owner', 'active', now()), ('$RP_HH', '$RP_HM', 'member', 'active', now()), ('$RP_HH', '$RP_HV', 'viewer', 'active', now())
+  on conflict do nothing;" >/dev/null
+RP_H1="$(rp_q "insert into public.recurring_payments (workspace_id, name, amount_minor, cadence, anchor_date, next_due_date, reminder_days_before, created_by)
+  values ('$RP_HH', 'Water bill', 8000, 'monthly', '2027-03-05', '2027-03-05', 0, '$RP_HM') returning id;" | head -1)"
+rp_tick 2027-03-05 >/dev/null
+rp_check 'in a shared Space, only the member who set it up is told' \
+  "$(rp_q "select string_agg(distinct user_id::text, ',') from public.notifications where resource_id = '$RP_H1';")" "$RP_HM"
+rp_check 'the household viewer gets no reminder at all' "$(rp_q "select count(*) from public.notifications where event_key = 'recurring.due' and user_id = '$RP_HV';")" '0'
+rp_q "update public.workspace_memberships set status = 'removed' where workspace_id = '$RP_HH' and user_id = '$RP_HM';" >/dev/null 2>&1 \
+  || rp_q "delete from public.workspace_memberships where workspace_id = '$RP_HH' and user_id = '$RP_HM';" >/dev/null
+RP_H2="$(rp_q "insert into public.recurring_payments (workspace_id, name, amount_minor, cadence, anchor_date, next_due_date, reminder_days_before, created_by)
+  values ('$RP_HH', 'Internet', 20000, 'monthly', '2027-03-06', '2027-03-06', 0, '$RP_HM') returning id;" | head -1)"
+rp_tick 2027-03-06 >/dev/null
+rp_check 'once the member who set it up has left, the owner is told instead' \
+  "$(rp_q "select string_agg(distinct user_id::text, ',') from public.notifications where resource_id = '$RP_H2';")" "$RP_A"
+
+# --- A household: private stays private (20270322000000) --------------------
+RP_PO="$(rp_user rp-po@example.com)"; RP_PM="$(rp_user rp-pm@example.com)"
+RP_PH="$(as_user "$RP_PO" "select public.create_household_workspace('RP Private Home');")"
+rp_q "set role service_role; insert into public.workspace_memberships (workspace_id, user_id, role, status, joined_at) values ('$RP_PH', '$RP_PM', 'member', 'active', now());" >/dev/null
+rp_src() { rp_q "insert into public.financial_sources (owner_user_id, provider, source_type, display_name, currency, created_by) values ('$1', 'mtn_momo', 'mobile_money', '$2', 'RWF', '$1') returning id;" | head -1; }
+rp_acct() { rp_q "insert into public.accounts (workspace_id, name, provider, currency, financial_source_id) values ('$RP_PH', '$1', 'other', 'RWF', '$2') returning id;" | head -1; }
+RP_S_OPRIV="$(rp_src "$RP_PO" 'Owner private')"; RP_S_OSHARED="$(rp_src "$RP_PO" 'Owner shared')"; RP_S_MPRIV="$(rp_src "$RP_PM" 'Member private')"
+as_user "$RP_PO" "select public.allocate_source_to_space('$RP_S_OSHARED', '$RP_PH', 'share_transactions', false, now() - interval '30 days');" >/dev/null
+RP_A_OPRIV="$(rp_acct 'Owner private' "$RP_S_OPRIV")"; RP_A_OSHARED="$(rp_acct 'Owner shared' "$RP_S_OSHARED")"; RP_A_MPRIV="$(rp_acct 'Member private' "$RP_S_MPRIV")"
+rp_mine() { as_user "$1" "insert into public.recurring_payments (workspace_id, name, amount_minor, cadence, anchor_date, next_due_date, reminder_days_before, account_id, created_by) values ('$RP_PH', '$2', 9000, 'monthly', '2027-04-10', '2027-04-10', 0, $3, '$1') returning id;" | head -1; }
+RP_P_PRIV="$(rp_mine "$RP_PO" 'Owner secret' "'$RP_A_OPRIV'")"
+RP_P_SHARED="$(rp_mine "$RP_PO" 'Shared rent' "'$RP_A_OSHARED'")"
+RP_P_PLAN="$(rp_mine "$RP_PO" 'House water' null)"
+rp_check 'in a household, the owner sees their own private-wallet payment' "$(as_user "$RP_PO" "select count(*) from public.recurring_payments where id = '$RP_P_PRIV';")" '1'
+rp_check "another member does not see a payment on someone else's private wallet" "$(as_user "$RP_PM" "select count(*) from public.recurring_payments where id = '$RP_P_PRIV';")" '0'
+rp_check 'a payment on a wallet shared into the household is seen by members' "$(as_user "$RP_PM" "select count(*) from public.recurring_payments where id = '$RP_P_SHARED';")" '1'
+rp_check 'a payment tied to no wallet is a household plan every member sees' "$(as_user "$RP_PM" "select count(*) from public.recurring_payments where id = '$RP_P_PLAN';")" '1'
+rp_check "a member can't mark someone else's private payment paid" "$(as_user "$RP_PM" "select public.advance_recurring_payment('$RP_P_PRIV', '2027-04-10');" >/dev/null 2>&1; rp_q "select next_due_date from public.recurring_payments where id = '$RP_P_PRIV';")" '2027-04-10'
+rp_check "nor delete it" "$(as_user "$RP_PM" "with d as (delete from public.recurring_payments where id = '$RP_P_PRIV' returning 1) select count(*) from d;")" '0'
+if as_user "$RP_PM" "insert into public.recurring_payments (workspace_id, name, amount_minor, cadence, anchor_date, next_due_date, account_id, created_by) values ('$RP_PH', 'On your wallet', 1, 'monthly', '2027-04-01', '2027-04-01', '$RP_A_OPRIV', '$RP_PM');" >/dev/null 2>&1; then
+  fail "Recurring payments: a member tied a payment to someone else's private wallet"
+else
+  pass "Recurring payments: a member can't tie a payment to someone else's private wallet"
+fi
+rp_check "nor move a shared payment onto that wallet (hiding it from the others)" \
+  "$(as_user "$RP_PM" "update public.recurring_payments set account_id = '$RP_A_OPRIV' where id = '$RP_P_SHARED';" >/dev/null 2>&1; rp_q "select account_id from public.recurring_payments where id = '$RP_P_SHARED';")" "$RP_A_OSHARED"
+RP_P_MPRIV="$(rp_mine "$RP_PM" 'Member secret' "'$RP_A_MPRIV'")"
+rp_check "the owner doesn't see the member's private-wallet payment either" "$(as_user "$RP_PO" "select count(*) from public.recurring_payments where id = '$RP_P_MPRIV';")" '0'
+rp_q "set role service_role; update public.workspace_memberships set status = 'removed' where workspace_id = '$RP_PH' and user_id = '$RP_PM';" >/dev/null 2>&1 \
+  || rp_q "delete from public.workspace_memberships where workspace_id = '$RP_PH' and user_id = '$RP_PM';" >/dev/null
+rp_tick 2027-04-10 >/dev/null
+rp_check "once its creator has left, an owner who can't see a private payment isn't reminded of it" "$(rp_alerts "$RP_P_MPRIV")" '0'
+rp_check 'the owner is still reminded of their own' "$(rp_alerts "$RP_P_PRIV")" '1'
+
+# A creator whose shared wallet is later unshared can still mark theirs paid.
+rp_q "set role service_role; update public.workspace_memberships set status = 'active' where workspace_id = '$RP_PH' and user_id = '$RP_PM';" >/dev/null 2>&1 \
+  || rp_q "insert into public.workspace_memberships (workspace_id, user_id, role, status, joined_at) values ('$RP_PH', '$RP_PM', 'member', 'active', now()) on conflict do nothing;" >/dev/null
+RP_S_OSH2="$(rp_src "$RP_PO" 'Owner shared, later private')"
+as_user "$RP_PO" "select public.allocate_source_to_space('$RP_S_OSH2', '$RP_PH', 'share_transactions', false, now() - interval '30 days');" >/dev/null
+RP_A_OSH2="$(rp_acct 'Owner shared 2' "$RP_S_OSH2")"
+RP_P_LOCK="$(as_user "$RP_PM" "insert into public.recurring_payments (workspace_id, name, amount_minor, cadence, anchor_date, next_due_date, account_id, created_by) values ('$RP_PH', 'Gym', 3000, 'monthly', '2027-04-01', '2027-04-01', '$RP_A_OSH2', '$RP_PM') returning id;" | tail -1)"
+as_user "$RP_PO" "select public.set_source_space_link_status('$RP_S_OSH2', '$RP_PH', 'paused');" >/dev/null
+rp_check 'its creator can still mark it paid after the wallet stops being shared' \
+  "$(as_user "$RP_PM" "select public.advance_recurring_payment('$RP_P_LOCK', '2027-04-01');" | tail -1)" '2027-05-01'
+
+# A payment made from a private transaction stays private when that transaction is deleted.
+RP_T_PRIV="$(rp_q "set role service_role; insert into public.transactions (source, financial_source_id, account_id, workspace_id, transaction_type, direction, status, amount_rwf, fee_rwf, occurred_at, parser_version, dedupe_fingerprint, counterparty_name) values ('manual', '$RP_S_OPRIV', '$RP_A_OPRIV', '$RP_PH', 'send_money', 'out', 'success', 7000, 0, now(), 'test', 'rp-priv-1', 'Doctor') returning id;" | tail -1)"
+RP_P_FROMT="$(as_user "$RP_PO" "insert into public.recurring_payments (workspace_id, name, amount_minor, cadence, anchor_date, next_due_date, source, source_transaction_id, created_by) values ('$RP_PH', 'Doctor', 7000, 'monthly', '2027-04-02', '2027-04-02', 'transaction', '$RP_T_PRIV', '$RP_PO') returning id;" | tail -1)"
+rp_check 'made from a private transaction, the others do not see it' "$(as_user "$RP_PM" "select count(*) from public.recurring_payments where id = '$RP_P_FROMT';" | tail -1)" '0'
+rp_q "set role service_role; delete from public.transactions where id = '$RP_T_PRIV';" >/dev/null
+rp_check 'and once that transaction is deleted it stays private, not a household plan' \
+  "$(as_user "$RP_PM" "select count(*) from public.recurring_payments where id = '$RP_P_FROMT';" | tail -1),$(as_user "$RP_PO" "select count(*) from public.recurring_payments where id = '$RP_P_FROMT';" | tail -1)" '0,1'
+
+rp_check 'tied again to a shared wallet, the household sees it again' \
+  "$(as_user "$RP_PO" "update public.recurring_payments set account_id = '$RP_A_OSHARED' where id = '$RP_P_FROMT';" >/dev/null; as_user "$RP_PM" "select count(*) from public.recurring_payments where id = '$RP_P_FROMT';" | tail -1)" '1'
+# Someone else's recurring payment never blocks deleting your own money.
+RP_T_MPRIV="$(rp_q "set role service_role; insert into public.transactions (source, financial_source_id, account_id, workspace_id, transaction_type, direction, status, amount_rwf, fee_rwf, occurred_at, parser_version, dedupe_fingerprint, counterparty_name) values ('manual', '$RP_S_MPRIV', '$RP_A_MPRIV', '$RP_PH', 'send_money', 'out', 'success', 4000, 0, now(), 'test', 'rp-priv-2', 'Tutor') returning id;" | tail -1)"
+RP_A_ODEL="$(rp_acct 'Owner shared, to delete' "$RP_S_OSHARED")"
+RP_P_BOTH="$(as_user "$RP_PM" "insert into public.recurring_payments (workspace_id, name, amount_minor, cadence, anchor_date, next_due_date, source, account_id, source_transaction_id, created_by) values ('$RP_PH', 'Tutor', 4000, 'monthly', '2027-04-03', '2027-04-03', 'transaction', '$RP_A_ODEL', '$RP_T_MPRIV', '$RP_PM') returning id;")"
+rp_check "the owner can delete their wallet though a member's private payment is tied to it" \
+  "$(rp_q "select set_config('request.jwt.claims', '{\"sub\":\"$RP_PO\"}', false); select set_config('request.jwt.claim.sub', '$RP_PO', false); delete from public.accounts where id = '$RP_A_ODEL'; select coalesce(account_id::text, 'cleared') from public.recurring_payments where id = '$RP_P_BOTH';" 2>&1 | tail -1)" 'cleared'
+
+# --- Reminders are withdrawn once they no longer apply ----------------------
+rp_check 'marking it paid takes "due today" out of the inbox' \
+  "$(as_user "$RP_PO" "select public.advance_recurring_payment('$RP_P_PRIV', '2027-04-10');" >/dev/null; rp_alerts "$RP_P_PRIV")" '0'
+rp_check 'pausing one withdraws its reminder' \
+  "$(rp_alerts "$RP_P_SHARED" | grep -qx 1 && as_user "$RP_PO" "update public.recurring_payments set status = 'paused' where id = '$RP_P_SHARED';" >/dev/null; rp_alerts "$RP_P_SHARED")" '0'
+rp_check 'deleting one withdraws its reminder' \
+  "$(rp_alerts "$RP_P_PLAN" | grep -qx 1 && as_user "$RP_PO" "delete from public.recurring_payments where id = '$RP_P_PLAN';" >/dev/null; rp_alerts "$RP_P_PLAN")" '0'
+rp_check "other alerts are left alone" "$(rp_q "select count(*) from public.notifications where event_key <> 'recurring.due' and resource_id in ('$RP_P_PRIV', '$RP_P_SHARED', '$RP_P_PLAN');")" '0'
+rp_check 'a "Due tomorrow" still applies after an edit that keeps the date' \
+  "$(rp_alerts "$RP_R1" >/dev/null; as_user "$RP_A" "update public.recurring_payments set name = 'School fees' where id = '$RP_R1';" >/dev/null; rp_alerts "$RP_R1")" '2'
+
+if as_user "$RP_A" "select public.run_recurring_payment_reminders();" >/dev/null 2>&1; then
+  fail 'Recurring payments: a signed-in user can run the reminder sweep'
+else
+  pass 'Recurring payments: only the server can run the reminder sweep'
+fi
+

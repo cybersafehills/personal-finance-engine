@@ -30,11 +30,12 @@ function parseAmountRwf(text: string): number | null {
 // takes from its route is the transaction id: the recipient, name and paying
 // account are rebuilt from that transaction (and re-checked) every time, so a
 // crafted deep link can never open this form for a recipient of its choosing.
-// The amount is deliberately not prefilled (paying the same amount again should
-// be a decision). Nothing is charged: this creates a draft, and the next screen
+// The amount is not taken from the old transaction (paying the same amount again
+// should be a decision); "Pay now" on a recurring payment passes the amount the
+// person declared for it, which fills the box and can still be changed. Nothing is charged: this creates a draft, and the next screen
 // shows the code to dial.
 export default function PayAgain() {
-  const { txn } = useLocalSearchParams<{ txn?: string }>();
+  const { txn, amount } = useLocalSearchParams<{ txn?: string; amount?: string }>();
   const load = useCallback(async () => {
     if (!txn) return null;
     const transaction = await getTransactionById(txn);
@@ -44,7 +45,8 @@ export default function PayAgain() {
 
   const tracker = useRef(createKeyTracker()).current;
   const inFlight = useRef(false);
-  const [amountText, setAmountText] = useState("");
+  // Whole RWF digits only; anything else leaves the box empty.
+  const [amountText, setAmountText] = useState(() => (typeof amount === "string" && /^[1-9]\d{0,11}$/.test(amount) ? amount : ""));
   const [submitting, setSubmitting] = useState(false);
   const [split, setSplit] = useState<SaveOnOffer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,10 +60,19 @@ export default function PayAgain() {
             Loading…
           </Text>
         ) : (
-          <EmptyState
-            title="We can't prepare this payment"
-            description="Open the transaction and try again."
-          />
+          amountText ? (
+            // Opened from a recurring payment's "Pay now": keep the amount and let them type who to pay.
+            <EmptyState
+              title="We can't pay the same person again from here"
+              description="Enter their number on the pay form. The amount is filled in."
+              action={<Button label="Open the pay form" onPress={() => router.replace({ pathname: "/pay-new", params: { type: "pay_person", amount: amountText } })} />}
+            />
+          ) : (
+            <EmptyState
+              title="We can't prepare this payment"
+              description="Open the transaction and try again."
+            />
+          )
         )}
       </Screen>
     );
@@ -77,7 +88,9 @@ export default function PayAgain() {
   async function submit(asSplit = false) {
     if (inFlight.current) return; // a double tap is one request
     if (crossNetwork && target.type === "pay_person") {
-      router.replace({ pathname: "/pay-new", params: { type: "pay_person", to: `0${target.msisdn.slice(3)}`, name: target.name ?? "" } });
+      const typed = amountText.replace(/[,\s]/g, "");
+      router.replace({ pathname: "/pay-new", params: { type: "pay_person", to: `0${target.msisdn.slice(3)}`, name: target.name ?? "",
+        ...(/^[1-9]\d{0,11}$/.test(typed) ? { amount: typed } : {}) } });
       return;
     }
     setError(null);

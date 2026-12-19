@@ -29,13 +29,43 @@ export type RecurringRow = {
   anchorDate: string;
   nextDueDate: string;
   endsOn: string | null;
-  reminderDaysBefore: number;
+  /** null = "Don't remind me". */
+  reminderDaysBefore: number | null;
   status: RecurringStatus;
   accountId: string | null;
   note: string | null;
   /** The last due date marked Paid or skipped. */
   lastSettledOn: string | null;
+  /**
+   * The payment it was made from, when that payee can be paid again from here
+   * (a send-money or merchant payment with a usable number or code).
+   */
+  payFrom: { transactionId: string; type: "pay_person" | "pay_merchant" } | null;
 };
+
+// ---------------------------------------------------------------------------
+// Pay now
+// ---------------------------------------------------------------------------
+
+/**
+ * Where "Pay now" goes, or null when there is nothing to pay from here (money
+ * coming in, a paused or ended one, a currency mobile money can't send). Made
+ * from a payment: that payee again, which the pay page re-reads from the
+ * transaction under RLS, so the number never travels in the link. Set up by
+ * hand: the pay form with the amount and who it's for, the number left to type.
+ * The amount stays editable, and nothing moves until the person sends it.
+ */
+export function payNowHref(
+  r: Pick<RecurringRow, "status" | "direction" | "currency" | "amountMinor" | "counterpartyName" | "payFrom">,
+): string | null {
+  if (r.status !== "active" || r.direction !== "out" || r.currency !== "RWF") return null;
+  const q = new URLSearchParams();
+  if (r.payFrom) q.set("from", r.payFrom.transactionId);
+  else if (r.counterpartyName?.trim()) q.set("name", r.counterpartyName.trim());
+  if (/^[1-9]\d{0,11}$/.test(r.amountMinor)) q.set("amount", r.amountMinor);
+  const query = q.toString();
+  return `/pay/new/${r.payFrom?.type ?? "pay_person"}${query ? `?${query}` : ""}`;
+}
 
 // ---------------------------------------------------------------------------
 // How often
@@ -91,7 +121,8 @@ export function frequencyOptions(current?: { cadence: Cadence; intervalCount: nu
 // Remind me
 // ---------------------------------------------------------------------------
 
-export function reminderLabel(days: number): string {
+export function reminderLabel(days: number | null): string {
+  if (days === null) return "Don't remind me";
   if (days === 0) return "On the day";
   return days === 1 ? "1 day before" : `${days} days before`;
 }
@@ -99,13 +130,13 @@ export function reminderLabel(days: number): string {
 export const REMINDER_PRESETS: readonly number[] = [0, 1, 2, 3, 7];
 
 /** The presets, plus the payment's own setting when it is not one of them. */
-export function reminderOptions(current?: number): { value: number; label: string }[] {
-  const values = [...REMINDER_PRESETS];
-  if (current !== undefined && Number.isInteger(current) && current >= 0 && current <= 7 && !values.includes(current)) {
+export function reminderOptions(current?: number | null): { value: number | null; label: string }[] {
+  const values: number[] = [...REMINDER_PRESETS];
+  if (typeof current === "number" && Number.isInteger(current) && current >= 0 && current <= 7 && !values.includes(current)) {
     values.push(current);
     values.sort((a, b) => a - b);
   }
-  return values.map((value) => ({ value, label: reminderLabel(value) }));
+  return [...values, null].map((value) => ({ value, label: reminderLabel(value) }));
 }
 
 // ---------------------------------------------------------------------------
@@ -204,7 +235,8 @@ export type RecurringFormInput = {
   anchorDate: string;
   /** "" = no end. */
   endsOn: string;
-  reminderDaysBefore: number;
+  /** null = "Don't remind me". */
+  reminderDaysBefore: number | null;
   note: string;
 };
 
@@ -218,7 +250,8 @@ export type ValidRecurring = {
   intervalCount: number;
   anchorDate: string;
   endsOn: string | null;
-  reminderDaysBefore: number;
+  /** null = "Don't remind me". */
+  reminderDaysBefore: number | null;
   note: string | null;
 };
 
@@ -251,7 +284,7 @@ export function validateRecurringInput(input: RecurringFormInput, currency: stri
     endsOn = input.endsOn;
   }
   const reminder = input.reminderDaysBefore;
-  if (!Number.isInteger(reminder) || reminder < 0 || reminder > 7) {
+  if (reminder !== null && (!Number.isInteger(reminder) || reminder < 0 || reminder > 7)) {
     return { ok: false, error: "Choose when to be reminded." };
   }
   const note = input.note.trim();

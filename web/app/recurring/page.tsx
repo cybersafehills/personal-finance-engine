@@ -8,6 +8,7 @@ import { RecurringPaymentCard } from "../../components/recurring/RecurringPaymen
 import { formatMoney } from "../../lib/insights/insights-facts";
 import { getActiveWorkspaceId } from "../../lib/queries";
 import { kigaliToday, loadRecurring, loadTransactionSource, type RecurringWallet } from "../../lib/recurring/data";
+import { isAssistedPayEnabled } from "../../lib/pay/gate";
 import { isRecurringPaymentsEnabled } from "../../lib/recurring/gate";
 import {
   blankForm,
@@ -40,6 +41,7 @@ export default async function RecurringPage({ searchParams }: PageProps<"/recurr
   if (!user) notFound();
 
   const today = kigaliToday();
+  const canPay = isAssistedPayEnabled(workspaceId);
   const params = await searchParams;
   const wantsNew = first(params.new) === "1";
   const fromId = first(params.from);
@@ -122,6 +124,7 @@ export default async function RecurringPage({ searchParams }: PageProps<"/recurr
             wallets={wallets}
             walletName={r.accountId ? walletName.get(r.accountId) ?? null : null}
             today={today}
+            canPay={canPay}
           />
         ))}
       </section>
