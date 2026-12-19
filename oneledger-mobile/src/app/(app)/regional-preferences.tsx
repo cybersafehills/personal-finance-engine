@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button, Text } from "@/components/ds";
+import { setLocale } from "@/i18n";
 import type { Profile } from "@/features/profile/model";
 import { useProfile } from "@/features/profile/ProfileProvider";
 import { regionChoices, regionLabel, saveRegion, type Region, type RegionField } from "@/features/profile/region";
@@ -13,7 +14,7 @@ const FIELDS: readonly { id: RegionField; label: string; icon: "map-pin" | "doll
   { id: "country", label: "Country", icon: "map-pin", footer: "Where you live. Changing it doesn't change your currency or time zone." },
   { id: "currency", label: "Main currency", icon: "dollar-sign", footer: "New budgets and goals on the website start in it. Amounts you've already recorded aren't converted." },
   { id: "timezone", label: "Time zone", icon: "clock", footer: "The time zone of your personal Space." },
-  { id: "locale", label: "Language", icon: "message-circle", footer: "OneLedger is only in English for now. This saves the language you'd prefer." },
+  { id: "locale", label: "Language", icon: "message-circle", footer: "Sign-up and setup are in English and French; the rest of OneLedger follows in stages." },
 ];
 
 export default function RegionalPreferences() {
@@ -59,6 +60,8 @@ export function RegionEditor({ profile, refresh }: { profile: Profile; refresh()
     const result = await saveRegion(profile.id, draft, saved);
     if (result.ok) {
       setSaved(draft);
+      // The new language applies at once, on this phone too.
+      if (draft.locale !== saved.locale) setLocale(draft.locale);
       await refresh();
     }
     setMessage(result.ok ? SAVED : result.message);

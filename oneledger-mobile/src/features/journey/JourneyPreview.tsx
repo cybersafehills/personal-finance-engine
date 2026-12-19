@@ -4,14 +4,16 @@ import { router } from "expo-router";
 import { useState } from "react";
 
 import { JourneyFrame } from "./JourneyFrame";
-import { COPY, JOURNEY_STEPS } from "./steps";
+import { useMessages } from "@/i18n";
+
+import { JOURNEY_STEPS } from "./steps";
 
 const total = JOURNEY_STEPS.length;
 const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 export function JourneyPreview({ start = 0 }: { start?: number }) {
   const [step, setStep] = useState(() => (Number.isInteger(start) && start >= 0 && start < total ? start : 0));
-  const copy = COPY[JOURNEY_STEPS[step]];
+  const copy = useMessages().steps[JOURNEY_STEPS[step]];
   const next = () => setStep((s) => (s + 1) % total);
 
   return (
