@@ -7,7 +7,7 @@ import * as Linking from "expo-linking";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type ViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, recordPayHandoff, startSaveOn } from "@/api/mobile-api";
+import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, startSaveOn } from "@/api/mobile-api";
 import { ReceiverField } from "@/features/pay/ReceiverField";
 import { Keypad } from "@/features/pay/Keypad";
 import { QuickRow } from "@/features/pay/QuickRow";
@@ -20,7 +20,7 @@ import { getPayConfigCache } from "@/features/pay/config-cache";
 import { SaveOnStatusRow } from "@/features/save-on/SaveOnStatusRow";
 import { SaveOnBanner, SaveOnSheet } from "@/features/save-on/SaveOnSheet";
 import type { SaveOnOffer } from "@/features/save-on/types";
-import type { PayIntent } from "@/features/pay/types";
+import { handOffPayment } from "@/features/pay/hand-off";
 import { Button, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { MAX_FONT_SCALE, fonts } from "@/theme/typography";
@@ -30,10 +30,9 @@ import { loadSavedCodes, removeCode, saveCode, telHrefForCode, type SavedCode } 
 import { buildEkashCode, ekashShareText } from "@/features/ussd/ekash";
 import { posterPrefill } from "@/features/scan/poster";
 import { accountNetwork, formatLocalMsisdn } from "@/features/pay/target";
-import { EKASH_LIMIT_RWF, missingDigitsNote, networkOf, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
+import { EKASH_LIMIT_RWF, missingDigitsNote, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
 import { AccountPicker } from "@/features/pay/AccountPicker";
 import { PayingBalanceLine } from "@/features/pay/PayingBalanceLine";
-import { ProviderLogo } from "@/components/brand/ProviderLogo";
 import { createKeyTracker } from "@/features/pay/key";
 import { type PayKind } from "@/features/pay/new-form";
 import { loadPayableAccounts } from "@/features/pay/payment-accounts";
@@ -388,7 +387,7 @@ export default function PayNew() {
       });
       if (!result.ok) return setMessage(result.message);
       await draft.clear();
-      const unrecorded = fromLink ? false : await handOff(result.intent);
+      const unrecorded = fromLink ? false : await handOffPayment(result.intent);
       const contactNote = await keepContact(recipient);
       router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(unrecorded ? { dialed: "1" } : {}), ...(contactNote ? { contactNote } : {}) } });
     } catch {
@@ -502,25 +501,6 @@ export default function PayNew() {
 
   const shareableCode = overEkash && dialled && dialled.receiver === recipientText ? dialled.code : null;
 
-  // The same tap opens the dialer, but only for a fresh draft with a verified code:
-  // a payment already handed off is never dialled again from here. The status screen
-  // keeps the code on show in case the phone did not dial it.
-  // True when the dialer opened but that couldn't be recorded: the next screen must
-  // say so, or it would look like nothing had been dialled yet.
-  async function handOff(intent: PayIntent): Promise<boolean> {
-    const instruction = intent.instruction;
-    if (!instruction?.ok || intent.state !== "draft") return false;
-    let outcome: "dialer_opened" | "dialer_unsupported" = "dialer_opened";
-    try {
-      await Linking.openURL(instruction.telHref);
-    } catch {
-      outcome = "dialer_unsupported";
-    }
-    // Failing to record the hand-off never affects the payment itself.
-    const recorded = await recordPayHandoff(intent.id, { method: "dialer", outcome }).catch(() => null);
-    return outcome === "dialer_opened" && !recorded?.ok;
-  }
-
   // Start the split: the plan and part 1 (an ordinary draft). Nothing is charged or sent.
   async function onSaveOn() {
     if (inFlight.current) return;
@@ -597,21 +577,17 @@ export default function PayNew() {
   const manual = !chosenContact;
   const showName = !ussd && (moreName || saveContact);
 
-  const payerControl = (
-    <View style={styles.payerControl}>
-      {ussd ? null : loading ? (
-        <Text variant="caption" color="onSolid" style={styles.payerHint}>Loading your accounts…</Text>
-      ) : error ? (
-        <Text variant="caption" color="onSolid" accessibilityRole="alert" style={styles.payerHint}>Couldn&apos;t load your accounts. Go back and try again.</Text>
-      ) : accounts && accounts.length === 0 ? (
-        <Text variant="caption" color="onSolid" style={styles.payerHint}>
-          {person ? "You need a mobile-money account in OneLedger to prepare a payment." : "Merchant payments need an MTN MoMo account in OneLedger."}
-        </Text>
-      ) : (
-        <AccountPicker appearance="compact" accounts={accounts ?? []} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} />
-      )}
-    </View>
-  );
+  // Which account pays, under the receiver box rather than inside it: shown only when there
+  // is a choice to make or something to fix, so the box itself keeps one size.
+  const payerControl = ussd || loading ? null : error ? (
+    <Text variant="caption" color="attention" accessibilityRole="alert">Couldn&apos;t load your accounts. Go back and try again.</Text>
+  ) : accounts && accounts.length === 0 ? (
+    <Text variant="caption" color="attention">
+      {person ? "You need a mobile-money account in OneLedger to prepare a payment." : "Merchant payments need an MTN MoMo account in OneLedger."}
+    </Text>
+  ) : accounts && accounts.length > 1 ? (
+    <AccountPicker accounts={accounts} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} />
+  ) : null;
 
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
@@ -648,7 +624,6 @@ export default function PayNew() {
           <View ref={receiverBox} collapsable={false}>
           <ReceiverField
               appearance="spotlight"
-              leadingActions={payerControl}
               label="Receiver"
               value={recipientText}
               onChangeText={(t) => {
@@ -668,7 +643,6 @@ export default function PayNew() {
               autoCorrect={false}
               editable={!submitting}
               detected={receiverLabel(receiver)}
-              detectedLogo={detectedNetworkLogo(receiver)}
               hint={missingDigitsNote(receiver) ?? undefined}
               changeLabel={other === "account" ? "It's a bank account" : other === "merchant" ? "It's a merchant code" : undefined}
               onChange={other ? () => { setReceiverChoice({ text: recipientText, choice: other }); setMessage(null); } : undefined}
@@ -711,7 +685,7 @@ export default function PayNew() {
               }
             />
           </View>
-
+          {payerControl}
 
           {receiverMessage ? (
             <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>
@@ -903,8 +877,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   footer: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 8, gap: 6, width: "100%", maxWidth: 480, alignSelf: "center", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle, backgroundColor: colors.surface },
   center: { textAlign: "center" },
   nameButton: { width: 44, height: 44, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
-  payerControl: { flexShrink: 1, maxWidth: "100%", marginRight: "auto" },
-  payerHint: { fontSize: 11, lineHeight: 15, flexShrink: 1 },
   headerMore: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   nameButtonOn: { backgroundColor: colors.accentSolid },
   share: { minHeight: 32, alignItems: "center", justifyContent: "center" },
@@ -920,12 +892,3 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   presets: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 },
   preset: { flex: 1, minHeight: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
 }));
-
-/** The network tile beside "MTN number" / "Airtel number" / "Merchant code" (MoMo Pay is MTN). */
-function detectedNetworkLogo(receiver: ReturnType<typeof readReceiver>) {
-  const network = receiver.kind === "momo" || receiver.kind === "ekash_wallet" ? networkOf(receiver.msisdn) : receiver.kind === "merchant" ? "mtn" : null;
-  if (!network) return undefined;
-  return network === "mtn"
-    ? <ProviderLogo logo="mtn-rwanda" name="MTN Rwanda" size={20} />
-    : <ProviderLogo logo="airtel-rwanda" name="Airtel Rwanda" size={20} />;
-}

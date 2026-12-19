@@ -50,6 +50,7 @@ export default function AppLayout() {
         <Stack.Screen name="app-experience" options={{ title: "App Experience" }} />
         <Stack.Screen name="express-favorites" options={{ title: "Favourite services" }} />
         <Stack.Screen name="accounts" options={{ title: "Financial accounts" }} />
+        <Stack.Screen name="phone-numbers" options={{ title: "Mobile numbers" }} />
         <Stack.Screen name="growth-preferences" options={{ title: "Goals & preferences" }} />
         <Stack.Screen name="privacy" options={{ title: "Balances & data" }} />
         <Stack.Screen name="sign-in-security" options={{ title: "Sign-in & security" }} />

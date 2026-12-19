@@ -37,7 +37,7 @@ const amountText = (intent: PayIntent) =>
 // a hand-off: the screen shows a spinner until the provider's message confirms the
 // payment (a blue tick) or it fails (a red cross), and never claims success before.
 export default function PayReview() {
-  const { id, dialed, contactNote } = useLocalSearchParams<{ id: string; dialed?: string; contactNote?: string }>();
+  const { id, dialed, contactNote, meterNote } = useLocalSearchParams<{ id: string; dialed?: string; contactNote?: string; meterNote?: string }>();
   const load = useCallback(() => fetchPayIntent(id), [id]);
   const { data, loading, refresh } = useQuery(load);
 
@@ -100,7 +100,7 @@ export default function PayReview() {
   }
 
   const instruction = intent.instruction;
-  const recipient = intent.recipientName ?? (intent.merchantCode ? `merchant ${intent.merchantCode}` : null);
+  const recipient = intent.recipientName ?? (intent.merchantCode ? `merchant ${intent.merchantCode}` : intent.meterNumber ? `meter ${intent.meterNumber}` : null);
 
   const offerShare = photoShare?.canShare === true;
   const sharing = offerShare && shareFor === intent.id;
@@ -180,10 +180,11 @@ export default function PayReview() {
 
   // Who and how much, in one card: the two things worth checking.
   const merchant = !!intent.merchantCode;
-  const number = [recipientNumber(intent), intent.merchantCode ? `code ${intent.merchantCode}` : null].filter(Boolean).join(" · ");
+  const number = [recipientNumber(intent), intent.merchantCode ? `code ${intent.merchantCode}` : null, intent.meterNumber ? `meter ${intent.meterNumber}` : null].filter(Boolean).join(" · ");
+  const fallbackName = merchant ? "Merchant" : intent.paymentType === "buy_airtime" ? "Airtime" : intent.paymentType === "buy_electricity" ? "Electricity" : "Recipient";
   const summary = (
     <Card style={{ gap: space[3], paddingVertical: space[4] }}>
-      <Payee name={intent.recipientName ?? (merchant ? "Merchant" : "Recipient")} detail={number} merchant={merchant} />
+      <Payee name={intent.recipientName ?? fallbackName} detail={number} merchant={merchant} />
       <Text variant="hero" tabular adjustsFontSizeToFit numberOfLines={1}>
         {amountText(intent)}
       </Text>
@@ -301,6 +302,7 @@ export default function PayReview() {
       <ScreenHeader title={PAY_COPY.reviewTitle} />
       {instruction?.ok ? <StepTrail current={1} /> : null}
       {summary}
+      {meterNote ? <Text variant="label" color="attention" accessibilityRole="alert">{meterNote}</Text> : null}
       {contactNote ? <Text variant="label" color="attention" accessibilityRole="alert">Contact not saved: {contactNote}</Text> : null}
       {panel}
       {offerShare && instruction?.ok ? (

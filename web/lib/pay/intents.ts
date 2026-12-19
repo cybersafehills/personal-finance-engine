@@ -338,6 +338,35 @@ export async function getTrustedRecipients(): Promise<TrustedRecipientRow[]> {
   return (data ?? []) as TrustedRecipientRow[];
 }
 
+export type MeterRow = { id: string; name: string; meter: string; isDefault: boolean };
+
+/** One Space's saved electricity meters, the main one first. */
+export async function getMeters(workspaceId: string | null): Promise<MeterRow[]> {
+  if (!workspaceId) return [];
+  const supabase = await supabaseSession();
+  // Read apart from getTrustedRecipients: is_default ships in 20270328000000,
+  // and a web deploy ahead of it must not lose the other saved payees.
+  const { data, error } = await supabase
+    .from("trusted_recipients")
+    .select("id, display_name, account_reference, is_default")
+    .eq("workspace_id", workspaceId)
+    .eq("kind", "meter")
+    .order("is_default", { ascending: false })
+    .order("display_name", { ascending: true });
+  if (error) {
+    console.error("getMeters failed:", error.message);
+    return [];
+  }
+  return (data ?? [])
+    .filter((r) => r.account_reference)
+    .map((r) => ({
+      id: r.id as string,
+      name: r.display_name as string,
+      meter: r.account_reference as string,
+      isDefault: r.is_default as boolean,
+    }));
+}
+
 export type PaymentTemplateRow = {
   id: string;
   name: string;

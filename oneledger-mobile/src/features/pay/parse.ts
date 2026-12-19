@@ -33,6 +33,7 @@ export function parseIntent(raw: unknown): PayIntent | null {
     recipientMasked: strOrNull(raw.recipientMasked),
     recipientMsisdn: strOrNull(raw.recipientMsisdn),
     merchantCode: strOrNull(raw.merchantCode),
+    meterNumber: strOrNull(raw.meterNumber),
     expiresAt: strOrNull(raw.expiresAt),
     updatedAt: str(raw.updatedAt) ? raw.updatedAt : new Date().toISOString(),
     verified: raw.verified === true,
@@ -60,6 +61,9 @@ export function parseConfigResponse(status: number, body: unknown): PayConfigRes
       paySplits: body.config.paySplits === true,
       // App Experience is dark on the server unless switched on: anything but true is off.
       appExperience: body.config.appExperience === true,
+      // An older server has neither: airtime and electricity stay on the directory.
+      utilityPayments: body.config.utilityPayments === true,
+      phoneVerification: body.config.phoneVerification === true,
     };
   }
   return { ok: false, ...failureForStatus(status, "Payments") };

@@ -1,6 +1,7 @@
 // What the sign-in screen says when signing in fails. The wording follows the
 // approved first-run boards (wrong details, too many attempts, can't connect).
 // Anything not recognised keeps the server's own sentence.
+import { getMessages } from "@/i18n";
 
 export const SIGN_IN_UNREACHABLE = "Couldn't sign in. Check your connection and try again.";
 
@@ -13,19 +14,20 @@ export type SignInProblem =
   | { kind: "unreachable"; title: string; message: string };
 
 export function signInProblem(result: { message: string; code?: string }): SignInProblem {
+  const m = getMessages().signIn;
   if (result.code === "rate_limited") {
-    return { kind: "paused", title: "Too many attempts", message: "Try again in a minute." };
+    return { kind: "paused", title: m.tooManyTitle, message: m.waitMinute };
   }
   if (result.code === "locked_out") {
-    return { kind: "paused", title: "Too many attempts", message: "Try again in a few minutes." };
+    return { kind: "paused", title: m.tooManyTitle, message: m.waitMinutes };
   }
   // The server's invalid_credentials code also covers other refusals (an
   // unconfirmed email, for one), so the message decides.
   if (result.code === "invalid_credentials" && /invalid (login credentials|email or password)/i.test(result.message)) {
-    return { kind: "inline", message: "Email or password is incorrect." };
+    return { kind: "inline", message: m.incorrect };
   }
   if (result.message === SIGN_IN_UNREACHABLE) {
-    return { kind: "unreachable", title: "Couldn't sign in", message: "Check your connection and try again." };
+    return { kind: "unreachable", title: m.unreachableTitle, message: m.unreachable };
   }
   return { kind: "inline", message: result.message };
 }

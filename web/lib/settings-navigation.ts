@@ -34,6 +34,8 @@ export type SettingsRow = {
   surface?: SurfaceKey | null;
   /** Hidden unless shared Spaces are enabled for the active workspace. */
   requiresSpaces?: boolean;
+  /** Hidden unless phone verification is switched on. */
+  requiresPhoneVerification?: boolean;
 };
 
 export type SettingsGroupKey =
@@ -63,6 +65,12 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         label: "Profile & region",
         description:
           "Your name, country, language, primary currency, and timezone.",
+      },
+      {
+        href: "/settings/phone-numbers",
+        label: "Phone numbers",
+        description: "The mobile numbers you make transactions from.",
+        requiresPhoneVerification: true,
       },
       {
         href: "/settings/appearance",
@@ -195,6 +203,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
 export type SettingsNavContext = {
   /** `isSpacesEnabled(activeWorkspaceId)` from lib/spaces/gate. */
   spacesEnabled: boolean;
+  /** `isPhoneVerificationEnabled()`. Off unless given. */
+  phoneVerificationEnabled?: boolean;
   /**
    * `(s) => isSurfaceVisible(experienceMode, s, { businessEnabled })`.
    * Defaults to "everything visible" so the catalogue is testable without
@@ -208,6 +218,7 @@ export function isSettingsRowVisible(
   ctx: SettingsNavContext,
 ): boolean {
   if (row.requiresSpaces && !ctx.spacesEnabled) return false;
+  if (row.requiresPhoneVerification && !ctx.phoneVerificationEnabled) return false;
   if (row.surface && ctx.surfaceVisible && !ctx.surfaceVisible(row.surface)) {
     return false;
   }
