@@ -1,39 +1,28 @@
+import { getMessages } from "@/i18n";
+
 // Wording mirrors the web review screen (web/lib/ussd/messages.ts) so the two
-// say the same thing about who authorises a payment.
+// say the same thing about who authorises a payment. The words live in the
+// language catalog (payStatus); each read gives the current language.
+
+const words = () => getMessages().payStatus;
 
 export const PAY_COPY = {
-  reviewTitle: "Your payment",
+  get reviewTitle() { return words().reviewTitle; },
   // Shorter than the web's wording: one line a payer will actually read.
-  handoffNotice:
-    "OneLedger never asks for your Mobile Money or banking PIN. Enter it only on your phone.",
-  feeNotice: "Your provider will show the final fee before you approve.",
-  noRoute:
-    "We don't have a verified USSD route for this payment yet, so there's nothing to dial from here.",
-  iosHint: "On iPhone, share or copy the code, then dial it in the Phone app.",
-  afterHandoff:
-    "Opening the dialer or copying the code isn't proof of payment. OneLedger only marks a payment confirmed when it sees matching evidence.",
-  dialerFailed: "Couldn't open the dialer. Share or copy the code and dial it yourself.",
-} as const;
-
-const LABELS: Record<string, string> = {
-  draft: "Draft",
-  initiated: "Handed off",
-  awaiting_verification: "Awaiting verification",
-  expired: "Expired",
-  cancelled: "Cancelled",
-  failed: "Didn't work",
-  processing: "Processing",
-  reversed: "Reversed",
-  requires_reconciliation: "Needs reconciliation",
+  get handoffNotice() { return words().handoffNotice; },
+  get feeNotice() { return words().feeNotice; },
+  get noRoute() { return words().noRoute; },
+  get iosHint() { return words().iosHint; },
+  get afterHandoff() { return words().afterHandoff; },
+  get dialerFailed() { return words().dialerFailed; },
 };
 
 /** What to say for a payment that has no live result and must not be dialled. */
 export function closedNotice(state: string): string {
-  if (state === "requires_reconciliation") {
-    return "The evidence doesn't match this payment. Don't pay again until you've checked your provider messages. You can resolve it on the web.";
-  }
-  if (state === "cancelled") return "This payment was cancelled. If you still need to send it, start a new one from Pay.";
-  return "Check where this payment stands on the web before paying again.";
+  const m = words();
+  if (state === "requires_reconciliation") return m.closedReconciliation;
+  if (state === "cancelled") return m.closedCancelled;
+  return m.closedOther;
 }
 
 /** What stands behind a `successful` payment. Mirrors web/lib/pay/state.ts#statusLabel. */
@@ -45,9 +34,10 @@ export type PaymentEvidence = { verified?: boolean; manuallyConfirmed?: boolean 
  * reads as neutral progress.
  */
 export function stateLabel(state: string, evidence: PaymentEvidence = {}): string {
+  const m = words();
   if (state === "successful") {
-    if (evidence.verified) return "Verified";
-    return evidence.manuallyConfirmed ? "Manually confirmed" : "Completed";
+    if (evidence.verified) return m.verified;
+    return evidence.manuallyConfirmed ? m.manuallyConfirmed : m.completed;
   }
-  return LABELS[state] ?? "In progress";
+  return Object.prototype.hasOwnProperty.call(m.states, state) ? m.states[state] : m.inProgress;
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Pressable, StyleSheet, TextInput, useWindowDimensions, View, type TextInputInstance, type TextInputProps } from "react-native";
 
 import { Text } from "@/components/ds";
+import { useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii } from "@/theme/tokens";
 import { fonts, MAX_FONT_SCALE } from "@/theme/typography";
@@ -48,6 +49,7 @@ export function ReceiverField({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const m = useMessages().paySend;
   const spotlight = appearance === "spotlight";
   // The spotlight box keeps one height while typing; it grows only with the phone's text size.
   const scale = Math.min(useWindowDimensions().fontScale, MAX_FONT_SCALE);
@@ -60,9 +62,9 @@ export function ReceiverField({
   return (
     <View style={{ gap: 4 }}>
       <View style={[styles.box, active && styles.active, spotlight && styles.spotlight, spotlight && active && styles.spotlightActive, !!error && styles.invalid]}>
-        {spotlight ? <Text variant="caption" color="onSolid">Send to</Text> : null}
+        {spotlight ? <Text variant="caption" color="onSolid">{m.sendTo}</Text> : null}
         <View style={styles.line}>
-          {!spotlight ? <Text variant="label" color="textMuted">To</Text> : null}
+          {!spotlight ? <Text variant="label" color="textMuted">{m.to}</Text> : null}
           <TextInput
             ref={field}
             accessibilityLabel={label}

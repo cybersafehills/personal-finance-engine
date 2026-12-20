@@ -5,6 +5,7 @@ import { Animated, Easing, Modal, ScrollView, Share, StyleSheet, View } from "re
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
 import { Button, Text } from "@/components/ds";
+import { useMessages } from "@/i18n";
 import { formatDateTime } from "@/lib/kigali-time";
 import { useMotionReduced } from "@/motion/preferences";
 import { haptic } from "@/motion/haptics";
@@ -35,6 +36,7 @@ export function SuccessSheet({ intent, amount, recipient, number, onDone, childr
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useContext(SafeAreaInsetsContext);
+  const m = useMessages().payStatus;
   const copy = phaseCopy("success", intent, amount, recipient);
   const [pop] = useState(() => new Animated.Value(0));
   const [halo] = useState(() => new Animated.Value(0));
@@ -72,15 +74,15 @@ export function SuccessSheet({ intent, amount, recipient, number, onDone, childr
     onDone();
   };
   const rows: [string, string][] = [
-    ["Status", intent.verified ? "Confirmed by your provider" : "Marked as sent by you"],
-    ["Date", formatDateTime(intent.updatedAt)],
-    ...(recipient ? ([["To", recipient]] as [string, string][]) : []),
-    ...(number ? ([["Number", number]] as [string, string][]) : []),
+    [m.rowStatus, intent.verified ? m.rowConfirmed : m.rowMarked],
+    [m.rowDate, formatDateTime(intent.updatedAt)],
+    ...(recipient ? ([[m.rowTo, recipient]] as [string, string][]) : []),
+    ...(number ? ([[m.rowNumber, number]] as [string, string][]) : []),
   ];
 
   async function share() {
     // A summary in the payer's words, not a provider receipt.
-    const lines = [`${copy.title}: ${amount}`, ...rows.map(([k, v]) => `${k}: ${v}`), "Shared from OneLedger (not a provider receipt)."];
+    const lines = [m.shareLine(copy.title, amount), ...rows.map(([k, v]) => m.shareLine(k, v)), m.shareFooter];
     await Share.share({ message: lines.join("\n") }).catch(() => undefined);
   }
 
@@ -112,8 +114,8 @@ export function SuccessSheet({ intent, amount, recipient, number, onDone, childr
             {children}
           </ScrollView>
           <View style={styles.buttons}>
-            <View style={{ flex: 1 }}><Button label="Share" variant="secondary" fullWidth onPress={() => void share()} /></View>
-            <View style={{ flex: 1 }}><Button label="Done" fullWidth onPress={done} /></View>
+            <View style={{ flex: 1 }}><Button label={m.share} variant="secondary" fullWidth onPress={() => void share()} /></View>
+            <View style={{ flex: 1 }}><Button label={m.done} fullWidth onPress={done} /></View>
           </View>
         </View>
       </View>

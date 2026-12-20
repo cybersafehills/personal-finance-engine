@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
+import { getMessages } from "@/i18n";
 import { readDraft, takeDraft, removeDraft, writeDraft, type PaymentDraft } from "./draft";
 
 /** A fresh draft is saved; a recovered draft gets one return visit before it expires. */
@@ -51,7 +52,7 @@ export function usePaymentDraft(user: string | null, space: string | null, expli
           setNotice(null);
         }
       } catch {
-        if (active) { visit.mode = "saving"; setNotice("Draft recovery isn't available."); }
+        if (active) { visit.mode = "saving"; setNotice(getMessages().paySend.draftUnavailable); }
       } finally {
         visit.ready = true;
         if (active) setLoaded(scope);
@@ -78,7 +79,7 @@ export function usePaymentDraft(user: string | null, space: string | null, expli
       latest.current.draft = value;
       visit.value = value;
       await writeDraft(user, space, value);
-    } catch { setNotice("This draft couldn't be saved on your phone."); }
+    } catch { setNotice(getMessages().paySend.draftNotSaved); }
   }, [user, space, scope]);
   useEffect(() => {
     if (loaded !== scope) return;
@@ -95,7 +96,7 @@ export function usePaymentDraft(user: string | null, space: string | null, expli
     session.current.mode = "cleared";
     setRestored(false);
     setNotice(null);
-    if (user && space) await removeDraft(user, space).catch(() => setNotice("The saved draft couldn't be cleared."));
+    if (user && space) await removeDraft(user, space).catch(() => setNotice(getMessages().paySend.draftNotCleared));
   }, [user, space]);
   const resumeSaving = () => { session.current.mode = "saving"; };
   return { notice, restored: loaded === scope && restored, clear, persist, resumeSaving };

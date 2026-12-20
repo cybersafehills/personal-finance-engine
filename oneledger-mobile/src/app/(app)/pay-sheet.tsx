@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { fetchPayConfig } from "@/api/mobile-api";
 import { PayLauncher } from "@/components/shell/PayLauncher";
 import { Text } from "@/components/ds";
+import { useMessages } from "@/i18n";
 import { getPayConfigCache, setPayConfigCache } from "@/features/pay/config-cache";
 import type { PayConfig } from "@/features/pay/types";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -15,6 +16,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 // unlikely case that cache is empty.
 export default function PaySheet() {
   const { colors } = useTheme();
+  const m = useMessages().payServices;
   const [config, setConfig] = useState<Partial<PayConfig> | null>(getPayConfigCache);
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export default function PaySheet() {
     return (
       <View style={{ backgroundColor: colors.surface, padding: 16 }}>
         <Text variant="label" color="textMuted" accessibilityRole="alert">
-          Loading…
+          {m.loading}
         </Text>
       </View>
     );

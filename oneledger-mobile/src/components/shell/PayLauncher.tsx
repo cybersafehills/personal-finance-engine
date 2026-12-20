@@ -20,6 +20,7 @@ import {
 import type { PayConfig } from "@/features/pay/types";
 import { launchPayAction } from "@/features/pay/launch-action";
 import { PayPromptCard } from "@/features/app-experience/PayPromptCard";
+import { useMessages } from "@/i18n";
 import { config as appConfig } from "@/lib/config";
 import { CONTROL_HEIGHT, hitSlopFor, radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -68,23 +69,6 @@ const dialogIn = new Keyframe({
 
 type Info = "scan" | "request";
 
-const INFO: Record<Info, { title: string; paragraphs: string[] }> = {
-  scan: {
-    title: "When to use Scan to pay",
-    paragraphs: [
-      "Use it at a shop or business that shows a QR code. Point your camera at the code and OneLedger shows you who you are paying and how much, before anything happens.",
-      "OneLedger never pays for you. You finish the payment with your provider, on your own phone. The camera only reads the code: no photo is taken or saved.",
-    ],
-  },
-  request: {
-    title: "Why request a payment?",
-    paragraphs: [
-      "Use it when someone owes you money. Choose an amount and send them a link. They open it, see how to pay you, and pay from their own phone, so you don't have to explain your number or details again and again.",
-      "When the money arrives, it shows up in OneLedger. Nobody is charged: they choose whether to pay.",
-    ],
-  },
-};
-
 export function PayLauncher({
   config,
   onClose,
@@ -99,6 +83,8 @@ export function PayLauncher({
   const styles = useStyles();
   const { colors } = useTheme();
   const [info, setInfo] = useState<Info | null>(null);
+  const m = useMessages().payServices;
+  const INFO = { scan: m.scanInfo, request: m.requestInfo };
 
   function pick(action: LauncherAction) {
     if (!actionAvailableHere(action, config)) return;
@@ -120,10 +106,10 @@ export function PayLauncher({
       {embedded ? null : <Animated.View entering={rise(step++)} style={styles.header}>
         <GuideAnchor id="pay-overview" style={styles.headerText}>
           <Text variant="heading" accessibilityRole="header">
-            Pay & Services
+            {m.title}
           </Text>
           <Text variant="label" color="textMuted" numberOfLines={1}>
-            Prepare a payment or find a USSD code.
+            {m.subtitle}
           </Text>
         </GuideAnchor>
       </Animated.View>}
@@ -135,10 +121,10 @@ export function PayLauncher({
           <Animated.View entering={rise(step++)}>
             <GuideAnchor id="pay-scan"><FeatureRow
               tone="scan"
-              label="Scan to pay"
-              caption="Scan a payment QR code or merchant poster."
+              label={m.scanLabel}
+              caption={m.scanCaption}
               icon={<Feather name="maximize" size={16} color={colors.onSolid} />}
-              infoLabel="About scan to pay"
+              infoLabel={m.scanInfoLabel}
               onInfo={() => setInfo("scan")}
               onPress={() => {
                 onClose();
@@ -152,10 +138,10 @@ export function PayLauncher({
           <Animated.View entering={rise(step++)}>
             <GuideAnchor id="pay-request"><FeatureRow
               tone="request"
-              label="Request payment"
-              caption="Ask someone to pay you with a link."
+              label={m.requestLabel}
+              caption={m.requestCaption}
               icon={<MaterialCommunityIcons name="hand-coin" size={18} color={colors.onSolid} />}
-              infoLabel="About requesting payment"
+              infoLabel={m.requestInfoLabel}
               onInfo={() => setInfo("request")}
               onPress={() => {
                 onClose();
@@ -169,7 +155,7 @@ export function PayLauncher({
           <Animated.View entering={rise(step++)}>
             <PressableScale
               accessibilityRole="button"
-              accessibilityLabel="My Banks"
+              accessibilityLabel={m.myBanks}
               onPress={() => {
                 onClose();
                 router.push("/my-banks");
@@ -178,9 +164,9 @@ export function PayLauncher({
             >
               <View style={styles.mono}><Feather name="credit-card" size={24} color={colors.textPrimary} /></View>
               <View style={styles.flex}>
-                <Text variant="bodyStrong">My Banks</Text>
+                <Text variant="bodyStrong">{m.myBanks}</Text>
                 <Text variant="caption" color="textMuted" numberOfLines={1}>
-                  Pay with your bank&apos;s USSD menu.
+                  {m.myBanksCaption}
                 </Text>
               </View>
             </PressableScale>
@@ -216,7 +202,7 @@ export function PayLauncher({
                   </Text>
                   {!available ? (
                     <Text variant="caption" color="textMuted">
-                      Coming later
+                      {m.comingLater}
                     </Text>
                   ) : null}
                 </View>
@@ -244,13 +230,13 @@ export function PayLauncher({
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel={m.close}
             onPress={onClose}
             style={({ pressed }) => [styles.close, pressed && { backgroundColor: colors.background }]}
           >
             <Feather name="x" size={16} color={colors.textSecondary} />
             <Text variant="bodyStrong" color="textSecondary">
-              Close
+              {m.close}
             </Text>
           </Pressable>
         </Animated.View>
@@ -276,7 +262,7 @@ export function PayLauncher({
                 {text}
               </Text>
             ))}
-            <Button label="Got it" fullWidth onPress={() => setInfo(null)} />
+            <Button label={m.gotIt} fullWidth onPress={() => setInfo(null)} />
           </Animated.View>
         </Animated.View>
       ) : null}

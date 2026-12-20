@@ -1,4 +1,5 @@
 import { normalizeAccountReference } from "@/features/ussd/ekash";
+import { getMessages } from "@/i18n";
 
 import { normalizeRwandaMsisdn } from "./target";
 
@@ -118,31 +119,33 @@ export function readReceiver(text: string, payer: PayerNetwork, choice: Receiver
 /** The line that points out a possibly unfinished phone number, or null. */
 export function missingDigitsNote(r: Receiver): string | null {
   if (r.kind !== "merchant" || !r.missing) return null;
-  return `If this is a phone number, ${r.missing} digit${r.missing === 1 ? " is" : "s are"} missing.`;
+  return getMessages().paySend.missingDigits(r.missing);
 }
 
 /** What the app took the receiver to be, in a few words; null while there is nothing to name. */
 export function receiverLabel(r: Receiver): string | null {
+  const m = getMessages().paySend;
   switch (r.kind) {
-    case "momo": return `${networkOf(r.msisdn) === "mtn" ? "MTN" : "Airtel"} number`;
-    case "ekash_wallet": return `${networkOf(r.msisdn) === "mtn" ? "MTN" : "Airtel"} number · eKash`;
-    case "ekash_account": return "Bank account · eKash";
-    case "merchant": return "Merchant code";
-    case "ussd": return "Dial code";
-    case "incomplete": return "Keep typing";
+    case "momo": return m.networkNumber(networkOf(r.msisdn) === "mtn" ? "MTN" : "Airtel");
+    case "ekash_wallet": return m.networkNumberEkash(networkOf(r.msisdn) === "mtn" ? "MTN" : "Airtel");
+    case "ekash_account": return m.bankEkash;
+    case "merchant": return m.merchantCode;
+    case "ussd": return m.dialCodeKind;
+    case "incomplete": return m.keepTyping;
     default: return null;
   }
 }
 
 /** Why nothing can be sent yet, in the person's words; null when the receiver is usable. */
 export function receiverProblem(r: Receiver): string | null {
+  const m = getMessages().paySend;
   switch (r.kind) {
-    case "empty": return "Enter a phone number, bank account or merchant code.";
-    case "incomplete": return "Enter the full number.";
-    case "ambiguous": return "Say whether this is a phone number or a bank account.";
-    case "invalid": return "Enter a phone number, bank account or merchant code. To dial a code, start it with *.";
-    case "ussd": return r.complete ? null : "End the code with # to dial it.";
-    case "needs_mtn": return "Merchant codes are paid with MTN MoMo. Choose an MTN account.";
+    case "empty": return m.problemEmpty;
+    case "incomplete": return m.problemIncomplete;
+    case "ambiguous": return m.problemAmbiguous;
+    case "invalid": return m.problemInvalid;
+    case "ussd": return r.complete ? null : m.endWithHash;
+    case "needs_mtn": return m.problemNeedsMtn;
     default: return null;
   }
 }

@@ -2,6 +2,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
+import { useMessages } from "@/i18n";
 import { AVATAR_COLORS, radii } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
@@ -35,6 +36,7 @@ export function QuickRow({ contacts, selectedKey, onSelect, first, shortcut, app
   shortcut?: { label: string; icon: React.ComponentProps<typeof Feather>["name"]; onPress(): void };
 }) {
   const styles = useStyles();
+  const m = useMessages().paySend;
   const { colors } = useTheme();
   const chips = appearance === "chips";
   const firstTile = (
@@ -57,7 +59,7 @@ export function QuickRow({ contacts, selectedKey, onSelect, first, shortcut, app
         const t = tint(c.key);
         const selected = selectedKey === c.key;
         return (
-          <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={c.trusted ? `${c.name} (trusted)` : c.name} accessibilityState={{ selected }} disabled={disabled} onPress={() => onSelect(c)} style={[styles.tile, chips && styles.chipTile, chips && selected && styles.chipSelected]}>
+          <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={c.trusted ? m.trusted(c.name) : c.name} accessibilityState={{ selected }} disabled={disabled} onPress={() => onSelect(c)} style={[styles.tile, chips && styles.chipTile, chips && selected && styles.chipSelected]}>
             <View style={[styles.circle, { backgroundColor: t.bg }, selected && !chips && styles.ringed, chips && styles.chipCircle]}>
               {c.isCode ? (
                 <Text variant={chips ? "caption" : "bodyStrong"} style={{ color: t.ink }}>{initialsOf(c.name)}</Text>

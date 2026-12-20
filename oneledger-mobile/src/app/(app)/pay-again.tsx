@@ -14,6 +14,7 @@ import { PAY_COPY } from "@/features/pay/messages";
 import { formatLocalMsisdn } from "@/features/pay/target";
 import { getTransactionById } from "@/features/transactions/queries";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n";
 import { space } from "@/theme/tokens";
 
 const MAX_RWF = 999_999_999;
@@ -35,6 +36,7 @@ function parseAmountRwf(text: string): number | null {
 // shows the code to dial.
 export default function PayAgain() {
   const { txn } = useLocalSearchParams<{ txn?: string }>();
+  const m = useMessages().payExtra;
   const load = useCallback(async () => {
     if (!txn) return null;
     const transaction = await getTransactionById(txn);
@@ -55,12 +57,12 @@ export default function PayAgain() {
       <Screen>
         {loading ? (
           <Text variant="label" color="textMuted">
-            Loading…
+            {m.loading}
           </Text>
         ) : (
           <EmptyState
-            title="We can't prepare this payment"
-            description="Open the transaction and try again."
+            title={m.cantPrepareTitle}
+            description={m.cantPrepareSub}
           />
         )}
       </Screen>
@@ -83,7 +85,7 @@ export default function PayAgain() {
     setError(null);
     const amount = parseAmountRwf(amountText);
     if (amount === null) {
-      setError("Enter an amount greater than zero, in whole RWF.");
+      setError(m.badAmount);
       return;
     }
     inFlight.current = true;
@@ -104,7 +106,7 @@ export default function PayAgain() {
         }
       }
       if (split?.kind === "capacity" && !asSplit) {
-        setError("Use the split option above for this amount.");
+        setError(m.useSplit);
         return;
       }
       // Same request = same id (a retry returns the same draft); an edited amount,
@@ -122,7 +124,7 @@ export default function PayAgain() {
       }
       router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id } });
     } catch {
-      setError("Couldn't prepare this payment. Try again.");
+      setError(m.failed);
     } finally {
       inFlight.current = false;
       setSubmitting(false);
@@ -132,30 +134,30 @@ export default function PayAgain() {
   return (
     <Screen>
       <ScreenHeader
-        title={target.type === "pay_person" ? "Pay a person" : "Pay a business"}
+        title={target.type === "pay_person" ? m.payPerson : m.payBusiness}
         subtitle={PAY_COPY.feeNotice}
       />
 
       {/* The whole number, not a masked one: this is the one place to check it before paying. */}
       <Card style={{ gap: space[3], paddingVertical: space[4] }}>
         <Payee
-          name={target.name ?? (target.type === "pay_person" ? "This number" : "This merchant")}
-          detail={target.type === "pay_person" ? formatLocalMsisdn(target.msisdn) : `Merchant code ${target.merchantCode}`}
+          name={target.name ?? (target.type === "pay_person" ? m.thisNumber : m.thisMerchant)}
+          detail={target.type === "pay_person" ? formatLocalMsisdn(target.msisdn) : m.merchantCode(target.merchantCode)}
           merchant={target.type !== "pay_person"}
         />
         {account ? (
           <Text variant="label" color="textMuted">
-            Pay from {account.name}
+            {m.payFrom(account.name)}
           </Text>
         ) : null}
       </Card>
 
       <TextField
-        label="Amount (RWF)"
+        label={m.amount}
         value={amountText}
         onChangeText={(t) => { setAmountText(t); setSplit(null); setError(null); }}
         keyboardType="number-pad"
-        placeholder="Enter amount"
+        placeholder={m.enterAmount}
         returnKeyType="done"
         error={error ?? undefined}
         editable={!submitting}
@@ -166,7 +168,7 @@ export default function PayAgain() {
       <SafetyNote>{PAY_COPY.handoffNotice}</SafetyNote>
 
       <View style={{ gap: space[2] }}>
-        <Button label={crossNetwork ? "Continue over eKash" : split?.kind === "fee_saving" ? "Send as one transfer" : "Prepare payment"} fullWidth loading={submitting} onPress={() => void submit()} />
+        <Button label={crossNetwork ? m.overEkash : split?.kind === "fee_saving" ? m.asOne : m.prepare} fullWidth loading={submitting} onPress={() => void submit()} />
       </View>
     </Screen>
   );
