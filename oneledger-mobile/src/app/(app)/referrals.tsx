@@ -125,7 +125,7 @@ function Invite({ summary }: { summary: ReferralSummary }) {
       ) : null}
       {url && qr ? (
         <View testID="invite-qr" style={styles.qrCard}>
-          <QrCode value={url} size={208} label="QR code for your OneLedger invitation" />
+          <QrCode value={url} size={232} branded label="QR code for your OneLedger invitation" />
           <Text variant="label" color="textSecondary" style={styles.center}>Your friend points their phone camera here to open your invitation.</Text>
         </View>
       ) : null}
