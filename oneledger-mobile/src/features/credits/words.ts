@@ -26,7 +26,7 @@ export function quoteLine(q: CreditQuote): string {
   const w = getMessages().paid.credits.quote;
   switch (q.funding) {
     case "included": return w.included;
-    case "allowance": return w.allowance((q.allowanceIncluded ?? 0) - q.allowanceUsed);
+    case "allowance": return w.allowance((q.allowanceIncluded ?? 0) - q.allowanceUsed, q.creditCost ?? 1);
     case "credits": return w.credits(creditAmount(q.creditCost ?? 0), creditAmount(q.balance));
     case "insufficient": return w.insufficient(creditAmount(q.creditCost ?? 0), creditAmount(q.balance));
     default: return w.unavailable;

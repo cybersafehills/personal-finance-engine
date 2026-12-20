@@ -8,7 +8,7 @@ export type CreditRefusal = { ok: false; kind: "credits"; message: string };
 export type Charged<T> = T | CreditRefusal;
 
 /** What a service run turned out to be, for billing. */
-export type Outcome = "delivered" | "queued" | "duplicate" | "failed";
+export type Outcome = "delivered" | "duplicate" | "failed";
 
 /** Shown when a service that is only ever sold through credits cannot be charged right now. */
 export const NOT_AVAILABLE = "This isn't available yet.";
@@ -16,7 +16,6 @@ export const NOT_AVAILABLE = "This isn't available yet.";
 /**
  * Runs a premium service and charges for it only if it was delivered.
  *   reserve (held, idempotent on `requestKey`) -> run -> commit if delivered, release if it failed.
- * A queued service keeps its hold, marked as awaiting delivery; its worker settles it later.
  * A thrown error also releases the hold. A "duplicate" (the service says this request was already
  * done) never releases a hold that an earlier request with the same key opened: that request owns
  * it and commits it. A fresh hold on a duplicate is released, because nothing new was delivered.
@@ -28,6 +27,8 @@ export async function chargeFor<T>(rpc: Rpc, quote: CreditQuote | null, opts: {
   workspaceId: string;
   service: CreditService;
   requestKey: string;
+  /** What this use costs the plan's monthly allowance (statementPlanUnits). Default 1. */
+  units?: number;
   run: () => Promise<T>;
   outcome: (result: T) => Outcome;
   log?: (message: string) => void;
@@ -43,6 +44,7 @@ export async function chargeFor<T>(rpc: Rpc, quote: CreditQuote | null, opts: {
     p_workspace: opts.workspaceId,
     p_service: opts.service,
     p_idempotency_key: `${opts.service}:${opts.requestKey}`,
+    p_units: opts.units ?? 1,
   });
   const hold = (data ?? {}) as { reservation_id?: string; status?: string; replayed?: boolean };
   if (error || !hold.reservation_id) return { ok: false, kind: "credits", message: creditErrorMessage(error?.message) };
@@ -65,23 +67,6 @@ export async function chargeFor<T>(rpc: Rpc, quote: CreditQuote | null, opts: {
   }
   const outcome = opts.outcome(result);
   if (outcome === "delivered") await settle("credit_commit");
-  else if (outcome === "queued") {
-    // Not delivered yet: the worker settles it (credit_settle_delivery) when it knows the outcome.
-    const r = await rpc("credit_await_delivery", { p_reservation: id });
-    if (r.error) log(`credits: credit_await_delivery failed for reservation ${id}: ${r.error.message}`);
-  }
   else if (!hold.replayed) await settle("credit_release", outcome === "duplicate" ? "duplicate" : "not_delivered");
   return result;
-}
-
-/**
- * What to do with a queued statement's held charge, given the statement row as stored after a
- * worker attempt: charge once it is ready, give it back if it failed or no longer exists, and wait
- * while it is still being generated.
- */
-export function statementChargeOutcome(row: { status: string } | null): "commit" | "release" | "wait" {
-  if (!row) return "release";
-  if (row.status === "ready") return "commit";
-  if (row.status === "generating") return "wait";
-  return "release";
 }

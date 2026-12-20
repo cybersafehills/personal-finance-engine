@@ -13,16 +13,17 @@ import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-cont
 import { Button, Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { DynamicSheet } from "@/components/motion/DynamicSheet";
-import { manageSubscription, purchasePlan, restorePurchases, storeOffer } from "@/features/plan/billing";
+import { billingAvailable, manageSubscription, purchasePlan, restorePurchases, storeOffer } from "@/features/plan/billing";
 import { useBilling } from "@/features/plan/use-billing";
 import { SUBSCRIPTIONS_PAGE, subscriptionDisclosure } from "@/features/plan/disclosure";
-import { PlanBenefits } from "@/features/plan/PlanBenefits";
+import { PlanIncludes } from "@/features/plan/PlanIncludes";
 import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
-import { CATEGORIES, intervalFor, offeredIntervals, PLANS, type Interval, type PlanId } from "@/features/plan/catalog";
-import { loadPlan } from "@/features/plan/queries";
+import { CATEGORIES, formatUsd, intervalFor, offeredIntervals, PLANS, priceUsdCents, type Interval, type PlanId } from "@/features/plan/catalog";
+import { COUNT_LABELS, PRICING_POLICY, publicPlanForStored, shownCosts } from "../../../../web/shared/pricing-policy";
+import { loadPlan, loadCredits } from "@/features/plan/queries";
+import { creditsLeft, planCreditUses, planMonthlyCredits } from "@/features/plan/credit-balance";
 import { plansVisible } from "@/features/plan/visibility";
 import { PLAN_ROOM } from "@/features/plan/rooms";
-import { TRIAL_PITCH } from "@/features/plan/trial";
 import { TrialStarted, TrialTimeline } from "@/features/plan/TrialScreens";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useQuery } from "@/hooks/useQuery";
@@ -31,7 +32,7 @@ import { withAlpha } from "@/theme/alpha";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { useMessages } from "@/i18n";
-import { compareRow, compareTitle, compareValue, fullDateTime as formatFullDateTime, intervalLabel, intervalNote, intervalUnit, planPitch, tierLabel as planLabel } from "@/features/plan/words";
+import { compareRow, compareTitle, compareValue, fullDateTime as formatFullDateTime, intervalLabel, intervalNote, intervalUnit, tierLabel as planLabel } from "@/features/plan/words";
 
 /** Height of everything on the plans screen except the mascot box, at ordinary text size. */
 const BESIDE_TILE = 618;
@@ -43,10 +44,17 @@ const BESIDE_TILE = 618;
 export default function PlanAndBillingRoute() {
   const params = useLocalSearchParams();
   useBilling();
-  // Deep links and saved routes must not reach a plan screen that can't sell.
-  if (!plansVisible()) return <Redirect href={params.activation === "android_tracking" ? "/connect" : params.activation === "ios_tracking" ? "/shortcuts" : "/"} />;
+  // Onboarding never stops on a plan screen that can't sell; everywhere else the same plan
+  // screen is shown, with buying switched off and said so plainly.
+  if (!plansVisible() && params.context === "onboarding") return <Redirect href={params.activation === "android_tracking" ? "/connect" : params.activation === "ios_tracking" ? "/shortcuts" : "/"} />;
   return <PlanAndBilling />;
 }
+
+/** The store's price when it has one; otherwise the USD list price (#494). */
+const listPrice = (plan: PlanId, interval: Interval): string => {
+  const cents = priceUsdCents(plan, interval);
+  return cents === null ? "—" : formatUsd(cents);
+};
 
 function PlanAndBilling() {
   const params = useLocalSearchParams();
@@ -70,16 +78,19 @@ function PlanAndBilling() {
   // The box gives up room first, so all four benefits stay in view above the pinned prices.
   const tileRoom = short ? usableHeight * 0.19 : Math.max(usableHeight * 0.19, Math.min(usableHeight * 0.26, usableHeight - BESIDE_TILE));
   const tileSize = Math.round(Math.min(frameWidth * 0.6, tileRoom));
+  // The included list has its own window: about four rows, fewer on a short screen.
+  const listHeight = Math.round(Math.max(150, Math.min(220, usableHeight * 0.24)));
   const { activeId, active } = useActiveSpace();
-  const [selected, setSelected] = useState<PlanId>(active?.kind === "organization" ? "business" : "personal");
+  const [selected, setSelected] = useState<PlanId>(active?.kind === "organization" ? "business" : "vip");
   const [interval, setInterval] = useState<Interval>("monthly");
-  const [sheet, setSheet] = useState<"current" | "selection" | "compare" | null>(null);
+  const [sheet, setSheet] = useState<"current" | "selection" | "compare" | "billing" | null>(null);
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null);
   const setLinkError = (text: string | null) => setNotice(text ? { text, bad: true } : null);
   const billing = useBilling();
   const load = useCallback(async () => {
     if (!activeId) throw new Error(w.chooseSpace);
-    return loadPlan(activeId);
+    const [plan, credits] = await Promise.all([loadPlan(activeId), loadCredits(activeId).catch(() => null)]);
+    return { ...plan, credits };
     // Read again when the store or the server reports a change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, billing]);
@@ -169,7 +180,7 @@ function PlanAndBilling() {
     setSelected(id);
     setPolicyNotice(id === "business" && interval === "weekly" ? w.businessMonthly : null);
     trackGrowth("paywall_plan_selected", { plan: id, context }, `paywall-plan-${Date.now()}`);
-    // Keeps monthly or yearly (both on sale); a retired weekly choice moves to monthly.
+    // Moving to a plan that isn't sold weekly moves the choice to monthly.
     setInterval(current => intervalFor(id, current));
   }
   async function legal(path: "privacy" | "terms") {
@@ -180,29 +191,34 @@ function PlanAndBilling() {
   const { room, ink } = PLAN_ROOM[selected];
   const pill = { backgroundColor: withAlpha(colors.textPrimary, 0.07) };
   // With large text or a very short window the price cards scroll, so the button stays on screen.
+  // A store that is connected but lacks a product shows no price; with no store at all, the USD list price.
+  const canBuy = billingAvailable();
+  const shownPrice = (option: Interval): string | null => storeOffer({ plan: selected, interval: option })?.price ?? (canBuy ? null : listPrice(selected, option));
   const pinPrices = !largeText && usableHeight >= 560;
   const choices = <View style={[styles.prices, largeText && styles.pricesStacked]}>{offeredIntervals(selected).map(option => {
       const on = interval === option;
       const label = intervalLabel(option), unit = intervalUnit(option), note = intervalNote(option);
       const deal = storeOffer({ plan: selected, interval: option });
       const free = deal?.trialDays ? w.daysFree(deal.trialDays) : null;
-      return <Pressable key={option} accessibilityRole="radio" accessibilityLabel={w.priceA11y(label, deal ? w.per(deal.price, unit) : null, free)} accessibilityState={{ checked: on }} onPress={() => { selectionChanged.current = true; setInterval(option); trackGrowth("paywall_interval_selected", { interval: option, context }, `interval-${Date.now()}`); }} style={[styles.price, short && styles.priceShort, largeText && styles.priceWide, on && { borderColor: colors[ink] }]}>
+      return <Pressable key={option} accessibilityRole="radio" accessibilityLabel={w.priceA11y(label, shownPrice(option) ? w.per(shownPrice(option)!, unit) : null, free)} accessibilityState={{ checked: on }} onPress={() => { selectionChanged.current = true; setInterval(option); trackGrowth("paywall_interval_selected", { interval: option, context }, `interval-${Date.now()}`); }} style={[styles.price, short && styles.priceShort, largeText && styles.priceWide, on && { borderColor: colors[ink] }]}>
         <View style={styles.priceHead}><Text variant="label">{label}</Text><View style={[styles.radio, on && { backgroundColor: colors[ink], borderColor: colors[ink] }]}>{on ? <Feather name="check" size={11} color={colors[room]}/> : null}</View></View>
         {short ? null : <Text variant="caption" color="textSecondary">{note}</Text>}
-        <View><Text tabular numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>{deal?.price ?? "—"}</Text><Text variant="caption" color="textSecondary" style={styles.unit}>{w.perUnit(unit)}</Text></View>
+        <View><Text tabular numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>{shownPrice(option) ?? "—"}</Text><Text variant="caption" color="textSecondary" style={styles.unit}>{w.perUnit(unit)}</Text></View>
         {free ? <Text variant="caption" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors[ink] }}>{free}</Text> : null}
       </Pressable>;
     })}</View>;
   const links = <View style={styles.links}>
     <Pressable accessibilityRole="button" accessibilityLabel={w.compareA11y} onPress={() => setSheet("compare")} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>{w.compare}</Text></Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel={w.restore} onPress={() => void restore()} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>{w.restore}</Text></Pressable>
-    <Pressable accessibilityRole="link" accessibilityLabel={words.common.termsOfUse} onPress={() => void legal("terms")} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>{words.common.terms}</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={words.billingTitle} onPress={() => setSheet("billing")} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>{words.billingTitle}</Text></Pressable>
+    {canBuy ? <Pressable accessibilityRole="button" accessibilityLabel={w.restore} onPress={() => void restore()} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>{w.restore}</Text></Pressable> : null}
     <Pressable accessibilityRole="link" accessibilityLabel={words.common.privacyNotice} onPress={() => void legal("privacy")} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>{words.common.privacy}</Text></Pressable>
+    <Pressable accessibilityRole="link" accessibilityLabel={words.common.termsOfUse} onPress={() => void legal("terms")} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>{words.common.terms}</Text></Pressable>
   </View>;
   const cta = offerTrial ? w.tryFree(plan.name) : w.continueWith(plan.name);
   const disclosure = offer ? subscriptionDisclosure({ plan: selected, interval }, offer) : null;
   // The price, the period and the automatic renewal always sit beside the button.
-  const terms = disclosure ? disclosure.headline : w.notInStore;
+  // When this device can't buy at all, one honest line instead of a banner.
+  const terms = disclosure ? disclosure.headline : canBuy ? w.notInStore : words.checkoutSoon;
   return <SafeAreaView testID="paywall-room" style={[styles.safe, { backgroundColor: colors[room] }]} edges={["top", "left", "right", "bottom"]}>
     <StatusBar style={isDark ? "light" : "dark"} />
     <Stack.Screen options={{ headerShown: false, title: w.screenTitle }} />
@@ -218,20 +234,17 @@ function PlanAndBilling() {
         : <>
       <ScrollView testID="paywall-details-scroll" style={styles.scroll} contentContainerStyle={styles.body} scrollEnabled nestedScrollEnabled showsVerticalScrollIndicator>
         <PlanCardCarousel selected={selected} onSelect={choosePlan} width={frameWidth} tileSize={tileSize}/>
-        <View style={styles.pitch}>
-          <Text variant="bodyStrong" style={styles.center}>{planPitch(selected, TRIAL_PITCH[selected]).headline}</Text>
-          {offerTrial || !short ? <Text variant="caption" color="textSecondary" style={styles.center}>{offerTrial ? w.tryFreeFor(offer.trialDays ?? 0) : ""}{short ? "" : `${offerTrial ? " " : ""}${planPitch(selected, TRIAL_PITCH[selected]).pitch}`}</Text> : null}
-        </View>
+        {offerTrial ? <Text variant="caption" color="textSecondary" style={styles.center}>{w.tryFreeFor(offer.trialDays ?? 0)}</Text> : null}
         {growth && (context === "onboarding" || context === "marketing") ? <View style={styles.pitch}><Text variant="bodyStrong">{presentation?.variant === "value" ? w.nextStepValue : w.nextStep}</Text><Text color="textSecondary">{resolveSelection({ explicit: growth.selection, marketing: null, answers: growth.answers }).reason}</Text></View> : null}
         {policyNotice ? <Text accessibilityLiveRegion="polite" style={styles.center}>{policyNotice}</Text> : null}
-        <PlanBenefits plan={selected} stacked={largeText}/>
+        <PlanIncludes plan={selected} height={listHeight}/>
         {pinPrices ? null : <View style={styles.scrolled}>{choices}{links}</View>}
       </ScrollView>
       <View testID="paywall-action-bar" style={styles.footer}>
         {pinPrices ? choices : null}
         <PressableScale accessibilityRole="button" accessibilityLabel={cta} accessibilityState={{ disabled: !offer }} disabled={!offer} onPress={() => { setStartError(null); setNotice(null); if (offerTrial) { setStep({ name: "timeline", now: Date.now() }); } else setSheet("selection"); }} style={() => [styles.cta, !offer && styles.ctaOff]}><Text variant="bodyStrong" color="onSolid">{cta}</Text></PressableScale>
         <Text variant="caption" style={styles.center}>{terms}</Text>
-        {context === "onboarding" ? <Button label={w.continueToFinances} variant="ghost" onPress={() => void closePlans()} /> : null}
+        {context === "onboarding" || data?.plan === "free" ? <Pressable accessibilityRole="button" accessibilityLabel={words.free.continue} onPress={() => void closePlans()} style={styles.link}><Text variant="caption" style={styles.underline}>{words.free.continue}</Text></Pressable> : null}
         {pinPrices ? links : null}
         {notice ? <Text variant="caption" color={notice.bad ? "danger" : "textPrimary"} accessibilityRole="alert" style={styles.center}>{notice.text}</Text> : null}
       </View>
@@ -241,8 +254,25 @@ function PlanAndBilling() {
         {sheet === "current" ? <>
           <Text variant="heading" accessibilityRole="header">{w.currentTitle}</Text><Text color="textSecondary">{active?.name ?? w.thisSpace}</Text>
           {data ? <><Text variant="title">{planLabel(data.plan)}{data.onTrial && !data.granted ? w.trialSuffix : ""}</Text>{data.onTrial && data.trialEndsAt ? <Text variant="caption">{w.trialEnds(formatFullDateTime(data.trialEndsAt))}</Text> : null}<Text variant="caption" color="textSecondary">{w.recordsStay}</Text>{data.granted ? <Text variant="caption">{w.granted({ earned: data.granted.earned, plan: planLabel(data.granted.plan), until: data.granted.endsAt ? formatFullDateTime(data.granted.endsAt) : null, paidSeparate: data.storedPlan !== "free" })}</Text> : null}{error ? <Text color="attention">{w.refreshFailed}</Text> : null}</> : error ? <Text color="attention" accessibilityRole="alert">{error}</Text> : <ActivityIndicator accessibilityLabel={w.loadingPlan} color={colors.brandAmber}/>}
+          {data && <View style={styles.category}>
+            <Text variant="bodyStrong">{words.allowances.title}</Text>
+            {data.credits?.enforced && <Text variant="caption">{words.allowances.refreshes(formatFullDateTime(data.credits.refresh_at))}</Text>}
+            <Text variant="caption">{creditsLeft(data.credits) !== null ? words.allowances.creditsLeft(creditsLeft(data.credits)!) : words.allowances.monthTotal(planMonthlyCredits(publicPlanForStored(data.plan)))}</Text>
+            <Text variant="caption" color="textSecondary">{words.allowances.usedFor}</Text>
+            {planCreditUses(publicPlanForStored(data.plan)).map(kind => <Text key={kind} variant="caption">· {words.allowances.kinds[kind]}</Text>)}
+            <Text variant="caption" color="textSecondary">{(({ costs, aiLimit }) => words.allowances.costs(costs.reports, costs.statements_detailed, costs.ai, aiLimit))(shownCosts(data.credits))}</Text>
+            <Text variant="caption" color="textSecondary">{words.allowances.ownCredits}</Text>
+            <Text variant="bodyStrong">{words.allowances.limitsTitle}</Text>
+            {(Object.keys(COUNT_LABELS) as (keyof typeof COUNT_LABELS)[]).map(kind => <View key={kind} style={styles.comparisonRow}><Text variant="caption" style={styles.grow}>{words.allowances.limits[kind]}</Text><Text variant="caption">{PRICING_POLICY[publicPlanForStored(data.plan)].counts[kind] ?? words.compare.values.Unlimited}</Text></View>)}
+          </View>}
           <Button label={refreshing ? w.refreshing : !data && error ? words.common.tryAgain : w.refresh} variant="secondary" loading={refreshing} onPress={refresh}/>
           <Button label={w.manage} variant="ghost" onPress={() => void manage()}/>
+        </> : sheet === "billing" ? <>
+          <Text variant="heading" accessibilityRole="header">{words.billingTitle}</Text>
+          <Text variant="title">{w.oneLedgerPlan(plan.name)}</Text>
+          <View style={styles.summary}><Text>{period.label}</Text><Text variant="bodyStrong" tabular>{shownPrice(interval) ? w.perSlash(shownPrice(interval)!, period.unit) : w.notAvailable}</Text></View>
+          {disclosure ? disclosure.details.map(line => <Text key={line} variant="caption" color="textSecondary">{line}</Text>) : <Text variant="caption" color="textSecondary">{words.billingNoStore}</Text>}
+          {canBuy ? <Button label={w.manage} variant="secondary" onPress={() => void manage()}/> : null}
         </> : sheet === "compare" ? <>
           <Text variant="heading" accessibilityRole="header">{w.everythingIn(plan.name)}</Text>
           {CATEGORIES.filter(category => category.rows.some(row => row[selected] !== false)).map(category => <View key={category.title} style={styles.category}>

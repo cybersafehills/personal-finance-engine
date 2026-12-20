@@ -8,7 +8,8 @@
 // per Space, owner-only purchases, one trial per customer, and tier mapping.
 import { normalizeAppleNotification, type AppleNotification, type AppleRenewal, type AppleTransaction } from "../../shared/billing/apple.ts";
 import { toVerifiedEvent, type BillingEvent, type VerifiedEventArgs, type VerifiedStatus } from "../../shared/billing/lifecycle.ts";
-import { auditAppleTrial, type TrialRecord } from "../../shared/billing/trials.ts";
+import { productByKey } from "../../shared/billing/products.ts";
+import { auditAppleTrial, planHasTrial, type TrialRecord } from "../../shared/billing/trials.ts";
 import type { AppleVerifier, JwsResult } from "./apple-types.ts";
 import { applyApplePackNotification, isApplePack, type CreditPurchaseStore } from "../credits/purchases.ts";
 
@@ -181,8 +182,8 @@ async function applyNormalized(
 
   // Apple's trial is authoritative. Flag (never block) a conflict with OneLedger's own history.
   let flagged: string | null = null;
-  // Any trial Apple granted is audited: Personal, Business, and a legacy VIP one (VIP is no longer offered a trial).
-  if (event.isTrial) {
+  const plan = productByKey(event.productKey)!.plan;
+  if (event.isTrial && planHasTrial(plan)) {
     const owner = await store.intentOwner(intentId);
     if (owner) {
       flagged = auditAppleTrial(await store.trialHistory(owner.userId, owner.workspaceId),

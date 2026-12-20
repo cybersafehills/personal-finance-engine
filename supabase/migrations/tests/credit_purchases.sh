@@ -11,12 +11,12 @@ CPX_U2="dddddddd-1325-4000-8000-0000000000c2"
 cpx_q "insert into auth.users (id, email, email_confirmed_at) values ('$CPX_U1','cpx-one@example.test', now()), ('$CPX_U2','cpx-two@example.test', now());" >/dev/null
 CPX_WS="$(cpx_q "select workspace_id from public.workspace_memberships where user_id = '$CPX_U1' and role = 'owner' limit 1;")"
 grant1() { cpx_svc "select public.credit_purchase_grant('apple','${2:-$CPX_U1}','${3:-cpx.pack.50}','$1','${4:-production}', ${5:-false}) ->> 'status';"; }
-bal1() { as_user "$CPX_U1" "select public.my_credit_summary() ->> 'balance';" 2>&1 || true; }
+bal1() { as_user "$CPX_U1" "select coalesce(public.my_credit_summary() -> 'by_origin' ->> 'purchased', '0');" 2>&1 || true; }
 
 # --- Dark and empty -----------------------------------------------------------------------
 cpx_expect "only the three approved Apple packs are seeded, all inactive" \
   "$(cpx_q "select string_agg(provider || ':' || product_id || '=' || credits || '/' || active, ',' order by credits) from public.credit_packs;")" \
-  "^apple:me.oneledger.credits.20=20/false,apple:me.oneledger.credits.50=50/false,apple:me.oneledger.credits.120=120/false$"
+  "^apple:me.oneledger.credits.100=100/false,apple:me.oneledger.credits.300=300/false,apple:me.oneledger.credits.750=750/false$"
 cpx_expect "every provider's purchases are off, sandbox off" \
   "$(cpx_q "select string_agg(provider || '=' || enabled || '/' || allow_sandbox, ',' order by provider collate \"C\") from public.credit_purchase_controls;")" \
   "^apple=false/false,google=false/false,irembo=false/false$"
@@ -28,7 +28,7 @@ cpx_expect "customers cannot record a refund" "$(as_user "$CPX_U1" "select publi
 # Test-only pack and switches (the seeded packs stay inactive).
 cpx_svc "insert into public.credit_packs (provider, product_id, credits, label, active) values ('apple','cpx.pack.50',50,'50 credits',true), ('apple','cpx.pack.off',120,'120 credits',false);" >/dev/null
 cpx_expect "a purchase is refused while credits are off" "$(grant1 cpx-t-0)" "credits_disabled"
-cpx_q "update public.credit_controls set enabled = true;" >/dev/null
+cpx_q "update public.credit_controls set enabled = true; update public.plan_enforcement_controls set four_plan_enabled = true;" >/dev/null
 cpx_expect "a purchase is refused while the provider's purchases are off" "$(grant1 cpx-t-0)" "purchases_disabled"
 cpx_expect "packs stay hidden while the provider is off" "$(cpx_svc "select public.credit_packs_for_sale('apple') -> 'packs';")" '^\[\]$'
 cpx_q "update public.credit_purchase_controls set enabled = true where provider = 'apple';" >/dev/null
@@ -62,12 +62,15 @@ cpx_expect "and submitting it again still grants nothing" "$(grant1 cpx-t-rev)" 
 cpx_expect "balance counts only the two granted packs" "$(bal1)" "^100$"
 
 # --- Refunds: only the unspent part, recorded for review ------------------------------------
-cpx_q "update public.credit_services set enabled = true, credit_cost = 10 where service = 'pdf_statement';" >/dev/null
-# Spend 60 across the two lots: rewards first, then purchased (oldest first) - here both are purchased.
-as_user "$CPX_U1" "select public.credit_reserve('$CPX_WS','pdf_statement','cpx-spend-0001');" >/dev/null 2>&1 || true
-CPX_RES="$(as_user "$CPX_U1" "select id from public.credit_reservations where idempotency_key = 'cpx-spend-0001';" 2>&1 || true)"
+# Use up the Free Space's 50 plan credits, then two lender summaries (10 each) from bought ones:
+# one delivered, one still held.
+for k in 1 2 3 4; do cpx_svc "select public.pricing_reserve_credit('$CPX_WS','reports','cpx-plan-$k');" >/dev/null; done
+cpx_svc "select public.pricing_reserve_credit('$CPX_WS','statements','cpx-plan-5');" >/dev/null
+as_user "$CPX_U1" "select public.credit_reserve('$CPX_WS','specialized_report','specialized_report:cpx-spend');" >/dev/null 2>&1 || true
+CPX_RES="$(cpx_q "select id from public.pricing_credit_operations where operation_key = 'specialized_report:cpx-spend';")"
 as_user "$CPX_U1" "select public.credit_commit('$CPX_RES');" >/dev/null 2>&1 || true
-as_user "$CPX_U1" "select public.credit_reserve('$CPX_WS','pdf_statement','cpx-hold-00001');" >/dev/null 2>&1 || true
+as_user "$CPX_U1" "select public.credit_reserve('$CPX_WS','specialized_report','specialized_report:cpx-hold');" >/dev/null 2>&1 || true
+cpx_expect "bought credits are spent once the plan's are used" "$(bal1)" "^80$"
 CPX_LOT1="$(cpx_q "select lot_id from public.credit_purchases where transaction_ref = 'cpx-t-1';")"
 CPX_LEFT="$(cpx_q "select remaining from public.credit_lots where id = '$CPX_LOT1';")"
 cpx_expect "the refund removes only the unspent part of that lot" \
@@ -104,13 +107,13 @@ as_user "$CPX_U3" "select public.complete_profile_onboarding();" >/dev/null 2>&1
 cpx_expect "someone who had already finished setup gets nothing later" "$(cpx_rewards "$CPX_U3")" "^0:0:$"
 as_user "$CPX_U4" "select public.complete_profile_onboarding();" >/dev/null 2>&1 || true
 as_user "$CPX_U4" "select public.complete_profile_onboarding();" >/dev/null 2>&1 || true
-cpx_expect "finishing setup gives 10 credits, once" "$(cpx_rewards "$CPX_U4")" "^1:10:Setup complete reward$"
+cpx_expect "finishing setup gives 20 credits, once" "$(cpx_rewards "$CPX_U4")" "^1:20:Setup complete reward$"
 cpx_q "update public.credit_reward_rules set enabled = false where event = 'onboarding_complete';" >/dev/null
 
 # Leave shared state as found.
 psql -d pfe_rls >/dev/null <<SQL
 update public.credit_controls set enabled = false;
 update public.credit_purchase_controls set enabled = false, allow_sandbox = false;
-update public.credit_services set enabled = false, credit_cost = case service when 'pdf_statement' then 5 when 'specialized_report' then 15 else 20 end;
+update public.plan_enforcement_controls set four_plan_enabled = false;
 delete from public.credit_packs where product_id like 'cpx.%';
 SQL

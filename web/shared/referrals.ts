@@ -134,14 +134,14 @@ export function parseReferralSummary(raw: Raw, url: string | null): ReferralSumm
 // ---------------------------------------------------------------------------
 // Words. One place, so the web, the phone and the console preview say the same thing.
 // ---------------------------------------------------------------------------
-export const rewardPlanLabel = (plan: RewardPlan | null): string => (plan === "household" ? "VIP" : "Personal");
+export const rewardPlanLabel = (plan: RewardPlan | null): string => (plan === "household" ? "Personal Plus" : "Personal");
 export const daysOf = (n: number): string => `${n} ${n === 1 ? "day" : "days"}`;
 const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** Credits campaigns are also worded in French; the free-days wording is English only. */
 export type ReferralLanguage = "en" | "fr";
 type Days = Pick<ReferralOffer, "plan" | "referrerDays" | "friendDays"> & { credits?: number };
-/** "Give 14 days, get 30 days of VIP" */
+/** "Give 14 days, get 30 days of Personal Plus" */
 export function offerTitle(o: Days & { headline?: string | null }, lang: ReferralLanguage = "en"): string {
   if (o.headline) return o.headline;
   if (o.credits) return lang === "fr" ? `Recevez ${o.credits} crédits OneLedger par ami` : `Get ${o.credits} OneLedger Credits per friend`;

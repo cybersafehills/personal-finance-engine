@@ -1,3 +1,4 @@
+import { PRICING_POLICY } from "../../../../web/shared/pricing-policy";
 // The plan policy, as decided: how the stored workspace tiers read as commercial plans, and
 // what each commercial plan lets someone create. Pure data and checks. It grants nothing,
 // changes no stored plan. Database creation guards exist behind a separate, disabled
@@ -19,16 +20,12 @@ export const COMMERCIAL_READING: Record<StoredTier, PlanId | null> = {
 };
 
 /** The catalogue's allowances. null means unlimited. Members counts everyone on the Space, owner included. */
-// 2027 catalogue (owner, 18 December 2026): Personal is uncapped except for sharing (Business).
-// Mirrors plan_limit_rules after migration 20270325000000. There is no transaction limit anywhere.
 export const LIMITS: Record<PlanId, Record<Creatable, number | null>> = {
-  personal: { wallets: null, budgets: null, goals: null, members: 1 },
-  vip: { wallets: null, budgets: null, goals: null, members: null },
-  business: { wallets: null, budgets: null, goals: null, members: 3 },
+  personal: PRICING_POLICY.personal.counts,
+  vip: PRICING_POLICY.vip.counts,
+  business: PRICING_POLICY.business.counts,
 };
-
-/** The stored free tier: one wallet and no monthly budgets. Upgrading never reduces an allowance. */
-export const FREE_LIMITS: Record<Creatable, number | null> = { wallets: 1, budgets: 0, goals: 1, members: 1 };
+export const FREE_LIMITS: Record<Creatable, number | null> = PRICING_POLICY.free.counts;
 
 /**
  * Whether one more can be created. Only creation is ever refused: existing items are never
@@ -41,5 +38,5 @@ export function canCreate(tier: StoredTier | null, kind: Creatable, currentCount
   return limit === null || currentCount < limit;
 }
 
-/** The free week is offered on Personal and Business (VIP is retired). Once per customer. */
-export const TRIAL_PLANS: readonly PlanId[] = ["personal", "business"];
+/** Trial rule recommended for the store offers: Personal and VIP only, once per customer. */
+export const TRIAL_PLANS: readonly PlanId[] = ["personal", "vip"];

@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import { chargeFor, NOT_AVAILABLE, type Outcome, type Rpc, statementChargeOutcome } from "./run.ts";
-import type { CreditQuote } from "../../shared/credits.ts";
+import { chargeFor, NOT_AVAILABLE, type Outcome, type Rpc } from "./run.ts";
+import { type CreditQuote, statementPlanUnits } from "../../shared/credits.ts";
 
 const QUOTE: CreditQuote = {
   service: "pdf_statement", label: "PDF statement", enabled: true, plan: "free", funding: "credits",
@@ -66,19 +66,6 @@ Deno.test("no credits: refused before the service runs; credits off: runs as bef
   assertEquals(off.calls, []);
 });
 
-Deno.test("a queued service keeps its hold for the worker instead of charging now", async () => {
-  const db = fakeDb(fresh);
-  await chargeFor(db.rpc, QUOTE, opts(async () => "queued", () => "queued"));
-  assertEquals(db.calls, ["credit_reserve", "credit_await_delivery"]);
-});
-
-Deno.test("the worker charges a ready statement, gives back a failed or deleted one, and waits otherwise", () => {
-  assertEquals(statementChargeOutcome({ status: "ready" }), "commit");
-  assertEquals(statementChargeOutcome({ status: "failed" }), "release");
-  assertEquals(statementChargeOutcome(null), "release");
-  assertEquals(statementChargeOutcome({ status: "generating" }), "wait");
-});
-
 Deno.test("a credits-only service is refused, not run free, when credits are off or the service is unavailable", async () => {
   let ran = 0;
   const run = async () => { ran++; return "x"; };
@@ -95,4 +82,16 @@ Deno.test("a credits-only service is charged like any other once it is available
   const db = fakeDb(fresh);
   assertEquals(await chargeFor(db.rpc, QUOTE, { ...opts(async () => "x", () => "delivered"), required: true }), "x");
   assertEquals(db.calls, ["credit_reserve", "credit_commit"]);
+});
+
+Deno.test("the plan-allowance cost goes with the hold: 1 by default, 2 for a detailed or multi-account statement", async () => {
+  const sent: unknown[] = [];
+  const rpc: Rpc = async (fn, args) => {
+    if (fn === "credit_reserve") sent.push(args.p_units);
+    return { data: fn === "credit_reserve" ? fresh : "ok", error: null };
+  };
+  await chargeFor(rpc, QUOTE, opts(async () => "pdf", () => "delivered"));
+  await chargeFor(rpc, QUOTE, { ...opts(async () => "pdf", () => "delivered"), units: statementPlanUnits("standard", 3) });
+  assertEquals(sent, [1, 2]);
+  assertEquals([statementPlanUnits("standard", 1), statementPlanUnits("detailed", 1), statementPlanUnits("standard", 0)], [1, 2, 2]);
 });

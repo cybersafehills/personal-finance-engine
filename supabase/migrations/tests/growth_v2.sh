@@ -83,9 +83,8 @@ as_user "$GV_B" "select public.accept_workspace_invite('growth-invite-1');" >/de
 if [ "$(psql -d pfe_rls -t -A -c "select count(*) from public.workspace_memberships where workspace_id='$GV_WS2' and status='active';")" = 2 ]; then pass 'Limits: accepting a reserved invitation does not double-count the seat'; else fail 'Limits: invitation acceptance failed'; fi
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.plan_enforcement_controls set enforce=false;" >/dev/null
 
-# Two independent authenticated requests compete for the last wallet allowance. Since 20270325 only
-# Free caps wallets (at one), so the race is for a Free Space's single wallet.
-psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan='free' where workspace_id='$GV_WS2'; delete from public.accounts where workspace_id='$GV_WS2'; update public.plan_enforcement_controls set enforce=true;" >/dev/null
+# Two independent authenticated requests compete for the last Personal wallet allowance.
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.workspace_plans set plan='personal_plus' where workspace_id='$GV_WS2'; delete from public.accounts where workspace_id='$GV_WS2'; insert into public.accounts(workspace_id,name,provider,currency) select '$GV_WS2','Seed '||i,'other','RWF' from generate_series(1,4) i; update public.plan_enforcement_controls set enforce=true;" >/dev/null
 as_user "$GV_A" "insert into public.accounts(workspace_id,name,provider,currency) values('$GV_WS2','Concurrent A','other','RWF');" >"$ARTIFACT_DIR/growth-concurrent-a.log" 2>&1 &
 GV_PID_A=$!
 as_user "$GV_A" "insert into public.accounts(workspace_id,name,provider,currency) values('$GV_WS2','Concurrent B','other','RWF');" >"$ARTIFACT_DIR/growth-concurrent-b.log" 2>&1 &
@@ -93,7 +92,7 @@ GV_PID_B=$!
 GV_OK=0
 if wait "$GV_PID_A"; then GV_OK=$((GV_OK+1)); fi
 if wait "$GV_PID_B"; then GV_OK=$((GV_OK+1)); fi
-if [ "$GV_OK" = 1 ] && [ "$(psql -d pfe_rls -t -A -c "select count(*) from public.accounts where workspace_id='$GV_WS2';")" = 1 ]; then pass 'Limits: concurrent requests cannot exceed the wallet allowance'; else fail "Limits: concurrent capacity protection failed ($GV_OK successful requests)"; fi
+if [ "$GV_OK" = 1 ] && [ "$(psql -d pfe_rls -t -A -c "select count(*) from public.accounts where workspace_id='$GV_WS2';")" = 5 ]; then pass 'Limits: concurrent requests cannot exceed the wallet allowance'; else fail "Limits: concurrent capacity protection failed ($GV_OK successful requests)"; fi
 psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.plan_enforcement_controls set enforce=false;" >/dev/null
 
 # Governed configuration: ordinary users have no write path, and activation is four-eyes.

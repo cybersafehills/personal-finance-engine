@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { supabaseSession } from "../../lib/supabase-session-server";
 import { getActiveWorkspaceId } from "../../lib/queries";
-import { workspaceHasFeature } from "../../lib/entitlements/gate";
 
 export type CorrectCategoryResult = { ok: true } | { ok: false; error: string };
 
@@ -153,10 +152,6 @@ export async function addSpaceCategory(
   const supabase = await supabaseSession();
   const workspaceId = await getActiveWorkspaceId();
   if (!workspaceId) return { ok: false, error: "Could not resolve your workspace." };
-  // Custom categories are a Personal feature (2027 catalogue). Existing ones stay usable.
-  if (!(await workspaceHasFeature(workspaceId, "custom_categories"))) {
-    return { ok: false, error: "Custom categories come with Personal. Upgrade to add your own." };
-  }
 
   const { error } = await supabase.rpc("upsert_workspace_category", {
     p_workspace_id: workspaceId,

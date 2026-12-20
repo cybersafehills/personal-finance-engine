@@ -5,7 +5,7 @@ import { INTERVALS, PAYWALL_BENEFITS, type Interval, type PlanId } from "./catal
 
 // Plan words in the person's language (i18n catalog: `plans` and `paid`). The shared catalogue
 // (marketing/src/data/plans.ts) stays English for the website; it is named again here.
-// Plan names (Free, Personal, Business) are product names and are not translated.
+// Plan names (Free, Personal, Personal Plus, Business) are product names and are not translated.
 
 export const intervalLabel = (i: Interval): string => lookup(getMessages().plans.intervals, i) ?? INTERVALS[i].label;
 export const intervalUnit = (i: Interval): string => lookup(getMessages().plans.units, i) ?? INTERVALS[i].unit;
@@ -30,7 +30,10 @@ export const planPitch = (plan: PlanId, fallback: { headline: string; pitch: str
 
 export const compareTitle = (title: string): string => lookup(getMessages().paid.compare.titles, title) ?? title;
 export const compareRow = (name: string): string => lookup(getMessages().paid.compare.rows, name) ?? name;
-export const compareValue = (value: string): string => lookup(getMessages().paid.compare.values, value) ?? value;
+export const compareValue = (value: string): string => {
+  const monthly = /^([\d,]+)\/month$/.exec(value);
+  return monthly ? getMessages().paid.allowances.perMonth(Number(monthly[1].replace(/,/g, ""))) : lookup(getMessages().paid.compare.values, value) ?? value;
+};
 
 // Dates in Kigali time. English keeps the app's own formatters; other languages use Intl.
 /** "20 August" / "20 août". */

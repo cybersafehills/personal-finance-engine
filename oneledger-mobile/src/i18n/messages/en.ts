@@ -246,16 +246,17 @@ const en = {
     /** Why a plan is suggested (features/growth/recommendation.ts). Plan names stay as sold. */
     reasons: {
       business: "Business adds cash-flow analysis for your business and up to 3 people, including you.",
-      businessShared: "Business includes sharing a Space with up to 3 people, including you, with roles.",
-      personalForecast: "Personal includes cash-flow forecasting to prepare for future expenses.",
-      personalWallets: "Personal removes the one-wallet limit and adds multi-wallet intelligence.",
-      personal: "Personal covers unlimited wallets, monthly budgets and advanced insights.",
+      vipShared: "Personal Plus includes a Shared Space for a partner or family.",
+      vipForecast: "Personal Plus includes cash-flow forecasting to prepare for future expenses.",
+      vipWallets: "Personal Plus adds multi-wallet intelligence and removes the wallet limit.",
+      personal: "Personal covers everyday spending, budgets and savings goals.",
       chose: (plan: string) => `You chose ${plan}.`,
     },
     benefits: {
-      // Same order as PAYWALL_BENEFITS in features/plan/catalog.ts. VIP is retired from sale.
-      personal: ["Unlimited wallets", "Monthly budgets & custom categories", "Forecasting & unusual-payment insights", "Recurring automation & reminders"],
-      business: ["Everything in Personal", "Business cash-flow analysis", "Up to 3 people, including you", "Standard PDF statements included"],
+      // Same order as PAYWALL_BENEFITS in features/plan/catalog.ts.
+      personal: ["Up to 5 wallets", "5 budgets · 3 savings goals", "Unlimited transaction history", "12 reports · 5 statements per month"],
+      vip: ["Unlimited wallets, budgets & goals", "Share with up to 5 people", "12 AI Insights · 10 invoice scans monthly", "31 reports · 20 statements monthly"],
+      business: ["Business approvals & reconciliation", "93 reports · 50 statements monthly", "Up to 3 people, including you", "20 invoice scans monthly"],
     },
   },
 
@@ -286,7 +287,7 @@ const en = {
       "America/Los_Angeles": "Los Angeles (Pacific)",
     },
   },
-  // ==== Three plans & OneLedger Credits (branch claude/oneledger-subscription-restructure) ====
+  // ==== Plans & OneLedger Credits (branch claude/oneledger-subscription-restructure) ====
   // Everything below belongs to the plans screen, the trial screens, Credits, Buy credits, the
   // Lender summary, the AI assessment and the statement price line. Kept in one block so a merge
   // with other catalog work stays easy. Plan names (Free, Personal, Business) stay as sold.
@@ -361,7 +362,7 @@ const en = {
       /** The price line before Confirm or Generate (web/shared/credits.ts describeQuote). */
       quote: {
         included: "Included in your plan. No credits are used.",
-        allowance: (left: number) => `Uses 1 of your ${left} remaining this month. No credits are used.`,
+        allowance: (left: number, cost: number) => `Uses ${cost} of your ${left} plan credits left this month.`,
         credits: (cost: string, balance: string) => `Costs ${cost}. You have ${balance}.`,
         insufficient: (cost: string, balance: string) => `Needs ${cost}. You have ${balance}.`,
         unavailable: "Not available right now.",
@@ -424,16 +425,18 @@ const en = {
       "/ai-assessment": { label: "Assess my finances", hint: "An AI-written look at your last 30 days of recorded transactions." },
       "/credits": { label: "Credits", hint: "Your OneLedger Credits for statements, reports and AI assessments." },
     },
-    /** Plan names by stored tier (web/shared/growth-profile.ts commercialPlanLabel). VIP is kept for people who still hold it. */
-    tiers: { free: "Existing access", personal_plus: "Personal", household: "VIP", business: "Business", unknown: "Plan unavailable" },
+    /** Plan names by stored tier (web/shared/growth-profile.ts commercialPlanLabel). */
+    tiers: { free: "Free", personal_plus: "Personal", household: "Personal Plus", business: "Business", unknown: "Plan unavailable" },
     intervalNotes: { weekly: "Every 7 days", monthly: "Every month", yearly: "Once a year" },
     /** "every month" in running text. */
     every: { weekly: "every week", monthly: "every month", yearly: "every year" },
     pitch: {
+      vip: { headline: "More room for your financial ambitions.", pitch: "Plan further ahead and manage household money together." },
       personal: { headline: "A little more clarity. Every day.", pitch: "Organise your wallets and build better money habits." },
       business: { headline: "Your business finances, in order.", pitch: "Organise business transactions and manage team access." },
     },
     carousel: {
+      vip: "More room for your goals.",
       personal: "A little clarity, every day.",
       business: "Give your business a clear view.",
       retry: (plan: string) => `Retry ${plan} illustration`,
@@ -496,55 +499,110 @@ const en = {
       titles: {
         "Everyday financial management": "Everyday financial management",
         "Wallets and accounts": "Wallets and accounts",
-        "Budgets and categories": "Budgets and categories",
+        "Budgets and savings": "Budgets and savings",
         "Financial intelligence": "Financial intelligence",
-        "Reports and exports": "Reports and exports",
+        "Reports and statements": "Reports and statements",
         "Payments and utilities": "Payments and utilities",
-        "Business management": "Business management",
+        "Bills and business management": "Bills and business management",
         "Team collaboration": "Team collaboration",
       },
       rows: {
-        "Basic financial dashboard": "Basic financial dashboard",
-        "Transactions": "Transactions",
-        "Transaction history": "Transaction history",
+        "Personal financial dashboard": "Personal financial dashboard",
+        "Unlimited transaction history": "Unlimited transaction history",
+        "Manual transaction recording": "Manual transaction recording",
         "Supported SMS transaction capture": "Supported SMS transaction capture",
         "Search and filtering": "Search and filtering",
-        "Financial wallets": "Financial wallets",
+        "Daily financial summaries": "Daily financial summaries",
+        "Security, data access and export": "Security, data access and export",
+        "Recurring transaction tracking": "Recurring transaction tracking",
+        "Manual statement import": "Manual statement import",
+        "Active wallets": "Active wallets",
+        "Connected sources": "Connected sources",
+        "Custom categorization rules": "Custom categorization rules",
+        "Import mapping templates": "Import mapping templates",
         "Multi-wallet intelligence": "Multi-wallet intelligence",
         "Income and expense tracking": "Income and expense tracking",
-        "Expense categories": "Expense categories",
-        "Monthly budgets": "Monthly budgets",
-        "Savings goals": "Savings goals",
-        "Recurring transaction automation": "Recurring transaction automation",
-        "Financial reminders": "Financial reminders",
+        "Unlimited transaction categories": "Unlimited transaction categories",
+        "Active budgets": "Active budgets",
+        "Active savings goals": "Active savings goals",
         "Spending analysis": "Spending analysis",
+        "Merchant and contact directory": "Merchant and contact directory",
         "Cash-flow forecasting": "Cash-flow forecasting",
         "Trend analysis and unusual-transaction insights": "Trend analysis and unusual-transaction insights",
         "Custom analysis periods": "Custom analysis periods",
-        "CSV data export": "CSV data export",
-        "Standard PDF statements": "Standard PDF statements",
-        "Specialized reports": "Specialized reports",
-        "AI financial assessments": "AI financial assessments",
-        "Core payment utilities": "Core payment utilities",
+        "Credits": "Credits",
+        "AI Insights": "AI Insights",
+        "Financial reports": "Financial reports",
+        "Financial statements": "Financial statements",
+        "Financial packs": "Financial packs",
+        "Statement schedules": "Statement schedules",
+        "Report email recipients": "Report email recipients",
+        "PDF and CSV downloads and data exports": "PDF and CSV downloads and data exports",
+        "Core payment utilities (where supported)": "Core payment utilities (where supported)",
+        "Save On fee savings": "Save On fee savings",
+        "Payment requests": "Payment requests",
+        "Bill and invoice extractions": "Bill and invoice extractions",
+        "Bill and invoice review and matching": "Bill and invoice review and matching",
         "Business cash-flow analysis and summaries": "Business cash-flow analysis and summaries",
+        "Business approvals and reconciliation": "Business approvals and reconciliation",
+        "Accountant packages": "Accountant packages",
         "Shared Space with a partner or family": "Shared Space with a partner or family",
-        "Authorised users": "Authorised users",
+        "People (including owner)": "People (including owner)",
         "Role-based access": "Role-based access",
       },
       values: {
         "Unlimited": "Unlimited",
-        "Full": "Full",
-        "Standard": "Standard",
-        "Custom": "Custom",
-        "Basic": "Basic",
-        "Advanced": "Advanced",
-        "Credits": "Credits",
-        "Credits or allowance": "Credits or allowance",
-        "Included": "Included",
-        "Included allowance": "Included allowance",
-        "Where available": "Where available",
-        "Up to 3, including the owner": "Up to 3, including the owner",
       },
+    },
+    /** Each plan's monthly credits and limits (#494). */
+    allowances: {
+      title: "Credits",
+      refreshes: (date: string) => `Refreshes ${date}`,
+      creditsLeft: (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} credit${n === 1 ? "" : "s"} left`,
+      monthTotal: (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} credits a month`,
+      notice: (left: number, date: string) => `${String(left).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} credit${left === 1 ? "" : "s"} left · resets ${date}`,
+      /** Costs come from CREDIT_COSTS (the server's credit_costs). */
+      costs: (report: number, detailed: number, ai: number, aiLimit: number) => `A report or statement uses ${report} credits, a detailed statement ${detailed}, an AI insight ${ai} (plan credits pay for up to ${aiLimit} a month).`,
+      ownCredits: "The Space's plan credits are shared and used first. Credits you buy or earn are yours: only you can spend them, in any Space.",
+      usedFor: "Used for",
+      creditsAMonth: "Credits a month",
+      perMonth: (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}/month`,
+      limitsTitle: "Active allowances",
+      kinds: { reports: "Financial reports", statements: "Financial statements", ai: "AI Insights", packs: "Financial packs", extractions: "Bill and invoice extractions", accountant: "Accountant packages" },
+      limits: { wallets: "Active wallets", budgets: "Active budgets", goals: "Active savings goals", members: "People (including owner)", sources: "Connected sources", rules: "Custom categorization rules", schedules: "Statement schedules", templates: "Import mapping templates", email_recipients: "Report email recipients" },
+      reportUsed: "Your credits are used for this month.",
+    },
+    free: {
+      continue: "Continue with Free",
+    },
+    /** What a plan includes on the plan screen (features/plan/inclusions.ts). Only what is included. */
+    includes: {
+      title: "What's included",
+      included: "Included",
+      and: "and",
+      unlimitedWallets: "Unlimited wallets, budgets and savings goals",
+      wallets: (n: number) => n === 1 ? "1 wallet" : `Up to ${n} wallets`,
+      budgetsGoals: (budgets: number | null, goals: number | null) => [budgets === null ? "Unlimited budgets" : budgets > 0 ? `${budgets} budget${budgets === 1 ? "" : "s"}` : null, goals === null ? "unlimited savings goals" : goals > 0 ? `${goals} savings goal${goals === 1 ? "" : "s"}` : null].filter(Boolean).join(" · "),
+      credits: (n: number, uses: string) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} credits a month for ${uses}`,
+      uses: { reports: "reports", statements: "statements", ai: "AI Insights", packs: "financial packs", extractions: "invoice scans", accountant: "accountant packages" },
+      share: (n: number) => `Share with up to ${n} people`,
+      team: (n: number) => `Up to ${n} people, including you`,
+      history: "Unlimited transaction history",
+      sources: (n: number) => `Up to ${n} connected sources`,
+    },
+    /** The plan screen when this device can't buy (no store connected). */
+    checkoutSoon: "Checkout coming soon · No payment today",
+    billingTitle: "Billing details",
+    billingNoStore: "Subscriptions can't be bought on this device yet. Prices shown are USD list prices. Nothing is charged.",
+    /** A full plan (features/plan/limit-message.ts). English uses web/shared/plan-limits.ts. */
+    limit: {
+      nouns: { wallets: { one: "wallet", many: "wallets" }, budgets: { one: "active budget", many: "active budgets" }, goals: { one: "active savings goal", many: "active savings goals" }, members: { one: "person, including the owner", many: "people, including the owner" }, sources: { one: "connected source", many: "connected sources" }, rules: { one: "custom rule", many: "custom rules" }, schedules: { one: "statement schedule", many: "statement schedules" }, templates: { one: "import template", many: "import templates" }, email_recipients: { one: "report email recipient", many: "report email recipients" } },
+      reached: (many: string) => `You have reached the limit your plan includes for ${many}.`,
+      upgrade: (many: string) => `Upgrade your plan to create ${many}.`,
+      upTo: (limit: number, noun: string) => `Your plan includes up to ${limit} ${noun}.`,
+      membersStay: "Existing members and pending invites stay as they are.",
+      restStays: "Everything you already have stays available.",
+      compare: "See Plan & billing to compare plans.",
     },
     disclosure: {
       headlineTrial: (days: number, price: string) => `${days} days free, then ${price}. Renews until you cancel.`,
@@ -581,7 +639,7 @@ const en = {
     preview: {
       badge: "ONELEDGER PLANS",
       title: "Find the right plan for your money",
-      benefits: ["Personal & Business", "Wallets, budgets & savings goals", "Monthly or yearly"],
+      benefits: ["Free, Personal, Personal Plus & Business", "Wallets, budgets & savings goals", "Monthly or yearly"],
       explore: "Explore plans",
       exploreHint: "View your Space’s current plan and compare features",
       note: "See what’s included in each plan",
@@ -604,7 +662,7 @@ const en = {
       restoreNoAnswer: "We found your subscription but couldn't reach OneLedger. Please try again.",
     },
   },
-  // ==== end of Three plans & OneLedger Credits ====
+  // ==== end of Plans & OneLedger Credits ====
 };
 
 export default en;

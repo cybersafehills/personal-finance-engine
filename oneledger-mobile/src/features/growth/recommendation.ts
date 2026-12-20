@@ -9,16 +9,15 @@ import type { Answers } from "./flow";
 
 export type Recommendation = { plan: PlanId; reason: string };
 
-// VIP is retired from sale (18 December 2026). Its insights moved to Personal and sharing to Business,
-// so a need that used to suggest VIP now suggests the plan that sells it.
-
-/** Why a plan, in the person's terms and language. */
+/** Why a plan, in the person's terms and language. Only needs the catalogue lists for that plan count. */
 export function recommendPlan(answers: Answers): Recommendation {
   const why = getMessages().plans.reasons;
-  if (answers.intent === "business" || answers.goals?.includes("business_organisation")) return { plan: "business", reason: why.business };
-  if (answers.intent === "household" || answers.challenges?.includes("shared_finances")) return { plan: "business", reason: why.businessShared };
-  if (answers.goals?.includes("prepare_future")) return { plan: "personal", reason: why.personalForecast };
-  if (answers.intent === "multiple_wallets") return { plan: "personal", reason: why.personalWallets };
+  if (answers.intent === "business" || answers.goals?.includes("business_organisation")) {
+    return { plan: "business", reason: why.business };
+  }
+  if (answers.intent === "household" || answers.challenges?.includes("shared_finances")) return { plan: "vip", reason: why.vipShared };
+  if (answers.goals?.includes("prepare_future")) return { plan: "vip", reason: why.vipForecast };
+  if (answers.intent === "multiple_wallets") return { plan: "vip", reason: why.vipWallets };
   return { plan: "personal", reason: why.personal };
 }
 
@@ -43,9 +42,7 @@ export type Resolved = {
  */
 export function resolveSelection(input: { explicit: Choice; marketing: Choice; answers: Answers }): Resolved {
   const rec = recommendPlan(input.answers);
-  const chosen = input.explicit ?? input.marketing;
-  // A VIP choice saved before VIP was retired reads as Personal, which now sells VIP's insights.
-  const picked = chosen && chosen.plan === "vip" ? { ...chosen, plan: "personal" as const } : chosen;
+  const picked = input.explicit ?? input.marketing;
   if (!picked) {
     return { plan: rec.plan, interval: "monthly", source: "recommended", alternative: null, reason: rec.reason };
   }
@@ -55,6 +52,6 @@ export function resolveSelection(input: { explicit: Choice; marketing: Choice; a
     interval,
     source: input.explicit ? "explicit" : "marketing",
     alternative: rec.plan === picked.plan ? null : rec,
-    reason: rec.plan === picked.plan ? rec.reason : getMessages().plans.reasons.chose(picked.plan === "business" ? "Business" : "Personal"),
+    reason: rec.plan === picked.plan ? rec.reason : getMessages().plans.reasons.chose(picked.plan === "vip" ? "Personal Plus" : picked.plan === "business" ? "Business" : "Personal"),
   };
 }

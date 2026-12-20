@@ -19,7 +19,7 @@ it("serializes draft writes and preserves explicit provenance and consent on rel
   await clearDraft(); expect(await loadDraft(now+2)).toBeNull();
 });
 it("validates cross-platform handoff without trusting price, identity or redirect", () => {
-  expect(handoffQuery({plan:"personal",interval:"weekly",price:"1",user_id:"other",next:"https://evil.test",utm_source:"launch"})).toBe("plan=personal&interval=weekly&utm_source=launch");
+  expect(handoffQuery({plan:"personal",interval:"weekly",price:"1",user_id:"other",next:"https://evil.test",utm_source:"launch"})).toBe("plan=personal&interval=monthly&utm_source=launch");
   expect(parseSelection({plan:"business",interval:"weekly"})).toEqual({plan:"business",interval:"monthly"});
   expect(parseSelection({plan:"admin",interval:"monthly"})).toBeNull();
   expect(handoffQuery({plan:["vip"],interval:"monthly",utm_campaign:"private@example.test"})).toBe("");
@@ -32,10 +32,7 @@ it("uses only real completion facts to suppress activation tasks", () => {
 });
 it("sanitizes stored profiles and never treats a selection as a subscription", () => {
   const parsed=parseGrowthProfile({answers:{intent:"business",secret:"password"},selection:{plan:"business",interval:"yearly"},selection_source:"marketing",analytics_consent:false});
-  // Yearly is on sale, so a stored yearly choice is kept.
   expect(parsed).toMatchObject({answers:{intent:"business"},selection:{plan:"business",interval:"yearly"},source:"marketing",paywallSeen:false});
-  // Weekly is retired from sale, so a stored weekly choice is read as monthly.
-  expect(parseGrowthProfile({selection:{plan:"personal",interval:"weekly"},selection_source:"marketing"})).toMatchObject({selection:{plan:"personal",interval:"monthly"}});
   expect(parsed).not.toHaveProperty("entitlements");
 });
 

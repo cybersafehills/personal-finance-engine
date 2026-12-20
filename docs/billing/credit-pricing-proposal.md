@@ -5,7 +5,7 @@ migration 20270325000000 with every service and reward switched off. Credits sta
 (`credit_controls.enabled = false`, `CREDITS_ENABLED` unset) until the owner turns them on;
 approval did not turn anything on.
 
-Drafted 18 December 2026 for the three-plan catalogue in [three-plan-credits.md](three-plan-credits.md).
+Drafted 18 December 2026 for the three-plan catalogue in [credits.md](credits.md).
 
 > **Amendment, 19 December 2026 (owner, relayed by the release session).** Packs are now 20 credits
 > for $0.99, 50 for $1.99 and 120 for $3.99. A purchased credit therefore costs about **3 to 5 US

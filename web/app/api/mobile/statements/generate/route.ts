@@ -12,6 +12,6 @@ export function POST(request:NextRequest){return mobilePost(request,"statement-g
  const input=parseDocumentRequest(body.request);if(!input)throw new MobileApiError(400,"invalid_request","Check the statement details and try again.");
  const {previewStatement}=await import("../../../../../lib/statement-generation");
  if(body.action==='preview'){const result=await previewStatement(input);return {result:result.ok?{ok:true,preview:documentPreview(result.preview)}:result};}
- const {createStatementWithCredits}=await import("../../../../../lib/credits/statements");
- return {result:await createStatementWithCredits(input)};
+ const {createStatement}=await import("../../../../../lib/statement-generation");
+ return {result:await createStatement(input)};
 });}

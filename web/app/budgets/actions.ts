@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { planLimitMessageFor } from "../../shared/plan-limits.ts";
 import { supabaseSession } from "../../lib/supabase-session-server";
-import { workspaceHasFeature } from "../../lib/entitlements/gate";
 import { getActiveWorkspaceId, getVariableIncomeMonths, VariableIncomeMonth } from "../../lib/queries";
 import {
   allocateAmounts,
@@ -154,11 +153,6 @@ type InsertBudgetInput = {
 async function insertBudgetWithAllocations(
   input: InsertBudgetInput,
 ): Promise<BudgetActionResult> {
-  // Monthly budgets are a Personal feature (2027 catalogue). Only creation is refused; budgets a
-  // Space already has stay readable and editable. Dark until FEATURE_GATING_ENABLED is on.
-  if (!(await workspaceHasFeature(input.workspaceId, "monthly_budgets"))) {
-    return { ok: false, error: "Monthly budgets come with Personal. Upgrade to create one." };
-  }
   const targets = allocateAmounts(input.monthlyIncomeMinor, input.percentages);
 
   const supabase = await supabaseSession();

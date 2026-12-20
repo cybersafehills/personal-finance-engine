@@ -13,8 +13,7 @@ jest.mock("@/api/supabase",()=>({supabase:{
 const profile:GrowthProfile={userId:"account-a",answers:{intent:"household"},acquisition:{},selection:{plan:"personal",interval:"weekly"},source:"explicit",analyticsConsent:false,paywallSeen:false};
 beforeEach(()=>{mockIdentity.id="account-a";mockRpc.mockClear();});
 
-it("binds loaded preferences to their owning account, reading a stored weekly choice as monthly",async()=>{
-  // Weekly is retired from sale: a selection saved before then is read as monthly.
+it("binds loaded preferences to their owning account",async()=>{
   expect(await loadGrowthProfile()).toMatchObject({userId:"account-a",selection:{plan:"personal",interval:"monthly"}});
 });
 it("does not save stale preferences into a newly selected account",async()=>{

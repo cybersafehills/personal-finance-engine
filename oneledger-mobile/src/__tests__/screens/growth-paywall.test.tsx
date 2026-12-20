@@ -7,7 +7,7 @@ import { resetRouterMock, router, setParams } from "@/test/router-mock";
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/lib/config", () => ({config:{growthOnboarding:true}}));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({useActiveSpace:()=>({activeId:"space",active:{name:"Personal",kind:"personal",role:"owner"}})}));
-jest.mock("@/features/plan/queries", () => ({loadPlan:async()=>({plan:"free",trialEndsAt:null,onTrial:false})}));
+jest.mock("@/features/plan/queries", () => ({loadPlan:async()=>({plan:"free",trialEndsAt:null,onTrial:false}),loadCredits:async()=>null}));
 const mockMark=jest.fn(async()=>{});
 const mockSave=jest.fn(async(_profile:unknown)=>{});
 jest.mock("@/features/growth/profile",()=>({
@@ -17,14 +17,11 @@ jest.mock("@/features/growth/profile",()=>({
 }));
 beforeEach(()=>{connectFakeStore();resetRouterMock();jest.clearAllMocks();});
 
-it("keeps an explicit Personal choice instead of replacing it with the household recommendation, reading a stored weekly choice as monthly",async()=>{
+it("keeps an explicit Personal choice and normalizes its retired weekly interval instead of replacing it with the household recommendation",async()=>{
   setParams({context:"onboarding",activation:"ios_tracking"});
   await render(<PlanAndBilling/>);
   await waitFor(()=>expect(screen.getByRole("radio",{name:"Monthly, $2.69 per month"}).props.accessibilityState.checked).toBe(true));
-  expect(screen.getByRole("header",{name:"OneLedger Personal"})).toBeTruthy();
-  // Weekly is retired: monthly and yearly are offered, and the weekly choice lands on monthly.
-  expect(screen.getAllByRole("radio").map(r=>r.props.accessibilityLabel)).toEqual(["Monthly, $2.69 per month","Yearly, $26.99 per year"]);
-  await fireEvent.press(screen.getByRole("button",{name:"Continue to my finances"}));
+  await fireEvent.press(screen.getByRole("button",{name:"Continue with Free"}));
   await waitFor(()=>expect(mockMark).toHaveBeenCalled());
   expect(router.replace).toHaveBeenCalledWith("/shortcuts");
 });
@@ -33,8 +30,8 @@ it("persists a deliberate plan change without granting access and rejects arbitr
   await render(<PlanAndBilling/>);
   await waitFor(()=>expect(screen.getByRole("radio",{name:"Monthly, $2.69 per month"}).props.accessibilityState.checked).toBe(true));
   await fireEvent.press(screen.getByRole("button",{name:"Show Business"}));
-  expect(screen.getByRole("radio",{name:"Monthly, $9.99 per month"}).props.accessibilityState.checked).toBe(true);
-  await fireEvent.press(screen.getByRole("button",{name:"Continue to my finances"}));
+  expect(screen.getByRole("radio",{name:"Monthly, $9.99 per month"})).toBeChecked();
+  await fireEvent.press(screen.getByRole("button",{name:"Continue with Free"}));
   await waitFor(()=>expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({selection:{plan:"business",interval:"monthly"},source:"explicit"})));
   expect(router.replace).toHaveBeenCalledWith("/");
 });

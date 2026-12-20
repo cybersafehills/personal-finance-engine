@@ -7,7 +7,7 @@ import { formatDate } from "../../../../lib/format";
 import { Flash } from "../../../../components/ui/Flash";
 import { Card, DataTable, EmptyState, ErrorState, KpiCard, PageHeader, StatusPill, buttonCls, inputCls } from "../../../../components/ui/primitives";
 import { SubmitButton } from "../../../../components/ui/SubmitButton";
-import { adjustCredits, awardFeedback, reverseCharge, saveReward, saveService } from "./actions";
+import { adjustCredits, awardFeedback, reverseCharge, saveReward } from "./actions";
 
 export const metadata = { title: "Credits" };
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
   const o = result.ok ? result.data : null;
 
   return <>
-    <PageHeader title="Credits" subtitle="OneLedger Credits pay for PDF statements, specialized reports and AI assessments. They are not money and are not revenue." />
+    <PageHeader title="Credits" subtitle="Plan credits belong to a Space and are used first; bought and reward credits belong to the person and only they can spend them. Credits are not money and are not revenue." />
     <Flash ok={sp.ok} err={sp.err} />
     {!o ? <ErrorState message="Credits could not be loaded, or you do not have access." /> : <>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -39,22 +39,6 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Prices" subtitle="Credits per use. Blank means not offered. Plans can include uses; see allowances below.">
-          <div className="flex flex-col gap-3">
-            {o.services.map((s) => <form key={s.service} action={saveService} className="flex flex-wrap items-center gap-2 text-sm">
-              <input type="hidden" name="service" value={s.service} />
-              <span className="w-40 font-medium">{SERVICE_LABEL[s.service] ?? s.service}</span>
-              <input name="cost" defaultValue={s.credit_cost ?? ""} inputMode="numeric" aria-label={`${SERVICE_LABEL[s.service]} price in credits`} className={`${inputCls} w-24`} disabled={!manage} placeholder="Not set" />
-              <label className="flex items-center gap-1"><input type="checkbox" name="enabled" defaultChecked={s.enabled} disabled={!manage} /> Offered</label>
-              {manage ? <SubmitButton className={buttonCls}>Save</SubmitButton> : null}
-            </form>)}
-          </div>
-          <p className="mt-3 text-xs text-text-3">
-            Included by plan: {o.allowances.length === 0 ? "nothing yet" : o.allowances.map((a) => `${a.plan === "personal_plus" ? "Personal" : a.plan === "business" ? "Business" : a.plan} ${SERVICE_LABEL[a.service] ?? a.service}: ${a.monthly_included === null ? "unlimited" : `${a.monthly_included} a month`}`).join(" · ")}.
-            Allowances are set by a reviewed database change.
-          </p>
-        </Card>
-
         <Card title="Rewards" subtitle="The approved amounts are filled in. Nothing is given until a reward is switched on and credits are on.">
           <div className="flex flex-col gap-3">
             {o.reward_rules.map((r) => <form key={r.event} action={saveReward} className="flex flex-wrap items-center gap-2 text-sm">

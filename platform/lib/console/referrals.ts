@@ -171,7 +171,7 @@ export function maxFreeDays(v: Values): number {
     + v.milestones.reduce((sum, m) => sum + (n0(m.friends) ? Math.floor(cap / n0(m.friends)) * n0(m.days) : 0), 0);
 }
 
-export const planName = (plan: string | null): string => (plan === "personal_plus" ? "Personal" : "VIP");
+export const planName = (plan: string | null): string => (plan === "personal_plus" ? "Personal" : "Personal Plus");
 const days = (n: number): string => `${n} ${n === 1 ? "day" : "days"}`;
 
 export function offerTitle(v: Values): string {

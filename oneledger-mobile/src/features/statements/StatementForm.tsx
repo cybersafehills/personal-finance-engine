@@ -7,6 +7,7 @@ import {DocumentTotals} from '@/features/documents/DocumentUI';
 import {fetchCreditQuote} from '@/api/mobile-api';
 import {statementCost} from '@/features/credits/summary';
 import type {QuoteResult} from '@/features/credits/quote';
+import {statementPlanUnits} from '../../../../web/shared/credits';
 import {generateDocument,previewDocument,type DocumentOptions,type DocumentPreview,type StatementDraft} from './generation';
 const presets=[['last_month','Last month'],['this_month','This month'],['last_3_months','Last 3 months'],['last_6_months','Last 6 months'],['last_12_months','Last 12 months'],['custom','Custom dates']] as const;
 export function StatementForm({options}:{options:DocumentOptions}){
@@ -21,7 +22,7 @@ export function StatementForm({options}:{options:DocumentOptions}){
   if(preset==='custom'&&(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to)){setError('Choose valid start and end dates in YYYY-MM-DD order.');return;}
   running.current=true;setBusy(true);setError(null);
   const input:StatementDraft={statementType:type,preset,timezone:options.timezone,sourceIds:source?[source]:[],clientToken:Crypto.randomUUID(),...(preset==='custom'?{fromDateKey:from,toDateKey:to}:{}),filters:{...(direction?{direction}:{}),...(category.trim()?{category:category.trim()}:{}),...(merchant.trim()?{merchant:merchant.trim()}: {})}};
-  try{const [result,quote]=await Promise.all([previewDocument(input),fetchCreditQuote('pdf_statement').catch(()=>null)]);setCost(quote);if(result.ok){setDraft(input);setPreview(result.value);}else setError(result.message);}finally{running.current=false;setBusy(false);}
+  try{const [result,quote]=await Promise.all([previewDocument(input),fetchCreditQuote('pdf_statement',statementPlanUnits(type,input.sourceIds?.length??0)).catch(()=>null)]);setCost(quote);if(result.ok){setDraft(input);setPreview(result.value);}else setError(result.message);}finally{running.current=false;setBusy(false);}
  }
  async function generate(){if(!draft||running.current||blocked)return;running.current=true;setBusy(true);setError(null);try{const r=await generateDocument(draft);if(r.ok)setCreated(r.value.reference);else setError(r.message);}finally{running.current=false;setBusy(false);}}
  if(created)return <><Card style={{gap:12}}><Text variant="heading">Statement requested</Text><Text>{created}</Text><Text variant="caption" color="textMuted">Your statement will appear in Statements. Larger requests may take a little longer to prepare.</Text></Card><Button label="View statements" onPress={()=>router.replace('/statements')}/></>;

@@ -60,13 +60,13 @@ create function public.referral_credit_take_back(p_user uuid, p_campaign uuid, p
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_lot public.credit_lots; v_held integer;
 begin
-  if not exists (select 1 from public.credit_accounts where user_id = p_user) then return null; end if;
-  perform public.credit_lock_account(p_user);
   select * into v_lot from public.credit_lots
-    where source_key = 'reward:referral_qualified:' || p_user || ':' || p_campaign || ':' || p_attribution for update;
+    where source_key = 'reward:referral_qualified:' || p_user || ':' || p_campaign || ':' || p_attribution;
   if not found then return null; end if;
-  select coalesce(sum(rl.amount), 0)::integer into v_held from public.credit_reservation_lots rl
-    join public.credit_reservations r on r.id = rl.reservation_id where rl.lot_id = v_lot.id and r.status = 'reserved';
+  perform public.credit_lock_account(p_user);
+  select * into v_lot from public.credit_lots where id = v_lot.id for update;
+  select coalesce(sum(ol.amount), 0)::integer into v_held from public.credit_operation_lots ol
+    join public.pricing_credit_operations o on o.id = ol.operation_id where ol.lot_id = v_lot.id and o.status = 'reserved';
   if v_lot.remaining > 0 then
     update public.credit_lots set remaining = 0 where id = v_lot.id;
     insert into public.credit_ledger (user_id, lot_id, entry_type, amount, origin, actor, reason)

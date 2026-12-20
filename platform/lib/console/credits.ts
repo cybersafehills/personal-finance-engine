@@ -5,9 +5,12 @@
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const SERVICE_LABEL: Record<string, string> = {
-  pdf_statement: "PDF statement",
-  specialized_report: "Specialized report",
-  ai_assessment: "AI assessment",
+  reports: "Report",
+  statements: "Statement",
+  ai: "AI",
+  packs: "Statement pack",
+  extractions: "Bill extraction",
+  accountant: "Accountant package",
 };
 export const ORIGIN_LABEL: Record<string, string> = {
   promotional: "Earned rewards",
@@ -24,13 +27,9 @@ export const REWARD_LABEL: Record<string, string> = {
   campaign: "Campaign",
 };
 
-export type CreditService = { service: string; label: string; credit_cost: number | null; enabled: boolean };
 export type RewardRule = { event: string; credits: number | null; expires_days: number | null; enabled: boolean };
-export type Allowance = { plan: string; service: string; monthly_included: number | null };
 export type Overview = {
   enabled: boolean;
-  services: CreditService[];
-  allowances: Allowance[];
   reward_rules: RewardRule[];
   outstanding_by_origin: Record<string, number>;
   granted_30d_by_origin: Record<string, number>;

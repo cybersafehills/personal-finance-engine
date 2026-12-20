@@ -15,10 +15,10 @@ export function isCreditsEnabled(env: Record<string, string | undefined> = proce
   return env.CREDITS_ENABLED === "true";
 }
 
-export async function getCreditQuote(workspaceId: string, service: CreditService): Promise<CreditQuote | null> {
+export async function getCreditQuote(workspaceId: string, service: CreditService, units = 1): Promise<CreditQuote | null> {
   if (!isCreditsEnabled()) return null;
   const session = await supabaseSession();
-  const { data, error } = await session.rpc("credit_quote", { p_workspace: workspaceId, p_service: service });
+  const { data, error } = await session.rpc("credit_quote", { p_workspace: workspaceId, p_service: service, p_units: units });
   if (error) return null;
   return parseQuote(data);
 }
@@ -30,6 +30,7 @@ export async function runWithCredits<T>(opts: {
   workspaceId: string;
   service: CreditService;
   requestKey: string;
+  units?: number;
   run: () => Promise<T>;
   outcome: (result: T) => Outcome;
   /** Refuse instead of running free when credits are off (services sold only through credits). */
@@ -37,7 +38,7 @@ export async function runWithCredits<T>(opts: {
 }): Promise<Charged<T>> {
   if (!isCreditsEnabled()) return opts.required ? { ok: false, kind: "credits", message: NOT_AVAILABLE } : opts.run();
   const session = await supabaseSession();
-  const quote = await getCreditQuote(opts.workspaceId, opts.service);
+  const quote = await getCreditQuote(opts.workspaceId, opts.service, opts.units);
   const rpc: Rpc = async (fn, args) => {
     const { data, error } = await session.rpc(fn, args);
     return { data, error: error ? { message: error.message } : null };

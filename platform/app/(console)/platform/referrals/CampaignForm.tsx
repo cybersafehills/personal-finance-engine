@@ -43,7 +43,7 @@ export function CampaignForm({ id, initial, started }: { id?: string; initial: V
         <Card title="Reward" subtitle="Free days of a plan, or OneLedger Credits for the inviter. No money changes hands.">
           <div className="grid gap-3 md:grid-cols-3">
             <Field label="What people earn"><select className={field} value={v.reward} onChange={(e) => set({ reward: e.target.value as Values["reward"] })}>
-              <option value="household">Days of VIP</option><option value="personal_plus">Days of Personal</option><option value="credits">OneLedger Credits (inviter only)</option><option value="none">Nothing, only record invitations</option>
+              <option value="household">Days of Personal Plus</option><option value="personal_plus">Days of Personal</option><option value="credits">OneLedger Credits (inviter only)</option><option value="none">Nothing, only record invitations</option>
             </select></Field>
             {freeDays ? <>{number("referrer_days", "Days for the inviter", "For each friend who counts", 365, 0)}{number("friend_days", "Days for the friend", "Once, when they count", 365, 0)}</> : null}
           </div>

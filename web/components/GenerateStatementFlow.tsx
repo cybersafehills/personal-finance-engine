@@ -179,7 +179,7 @@ export function GenerateStatementFlow({
       if (result.ok) {
         setPreview(result.preview);
         setNoTransactions(result.preview.totals?.transactionCount === 0);
-        setQuote(await statementCreditQuoteAction());
+        setQuote(await statementCreditQuoteAction(result.preview.planUnits));
       } else {
         setPreview(null);
         setError(result.message);

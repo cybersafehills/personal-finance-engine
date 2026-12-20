@@ -302,7 +302,7 @@ async function generate(ctx: Context, months: LenderSummaryMonths, clientToken: 
 
 /**
  * Creates a lender summary and charges for it. Used by the web action and the app's API, so no
- * path skips the charge. Same pattern as createStatementWithCredits (lib/credits/statements.ts),
+ * path skips the charge. Charged here, under the user's session,
  * with `required: true`: this service is sold only through credits, so while credits are off it
  * is refused ("This isn't available yet.") rather than given away. Everything that can be checked
  * without charging is checked first, because a key whose hold was given back cannot be reused.

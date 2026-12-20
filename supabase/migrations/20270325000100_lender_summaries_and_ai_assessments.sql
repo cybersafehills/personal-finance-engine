@@ -1,9 +1,9 @@
 -- Two services sold only through OneLedger Credits (owner, 18 December 2026). Both DARK.
 --
---   lender_summaries  the "specialized financial report" (15 credits): a factual summary for a
+--   lender_summaries  the "specialized financial report" (lender summary; cost in credit_costs): a factual summary for a
 --                     loan or rental application over 3, 6 or 12 months, built only from the
 --                     Space's recorded transactions. Rendered to PDF from the stored figures.
---   ai_assessments    the "AI financial assessment" (20 credits): an on-demand assessment written
+--   ai_assessments    the "AI financial assessment" (cost in credit_costs): an on-demand assessment written
 --                     by the AI model from sanitized facts, stored only once it has passed
 --                     validation.
 --

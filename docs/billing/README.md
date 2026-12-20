@@ -1,6 +1,6 @@
 # Billing engine (dark)
 
-> **2027 catalogue:** Free / Personal $0.99 / Business $5.99, monthly only, VIP retired from sale, unlimited transactions on every plan, and OneLedger Credits. See [three-plan-credits.md](three-plan-credits.md). Only `personal_monthly` and `business_monthly` are for sale (`saleStatus`, `subscription_product_sale`).
+> **Credits:** plan credits belong to the Space; bought and reward credits belong to the person who bought or earned them. See [credits.md](credits.md).
 
 Status: built, tested, **off**. No payment is processed, no price is live, no entitlement is enforced from this work. Migration `20270315000000` is not applied to production.
 

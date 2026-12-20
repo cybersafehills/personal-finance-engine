@@ -7,15 +7,7 @@
 // Guardrail (assessment section 7): an entitlement gates automation
 // volume, collaboration, and operational control ONLY. A user's own
 // ledger, data export, account deletion, and security are NEVER behind a
-// plan - do not add such an entitlement here. Recording transactions is
-// never behind a plan either: every plan has unlimited transactions
-// (owner decision, 18 December 2026).
-//
-// 2027 catalogue (owner decision, 18 December 2026): three public plans.
-//   free          Free      $0         1 wallet, no monthly budgets
-//   personal_plus Personal  $0.99/mo   budgets, insights, automation
-//   business      Business  $5.99/mo   Personal + sharing, teams, business operations
-//   household     VIP       retired    no longer sold; anyone who holds it keeps what it gave
+// plan - do not add such an entitlement here.
 
 export const PLANS = [
   "free",
@@ -36,18 +28,11 @@ export const ENTITLEMENTS = [
   "categorization_rules",
   "scheduled_reports",
   "extended_history",
-  // Personal and Business (2027 catalogue).
-  "monthly_budgets",
-  "custom_categories",
-  "recurring_automation",
-  "advanced_reminders",
-  // Advanced insights: Personal and Business since the 2027 catalogue (were VIP and Business).
+  // Advanced deterministic insights are shared by Personal Plus and Business.
   "cash_flow_forecast",
   "multi_wallet_insights",
   "trend_insights",
   "custom_analysis_periods",
-  // Reserved, nothing uses it: not sold in version 1 (docs/future-work/plan-features-later.md).
-  "advanced_automation",
   // Collaboration.
   "shared_space",
   "space_members",
@@ -62,31 +47,28 @@ export const ENTITLEMENTS = [
   "bills",
   "reconciliation",
   "professional_reports",
+  "ai_financial_commentary",
+  "document_extraction",
   "audit_retention",
 ] as const;
 export type Entitlement = (typeof ENTITLEMENTS)[number];
 
+const FREE: Entitlement[] = ["automated_ingestion", "categorization_rules", "extended_history"];
 const PERSONAL_PLUS: Entitlement[] = [
-  "automated_ingestion",
+  ...FREE,
   "multiple_sources",
-  "categorization_rules",
   "scheduled_reports",
-  "extended_history",
-  "monthly_budgets",
-  "custom_categories",
-  "recurring_automation",
-  "advanced_reminders",
+];
+
+// The persisted Household tier is sold as Personal Plus; the stored ID stays stable.
+const HOUSEHOLD: Entitlement[] = [
+  ...PERSONAL_PLUS,
   "cash_flow_forecast",
   "multi_wallet_insights",
   "trend_insights",
   "custom_analysis_periods",
-];
-
-// Household is the retired VIP plan. It is no longer sold, but a Space that holds it (a grant or a
-// legacy subscription) keeps everything it had: Personal plus sharing.
-const HOUSEHOLD: Entitlement[] = [
-  ...PERSONAL_PLUS,
-  "advanced_automation",
+  "document_extraction",
+  "ai_financial_commentary",
   "shared_space",
   "space_members",
   "shared_goals",
@@ -97,7 +79,7 @@ const HOUSEHOLD: Entitlement[] = [
 ];
 
 const BUSINESS: Entitlement[] = [
-  ...HOUSEHOLD,
+  ...HOUSEHOLD.filter(entitlement => entitlement !== "ai_financial_commentary" && entitlement !== "shared_space"),
   "business_cash_flow",
   "multi_account_workspace",
   "approvals",
@@ -107,10 +89,10 @@ const BUSINESS: Entitlement[] = [
   "audit_retention",
 ];
 
-// Higher tiers are supersets of lower ones, but the tiers are not
-// otherwise ordered (Household and Personal Plus are parallel products).
+// Business uses distinct organization capabilities. AI commentary and household collaboration
+// are only granted by Personal Plus.
 const PLAN_ENTITLEMENTS: Record<Plan, readonly Entitlement[]> = {
-  free: [],
+  free: FREE,
   personal_plus: PERSONAL_PLUS,
   household: HOUSEHOLD,
   business: BUSINESS,
@@ -131,7 +113,7 @@ export function planLabel(plan: Plan): string {
     case "personal_plus":
       return "Personal";
     case "household":
-      return "VIP";
+      return "Personal Plus";
     case "business":
       return "Business";
   }
@@ -146,72 +128,45 @@ export function lowestPlanFor(entitlement: Entitlement): Plan | null {
   return PLANS.find((p) => planHasEntitlement(p, entitlement)) ?? null;
 }
 
-/** The plans offered to new customers, in display order. VIP (household) is retired. */
-export const PUBLIC_PLANS = ["free", "personal_plus", "business"] as const satisfies readonly Plan[];
-export type PublicPlan = (typeof PUBLIC_PLANS)[number];
-
-/** Approved monthly list prices in US cents (owner, 18 December 2026). Stores charge their own local price. */
-export const MONTHLY_PRICE_USD_CENTS: Record<PublicPlan, number> = {
-  free: 0,
-  personal_plus: 99,
-  business: 599,
-};
-
-/** Approved yearly list prices in US cents (owner, 18 December 2026). Personal yearly ($11.99) is a cent more than 12 monthly payments ($11.88). */
-export const YEARLY_PRICE_USD_CENTS: Record<PublicPlan, number> = {
-  free: 0,
-  personal_plus: 1199,
-  business: 7000,
-};
-
-export function formatUsdMonthly(cents: number): string {
-  return cents === 0 ? "$0" : `$${(cents / 100).toFixed(2)}/month`;
-}
-
-export function formatUsdYearly(cents: number): string {
-  return cents === 0 ? "$0" : `$${(cents / 100).toFixed(2)}/year`;
-}
-
 /** What each plan is for, as shown on the web's and the app's plan pages. */
 export const PLAN_COPY: Record<
   Plan,
   { blurb: string; includes: string[] }
 > = {
   free: {
-    blurb: "A starter for one personal ledger, free for as long as you like.",
+    blurb: "Track everyday finances with one active wallet.",
     includes: [
-      "1 wallet",
-      "Unlimited transactions and full history",
-      "Basic dashboard and reminders",
-      "CSV export, always free",
-      "PDF statements, reports and AI assessments with credits",
+      "1 Personal Space",
+      "Manual entry, automatic tracking and statement import",
+      "One active wallet and one connected source",
+      "Full ledger, review, security, and data export",
     ],
   },
   personal_plus: {
-    blurb: "Complete personal money management.",
+    blurb: "For automating a busy personal ledger.",
     includes: [
-      "Unlimited wallets and monthly budgets",
-      "Custom categories and recurring automation",
-      "Advanced insights: forecasting, trends, unusual payments",
-      "Advanced reminders",
-      "PDF statements with credits or an included allowance",
+      "Automatic transaction capture",
+      "Multiple connected sources",
+      "Categorisation rules and scheduled reports",
+      "Extended history",
     ],
   },
   household: {
-    blurb: "No longer offered. Spaces that have it keep everything it includes.",
+    blurb: "For running money with a partner or family.",
     includes: [
-      "Everything in Personal",
-      "A shared Space with members and roles",
+      "A shared Household Space for up to five people",
+      "12 AI Insights and 10 bill extractions per month",
+      "Members, roles, and per-account sharing",
+      "Shared goals and a shared Inbox",
+      "Cash-flow forecasting, trend and unusual-payment insights, custom analysis periods",
     ],
   },
   business: {
-    blurb: "Advanced financial management for a business.",
+    blurb: "For an organisation's finance operations.",
     includes: [
-      "Everything in Personal",
-      "Business workspace, reporting and cash-flow analysis",
-      "Team collaboration: up to 3 people, including you, with roles",
-      "Approvals, bills and reconciliation",
-      "Standard PDF statements included",
+      "Multi-account organisations and finance roles",
+      "Approvals, Bills, and reconciliation",
+      "Professional reports and audit retention",
     ],
   },
 };

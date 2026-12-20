@@ -20,7 +20,7 @@ Deno.test("a quote states the cost and the balance before anything is charged", 
   assertEquals(describeQuote(q), "Costs 10 credits. You have 25 credits.");
   assertEquals(describeQuote(parseQuote({ ...base, funding: "insufficient", balance: 1 })!), "Needs 10 credits. You have 1 credit.");
   assertEquals(describeQuote(parseQuote({ ...base, funding: "included" })!), "Included in your plan. No credits are used.");
-  assertEquals(describeQuote(parseQuote({ ...base, funding: "allowance", allowance_included: 3, allowance_used: 1 })!), "Uses 1 of your 2 remaining this month. No credits are used.");
+  assertEquals(describeQuote(parseQuote({ ...base, funding: "allowance", credit_cost: 1, allowance_included: 3, allowance_used: 1 })!), "Uses 1 of your 2 plan credits left this month.");
 });
 
 Deno.test("an unknown or malformed quote is refused, and an unknown funding is unavailable", () => {

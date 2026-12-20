@@ -32,7 +32,7 @@ every Free workspace on deploy.
 | Transactions | **no limit** | **no limit** | **no limit** | **no limit** |
 
 "No limit" is a missing rule row. The 2027 catalogue (migration `20270325000000`, owner decisions of
-18 December 2026; see `docs/billing/three-plan-credits.md`) set Free to 1 wallet and no budgets and
+18 December 2026; see `docs/billing/credits.md`) set Free to 1 wallet and no budgets and
 removed Personal's caps. There is deliberately no transaction limit on any plan: upgrades are for more
 wallets, budgeting, advanced management and business features, never for recording more
 transactions. Earlier numbers (Free 2/2/1, Personal 5/5/3) were approved on 2026-12-10 (PR #400) and

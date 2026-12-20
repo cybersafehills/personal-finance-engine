@@ -64,12 +64,9 @@ export function createAppleStore(native: NativeStore, opts: {
   onPlanChanged?: () => void;
 } = {}): AppleStore {
   const planChanged = opts.onPlanChanged ?? billingChanged;
-  // Only products on sale that the owner has confirmed in App Store Connect are ever offered or bought.
+  // Only products the owner has confirmed in App Store Connect are ever asked for.
   const sellable = (opts.products ?? PRODUCTS).filter(appleProductPurchasable);
   const ids = sellable.map(p => p.appleProductId);
-  // Every confirmed product, retired ones included (VIP, weekly): a legacy subscriber's
-  // renewals, restores and unfinished payments must still reach the server and be finished.
-  const known = (opts.products ?? PRODUCTS).filter(p => p.appleRegistration === "registered").map(p => p.appleProductId);
   const wait = opts.wait ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)));
   let loaded = new Map<string, StoreProduct>();
   let serverSells = false;
@@ -78,6 +75,7 @@ export function createAppleStore(native: NativeStore, opts: {
   const sending = new Map<string, Promise<Submitted>>();
 
   const find = (s: PlanSelection) => {
+    if (s.interval === "weekly") return null; // historical transactions still restore below
     const product = productByKey(`${s.plan}_${s.interval}`);
     return product ? loaded.get(product.appleProductId) ?? null : null;
   };
@@ -141,7 +139,7 @@ export function createAppleStore(native: NativeStore, opts: {
       if (buying) return { status: "cancelled" };
       buying = true;
       try {
-        const latest = await native.latest(known).catch(() => null);
+        const latest = await native.latest(ids).catch(() => null);
         const intent = await bearerPost("/api/mobile/billing/intents", {
           workspaceId: spaceId, productKey: `${selection.plan}_${selection.interval}`,
           ...(latest ? { currentTransaction: latest.signedTransaction } : {}),
@@ -173,7 +171,7 @@ export function createAppleStore(native: NativeStore, opts: {
     async restore() {
       try { await native.sync(); }
       catch { return { restored: false, message: storeWords().restoreCheckFailed }; }
-      const owned = (await native.entitlements()).filter(t => known.includes(t.productId));
+      const owned = (await native.entitlements()).filter(t => ids.includes(t.productId));
       if (!owned.length) return { restored: false, message: storeWords().noneFound };
       const results = await Promise.all(owned.map(submit));
       if (results.some(r => r.kind === "confirmed")) return { restored: true, message: storeWords().restored };
@@ -185,10 +183,10 @@ export function createAppleStore(native: NativeStore, opts: {
     manage: () => native.manage(),
 
     async processUnfinished() {
-      if (!known.length) return;
-      for (const t of await native.unfinished().catch(() => [])) if (known.includes(t.productId)) await submit(t);
+      if (!ids.length) return;
+      for (const t of await native.unfinished().catch(() => [])) if (ids.includes(t.productId)) await submit(t);
     },
-    async onTransaction(t) { if (known.includes(t.productId)) await submit(t); },
+    async onTransaction(t) { if (ids.includes(t.productId)) await submit(t); },
   };
   return store;
 }

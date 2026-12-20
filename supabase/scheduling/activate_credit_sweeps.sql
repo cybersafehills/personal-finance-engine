@@ -35,6 +35,6 @@ select cron.schedule('credit-lot-expiry-tick', '10 2 * * *', $$select public.cre
 --   select jobid, jobname, schedule, active from cron.job where jobname like 'credit-%';
 --   select jobname, status, return_message, start_time from cron.job_run_details d
 --     join cron.job j using (jobid) where j.jobname like 'credit-%' order by start_time desc limit 20;
---   select count(*) from public.credit_reservations where status = 'reserved' and not awaiting_delivery
+--   select count(*) from public.pricing_credit_operations where status = 'reserved' and bought > 0
 --     and created_at < now() - interval '1 hour';   -- should stay 0 once the tick runs
 -- Deactivate: run deactivate_credit_sweeps.sql.

@@ -3,7 +3,7 @@
 import { requireSession } from "../../../../lib/console/access";
 import { friendlyError } from "../../../../lib/console/errors";
 import { back } from "../../../../lib/console/flash";
-import { REWARD_LABEL, SERVICE_LABEL, UUID, readAdjustment, wholeNumber } from "../../../../lib/console/credits";
+import { REWARD_LABEL, UUID, readAdjustment, wholeNumber } from "../../../../lib/console/credits";
 
 const PATH = "/revenue/credits";
 const str = (f: FormData, k: string, max = 600) => String(f.get(k) ?? "").slice(0, max);
@@ -18,18 +18,6 @@ async function call(session: Session, fn: string, args: Record<string, unknown>)
       .then(() => undefined, () => undefined);
   }
   return friendlyError(error.message);
-}
-
-export async function saveService(form: FormData) {
-  const session = await requireSession();
-  const service = str(form, "service", 40);
-  if (!SERVICE_LABEL[service]) back(PATH, "err", "Unknown service.");
-  const cost = wholeNumber(str(form, "cost", 10), 1, 100000);
-  if (!cost.ok) back(PATH, "err", "Enter a whole number of credits from 1 to 100,000, or leave it blank.");
-  const enabled = form.get("enabled") === "on";
-  const err = await call(session, "console_credit_service_save", { p_service: service, p_cost: cost.value, p_enabled: enabled });
-  if (err) back(PATH, "err", err);
-  back(PATH, "ok", `${SERVICE_LABEL[service]} saved. ${enabled ? "Customers are charged at this price once credits are on." : "It is not offered."}`);
 }
 
 export async function saveReward(form: FormData) {
@@ -78,5 +66,5 @@ export async function reverseCharge(form: FormData) {
   if (reason.length < 10) back(target, "err", "Give a reason of 10 to 500 characters.");
   const err = await call(session, "console_credit_reverse", { p_reservation: reservation, p_reason: reason });
   if (err) back(target, "err", err);
-  back(target, "ok", "Refunded. The credits and any allowance use are back with the customer.");
+  back(target, "ok", "Refunded. Any OneLedger Credits used are back with the customer.");
 }

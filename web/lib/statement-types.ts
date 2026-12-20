@@ -30,6 +30,7 @@ export type StatementErrorKind =
   | "no_transactions"
   | "too_large"
   | "query_failed"
+  | "credits_exhausted"
   | "persist_failed"
   | "not_found";
 
@@ -61,6 +62,8 @@ export type StatementPreviewRow = {
 export type StatementPreview = {
   statementType: StatementType;
   scope: StatementScope;
+  /** Cost to the plan's monthly statement allowance (statementPlanUnits). */
+  planUnits: 1 | 2;
   period: {
     label: string;
     startDateKey: string;

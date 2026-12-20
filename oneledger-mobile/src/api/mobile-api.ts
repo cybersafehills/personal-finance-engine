@@ -610,8 +610,9 @@ async function postPaid(path: string, body: unknown) {
 }
 
 /** What one use of a paid service would cost in this Space. Read-only: nothing is held or charged. */
-export async function fetchCreditQuote(service: AppQuoteService): Promise<QuoteResult> {
-  const result = await bearerGet(`/api/mobile/credits/quote?service=${service}`);
+export async function fetchCreditQuote(service: AppQuoteService, units: 1 | 2 = 1): Promise<QuoteResult> {
+  // Two units: a detailed or multi-account statement, so the price shown is the price charged.
+  const result = await bearerGet(`/api/mobile/credits/quote?service=${service}${units === 2 ? "&units=2" : ""}`);
   if (result.kind !== "response") return { ok: false, message: failureForOutcome(result, "The price").message };
   return parseQuoteResponse(result.status, result.body, service);
 }

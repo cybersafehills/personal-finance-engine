@@ -10,7 +10,7 @@ import { compareRow, compareValue, planBenefits, tierLabel } from "@/features/pl
 import { visibleGroups } from "@/features/more/groups";
 import { CATEGORIES } from "@/features/plan/catalog";
 
-// The three-plan and credits words (catalog block `paid`) in French.
+// The plan and credits words (catalog block `paid`) in French.
 
 afterEach(() => resetLocaleForTests());
 
@@ -23,7 +23,7 @@ function leaves(o: unknown, path = ""): [string, string][] {
 }
 
 it("translates every word of the block; only product names and shared words stay the same", () => {
-  const same = new Set(["OneLedger", "Personal", "Business", "VIP", "Standard", "Transactions", "Free"]);
+  const same = new Set(["OneLedger", "Personal", "Business", "Personal Plus", "Standard", "Transactions", "Free"]);
   const frLeaves = new Map(leaves(fr.paid));
   const untranslated = leaves(en.paid).filter(([k, v]) => frLeaves.get(k) === v && !same.has(v));
   expect(untranslated).toEqual([]);
@@ -34,9 +34,9 @@ it("names every row and value of the feature comparison", () => {
     expect(Object.keys(en.paid.compare.titles)).toContain(c.title);
     for (const row of c.rows) {
       expect(Object.keys(en.paid.compare.rows)).toContain(row.name);
-      for (const plan of ["free", "personal", "business"] as const) {
+      for (const plan of ["free", "personal", "vip", "business"] as const) {
         const v = row[plan];
-        if (typeof v === "string" && !/^\d+$/.test(v)) expect(Object.keys(en.paid.compare.values)).toContain(v);
+        if (typeof v === "string" && !/^[\d,]+(\/month)?$/.test(v)) expect(Object.keys(en.paid.compare.values)).toContain(v);
       }
     }
   }
@@ -70,9 +70,10 @@ describe("in French", () => {
     expect(d.headline).toBe("7\u00a0jours offerts, puis 11,99\u00a0$ par an. Renouvelé jusqu'à résiliation.");
     expect(d.details[0]).toBe("OneLedger Personal, abonnement annuel pour cet Espace.");
     expect(d.details[2]).toContain("chaque année");
-    expect(tierLabel("free")).toBe("Accès existant");
-    expect(planBenefits("business")[0]).toBe("Tout ce que contient Personal");
-    expect(compareRow("Monthly budgets")).toBe("Budgets mensuels");
+    expect(tierLabel("free")).toBe("Free");
+    expect(planBenefits("business")[0]).toBe("Approbations et rapprochement d'entreprise");
+    expect(compareRow("Active budgets")).toBe("Budgets actifs");
+    expect(compareValue("12/month")).toBe("12/mois");
     expect(compareValue("Unlimited")).toBe("Illimité");
   });
 

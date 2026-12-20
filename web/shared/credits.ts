@@ -47,6 +47,10 @@ export function parseQuote(raw: unknown): CreditQuote | null {
   };
 }
 
+/** What a statement costs in credits; the same rule as pricing_artifact_credit. */
+export const statementPlanUnits = (statementType: string, accountCount: number): 1 | 2 =>
+  statementType === "detailed" || accountCount !== 1 ? 2 : 1;
+
 /** One sentence that tells the person what this use will cost before they confirm. */
 export function describeQuote(q: CreditQuote): string {
   switch (q.funding) {
@@ -54,7 +58,7 @@ export function describeQuote(q: CreditQuote): string {
       return `Included in your plan. No credits are used.`;
     case "allowance": {
       const left = (q.allowanceIncluded ?? 0) - q.allowanceUsed;
-      return `Uses 1 of your ${left} remaining this month. No credits are used.`;
+      return `Uses ${q.creditCost ?? 1} of your ${left} plan credits left this month.`;
     }
     case "credits":
       return `Costs ${plural(q.creditCost ?? 0)}. You have ${plural(q.balance)}.`;

@@ -776,13 +776,11 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Access grants (20270316000000): platform_access_grants (RLS on, service_role read only): 206.
 # App Experience (20270309000000) adds user_feature_discovery (RLS on, own rows): 207.
 # Referral rewards (20270317000000): referral_rewards (RLS on, own rows readable): 208.
-# Three plans and credits (20270325000000): 11 tables, all RLS on (credit_*, plan_service_allowances,
-# service_allowance_usage, subscription_product_sale): 219.
-# Lender summaries and AI assessments (20270325000100): 2 tables, RLS on: 221.
-# Credit packs and purchases (20270325000200): credit_purchase_controls, credit_packs,
-# credit_purchases, all RLS on and service_role only (no authenticated grants, no customer
-# functions, so AUTHENTICATED_GRANT_COUNT and AUTHENTICATED_FN_EXEC_COUNT are unchanged): 224.
-if [ "$TABLE_COUNT" = "224" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# OneLedger Credits (20270325000000): 7 tables (credit_controls, credit_reward_rules, credit_costs,
+# credit_accounts, credit_lots, credit_ledger, credit_operation_lots), all RLS on. Lender summaries and
+# AI assessments (20270325000100): 2 tables. Credit packs and purchases (20270325000200): 3 tables,
+# service_role only: 222 in all on this branch.
+if [ "$TABLE_COUNT" = "222" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -949,12 +947,12 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # (own rows by RLS). 188 + 3 = 191.
 # Referral rewards (20270317000000): people read their own referral_rewards (+1); attributions and
 # events move to column grants, so staff notes stay private (-2). 191 - 1 = 190.
-# 20270325000000 adds SELECT on credit_lots, credit_reservations and credit_ledger (own rows, RLS). = 193.
-# 20270325000100 adds SELECT and DELETE on lender_summaries and ai_assessments (members, RLS). = 197.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "197" ]; then
-  pass "authenticated holds exactly the 190 table grants expected, no more"
+# 20270325000000 adds SELECT on credit_lots and credit_ledger (own rows, RLS) = 192.
+# 20270325000100 adds SELECT and DELETE on lender_summaries and ai_assessments (members, RLS) = 196.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "196" ]; then
+  pass "authenticated holds exactly the 196 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 197 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 196 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -1217,9 +1215,9 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Referral rewards (20270317000000): console_set_referral_campaign goes; campaign, save, action, check and
 # referral_public_offer arrive = 294.
 # Import into the first account (20270318000000): prepare_personal_import_accounts = 295.
-# 20270325000000 adds 12 authenticated RPCs: credit_quote, credit_reserve, credit_commit, credit_release,
-# my_credit_summary, claim_welcome_credits and six console_credit_* (console_assert-gated), credit_await_delivery (own holds only). = 308.
-# 20270325000400 adds console_credit_feedback_award (console_assert-gated) = 309.
+# 20270325000000 adds 13 authenticated RPCs (credit_quote, credit_reserve, credit_commit,
+# credit_release, credit_await_delivery, my_credit_summary, claim_welcome_credits, six
+# console_credit_*) and 20270325000400 adds console_credit_feedback_award: 309 in all on this branch.
 if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "309" ]; then
   pass "authenticated holds EXECUTE on exactly the 309 functions expected, no more"
 else
@@ -6232,11 +6230,6 @@ fi
 OP_ACL="$(psql -d pfe_rls -t -A -c "select has_function_privilege('authenticated', 'public.save_onboarding_personalization(integer,jsonb,jsonb)', 'execute') || '|' || has_function_privilege('anon', 'public.save_onboarding_personalization(integer,jsonb,jsonb)', 'execute');")"
 if [ "$OP_ACL" = "true|false" ] || [ "$OP_ACL" = "t|f" ]; then pass "Personalization: the function is authenticated-only"; else fail "Personalization: privileges are '$OP_ACL'"; fi
 
-# These two sections test the limit MECHANISM (counting, locking, typed refusal, downgrade) with the
-# allowances that were in force when they were written: Free 2/2/1, Personal 5/5/3. 20270325000000
-# changed the allowances (Free 1 wallet / 0 budgets, Personal uncapped); three_plan_credits.sh checks
-# the new values. Put the old numbers back as a fixture here and restore the real ones afterwards.
-psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.plan_limit_rules set max_count = 2 where plan = 'free' and kind in ('wallets','budgets'); insert into public.plan_limit_rules (plan, kind, max_count) values ('personal_plus','wallets',5),('personal_plus','budgets',5),('personal_plus','goals',3);" >/dev/null
 # Plan limit enforcement (20270209000100): dark by default, creation-only, never deletes.
 PL_USER="$(psql -d pfe_rls -t -A -c "insert into auth.users (email) values ('planlimit@example.com') returning id;" | head -1)"
 PL_WS="$(psql -d pfe_rls -t -A -c "select id from public.workspaces where created_by = '$PL_USER' and kind = 'personal' limit 1;")"
@@ -6386,8 +6379,6 @@ pl2_sql "update public.plan_enforcement_controls set enforce = false;"
 if pl2_wallet OffSwitch | grep -q "plan_limit"; then fail "Plan limits: still refusing with enforcement off"; else pass "Plan limits: with enforcement off nothing is refused"; fi
 # Leave shared state as found: every workspace back on its default plan (the Entitlements backfill check reads them).
 pl2_sql "update public.workspace_plans set plan = 'free' where workspace_id in ('$PL2_WS', '$PL2_ORG', '$PL2_HH');"
-# Restore the allowances 20270325000000 set (see the fixture above the plan-limit sections).
-psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.plan_limit_rules set max_count = 1 where plan = 'free' and kind = 'wallets'; update public.plan_limit_rules set max_count = 0 where plan = 'free' and kind = 'budgets'; delete from public.plan_limit_rules where plan = 'personal_plus' and kind in ('wallets','budgets','goals');" >/dev/null
 
 # ===========================================================================
 # Device pairing v2 (20261104000000): one-time pairing handshake.
@@ -11338,16 +11329,10 @@ check_console "whatsapp: audit rows never hold message text" "$(psql -d pfe_rls 
 # Financial experience adds four RLS tables, three SELECT grants, six RPCs.
 source "$SCRIPT_DIR/financial_experience.sh"
 source "$SCRIPT_DIR/pricing_catalogue.sh"
-# 20270325000000 retires VIP and weekly from sale. The billing engine, grant and referral
-# suites exercise the engine with those products, so record the migration's seed for
-# three_plan_credits.sh, then put every product on sale as a fixture (test database only).
-TPC_SALE_SEED="$(psql -d pfe_rls -t -A -c "select string_agg(product_id || '=' || sale_status || '=' || coalesce(list_price_usd_cents::text, '-'), ',' order by product_id) from public.subscription_product_sale;")"
-tpc_all_on_sale() { psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.subscription_product_sale set sale_status = 'for_sale', list_price_usd_cents = coalesce(list_price_usd_cents, 100);" >/dev/null; }
-tpc_all_on_sale
 source "$SCRIPT_DIR/billing_engine.sh"
 source "$SCRIPT_DIR/platform_access.sh"
 source "$SCRIPT_DIR/referral_rewards.sh"
-source "$SCRIPT_DIR/three_plan_credits.sh"
+source "$SCRIPT_DIR/oneledger_credits.sh"
 source "$SCRIPT_DIR/credit_referrals.sh"
 source "$SCRIPT_DIR/credit_purchases.sh"
 source "$SCRIPT_DIR/notification_engagement.sh"
@@ -11927,6 +11912,7 @@ source "$SCRIPT_DIR/ingestion_tenant_scope.sh"
 source "$SCRIPT_DIR/push_revocation.sh"
 source "$SCRIPT_DIR/mfa_database_enforcement.sh"
 source "$SCRIPT_DIR/app_experience.sh"
+source "$SCRIPT_DIR/four_plan_pricing.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

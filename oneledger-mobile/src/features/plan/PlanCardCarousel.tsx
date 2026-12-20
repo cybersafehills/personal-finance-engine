@@ -8,15 +8,11 @@ import { useMotionReduced } from "@/motion/preferences";
 import { lookup, useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
-import { PLANS as ALL_PLANS, isPlanForSale, type PlanId } from "./catalog";
+import { PLANS, type PlanId } from "./catalog";
 import { PLAN_ROOM } from "./rooms";
 
-// Only plans on sale are shown; VIP is retired (18 December 2026).
-const PLANS = ALL_PLANS.filter((p) => isPlanForSale(p.id));
-
 // The scenes are 4:3. Each fills a square box; `focus` says which part of the
-// extra width to keep (0 = left edge, 0.5 = centre). ART, ACTIVITIES and ICONS follow the full
-// catalogue order (Personal, VIP, Business), not the filtered on-sale list.
+// extra width to keep (0 = left edge, 0.5 = centre).
 export const ART = [
   { source: require("../../../assets/paywall/fold-ledger.jpg"), focus: 0.5 },
   { source: require("../../../assets/paywall/fold-garden.jpg"), focus: 0.5 },
@@ -24,8 +20,7 @@ export const ART = [
 ];
 const ACTIVITIES = ["A little clarity, every day.", "More room for your goals.", "Give your business a clear view."];
 const ICONS = ["book-open", "target", "briefcase"] as const;
-/** Where a plan's scene sits in ART, which is indexed by the full catalogue. */
-const artIndex = (id: PlanId) => ALL_PLANS.findIndex(p => p.id === id);
+const artIndex = (id: PlanId) => PLANS.findIndex(p => p.id === id);
 const GAP = 16;
 
 /** Swipeable mascot boxes, one per plan, with the neighbouring plans peeking in. */
@@ -39,7 +34,7 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
   const dragging = useRef(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [failed, setFailed] = useState<Record<number, boolean>>({});
-  const index = Math.max(0, PLANS.findIndex(p => p.id === selected));
+  const index = PLANS.findIndex(p => p.id === selected);
   const stride = tileSize + GAP;
   const { room, ink } = PLAN_ROOM[selected];
   const w = useMessages().paid.carousel;

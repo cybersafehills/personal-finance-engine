@@ -18,7 +18,7 @@
 --      still-unspent part of THAT lot is removed, with a matching ledger row, and the purchase is
 --      flagged for owner review. A refund that arrives before the app submitted the purchase is
 --      recorded first, so a later submit grants nothing. The owner approved this refund rule
---      decision (docs/billing/three-plan-credits.md).
+--      decision (docs/billing/credits.md).
 --
 -- ROLLBACK (nothing else depends on these objects; no lot is created while packs are empty):
 --   drop function credit_purchase_refund, credit_purchase_grant, credit_packs_for_sale;
@@ -97,9 +97,9 @@ select public.enforce_session_assurance_on('public.credit_purchases');
 create function public.credit_packs_for_sale(p_provider text) returns jsonb
 language sql stable security definer set search_path = public, pg_temp as $$
   select jsonb_build_object(
-    'on', coalesce((select enabled from public.credit_controls), false)
+    'on', coalesce((select enabled from public.credit_controls), false) and public.four_plan_enabled()
           and coalesce((select enabled from public.credit_purchase_controls where provider = p_provider), false),
-    'packs', case when coalesce((select enabled from public.credit_controls), false)
+    'packs', case when coalesce((select enabled from public.credit_controls), false) and public.four_plan_enabled()
                    and coalesce((select enabled from public.credit_purchase_controls where provider = p_provider), false)
               then coalesce((select jsonb_agg(jsonb_build_object('product_id', product_id, 'credits', credits, 'label', label)
                               order by credits, product_id)
@@ -123,7 +123,6 @@ begin
     raise exception 'invalid_purchase' using errcode = '22023';
   end if;
   if not exists (select 1 from auth.users where id = p_user) then raise exception 'invalid_purchase' using errcode = '22023'; end if;
-  perform public.credit_lock_account(p_user);
   -- Serialise on the purchase itself as well (two people can't race for one transaction).
   perform pg_advisory_xact_lock(hashtextextended('credit_purchase:' || p_provider || ':' || p_transaction_ref, 0));
   select * into v_existing from public.credit_purchases where provider = p_provider and transaction_ref = p_transaction_ref;
@@ -186,22 +185,23 @@ begin
   end if;
   if v_p.status = 'refunded' then return jsonb_build_object('status', 'duplicate', 'removed', coalesce(v_p.refund_removed, 0)); end if;
 
-  if v_p.lot_id is null or v_p.user_id is null then
+  if v_p.lot_id is null or not exists (select 1 from public.credit_lots where id = v_p.lot_id) then
     -- The lot or the account is gone (account erased): nothing left to remove, but keep the record.
     update public.credit_purchases set status = 'refunded', refunded_at = now(), refund_removed = 0, refund_held = 0,
       refund_spent = null, refund_reason = v_reason, needs_review = true where id = v_p.id;
     return jsonb_build_object('status', 'refunded', 'removed', 0);
   end if;
-  perform public.credit_lock_account(v_p.user_id);
+  select * into v_lot from public.credit_lots where id = v_p.lot_id;
+  perform public.credit_lock_account(v_lot.user_id);
   select * into v_lot from public.credit_lots where id = v_p.lot_id for update;
-  select coalesce(sum(rl.amount), 0)::integer into v_held from public.credit_reservation_lots rl
-    join public.credit_reservations r on r.id = rl.reservation_id
-   where rl.lot_id = v_lot.id and r.status = 'reserved';
+  select coalesce(sum(ol.amount), 0)::integer into v_held from public.credit_operation_lots ol
+    join public.pricing_credit_operations o on o.id = ol.operation_id
+   where ol.lot_id = v_lot.id and o.status = 'reserved';
   v_remove := v_lot.remaining;
   if v_remove > 0 then
     update public.credit_lots set remaining = remaining - v_remove where id = v_lot.id;
     insert into public.credit_ledger (user_id, lot_id, entry_type, amount, origin, actor, reason)
-      values (v_p.user_id, v_lot.id, 'adjust', -v_remove, 'purchased', null, 'Refunded by the store: unspent purchased credits removed');
+      values (v_lot.user_id, v_lot.id, 'adjust', -v_remove, 'purchased', null, 'Refunded by the store: unspent purchased credits removed');
   end if;
   update public.credit_purchases set status = 'refunded', refunded_at = now(), refund_removed = v_remove, refund_held = v_held,
     refund_spent = greatest(v_lot.granted - v_lot.remaining - v_held, 0), refund_reason = v_reason, needs_review = true

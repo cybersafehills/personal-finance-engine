@@ -1,12 +1,11 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { priceRwf } from "../../../marketing/src/data/plans.ts";
 import {
-  APPLE_GROUP_LEVEL, APPLE_SUBSCRIPTION_GROUP, PRODUCTS, SEVEN_DAY_TRIAL_DAYS, appleProductPurchasable, productsForSale,
+  APPLE_GROUP_LEVEL, APPLE_SUBSCRIPTION_GROUP, PRODUCTS, SEVEN_DAY_TRIAL_DAYS, appleProductPurchasable,
   type BillingInterval, type BillingPlan,
 } from "../../shared/billing/products.ts";
 import { PREPARED_2027_ANNUAL, isPublishable } from "../../shared/billing/pricing.ts";
 import { TRIAL_PLANS, planHasTrial } from "../../shared/billing/trials.ts";
-import { MONTHLY_PRICE_USD_CENTS, YEARLY_PRICE_USD_CENTS, PUBLIC_PLANS } from "../../shared/plans.ts";
 
 // Locks the commercial policy that Phase 4 was asked to preserve. These are not feature tests: each assertion
 // fails when someone changes the commercial shape, so the change has to be deliberate and approved.
@@ -20,7 +19,7 @@ Deno.test("policy: exactly eight subscription products exist", () => {
   ]);
 });
 
-Deno.test("policy: weekly, monthly and yearly products exist (only monthly is sold), and Business has no weekly", () => {
+Deno.test("policy: weekly, monthly and yearly are all sold, and Business has no weekly", () => {
   const intervals = (plan: BillingPlan) => PRODUCTS.filter((p) => p.plan === plan).map((p) => p.interval).sort();
   assertEquals(intervals("personal"), ["monthly", "weekly", "yearly"]);
   assertEquals(intervals("vip"), ["monthly", "weekly", "yearly"]);
@@ -35,26 +34,15 @@ Deno.test("policy: one Apple subscription group holds all eight, ranked Business
   assertEquals(new Set(PRODUCTS.map((p) => p.appleProductId)).size, 8);
 });
 
-Deno.test("policy: the seven-day introductory trial is offered on Personal only (VIP retired, Business never)", () => {
+Deno.test("policy: the seven-day introductory trial is for Personal and VIP only, and is one trial per group", () => {
   assertEquals(SEVEN_DAY_TRIAL_DAYS, 7);
-  assertEquals([...TRIAL_PLANS], ["personal", "business"]);
-  assert(planHasTrial("personal") && planHasTrial("business") && !planHasTrial("vip"));
+  assertEquals([...TRIAL_PLANS].sort(), ["personal", "vip"]);
+  assert(planHasTrial("personal") && planHasTrial("vip") && !planHasTrial("business"));
 });
 
-Deno.test("policy: 2027 catalogue sells Personal and Business, monthly and yearly; all eight stay registered", () => {
-  assertEquals(PRODUCTS.filter(appleProductPurchasable).map((p) => p.key).sort(), ["business_monthly", "business_yearly", "personal_monthly", "personal_yearly"]);
-  assertEquals(productsForSale().map((p) => p.key).sort(), ["business_monthly", "business_yearly", "personal_monthly", "personal_yearly"]);
-  assert(PRODUCTS.every((p) => p.appleRegistration === "registered"));
+Deno.test("policy: only a product registered in App Store Connect is purchasable, and the owner registered all eight", () => {
+  assert(PRODUCTS.every((p) => appleProductPurchasable(p)));
   assert(PRODUCTS.every((p) => !appleProductPurchasable({ ...p, appleRegistration: "unregistered" })));
-});
-
-Deno.test("policy: approved monthly USD prices are $0.99 Personal and $5.99 Business, Free is $0", () => {
-  assertEquals(MONTHLY_PRICE_USD_CENTS, { free: 0, personal_plus: 99, business: 599 });
-  assertEquals(PUBLIC_PLANS, ["free", "personal_plus", "business"]);
-});
-
-Deno.test("policy: approved yearly USD prices are $11.99 Personal and $70 Business, Free is $0", () => {
-  assertEquals(YEARLY_PRICE_USD_CENTS, { free: 0, personal_plus: 1199, business: 7000 });
 });
 
 Deno.test("policy: yearly is ten monthly payments, as the owner approved on 15 December 2026", () => {
