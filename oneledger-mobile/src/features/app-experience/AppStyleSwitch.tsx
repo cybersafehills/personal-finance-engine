@@ -38,9 +38,9 @@ export function useChooseAppStyle() {
 }
 
 /**
- * The Experience section: the Classic / Minimal switch. It sits at the bottom of Settings
- * and at the top of Appearance (a choice made once, so it is not on More). Holding the
- * header's theme button switches it too. The theme itself lives on that button.
+ * The Experience section: the Classic / Minimal switch, at the top of Appearance (a choice
+ * made once, so it is not on More or the Settings list). Holding the header's theme button
+ * switches it too. The theme itself lives on that button.
  */
 export function AppStyleSwitch({ footer, children }: { footer?: string; children?: ReactNode }) {
   const style = useChooseAppStyle();

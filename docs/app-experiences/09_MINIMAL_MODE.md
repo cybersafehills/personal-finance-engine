@@ -8,15 +8,16 @@ Status: slice 1 built on branch `claude/one-ledger-minimal-theme-0b216e`, 2026-1
 - **Bar and Pay button (revised 2026-12-19 after the live preview):**
   - The bar has three tabs: **Home** (the start screen below), **Activity** and **More**.
     Home is a placeholder until the owner picks the third tab.
-  - Pay is not a tab. It is Classic's orange circle with the paper-plane icon, floating
+  - Pay is not a tab. It is Classic's circle with the paper-plane icon, black in light and
+    white in dark, floating
     above Activity on the tabs and sliding to the corner on other pages, as in Classic.
   - It opens the keypad Pay screen (amount on a keypad, as in Faranga). That screen is also
     where Minimal opens.
 - **Black and white, amount-first Pay, quieter More (revised 2026-12-19):**
   - Colours: Minimal is black and white. Brand tints become ink on a neutral fill: the
-    olive accent, menu icon tiles, hero and icon gradients, and the tracking ring. Two
-    things keep their colour: the orange Pay button, and the meaning colours (money in
-    and out, attention, danger, the notification badge).
+    olive accent, menu icon tiles, hero and icon gradients, and the tracking ring. The
+    floating Pay button is ink too (black in light, white in dark). Only the meaning
+    colours stay (money in and out, attention, danger, the notification badge).
   - Pay, in steps on the one Pay screen (reordered the same day, receiver first):
     1. Who to pay: a Scan to pay card (QR code or merchant poster) on top, then one
        search field (name, number or code, plus phone contacts), then saved and recent

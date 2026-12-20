@@ -19,7 +19,7 @@ import { useMotionReduced } from "@/motion/preferences";
 type IconName = React.ComponentProps<typeof Feather>["name"];
 
 /**
- * Minimal mode's three tabs. Activity sits in the middle, under the floating orange Pay
+ * Minimal mode's three tabs. Activity sits in the middle, under the floating black-or-white Pay
  * button (NavigationChrome's GlobalPayButton), which is not part of the bar.
  * The first tab is Home for now: the start screen with search, Scan to pay and recent people.
  */
