@@ -59,37 +59,88 @@ test.afterEach(async () => {
   await db.from("accounts").delete().eq("workspace_id", ws).eq("name", ACCOUNT_NAME);
 });
 
-async function prepare(page: Page, amount: string, code: string) {
+async function setLocalUtilityRelease(enabled: boolean) {
+  const { error } = await admin().rpc("set_phone_utility_release", { p_enabled: enabled });
+  if (error) throw error;
+}
+
+async function prepare(page: Page, amount: string) {
   await page.getByLabel(/^Amount/).fill(amount);
   await page.getByRole("button", { name: "Prepare payment" }).click();
   await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}$/);
   created.push(page.url().split("/").pop()!);
-  await expect(page.getByText(code)).toBeVisible();
 }
 
-test("airtime for this phone dials the code for yourself", async ({ page }) => {
+async function openAirtime(page: Page) {
   await page.goto("/pay/new/buy_airtime");
   await page.getByLabel("Pay from").selectOption({ label: `${ACCOUNT_NAME} · RWF` });
-  await prepare(page, "500", "*182*2*1*1*1*500#");
-});
+}
 
-test("airtime for someone else puts the amount before their number", async ({ page }) => {
-  await page.goto("/pay/new/buy_airtime");
-  await page.getByLabel("Pay from").selectOption({ label: `${ACCOUNT_NAME} · RWF` });
-  await page.getByLabel("Someone else").check();
-  await page.getByLabel("Receiver's number").fill("0791112222");
-  await prepare(page, "700", "*182*2*1*1*2*700*0791112222#");
-});
-
-test("electricity remembers the meter and dials it", async ({ page }) => {
+async function openElectricity(page: Page) {
   await page.goto("/pay/new/buy_electricity");
   await page.getByLabel("Pay from").selectOption({ label: `${ACCOUNT_NAME} · RWF` });
   const saved = page.getByLabel("Saved meter");
   if (await saved.count()) await saved.selectOption("");
   await page.getByLabel("Meter number").fill(METER);
-  await prepare(page, "1500", `*720*1*${METER}*1500#`);
+}
 
-  // Next time it is offered without typing.
-  await page.goto("/pay/new/buy_electricity");
-  await expect(page.getByLabel("Saved meter")).toContainText(METER);
+async function expectHeldRoute(page: Page, fixedCode: string) {
+  await expect(page.getByText("We don't have a verified USSD route for this payment yet.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy the details" })).toBeVisible();
+  await expect(page.getByText(fixedCode, { exact: true })).toHaveCount(0);
+  await expect(page.locator("a[href^='tel:']")).toHaveCount(0);
+}
+
+test.describe("utility templates held", () => {
+  test.beforeAll(() => setLocalUtilityRelease(false));
+
+  test("airtime for the dialing SIM retains the existing menu", async ({ page }) => {
+    await openAirtime(page);
+    await prepare(page, "500");
+    await expect(page.getByText("*182*2*1#", { exact: true })).toBeVisible();
+    await expect(page.getByText("*182*2*1*1*1*500#", { exact: true })).toHaveCount(0);
+  });
+
+  test("named airtime has no dial route while its template is held", async ({ page }) => {
+    await openAirtime(page);
+    await page.getByLabel("Another number").check();
+    await page.getByLabel("Receiver's number").fill("0791112222");
+    await prepare(page, "700");
+    await expectHeldRoute(page, "*182*2*1*1*2*700*0791112222#");
+  });
+
+  test("electricity has no dial route while its template is held", async ({ page }) => {
+    await openElectricity(page);
+    await prepare(page, "1500");
+    await expectHeldRoute(page, `*720*1*${METER}*1500#`);
+  });
+});
+
+test.describe("utility templates released in the isolated test database", () => {
+  test.beforeAll(() => setLocalUtilityRelease(true));
+  test.afterAll(() => setLocalUtilityRelease(false));
+
+  test("airtime for this phone dials the code for yourself", async ({ page }) => {
+    await openAirtime(page);
+    await prepare(page, "500");
+    await expect(page.getByText("*182*2*1*1*1*500#", { exact: true })).toBeVisible();
+  });
+
+  test("airtime for another number puts the amount before their number", async ({ page }) => {
+    await openAirtime(page);
+    await page.getByLabel("Another number").check();
+    await page.getByLabel("Receiver's number").fill("0791112222");
+    await prepare(page, "700");
+    await expect(page.getByText("*182*2*1*1*2*700*0791112222#", { exact: true })).toBeVisible();
+  });
+
+  test("electricity remembers the meter and dials it", async ({ page }) => {
+    await openElectricity(page);
+    await prepare(page, "1500");
+    await expect(page.getByText(`*720*1*${METER}*1500#`, { exact: true })).toBeVisible();
+
+    // Next time it is offered without typing.
+    await page.goto("/pay/new/buy_electricity");
+    await expect(page.getByLabel("Saved meter")).toContainText(METER);
+  });
 });
