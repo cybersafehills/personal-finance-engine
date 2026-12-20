@@ -19,7 +19,7 @@ it("serializes draft writes and preserves explicit provenance and consent on rel
   await clearDraft(); expect(await loadDraft(now+2)).toBeNull();
 });
 it("validates cross-platform handoff without trusting price, identity or redirect", () => {
-  expect(handoffQuery({plan:"personal",interval:"weekly",price:"1",user_id:"other",next:"https://evil.test",utm_source:"launch"})).toBe("plan=personal&interval=weekly&utm_source=launch");
+  expect(handoffQuery({plan:"personal",interval:"weekly",price:"1",user_id:"other",next:"https://evil.test",utm_source:"launch"})).toBe("plan=personal&interval=monthly&utm_source=launch");
   expect(parseSelection({plan:"business",interval:"weekly"})).toEqual({plan:"business",interval:"monthly"});
   expect(parseSelection({plan:"admin",interval:"monthly"})).toBeNull();
   expect(handoffQuery({plan:["vip"],interval:"monthly",utm_campaign:"private@example.test"})).toBe("");

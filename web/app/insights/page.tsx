@@ -548,7 +548,7 @@ export default async function InsightsPage({
   const tz = ctx.timezone;
   const todayKey = zonedDateKey(new Date(), tz);
   let query = parseInsightsQuery(sp, todayKey);
-  // "Custom analysis periods" is sold as VIP and Business only. Inert until FEATURE_GATING_ENABLED
+  // "Custom analysis periods" is sold as Personal Plus and Business only. Inert until FEATURE_GATING_ENABLED
   // is on; the ready-made periods stay for everyone and no data is withheld.
   const customPeriodLocked = query.preset === "custom" &&
     !(await workspaceHasFeature(ctx.workspaceId, "custom_analysis_periods"));
@@ -657,7 +657,7 @@ export default async function InsightsPage({
         )}
         {customPeriodLocked && (
           <p role="status" className="mb-3 text-sm text-text-muted">
-            Choosing your own dates is included with VIP and Business. Showing this month instead; everything you have recorded stays available.
+            Choosing your own dates is included with Personal Plus and Business. Showing this month instead; everything you have recorded stays available.
           </p>
         )}
         <InsightsFilters

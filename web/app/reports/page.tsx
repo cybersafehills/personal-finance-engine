@@ -1,3 +1,6 @@
+import { requestDailyReport } from "./actions";
+import { getPricingCredits } from "../../lib/pricing-credits";
+import { getActiveWorkspaceId } from "../../lib/queries";
 import Link from "next/link";
 import { getReportRuns } from "../../lib/queries";
 import { PageHeader } from "../../components/PageHeader";
@@ -11,7 +14,10 @@ import { formatZonedDate, formatZonedDateTime } from "../../lib/format";
 
 export const dynamic = "force-dynamic";
 
-export default async function ReportsPage() {
+export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ generation?: string }> }) {
+  const { generation } = await searchParams;
+  const workspaceId = await getActiveWorkspaceId();
+  const credits = workspaceId ? await getPricingCredits(workspaceId) : null;
   const [reports, insightsEnabled] = await Promise.all([
     getReportRuns(),
     isInsightsCenterEnabled(),
@@ -44,6 +50,11 @@ export default async function ReportsPage() {
         }
       />
 
+      <div className="mb-4 rounded-card border border-border-subtle p-4">
+        {credits?.enforced && <p className="mb-2 text-sm text-text-muted">{credits.credits.reports.remaining} of {credits.credits.reports.limit} report credits remaining this month.</p>}
+        <form action={requestDailyReport}><button className="min-h-11 font-medium text-accent" type="submit">Generate latest daily report</button></form>
+        {generation && <p role="status" className="text-sm text-text-muted">{generation === "credits_exhausted" ? "Your report credits are used for this month." : "A report could not be generated right now. Try again."}</p>}
+      </div>
       {/* Save On: fees saved by sending in parts, as its own section. Absent when Save On is off. */}
       <div className="mb-4 empty:hidden">
         <SaveOnSavings />
@@ -52,7 +63,7 @@ export default async function ReportsPage() {
       {reports.length === 0 ? (
         <EmptyState
           title="No reports yet"
-          description="Turn on daily reports in Settings to start receiving a financial summary each morning."
+          description="Generate your latest report or manage scheduled summaries in Settings."
         />
       ) : (
         <div className="flex flex-col gap-3">

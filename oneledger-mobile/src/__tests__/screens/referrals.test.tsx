@@ -25,7 +25,7 @@ beforeEach(() => { resetRouterMock(); clearQueryCache(); mockLoad.mockReset(); m
 it("leads with the offer, the code and a ready-made message", async () => {
   const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
   await show({});
-  expect(await screen.findByText("Give 14 days, get 30 days of VIP")).toBeTruthy();
+  expect(await screen.findByText("Give 14 days, get 30 days of Personal Plus")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
   expect(screen.getByText("K7MP 2QXR")).toBeTruthy();
   expect(screen.getByLabelText("Joined: 2")).toBeTruthy();
@@ -60,7 +60,7 @@ it("a new person adds a friend's code, and sees why a wrong one fails", async ()
   mockLoad.mockResolvedValue({ ...live, invitation: { status: "attributed", rewards: true, plan: "household", days: 14, transactions: 2, transactionsNeeded: 5, activeDays: 1, activeDaysNeeded: 3, until: "2027-01-15T00:00:00Z" } });
   await fireEvent.changeText(box, "k7mp 2qxr");
   await fireEvent.press(screen.getByRole("button", { name: "Use code" }));
-  expect(await screen.findByText("14 days of VIP waiting for you")).toBeTruthy();
+  expect(await screen.findByText("14 days of Personal Plus waiting for you")).toBeTruthy();
   expect(screen.getByLabelText("Transactions recorded, 2 of 5")).toBeTruthy();
   expect(screen.getByText("You have until 15 January 2027.")).toBeTruthy();
   expect(screen.queryByText("Did someone invite you?")).toBeNull();

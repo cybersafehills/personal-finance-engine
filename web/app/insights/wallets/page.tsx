@@ -70,7 +70,7 @@ export default async function WalletsTogetherPage({ searchParams }: PageProps<"/
     return (
       <div>
         {header}
-        <EmptyState title="Included with VIP and Business" description="See every wallet’s balance, activity and outlook in one place. Each wallet on its own stays available." />
+        <EmptyState title="Included with Personal Plus and Business" description="See every wallet’s balance, activity and outlook in one place. Each wallet on its own stays available." />
       </div>
     );
   }

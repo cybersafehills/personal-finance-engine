@@ -1,3 +1,4 @@
+import { priceUsdCents, type PublicPlanId } from "../../../web/shared/pricing-policy.ts";
 // Pure helpers for the Revenue pages. Everything here is derived from the two
 // read-only RPCs (console_subscription_operations, console_pricing_catalogue);
 // nothing is estimated unless the page says so, and nothing implies money moved.
@@ -35,18 +36,18 @@ export function readinessChecks(ops: Operations, products: Product[]): Check[] {
   ];
 }
 
-/** Recurring value of ACTIVE verified subscriptions at today's list price, per month. */
-export function listValuePerMonth(ops: Operations, products: Product[]): { monthly: number; active: number } | null {
-  let monthly = 0;
+/** USD list-price scenario for current monthly/yearly subscriptions, not provider settlement. */
+export function listValuePerMonth(ops: Operations, products: Product[]): { monthlyCents: number; active: number } | null {
+  let monthlyCents = 0;
   let active = 0;
   for (const s of ops.states) {
     if (!ACTIVE_STATES.includes(s.status)) continue;
-    const p = products.find((x) => x.id === s.product_id);
-    const price = p ? currentVersion(p)?.amount_rwf : undefined;
-    if (!p || price === undefined) continue;
-    const perMonth = p.billing_interval === "yearly" ? price / 12 : p.billing_interval === "weekly" ? (price * 52) / 12 : price;
-    monthly += perMonth * s.subscriptions;
+    const p = products.find(x => x.id === s.product_id);
+    if (!p || !["personal","vip","business"].includes(p.plan_code)) continue;
+    const price = priceUsdCents(p.plan_code as PublicPlanId, p.billing_interval);
+    if (price === null) continue; // retired weekly subscriptions have no new USD list price
+    monthlyCents += (p.billing_interval === "yearly" ? price / 12 : price) * s.subscriptions;
     active += s.subscriptions;
   }
-  return active > 0 ? { monthly: Math.round(monthly), active } : null;
+  return active > 0 ? { monthlyCents: Math.round(monthlyCents), active } : null;
 }
