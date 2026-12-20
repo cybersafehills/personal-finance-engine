@@ -1,6 +1,6 @@
 import { getMessages } from "@/i18n";
-import { CREDIT_LABELS, PRICING_POLICY } from "../../../../web/shared/pricing-policy";
-import { CATEGORIES, type PlanId } from "./catalog";
+import { CREDIT_LABELS, PRICING_POLICY, type PublicPlanId } from "../../../../web/shared/pricing-policy";
+import { CATEGORIES } from "./catalog";
 import { planCreditUses, planMonthlyCredits } from "./credit-balance";
 import { compareRow } from "./words";
 
@@ -30,7 +30,7 @@ function joined(items: string[]): string {
  * What a plan includes, and only that: no "not included", no zeros. Built from the pricing policy
  * and the shared feature table, so the numbers never drift from what the server enforces.
  */
-export function planInclusions(plan: PlanId): Inclusion[] {
+export function planInclusions(plan: PublicPlanId): Inclusion[] {
   const w = getMessages().paid.includes;
   const { counts } = PRICING_POLICY[plan];
   const out: Inclusion[] = [];

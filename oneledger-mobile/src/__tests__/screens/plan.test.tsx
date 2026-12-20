@@ -122,6 +122,18 @@ it("pins the price choices and continuation outside the scroller without native 
   } finally { stack.mockRestore(); }
 });
 
+it("says payment is secure and cancellable below the button, and lays the current plan out in blocks", async () => {
+  await render(<PlanAndBilling />);
+  const bar = within(screen.getByTestId("paywall-action-bar"));
+  expect(bar.getByText("Secure payment · Cancel anytime")).toBeTruthy();
+  expect(screen.getByTestId("paywall-fade")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "View your current plan" }));
+  expect(await screen.findByText("Active allowances")).toBeTruthy();
+  expect(screen.getByText("Detailed statements")).toBeTruthy();
+  expect(screen.getByText("1 wallet")).toBeTruthy();
+  expect(screen.queryByText("Active budgets")).toBeNull();
+});
+
 it("tints the page with the selected plan's colour", async () => {
   await render(<PlanAndBilling />);
   const room = () => screen.getByTestId("paywall-room");
