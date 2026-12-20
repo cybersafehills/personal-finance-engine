@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Platform, Share, StyleSheet, View } from "react-native";
+import { Image, Platform, Share, StyleSheet, View } from "react-native";
 
 import { classifyScan, prepareScan, recordPayHandoff } from "@/api/mobile-api";
 import { FoldFigure } from "@/components/brand/FoldFigure";
@@ -18,7 +18,8 @@ import {
   REASON_MESSAGES,
 } from "@/features/scan/review";
 import { canReadPoster, recognizePoster } from "@/features/scan/poster-recognition";
-import { parseMerchantPoster, type MerchantPoster } from "@/features/scan/poster";
+import { preparePosterPhoto, type PosterPhoto } from "@/features/scan/poster-photo";
+import { readMerchantPoster, type MerchantPoster } from "@/features/scan/poster";
 import { parseRecipient } from "@/features/pay/new-form";
 import { requestTokenFromLink } from "@/features/transfer-photos/link";
 import { config } from "@/lib/config";
@@ -31,7 +32,7 @@ type Phase =
   | { step: "scanning" }
   | { step: "checking" }
   | { step: "readingPoster" }
-  | { step: "posterReview"; poster: MerchantPoster }
+  | { step: "posterReview"; poster: MerchantPoster; source: "printed" | "boxes" | "typed"; photo: PosterPhoto | null }
   | { step: "notice"; message: string; disabled?: boolean }
   | { step: "review"; raw: string; model: ScanModel }
   | { step: "preparing"; raw: string; model: ScanModel }
@@ -52,6 +53,7 @@ export default function Scan() {
   const [mode, setMode] = useState<"qr" | "poster">("qr");
   const [cameraReady, setCameraReady] = useState(false);
   const camera = useRef<CameraView>(null);
+  const viewfinder = useRef({ width: 0, height: 0 });
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -73,14 +75,18 @@ export default function Scan() {
     try {
       const photo = await camera.current.takePictureAsync({ quality: 1, exif: false });
       if (!photo?.uri) throw new Error("No photo");
+      const { readUri, photo: shown } = await preparePosterPhoto(photo.uri, viewfinder.current);
       // Finish recognition even after leaving, so the native module deletes the photo.
-      const text = await recognizePoster(photo.uri);
+      const text = await recognizePoster(readUri);
       if (!mounted.current) return;
-      const poster = parseMerchantPoster(text);
-      setPhase(poster ? { step: "posterReview", poster } : {
-        step: "notice",
-        message: m.scan.unclearPoster,
-      });
+      const reading = readMerchantPoster(text);
+      if (reading.status === "found") {
+        setPhase({ step: "posterReview", poster: reading.poster, source: reading.source, photo: shown });
+      } else if (reading.status === "unreadable" && shown) {
+        setPhase({ step: "posterReview", poster: { merchantCode: "", name: reading.name }, source: "typed", photo: shown });
+      } else {
+        setPhase({ step: "notice", message: reading.status === "foreign" ? m.scan.foreignPoster : m.scan.unclearPoster });
+      }
     } catch {
       if (mounted.current) setPhase({ step: "notice", message: m.scan.posterFailed });
     }
@@ -156,6 +162,7 @@ export default function Scan() {
           style={{ height: 320, borderRadius: radii.card, overflow: "hidden", backgroundColor: colors.surface }}
           accessible
           accessibilityLabel={m.scan.viewfinder}
+          onLayout={(e) => { viewfinder.current = { width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height }; }}
         >
           <CameraView
             ref={camera}
@@ -221,7 +228,7 @@ export default function Scan() {
     );
   }
 
-  if (phase.step === "posterReview") return <PosterReview poster={phase.poster} onScanAgain={scanAgain} />;
+  if (phase.step === "posterReview") return <PosterReview poster={phase.poster} source={phase.source} photo={phase.photo} onScanAgain={scanAgain} />;
 
   return <ReviewStep phase={phase} setPhase={setPhase} onScanAgain={scanAgain} />;
 }
@@ -423,17 +430,35 @@ function ReviewStep({
   );
 }
 
-function PosterReview({ poster, onScanAgain }: { poster: MerchantPoster; onScanAgain: () => void }) {
+function PosterReview({ poster, source, photo, onScanAgain }: Pick<Extract<Phase, { step: "posterReview" }>, "poster" | "source" | "photo"> & { onScanAgain: () => void }) {
   const m = useMessages().pay;
+  const { colors } = useTheme();
   const [code, setCode] = useState(poster.merchantCode);
   const [name, setName] = useState(poster.name);
   const recipient = parseRecipient("pay_merchant", code);
+  const count = code.replace(/\D/g, "").length;
   return (
     <Screen>
       <ScreenHeader title={m.scan.checkMerchant} subtitle={m.scan.posterKind} />
-      <Text>{m.scan.compare}</Text>
-      <TextField label={m.common.merchantCode} value={code} onChangeText={setCode} keyboardType="number-pad" error={recipient.ok ? undefined : recipient.message} />
+      {photo ? (
+        <Image
+          source={{ uri: photo.uri }}
+          accessibilityLabel={m.scan.posterPhoto}
+          resizeMode="contain"
+          style={{ width: "100%", aspectRatio: photo.width / photo.height, borderRadius: radii.card, backgroundColor: colors.surface }}
+        />
+      ) : null}
+      <Text>{m.scan.check[source]}</Text>
+      <TextField
+        label={m.common.merchantCode}
+        help={count ? m.scan.digitCount(count) : undefined}
+        value={code}
+        onChangeText={setCode}
+        keyboardType="number-pad"
+        error={recipient.ok || !code ? undefined : recipient.message}
+      />
       <TextField label={m.scan.merchantName} value={name} onChangeText={setName} maxLength={100} />
+      {name ? <Text variant="caption" color="textMuted">{m.scan.nameUnverified}</Text> : null}
       <Button label={m.scan.toMerchant} disabled={!recipient.ok} onPress={() => {
         if (!recipient.ok) return;
         router.replace({ pathname: "/pay-new", params: { type: "pay_merchant", merchantCode: recipient.merchantCode, merchantName: name.trim() } });

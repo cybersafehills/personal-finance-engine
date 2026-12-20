@@ -502,7 +502,9 @@ const en = {
     handoff:
       "OneLedger will open this instruction on your device. You review and authorize the payment with your mobile network or provider — OneLedger never sees your PIN and can't send money for you.",
     unclearPoster:
-      "Couldn't read one clear MTN merchant code. Include the full *182*8*1*code# line, move closer and avoid glare. You can also enter the code yourself.",
+      "Couldn't find an MTN MoMoPay merchant code. Fit the whole poster in the frame, move closer and avoid glare. You can also enter the code yourself.",
+    foreignPoster:
+      "This is an MTN Uganda poster (*165*3#). OneLedger pays MTN Rwanda merchants, and the same code in Rwanda could belong to someone else.",
     posterFailed: "Couldn't read the poster. Hold steady and try again, or enter the merchant code yourself.",
     disabled: "Scan to pay isn't available on your account right now.",
     checkFailed: "OneLedger couldn't check this code. Check your connection and try again.",
@@ -515,7 +517,7 @@ const en = {
     allowCamera: "Allow camera",
     openSettings: "Open settings",
     qrSubtitle: "Point your camera at the merchant’s payment QR code.",
-    posterSubtitle: "Fit the merchant name and full *182*8*1*code# line inside the frame.",
+    posterSubtitle: "Fit the whole MTN MoMoPay poster inside the frame, with the merchant code clear to read.",
     qrTab: "QR code",
     posterTab: "Merchant poster",
     viewfinder: "Camera viewfinder",
@@ -523,7 +525,7 @@ const en = {
     checking: "Checking the code…",
     holdSteady: "Hold steady, then tap Read merchant poster.",
     cameraOn: "Camera is on. Position the QR code inside the frame.",
-    photoNote: "The photo is read on your phone and deleted after reading. Check handwritten digits carefully.",
+    photoNote: "The photo is read on your phone and is gone once you have checked the code.",
     readPoster: "Read merchant poster",
     posterUnavailable: "Poster reading is unavailable in this build. Enter the merchant code below.",
     enterCode: "Enter merchant code",
@@ -547,7 +549,14 @@ const en = {
     prepare: "Prepare payment",
     checkMerchant: "Check merchant details",
     posterKind: "MTN MoMoPay poster",
-    compare: "Compare every digit with the poster, including any leading zero. The name was read from the poster and has not been verified by MTN.",
+    check: {
+      printed: "Compare every digit with the poster, including any leading zero.",
+      boxes: "Count the digits on the poster and compare each one. A handwritten digit can be missed or misread.",
+      typed: "The code on this poster couldn’t be read. Type every digit you see, including any leading zero.",
+    },
+    posterPhoto: "Your photo of the poster",
+    digitCount: (n: number) => `${n} ${n === 1 ? "digit" : "digits"}`,
+    nameUnverified: "MTN has not verified this name.",
     merchantName: "Merchant name (optional)",
     toMerchant: "Continue to merchant payment",
     classes: {
@@ -1219,7 +1228,9 @@ const fr: typeof en = {
     handoff:
       "OneLedger va ouvrir cette instruction sur votre appareil. Vous vérifiez et validez le paiement auprès de votre opérateur — OneLedger ne voit jamais votre code PIN et ne peut pas envoyer d’argent à votre place.",
     unclearPoster:
-      "Impossible de lire un code marchand MTN net. Cadrez toute la ligne *182*8*1*code#, rapprochez-vous et évitez les reflets. Vous pouvez aussi saisir le code.",
+      "Aucun code marchand MTN MoMoPay trouvé. Cadrez toute l’affiche, rapprochez-vous et évitez les reflets. Vous pouvez aussi saisir le code.",
+    foreignPoster:
+      "Cette affiche est celle de MTN Ouganda (*165*3#). OneLedger paie les marchands MTN Rwanda, et le même code au Rwanda pourrait appartenir à quelqu’un d’autre.",
     posterFailed: "Impossible de lire l’affiche. Restez stable et réessayez, ou saisissez le code marchand.",
     disabled: "Scanner pour payer n’est pas disponible sur votre compte pour le moment.",
     checkFailed: "OneLedger n’a pas pu vérifier ce code. Vérifiez votre connexion et réessayez.",
@@ -1232,7 +1243,7 @@ const fr: typeof en = {
     allowCamera: "Autoriser l’appareil photo",
     openSettings: "Ouvrir les réglages",
     qrSubtitle: "Visez le QR code de paiement du marchand.",
-    posterSubtitle: "Cadrez le nom du marchand et toute la ligne *182*8*1*code#.",
+    posterSubtitle: "Cadrez toute l’affiche MTN MoMoPay, avec un code marchand bien lisible.",
     qrTab: "QR code",
     posterTab: "Affiche",
     viewfinder: "Viseur de l’appareil photo",
@@ -1240,7 +1251,7 @@ const fr: typeof en = {
     checking: "Vérification du code…",
     holdSteady: "Restez stable, puis touchez Lire l’affiche.",
     cameraOn: "L’appareil photo est actif. Placez le QR code dans le cadre.",
-    photoNote: "La photo est lue sur votre téléphone puis supprimée. Vérifiez bien les chiffres manuscrits.",
+    photoNote: "La photo est lue sur votre téléphone et disparaît une fois le code vérifié.",
     readPoster: "Lire l’affiche",
     posterUnavailable: "La lecture d’affiches n’est pas disponible dans cette version. Saisissez le code marchand ci-dessous.",
     enterCode: "Saisir le code marchand",
@@ -1264,7 +1275,14 @@ const fr: typeof en = {
     prepare: "Préparer le paiement",
     checkMerchant: "Vérifiez le marchand",
     posterKind: "Affiche MTN MoMoPay",
-    compare: "Comparez chaque chiffre avec l’affiche, y compris un zéro initial. Le nom a été lu sur l’affiche et n’a pas été vérifié par MTN.",
+    check: {
+      printed: "Comparez chaque chiffre avec l’affiche, y compris un zéro initial.",
+      boxes: "Comptez les chiffres sur l’affiche et comparez-les un par un. Un chiffre manuscrit peut être oublié ou mal lu.",
+      typed: "Le code de cette affiche n’a pas pu être lu. Saisissez chaque chiffre, y compris un zéro initial.",
+    },
+    posterPhoto: "Votre photo de l’affiche",
+    digitCount: (n: number) => `${n} chiffre${n > 1 ? "s" : ""}`,
+    nameUnverified: "MTN n’a pas vérifié ce nom.",
     merchantName: "Nom du marchand (facultatif)",
     toMerchant: "Continuer vers le paiement",
     classes: {
