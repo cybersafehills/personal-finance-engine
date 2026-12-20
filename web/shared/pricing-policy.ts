@@ -67,6 +67,9 @@ export type CreditStatus = {
   /** Credits earned by inviting friends, spent once a monthly allowance is used up. */
   referral_credits?: { remaining: number; next_expiry: string | null };
 };
+/** For Plan & billing: what friend credits are left and what they pay for, or null. */
+export const friendCreditsLine = (s: Pick<CreditStatus, "referral_credits"> | null | undefined): string | null =>
+  s?.referral_credits?.remaining ? `Plus ${s.referral_credits.remaining} ${s.referral_credits.remaining === 1 ? "credit" : "credits"} from inviting friends, used once a monthly allowance above runs out.` : null;
 /** " · 5 more from friends", or nothing. */
 export const friendCreditsNote = (s: Pick<CreditStatus, "referral_credits"> | null | undefined): string =>
   s?.referral_credits?.remaining ? ` · ${s.referral_credits.remaining} more from friends` : "";

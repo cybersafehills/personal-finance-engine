@@ -122,6 +122,8 @@ begin
     return 'acquired';
   end if;
   -- Allowance used up: referral credits, the soonest to expire first, all or nothing.
+  -- Only for what the plan already includes; credits never unlock a feature the plan gives none of.
+  if cap<=0 then return 'exhausted'; end if;
   if (select remaining from public.referral_credit_balance(p_workspace)) < p_cost then return 'exhausted'; end if;
   delete from public.referral_credit_spends where workspace_id=p_workspace and kind=p_kind and operation_key=p_key and status='released';
   need:=p_cost;
@@ -145,6 +147,18 @@ create or replace function public.pricing_finish_credit(p_workspace uuid,p_kind 
 $$;
 revoke all on function public.pricing_reserve_credit(uuid,text,text,integer),public.pricing_finish_credit(uuid,text,text,boolean) from public,anon,authenticated;
 grant execute on function public.pricing_reserve_credit(uuid,text,text,integer),public.pricing_finish_credit(uuid,text,text,boolean) to service_role;
+
+-- The extraction queue skips Spaces whose allowance is used up; one with friend credits left can still go.
+create or replace function public.pricing_extraction_capped_spaces() returns uuid[] language sql stable security definer set search_path='' as $$
+  select case when not public.four_plan_enabled() then '{}'::uuid[] else coalesce(array_agg(q.workspace_id),'{}'::uuid[]) end
+  from (select distinct workspace_id from public.bill_documents where status='queued') q
+  cross join lateral public.pricing_credit_cycle(q.workspace_id) c
+  cross join lateral (select public.pricing_credit_cap(q.workspace_id,'extractions',c.trial) as cap) k
+  where k.cap<=coalesce((select sum(o.cost) from public.pricing_credit_operations o where o.workspace_id=q.workspace_id and o.kind='extractions' and o.cycle_start=c.cycle_start and o.is_trial=c.trial and o.status in ('reserved','committed')),0)
+    and (k.cap<=0 or coalesce((select b.remaining from public.referral_credit_balance(q.workspace_id) b),0)<1);
+$$;
+revoke all on function public.pricing_extraction_capped_spaces() from public,anon,authenticated;
+grant execute on function public.pricing_extraction_capped_spaces() to service_role;
 
 create or replace function public.pricing_credit_status(p_workspace uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare cycle record; tier text; bucket record; used integer; cap integer; balances jsonb:='{}'; extra record;

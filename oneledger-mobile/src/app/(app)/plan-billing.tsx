@@ -20,7 +20,7 @@ import { PlanOverview } from "@/features/plan/PlanOverview";
 import { PlanBenefits } from "@/features/plan/PlanBenefits";
 import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
 import { CATEGORIES, intervalFor, INTERVALS, offeredIntervals, PLANS, type Interval, type PlanId } from "@/features/plan/catalog";
-import { CREDIT_LABELS, COUNT_LABELS, PRICING_POLICY, publicPlanForStored } from "../../../../web/shared/pricing-policy";
+import { CREDIT_LABELS, COUNT_LABELS, PRICING_POLICY, publicPlanForStored, friendCreditsLine } from "../../../../web/shared/pricing-policy";
 import { loadPlan, loadCredits } from "@/features/plan/queries";
 import { plansVisible } from "@/features/plan/visibility";
 import { PLAN_ROOM } from "@/features/plan/rooms";
@@ -252,6 +252,7 @@ function PlanAndBilling() {
             {(Object.keys(CREDIT_LABELS) as (keyof typeof CREDIT_LABELS)[]).map(kind => <View key={kind} style={styles.comparisonRow}>
               <Text variant="caption" style={styles.grow}>{CREDIT_LABELS[kind]}</Text><Text variant="caption">{data.credits?.enforced && data.credits.credits[kind] ? `${data.credits.credits[kind].remaining} / ${data.credits.credits[kind].limit} left` : PRICING_POLICY[publicPlanForStored(data.plan)].credits[kind]}</Text>
             </View>)}
+            {friendCreditsLine(data.credits) ? <Text variant="caption" color="textMuted">{friendCreditsLine(data.credits)}</Text> : null}
             <Text variant="bodyStrong">Active allowances</Text>
             {(Object.keys(COUNT_LABELS) as (keyof typeof COUNT_LABELS)[]).map(kind => <View key={kind} style={styles.comparisonRow}><Text variant="caption" style={styles.grow}>{COUNT_LABELS[kind]}</Text><Text variant="caption">{PRICING_POLICY[publicPlanForStored(data.plan)].counts[kind] ?? "Unlimited"}</Text></View>)}
           </View>}

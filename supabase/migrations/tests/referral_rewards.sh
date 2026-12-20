@@ -154,11 +154,19 @@ rr_q "select public.sweep_referrals();" >/dev/null
 rr_expect "checking again gives no more credits" "$(rr_q "select count(*) from public.referral_credit_grants;")" "^1$"
 rr_expect "people cannot write credits" "$(as_user "$(rr_id 1)" "update public.referral_credit_grants set amount = 100;" 2>&1)" "permission denied"
 rr_expect "another person cannot read credits" "$(as_user "$(rr_id 3)" "select count(*) from public.referral_credit_grants;")" "^0$"
-# Household has no accountant allowance, so that spend comes straight from the credits. Rolled back:
-# switching four-plan pricing on would archive other test data.
-rr_expect "credits pay once the plan allowance is used up, and the balance goes down" "$(psql -d pfe_rls -t -A -c "begin; update public.plan_enforcement_controls set four_plan_enabled = true;
-  select public.pricing_reserve_credit('$(rr_space 1)','accountant','rr-spend',1); select public.pricing_finish_credit('$(rr_space 1)','accountant','rr-spend',true);
-  select 'left=' || remaining from public.referral_credit_balance('$(rr_space 1)'); rollback;" 2>&1 | tr '\n' ' ')" "acquired .*left=4"
+# Use up the statements allowance, then make a statement: it is paid from the credits (a statement
+# across several accounts costs 2). Accountant packages are not in the plan, so credits cannot buy them.
+# Rolled back: switching four-plan pricing on would archive other test data.
+RR_SPEND="$(psql -d pfe_rls -t -A -c "begin; update public.plan_enforcement_controls set four_plan_enabled = true;
+  insert into public.pricing_credit_operations(workspace_id,kind,operation_key,cycle_start,cycle_end,cost,is_trial,status)
+    select '$(rr_space 1)','statements','rr-fill-'||g,c.cycle_start,c.cycle_end,1,c.trial,'committed'
+    from public.pricing_credit_cycle('$(rr_space 1)') c, generate_series(1, public.pricing_credit_cap('$(rr_space 1)','statements',c.trial)) g;
+  insert into public.statements(statement_id, workspace_id, created_by, period_start, period_end, timezone)
+    values ('OL-ST-20270101-RRSPND', '$(rr_space 1)', '$(rr_id 1)', '2026-11-01', '2026-12-01', 'Africa/Kigali');
+  select 'left=' || remaining from public.referral_credit_balance('$(rr_space 1)');
+  select 'accountant=' || public.pricing_reserve_credit('$(rr_space 1)','accountant','rr-acc',1); rollback;" 2>&1 | tr '\n' ' ')"
+rr_expect "a statement past the plan allowance is paid with credits" "$RR_SPEND" "left=3 "
+rr_expect "credits do not buy what the plan does not include" "$RR_SPEND" "accountant=exhausted"
 RR_A8="$(rr_q "select id from public.referral_attributions where invitee_id = '$(rr_id 8)';")"
 rr_console "$RR_ADMIN" "select public.console_review_referral('$RR_A8','revoked','Testing that credits are taken back');" >/dev/null
 rr_expect "taking the friend back takes the unspent credits" "$(rr_see 1 "#>> '{credits,remaining}'")" "^0$"

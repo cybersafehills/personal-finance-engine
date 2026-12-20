@@ -1,5 +1,5 @@
 import { getPricingCredits } from "../../../lib/pricing-credits";
-import { CREDIT_LABELS, COUNT_LABELS, PRICING_POLICY, publicPlanForStored } from "../../../shared/pricing-policy";
+import { CREDIT_LABELS, COUNT_LABELS, PRICING_POLICY, publicPlanForStored, friendCreditsLine } from "../../../shared/pricing-policy";
 import { PageHeader } from "../../../components/PageHeader";
 import { getActiveWorkspaceId } from "../../../lib/queries";
 import { getWorkspacePlanState } from "../../../lib/entitlements/gate";
@@ -67,6 +67,7 @@ export default async function BillingSettingsPage() {
         <h2 className="font-medium">Your monthly credits</h2>
         {balances?.enforced ? <p className="text-sm text-text-muted">Refreshes {formatEnd(balances.refresh_at)}</p> : <p className="text-sm text-text-muted">Plan allowances</p>}
         <dl className="mt-3 space-y-2">{(Object.keys(CREDIT_LABELS) as (keyof typeof CREDIT_LABELS)[]).map(kind => <div key={kind} className="flex justify-between gap-3"><dt>{CREDIT_LABELS[kind]}</dt><dd>{balances?.enforced && balances.credits[kind] ? `${balances.credits[kind].remaining} / ${balances.credits[kind].limit} left` : policy.credits[kind]}</dd></div>)}</dl>
+        {friendCreditsLine(balances) ? <p className="mt-2 text-sm text-text-muted">{friendCreditsLine(balances)}</p> : null}
         <h3 className="mt-4 font-medium">Active resource allowances</h3>
         <dl className="mt-2 space-y-2">{(Object.keys(COUNT_LABELS) as (keyof typeof COUNT_LABELS)[]).map(kind => <div key={kind} className="flex justify-between gap-3"><dt>{COUNT_LABELS[kind]}</dt><dd>{policy.counts[kind] ?? "Unlimited"}</dd></div>)}</dl>
       </section>
