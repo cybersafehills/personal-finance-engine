@@ -20,7 +20,9 @@ import {
   isPaySplitsEnabled,
   isTrustedRecipientsEnabled,
 } from "../../../../lib/pay/gate";
-import { getRecentRecipients, getTrustedRecipients } from "../../../../lib/pay/intents";
+import { getMeters, getRecentRecipients, getTrustedRecipients } from "../../../../lib/pay/intents";
+import { isPhoneVerificationEnabled } from "../../../../lib/phone-numbers/gate";
+import { listPhoneNumbers } from "../../../../lib/phone-numbers/service";
 import { messages } from "../../../../lib/ussd/messages";
 
 export const dynamic = "force-dynamic";
@@ -138,6 +140,13 @@ export default async function NewPaymentPage({
     );
   }
 
+  // Airtime and electricity have an MTN code only, dialled on the paying SIM.
+  const utility = paymentType === "buy_airtime" || paymentType === "buy_electricity";
+  const [meters, phones] = await Promise.all([
+    paymentType === "buy_electricity" ? getMeters(workspaceId) : Promise.resolve([]),
+    paymentType === "buy_airtime" ? listPhoneNumbers() : Promise.resolve([]),
+  ]);
+
   return (
     <div>
       <PageHeader
@@ -149,7 +158,7 @@ export default async function NewPaymentPage({
       <PaymentDraftForm
         type={paymentType}
         accounts={accounts
-          .filter((a) => a.is_active)
+          .filter((a) => a.is_active && (!utility || (a.currency === "RWF" && providerNetworkForAccount(a.provider) === "mtn")))
           .map((a) => ({ id: a.id, name: a.name, provider: a.provider, currency: a.currency }))}
         budgets={activeBudgets}
         trustedRecipients={trustedRecipients.map((r) => ({
@@ -161,6 +170,9 @@ export default async function NewPaymentPage({
           trust_status: r.trust_status,
         }))}
         recentRecipients={recentRecipients}
+        meters={meters}
+        phones={phones}
+        canVerifyPhone={isPhoneVerificationEnabled()}
         defaults={{
           accountId: param("account"),
           budgetId: param("budget"),

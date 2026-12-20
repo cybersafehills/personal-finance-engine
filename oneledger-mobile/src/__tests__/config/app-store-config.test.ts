@@ -42,7 +42,8 @@ describe("iOS identity", () => {
   });
 
   it("does not hand-write plist keys that plugins own", () => {
-    expect(app.ios.infoPlist).toBeUndefined();
+    // No plugin sets the language list, so it is the one key written by hand.
+    expect(app.ios.infoPlist).toEqual({ CFBundleLocalizations: ["en", "fr"] });
   });
 });
 

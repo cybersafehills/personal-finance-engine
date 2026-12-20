@@ -61,6 +61,7 @@ jest.mock("@/features/onboarding/service", () => ({
   hasAccount: () => mockHasAccount(),
   createFirstAccount: (x: unknown) => mockAccount(x),
 }));
+jest.mock("@/features/onboarding/phone-verification", () => ({ sendPhoneCode: async () => ({ kind: "unavailable" }), checkPhoneCode: jest.fn(), makePhonePrimary: jest.fn() }));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "space-1" }) }));
 jest.mock("@/features/growth/profile", () => ({ loadGrowthProfile: async () => mockGrowth, saveGrowthProfile: (x: unknown) => mockSaveGrowth(x), markPaywallSeen: () => mockMarkSeen() }));
 jest.mock("@/features/plan/queries", () => ({ loadPlan: async () => ({ plan: mockPlan }) }));

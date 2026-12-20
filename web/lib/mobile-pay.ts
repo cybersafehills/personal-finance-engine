@@ -7,12 +7,16 @@ import type { FillResult } from "./ussd/capability.ts";
 import { buildTelHref } from "./ussd/capability.ts";
 
 /**
- * The intent types the app can create today: the ones with a genuine verified
- * USSD route. Airtime is left out on purpose (the directory resolves
- * `buy_airtime` to the send-money code, which would transfer money rather than
- * buy airtime) and bill payments have no route yet.
+ * The intent types the app can create: the ones with a verified USSD route.
+ * Airtime and electricity have their own directory codes, chosen on the server
+ * (lib/pay/create-intent.ts); bill and government payments have no route yet.
  */
-export const MOBILE_PAYMENT_TYPES = ["pay_person", "pay_merchant"] as const;
+export const MOBILE_PAYMENT_TYPES = [
+  "pay_person",
+  "pay_merchant",
+  "buy_airtime",
+  "buy_electricity",
+] as const;
 export type MobilePaymentType = (typeof MOBILE_PAYMENT_TYPES)[number];
 
 export type CreateIntentRequest = {
@@ -22,6 +26,7 @@ export type CreateIntentRequest = {
   recipientName?: string;
   recipientMsisdn?: string;
   merchantCode?: string;
+  meterNumber?: string;
   sourceAccountId?: string;
 };
 
@@ -83,8 +88,10 @@ export function parseCreateIntent(body: unknown): ParsedCreate {
   const recipientName = optionalText(b.recipientName, 80);
   const recipientMsisdn = optionalText(b.recipientMsisdn, 20);
   const merchantCode = optionalText(b.merchantCode, 12);
+  const meterNumber = optionalText(b.meterNumber, 24);
   if (
-    recipientName === null || recipientMsisdn === null || merchantCode === null
+    recipientName === null || recipientMsisdn === null ||
+    merchantCode === null || meterNumber === null
   ) {
     return { ok: false, message: "One of the recipient details isn't valid." };
   }
@@ -106,6 +113,18 @@ export function parseCreateIntent(body: unknown): ParsedCreate {
     }
   }
 
+  if (paymentType === "buy_electricity" && !meterNumber) {
+    return { ok: false, message: "A meter number is needed for this payment." };
+  }
+  // The code is dialled on the paying SIM, so both need to know which it is.
+  // Airtime with no number is for that phone.
+  if (
+    (paymentType === "buy_airtime" || paymentType === "buy_electricity") &&
+    typeof b.sourceAccountId !== "string"
+  ) {
+    return { ok: false, message: "Choose the account you're paying from." };
+  }
+
   return {
     ok: true,
     value: {
@@ -115,6 +134,7 @@ export function parseCreateIntent(body: unknown): ParsedCreate {
       recipientName,
       recipientMsisdn,
       merchantCode,
+      ...(meterNumber ? { meterNumber } : {}),
       sourceAccountId: typeof b.sourceAccountId === "string"
         ? b.sourceAccountId
         : undefined,
@@ -134,6 +154,7 @@ export type IntentInput = {
   /** The full normalised number (2507XXXXXXXX): the payer's own payment, shown to the payer. */
   recipient_msisdn_normalized?: string | null;
   merchant_code: string | null;
+  meter_number?: string | null;
   billing_reference: string | null;
   expires_at: string | null;
   created_at: string;
@@ -163,6 +184,8 @@ export type MobileIntent = {
   /** The whole number the payment goes to, so the payer can check who they are paying (null for a merchant payment). */
   recipientMsisdn: string | null;
   merchantCode: string | null;
+  /** The electricity meter being bought for (null otherwise). */
+  meterNumber: string | null;
   billingReference: string | null;
   expiresAt: string | null;
   createdAt: string;
@@ -192,6 +215,7 @@ export function toMobileIntent(
     recipientMasked: intent.recipient_msisdn_masked,
     recipientMsisdn: intent.recipient_msisdn_normalized ?? null,
     merchantCode: intent.merchant_code,
+    meterNumber: intent.meter_number ?? null,
     billingReference: intent.billing_reference,
     expiresAt: intent.expires_at,
     createdAt: intent.created_at,

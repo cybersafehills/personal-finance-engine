@@ -776,7 +776,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # App Experience (20270309000000) adds user_feature_discovery (RLS on, own rows): 207.
 # Referral rewards (20270317000000): referral_rewards (RLS on, own rows readable): 208.
 # Recurring payments (20270320000000): recurring_payments (RLS on, Space members): 211.
-if [ "$TABLE_COUNT" = "211" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Four-plan pricing (20270319000000) adds two tables: 210.
+# Phone numbers (20270328000000): user_phone_numbers, phone_verification_codes: 212.
+if [ "$TABLE_COUNT" = "213" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -945,10 +947,11 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # events move to column grants, so staff notes stay private (-2). 191 - 1 = 190.
 # Recurring payments (20270320000000): SELECT, INSERT, DELETE on recurring_payments (Space members by
 # RLS); UPDATE is column-level, so workspace_id / created_by stay fixed. 190 + 3 = 193.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "193" ]; then
-  pass "authenticated holds exactly the 193 table grants expected, no more"
+# Phone numbers (20270328000000): user_phone_numbers (select) = 191.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "194" ]; then
+  pass "authenticated holds exactly the 194 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 193 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 194 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -1215,10 +1218,12 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # advance_recurring_payment (security invoker, under the table's RLS) = 300 with four-plan pricing.
 # Recurring household privacy (20270322000000): can_view_recurring_payment (row-policy primitive) = 301.
 # Recurring auto-match (20270323000000): undo_recurring_match (security invoker, under the table's RLS) = 302.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "302" ]; then
-  pass "authenticated holds EXECUTE on exactly the 302 functions expected, no more"
+# Four-plan pricing (20270319000000) adds two functions = 297.
+# Phone numbers (20270328000000): set_primary_phone_number, remove_phone_number, save_meter = 300.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "305" ]; then
+  pass "authenticated holds EXECUTE on exactly the 305 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 302 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 305 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11908,6 +11913,7 @@ source "$SCRIPT_DIR/mfa_database_enforcement.sh"
 source "$SCRIPT_DIR/app_experience.sh"
 source "$SCRIPT_DIR/four_plan_pricing.sh"
 source "$SCRIPT_DIR/recurring_payments.sh"
+source "$SCRIPT_DIR/phone_numbers.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

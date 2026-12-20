@@ -1,3 +1,4 @@
+import { getPayConfigCache } from "@/features/pay/config-cache";
 import { plansVisible } from "@/features/plan/visibility";
 import { config } from "@/lib/config";
 import type Feather from "@expo/vector-icons/Feather";
@@ -16,12 +17,14 @@ export type SettingsRow = {
   description: string;
   showDescription?: boolean;
   /** A screen in this app. */
-  route?: "/appearance" | "/growth-preferences" | "/notifications" | "/pay-button" | "/plan-billing" | "/privacy" | "/privacy-policy" | "/report-settings" | "/security" | "/sign-in-security" | "/sync";
+  route?: "/appearance" | "/growth-preferences" | "/notifications" | "/pay-button" | "/phone-numbers" | "/plan-billing" | "/privacy" | "/privacy-policy" | "/report-settings" | "/security" | "/sign-in-security" | "/sync";
   /** A page on the web, opened in the browser (the user may need to sign in). */
   webPath?: string;
   /** Shown only once plans can actually be bought. */
   needsBilling?: boolean;
   growthOnly?: boolean;
+  /** Shown only where the server can verify numbers by text message. */
+  needsPhoneVerification?: boolean;
 };
 
 type SettingsRowKey = keyof Messages["account"]["settings"]["rows"];
@@ -57,6 +60,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     row("sync", "smartphone", { showDescription: true, route: "/sync" }),
   ]),
   group("security", [
+    row("mobileNumbers", "phone", { showDescription: true, route: "/phone-numbers", needsPhoneVerification: true }),
     row("appLock", "lock", { route: "/security" }),
     row("signInSecurity", "shield", { showDescription: true, route: "/sign-in-security" }),
     row("privacy", "eye-off", { showDescription: true, route: "/privacy" }),
@@ -74,6 +78,6 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
 export function visibleSettingsGroups(): SettingsGroup[] {
   return SETTINGS_GROUPS.map((group) => ({
     key: group.key, title: group.title, description: group.description,
-    rows: group.rows.filter((row) => (!row.growthOnly || config.growthOnboarding) && (!row.needsBilling || plansVisible())),
+    rows: group.rows.filter((row) => (!row.growthOnly || config.growthOnboarding) && (!row.needsBilling || plansVisible()) && (!row.needsPhoneVerification || getPayConfigCache()?.phoneVerification === true)),
   })).filter((group) => group.rows.length > 0);
 }

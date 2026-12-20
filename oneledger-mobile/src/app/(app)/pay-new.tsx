@@ -7,7 +7,7 @@ import * as Linking from "expo-linking";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type ViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, recordPayHandoff, startSaveOn } from "@/api/mobile-api";
+import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, startSaveOn } from "@/api/mobile-api";
 import { openedWithValues } from "@/features/pay/opened-with";
 import { ReceiverField } from "@/features/pay/ReceiverField";
 import { Keypad } from "@/features/pay/Keypad";
@@ -21,7 +21,7 @@ import { getPayConfigCache } from "@/features/pay/config-cache";
 import { SaveOnStatusRow } from "@/features/save-on/SaveOnStatusRow";
 import { SaveOnBanner, SaveOnSheet } from "@/features/save-on/SaveOnSheet";
 import type { SaveOnOffer } from "@/features/save-on/types";
-import type { PayIntent } from "@/features/pay/types";
+import { handOffPayment } from "@/features/pay/hand-off";
 import { Button, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { MAX_FONT_SCALE, fonts } from "@/theme/typography";
@@ -391,7 +391,7 @@ export default function PayNew() {
       });
       if (!result.ok) return setMessage(serverText(result.message));
       await draft.clear();
-      const unrecorded = fromLink ? false : await handOff(result.intent);
+      const unrecorded = fromLink ? false : await handOffPayment(result.intent);
       const contactNote = await keepContact(recipient);
       router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(unrecorded ? { dialed: "1" } : {}), ...(contactNote ? { contactNote } : {}) } });
     } catch {
@@ -504,25 +504,6 @@ export default function PayNew() {
   const clearButton = <PaymentClearButton restored={draft.restored} disabled={submitting || saveOnBusy} onDelete={() => erase(false)} onDiscard={startAgain} />;
 
   const shareableCode = overEkash && dialled && dialled.receiver === recipientText ? dialled.code : null;
-
-  // The same tap opens the dialer, but only for a fresh draft with a verified code:
-  // a payment already handed off is never dialled again from here. The status screen
-  // keeps the code on show in case the phone did not dial it.
-  // True when the dialer opened but that couldn't be recorded: the next screen must
-  // say so, or it would look like nothing had been dialled yet.
-  async function handOff(intent: PayIntent): Promise<boolean> {
-    const instruction = intent.instruction;
-    if (!instruction?.ok || intent.state !== "draft") return false;
-    let outcome: "dialer_opened" | "dialer_unsupported" = "dialer_opened";
-    try {
-      await Linking.openURL(instruction.telHref);
-    } catch {
-      outcome = "dialer_unsupported";
-    }
-    // Failing to record the hand-off never affects the payment itself.
-    const recorded = await recordPayHandoff(intent.id, { method: "dialer", outcome }).catch(() => null);
-    return outcome === "dialer_opened" && !recorded?.ok;
-  }
 
   // Start the split: the plan and part 1 (an ordinary draft). Nothing is charged or sent.
   async function onSaveOn() {

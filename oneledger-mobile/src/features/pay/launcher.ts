@@ -5,10 +5,10 @@ import { getMessages } from "@/i18n/messages";
 
 // What the Pay sheet offers, mirroring the web's launcher
 // (web/components/pay/PayLauncher.tsx). Person and merchant payments are
-// prepared in the app. Bill, electricity, airtime and government services open
-// the in-app USSD directory on the matching category: those are the verified
-// codes the app can show (and fill in) natively, with no unverified shortcut
-// (the web maps airtime to the send-money code, which would transfer money).
+// prepared in the app, and so are airtime and electricity where the server does
+// (config.utilityPayments). Otherwise, and for government services, a tile opens
+// the in-app USSD directory on the matching category: the verified codes the app
+// can show (and fill in) natively.
 // One tap never executes a payment.
 
 export type LauncherAction =

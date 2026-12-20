@@ -205,7 +205,7 @@ export function PayLauncher({
                   // Plain monochrome glyph: textPrimary is near-black on light and near-white on dark.
                   : <View style={styles.mono}><Feather name={TILE_ICONS[action.id]} size={24} color={available ? colors.textPrimary : colors.textMuted} /></View>}
                 <View style={styles.flex}>
-                  <Text variant="bodyStrong" numberOfLines={2} style={brand ? { color: colors.ekashNavy } : undefined}>
+                  <Text variant="bodyStrong" numberOfLines={3} style={brand ? { color: colors.ekashNavy } : undefined}>
                     {action.label}
                   </Text>
                   {!available ? (

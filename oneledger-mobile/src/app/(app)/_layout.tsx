@@ -52,6 +52,7 @@ export default function AppLayout() {
         <Stack.Screen name="app-experience" options={{ title: t.appExperience }} />
         <Stack.Screen name="express-favorites" options={{ title: t.expressFavorites }} />
         <Stack.Screen name="accounts" options={{ title: t.accounts }} />
+        <Stack.Screen name="phone-numbers" options={{ title: t.phoneNumbers }} />
         <Stack.Screen name="growth-preferences" options={{ title: t.growthPreferences }} />
         <Stack.Screen name="privacy" options={{ title: t.privacy }} />
         <Stack.Screen name="sign-in-security" options={{ title: t.signInSecurity }} />
