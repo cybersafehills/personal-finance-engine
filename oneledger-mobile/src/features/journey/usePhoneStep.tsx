@@ -2,7 +2,9 @@
 // whether it is the phone used for transactions or add another. Where numbers
 // aren't verified (server switch off, or a number outside Rwanda) it saves the
 // contact number and moves on, as before.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import * as Crypto from "expo-crypto";
+import { Button } from "@/components/ds";
 
 import { dialCode, internationalPhone } from "@/features/onboarding/phone";
 import { checkPhoneCode, makePhonePrimary, sendPhoneCode } from "@/features/onboarding/phone-verification";
@@ -16,7 +18,7 @@ type Screen = Pick<JourneyFrameProps, "title" | "subtitle" | "primary" | "second
 
 type State =
   | { at: "number" }
-  | { at: "code"; challengeId: string; number: string }
+  | { at: "code"; challengeId: string; number: string; pending?: boolean }
   | { at: "verified"; number: string; phoneId: string; isPrimary: boolean };
 
 export function usePhoneStep(options: {
@@ -26,10 +28,18 @@ export function usePhoneStep(options: {
   run: (work: () => Promise<SaveResult>, then: () => void) => Promise<void>;
   onSaved: (number: string) => void;
   onDone: () => void;
+  onReauth?: () => void;
 }): Screen {
   const { country, copy, busy, run, onSaved, onDone } = options;
   const words = useMessages().phone.setup;
   const [state, setState] = useState<State>({ at: "number" });
+  const operation = useRef<string | undefined>(undefined);
+  const [deadline, setDeadline] = useState(0);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
+  const remaining = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const wait = (seconds: number) => { setDeadline(now + seconds * 1000); };
+  const [reauth, setReauth] = useState(false);
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   /** The primary number, once one is verified: a second one asks whether to replace it. */
@@ -37,12 +47,20 @@ export function usePhoneStep(options: {
   const skip = { label: copy.skip!, onPress: onDone };
 
   async function send(number: string): Promise<SaveResult> {
-    const sent = await sendPhoneCode(number);
-    if (sent.kind === "error") return { ok: false, message: sent.message };
+    operation.current ??= Crypto.randomUUID();
+    const sent = await sendPhoneCode(number, operation.current, state.at === "code");
+    if (sent.kind === "error") {
+      setReauth(sent.status === "reauth");
+      if (sent.retryAfter) wait(sent.retryAfter);
+      if (sent.status && sent.status !== "wait") operation.current = undefined;
+      return { ok: false, message: sent.message };
+    }
+    operation.current = undefined;
     if (sent.kind === "unavailable" || sent.body.alreadyVerified === true) onDone();
     else {
       setCode("");
-      setState({ at: "code", challengeId: String(sent.body.challengeId), number });
+      wait(typeof sent.body.retryAfter === "number" ? sent.body.retryAfter : 0);
+      setState({ at: "code", challengeId: String(sent.body.challengeId), number, pending: sent.body.pending === true });
     }
     return { ok: true };
   }
@@ -66,14 +84,14 @@ export function usePhoneStep(options: {
   if (state.at === "code") {
     return {
       title: words.codeTitle,
-      subtitle: words.codeSub(state.number),
+      subtitle: state.pending ? words.pending : words.codeSub(state.number),
       primary: {
         label: words.verify,
         loading: busy,
         disabled: code.trim().length < 6,
         onPress: () => void run(async () => {
           const res = await checkPhoneCode(state.challengeId, code);
-          if (res.kind === "error") return { ok: false, message: res.message };
+          if (res.kind === "error") { setReauth(res.status === "reauth"); return { ok: false, message: res.message }; }
           if (res.kind === "unavailable") onDone();
           else {
             const isPrimary = res.body.isPrimary === true;
@@ -84,7 +102,12 @@ export function usePhoneStep(options: {
         }, () => {}),
       },
       secondary: { label: words.changeNumber, onPress: () => setState({ at: "number" }) },
-      children: <JourneyField label={words.codeLabel} value={code} onChangeText={setCode} editable={!busy} keyboardType="number-pad" autoComplete="sms-otp" textContentType="oneTimeCode" maxLength={6} />,
+      children: <>
+        <JourneyField label={words.codeLabel} autoFocus value={code} onChangeText={setCode} editable={!busy} keyboardType="number-pad" autoComplete="sms-otp" textContentType="oneTimeCode" maxLength={6} />
+        <Button label={remaining ? words.countdown(remaining) : words.resend} disabled={busy || remaining > 0} variant="secondary" onPress={() => void run(() => send(state.number), () => {})} />
+        {reauth && options.onReauth ? <Button label={words.signIn} onPress={options.onReauth} variant="secondary" /> : null}
+        <Button label={words.skip} disabled={busy} variant="ghost" onPress={onDone} />
+      </>,
     };
   }
 
@@ -106,15 +129,16 @@ export function usePhoneStep(options: {
           loading: busy,
           onPress: () => void run(async () => {
             const res = await makePhonePrimary(state.phoneId);
-            return res.kind === "error" ? { ok: false, message: res.message } : { ok: true };
+            if (res.kind === "error") { setReauth(res.status === "reauth"); return { ok: false, message: res.message }; }
+            return { ok: true };
           }, onDone),
         },
         secondary: { label: words.keepFirst, onPress: onDone },
         children: (
-          <Paper>
+          <><Paper>
             <PaperLine name={words.firstName} value={primary ?? ""} />
             <PaperLine name={words.newName} value={state.number} />
-          </Paper>
+          </Paper>{reauth && options.onReauth ? <Button label={words.signIn} onPress={options.onReauth} variant="secondary" /> : null}</>
         ),
       };
   }
@@ -122,8 +146,8 @@ export function usePhoneStep(options: {
   return {
     title: copy.title,
     subtitle: copy.sub,
-    primary: { label: copy.cta, loading: busy, disabled: !phone.trim(), onPress: () => void run(submitNumber, () => {}) },
+    primary: { label: remaining ? words.countdown(remaining) : copy.cta, loading: busy, disabled: !phone.trim() || remaining > 0, onPress: () => void run(submitNumber, () => {}) },
     secondary: skip,
-    children: <JourneyField label={words.numberLabel} value={phone} onChangeText={setPhone} editable={!busy} placeholder={`${dialCode(country)} 788 123 456`} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={24} help={words.numberHelp} />,
+    children: <><JourneyField label={words.numberLabel} value={phone} onChangeText={(value) => { setPhone(value); operation.current = undefined; }} editable={!busy} placeholder={`${dialCode(country)} 788 123 456`} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={24} help={words.numberHelp} />{reauth && options.onReauth ? <Button label={words.signIn} onPress={options.onReauth} variant="secondary" /> : null}</>,
   };
 }

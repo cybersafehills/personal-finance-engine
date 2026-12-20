@@ -1,8 +1,7 @@
 // Which directory code an airtime or electricity payment dials. Pure.
 //
-// "My own number" is the primary verified number: the phone the person dials
-// from, so the self code (no receiver number) applies. Any other number,
-// including their own second one, uses the code that names the receiver.
+// A missing recipient means the user chose the dialing SIM. Any explicitly
+// named number uses the code that names the receiver, including the primary.
 
 /** Resolved by slug, so another directory row with a like intent can't be dialled instead. */
 export const UTILITY_CODE_SLUGS = {
@@ -30,5 +29,5 @@ export function airtimeRoute(args: {
   if (args.payerNetwork && args.recipientNetwork && args.payerNetwork !== args.recipientNetwork) {
     return { ok: false, error: `${args.payerNetwork.toUpperCase()} airtime can only go to a ${args.payerNetwork.toUpperCase()} number.` };
   }
-  return { ok: true, intent: args.recipient === args.primary ? "buy_airtime" : "buy_airtime_other" };
+  return { ok: true, intent: "buy_airtime_other" };
 }

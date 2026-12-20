@@ -13,6 +13,8 @@ const MTN_MESSAGES = [
 
 const NOT_MTN = [
   "Your OneLedger code is 4821. It expires in 10 minutes.",
+  "123456 is your OneLedger code. It expires in 10 minutes. Never share it.",
+  "123456 est votre code OneLedger. Il expire dans 10 minutes. Ne le partagez jamais.",
   "WIN a car! Reply YES to enter our RWF 10,000,000 promo now!!!",
   "You have topped up your account with 5000 RWF successfully. Ref: ABC123",
   "Airtel Money: You sent RWF 2000 to JOHN. Bal RWF 500. Txn 99.", // different provider

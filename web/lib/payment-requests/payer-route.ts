@@ -62,6 +62,7 @@ export function buildPayerRoute(
 
   const filled = buildUssdInstruction(
     {
+      payment_type: view.destination.type === "momo_phone" ? "pay_person" : "pay_merchant",
       currency: view.currency,
       amount_minor: Number(view.amountMinor),
       recipient_msisdn_normalized: view.destination.type === "momo_phone"

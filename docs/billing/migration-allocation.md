@@ -22,3 +22,9 @@ Other collisions found while checking (not billing's to fix):
 - #409 (`feat/launch-rate-limits-and-uptime`): its `20270215...` is already taken on `main` by `partner_brand_creatives`, and the untracked `20270210000000_rate_limit_buckets.sql` in the primary checkout collides with `main`'s `20270210000000_free_plan_limit_rules.sql`. The owner of #409 must renumber to `20270302000000` or later before pushing.
 
 Verification of the combined chain: `main` + #421, #422, #423, #428 and #433's migrations + `mfa_recovery_hardening` + the five billing migrations, applied in order to a fresh PostgreSQL 17 cluster by `supabase/migrations/tests/run_migration_tests.sh`. No duplicate versions. Result in `phase4-handover.md`, section 4.
+
+## SMS readiness allocation, 20 December 2026
+
+| Range | Owner | State |
+| --- | --- | --- |
+| `20270401000000` through `20270401000005` | SMS readiness, draft PR #502 | Reserved for the six unpublished readiness migrations, moved forward from `20270329` after #491 and the notification migration merged. Checked against main `8a9d5016`, all refreshed remote branch references and 68 local worktrees. |

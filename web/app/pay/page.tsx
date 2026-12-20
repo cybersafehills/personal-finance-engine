@@ -18,7 +18,7 @@ import { statusLabel, statusTone } from "../../lib/pay/state";
 import { getActiveWorkspaceId, getUiPreferences } from "../../lib/queries";
 import { messages } from "../../lib/ussd/messages";
 import { APP_EXPERIENCE_COPY } from "../../shared/app-experience";
-import { isPhoneVerificationEnabled } from "../../lib/phone-numbers/gate";
+import { phoneVerificationForSession } from "../../lib/phone-numbers/gate";
 import { listPhoneNumbers } from "../../lib/phone-numbers/service";
 
 export const dynamic = "force-dynamic";
@@ -41,12 +41,12 @@ export default async function PayHomePage() {
   const assisted = isAssistedPayEnabled(workspaceId);
   const directory = isUssdDirectoryEnabled(workspaceId);
   const activityOn = isPaymentIntentSurfaceEnabled(workspaceId);
-  const phoneCheck = isPhoneVerificationEnabled();
+  const phoneCheck = await phoneVerificationForSession().catch(() => false);
   const [prefs, contacts, activity, phones] = await Promise.all([
     getUiPreferences(),
     assisted ? getHomeQuickContacts() : Promise.resolve(null),
     activityOn ? getPaymentActivity({ limit: RECENT }) : Promise.resolve([]),
-    phoneCheck ? listPhoneNumbers() : Promise.resolve([]),
+    phoneCheck ? listPhoneNumbers().catch(() => []) : Promise.resolve([]),
   ]);
   const masked = prefs.privacyMode;
 

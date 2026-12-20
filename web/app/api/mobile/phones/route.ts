@@ -1,49 +1,46 @@
 import { NextRequest } from "next/server";
-
-import { isPhoneVerificationEnabled } from "../../../../lib/phone-numbers/gate";
+import { phoneVerificationAvailable } from "../../../../lib/phone-numbers/gate";
 import { changePhoneNumber, confirmVerification, listPhoneNumbers, startVerification } from "../../../../lib/phone-numbers/service";
+import { phoneActor } from "../../../../lib/phone-numbers/security";
 import { smsLocale } from "../../../../lib/phone-numbers/words";
 import { MobileApiError, mobileGet, mobilePost, mobilePostOptions } from "../../../../lib/mobile-request";
-
-// GET /api/mobile/phones - the person's verified numbers. POST - verify the
-// signed-in person's mobile number from the app. { action: "start", phone } texts a code; { action: "confirm",
-// challengeId, code } checks it; { action: "primary", phoneId } chooses the
-// transaction number, { action: "remove", phoneId } forgets one. POST is 403 feature_disabled while verification is off,
-// so the app falls back to saving an unverified contact number.
+import { mobileAccessToken } from "../../../../lib/mobile-session-context";
 
 export const OPTIONS = mobilePostOptions;
 
 export function GET(request: NextRequest) {
-  return mobileGet(request, "phones-read", async () => ({
-    enabled: isPhoneVerificationEnabled(),
-    phones: await listPhoneNumbers(),
-  }));
+  return mobileGet(request, "phones-read", async () => {
+    const actor = await phoneActor(request.headers, mobileAccessToken() ?? undefined);
+    if (!actor) throw new MobileApiError(403, "unauthorized");
+    return { enabled: await phoneVerificationAvailable(actor.id), phones: await listPhoneNumbers() };
+  });
 }
 
 export function POST(request: NextRequest) {
-  return mobilePost(request, "phones", async (body, { userId }) => {
-    if (!isPhoneVerificationEnabled()) {
-      throw new MobileApiError(403, "feature_disabled", "Phone verification isn't available yet.");
-    }
+  return mobilePost(request, "phones", async (body, { token }) => {
+    const actor = await phoneActor(request.headers, token);
+    if (!actor) throw new MobileApiError(403, "unauthorized");
     const b = (body ?? {}) as Record<string, unknown>;
-    const text = (v: unknown) => (typeof v === "string" && v.length <= 64 ? v : null);
-
-    // The language the app is showing: the text message and errors follow it.
+    const text = (v: unknown) => typeof v === "string" && v.length <= 64 ? v : null;
     const locale = smsLocale(b.locale);
-
     const result = b.action === "start" && text(b.phone)
-      ? await startVerification(userId, text(b.phone)!, locale)
+      ? await startVerification(actor, text(b.phone)!, locale, b.operationId === undefined ? undefined : text(b.operationId) ?? "invalid", b.resend === true)
       : b.action === "confirm" && text(b.challengeId) && text(b.code)
-      ? await confirmVerification(userId, text(b.challengeId)!, text(b.code)!, locale)
+      ? await confirmVerification(actor, text(b.challengeId)!, text(b.code)!, locale)
       : b.action === "primary" && text(b.phoneId)
-      ? await changePhoneNumber("primary", text(b.phoneId)!, locale)
+      ? await changePhoneNumber(actor, "primary", text(b.phoneId)!, locale)
       : b.action === "remove" && text(b.phoneId)
-      ? await changePhoneNumber("remove", text(b.phoneId)!, locale)
+      ? await changePhoneNumber(actor, "remove", text(b.phoneId)!, locale)
       : null;
     if (!result) throw new MobileApiError(422, "invalid_request", "Send a phone number or a code.");
-    // Setup resumed after verifying: nothing left to do for this number.
-    if (!result.ok && "alreadyVerified" in result) return { alreadyVerified: true };
-    if (!result.ok) throw new MobileApiError(422, "not_verified", result.error);
+    if (!result.ok) {
+      if (result.status === "already_verified") return { alreadyVerified: true };
+      if (result.status === "disabled") throw new MobileApiError(403, "feature_disabled", result.error);
+      throw new MobileApiError(result.status === "limited" || result.status === "wait" ? 429 : 422, result.status, result.error, result.retryAfter);
+    }
+    if ("pending" in result && result.pending && b.contractVersion !== 2) {
+      throw new MobileApiError(503, "send_pending", smsLocale(b.locale) === "fr" ? "Le message est peut-être en cours d’envoi. Revenez dans un instant." : "The message may still be on its way. Try again shortly.");
+    }
     return result;
   });
 }

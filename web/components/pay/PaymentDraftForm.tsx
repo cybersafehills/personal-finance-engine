@@ -87,7 +87,7 @@ export function PaymentDraftForm({
   // A link naming somebody else's number opens on "Someone else".
   const [forSelf, setForSelf] = useState(
     !defaults.recipientId &&
-      (!defaults.msisdn || normalizeRwandaMsisdn(defaults.msisdn).normalized === primary?.msisdn),
+      !defaults.msisdn,
   );
   const [meterId, setMeterId] = useState(
     meters.find((m) => m.id === defaults.recipientId)?.id ?? meters.find((m) => m.isDefault)?.id ?? meters[0]?.id ?? "",
@@ -105,7 +105,7 @@ export function PaymentDraftForm({
   const [budgetId, setBudgetId] = useState(defaults.budgetId ?? "");
   const phoneRecipients = trustedRecipients.filter((r) => r.kind === "phone");
   const selectedRecipient = phoneRecipients.find((r) => r.id === recipientId);
-  const effectiveMsisdn = forSelf ? primary?.msisdn ?? "" : selectedRecipient?.normalized_msisdn ?? msisdn;
+  const effectiveMsisdn = forSelf ? "" : selectedRecipient?.normalized_msisdn ?? msisdn;
   const norm = normalizeRwandaMsisdn(effectiveMsisdn);
 
   const account = accounts.find((a) => a.id === accountId);
@@ -128,7 +128,7 @@ export function PaymentDraftForm({
       provider: providerGuess ?? undefined,
       amountMinor,
       recipientName: isAirtime
-        ? forSelf ? "My number" : selectedRecipient?.display_name || recipientName.trim() || undefined
+        ? forSelf ? "This phone" : selectedRecipient?.display_name || recipientName.trim() || undefined
         : isElectricity
         ? meter?.name || meterName.trim() || undefined
         : trustedRecipients.find((r) => r.id === recipientId)?.display_name || recipientName.trim() || undefined,
@@ -212,11 +212,11 @@ export function PaymentDraftForm({
           <legend className={labelText}>Who is the airtime for?</legend>
           <label className="flex min-h-11 items-center gap-2 text-sm text-text-primary">
             <input type="radio" name="airtime-for" checked={forSelf} onChange={() => setForSelf(true)} />
-            {primary ? `My number (${primary.display})` : "This phone"}
+            This phone (the SIM that dials)
           </label>
           <label className="flex min-h-11 items-center gap-2 text-sm text-text-primary">
             <input type="radio" name="airtime-for" checked={!forSelf} onChange={() => setForSelf(false)} />
-            Someone else
+            Another number
           </label>
           {forSelf && !primary && canVerifyPhone && (
             <p className="text-xs text-text-muted">
@@ -226,7 +226,7 @@ export function PaymentDraftForm({
           )}
           {!forSelf && (
             <>
-              {(phoneRecipients.length > 0 || phones.some((p) => p.id !== primary?.id)) && (
+              {(phoneRecipients.length > 0 || phones.length > 0) && (
                 <select
                   value={recipientId}
                   onChange={(e) => {
@@ -241,8 +241,8 @@ export function PaymentDraftForm({
                   aria-label="Choose a saved number"
                 >
                   <option value="">A new number…</option>
-                  {phones.filter((p) => p.id !== primary?.id).map((p) => (
-                    <option key={p.id} value={p.id}>My other number · {p.display}</option>
+                  {phones.map((p) => (
+                    <option key={p.id} value={p.id}>{p.isPrimary ? "My primary number" : "My other number"} · {p.display}</option>
                   ))}
                   {phoneRecipients.map((r) => (
                     <option key={r.id} value={r.id}>{r.display_name}</option>
