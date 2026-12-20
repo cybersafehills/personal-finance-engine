@@ -35,12 +35,11 @@ import { loadSavedCodes, removeCode, saveCode, telHrefForCode, type SavedCode } 
 import { buildEkashCode, ekashShareText } from "@/features/ussd/ekash";
 import { posterPrefill } from "@/features/scan/poster";
 import { accountNetwork, formatLocalMsisdn } from "@/features/pay/target";
-import { EKASH_LIMIT_RWF, missingDigitsNote, networkOf, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
+import { EKASH_LIMIT_RWF, missingDigitsNote, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
 import { AccountPicker } from "@/features/pay/AccountPicker";
 import { PayingBalanceLine } from "@/features/pay/PayingBalanceLine";
 import { AfterSendingCard } from "@/features/pay/AfterSendingCard";
 import { BalanceIsland } from "@/features/pay/BalanceIsland";
-import { ProviderLogo } from "@/components/brand/ProviderLogo";
 import { createKeyTracker } from "@/features/pay/key";
 import { type PayKind } from "@/features/pay/new-form";
 import { loadPayableAccounts } from "@/features/pay/payment-accounts";
@@ -693,6 +692,8 @@ export default function PayNew() {
                   autoFocus
                   blurOnSubmit={false}
                   accessibilityLabel={m.newPayment.receiver}
+                  // How the number was read is spoken, not shown (same as the Classic card).
+                  accessibilityHint={receiverLabel(receiver) ?? undefined}
                   value={recipientText}
                   onChangeText={(t) => { setRecipientText(t); setPicked(null); setContactProblem(null); setMessage(null); }}
                   placeholder={m.minimal.whoPlaceholder}
@@ -704,12 +705,6 @@ export default function PayNew() {
                   maxFontSizeMultiplier={MAX_FONT_SCALE}
                   style={styles.whoInput}
                 />
-                {receiverLabel(receiver) ? (
-                  <View style={styles.detected}>
-                    {detectedNetworkLogo(receiver)}
-                    <Text variant="caption" color="textSecondary">{receiverLabel(receiver)}</Text>
-                  </View>
-                ) : null}
               </View>
               {contactProblem || missingDigitsNote(receiver) || note ? <Text variant="caption" color="attention">{contactProblem ?? missingDigitsNote(receiver) ?? note}</Text> : null}
               {receiver.kind === "ambiguous" ? (
@@ -1143,7 +1138,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   whoList: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong, paddingHorizontal: 12 },
   whoRow: { flexDirection: "row", alignItems: "center", gap: 12, height: WHO_ROW },
   whoLink: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  detected: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 8 },
   personRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 },
   avatar: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
   avatarSmall: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
@@ -1157,15 +1151,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   presets: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 },
   preset: { flex: 1, minHeight: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
 }));
-
-/** The network tile beside "MTN number" / "Airtel number" / "Merchant code" (MoMo Pay is MTN). */
-function detectedNetworkLogo(receiver: ReturnType<typeof readReceiver>) {
-  const network = receiver.kind === "momo" || receiver.kind === "ekash_wallet" ? networkOf(receiver.msisdn) : receiver.kind === "merchant" ? "mtn" : null;
-  if (!network) return undefined;
-  return network === "mtn"
-    ? <ProviderLogo logo="mtn-rwanda" name="MTN Rwanda" size={20} />
-    : <ProviderLogo logo="airtel-rwanda" name="Airtel Rwanda" size={20} />;
-}
 
 /** Up to two initials for a person or shop; digits only (a number or code) give "#". */
 function initialsOf(name: string): string {
