@@ -16,7 +16,8 @@ export async function phoneVerificationAvailable(userId: string): Promise<boolea
   if (!allowed.includes("*") && !allowed.includes(userId)) return false;
   const { data, error } = await supabaseServer().from("phone_sms_control")
     .select("enabled,max_charge_minor,daily_cap_minor,currency").eq("singleton", true).maybeSingle();
-  return !error && data?.enabled === true && data.max_charge_minor > 0 && data.daily_cap_minor > 0 && data.currency === process.env.PINDO_COST_CURRENCY;
+  if (error) throw new Error("phone_control_unavailable");
+  return data?.enabled === true && data.max_charge_minor > 0 && data.daily_cap_minor > 0 && data.currency === process.env.PINDO_COST_CURRENCY;
 }
 
 export async function phoneVerificationForSession(): Promise<boolean> {

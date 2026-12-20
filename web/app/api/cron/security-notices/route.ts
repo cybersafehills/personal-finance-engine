@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   let sent = 0;
   for (const notice of (data ?? []) as Array<{ id: string; kind: ResetNoticeKind; email: string }>) {
     // A failed send stays queued and is retried up to five times.
-    if (!await sendTwoStepResetNoticeEmail(notice.email, notice.kind)) continue;
+    if (!await sendTwoStepResetNoticeEmail(notice.email, notice.kind, notice.id)) continue;
     await supabase.rpc("mark_mfa_security_notice_sent", { p_id: notice.id });
     sent++;
   }

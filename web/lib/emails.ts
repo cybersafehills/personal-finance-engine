@@ -63,7 +63,7 @@ function logSend(
  * alternative), since it's long enough that an auto-stripped fallback
  * would read poorly.
  */
-type SendMeta = { category: string; workspaceId?: string | null };
+type SendMeta = { category: string; workspaceId?: string | null; idempotencyKey?: string };
 
 async function send(
   to: string,
@@ -116,7 +116,7 @@ async function send(
       subject,
       html,
       text,
-    });
+    }, meta.idempotencyKey ? { idempotencyKey: meta.idempotencyKey } : undefined);
     if (error) throw error;
     logSend(subject, to, "sent", { messageId: data?.id ?? null });
     audit("sent", { providerMessageId: data?.id ?? null });
@@ -546,7 +546,7 @@ const RESET_NOTICES = {
 
 export type ResetNoticeKind = keyof typeof RESET_NOTICES;
 
-export async function sendTwoStepResetNoticeEmail(to: string, kind: ResetNoticeKind): Promise<boolean> {
+export async function sendTwoStepResetNoticeEmail(to: string, kind: ResetNoticeKind, noticeId?: string): Promise<boolean> {
   const [subject, body] = RESET_NOTICES[kind];
   const { html, text } = compose({
     subject,
@@ -562,5 +562,5 @@ export async function sendTwoStepResetNoticeEmail(to: string, kind: ResetNoticeK
     ],
     reason: "This is a security notice for your OneLedger account.",
   });
-  return (await send(to, subject, html, text, { category: "security" })).ok;
+  return (await send(to, subject, html, text, { category: "security", idempotencyKey: noticeId ? `security-notice/${noticeId}` : undefined })).ok;
 }

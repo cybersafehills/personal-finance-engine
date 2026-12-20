@@ -28,15 +28,27 @@ const keys = (actor: PhoneActor, number: string) => ({
 });
 const failure = (status: string, error: string, retryAfter?: number): Failure => ({ ok: false, status, error, retryAfter });
 
-export async function startVerification(actor: PhoneActor, input: string, locale: SmsLocale = "en", operation?: string): Promise<StartResult> {
+export async function startVerification(actor: PhoneActor, input: string, locale: SmsLocale = "en", operation?: string, resend = false): Promise<StartResult> {
   const words = PHONE_SERVER_WORDS[locale];
   if (!await phoneVerificationAvailable(actor.id)) return failure("disabled", words.unavailable);
   const { normalized } = normalizeRwandaMsisdn(input);
   if (!normalized || input.length > 64 || !/^[+\d\s()-]+$/.test(input)) return failure("invalid", words.badNumber);
   if (operation !== undefined && !uuid(operation)) return failure("invalid", words.sendFailed);
   const id = operation ?? crypto.randomUUID();
-  const code = generateCode();
   const admin = supabaseServer();
+  // A first proof assigns a primary. Require recent authentication before any
+  // paid operation that would need it for confirmation.
+  if (!actor.recent) {
+    const { count, error: ownError } = await admin.from("user_phone_numbers").select("id", { count: "exact", head: true }).eq("user_id", actor.id);
+    if (ownError) return failure("send_failed", words.sendFailed);
+    if (count === 0) return failure("reauth", words.reauth);
+  }
+  if (!resend) {
+    const { data: active, error: resumeError } = await admin.rpc("resume_phone_sms", { p_user: actor.id, p_msisdn: normalized });
+    if (resumeError) return failure("send_failed", words.sendFailed);
+    if (active?.id) return { ok: true, challengeId: active.id, display: formatLocalMsisdn(normalized), pending: active.status !== "accepted", retryAfter: active.retry_after ?? 0 };
+  }
+  const code = generateCode();
   const { data, error } = await admin.rpc("reserve_phone_sms", {
     p_id: id, p_user: actor.id, p_msisdn: normalized,
     p_hash: await hashCode(process.env.PHONE_OTP_SECRET!, actor.id, normalized, code, id),
@@ -55,6 +67,7 @@ export async function startVerification(actor: PhoneActor, input: string, locale
     case "too_many_numbers": return failure("full", words.full);
     case "wait": return failure("wait", words.wait(result.retry_after ?? 60), result.retry_after ?? 60);
     case "disabled": return failure("disabled", words.unavailable);
+    case "expired": return failure("expired", words.expired);
     default: return failure("limited", words.limited);
   }
   const { data: claimed, error: claimError } = await admin.rpc("claim_phone_sms", { p_id: id });
