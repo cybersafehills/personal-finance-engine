@@ -1,4 +1,5 @@
 import "server-only";
+import { reserveCredit, finishCredit } from "../pricing-credits";
 import { supabaseServer } from "../supabase-server";
 import { classifyAndExtract } from "./extraction/provider";
 import { buildExtractionRecordPayload } from "./extraction";
@@ -75,6 +76,8 @@ export async function runBillProcessingTick(
   // they always proceed; a queued one needs room in the budget.
   const budget = await loadExtractionBudget(admin);
   if (!budget) summary.errors.push("budget_query_failed");
+  const commercialCaps = await admin.rpc("pricing_extraction_capped_spaces");
+  if (commercialCaps.error) summary.errors.push("pricing_budget_query_failed");
 
   const queue = (status: "queued" | "validating") =>
     admin
@@ -85,11 +88,11 @@ export async function runBillProcessingTick(
       .limit(batchSize);
 
   let queuedQuery = null;
-  if (budget && !budget.globalExhausted()) {
+  if (budget && !budget.globalExhausted() && !commercialCaps.error) {
     queuedQuery = queue("queued");
     // Leave capped workspaces out of the query, so their backlog cannot fill
     // the batch and starve everyone else.
-    const capped = budget.exhaustedWorkspaces();
+    const capped = Array.from(new Set([...budget.exhaustedWorkspaces(), ...((commercialCaps.data ?? []) as string[])]));
     if (capped.length > 0) {
       queuedQuery = queuedQuery.not("workspace_id", "in", `(${capped.join(",")})`);
       console.warn(`[bill-worker] ${capped.length} workspace(s) at extraction limit`);
@@ -111,12 +114,17 @@ export async function runBillProcessingTick(
   }
 
   for (const doc of candidates) {
+    let creditReserved = false;
+    let creditCommitted = false;
     try {
       if (doc.status === "queued") {
         if (!budget?.take(doc.workspace_id)) {
           summary.skipped += 1;
           continue;
         }
+        const credit = await reserveCredit(admin, doc.workspace_id, "extractions", doc.id);
+        if (credit !== "acquired" && credit !== "disabled") { summary.skipped += 1; continue; }
+        creditReserved = credit === "acquired";
         const claim = await systemTransition(admin, doc.id, "scanning");
         if (!claim || claim.changed === false || claim.ok === false) {
           summary.skipped += 1;
@@ -156,6 +164,10 @@ export async function runBillProcessingTick(
           summary.failed += 1;
           continue;
         }
+        if (creditReserved) {
+          await finishCredit(admin, doc.workspace_id, "extractions", doc.id, true);
+          creditCommitted = true;
+        }
       }
 
       // Validation step (for a freshly-extracted doc, or a doc that was
@@ -193,6 +205,8 @@ export async function runBillProcessingTick(
       logBillError("record", err);
       summary.errors.push("doc_processing_exception");
       summary.failed += 1;
+    } finally {
+      if (creditReserved && !creditCommitted) await finishCredit(admin, doc.workspace_id, "extractions", doc.id, false).catch(() => {});
     }
   }
 

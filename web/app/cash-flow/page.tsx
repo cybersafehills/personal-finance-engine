@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getActiveWorkspaceId } from "../../lib/queries";
+import { workspaceHasFeature } from "../../lib/entitlements/gate";
 import { PageHeader } from "../../components/PageHeader";
 import { EmptyState } from "../../components/EmptyState";
 import { CashFlowChart } from "../../components/home/CashFlowChart";
@@ -25,7 +27,8 @@ export default async function CashFlowPage({ searchParams }: PageProps<"/cash-fl
   const to = str(sp.to);
 
   const now = new Date();
-  const asked = from || to ? customWindow(from, to, now) : null;
+  const customAllowed = await workspaceHasFeature(await getActiveWorkspaceId(), "custom_analysis_periods");
+  const asked = customAllowed && (from || to) ? customWindow(from, to, now) : null;
   const range = asked?.ok ? asked.window : monthsWindow(months, now);
   const custom = asked?.ok === true;
   const result = await getCashFlow(range);
@@ -64,7 +67,7 @@ export default async function CashFlowPage({ searchParams }: PageProps<"/cash-fl
             })}
           </nav>
 
-          <form action="/cash-flow" className="flex flex-wrap items-end gap-2">
+          {customAllowed ? <form action="/cash-flow" className="flex flex-wrap items-end gap-2">
             <label className="flex flex-col gap-1 text-xs text-text-muted">
               From date
               <input type="date" name="from" required defaultValue={from || shownFrom} className={FIELD} />
@@ -79,7 +82,7 @@ export default async function CashFlowPage({ searchParams }: PageProps<"/cash-fl
             >
               Apply dates
             </button>
-          </form>
+          </form> : <Link href="/settings/billing" className="text-sm text-accent">Custom date analysis is included in Personal Plus and Business.</Link>}
           {asked && !asked.ok && (
             <p role="alert" className="text-sm text-attention">{asked.error}</p>
           )}

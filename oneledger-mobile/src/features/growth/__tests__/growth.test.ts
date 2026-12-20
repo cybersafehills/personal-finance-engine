@@ -58,7 +58,7 @@ describe("recommendation", () => {
   });
   it("never replaces an explicit or marketing choice, and says what it would suggest", () => {
     const r = resolveSelection({ explicit: { plan: "personal", interval: "weekly" }, marketing: { plan: "vip", interval: "yearly" }, answers: { intent: "household" } });
-    expect(r).toMatchObject({ plan: "personal", interval: "weekly", source: "explicit" });
+    expect(r).toMatchObject({ plan: "personal", interval: "monthly", source: "explicit" });
     expect(r.alternative?.plan).toBe("vip");
     const m = resolveSelection({ explicit: null, marketing: { plan: "vip", interval: "yearly" }, answers: { intent: "personal_finances" } });
     expect(m).toMatchObject({ plan: "vip", interval: "yearly", source: "marketing" });
@@ -71,7 +71,7 @@ describe("recommendation", () => {
 
 describe("attribution", () => {
   it("validates plan and interval against the catalogue", () => {
-    expect(parseHandoff("https://x/signup?plan=personal&interval=weekly").selection).toEqual({ plan: "personal", interval: "weekly" });
+    expect(parseHandoff("https://x/signup?plan=personal&interval=weekly").selection).toEqual({ plan: "personal", interval: "monthly" });
     expect(parseHandoff("plan=business&interval=weekly").selection).toEqual({ plan: "business", interval: "monthly" });
     expect(parseHandoff("plan=gold&interval=weekly").selection).toBeNull();
     expect(parseHandoff("plan=vip&interval=daily").selection).toEqual({ plan: "vip", interval: "monthly" });

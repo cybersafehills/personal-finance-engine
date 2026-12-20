@@ -333,6 +333,8 @@ export async function runDailyReportDeliveryTick(
   };
 
   for (const candidate of due) {
+    const { data: allowed, error: eligibilityError } = await supabase.rpc("pricing_report_email_allowed", { p_preference: candidate.id });
+    if (eligibilityError || allowed !== true) { summary.skipped += 1; continue; }
     const outcome = await deliverReportForCandidate(
       supabase,
       candidate,

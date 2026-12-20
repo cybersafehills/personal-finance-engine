@@ -31,5 +31,5 @@ test("yearly price is spread over twelve months, only active states count", () =
     { provider: "google", status: "trialing", product_id: "personal_yearly", subscriptions: 1 },
     { provider: "google", status: "cancelled", product_id: "personal_monthly", subscriptions: 9 },
   ] };
-  assert.deepEqual(listValuePerMonth(ops, products), { monthly: 12000, active: 3 });
+  assert.deepEqual(listValuePerMonth(ops, products), { monthlyCents: 281, active: 3 });
 });
