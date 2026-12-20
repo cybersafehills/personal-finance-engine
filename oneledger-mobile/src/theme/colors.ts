@@ -138,6 +138,9 @@ export const lightColors = {
   brandOlive: "#384717",
   brandLime: "#bed742",
   brandCream: "#faf7ef",
+  // Logo letters in the Black + lime identity: ink on light, paper on dark.
+  brandInk: "#111111",
+  brandPaper: "#ffffff",
 } as const;
 
 export type ColorToken = keyof typeof lightColors;
@@ -220,6 +223,9 @@ export const darkColors: Palette = {
   brandOlive: "#384717",
   brandLime: "#bed742",
   brandCream: "#faf7ef",
+  // Logo letters in the Black + lime identity: ink on light, paper on dark.
+  brandInk: "#111111",
+  brandPaper: "#ffffff",
 };
 
 export const lightPalette: Palette = lightColors;
