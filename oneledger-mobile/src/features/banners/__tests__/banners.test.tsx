@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { ExperienceDiscoveryCard } from "@/features/app-experience/ExperienceDiscoveryCard";
@@ -37,8 +37,13 @@ jest.mock("../../../../../web/shared/growth-profile", () => ({
   activationTasks: () => [{ route: "/accounts", title: "Add a wallet", detail: "Start here." }],
 }));
 const mockHealth = jest.fn();
-jest.mock("@/features/capture/capture", () => ({ captureSupported: true, getCaptureHealth: () => mockHealth() }));
-jest.mock("@/features/ios-shortcuts/IosStatusCard", () => ({ useTrackingDevice: () => ({ data: null, error: null, loading: true }) }));
+let mockCaptureSupported = true;
+jest.mock("@/features/capture/capture", () => ({
+  get captureSupported() { return mockCaptureSupported; },
+  getCaptureHealth: () => mockHealth(),
+}));
+const mockDevice = jest.fn();
+jest.mock("@/features/ios-shortcuts/IosStatusCard", () => ({ useTrackingDevice: () => mockDevice() }));
 const mockReport = jest.fn();
 const mockAck = jest.fn();
 jest.mock("@/features/home/monthly-report", () => ({
@@ -65,6 +70,8 @@ beforeEach(() => {
   resetRouterMock();
   mockStore.clear();
   mockUser = "u1";
+  mockCaptureSupported = true;
+  mockDevice.mockReset();
   mockHealth.mockReset().mockResolvedValue({ state: "setup_required" });
   mockReport.mockReset().mockResolvedValue({ id: "r1", periodLabel: "October 2026" });
   mockAck.mockReset();
@@ -124,6 +131,34 @@ describe("tracking that has stopped working", () => {
   it("is still found by search after the invitation was closed", async () => {
     mockStore.set("ol.banner.v1.u1.tracking-invite", "dismissed");
     await render(<TrackingConsole always />);
+    await settle();
+    expect(screen.getByRole("link", { name: "Automatic Tracking" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Dismiss/ })).toBeNull();
+  });
+});
+
+describe("Automatic Tracking on iPhone", () => {
+  const realOS = Platform.OS;
+  const revoked = { status: "revoked", createdAtIso: new Date().toISOString(), lastUsedAtIso: null };
+  const answer = (device: typeof revoked | null) => ({ data: { device, finished: !!device, delivery: null, now: Date.now() }, error: null, loading: false });
+  beforeEach(() => { Platform.OS = "ios"; mockCaptureSupported = false; });
+  afterEach(() => { Platform.OS = realOS; });
+
+  it("closes the set-up invitation and keeps it closed", async () => {
+    mockDevice.mockReturnValue(answer(null));
+    const first = await render(<TrackingConsole />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Dismiss Automatic Tracking" }));
+    expect(screen.queryByRole("link", { name: "Automatic Tracking" })).toBeNull();
+    await first.unmount();
+    await render(<TrackingConsole />);
+    await settle();
+    expect(screen.queryByRole("link", { name: "Automatic Tracking" })).toBeNull();
+  });
+
+  it("has no x once an iPhone was disconnected", async () => {
+    mockStore.set("ol.banner.v1.u1.tracking-invite", "dismissed");
+    mockDevice.mockReturnValue(answer(revoked));
+    await render(<TrackingConsole />);
     await settle();
     expect(screen.getByRole("link", { name: "Automatic Tracking" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Dismiss/ })).toBeNull();
