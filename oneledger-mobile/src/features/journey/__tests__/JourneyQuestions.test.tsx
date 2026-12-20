@@ -225,7 +225,7 @@ test("Skip to sign-up from the example keeps answers so far and goes to the acco
   expect(saved.introSkippedFrom).toBe("value");
   expect(saved.answers).toEqual({ goals: ["save_more"] });
   // No intent: the plan suggestion falls back to its default.
-  expect(saved.selection).toEqual({ plan: "personal", interval: "monthly" });
+  expect(saved.selection).toEqual({ plan: "personal", interval: "yearly" });
   expect(saved.selectionSource).toBe("recommended");
 });
 

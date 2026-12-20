@@ -20,7 +20,7 @@ import { CurrentPlanDetails } from "@/features/plan/CurrentPlanDetails";
 import { PageFade, PAGE_FADE } from "@/features/plan/PageFade";
 import { PlanIncludes } from "@/features/plan/PlanIncludes";
 import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
-import { CATEGORIES, formatUsd, intervalFor, offeredIntervals, PLANS, priceUsdCents, type Interval, type PlanId } from "@/features/plan/catalog";
+import { formatUsd, intervalFor, offeredIntervals, PLANS, priceUsdCents, type Interval, type PlanId } from "@/features/plan/catalog";
 import { loadPlan, loadCredits } from "@/features/plan/queries";
 import { plansVisible } from "@/features/plan/visibility";
 import { PLAN_ROOM } from "@/features/plan/rooms";
@@ -32,7 +32,7 @@ import { withAlpha } from "@/theme/alpha";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { useMessages } from "@/i18n";
-import { compareRow, compareTitle, compareValue, fullDateTime as formatFullDateTime, intervalLabel, intervalNote, intervalUnit, tierLabel as planLabel } from "@/features/plan/words";
+import { fullDateTime as formatFullDateTime, intervalLabel, intervalNote, intervalUnit, tierLabel as planLabel } from "@/features/plan/words";
 
 /** Height of everything on the plans screen except the mascot box, at ordinary text size. */
 const BESIDE_TILE = 618;
@@ -80,8 +80,8 @@ function PlanAndBilling() {
   const tileSize = Math.round(Math.min(frameWidth * 0.6, tileRoom));
   const { activeId, active } = useActiveSpace();
   const [selected, setSelected] = useState<PlanId>(active?.kind === "organization" ? "business" : "vip");
-  const [interval, setInterval] = useState<Interval>("monthly");
-  const [sheet, setSheet] = useState<"current" | "selection" | "compare" | "billing" | null>(null);
+  const [interval, setInterval] = useState<Interval>("yearly");
+  const [sheet, setSheet] = useState<"current" | "selection" | "billing" | null>(null);
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null);
   const setLinkError = (text: string | null) => setNotice(text ? { text, bad: true } : null);
   const billing = useBilling();
@@ -147,7 +147,9 @@ function PlanAndBilling() {
       if (assigned) trackGrowth("experiment_exposed", { experiment: "paywall_intro", variant: assigned.variant, configuration: `cfg_${assigned.id.replaceAll("-", "")}`, context }, `exposure-${assigned.id}`);
       if (!selectionChanged.current && (context === "onboarding" || context === "marketing")) {
         const resolved = resolveSelection({ explicit: profile.selection, marketing: null, answers: profile.answers });
-        setSelected(resolved.plan); setInterval(resolved.interval);
+        setSelected(resolved.plan);
+        // A saved suggestion is not a choice of how often to pay: yearly stays the default.
+        setInterval(profile.source === "recommended" ? "yearly" : resolved.interval);
       }
     }).catch(() => {});
     trackGrowth("paywall_viewed", { context }, `paywall-${context}-${Date.now()}`);
@@ -198,7 +200,8 @@ function PlanAndBilling() {
       const label = intervalLabel(option), unit = intervalUnit(option), note = intervalNote(option);
       const deal = storeOffer({ plan: selected, interval: option });
       const free = deal?.trialDays ? w.daysFree(deal.trialDays) : null;
-      return <Pressable key={option} accessibilityRole="radio" accessibilityLabel={w.priceA11y(label, shownPrice(option) ? w.per(shownPrice(option)!, unit) : null, free)} accessibilityState={{ checked: on }} onPress={() => { selectionChanged.current = true; setInterval(option); trackGrowth("paywall_interval_selected", { interval: option, context }, `interval-${Date.now()}`); }} style={[styles.price, short && styles.priceShort, largeText && styles.priceWide, on && { borderColor: colors[ink] }]}>
+      return <Pressable key={option} accessibilityRole="radio" accessibilityLabel={w.priceA11y(label, shownPrice(option) ? w.per(shownPrice(option)!, unit) : null, free)} accessibilityHint={option === "yearly" ? w.recommended : undefined} accessibilityState={{ checked: on }} onPress={() => { selectionChanged.current = true; setInterval(option); trackGrowth("paywall_interval_selected", { interval: option, context }, `interval-${Date.now()}`); }} style={[styles.price, short && styles.priceShort, largeText && styles.priceWide, on && { borderColor: colors[ink] }]}>
+        {option === "yearly" ? <View style={[styles.recommended, { backgroundColor: colors[ink] }]}><Text variant="caption" numberOfLines={1} style={[styles.fine, styles.recommendedText, { color: colors[room] }]}>{w.recommended}</Text></View> : null}
         <View style={styles.priceHead}><Text variant="label">{label}</Text><View style={[styles.radio, on && { backgroundColor: colors[ink], borderColor: colors[ink] }]}>{on ? <Feather name="check" size={11} color={colors[room]}/> : null}</View></View>
         {short ? null : <Text variant="caption" color="textSecondary">{note}</Text>}
         <View><Text tabular numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>{shownPrice(option) ?? "—"}</Text><Text variant="caption" color="textSecondary" style={styles.unit}>{w.perUnit(unit)}</Text></View>
@@ -207,7 +210,6 @@ function PlanAndBilling() {
     })}</View>;
   // A few small words at the foot of the page; hitSlop keeps them easy to touch.
   const links = <View style={styles.links}>
-    <Pressable accessibilityRole="button" accessibilityLabel={w.compareA11y} onPress={() => setSheet("compare")} hitSlop={10} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{w.compareShort}</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={words.billingTitle} onPress={() => setSheet("billing")} hitSlop={10} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{w.billingShort}</Text></Pressable>
     {canBuy ? <Pressable accessibilityRole="button" accessibilityLabel={w.restore} onPress={() => void restore()} hitSlop={10} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{w.restore}</Text></Pressable> : null}
     <Pressable accessibilityRole="link" accessibilityLabel={words.common.privacyNotice} onPress={() => void legal("privacy")} hitSlop={10} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{words.common.privacy}</Text></Pressable>
@@ -254,7 +256,7 @@ function PlanAndBilling() {
       </View>
         </>}
     </View>
-    <DynamicSheet visible={sheet !== null} onClose={() => setSheet(null)} expandable={sheet === "compare" || sheet === "current"} contentStyle={styles.sheetContent}>
+    <DynamicSheet visible={sheet !== null} onClose={() => setSheet(null)} expandable={sheet === "current"} contentStyle={styles.sheetContent}>
         {sheet === "current" ? <>
           <Text variant="heading" accessibilityRole="header">{w.currentTitle}</Text><Text color="textSecondary">{active?.name ? w.spaceLine(active.name) : w.thisSpace}</Text>
           {data ? <><Text variant="title">{planLabel(data.plan)}{data.onTrial && !data.granted ? w.trialSuffix : ""}</Text>{data.onTrial && data.trialEndsAt ? <Text variant="caption">{w.trialEnds(formatFullDateTime(data.trialEndsAt))}</Text> : null}<Text variant="caption" color="textSecondary">{w.recordsStay}</Text>{data.granted ? <Text variant="caption">{w.granted({ earned: data.granted.earned, plan: planLabel(data.granted.plan), until: data.granted.endsAt ? formatFullDateTime(data.granted.endsAt) : null, paidSeparate: data.storedPlan !== "free" })}</Text> : null}{error ? <Text color="attention">{w.refreshFailed}</Text> : null}</> : error ? <Text color="attention" accessibilityRole="alert">{error}</Text> : <ActivityIndicator accessibilityLabel={w.loadingPlan} color={colors.brandAmber}/>}
@@ -267,14 +269,6 @@ function PlanAndBilling() {
           <View style={styles.summary}><Text>{period.label}</Text><Text variant="bodyStrong" tabular>{shownPrice(interval) ? w.perSlash(shownPrice(interval)!, period.unit) : w.notAvailable}</Text></View>
           {disclosure ? disclosure.details.map(line => <Text key={line} variant="caption" color="textSecondary">{line}</Text>) : <Text variant="caption" color="textSecondary">{words.billingNoStore}</Text>}
           {canBuy ? <Button label={w.manage} variant="secondary" onPress={() => void manage()}/> : null}
-        </> : sheet === "compare" ? <>
-          <Text variant="heading" accessibilityRole="header">{w.everythingIn(plan.name)}</Text>
-          {CATEGORIES.filter(category => category.rows.some(row => row[selected] !== false)).map(category => <View key={category.title} style={styles.category}>
-            <Text variant="bodyStrong">{compareTitle(category.title)}</Text>
-            {category.rows.filter(row => row[selected] !== false).map(row => <View key={row.name} style={styles.comparisonRow}>
-              <View style={styles.grow}><Text variant="caption">{compareRow(row.name)}</Text>{typeof row[selected] === "string" ? <Text variant="caption" color="textSecondary">{compareValue(String(row[selected]))}</Text> : null}</View>
-            </View>)}
-          </View>)}
         </> : <>
           <Text variant="heading" accessibilityRole="header">{w.selection}</Text><Text variant="title">{w.oneLedgerPlan(plan.name)}</Text>
           <View style={styles.summary}><Text>{period.label}</Text><Text variant="bodyStrong" tabular>{offer ? w.perSlash(offer.price, period.unit) : w.notAvailable}</Text></View>
@@ -295,7 +289,7 @@ const useStyles = makeStyles(c => StyleSheet.create({
   scroll: { flex: 1 }, body: { paddingTop: 4, paddingBottom: 12, gap: 6, flexGrow: 1 },
   pitch: { paddingHorizontal: 20, gap: 2 },
   scrolled: { paddingHorizontal: 20, paddingTop: 8, gap: 8 },
-  prices: { flexDirection: "row", gap: 8 }, pricesStacked: { flexDirection: "column" },
+  prices: { flexDirection: "row", gap: 8, paddingTop: 6 }, pricesStacked: { flexDirection: "column", gap: 14 },
   price: { flex: 1, minHeight: 92, paddingVertical: 12, paddingHorizontal: 8, gap: 4, justifyContent: "space-between", borderRadius: 22, borderWidth: 2, borderColor: c.borderSubtle, backgroundColor: c.surface },
   priceShort: { minHeight: 0, paddingVertical: 8, borderRadius: 18 },
   // Large text gets one choice per row, so no amount is squeezed.
@@ -304,6 +298,8 @@ const useStyles = makeStyles(c => StyleSheet.create({
   radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: c.borderStrong, alignItems: "center", justifyContent: "center" },
   amount: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.5 },
   unit: { fontSize: 11 },
+  recommended: { position: "absolute", top: -10, alignSelf: "center", paddingHorizontal: 10, paddingVertical: 2, borderRadius: 10 },
+  recommendedText: { fontFamily: fonts.semibold },
   bodyUnderFade: { paddingBottom: PAGE_FADE },
   footer: { flexShrink: 0, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4, gap: 6 },
   badge: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 2 },
@@ -315,6 +311,5 @@ const useStyles = makeStyles(c => StyleSheet.create({
   center: { textAlign: "center" },
   links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 14, rowGap: 6 },
   link: { paddingVertical: 3 },
-  grow: { flex: 1 }, category: { gap: 10 }, comparisonRow: { flexDirection: "row", gap: 10, justifyContent: "space-between" },
   sheetContent: { paddingHorizontal: 24, gap: 16 }, summary: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 12 },
 }));

@@ -369,7 +369,7 @@ test("shows plans before finishing, keeps a changed choice and marks them seen f
   await press(COPY.plans.cta);
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(calls).toEqual(["choice", "seen", "complete"]);
-  expect(mockSaveGrowth).toHaveBeenCalledWith(expect.objectContaining({ selection: { plan: "business", interval: "monthly" }, source: "explicit" }));
+  expect(mockSaveGrowth).toHaveBeenCalledWith(expect.objectContaining({ selection: { plan: "business", interval: "yearly" }, source: "explicit" }));
 });
 
 test("never shows plans while they cannot be bought", async () => {

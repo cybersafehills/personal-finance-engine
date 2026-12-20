@@ -18,7 +18,8 @@ import { Chips, Problem } from "./Fields";
 type Props = { plan: PlanId; interval: Interval; reason: string; onPlan(plan: PlanId): void; onInterval(interval: Interval): void };
 
 export function JourneyPlans({ plan, interval, reason, onPlan, onInterval }: Props) {
-  const m = useMessages().plans;
+  const messages = useMessages();
+  const m = messages.plans;
   const intervalName = (i: Interval) => (m.intervals as Record<string, string | undefined>)[i] ?? INTERVALS[i].label;
   const unitName = (i: Interval) => (m.units as Record<string, string | undefined>)[i] ?? INTERVALS[i].unit;
   const [problem, setProblem] = useState<string | null>(null);
@@ -28,7 +29,7 @@ export function JourneyPlans({ plan, interval, reason, onPlan, onInterval }: Pro
   }
   return (
     <View>
-      <Chips label={m.billing} options={offeredIntervals(plan).map((i) => ({ value: i, label: intervalName(i) }))} value={interval} onChange={(v) => onInterval(v as Interval)} />
+      <Chips label={m.billing} options={offeredIntervals(plan).map((i) => ({ value: i, label: i === "yearly" ? `${intervalName(i)} · ${messages.paid.paywall.recommended}` : intervalName(i) }))} value={interval} onChange={(v) => onInterval(v as Interval)} />
       <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={m.plan}>
         {PLANS.map((p) => {
           const on = p.id === plan;

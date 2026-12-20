@@ -116,7 +116,7 @@ function Questions() {
           <Segmented
             label={m.billingInterval}
             value={resolved.interval}
-            options={offeredIntervals(resolved.plan).map((i) => ({ value: i, label: all.plans.intervals[i] ?? INTERVALS[i].label }))}
+            options={offeredIntervals(resolved.plan).map((i) => ({ value: i, label: `${all.plans.intervals[i] ?? INTERVALS[i].label}${i === "yearly" ? ` · ${all.paid.paywall.recommended}` : ""}` }))}
             onChange={(i: Interval) => commit({ selection: { plan: resolved.plan, interval: i }, selectionSource: "explicit" })}
           />
           {storeOffer(resolved) ? <Text accessibilityLiveRegion="polite">{all.plans.per(storeOffer(resolved)!.price, all.plans.units[resolved.interval] ?? INTERVALS[resolved.interval].unit)}</Text> : null}

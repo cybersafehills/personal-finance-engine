@@ -37,14 +37,14 @@ export type Resolved = {
  * Precedence: an explicit in-app choice, then a validated marketing selection, then the
  * recommendation. An explicit or marketing plan is never silently replaced, so the suggestion
  * is returned alongside as a note. The interval follows the person's choice, falls back to
- * monthly where the plan isn't sold at it (Business is never weekly), and defaults to monthly.
+ * monthly where the plan isn't sold at it (Business is never weekly), and defaults to yearly.
  * An already-active subscription is handled by the caller before this is reached.
  */
 export function resolveSelection(input: { explicit: Choice; marketing: Choice; answers: Answers }): Resolved {
   const rec = recommendPlan(input.answers);
   const picked = input.explicit ?? input.marketing;
   if (!picked) {
-    return { plan: rec.plan, interval: "monthly", source: "recommended", alternative: null, reason: rec.reason };
+    return { plan: rec.plan, interval: "yearly", source: "recommended", alternative: null, reason: rec.reason };
   }
   const interval = intervalFor(picked.plan, picked.interval);
   return {

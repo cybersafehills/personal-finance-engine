@@ -62,9 +62,9 @@ describe("skipping the questions", () => {
   it("drops a forged flag that is not exactly true", () => {
     expect(parseDraft(JSON.stringify({ ...emptyDraft(NOW), introSkipped: "yes" }), NOW)!.introSkipped).toBeUndefined();
   });
-  it("suggests the default plan, monthly, when no question was answered", () => {
+  it("suggests the default plan, yearly, when no question was answered", () => {
     expect(recommendPlan({}).plan).toBe("personal");
-    expect(resolveSelection({ explicit: null, marketing: null, answers: {} })).toMatchObject({ plan: "personal", interval: "monthly", source: "recommended" });
+    expect(resolveSelection({ explicit: null, marketing: null, answers: {} })).toMatchObject({ plan: "personal", interval: "yearly", source: "recommended" });
   });
 });
 
@@ -84,8 +84,8 @@ describe("recommendation", () => {
     const m = resolveSelection({ explicit: null, marketing: { plan: "vip", interval: "yearly" }, answers: { intent: "personal_finances" } });
     expect(m).toMatchObject({ plan: "vip", interval: "yearly", source: "marketing" });
   });
-  it("defaults to monthly and never offers weekly Business", () => {
-    expect(resolveSelection({ explicit: null, marketing: null, answers: { intent: "business" } })).toMatchObject({ plan: "business", interval: "monthly", source: "recommended" });
+  it("defaults to yearly and never offers weekly Business", () => {
+    expect(resolveSelection({ explicit: null, marketing: null, answers: { intent: "business" } })).toMatchObject({ plan: "business", interval: "yearly", source: "recommended" });
     expect(resolveSelection({ explicit: { plan: "business", interval: "weekly" }, marketing: null, answers: {} }).interval).toBe("monthly");
   });
 });

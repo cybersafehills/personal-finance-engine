@@ -23,7 +23,7 @@ export function usePlanStep() {
   const visible = plansVisible();
   const [offer, setOffer] = useState<Offer>(() => (plansVisible() ? undefined : null));
   const [plan, setPlan] = useState<PlanId>("personal");
-  const [interval, setInterval] = useState<Interval>("monthly");
+  const [interval, setInterval] = useState<Interval>("yearly");
 
   useEffect(() => {
     // No plans or prices until they can be bought (see plan/visibility).
@@ -35,7 +35,7 @@ export function usePlanStep() {
         if (!growth?.selection || growth.paywallSeen || current.plan !== "free") return setOffer(null);
         const chosen = resolveSelection({ explicit: growth.selection, marketing: null, answers: growth.answers });
         setPlan(chosen.plan);
-        setInterval(chosen.interval);
+        setInterval(growth.source === "recommended" ? "yearly" : chosen.interval);
         setOffer({ growth, reason: resolveSelection({ explicit: null, marketing: null, answers: growth.answers }).reason });
       })
       // Unread means unshown here; nothing is marked, so Home can still offer it later.
