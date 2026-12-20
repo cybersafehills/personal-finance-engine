@@ -9,7 +9,7 @@ import { useSession } from "@/features/auth/SessionProvider";
 import { listPayerAccounts, type PayerAccount } from "@/features/pay/accounts";
 import { kigaliToday } from "@/features/recurring/display";
 import {
-  HOW_OFTEN, REMIND_OPTIONS, howOftenFor, parseRecurringDraft, type HowOften, type RecurringDraft,
+  HOW_OFTEN, REMIND_OPTIONS, howOftenFor, remindDays, remindValue, parseRecurringDraft, type HowOften, type RecurringDraft,
 } from "@/features/recurring/form";
 import {
   createRecurring, getRecurring, prefillFromTransaction, updateRecurring, type RecurringPayment, type TransactionPrefill,
@@ -196,8 +196,8 @@ function RecurringForm({ loaded }: { loaded: Loaded }) {
       <SelectField
         label="Remind me"
         options={REMIND_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-        value={String(draft.remindDaysBefore)}
-        onChange={(v) => { if (v !== null) set("remindDaysBefore", Number(v)); }}
+        value={remindValue(draft.remindDaysBefore)}
+        onChange={(v) => { if (v !== null) set("remindDaysBefore", remindDays(v)); }}
       />
       <TextField label="Note (optional)" value={draft.note} onChangeText={(v) => set("note", v)} maxLength={500} multiline />
 

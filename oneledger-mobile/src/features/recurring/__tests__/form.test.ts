@@ -1,5 +1,5 @@
-import { howOftenFor, parseRecurringDraft, type RecurringDraft } from "../form";
-import { monthlyTotals, monthlyTotalText, recurringAmount } from "../display";
+import { howOftenFor, parseRecurringDraft, remindDays, remindValue, type RecurringDraft } from "../form";
+import { monthlyTotals, monthlyTotalText, payNowRoute, recurringAmount } from "../display";
 import { sortRecurring, type RecurringPayment } from "../queries";
 
 jest.mock("@/api/supabase", () => ({ supabase: null }));
@@ -26,6 +26,13 @@ describe("the recurring payment form", () => {
     expect(parseRecurringDraft({ ...base, firstDate: TODAY }, TODAY, "2026-12-19"))
       .toEqual({ values: expect.objectContaining({ anchor_date: TODAY, next_due_date: "2027-01-18" }) });
   });
+  it("keeps a payment with no reminders", () => {
+    expect(remindValue(null)).toBe("none");
+    expect(remindDays("none")).toBeNull();
+    expect(remindDays(remindValue(3))).toBe(3);
+    expect(parseRecurringDraft({ ...base, remindDaysBefore: null }, TODAY))
+      .toEqual({ values: expect.objectContaining({ reminder_days_before: null }) });
+  });
   it("says what is wrong in plain words", () => {
     expect(parseRecurringDraft({ ...base, name: "  " }, TODAY)).toEqual({ error: expect.stringMatching(/name/) });
     expect(parseRecurringDraft({ ...base, amount: "0" }, TODAY)).toEqual({ error: expect.stringMatching(/amount/) });
@@ -45,7 +52,7 @@ const p = (over: Partial<RecurringPayment>): RecurringPayment => ({
   id: "r", name: "Rent", direction: "out", amountMinor: 150000, amountVaries: false, currency: "RWF", accountId: null,
   accountName: null, counterpartyName: null, cadence: "monthly", intervalCount: 1, anchorDate: "2026-01-05",
   nextDueDate: "2027-01-05", endsOn: null, reminderDaysBefore: 1, status: "active", lastSettledOn: null,
-  lastSettledAction: null, note: null, ...over,
+  lastSettledAction: null, note: null, sourceTransactionId: null, ...over,
 });
 
 describe("showing recurring payments", () => {
@@ -64,5 +71,21 @@ describe("showing recurring payments", () => {
       "About RWF 163,000 going out · RWF 400,000 coming in a month",
       "About USD 10.00 going out a month",
     ]);
+  });
+});
+
+describe("Pay now", () => {
+  it("goes back to the payee it was made from, with the declared amount", () => {
+    expect(payNowRoute(p({ sourceTransactionId: "t1" }))).toEqual({ pathname: "/pay-again", params: { txn: "t1", amount: "150000" } });
+  });
+  it("opens the pay form for one set up by hand", () => {
+    expect(payNowRoute(p({ counterpartyName: " Landlord " }))).toEqual({ pathname: "/pay-new", params: { type: "pay_person", amount: "150000", name: "Landlord" } });
+    expect(payNowRoute(p({}))).toEqual({ pathname: "/pay-new", params: { type: "pay_person", amount: "150000" } });
+  });
+  it("is not offered for money coming in, paused or ended ones, or other currencies", () => {
+    expect(payNowRoute(p({ direction: "in" }))).toBeNull();
+    expect(payNowRoute(p({ status: "paused" }))).toBeNull();
+    expect(payNowRoute(p({ status: "ended" }))).toBeNull();
+    expect(payNowRoute(p({ currency: "USD" }))).toBeNull();
   });
 });

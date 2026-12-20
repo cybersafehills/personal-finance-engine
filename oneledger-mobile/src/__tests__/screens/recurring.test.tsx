@@ -6,7 +6,7 @@ import type { RecurringPayment } from "@/features/recurring/queries";
 import { router } from "@/test/router-mock";
 
 const mockStoreGet = jest.fn();
-let mockFlags: { recurring?: boolean } | null = { recurring: true };
+let mockFlags: { recurring?: boolean; assistedPay?: boolean } | null = { recurring: true, assistedPay: true };
 let mockRole = "owner";
 const mockList = jest.fn();
 const mockSettle = jest.fn();
@@ -29,7 +29,7 @@ const rent: RecurringPayment = {
   id: "r1", name: "Rent", direction: "out", amountMinor: 150000, amountVaries: false, currency: "RWF", accountId: "a1",
   accountName: "MoMo", counterpartyName: null, cadence: "monthly", intervalCount: 1, anchorDate: "2026-01-19",
   nextDueDate: "2026-12-19", endsOn: null, reminderDaysBefore: 1, status: "active", lastSettledOn: null,
-  lastSettledAction: null, note: null,
+  lastSettledAction: null, note: null, sourceTransactionId: null,
 };
 const salary: RecurringPayment = { ...rent, id: "r2", name: "Salary", direction: "in", amountMinor: 400000, anchorDate: "2026-01-25", nextDueDate: "2026-12-25" };
 
@@ -39,7 +39,7 @@ const show = (prefs: object = {}) => {
 };
 
 beforeEach(() => {
-  mockFlags = { recurring: true };
+  mockFlags = { recurring: true, assistedPay: true };
   mockRole = "owner";
   mockList.mockReset().mockResolvedValue([rent, salary]);
   mockSettle.mockReset().mockResolvedValue("2027-01-19");
@@ -71,6 +71,36 @@ describe("Recurring payments screen", () => {
     await waitFor(() => expect(mockSettle).toHaveBeenCalledWith("r1", "2026-12-19", "skipped"));
   });
 
+  it("Pay now pays the same person again, with the amount filled in", async () => {
+    mockList.mockResolvedValue([{ ...rent, sourceTransactionId: "t9" }, salary]);
+    await show();
+    await fireEvent.press(await screen.findByText("Pay now"));
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/pay-again", params: { txn: "t9", amount: "150000" } });
+    // Preparing a payment is not paying it: nothing is marked paid until the person says so.
+    expect(mockSettle).not.toHaveBeenCalled();
+  });
+
+  it("Pay now on one set up by hand opens the pay form with the amount and who it's for", async () => {
+    mockList.mockResolvedValue([{ ...rent, counterpartyName: "Landlord" }]);
+    await show();
+    await fireEvent.press(await screen.findByText("Pay now"));
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/pay-new", params: { type: "pay_person", amount: "150000", name: "Landlord" } });
+  });
+
+  it("offers no Pay now where paying from OneLedger is off", async () => {
+    mockFlags = { recurring: true, assistedPay: false };
+    await show();
+    expect(await screen.findByText("Rent")).toBeTruthy();
+    expect(screen.queryByText("Pay now")).toBeNull();
+  });
+
+  it("offers no Pay now for money coming in", async () => {
+    mockList.mockResolvedValue([salary]);
+    await show();
+    expect(await screen.findByText("Received")).toBeTruthy();
+    expect(screen.queryByText("Pay now")).toBeNull();
+  });
+
   it("offers to add one when there are none", async () => {
     mockList.mockResolvedValue([]);
     await show();
@@ -83,6 +113,7 @@ describe("Recurring payments screen", () => {
     await show();
     expect(await screen.findByText("Rent")).toBeTruthy();
     expect(screen.queryByText("Paid")).toBeNull();
+    expect(screen.queryByText("Pay now")).toBeNull();
     expect(screen.queryByText("Edit")).toBeNull();
   });
 

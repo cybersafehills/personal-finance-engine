@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { Alert, View } from "react-native";
 
 import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, SkeletonRows, Text } from "@/components/ds";
-import { monthlyTotals, monthlyTotalText, kigaliToday, recurringAmount } from "@/features/recurring/display";
+import { monthlyTotals, monthlyTotalText, kigaliToday, payNowRoute, recurringAmount } from "@/features/recurring/display";
 import {
   deleteRecurring, listRecurring, pauseRecurring, resumeRecurring, settleRecurring, type RecurringPayment,
 } from "@/features/recurring/queries";
@@ -92,6 +92,7 @@ export default function Recurring() {
                   payment={p}
                   today={today}
                   canEdit={canEdit}
+                  canPay={flags?.assistedPay === true}
                   onSettle={(action) => act(() => settleRecurring(p.id, p.nextDueDate, action))}
                   onToggle={() => act(() => (p.status === "paused" ? resumeRecurring(p, today) : pauseRecurring(p)))}
                   onDelete={() => Alert.alert(`Delete ${p.name}?`, "It stops reminding you. Payments already made are not affected.", [
@@ -108,10 +109,12 @@ export default function Recurring() {
   );
 }
 
-function RecurringCard({ payment: p, today, canEdit, onSettle, onToggle, onDelete }: {
+function RecurringCard({ payment: p, today, canEdit, canPay, onSettle, onToggle, onDelete }: {
   payment: RecurringPayment;
   today: string;
   canEdit: boolean;
+  /** Paying from OneLedger is switched on for this Space. */
+  canPay: boolean;
   onSettle: (action: "paid" | "skipped") => void;
   onToggle: () => void;
   onDelete: () => void;
@@ -122,6 +125,7 @@ function RecurringCard({ payment: p, today, canEdit, onSettle, onToggle, onDelet
   const state = dueState(p.nextDueDate, today).state;
   const late = p.status === "active" && state === "overdue";
   const near = p.status === "active" && (state === "today" || state === "tomorrow");
+  const pay = canPay ? payNowRoute(p) : null;
 
   return (
     <Card style={{ gap: space[2] }} testID={`recurring-${p.id}`}>
@@ -151,7 +155,11 @@ function RecurringCard({ payment: p, today, canEdit, onSettle, onToggle, onDelet
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           {p.status === "active" ? (
             <>
-              <Button label={p.direction === "in" ? "Received" : "Paid"} size="sm" onPress={() => onSettle("paid")}
+              {pay ? (
+                <Button label="Pay now" size="sm" onPress={() => router.push(pay)}
+                  accessibilityHint="Prepares the payment for you to send. Come back and tap Paid once it's gone." />
+              ) : null}
+              <Button label={p.direction === "in" ? "Received" : "Paid"} size="sm" variant={pay ? "secondary" : "primary"} onPress={() => onSettle("paid")}
                 accessibilityHint={`Marks the one due ${p.nextDueDate} as done and moves to the next date`} />
               <Button label="Skip this one" size="sm" variant="secondary" onPress={() => onSettle("skipped")} />
             </>

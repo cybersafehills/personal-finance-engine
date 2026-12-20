@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import {
   deleteRecurringAction,
@@ -9,7 +10,7 @@ import {
 } from "../../app/recurring/actions";
 import { InsightAmount } from "../insights/InsightAmount";
 import { formatMoney } from "../../lib/insights/insights-facts";
-import { formFromRow, type RecurringRow, shortDate } from "../../lib/recurring/recurring-display";
+import { formFromRow, payNowHref, type RecurringRow, shortDate } from "../../lib/recurring/recurring-display";
 import { dueState, dueText, scheduleLabel } from "../../shared/recurrence";
 import { type FormWallet, RecurringPaymentForm } from "./RecurringPaymentForm";
 
@@ -35,11 +36,14 @@ export function RecurringPaymentCard({
   wallets,
   walletName,
   today,
+  canPay = false,
 }: {
   row: RecurringRow;
   wallets: FormWallet[];
   walletName: string | null;
   today: string;
+  /** Paying from OneLedger is switched on for this Space (Pay now leads somewhere). */
+  canPay?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -49,6 +53,7 @@ export function RecurringPaymentCard({
 
   const schedule = { anchorDate: row.anchorDate, cadence: row.cadence, intervalCount: row.intervalCount };
   const income = row.direction === "in";
+  const payHref = canPay ? payNowHref(row) : null;
   const overdue = row.status === "active" && dueState(row.nextDueDate, today).state === "overdue";
   const dueSoon = row.status === "active" && ["today", "tomorrow"].includes(dueState(row.nextDueDate, today).state);
 
@@ -77,8 +82,9 @@ export function RecurringPaymentCard({
 
   return (
     <article
+      id={`recurring-${row.id}`}
       aria-labelledby={headingId}
-      className={`flex flex-col gap-3 rounded-card border bg-surface p-4 ${
+      className={`flex scroll-mt-24 flex-col gap-3 rounded-card border bg-surface p-4 ${
         overdue ? "border-attention" : "border-border-subtle"
       }`}
     >
@@ -152,10 +158,16 @@ export function RecurringPaymentCard({
           <div className="flex flex-wrap gap-2">
             {row.status === "active" && (
               <>
+                {payHref && (
+                  // Prepares the payment for the person to send; it is marked Paid only when they say so.
+                  <Link href={payHref} className={`${primary} inline-flex items-center`}>
+                    Pay now<span className="sr-only">{" "}{row.name}</span>
+                  </Link>
+                )}
                 <button
                   type="button"
                   disabled={pending}
-                  className={primary}
+                  className={payHref ? secondary : primary}
                   onClick={() => run(() => settleRecurringAction(row.id, row.nextDueDate, "paid"))}
                 >
                   {income ? "Received" : "Paid"}

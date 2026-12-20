@@ -8,6 +8,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleShee
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, recordPayHandoff, startSaveOn } from "@/api/mobile-api";
+import { openedWithValues } from "@/features/pay/opened-with";
 import { ReceiverField } from "@/features/pay/ReceiverField";
 import { Keypad } from "@/features/pay/Keypad";
 import { QuickRow } from "@/features/pay/QuickRow";
@@ -74,7 +75,7 @@ const CHECK_RECEIVER = "Check the receiver.";
 
 export default function PayNew() {
   const { fontScale, width } = useWindowDimensions();
-  const params = useLocalSearchParams<{ type?: string; contact?: string; saved?: string; template?: string; to?: string; name?: string; merchantCode?: string; merchantName?: string }>();
+  const params = useLocalSearchParams<{ type?: string; contact?: string; saved?: string; template?: string; to?: string; name?: string; merchantCode?: string; merchantName?: string; amount?: string }>();
   // One screen for people, banks and merchants; the receiver decides which. A type this
   // screen can't handle shows nothing to pay.
   const supported = params.type === undefined || params.type === "pay_person" || params.type === "pay_merchant";
@@ -124,7 +125,7 @@ export default function PayNew() {
   const [restored, setRestored] = useState(false);
   const userId = useSessionUserId();
   const { activeId } = useActiveSpace();
-  const draft = usePaymentDraft(userId, activeId, !!(params.contact || params.to || params.saved || params.template || params.merchantCode), {
+  const draft = usePaymentDraft(userId, activeId, openedWithValues(params), {
     receiver: recipientText, name, amount: amountText, accountId,
     choice: receiverChoice?.text === recipientText ? receiverChoice.choice : null,
     request: tracker.snapshot(),
@@ -168,8 +169,10 @@ export default function PayNew() {
 
   // Opened from a person's page ("Pay this person"): their number or code and name, once.
   const [linkApplied, setLinkApplied] = useState(false);
-  if (!linkApplied && (params.to || params.name) && !params.saved && !params.template) {
+  if (!linkApplied && (params.to || params.name || params.amount) && !params.saved && !params.template) {
     setLinkApplied(true);
+    // "Pay now" on a recurring payment: the amount it was set up with, in whole RWF.
+    if (typeof params.amount === "string" && /^[1-9]\d{0,11}$/.test(params.amount)) setAmountText(params.amount);
     if (params.to) {
       setRecipientText(params.to);
       if (params.type === "pay_merchant") setReceiverChoice({ text: params.to, choice: "merchant" });
