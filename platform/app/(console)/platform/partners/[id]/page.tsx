@@ -88,7 +88,7 @@ function Results({ o, stats, days }: { o: Offer; stats: OfferStats | null; days:
       action={<nav aria-label="Results period" className="flex gap-1">{PERIODS.map((p) => <Link key={p} href={`/platform/partners/${o.id}?days=${p}`} aria-current={p === days ? "page" : undefined} className={`rounded-control px-2 py-1 text-xs ${p === days ? "bg-surface-muted font-semibold text-text" : "text-text-3 hover:text-text"}`}>{p} days</Link>)}</nav>}>
       {stats.measurement_enabled ? null : <p className="mb-3 rounded-control border border-line bg-surface-muted p-2 text-xs text-text-2">Counting is OFF, so nothing new is being recorded. A Platform Owner can turn it on in <Link href="/platform/partners/placements" className="text-accent hover:underline">Placement settings</Link>.</p>}
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <KpiCard label="Shown" value={t.views} spark={series.map((d) => d.views)} help="Counted once per offer and place per day on each phone" />
+        <KpiCard label="Shown" value={t.views} spark={series.map((d) => d.views)} help="Once per offer and place per day while the app stays open on a phone; reopening the app can count again" />
         <KpiCard label="Opened" value={t.opens} hint={`${rate(t.opens, t.views)} of shown`} />
         <KpiCard label="Tapped through" value={t.visits} hint={`${rate(t.visits, t.views)} of shown`} help="Taps on the brand's link, website or app button" />
       </div>

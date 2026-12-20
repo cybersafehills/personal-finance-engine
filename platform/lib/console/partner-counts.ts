@@ -1,4 +1,4 @@
-// Anonymous offer counts (20270320000000): daily totals per offer and place, reported by the apps.
+// Anonymous offer counts (20270330000000): daily totals per offer and place, reported by the apps.
 // No person, device or session sits behind a number, so there are no "unique users" here.
 
 export type Totals = { views: number; opens: number; visits: number };
@@ -52,13 +52,24 @@ export function fillDays(from: string, days: number, rows: DayRow[]): DayRow[] {
   return out;
 }
 
+const OTHER = "__other__";
+/** Places under this many views are folded together for the partner, so a tiny number does not point at one person. */
+export const PARTNER_MIN_VIEWS = 10;
+export function placesForPartner(rows: PlacementRow[]): PlacementRow[] {
+  const shown = rows.filter((r) => r.views >= PARTNER_MIN_VIEWS);
+  const small = rows.filter((r) => r.views < PARTNER_MIN_VIEWS);
+  if (!small.length) return shown;
+  const other = small.reduce((a, r) => ({ placement: OTHER, views: a.views + r.views, opens: a.opens + r.opens, visits: a.visits + r.visits }), { placement: OTHER, views: 0, opens: 0, visits: 0 });
+  return [...shown, other];
+}
+
 /** Plain text a partner can be sent: the period, the totals, the rates, and the split by place. */
 export function partnerSummary(offer: { title: string; advertiser: string }, s: OfferStats): string {
   const lines = [
     `${offer.advertiser}: ${offer.title}`,
     `Last ${s.days} days (from ${s.from}), OneLedger app`,
     `Shown ${s.totals.views} · Opened ${s.totals.opens} (${rate(s.totals.opens, s.totals.views)}) · Tapped through to you ${s.totals.visits} (${rate(s.totals.visits, s.totals.views)} of views)`,
-    ...s.by_placement.map((p) => `  ${surfaceName(p.placement)}: shown ${p.views}, opened ${p.opens}, tapped through ${p.visits}`),
+    ...placesForPartner(s.by_placement).map((p) => `  ${p.placement === OTHER ? "Other places" : surfaceName(p.placement)}: shown ${p.views}, opened ${p.opens}, tapped through ${p.visits}`),
     "Counts are anonymous totals reported by the app. They contain nothing about any person.",
   ];
   return lines.join("\n");

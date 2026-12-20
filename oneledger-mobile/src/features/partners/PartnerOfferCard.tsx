@@ -1,5 +1,6 @@
 import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useState } from "react";
+import { useIsFocused } from "expo-router";
 import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { Text } from "@/components/ds";
 import { useMotionReduced } from "@/motion/preferences";
@@ -150,8 +151,9 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
     return () => clearTimeout(timer);
   }, [rotates, current, count, config.loop, config.intervalSec, fade]);
   const shownIds = mode === "live" && count ? [offers[current]?.id, config.format === "square" && count > 1 ? offers[(current + 1) % count]?.id : undefined].filter((x): x is string => !!x).join(",") : "";
-  // Counted only when it is really on screen here (the slot matches and nothing blocks it); see ./counts.ts.
-  const visible = !!shownIds && !(slot && config.position !== slot) && !guides?.active && ready;
+  // Counted only while this screen is in front and the placement really shows here (slot matches, nothing blocks it).
+  const focused = useIsFocused();
+  const visible = focused && !!shownIds && !(slot && config.position !== slot) && !guides?.active && ready;
   useEffect(() => { if (visible) for (const offerId of shownIds.split(",")) offerCounts.view(offerId, id); }, [visible, shownIds, id]);
   // A screen with a top and a bottom slot shows the placement only where the platform put it.
   if (slot && config.position !== slot) return null;
@@ -182,7 +184,8 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
 /** Counts the listed offers as shown on a screen that is not a placement (the Offers list). Renders nothing. */
 export function OfferViewCounter({ offerIds, surface = "offers" }: { offerIds: string[]; surface?: CountSurface }) {
   const { mode } = usePartnerPreview();
-  const key = mode === "live" ? offerIds.join(",") : "";
+  const focused = useIsFocused();
+  const key = mode === "live" && focused ? offerIds.join(",") : "";
   useEffect(() => { if (key) for (const offerId of key.split(",")) offerCounts.view(offerId, surface); }, [key, surface]);
   return null;
 }

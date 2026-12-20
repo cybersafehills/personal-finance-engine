@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fillDays, partnerSummary, periodFrom, rate, surfaceName, type OfferStats } from "./partner-counts.ts";
+import { fillDays, partnerSummary, placesForPartner, periodFrom, rate, surfaceName, type OfferStats } from "./partner-counts.ts";
 
 test("rate shows a dash when nothing was shown", () => {
   assert.equal(rate(3, 0), "—");
@@ -39,11 +39,18 @@ test("the partner summary states the totals, rates and that it is anonymous", ()
     days: 30, from: "2027-01-01", measurement_enabled: true,
     totals: { views: 200, opens: 20, visits: 5 },
     all_time: { views: 200, opens: 20, visits: 5, first_day: "2027-01-02", last_day: "2027-01-30" },
-    by_placement: [{ placement: "home", views: 150, opens: 15, visits: 4 }],
+    by_placement: [{ placement: "home", views: 150, opens: 15, visits: 4 }, { placement: "plan", views: 3, opens: 1, visits: 1 }, { placement: "offers", views: 2, opens: 0, visits: 0 }],
     by_day: [],
   };
   const text = partnerSummary({ title: "Faster data", advertiser: "Acme" }, s);
   assert.match(text, /Shown 200 · Opened 20 \(10%\) · Tapped through to you 5 \(2\.5% of views\)/);
   assert.match(text, /Home: shown 150/);
   assert.match(text, /anonymous/);
+  assert.match(text, /Other places: shown 5, opened 1, tapped through 1/);
+  assert.doesNotMatch(text, /Plan:/);
+});
+
+test("places with enough views are kept as they are", () => {
+  assert.deepEqual(placesForPartner([{ placement: "home", views: 10, opens: 0, visits: 0 }]), [{ placement: "home", views: 10, opens: 0, visits: 0 }]);
+  assert.deepEqual(placesForPartner([]), []);
 });

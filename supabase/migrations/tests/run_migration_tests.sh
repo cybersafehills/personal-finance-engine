@@ -775,7 +775,7 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Access grants (20270316000000): platform_access_grants (RLS on, service_role read only): 206.
 # App Experience (20270309000000) adds user_feature_discovery (RLS on, own rows): 207.
 # Referral rewards (20270317000000): referral_rewards (RLS on, own rows readable): 208.
-# Partner offer counts (20270320000000): partner_measurement and partner_offer_counts
+# Partner offer counts (20270330000000): partner_measurement and partner_offer_counts
 # (RLS on, service_role read only). 210 + 2 = 212.
 if [ "$TABLE_COUNT" = "212" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
@@ -1210,7 +1210,7 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Referral rewards (20270317000000): console_set_referral_campaign goes; campaign, save, action, check and
 # referral_public_offer arrive = 294.
 # Import into the first account (20270318000000): prepare_personal_import_accounts = 295.
-# Partner offer counts (20270320000000): partner_count, console_partner_measurement_set,
+# Partner offer counts (20270330000000): partner_count, console_partner_measurement_set,
 # console_partner_offer_stats. 297 + 3 = 300.
 if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "300" ]; then
   pass "authenticated holds EXECUTE on exactly the 300 functions expected, no more"
@@ -10573,7 +10573,7 @@ check_console "the feed carries the live banner path" "$BRAND_FEED" "wide-000000
 check_console "the feed carries the brand website" "$BRAND_FEED" '"website": "https://acme.example"'
 check_console_ok "an offer's banner can be cleared once paused" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_offer_decide('$PO1', 'pause'); select public.console_partner_asset_clear('$PO1', 'wide');")"
 if psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events where action in ('partners.brand_updated','partners.creative_set','partners.creative_cleared');" | grep -qv '^0$'; then pass "Console: brand and creative changes are audited"; else fail "Console: brand/creative changes were not audited"; fi
-# Anonymous offer counts (20270320000000). PO1 is paused and PO2 (Banking) is live here.
+# Anonymous offer counts (20270330000000). PO1 is paused and PO2 (Banking) is live here.
 check_console "the feed says not to count by default" "$(console_call "$USER_A" aal1 "select public.partner_feed();")" '"measure": false'
 check_console "counting is a no-op while measurement is off" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"home\",\"views\":1}]'::jsonb);")" "} 0 $"
 check_console "support cannot switch counting on" "$(console_call "$CON_SUPPORT" aal2 "select public.console_partner_measurement_set(true);")" "not_authorized"

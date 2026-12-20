@@ -1,3 +1,4 @@
+import { kigaliDateKey } from "@/lib/kigali-time";
 import type { PlacementId } from "./model";
 
 /**
@@ -17,7 +18,8 @@ type Sender = (rows: CountRow[]) => Promise<void>;
 export const CALL_LIMITS = { views: 20, opens: 5, visits: 5, rows: 30 } as const;
 const FLUSH_AFTER_MS = 20_000;
 
-export function createOfferCounter(send: Sender, now: () => Date = () => new Date()) {
+/** `today` gives the Kigali calendar day, the same day the database files counts under. */
+export function createOfferCounter(send: Sender, today: () => string = () => kigaliDateKey(new Date().toISOString())) {
   let enabled = false;
   const pending = new Map<string, CountRow>();
   const seen = new Set<string>();
@@ -25,15 +27,15 @@ export function createOfferCounter(send: Sender, now: () => Date = () => new Dat
   let timer: ReturnType<typeof setTimeout> | null = null;
   let seenDay = "";
 
-  const day = () => now().toISOString().slice(0, 10);
   const schedule = () => { if (!timer) timer = setTimeout(() => { timer = null; void flush(); }, FLUSH_AFTER_MS); };
 
   function add(kind: CountKind, offer: string, placement: CountSurface) {
     if (!enabled || offer.startsWith("example-")) return;
     if (kind === "view") {
-      // One view per offer and place per day on this phone, so a carousel coming round again is not a new view.
-      const today = day();
-      if (today !== seenDay) { seen.clear(); seenDay = today; }
+      // One view per offer and place per day while the app stays open, so a carousel coming round again is
+      // not a new view. Nothing is stored on the phone, so reopening the app the same day can count again.
+      const day = today();
+      if (day !== seenDay) { seen.clear(); seenDay = day; }
       const key = `${offer}|${placement}`;
       if (seen.has(key)) return;
       seen.add(key);
@@ -63,6 +65,7 @@ export function createOfferCounter(send: Sender, now: () => Date = () => new Dat
   return {
     /** Follows the owner's switch. Turning it off drops anything not yet sent. */
     setEnabled(next: boolean) {
+      if (next === enabled) return;
       enabled = next;
       if (!next) { pending.clear(); seen.clear(); lastSurface.clear(); if (timer) { clearTimeout(timer); timer = null; } }
     },

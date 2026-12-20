@@ -5,7 +5,7 @@ appears and each day:
 
 | Number | Counted when |
 |---|---|
-| **Shown** | The offer is on screen in a placement, or listed on Offers & partners. Once per offer and place per day on each phone, so a carousel coming round again is not a new view |
+| **Shown** | The offer is in a placement on the screen in front, or listed on Offers & partners (including further down the list). Once per offer and place per Kigali day while the app stays open, so a carousel coming round again is not a new view; reopening the app the same day can count it again |
 | **Opened** | Someone taps the offer and its sheet opens |
 | **Tapped through** | Someone taps the brand's Visit, Website or Get the app button and the link opens |
 
@@ -19,8 +19,9 @@ Counting is **OFF** until the Platform Owner turns it on, and it only runs while
 
 Do these in order. Counting must not start while any public statement still says offers are not counted.
 
-1. **Legal review** of the new wording in the privacy policy (Sponsored offers section, dated 20 December
-   2026), then deploy the website so `/legal/privacy` shows it.
+1. **Legal review** of the wording in `docs/policy-compliance/drafts/offer-counts-privacy.md`. Apply it to
+   the privacy policy (website, then regenerate the app copy), and deploy the website so `/legal/privacy`
+   shows it. The published policy still says offers are not counted until you do.
 2. **App Store Connect → App Privacy:** add **Advertising Data**, *Not linked to you*, *Not used for
    tracking*. Purposes to confirm with legal: **Analytics** and **Third-Party Advertising** (the totals help
    sell and report on third-party offers). Update `docs/policy-compliance/app-store-connect-review.md`.
@@ -30,7 +31,7 @@ Do these in order. Counting must not start while any public statement still says
    `docs/policy-compliance/ios-1.0-store-materials.md` with the new text there, and paste it into the next
    submission. Do not turn counting on while a build is in review with the old text.
 5. **Ship an app build** that contains this change. Older builds never send counts, which is safe.
-6. Apply migration `20270320000000_partner_offer_counts` (normal Deploy Supabase run on green main) and
+6. Apply migration `20270330000000_partner_offer_counts` (normal Deploy Supabase run on green main) and
    deploy the platform console.
 7. Console → Partners & Placements → Placement settings → **Turn counting ON**. The change is audited.
 
@@ -42,6 +43,8 @@ Keep credit and loan offers off until App Review is over, as before.
   the partner.
 - **Partners list:** the 30-day total across all offers.
 - Rates are shown against *Shown*. There are no "unique users": nothing identifies a person.
+- The partner summary folds places with fewer than 10 views into "Other places", so a tiny number does
+  not single out one person's action. The console itself shows every number to staff.
 - The figures are **reported by the apps**. Because nothing is tied to a person, the database cannot tell a
   real view from a modified app sending invented numbers. Each call is capped (20 views, 5 opens, 5 taps per
   offer and place, 30 rows) and only live offers are counted. Present the numbers to partners as
@@ -57,9 +60,9 @@ delivery off also stops counting.
 
 | Part | Where |
 |---|---|
-| Tables, switch, counter, console reads | `supabase/migrations/20270320000000_partner_offer_counts.sql` |
+| Tables, switch, counter, console reads | `supabase/migrations/20270330000000_partner_offer_counts.sql` |
 | Database tests | `supabase/migrations/tests/run_migration_tests.sh` ("Anonymous offer counts") |
 | App counter (batching, once-a-day views, limits) | `oneledger-mobile/src/features/partners/counts.ts`, `offer-counts.ts` |
 | Where the app counts | `PartnerOfferCard.tsx` (shown, opened), `OfferActions.tsx` (tapped through), `PartnerPreviewProvider.tsx` (switch, send on background) |
 | Console | `platform/app/(console)/platform/partners` (Results card, switch), `platform/lib/console/partner-counts.ts` |
-| Privacy wording | `web/components/legal/PrivacyPolicy.tsx`, regenerated into `oneledger-mobile/src/features/legal/content.ts` |
+| Privacy wording (draft, not applied) | `docs/policy-compliance/drafts/offer-counts-privacy.md` |

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import { useSession } from "@/features/auth/SessionProvider";
 import { kigaliDateKey } from "@/lib/kigali-time";
@@ -42,7 +42,8 @@ export function PartnerPreviewProvider({ children }: { children: ReactNode }) {
   const catalog = previewOn ? PREVIEW_OFFERS : live ? feed.offers : NO_OFFERS;
   const today = kigaliDateKey(new Date().toISOString());
   const counting = live && feed.measure;
-  useEffect(() => { offerCounts.setEnabled(counting); }, [counting]);
+  // A layout effect, so the switch is set before the placements' own effects count the first view.
+  useLayoutEffect(() => { offerCounts.setEnabled(counting); }, [counting]);
   useEffect(() => {
     if (!counting) return;
     const sub = AppState.addEventListener("change", next => { if (next !== "active") void offerCounts.flush(); });

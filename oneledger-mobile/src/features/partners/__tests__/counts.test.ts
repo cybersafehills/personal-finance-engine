@@ -4,11 +4,11 @@ import { parsePartnerFeed } from "../model";
 const OFFER = "11111111-1111-1111-1111-111111111111";
 const OTHER = "22222222-2222-2222-2222-222222222222";
 
-function setup(day = "2027-01-10T09:00:00Z") {
+function setup(start = "2027-01-10") {
   const sent: CountRow[][] = [];
-  let now = new Date(day);
-  const counter = createOfferCounter(async rows => { sent.push(rows); }, () => now);
-  return { counter, sent, setNow: (iso: string) => { now = new Date(iso); } };
+  let day = start;
+  const counter = createOfferCounter(async rows => { sent.push(rows); }, () => day);
+  return { counter, sent, setNow: (next: string) => { day = next; } };
 }
 
 describe("anonymous offer counts", () => {
@@ -50,7 +50,7 @@ describe("anonymous offer counts", () => {
     counter.view(OFFER, "home");
     await counter.flush();
     expect(sent).toHaveLength(1);
-    setNow("2027-01-11T09:00:00Z");
+    setNow("2027-01-11");
     counter.view(OFFER, "home");
     await counter.flush();
     expect(sent[1]).toEqual([{ offer: OFFER, placement: "home", views: 1, opens: 0, visits: 0 }]);
