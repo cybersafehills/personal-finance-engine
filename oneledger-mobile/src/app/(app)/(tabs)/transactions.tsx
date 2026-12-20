@@ -16,7 +16,7 @@ import {
   TextField,
 } from "@/components/ds";
 import { useChromeScroll } from "@/components/shell/useChromeScroll";
-import { groupByDay, groupByPeriod } from "@/features/transactions/display";
+import { groupByPeriod } from "@/features/transactions/display";
 import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
 import { LifetimeChips } from "@/features/transactions/LifetimeChips";
@@ -181,7 +181,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
         ref={listRef}
         onScroll={onScroll}
         scrollEventThrottle={32}
-        sections={minimal ? groupByPeriod(displayedRows, loadedAt) : groupByDay(displayedRows, loadedAt)}
+        sections={groupByPeriod(displayedRows, loadedAt)}
         extraData={senders}
         keyExtractor={(row) => row.id}
         contentContainerStyle={listContent}
@@ -198,8 +198,6 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
           <View style={{ gap: space[2] }}>
             <GuideSuggestion id={stats && stats.reviewCount > 0 && !accountId ? "inbox" : "transaction"} enabled={!loading && !error && displayedRows.length > 0} />
             {error && displayedRows.length > 0 ? <View style={{ gap: 8 }}><Text color="attention">{error} {t.showingPrevious}</Text><Button label={msg.common.tryAgain} onPress={() => void loadFirstPage(true)} variant="secondary" /></View> : null}
-            {/* Minimal shows its sponsored spot between the first two periods instead. */}
-            {!minimal ? <PartnerPlacement id="transactions" ready={!loading && !error && displayedRows.length > 0} /> : null}
             {/* Search and filters sit under the sponsored banner. */}
             <View style={{ gap: space[2], paddingTop: space[1] }}>
               <GuideAnchor id="transactions-search"><TextField
@@ -255,10 +253,11 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
             </View>
           );
         }}
-        // Minimal: the sponsored spot sits between the first period and the next, with room around it.
+        // Both styles: a slim sponsored banner between the transactions, after the first period
+        // (at the end of the list when there is only one).
         renderSectionFooter={({ section }) =>
-          minimal && "closesFirstPeriod" in section && section.closesFirstPeriod ? (
-            <PartnerPlacement id="transactions" style={{ marginTop: space[6], paddingHorizontal: space[4] }} ready={!loading && !error && displayedRows.length > 0} />
+          "closesFirstPeriod" in section && section.closesFirstPeriod ? (
+            <PartnerPlacement id="transactions" slim style={{ marginTop: space[5] }} ready={!loading && !error && displayedRows.length > 0} />
           ) : null
         }
         renderItem={({ item }) => (

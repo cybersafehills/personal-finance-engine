@@ -238,7 +238,7 @@ export type PeriodSection<T> = TransactionSection<T> & {
   period: string;
   /** The first day section of its period: draws the period heading. */
   opensPeriod: boolean;
-  /** The last day section of the first period, when another follows: the sponsored spot goes after it. */
+  /** The last day section of the first period: the sponsored spot goes after it (before the next period, or at the end when there is only one). */
   closesFirstPeriod: boolean;
 };
 
@@ -250,6 +250,6 @@ export function groupByPeriod<T extends Pick<TransactionRow, "occurred_at">>(tra
     ...s,
     period: periods[i],
     opensPeriod: i === 0 || periods[i - 1] !== periods[i],
-    closesFirstPeriod: periods[i] === periods[0] && i + 1 < days.length && periods[i + 1] !== periods[i],
+    closesFirstPeriod: periods[i] === periods[0] && (i + 1 === days.length || periods[i + 1] !== periods[i]),
   }));
 }
