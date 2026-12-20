@@ -63,6 +63,8 @@ rr_expect "reward terms are fixed once started" "$(rr_save "'$RR_C'" '{"friend_d
 rr_expect "an administrator cannot widen a running campaign" "$(rr_save "'$RR_C'" '{"max_referrals":5000}')" "not_authorized"
 rr_expect "credit terms are fixed once started" "$(rr_save "'$RR_C'" '{"credits_per_friend":50}' "$RR_OWNER")" "terms_locked"
 rr_expect "a campaign keeps its credit amount" "$(rr_q "select referral_credits || ':' || referral_credit_days from public.referral_campaigns where id = '$RR_C';")" "^5:180$"
+rr_expect "the credit amount cannot be set directly" "$(rr_save null '{"name":"x","reward_mode":"premium_days","reward_plan":"household","referrer_days":3,"referral_credits":100000}' >/dev/null; rr_q "select count(*) from public.referral_campaigns where referral_credits > 100;")" "^0$"
+rr_expect "out-of-range credits are refused" "$(rr_save null '{"name":"x","reward_mode":"premium_days","reward_plan":"household","referrer_days":3,"credits_per_friend":101}')" "invalid_campaign"
 rr_expect "wording can still change" "$(rr_save "'$RR_C'" '{"headline":"Bring a friend"}')" "^$RR_C$"
 rr_expect "the state cannot be changed through save" "$(rr_save "'$RR_C'" '{"enabled":false,"joined_count":99}'; rr_q "select enabled::text || joined_count from public.referral_campaigns where id = '$RR_C';")" "true0"
 
@@ -146,6 +148,8 @@ rr_expect "and the plan applies" "$(rr_plan 4)" "^household$"
 # --- Caps, expiry, manual review ----------------------------------------------
 # Credits past the free-days limit are promised and paid only while the credits ledger is on.
 rr_expect "with credits off, no credits are promised" "$(rr_see 1 "#>> '{offer,credits_per_friend}'")" "^0$"
+rr_user 31; rr_claim 31 "$RR_CODE" >/dev/null; rr_use 31 4 2; rr_q "select public.sweep_referrals();" >/dev/null
+rr_expect "with credits off, a friend past the cap earns no credits" "$(rr_q "select (select status from public.referral_attributions where invitee_id = '$(rr_id 31)') || ':' || (select count(*) from public.credit_lots where origin = 'referral');")" "^qualified:0$"
 rr_q "update public.credit_controls set enabled = true;" >/dev/null
 rr_expect "with credits on, the offer says 5 per later friend" "$(rr_see 1 "#>> '{offer,credits_per_friend}'"):$(rr_see 1 "#>> '{offer,credit_valid_months}'")" "^5:6$"
 rr_user 8; rr_claim 8 "$RR_CODE" >/dev/null; rr_use 8 4 2; rr_q "select public.sweep_referrals();" >/dev/null
@@ -211,7 +215,8 @@ psql -d pfe_rls -v ON_ERROR_STOP=1 -c "delete from public.transactions where wor
 rr_expect "a friend's account is erased" "$(rr_q "select count(*) from public.referral_rewards where user_id = '$(rr_id 2)';")" "^0$"
 rr_expect "what the inviter earned stays" "$(rr_q "select count(*) from public.referral_rewards where user_id = '$(rr_id 1)' and status = 'active';")" "^4$"
 # Friends 2, 3, 4, 6, 8 and 17, and the burst of six (11 to 16). One of them has since been erased.
-rr_expect "the console shows the figures" "$(rr_console "$RR_ADMIN" "select public.console_referral_campaign('$RR_C') #>> '{campaign,stats,joined}';")" "^12$"
+# 13 joined: includes person 31, the friend counted while credits were off.
+rr_expect "the console shows the figures" "$(rr_console "$RR_ADMIN" "select public.console_referral_campaign('$RR_C') #>> '{campaign,stats,joined}';")" "^13$"
 rr_expect "support cannot open campaigns" "$(rr_console "$CON_SUPPORT" "select public.console_referrals();")" "not_authorized"
 rr_q "update public.referral_campaigns set enabled = false;" >/dev/null
 rr_q "update public.subscription_provider_controls set enabled = false, reconcile_entitlements = false;" >/dev/null

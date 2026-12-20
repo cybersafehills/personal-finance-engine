@@ -112,6 +112,8 @@ begin
     if n.name is null or n.name || coalesce(n.headline, '') || coalesce(n.message, '') ~ '[[:cntrl:]]' then
       raise exception 'invalid_campaign' using errcode = '22023';
     end if;
+    -- The stored amount is only ever set through credits_per_friend below, never directly.
+    n.referral_credits := old.referral_credits; n.referral_credit_days := old.referral_credit_days;
     -- Credits for friends past the free-days limit come as credits_per_friend (0 = none) and
     -- credit_valid_months; a credits campaign fixes its own amount when it starts.
     if n.reward_mode = 'premium_days' and p_terms ? 'credits_per_friend' then
