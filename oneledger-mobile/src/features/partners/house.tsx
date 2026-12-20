@@ -79,11 +79,15 @@ function GiftArt({ size = 112 }: { size?: number }) {
 function Backdrop() {
   const look = useHouseLook();
   const id = `house-${useId().replace(/:/g, "")}`;
-  return <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} accessible={false} pointerEvents="none">
-    <Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="1"><Stop stopColor={look.ink}/><Stop offset="0.65" stopColor={look.ink}/><Stop offset="1" stopColor={look.inkAlt}/></LinearGradient></Defs>
-    <Rect width="100%" height="100%" fill={`url(#${id})`}/>
-    <Circle cx="88%" cy="20%" r={70} fill={look.lime} opacity={0.08}/>
-  </Svg>;
+  // Wrapped in an absolute View: an Svg sized "100%" inside a padded card only covers the padding box,
+  // which left a hard edge on the right and bottom.
+  return <View style={StyleSheet.absoluteFill} pointerEvents="none">
+    <Svg width="100%" height="100%" accessible={false}>
+      <Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="1"><Stop stopColor={look.ink}/><Stop offset="0.65" stopColor={look.ink}/><Stop offset="1" stopColor={look.inkAlt}/></LinearGradient></Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`}/>
+      <Circle cx="88%" cy="20%" r={70} fill={look.lime} opacity={0.08}/>
+    </Svg>
+  </View>;
 }
 
 const open = (promo: HousePromo) => router.push(promo.route);
