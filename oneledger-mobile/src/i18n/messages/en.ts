@@ -560,6 +560,7 @@ const en = {
       refreshes: (date: string) => `Refreshes ${date}`,
       creditsLeft: (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} credit${n === 1 ? "" : "s"} left`,
       monthTotal: (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} credits a month`,
+      exhausted: (date: string) => `Used up for this month. Refreshes ${date}.`,
       notice: (left: number, date: string) => `${String(left).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} credit${left === 1 ? "" : "s"} left · resets ${date}`,
       /** Costs come from CREDIT_COSTS (the server's credit_costs). */
       costs: (report: number, detailed: number, ai: number, aiLimit: number) => `A report or statement uses ${report} credits, a detailed statement ${detailed}, an AI insight ${ai} (plan credits pay for up to ${aiLimit} a month).`,

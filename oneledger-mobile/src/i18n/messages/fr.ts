@@ -541,6 +541,7 @@ const fr: Messages = {
       monthTotal: (n) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f")}\u00a0crédits par mois`,
       costs: (report, detailed, ai, aiLimit) => `Un rapport ou un relevé utilise ${report}\u00a0crédits, un relevé détaillé ${detailed}, une analyse IA ${ai} (les crédits du forfait en couvrent jusqu'à ${aiLimit} par mois).`,
       ownCredits: "Les crédits du forfait appartiennent à l'Espace, sont partagés et utilisés en premier. Les crédits que vous achetez ou gagnez sont à vous\u00a0: vous seul pouvez les utiliser, dans n'importe quel Espace.",
+      exhausted: (date) => `Épuisés pour ce mois-ci. Renouvelés le ${date}.`,
       notice: (left, date) => `${String(left).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f")}\u00a0crédit${left > 1 ? "s" : ""} restant${left > 1 ? "s" : ""} · renouvelés le ${date}`,
       usedFor: "Utilisés pour",
       creditsAMonth: "Crédits par mois",
