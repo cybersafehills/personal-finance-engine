@@ -11,6 +11,8 @@ import { StatementsTabs } from "../../components/StatementsTabs";
 import { isFinancialStatementsEnabled } from "../../lib/financial-statements";
 import { isInsightsCenterEnabled } from "../../lib/insights/insights-page-data";
 import { formatZonedDate, formatZonedDateTime } from "../../lib/format";
+import { isAiAssessmentEnabled } from "../../lib/ai/assessment-flag";
+import { isLenderSummaryEnabled } from "../../lib/lender-summary-flag";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     isInsightsCenterEnabled(),
   ]);
   const statementsEnabled = isFinancialStatementsEnabled();
+  const assessmentEnabled = isAiAssessmentEnabled();
+  const lenderSummaryEnabled = isLenderSummaryEnabled();
 
   return (
     <div>
@@ -32,6 +36,22 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         subtitle="Your daily financial reports"
         action={
           <div className="flex items-center gap-4">
+            {lenderSummaryEnabled && (
+              <Link
+                href="/reports/lender-summary"
+                className="text-sm font-medium text-accent hover:underline"
+              >
+                Lender summary
+              </Link>
+            )}
+            {assessmentEnabled && (
+              <Link
+                href="/reports/assessment"
+                className="text-sm font-medium text-accent hover:underline"
+              >
+                Assess my finances
+              </Link>
+            )}
             {insightsEnabled && (
               <Link
                 href="/insights"
@@ -51,9 +71,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       />
 
       <div className="mb-4 rounded-card border border-border-subtle p-4">
-        {credits?.enforced && <p className="mb-2 text-sm text-text-muted">{credits.credits.reports.remaining} of {credits.credits.reports.limit} report credits remaining this month.</p>}
+        {credits?.enforced && <p className="mb-2 text-sm text-text-muted">{credits.balance ? `${credits.balance.remaining} credits left this month. A report uses ${credits.credits.reports.cost ?? 10}.` : `${credits.credits.reports.remaining} reports left this month.`}</p>}
         <form action={requestDailyReport}><button className="min-h-11 font-medium text-accent" type="submit">Generate latest daily report</button></form>
-        {generation && <p role="status" className="text-sm text-text-muted">{generation === "credits_exhausted" ? "Your report credits are used for this month." : "A report could not be generated right now. Try again."}</p>}
+        {generation && <p role="status" className="text-sm text-text-muted">{generation === "credits_exhausted" ? "You don't have enough credits for another report this month." : "A report could not be generated right now. Try again."}</p>}
       </div>
       {/* Save On: fees saved by sending in parts, as its own section. Absent when Save On is off. */}
       <div className="mb-4 empty:hidden">

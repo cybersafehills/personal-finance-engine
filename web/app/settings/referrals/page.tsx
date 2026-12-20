@@ -4,7 +4,7 @@ import { supabaseSession } from "../../../lib/supabase-session-server";
 import { siteUrl } from "../../../lib/site-url";
 import { referralUrl } from "../../../lib/referrals/links";
 import {
-  daysOf, earnedDays, invitationText, nextMilestone, offerRules, offerTitle, parseReferralSummary, qualifyText,
+  creditSteps, daysOf, earnedDays, invitationText, nextMilestone, offerBlurb, offerRules, offerTitle, parseReferralSummary, qualifyText,
   referralCodeFrom, rewardPlanLabel, rewardState, rewardTitle, shareMessage, spacedCode,
 } from "../../../shared/referrals";
 import { claimReferral } from "./actions";
@@ -50,7 +50,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
   const notice = invitation ? invitationText(invitation) : null;
 
   return <div>
-    <PageHeader backHref="/settings" title="Invite friends" subtitle={offer ? "Free days for you and the people you bring." : "Bring someone you know to OneLedger."} />
+    <PageHeader backHref="/settings" title="Invite friends" subtitle={offer?.credits ? "OneLedger Credits for the friends you bring." : offer ? "Free days for you and the people you bring." : "Bring someone you know to OneLedger."} />
     <div className="flex flex-col gap-4">
       {result ? <p role="status" className={`${card} text-sm`}>{result}</p> : null}
 
@@ -76,10 +76,12 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
       {s.available && s.code ? <section className={`${card} flex flex-col gap-4`}>
         <div>
           <h2 className="text-lg font-semibold text-text-primary">{offer ? offerTitle(offer) : "Share OneLedger"}</h2>
-          <p className="mt-1 text-sm text-text-secondary">{offer?.message ?? (offer ? "When a friend gets going, the free days are added for you." : "Pass your invitation to someone who wants to see where their money goes.")}</p>
+          <p className="mt-1 text-sm text-text-secondary">{offer?.message ?? (offer ? offerBlurb(offer) : "Pass your invitation to someone who wants to see where their money goes.")}</p>
         </div>
         <ReferralShare url={s.url} code={s.code} text={shareMessage(s)} />
-        {offer ? <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-text-secondary">
+        {offer?.credits ? <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-text-secondary">
+          {creditSteps(offer).map(([title, detail]) => <li key={title}>{detail}</li>)}
+        </ol> : offer ? <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-text-secondary">
           <li>Share your code or link.</li>
           <li>Your friend joins and adds your code.</li>
           <li>They {qualifyText(offer)}.</li>

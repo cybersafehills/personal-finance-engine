@@ -39,6 +39,20 @@ enum StoreCore {
     return out
   }
 
+  /// Consumable products (OneLedger Credit packs). Separate from `products`, which keeps only
+  /// subscriptions. The server lists which pack ids exist; Apple supplies the local price.
+  static func consumables(_ ids: [String]) async throws -> [[String: Any]] {
+    var out: [[String: Any]] = []
+    for product in try await Product.products(for: ids) where product.type == .consumable {
+      out.append([
+        "id": product.id,
+        "displayPrice": product.displayPrice,
+        "currencyCode": product.priceFormatStyle.currencyCode,
+      ])
+    }
+    return out
+  }
+
   static func days(_ p: Product.SubscriptionPeriod) -> Int {
     switch p.unit {
     case .day: return p.value

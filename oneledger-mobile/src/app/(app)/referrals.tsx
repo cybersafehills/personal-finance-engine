@@ -101,7 +101,7 @@ function Invite({ summary }: { summary: ReferralSummary }) {
       </Svg>
       <View style={styles.heroIcon}><Feather name="gift" size={22} color={colors.onSolid} /></View>
       <Text variant="title" color="onSolid" accessibilityRole="header">{offer ? m.offerTitle(offer) : m.shareOneLedger}</Text>
-      <Text style={styles.heroText}>{offer ? offer.message ?? m.defaultMessage : m.noOffer}</Text>
+      <Text style={styles.heroText}>{offer ? offer.message ?? m.offerBlurb(offer) : m.noOffer}</Text>
       {code ? (
         <View accessible accessibilityLabel={m.yourCodeLabel(code.split("").join(" "))} style={styles.code}>
           <Text variant="caption" style={styles.heroText}>{m.yourCode}</Text>
@@ -126,7 +126,7 @@ function HowItWorks({ offer }: { offer: ReferralOffer }) {
   const plan = m.planLabel(offer.plan);
   const reward = offer.referrerDays && offer.friendDays ? m.youAndThem(m.daysOf(offer.referrerDays), plan, m.daysOf(offer.friendDays))
     : offer.referrerDays ? m.youGet(m.daysOf(offer.referrerDays), plan) : m.theyGet(m.daysOf(offer.friendDays), plan);
-  const steps: [string, string][] = [
+  const steps: [string, string][] = offer.credits ? m.creditSteps(offer) : [
     [m.shareCode, m.shareCodeDetail],
     [m.theyJoin, m.theyJoinDetail(m.qualifyText(offer))],
     [m.daysAdded, m.daysAddedDetail(reward)],

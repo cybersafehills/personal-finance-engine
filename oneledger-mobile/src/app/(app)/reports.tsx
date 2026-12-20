@@ -31,7 +31,7 @@ export default function Reports() {
       if ((result?.status === "generated" || result?.status === "already_exists") && result.reportRunId) {
         refresh();
         router.push({ pathname: "/report/[id]", params: { id: result.reportRunId } });
-      } else setGenerationMessage(result?.status === "credits_exhausted" ? getMessages().activity.reports.creditsUsed : getMessages().activity.reports.generationFailed);
+      } else setGenerationMessage(result?.status === "credits_exhausted" ? getMessages().paid.allowances.reportUsed : getMessages().activity.reports.generationFailed);
     } catch { setGenerationMessage(getMessages().activity.reports.generateError); }
     finally { setGenerating(false); }
   }

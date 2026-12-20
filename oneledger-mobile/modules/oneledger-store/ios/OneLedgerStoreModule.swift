@@ -22,6 +22,9 @@ public class OneLedgerStoreModule: Module {
     AsyncFunction("products") { (ids: [String]) async throws -> [[String: Any]] in
       try await StoreCore.products(ids)
     }
+    AsyncFunction("consumables") { (ids: [String]) async throws -> [[String: Any]] in
+      try await StoreCore.consumables(ids)
+    }
     AsyncFunction("purchase") { (id: String, accountToken: String) async throws -> [String: Any] in
       switch try await StoreCore.purchase(id, accountToken: accountToken) {
       case .purchased(let transaction): return ["status": "purchased", "transaction": transaction]

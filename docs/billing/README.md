@@ -1,5 +1,7 @@
 # Billing engine (dark)
 
+> **Credits:** plan credits belong to the Space; bought and reward credits belong to the person who bought or earned them. See [credits.md](credits.md).
+
 Status: built, tested, **off**. No payment is processed, no price is live, no entitlement is enforced from this work. Migration `20270315000000` is not applied to production.
 
 ## What was already on main, and what this adds

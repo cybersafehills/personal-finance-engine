@@ -22,7 +22,12 @@ export type RewardPlan = "personal_plus" | "household";
 export type ReferralOffer = {
   headline: string | null;
   message: string | null;
-  plan: RewardPlan;
+  /** Null for a campaign that pays credits instead of free days. */
+  plan: RewardPlan | null;
+  /** OneLedger Credits the inviter gets per friend; 0 for a free-days campaign. */
+  credits: number;
+  /** Days until those credits expire; null when they do not. */
+  creditDays: number | null;
   referrerDays: number;
   friendDays: number;
   milestones: { friends: number; days: number }[];
@@ -82,11 +87,12 @@ const oneOf = <T extends string>(v: unknown, all: readonly T[]): T | null => (al
 
 export function parseOffer(raw: unknown): ReferralOffer | null {
   if (!isRecord(raw)) return null;
-  const plan = rewardPlan(raw.plan);
-  if (!plan) return null;
+  const credits = raw.reward === "credits" ? count(raw.credits) : 0;
+  const plan = credits ? null : rewardPlan(raw.plan);
+  if (!plan && !credits) return null;
   return {
-    headline: text(raw.headline), message: text(raw.message), plan,
-    referrerDays: count(raw.referrer_days), friendDays: count(raw.friend_days),
+    headline: text(raw.headline), message: text(raw.message), plan, credits, creditDays: count(raw.credit_days) || null,
+    referrerDays: credits ? 0 : count(raw.referrer_days), friendDays: credits ? 0 : count(raw.friend_days),
     milestones: (Array.isArray(raw.milestones) ? raw.milestones : []).flatMap((m) =>
       isRecord(m) && count(m.friends) > 0 && count(m.days) > 0 ? [{ friends: count(m.friends), days: count(m.days) }] : []),
     qualifyTransactions: count(raw.qualify_transactions), qualifyActiveDays: count(raw.qualify_active_days),
@@ -128,14 +134,17 @@ export function parseReferralSummary(raw: Raw, url: string | null): ReferralSumm
 // ---------------------------------------------------------------------------
 // Words. One place, so the web, the phone and the console preview say the same thing.
 // ---------------------------------------------------------------------------
-export const rewardPlanLabel = (plan: RewardPlan): string => (plan === "household" ? "Personal Plus" : "Personal");
+export const rewardPlanLabel = (plan: RewardPlan | null): string => (plan === "household" ? "Personal Plus" : "Personal");
 export const daysOf = (n: number): string => `${n} ${n === 1 ? "day" : "days"}`;
 const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-type Days = Pick<ReferralOffer, "plan" | "referrerDays" | "friendDays">;
+/** Credits campaigns are also worded in French; the free-days wording is English only. */
+export type ReferralLanguage = "en" | "fr";
+type Days = Pick<ReferralOffer, "plan" | "referrerDays" | "friendDays"> & { credits?: number };
 /** "Give 14 days, get 30 days of Personal Plus" */
-export function offerTitle(o: Days & { headline?: string | null }): string {
+export function offerTitle(o: Days & { headline?: string | null }, lang: ReferralLanguage = "en"): string {
   if (o.headline) return o.headline;
+  if (o.credits) return lang === "fr" ? `Recevez ${o.credits} crédits OneLedger par ami` : `Get ${o.credits} OneLedger Credits per friend`;
   const plan = rewardPlanLabel(o.plan);
   if (o.referrerDays && o.friendDays) {
     return o.referrerDays === o.friendDays ? `${daysOf(o.referrerDays)} of ${plan} for you both` : `Give ${daysOf(o.friendDays)}, get ${daysOf(o.referrerDays)} of ${plan}`;
@@ -144,13 +153,18 @@ export function offerTitle(o: Days & { headline?: string | null }): string {
 }
 
 /** What a friend has to do, in one sentence fragment: "record 5 transactions on 3 different days within 30 days of joining". */
-export function qualifyText(o: Pick<ReferralOffer, "qualifyTransactions" | "qualifyActiveDays" | "qualifyWithinDays">): string {
+export function qualifyText(o: Pick<ReferralOffer, "qualifyTransactions" | "qualifyActiveDays" | "qualifyWithinDays">, lang: ReferralLanguage = "en"): string {
+  if (lang === "fr") {
+    const days = o.qualifyActiveDays > 1 ? ` sur ${o.qualifyActiveDays} jours différents` : "";
+    return `enregistre ${plural(o.qualifyTransactions, "transaction")}${days} dans les ${o.qualifyWithinDays} jours suivant son inscription`;
+  }
   const spread = o.qualifyActiveDays > 1 ? ` on ${o.qualifyActiveDays} different days` : "";
   return `record ${plural(o.qualifyTransactions, "transaction")}${spread} within ${daysOf(o.qualifyWithinDays)} of joining`;
 }
 
 /** The rules, in the order people ask about them. Shown wherever the offer is. */
-export function offerRules(o: ReferralOffer, formatDate: (iso: string) => string): string[] {
+export function offerRules(o: ReferralOffer, formatDate: (iso: string) => string, lang: ReferralLanguage = "en"): string[] {
+  if (o.credits) return creditRules(o, formatDate, lang);
   const plan = rewardPlanLabel(o.plan);
   return [
     `Your friend must be new to OneLedger and add your code within ${daysOf(o.claimWindowDays)} of confirming their email.`,
@@ -162,7 +176,47 @@ export function offerRules(o: ReferralOffer, formatDate: (iso: string) => string
   ];
 }
 
-export function shareMessage(summary: Pick<ReferralSummary, "offer" | "code" | "url">): string {
+function creditRules(o: ReferralOffer, formatDate: (iso: string) => string, lang: ReferralLanguage): string[] {
+  if (lang === "fr") return [
+    `Votre ami doit être nouveau sur OneLedger et ajouter votre code dans les ${o.claimWindowDays} jours suivant la confirmation de son e-mail.`,
+    `Il compte dès qu’il ${qualifyText(o, "fr")}.${o.reviewed ? " OneLedger vérifie ensuite chaque cas." : ""}`,
+    `Vous recevez ${o.credits} crédits OneLedger pour chaque ami qui compte${o.creditDays ? ` ; ils expirent après ${o.creditDays} jours` : ""}. Ils servent à payer des relevés, des rapports et des évaluations par IA, et ne sont pas échangeables contre de l’argent.`,
+    `Vous pouvez gagner des crédits pour ${o.maxRewards === 1 ? "un ami" : `${o.maxRewards} amis au maximum`} dans cette campagne. OneLedger peut reprendre les crédits non utilisés obtenus avec de faux comptes ou des doublons.`,
+    ...(o.endsAt ? [`L’offre se termine le ${formatDate(o.endsAt)}. Les amis inscrits avant cette date comptent toujours.`] : []),
+  ];
+  return [
+    `Your friend must be new to OneLedger and add your code within ${daysOf(o.claimWindowDays)} of confirming their email.`,
+    `They count once they ${qualifyText(o)}.${o.reviewed ? " OneLedger then checks each one." : ""}`,
+    `You get ${o.credits} OneLedger Credits for each friend who counts${o.creditDays ? `; they expire after ${daysOf(o.creditDays)}` : ""}. Credits pay for statements, reports and AI assessments, and cannot be exchanged for money.`,
+    `${o.maxRewards === 1 ? "You can earn for one friend" : `You can earn for up to ${o.maxRewards} friends`} in this campaign. OneLedger may take back unused credits earned with fake or duplicate accounts.`,
+    ...(o.endsAt ? [`The offer ends on ${formatDate(o.endsAt)}. Friends who joined before then still count.`] : []),
+  ];
+}
+
+/** The line under the offer's title when the campaign has no message of its own. */
+export function offerBlurb(o: Pick<ReferralOffer, "credits">, lang: ReferralLanguage = "en"): string {
+  if (!o.credits) return "When a friend gets going, the free days are added for you.";
+  return lang === "fr" ? "Quand un ami est bien lancé, les crédits vous sont ajoutés." : "When a friend gets going, the credits are added for you.";
+}
+
+/** The three steps of a credits offer: title and detail. */
+export function creditSteps(o: ReferralOffer, lang: ReferralLanguage = "en"): [string, string][] {
+  return lang === "fr" ? [
+    ["Partagez votre code", "Envoyez-le à une personne nouvelle sur OneLedger."],
+    ["Elle s’inscrit et l’utilise", `Votre ami ajoute votre code, puis il ${qualifyText(o, "fr")}.`],
+    ["Les crédits sont ajoutés", `Vous recevez ${o.credits} crédits OneLedger. Rien à réclamer.`],
+  ] : [
+    ["Share your code", "Send it to someone who is new to OneLedger."],
+    ["They join and use it", `Your friend adds your code, then they ${qualifyText(o)}.`],
+    ["The credits are added", `You get ${o.credits} OneLedger Credits. There is nothing to claim.`],
+  ];
+}
+
+export function shareMessage(summary: Pick<ReferralSummary, "offer" | "code" | "url">, lang: ReferralLanguage = "en"): string {
+  if (lang === "fr" && summary.offer?.credits) {
+    const mine = summary.code?.length === 8 ? ` Mon code est ${summary.code}.` : "";
+    return `J’utilise OneLedger pour suivre mon argent. Rejoignez-moi.${mine}${summary.url ? ` ${summary.url}` : ""}`;
+  }
   const gift = summary.offer?.friendDays ? ` You get ${daysOf(summary.offer.friendDays)} of ${rewardPlanLabel(summary.offer.plan)} free once you are up and running.` : "";
   const code = summary.code?.length === 8 ? ` My code is ${summary.code}.` : "";
   return `I use OneLedger to keep track of my money. Join me.${gift}${code}${summary.url ? ` ${summary.url}` : ""}`;

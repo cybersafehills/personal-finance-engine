@@ -296,6 +296,7 @@ create table if not exists auth.users (
   id uuid primary key default extensions.gen_random_uuid(),
   email text,
   email_confirmed_at timestamptz,
+  phone_confirmed_at timestamptz,
   last_sign_in_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -780,7 +781,12 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Phone numbers (20270328000000): user_phone_numbers, phone_verification_codes: 212.
 # Partner offer counts (20270330000000): partner_measurement and partner_offer_counts
 # (RLS on, service_role read only). 210 + 2 = 212.
-if [ "$TABLE_COUNT" = "215" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# OneLedger Credits (20270325000000): 7 tables (credit_controls, credit_reward_rules, credit_costs,
+# credit_accounts, credit_lots, credit_ledger, credit_operation_lots), all RLS on. Lender summaries and
+# AI assessments (20270325000100): 2 tables. Credit packs and purchases (20270325000200): 3 tables,
+# service_role only: 222 in all on this branch.
+# Combined: 215 + the credits work's 12 = 227.
+if [ "$TABLE_COUNT" = "227" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -950,10 +956,13 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # Recurring payments (20270320000000): SELECT, INSERT, DELETE on recurring_payments (Space members by
 # RLS); UPDATE is column-level, so workspace_id / created_by stay fixed. 190 + 3 = 193.
 # Phone numbers (20270328000000): user_phone_numbers (select) = 191.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "194" ]; then
-  pass "authenticated holds exactly the 194 table grants expected, no more"
+# 20270325000000 adds SELECT on credit_lots and credit_ledger (own rows, RLS) = 190 + 2.
+# 20270325000100 adds SELECT and DELETE on lender_summaries and ai_assessments (members, RLS) = +4 more.
+# Combined: 194 + the credits work's 6 = 200.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "200" ]; then
+  pass "authenticated holds exactly the 200 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 194 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 200 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -1224,10 +1233,14 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Phone numbers (20270328000000): set_primary_phone_number, remove_phone_number, save_meter = 300.
 # Partner offer counts (20270330000000): partner_count, console_partner_measurement_set,
 # console_partner_offer_stats. 297 + 3 = 300.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "308" ]; then
-  pass "authenticated holds EXECUTE on exactly the 308 functions expected, no more"
+# 20270325000000 adds the authenticated credit RPCs (credit_quote, reserve, commit, release,
+# my_credit_summary, claim_welcome_credits, console_credit_*) and 20270325000400 adds
+# console_credit_feedback_award: 12 in all.
+# Combined: 308 + 12 = 320.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "320" ]; then
+  pass "authenticated holds EXECUTE on exactly the 320 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 308 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 320 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11367,6 +11380,9 @@ source "$SCRIPT_DIR/pricing_catalogue.sh"
 source "$SCRIPT_DIR/billing_engine.sh"
 source "$SCRIPT_DIR/platform_access.sh"
 source "$SCRIPT_DIR/referral_rewards.sh"
+source "$SCRIPT_DIR/oneledger_credits.sh"
+source "$SCRIPT_DIR/credit_referrals.sh"
+source "$SCRIPT_DIR/credit_purchases.sh"
 source "$SCRIPT_DIR/notification_engagement.sh"
 
 # ===========================================================================

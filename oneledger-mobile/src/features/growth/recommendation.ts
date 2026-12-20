@@ -9,10 +9,12 @@ import type { Answers } from "./flow";
 
 export type Recommendation = { plan: PlanId; reason: string };
 
-/** Why a plan, in the person's terms and language; VIP reasons only name what the catalogue lists for VIP. */
+/** Why a plan, in the person's terms and language. Only needs the catalogue lists for that plan count. */
 export function recommendPlan(answers: Answers): Recommendation {
   const why = getMessages().plans.reasons;
-  if (answers.intent === "business" || answers.goals?.includes("business_organisation")) return { plan: "business", reason: why.business };
+  if (answers.intent === "business" || answers.goals?.includes("business_organisation")) {
+    return { plan: "business", reason: why.business };
+  }
   if (answers.intent === "household" || answers.challenges?.includes("shared_finances")) return { plan: "vip", reason: why.vipShared };
   if (answers.goals?.includes("prepare_future")) return { plan: "vip", reason: why.vipForecast };
   if (answers.intent === "multiple_wallets") return { plan: "vip", reason: why.vipWallets };

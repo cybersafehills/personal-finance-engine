@@ -144,6 +144,6 @@ describe("analytics", () => {
 
 test("gives the plan reason in the chosen language", () => {
   setLocale("fr", { persist: false });
-  expect(recommendPlan({ intent: "household" }).reason).toBe("Personal Plus comprend un Espace partagé pour un partenaire ou la famille.");
+  expect(recommendPlan({ intent: "household" }).reason).toBe("Personal Plus comprend un Espace partagé avec un partenaire ou la famille.");
   expect(resolveSelection({ explicit: { plan: "business", interval: "monthly" }, marketing: null, answers: { intent: "personal_finances" } }).reason).toBe("Vous avez choisi Business.");
 });
