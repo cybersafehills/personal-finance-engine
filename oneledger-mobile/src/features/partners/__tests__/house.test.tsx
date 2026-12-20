@@ -15,11 +15,14 @@ const summary: ReferralSummary = { available: true, campaign: "Launch", code: "K
 beforeEach(() => resetRouterMock());
 
 describe("invitePromo", () => {
-  it("is there only while a campaign with a reward is running", () => {
-    expect(invitePromo(null)).toBeNull();
-    expect(invitePromo({ ...summary, available: false })).toBeNull();
-    expect(invitePromo({ ...summary, offer: null })).toBeNull();
-    expect(invitePromo({ ...summary, offer: { ...offer, referrerDays: 0, friendDays: 0 } })).toBeNull();
+  it("is always there: with no campaign reward it asks people to share OneLedger", () => {
+    for (const quiet of [null, { ...summary, available: false }, { ...summary, offer: null }, { ...summary, offer: { ...offer, referrerDays: 0, friendDays: 0 } }]) {
+      const promo = invitePromo(quiet);
+      expect(promo.id).toBe("house-invite");
+      expect(promo.route).toBe("/referrals");
+      expect(promo.title).toBe("Share OneLedger");
+      expect(promo.title).not.toMatch(/free days/);
+    }
   });
   it("says what each side gets, without claiming they get the same when they don't", () => {
     const promo = invitePromo(summary)!;
