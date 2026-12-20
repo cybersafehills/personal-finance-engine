@@ -1,4 +1,4 @@
-import Animated, { FlipInEasyY, ReduceMotion } from "react-native-reanimated";
+import Animated, { StretchInX, ReduceMotion } from "react-native-reanimated";
 import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
 import { PayPromptCard } from "@/features/app-experience/PayPromptCard";
 import { usePayPrompt } from "@/features/app-experience/payPrompt";
@@ -598,7 +598,7 @@ export default function PayNew() {
   const onBin = draft.restored || !filledAmount ? startAgain : () => setAmountText("");
 
   const topDelete = hashKey ? (
-    <Animated.View entering={FlipInEasyY.duration(260).reduceMotion(ReduceMotion.System)} style={styles.clearAbs}>
+    <Animated.View entering={StretchInX.duration(260).reduceMotion(ReduceMotion.System)} style={styles.clearAbs}>
       <PaymentClearButton restored={bin} binLabel={binLabel} onBin={onBin} disabled={submitting || saveOnBusy} onDelete={() => erase(false)} onDiscard={startAgain} />
     </Animated.View>
   ) : null;

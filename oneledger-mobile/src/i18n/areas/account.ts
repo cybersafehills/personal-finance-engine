@@ -79,6 +79,12 @@ const en = {
   },
   settings: {
     title: "Settings",
+    systemActions: {
+      title: "Widgets & quick actions",
+      shortcuts: { label: "App shortcuts", hint: "Hold the OneLedger icon or find OneLedger in Shortcuts. On supported phones, assign a shortcut in Settings › Action Button." },
+      screens: { label: "Home and Lock Screens", hint: "Edit your Home Screen or customise the Lock Screen. Add a OneLedger widget and edit it to choose a primary action. No amounts are shown." },
+      controls: { label: "Controls", hint: "In Control Center, touch and hold, then choose Add a Control and search for OneLedger. You can also replace a Lock Screen control when customising it." },
+    },
     automaticTracking: "Automatic Tracking",
     checking: "Checking…",
     unavailable: "Unavailable",
@@ -613,6 +619,12 @@ const fr: typeof en = {
   },
   settings: {
     title: "Réglages",
+    systemActions: {
+      title: "Widgets et actions rapides",
+      shortcuts: { label: "Raccourcis de l’app", hint: "Maintenez l’icône OneLedger ou cherchez OneLedger dans Raccourcis. Sur les téléphones compatibles, attribuez un raccourci dans Réglages › Bouton Action." },
+      screens: { label: "Écran d’accueil et écran verrouillé", hint: "Modifiez l’écran d’accueil ou personnalisez l’écran verrouillé. Ajoutez un widget OneLedger et modifiez-le pour choisir une action principale. Aucun montant n’est affiché." },
+      controls: { label: "Commandes", hint: "Dans le centre de contrôle, maintenez le doigt appuyé, puis choisissez Ajouter une commande et cherchez OneLedger. Vous pouvez aussi remplacer une commande de l’écran verrouillé en le personnalisant." },
+    },
     automaticTracking: "Suivi automatique",
     checking: "Vérification…",
     unavailable: "Indisponible",

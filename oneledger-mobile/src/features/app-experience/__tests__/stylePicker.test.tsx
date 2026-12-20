@@ -1,3 +1,4 @@
+import { StylePreviewPanel } from "@/features/app-experience/StyleCarousel";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import ChooseStyleScreen from "@/app/(app)/choose-style";
@@ -89,16 +90,18 @@ describe("the first-login style question", () => {
       await render(<ChooseStyleScreen />);
       const shows = (name: string) => expect(screen.getByLabelText(`Example of the ${name} theme`)).toBeTruthy();
       const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+      // Eight seconds on screen, then two while the next one takes its place.
+      const turn = async () => { await wait(8000); await wait(2000); };
       shows("Classic home screen, light");
-      await wait(5000);
+      await turn();
       shows("Minimal home screen, light");
-      await wait(5000);
+      await turn();
       shows("Classic home screen, dark");
       await fireEvent(screen.getByTestId("style-preview"), "pressIn");
       await wait(20000);
       shows("Classic home screen, dark");
       await fireEvent(screen.getByTestId("style-preview"), "pressOut");
-      await wait(5000);
+      await turn();
       shows("Minimal home screen, dark");
     } finally {
       jest.useRealTimers();
@@ -110,9 +113,12 @@ describe("the first-login style question", () => {
     try {
       await render(<ChooseStyleScreen />);
       await fireEvent.press(screen.getByRole("radio", { name: "Minimal" }));
-      await act(async () => { jest.advanceTimersByTime(5000); });
+      await act(async () => { jest.advanceTimersByTime(2000); });
+      await act(async () => { jest.advanceTimersByTime(8000); });
+      await act(async () => { jest.advanceTimersByTime(2000); });
       expect(screen.getByLabelText("Example of the Minimal home screen, dark theme")).toBeTruthy();
-      await act(async () => { jest.advanceTimersByTime(5000); });
+      await act(async () => { jest.advanceTimersByTime(8000); });
+      await act(async () => { jest.advanceTimersByTime(2000); });
       expect(screen.getByLabelText("Example of the Minimal home screen, light theme")).toBeTruthy();
     } finally {
       jest.useRealTimers();
@@ -130,6 +136,34 @@ describe("the first-login style question", () => {
     // Tapping the style already shown is a choice too.
     await fireEvent.press(screen.getByRole("radio", { name: "Classic" }));
     expect(hint("Tap to choose")).toBeNull();
+  });
+
+  it("swipes the old phone away for two seconds while the next one comes in", async () => {
+    jest.useFakeTimers();
+    try {
+      await render(<ChooseStyleScreen />);
+      const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+      await wait(7900);
+      expect(screen.queryByTestId("style-frame-leaving")).toBeNull();
+      await wait(100);
+      expect(screen.getByTestId("style-frame-leaving", { includeHiddenElements: true })).toBeTruthy();
+      await wait(2000);
+      expect(screen.queryByTestId("style-frame-leaving", { includeHiddenElements: true })).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("shows the same preview in Appearance", async () => {
+    jest.useFakeTimers();
+    try {
+      await render(<StylePreviewPanel start="express" />);
+      expect(screen.getByLabelText("Example of the Minimal home screen, light theme")).toBeTruthy();
+      await act(async () => { jest.advanceTimersByTime(8000); });
+      expect(screen.getByLabelText("Example of the Classic home screen, dark theme")).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("saves the choice and does not ask again", async () => {

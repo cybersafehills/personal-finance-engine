@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Text } from "@/components/ds";
+import { DismissButton } from "@/features/banners/DismissButton";
+import { useDismissed } from "@/features/banners/useDismissed";
 import { useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { withAlpha } from "@/theme/alpha";
@@ -13,9 +15,13 @@ import { fonts } from "@/theme/typography";
 export function PlanPreviewCard() {
   const styles = useStyles();
   const { colors } = useTheme();
-  const w = useMessages().paid.preview;
+  const { hidden, dismiss } = useDismissed("plans-promo");
+  const messages = useMessages();
+  const w = messages.paid.preview;
+  if (hidden) return null;
   return <View style={styles.card}>
     <View pointerEvents="none" accessible={false} style={styles.pattern} />
+    <DismissButton label={messages.insights.banners.plans} onPress={dismiss} color={colors.onSolid} style={styles.dismiss} />
     <View style={styles.badge}><Feather name="star" size={12} color={colors.onSolid}/><Text variant="caption" color="onSolid" style={styles.badgeText}>{w.badge}</Text></View>
     <View style={styles.heading}>
       <Text variant="title" accessibilityRole="header" color="onSolid" style={styles.title}>{w.title}</Text>
@@ -34,6 +40,7 @@ export function PlanPreviewCard() {
 const useStyles = makeStyles(c => StyleSheet.create({
   card: { padding: 20, borderRadius: 28, backgroundColor: c.heroStart, overflow: "hidden", gap: 16 },
   pattern: { position: "absolute", width: 230, height: 230, borderRadius: 115, right: -90, top: -100, backgroundColor: withAlpha(c.onSolid, 0.045) },
+  dismiss: { position: "absolute", top: 8, right: 8, zIndex: 1 },
   badge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 20, backgroundColor: withAlpha(c.onSolid, 0.12) },
   badgeText: { fontSize: 10, lineHeight: 15, letterSpacing: 1, fontFamily: fonts.semibold },
   heading: { flexDirection: "row", alignItems: "center", gap: 8 },

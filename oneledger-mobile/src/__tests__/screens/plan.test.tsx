@@ -6,6 +6,7 @@ import PlanAndBilling from "@/app/(app)/plan-billing";
 import { resetRouterMock, router } from "@/test/router-mock";
 import { connectFakeStore } from "@/test/fake-store";
 import { lightColors } from "@/theme/colors";
+import { LaunchPaletteScope } from "@/theme/ThemeProvider";
 
 // A connected store with its own prices; plans-hidden.test.tsx covers having none.
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
@@ -107,7 +108,7 @@ describe("Native plan paywall", () => {
     expect(screen.getByRole("radio", { name: "Yearly, $39.99 per year" })).toBeChecked();
   });
 
-it("pins the price choices and continuation outside the scroller without native status-bar overrides", async () => {
+it("pins the price choices and continuation outside the scroller with a dark status bar that is never hidden", async () => {
   const stack = jest.spyOn(Stack, "Screen");
   try {
     await render(<PlanAndBilling />);
@@ -119,7 +120,8 @@ it("pins the price choices and continuation outside the scroller without native 
     const bar = within(screen.getByTestId("paywall-action-bar"));
     expect(bar.getByRole("radio", { name: "Monthly, $3.99 per month" })).toBeTruthy();
     expect(bar.getByRole("link", { name: "Privacy notice" })).toBeTruthy();
-    expect(stack.mock.calls.at(-1)?.[0].options).not.toHaveProperty("statusBarStyle");
+    // The rooms are always pale, so the status bar is always dark, never hidden.
+    expect(stack.mock.calls.at(-1)?.[0].options).toHaveProperty("statusBarStyle", "dark");
     expect(stack.mock.calls.at(-1)?.[0].options).not.toHaveProperty("statusBarHidden");
   } finally { stack.mockRestore(); }
 });
@@ -142,6 +144,11 @@ it("tints the page with the selected plan's colour", async () => {
   expect(room()).toHaveStyle({ backgroundColor: lightColors.planVipRoom });
   await fireEvent.press(screen.getByRole("button", { name: "Show Personal" }));
   expect(room()).toHaveStyle({ backgroundColor: lightColors.planPersonalRoom });
+});
+
+it("keeps the pale plan colours in night mode", async () => {
+  await render(<LaunchPaletteScope><PlanAndBilling /></LaunchPaletteScope>);
+  expect(screen.getByTestId("paywall-room")).toHaveStyle({ backgroundColor: lightColors.planVipRoom });
 });
 
 it.each([

@@ -9,6 +9,7 @@ import { THEME_PREFERENCES } from "@/theme/preference";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 import { AppStyleSwitch } from "@/features/app-experience/AppStyleSwitch";
+import { StylePreviewPanel } from "@/features/app-experience/StyleCarousel";
 import { useAppExperience } from "@/features/app-experience/ExperienceLaunch";
 
 // Appearance: Automatic (follows the phone, including its automatic switch at
@@ -27,6 +28,7 @@ export default function Appearance() {
       {/* Classic / Minimal first, with the detailed "where it opens" choice under it. */}
       {experience.featureEnabled ? (
         <AppStyleSwitch footer={copy.settingIntro}>
+          <StylePreviewPanel start={experience.selected} />
           {experience.payAvailable ? <MenuRow
             role="link"
             icon={experience.selected === "express" ? "zap" : "home"}

@@ -2,7 +2,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { useState } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
-import Animated, { FlipInEasyY, ReduceMotion } from "react-native-reanimated";
+import Animated, { StretchInX, ReduceMotion } from "react-native-reanimated";
 
 import { Text } from "@/components/ds";
 import { radii } from "@/theme/tokens";
@@ -11,6 +11,7 @@ import { useMessages } from "@/i18n/messages";
 
 const ROWS = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["", "0", "delete"]] as const;
 /** For USSD codes: delete stays under the thumb until a * starts a code, then # takes its place. */
+// The turn is flat (StretchInX): a 3D flip leaves a tilted layer on iOS that cuts off what is below it.
 const SYMBOL_ROWS = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["*", "0", "corner"]] as const;
 
 /** The on-screen dial pad for numbers, merchant codes and amounts. It only types: it never dials. */
@@ -59,7 +60,7 @@ export function Keypad({ onDigit, onDelete, onClear, disabled = false, onLetters
                 style={({ pressed }) => [styles.key, { height: keyHeight }, pressed && styles.pressed, off && styles.dim]}
               >
                 {cell === "corner" && symbols ? (
-                  <Animated.View key={key} entering={turned ? FlipInEasyY.duration(260).reduceMotion(ReduceMotion.System) : undefined}>{face}</Animated.View>
+                  <Animated.View key={key} entering={turned ? StretchInX.duration(260).reduceMotion(ReduceMotion.System) : undefined}>{face}</Animated.View>
                 ) : face}
               </Pressable>
             );
