@@ -123,3 +123,14 @@ Reported by each session's own message. Not independently verified.
 
 - A peer reports `BILLING_APPLE_ENABLED` and `BILLING_APPLE_ALLOW_SANDBOX` set on web production today, with a redeploy of `7cbcb07c`. This contradicts the ledger (unset, BLOCKED) and the pricing hold. Not verified. Confirm with the owner.
 - Migrations `20270320000000`–`20270331000000` (the recurring, notification, partner and credits sets) are not applied to production, per their sessions.
+
+## P. Owner answers, 20 December (after the session replies)
+
+1. **Scope.** The "released" build is the Thursday TestFlight build already in testers' hands. The target for iOS 1.0 is the **second, updated TestFlight build**: the Thursday build plus fixes from tester feedback. Its exact contents are not yet confirmed. The relayed rule ("everything built after the released build goes to the next release") would exclude the post-Thursday work and must be reconciled with this answer, because the second build may include some of that work (for example #495 and the French work).
+2. **Commercial model.** Four plans, as in #494 (Free, Personal, Personal Plus, Business, with one shared Credits balance). Settled. Draft #487 must be reconciled to #494; the referral credit part follows #495, per the owner's referral decision.
+
+### Still open
+
+- The exact content of the second build: which post-Thursday PRs and branch heads are in it.
+- Whether #487 is in it.
+- The Thursday build's commit, to set the baseline for the second build.
