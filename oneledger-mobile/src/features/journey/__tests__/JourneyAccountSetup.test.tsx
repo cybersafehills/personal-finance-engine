@@ -1,4 +1,5 @@
 // Steps 8 to 15: the account, the code, setup, camp and the plans.
+import { connectFakeStore } from "@/test/fake-store";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { act } from "react";
 import { router } from "expo-router";
@@ -384,15 +385,31 @@ test("opens the Business screen when the account is for a business", async () =>
   expect(screen.getByRole("button", { name: "See the personal plans" })).toBeTruthy();
 });
 
-test("shows the plans screen in setup before the store can sell, with a way on for free", async () => {
+test("never shows plans while they cannot be bought", async () => {
   mockPlansVisible = false;
   mockSaved.step = "setup";
-  mockGrowth = null;
+  mockGrowth = offered();
+  await render(<Setup />);
+  await header("You've reached camp");
+  await press("Continue to my finances");
+  await waitFor(() => expect(mockComplete).toHaveBeenCalled());
+  expect(screen.queryByRole("header", { name: /^OneLedger/ })).toBeNull();
+  expect(mockMarkSeen).not.toHaveBeenCalled();
+});
+
+test("subscribing inside setup finishes setup once", async () => {
+  const store = connectFakeStore();
+  mockSaved.step = "setup";
+  mockGrowth = offered();
   await render(<Setup />);
   await press(COPY.ready.cta);
   await header("OneLedger Personal Plus");
-  await press("Continue with Free");
+  await press("Continue with Personal Plus");
+  await press("Subscribe to Personal Plus");
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
+  expect(store.purchase).toHaveBeenCalledTimes(1);
+  expect(mockMarkSeen).toHaveBeenCalledTimes(1);
+  expect(mockComplete).toHaveBeenCalledTimes(1);
 });
 
 test("never shows plans to a paid Space", async () => {
