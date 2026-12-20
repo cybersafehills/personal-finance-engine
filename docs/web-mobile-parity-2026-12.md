@@ -48,6 +48,7 @@ a row's screens in full before building it.
 | Save a payee while paying | No web action found | 3 |
 | Guides and help (task walkthroughs) | Only connection set-up guides | 7 |
 | Search box over the tools in More | Missing | 7 |
+| My Banks (a bank's USSD functions in one place) | Missing: mobile first | - |
 
 ## On the web already, needing a layout or behaviour comparison
 

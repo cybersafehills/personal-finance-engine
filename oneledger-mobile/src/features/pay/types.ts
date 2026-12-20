@@ -14,6 +14,8 @@ export type PayIntent = {
   /** The whole number it goes to (2507XXXXXXXX), so the payer can check who they are paying. null for a merchant payment, or from an older server. */
   recipientMsisdn: string | null;
   merchantCode: string | null;
+  /** The electricity meter being bought for (null otherwise, or from an older server). */
+  meterNumber: string | null;
   expiresAt: string | null;
   /** When it last changed (the hand-off time while it waits). */
   updatedAt: string;
@@ -37,4 +39,4 @@ export type PhotoShare = {
   requestedBy: string;
 };
 
-export type PayConfig = { pay: boolean; assistedPay: boolean; ussdDirectory: boolean; scanToPay: boolean; trustedRecipients: boolean; paymentRequests: boolean; paySplits: boolean };
+export type PayConfig = { pay: boolean; assistedPay: boolean; ussdDirectory: boolean; scanToPay: boolean; trustedRecipients: boolean; paymentRequests: boolean; paySplits: boolean; appExperience: boolean; utilityPayments: boolean; phoneVerification: boolean };

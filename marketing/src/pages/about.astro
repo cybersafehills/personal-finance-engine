@@ -3,11 +3,11 @@ import Base from "../layouts/Base.astro";
 import PageIntro from "../components/PageIntro.astro";
 import PageClosing from "../components/PageClosing.astro";
 import FoldMascot from "../components/FoldMascot.astro";
-import { COMPANY_NAME } from "../config";
+import { COMPANY_NAME, PRICING_PUBLISHED } from "../config";
 const principles = [
  { title: "The whole picture starts with the details.", text: "Wallets, transactions and categories give your money context. A useful overview should still let you return to the records behind it." },
  { title: "Clarity should feel approachable.", text: "Plain language, a calm interface and room to focus. The goal is to make your next step easier to see." },
- { title: "You should know what you’re getting.", text: "The features and pricing pages show what each plan includes, and its limits, before you begin." },
+ { title: "You should know what you’re getting.", text: PRICING_PUBLISHED ? "The features and pricing pages show what each plan includes, and its limits, before you begin." : "The features page shows what OneLedger does before you begin. Plans and prices will be published before any payment is taken." },
 ];
 ---
 <Base title="About OneLedger — A clearer picture of your money" description="Meet OneLedger: a calmer way to organise financial records, understand everyday spending and plan ahead. Learn about the product and its Fold guide.">

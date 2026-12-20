@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { router } from "expo-router";
 import { useCallback } from "react";
 import { View } from "react-native";
@@ -16,17 +17,18 @@ import { useQuery } from "@/hooks/useQuery";
 export function QuickTransfer({ spaceId, accountId, accountName }: { spaceId: string; accountId?: string; accountName?: string }) {
   const load = useCallback(async () => ({ spaceId, contacts: await loadQuickContacts() }), [spaceId]);
   const { data } = useQuery(load, { refreshIntervalMs: 60000 });
+  const t = useMessages().activity.home;
   // Never show the previous Space's people while the next one loads.
   const contacts = data && data.spaceId === spaceId ? data.contacts : [];
   return (
     <View style={{ gap: 10 }}>
-      <Text variant="heading" accessibilityRole="header">Quick transfer</Text>
+      <Text variant="heading" accessibilityRole="header">{t.quickTransfer}</Text>
       <QuickRow
         contacts={contacts}
         onSelect={(c) => router.push({ pathname: "/pay-new", params: { type: c.kind, contact: c.key } })}
         first={{
-          label: "Record",
-          accessibilityLabel: accountName ? `Add transaction to ${accountName}` : "Add transaction",
+          label: t.record,
+          accessibilityLabel: accountName ? t.addTransactionTo(accountName) : t.addTransaction,
           onPress: () => router.push(accountId ? { pathname: "/add-transaction", params: { accountId } } : "/add-transaction"),
           wrap: (tile) => <GuideAnchor id="add-transaction">{tile}</GuideAnchor>,
         }}

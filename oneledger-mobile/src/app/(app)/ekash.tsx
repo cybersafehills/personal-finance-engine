@@ -11,6 +11,8 @@ import { buildEkashCode, ekashShareText } from "@/features/ussd/ekash";
 import { useQuery } from "@/hooks/useQuery";
 import { radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
+import { serverText } from "@/features/pay/server-text";
 
 // "Use eKash": send money to a bank account or a Mobile Money wallet through the
 // eKash national network. Enter the receiver's ID (a phone number or an account
@@ -18,6 +20,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 // opens in your dialer. It never dials by itself, and you approve it with your own PIN.
 export default function Ekash() {
   const { colors } = useTheme();
+  const m = useMessages().pay;
   const [receiverKind, setReceiverKind] = useState<"auto" | "phone" | "account">("auto");
   const [receiver, setReceiver] = useState("");
   const [amount, setAmount] = useState("");
@@ -35,7 +38,7 @@ export default function Ekash() {
   const touched = receiver.trim() !== "" || amount.trim() !== "";
   const phone = /^[+\d\s()-]+$/.test(receiver) ? normalizeRwandaMsisdn(receiver) : null;
   const code = receiverKind === "phone" && receiver.trim() && !phone
-    ? { ok: false as const, error: "Enter a Rwandan Mobile Money number." }
+    ? { ok: false as const, error: m.ekash.badNumber }
     : buildEkashCode(receiverKind !== "account" && phone ? `0${phone.slice(3)}` : receiver, amount);
   const ready = code.ok ? code : null;
 
@@ -43,7 +46,7 @@ export default function Ekash() {
     if (!ready) return;
     setNote(null);
     if (saveContact) {
-      if (!name.trim()) return setNote("Add a name to save this receiver, or turn saving off.");
+      if (!name.trim()) return setNote(m.ekash.needName);
       // Best effort: a duplicate, or a write that is switched off, never blocks the payment.
       const saved = await createTrustedRecipient({ name, kind: receiverKind !== "account" && phone ? "phone" : "account", number: receiver.trim(), trusted: false });
       if (saved) setNote(saved);
@@ -51,7 +54,7 @@ export default function Ekash() {
     try {
       await Linking.openURL(ready.telHref);
     } catch {
-      setNote("We couldn't open your phone's dialer. Use “Share or copy code” and dial it yourself.");
+      setNote(m.ekash.dialFailed);
     }
   }
 
@@ -66,7 +69,7 @@ export default function Ekash() {
 
   return (
     <Screen>
-      <ScreenHeader title="Use eKash" subtitle="Send to a bank account or Mobile Money wallet" />
+      <ScreenHeader title={m.ekash.title} subtitle={m.ekash.subtitle} />
 
       <View
         accessibilityRole="summary"
@@ -76,14 +79,14 @@ export default function Ekash() {
           <Feather name="repeat" size={16} color={colors.onSolid} />
         </View>
         <Text variant="label" style={{ flex: 1, color: colors.ekashNavy }}>
-          eKash is the national network behind Mobile Money and bank transfers, so the same code works for a wallet or a bank account.
+          {m.ekash.about}
         </Text>
       </View>
 
       {contacts && contacts.length > 0 ? (
         <View style={{ gap: space[1] }}>
           <Text variant="caption" color="textMuted">
-            Saved contacts
+            {m.ekash.savedContacts}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }} keyboardShouldPersistTaps="handled">
             {contacts.map((r) => (
@@ -106,23 +109,23 @@ export default function Ekash() {
 
       <Card style={{ gap: space[3] }}>
         <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-          {([['auto', 'Phone or account'], ['phone', 'Mobile Money'], ['account', 'Bank account']] as const).map(([kind, label]) => <Chip key={kind} label={label} selected={receiverKind === kind} onPress={() => { setReceiverKind(kind); setContactProblem(null); setNote(null); }} />)}
+          {([['auto', m.ekash.auto], ['phone', m.ekash.mobileMoney], ['account', m.ekash.bankAccount]] as const).map(([kind, label]) => <Chip key={kind} label={label} selected={receiverKind === kind} onPress={() => { setReceiverKind(kind); setContactProblem(null); setNote(null); }} />)}
         </View>
         <TextField
           prominent
-          label="Receiver's ID"
+          label={m.ekash.receiverId}
           value={receiver}
           onChangeText={(t) => {
             setReceiver(t);
             setContactProblem(null);
           }}
           error={contactProblem ?? undefined}
-          placeholder="Phone number or account number"
+          placeholder={m.ekash.receiverPlaceholder}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType={receiverKind === "phone" ? "phone-pad" : "default"}
           maxLength={80}
-          help={receiverKind === "account" ? "Enter the bank account exactly as provided. Letters, leading zeroes and separators are supported." : undefined}
+          help={receiverKind === "account" ? m.ekash.accountHelp : undefined}
           trailing={receiverKind === "account" ? undefined :
             <ContactPickButton
               onPicked={(c) => {
@@ -137,47 +140,47 @@ export default function Ekash() {
             />
           }
         />
-        <TextField label="Amount (RWF)" value={amount} onChangeText={setAmount} placeholder="5000" keyboardType="number-pad" />
+        <TextField label={m.common.amountRwf} value={amount} onChangeText={setAmount} placeholder="5000" keyboardType="number-pad" />
         <TextField
           prominent
-          label="Name (optional)"
+          label={m.common.nameOptional}
           value={name}
           onChangeText={setName}
-          placeholder="Who is this?"
+          placeholder={m.ekash.who}
           trailing={<SaveContactToggle value={saveContact} onChange={setSaveContact} />}
-          help={saveContact ? "This receiver will be saved to your contacts." : undefined}
+          help={saveContact ? m.ekash.willBeSaved : undefined}
         />
         <TextField
           prominent
-          label="Reference (optional)"
+          label={m.common.referenceOptional}
           value={reference}
           onChangeText={setReference}
-          placeholder="What it's for"
+          placeholder={m.ekash.referencePlaceholder}
           maxLength={60}
         />
         <Text variant="caption" color="textMuted">
-          The reference is for you: it isn&apos;t part of the code, so it isn&apos;t sent to eKash. It is added when you share the details.
+          {m.ekash.referenceNote}
         </Text>
       </Card>
 
       <Card style={{ gap: space[3] }}>
         <Text variant="label" color="textMuted">
-          Your code
+          {m.ekash.yourCode}
         </Text>
         <Text
           variant="display"
-          accessibilityLabel={ready ? `Code to dial: ${ready.display}` : "Code not ready yet"}
+          accessibilityLabel={ready ? m.flow.codeToDialValue(ready.display) : m.ekash.notReady}
           style={{ fontSize: 26, lineHeight: 32, color: ready ? colors.ekashNavy : colors.textMuted }}
         >
           {ready ? ready.display : "*182*1*2*…*…#"}
         </Text>
         {!ready ? (
           <Text variant="label" color={touched ? "attention" : "textMuted"} accessibilityLiveRegion="polite">
-            {touched && !code.ok ? code.error : "Enter the receiver's ID and the amount to get your code."}
+            {touched && !code.ok ? serverText(code.error) : m.ekash.prompt}
           </Text>
         ) : null}
-        <Button label="Pay with eKash" fullWidth disabled={!ready} onPress={onPay} />
-        <Button label="Share or copy code" variant="secondary" fullWidth disabled={!ready} onPress={onShare} />
+        <Button label={m.ekash.pay} fullWidth disabled={!ready} onPress={onPay} />
+        <Button label={m.common.shareOrCopyCode} variant="secondary" fullWidth disabled={!ready} onPress={onShare} />
         {note ? (
           <Text variant="caption" color="textSecondary" accessibilityRole="alert">
             {note}

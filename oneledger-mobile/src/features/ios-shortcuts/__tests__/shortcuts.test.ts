@@ -17,10 +17,10 @@ describe("runShortcutUrl", () => {
   it("encodes anything unsafe in the input", () => {
     expect(runShortcutUrl("a b&c")).toContain("text=a%20b%26c");
   });
-  it("asks Shortcuts to come back after success, cancel or error", () => {
-    expect(runShortcutUrl("oneledger:test", "oneledger://shortcuts")).toBe(
+  it("asks Shortcuts to come back after success, cancel or error, and to say which", () => {
+    expect(runShortcutUrl("oneledger:test", { done: "oneledger://shortcuts/done", cancelled: "oneledger://shortcuts/cancelled", failed: "oneledger://shortcuts/failed" })).toBe(
       "shortcuts://x-callback-url/run-shortcut?name=OneLedger%20Capture&input=text&text=oneledger%3Atest" +
-        "&x-success=oneledger%3A%2F%2Fshortcuts&x-cancel=oneledger%3A%2F%2Fshortcuts&x-error=oneledger%3A%2F%2Fshortcuts",
+        "&x-success=oneledger%3A%2F%2Fshortcuts%2Fdone&x-cancel=oneledger%3A%2F%2Fshortcuts%2Fcancelled&x-error=oneledger%3A%2F%2Fshortcuts%2Ffailed",
     );
   });
 });

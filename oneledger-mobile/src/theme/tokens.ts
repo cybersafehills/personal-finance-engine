@@ -38,8 +38,11 @@ export const MIN_TOUCH_TARGET = 44;
  */
 export const CONTROL_HEIGHT = { md: 40, sm: 32, lg: 52 } as const;
 
-/** The `Button` primitive: a tall pill by default. Other chrome keeps CONTROL_HEIGHT. */
-export const BUTTON_HEIGHT = { md: 52, sm: 36 } as const;
+/** The `Button` primitive: a tall pill by default. `pinned` matches the floating Pay button it sits beside. */
+export const BUTTON_HEIGHT = { md: 52, sm: 36, pinned: 48 } as const;
+
+/** The lift under anything that floats over a page: Pay and the action beside it. */
+export const FLOATING_SHADOW = "0 3px 8px rgba(0, 0, 0, 0.16)";
 
 /** Extra touchable margin that brings a control of `visualHeight` up to the 44pt floor. */
 export function hitSlopFor(visualHeight: number) {
@@ -50,3 +53,6 @@ export function hitSlopFor(visualHeight: number) {
 /** User-selected avatar backgrounds keep a fixed accessible ink pairing in both themes. */
 export const AVATAR_COLORS = { indigo: { bg: '#E9EEFF', ink: '#334D9F' }, mint: { bg: '#DFF5EC', ink: '#176952' }, peach: { bg: '#FFF0DE', ink: '#9B520B' }, rose: { bg: '#FCE7EF', ink: '#993658' }, lilac: { bg: '#EFE7FF', ink: '#6540A3' } } as const;
 export const NAVIGATION_DIVIDER = "#000000";
+/** The style picker's gesture hint sits on screenshots of both themes, so it keeps a fixed white and black. */
+export const HINT_LIGHT = "#FFFFFF";
+export const HINT_INK = "#111111";

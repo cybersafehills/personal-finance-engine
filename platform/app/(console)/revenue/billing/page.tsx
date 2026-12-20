@@ -1,8 +1,9 @@
+import { PRICING_POLICY, PUBLIC_PLAN_IDS, formatUsd } from "../../../../../web/shared/pricing-policy";
 import Link from "next/link";
 import { Card, DataTable, ErrorState, KpiCard, PageHeader, StatusPill } from "../../../../components/ui/primitives";
 import { LiveRefresh } from "../../../../components/LiveRefresh";
 import { requireSession } from "../../../../lib/console/access";
-import { currentVersion, formatRwf, productName } from "../../../../lib/console/pricing";
+import { currentVersion } from "../../../../lib/console/pricing";
 import { PROVIDER_LABELS, readinessChecks } from "../../../../lib/console/revenue";
 import { loadRevenue } from "../../../../lib/console/revenue-load";
 
@@ -21,7 +22,7 @@ export default async function BillingPage() {
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Readiness" value={`${done} / ${checks.length}`} tone={live ? undefined : "attention"} hint={live ? "All checks pass" : "Billing is not live"} />
         <KpiCard label="Providers processing" value={(data.ops.controls ?? []).filter((c) => c.enabled).length} hint={`of ${(data.ops.controls ?? []).length} configured`} />
-        <KpiCard label="Priced products" value={data.products.filter((p) => currentVersion(p)).length} hint={`of ${data.products.length}`} href="/revenue/pricing" />
+        <KpiCard label="Legacy provider prices" value={data.products.filter((p) => currentVersion(p)).length} hint={`of ${data.products.length}`} href="/revenue/pricing" />
         <KpiCard label="Verified subscriptions" value={data.ops.states.reduce((a, s) => a + s.subscriptions, 0)} href="/revenue/subscriptions" hint="Provider-confirmed only" />
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -48,11 +49,9 @@ export default async function BillingPage() {
             </DataTable></div>
             <p className="px-4 pb-3 text-xs text-text-3">Switching a provider on is a release action done outside the console, by design.</p>
           </Card>
-          <Card title="Price catalogue" subtitle="Current list prices" padded={false}>
-            <div className="p-1"><DataTable caption="Current list prices" columns={["Product", "Price"]}>
-              {data.products.map((p) => { const v = currentVersion(p); return (
-                <tr key={p.id}><td className="px-3 py-2.5">{productName(p)}</td><td className="px-3 py-2.5 tabular-nums">{v ? formatRwf(v.amount_rwf) : "—"}</td></tr>
-              ); })}
+          <Card title="Price catalogue" subtitle="New USD list prices" padded={false}>
+            <div className="p-1"><DataTable caption="New USD list prices" columns={["Plan", "Monthly", "Yearly"]}>
+              {PUBLIC_PLAN_IDS.map(id => <tr key={id}><td className="px-3 py-2.5">{PRICING_POLICY[id].name}</td><td className="px-3 py-2.5 tabular-nums">{formatUsd(PRICING_POLICY[id].monthlyCents)}</td><td className="px-3 py-2.5 tabular-nums">{formatUsd(PRICING_POLICY[id].yearlyCents)}</td></tr>)}
             </DataTable></div>
             <p className="px-4 pb-3 text-xs"><Link href="/revenue/pricing" className="font-medium text-accent hover:underline">Full price history</Link></p>
           </Card>

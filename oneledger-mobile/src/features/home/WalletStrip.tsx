@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -19,15 +20,16 @@ export function WalletStrip({ wallets }: { wallets: Wallet[] }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { amountsHidden } = usePrivacy();
+  const t = useMessages().activity.home;
 
   return <ScrollView testID="wallet-strip" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
     {wallets.map((w) => {
       const amount = w.balance.amountMinor === null ? "—" : formatMoney(w.balance.amountMinor, w.currency);
-      const spoken = amountsHidden ? "amount hidden" : w.balance.amountMinor === null ? "no balance yet" : amount;
+      const spoken = amountsHidden ? t.amountHidden : w.balance.amountMinor === null ? t.noBalanceSpoken : amount;
       return <Pressable
         key={w.id}
         accessibilityRole="button"
-        accessibilityLabel={`Open ${w.name}, ${spoken}, ${STATUS_LABEL[w.balance.status]}`}
+        accessibilityLabel={t.openWalletDetail(w.name, spoken, STATUS_LABEL[w.balance.status])}
         onPress={() => router.push({ pathname: "/wallet/[id]", params: { id: w.id } })}
         style={styles.tile}
       >
@@ -37,8 +39,8 @@ export function WalletStrip({ wallets }: { wallets: Wallet[] }) {
       </Pressable>;
     })}
     <GuideAnchor id="home-wallets-manage" style={styles.anchor}>
-      <Pressable accessibilityRole="button" accessibilityLabel="All wallets" onPress={() => router.push("/wallets")} style={[styles.tile, styles.all]}>
-        <View style={styles.allRow}><Text variant="label" color="accent">All wallets</Text><Feather name="arrow-right" size={14} color={colors.accent} /></View>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.allWallets} onPress={() => router.push("/wallets")} style={[styles.tile, styles.all]}>
+        <View style={styles.allRow}><Text variant="label" color="accent">{t.allWallets}</Text><Feather name="arrow-right" size={14} color={colors.accent} /></View>
       </Pressable>
     </GuideAnchor>
   </ScrollView>;

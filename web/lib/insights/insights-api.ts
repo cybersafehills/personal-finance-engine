@@ -27,6 +27,8 @@ export type OverviewParams = {
   workspaceId: string | null;
   granularity: Granularity | null;
   compare: boolean;
+  /** The person chose their own dates (sold as VIP and Business), not a ready-made period. */
+  customPeriod: boolean;
 };
 
 export type ParseError =
@@ -106,6 +108,7 @@ export function parseOverviewParams(
       workspaceId,
       granularity: g as Granularity | null,
       compare: q.get("compare") === "previous",
+      customPeriod: q.get("period") === "custom",
     },
   };
 }

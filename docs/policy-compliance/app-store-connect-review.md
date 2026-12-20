@@ -27,7 +27,7 @@ tracking"**.
 | Customer Support | **Owner decision: possible removal.** No collection found in the app | n/a | n/a | No | No in-app support form or chat found. Service suggestions are free text (declare as Other User Content if kept) | If support is by email only, outside the app, it is not collected by the app |
 | User ID | Yes | App Functionality | Yes | No | Supabase user id | Already saved in the draft; matches |
 | Device ID | Yes | App Functionality | Yes | No | Expo push token; capture device pairing credential | No advertising identifier |
-| Purchase History | Yes | App Functionality | Yes | No | Transaction history records the user's purchases. No in-app purchases exist | If in-app subscriptions ship, the reason broadens but the answer stays |
+| Purchase History | Yes | App Functionality | Yes | No | Transaction history records the user's purchases, and App Store subscription records are kept | Subscriptions are in 1.0: the reason broadens, the answer stays |
 | Product Interaction | Yes | App Functionality (add Analytics if growth telemetry is enabled) | Yes | No | Notification read state, `service_recent_usage`; `growth_events` behind consent | Growth onboarding is off in the `production` profile of `eas.json`; EAS environment variables could override. **Verify** |
 
 ## Recommended additions (owner to approve; the category list was not changed)

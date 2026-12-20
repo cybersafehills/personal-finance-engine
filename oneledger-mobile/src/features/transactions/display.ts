@@ -1,5 +1,6 @@
-import { dateGroupLabel } from "@/lib/kigali-time";
-import { formatRwf } from "@/lib/money";
+import { getMessages, lookup } from "@/i18n/messages";
+import { dateGroupLabel, kigaliDateKey, monthLong } from "@/lib/kigali-time";
+import { formatRwf, localizeAmount } from "@/lib/money";
 
 import { formatAmount, isCurrency } from "../../../../web/shared/financial";
 
@@ -15,14 +16,19 @@ export function displayName(
 ): string {
   const raw = transaction.counterparty_name;
   if (!raw) {
-    return transaction.transaction_type === "airtime" ? "MTN Airtime" : "Unknown";
+    return transaction.transaction_type === "airtime" ? "MTN Airtime" : getMessages().activity.unknownName;
   }
   // MTN's airtime SMS sometimes renders the counterparty as "Airtime with
-  // token and ET Id: ..."; show one consistent label instead.
-  if (transaction.transaction_type === "airtime" || raw.startsWith("Airtime with token")) {
+  // token and ET Id: ..."; show one consistent label instead. Airtel's keeps its own name.
+  if ((transaction.transaction_type === "airtime" && !/\bairtel\b/i.test(raw)) || raw.startsWith("Airtime with token")) {
     return "MTN Airtime";
   }
   return raw;
+}
+
+/** Paid to a company rather than a person, so its logo may stand for it. */
+export function isBusinessPayment(transaction: Pick<TransactionRow, "transaction_type" | "counterparty_name">): boolean {
+  return ["airtime", "merchant_payment", "bill_payment"].includes(transaction.transaction_type) || displayName(transaction) === "MTN Airtime";
 }
 
 export function isFailed(transaction: Pick<TransactionRow, "status" | "settlement_state">): boolean {
@@ -76,28 +82,30 @@ export function reviewPrompt(
   >,
 ): ReviewPrompt {
   const status = transaction.category_decision_status;
+  const { activity } = getMessages();
+  const t = activity.txn;
   if (status === "suggested" && transaction.suggested_category) {
     return {
-      message: `Suggested category: ${transaction.suggested_category}`,
-      confirmLabel: "Use it",
-      dismissLabel: "Not right",
+      message: t.suggested(activity.categoryName(transaction.suggested_category)),
+      confirmLabel: t.useIt,
+      dismissLabel: t.notRight,
     };
   }
   if (status === "provisional" && transaction.category) {
     return {
-      message: `Filed under ${transaction.category} automatically`,
-      confirmLabel: "Looks right",
-      dismissLabel: "Not right",
+      message: t.filedUnder(activity.categoryName(transaction.category)),
+      confirmLabel: t.looksRight,
+      dismissLabel: t.notRight,
     };
   }
   if (status === "conflict") {
     return {
-      message: "Your rules disagree about this one",
+      message: t.conflict,
       confirmLabel: null,
-      dismissLabel: "Clear",
+      dismissLabel: t.clear,
     };
   }
-  return { message: "Needs a category", confirmLabel: null, dismissLabel: "Clear" };
+  return { message: t.needsCategory, confirmLabel: null, dismissLabel: t.clear };
 }
 
 /**
@@ -106,8 +114,8 @@ export function reviewPrompt(
  */
 export function formatRowAmount(value: number, currency: string): string {
   const code = currency.trim();
-  if (!Number.isSafeInteger(value) || !isCurrency(code)) return "Amount unavailable";
-  return code === "RWF" ? formatRwf(value) : formatAmount(value, code, false);
+  if (!Number.isSafeInteger(value) || !isCurrency(code)) return getMessages().activity.txn.amountUnavailable;
+  return code === "RWF" ? formatRwf(value) : localizeAmount(formatAmount(value, code, false));
 }
 
 /** What happened to a row that moved no money or hasn't settled; null once settled. */
@@ -115,12 +123,13 @@ export function settlementLabel(
   transaction: Pick<TransactionRow, "status" | "settlement_state">,
 ): string | null {
   const state = transaction.settlement_state ?? transaction.status;
+  const t = getMessages().activity.txn;
   if (isFailed(transaction)) {
-    if (state === "reversed") return "Reversed";
-    return state === "cancelled" ? "Cancelled" : "Failed: no money moved";
+    if (state === "reversed") return t.reversed;
+    return state === "cancelled" ? t.cancelled : t.failedNoMoney;
   }
   if (!isPending(transaction)) return null;
-  return state === "unknown" || transaction.status === "unknown" ? "Unconfirmed" : "Pending";
+  return state === "unknown" || transaction.status === "unknown" ? t.unconfirmed : t.pending;
 }
 
 /** Signed effect (not for showing a row's amount on its own): + in, − out, 0 for neutral or unsettled. */
@@ -133,22 +142,13 @@ export function signedAmountRwf(
   return 0;
 }
 
-const TYPE_LABELS: Record<string, string> = {
-  airtime: "Airtime",
-  merchant_payment: "Payment to a business",
-  transfer_out: "Money sent",
-  transfer_in: "Money received",
-  cash_out: "Cash withdrawal",
-  cash_in: "Cash deposit",
-  bill_payment: "Bill payment",
-  bank_transfer: "Bank transfer",
-};
-
 /** "merchant_payment" -> "Payment to a business"; unknown types are tidied. */
 export function transactionTypeLabel(type: string): string {
-  if (TYPE_LABELS[type]) return TYPE_LABELS[type];
+  const t = getMessages().activity.txn;
+  const known = lookup(t.types, type);
+  if (known) return known;
   const words = type.replace(/_/g, " ").trim();
-  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Transaction";
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : t.typeFallback;
 }
 
 export type TransactionSection<T> = { title: string; data: T[] };
@@ -213,4 +213,43 @@ export function sumTodayTotals(
 /** Escapes what a user might type that PostgREST's `or` filter treats as syntax. */
 export function safeSearchTerm(q: string): string {
   return q.trim().replace(/[%,()]/g, " ").trim();
+}
+
+/**
+ * The wider period a day belongs to, for Minimal's Activity: "This week" (the last 7 days),
+ * "Earlier this month", then one heading per older month ("November", or "November 2025"
+ * in another year). Kigali dates, like the day headings.
+ */
+export function periodLabel(instantIso: string, nowIso: string): string {
+  const day = kigaliDateKey(instantIso);
+  const today = kigaliDateKey(nowIso);
+  const [y, m, d] = day.split("-").map(Number);
+  const [ty, tm, td] = today.split("-").map(Number);
+  const daysAgo = Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(y, m - 1, d)) / 86400000);
+  const t = getMessages().activity.periods;
+  if (daysAgo < 7) return t.thisWeek;
+  if (y === ty && m === tm) return t.earlierThisMonth;
+  // A heading on its own line: capitalised in every language (French month names are lower case).
+  const month = monthLong(m - 1).replace(/^./, (c) => c.toUpperCase());
+  return y === ty ? month : t.monthYear(month, y);
+}
+
+export type PeriodSection<T> = TransactionSection<T> & {
+  period: string;
+  /** The first day section of its period: draws the period heading. */
+  opensPeriod: boolean;
+  /** The last day section of the first period, when another follows: the sponsored spot goes after it. */
+  closesFirstPeriod: boolean;
+};
+
+/** Day sections, each tagged with its period (see periodLabel). */
+export function groupByPeriod<T extends Pick<TransactionRow, "occurred_at">>(transactions: T[], nowIso: string): PeriodSection<T>[] {
+  const days = groupByDay(transactions, nowIso);
+  const periods = days.map((s) => periodLabel(s.data[0].occurred_at, nowIso));
+  return days.map((s, i) => ({
+    ...s,
+    period: periods[i],
+    opensPeriod: i === 0 || periods[i - 1] !== periods[i],
+    closesFirstPeriod: periods[i] === periods[0] && i + 1 < days.length && periods[i + 1] !== periods[i],
+  }));
 }

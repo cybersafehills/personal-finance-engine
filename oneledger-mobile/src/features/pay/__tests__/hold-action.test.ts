@@ -20,6 +20,7 @@ describe("hold action", () => {
     expect(go("person")).toEqual({ pathname: "/pay-new", params: { type: "pay_person" } });
     expect(go("merchant")).toEqual({ pathname: "/pay-new", params: { type: "pay_merchant" } });
     expect(go("ussd")).toEqual({ pathname: "/ussd" });
+    expect(go("my_banks")).toEqual({ pathname: "/my-banks" });
     expect(go("sheet")).toBeNull();
   });
 

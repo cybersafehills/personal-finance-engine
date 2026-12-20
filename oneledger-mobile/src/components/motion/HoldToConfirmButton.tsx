@@ -8,6 +8,7 @@ import { useMotionReduced } from "@/motion/preferences";
 import { duration, gesture } from "@/motion/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { BUTTON_HEIGHT, radii, space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
 
 export type HoldConfirmation = {
   title: string;
@@ -35,6 +36,7 @@ export function HoldToConfirmButton({
   holdMs?: number;
 }) {
   const styles = useStyles();
+  const t = useMessages().insights.ds;
   const { colors } = useTheme();
   const reduced = useMotionReduced();
   const progress = useSharedValue(0);
@@ -117,7 +119,7 @@ export function HoldToConfirmButton({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityHint="Asks you to confirm"
+        accessibilityHint={t.holdHint}
         accessibilityState={{ disabled: inactive, busy: loading }}
         disabled={inactive}
         onPressIn={start}
@@ -128,12 +130,12 @@ export function HoldToConfirmButton({
       >
         <Animated.View testID="hold-progress" pointerEvents="none" style={[styles.fill, fill]} />
         {loading ? <ActivityIndicator size="small" color={colors.danger} /> : (
-          <Text variant="bodyStrong" color="danger" style={styles.label}>{holding ? "Keep holding…" : `Hold to ${label.charAt(0).toLowerCase()}${label.slice(1)}`}</Text>
+          <Text variant="bodyStrong" color="danger" style={styles.label}>{holding ? t.keepHolding : t.holdTo(label)}</Text>
         )}
       </Pressable>
       {offerDialog && !inactive ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Confirm without holding" onPress={ask} style={styles.alternative}>
-          <Text variant="label" color="textSecondary" accessibilityLiveRegion="polite">Released early, nothing changed. Confirm without holding</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.confirmWithoutHolding} onPress={ask} style={styles.alternative}>
+          <Text variant="label" color="textSecondary" accessibilityLiveRegion="polite">{t.releasedEarly}</Text>
         </Pressable>
       ) : null}
     </View>

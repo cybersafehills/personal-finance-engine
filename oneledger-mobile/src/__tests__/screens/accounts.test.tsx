@@ -74,7 +74,8 @@ describe("Financial accounts screen", () => {
     await render(<Accounts />);
     await fireEvent.press(await screen.findByRole("button", { name: "Add account" }));
     await fireEvent.changeText(screen.getByLabelText("Account name"), "Pocket");
-    await fireEvent.press(screen.getByRole("button", { name: "Cash" }));
+    await fireEvent.press(screen.getByRole("button", { name: /^Type: / }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Cash" }));
     await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByText("Couldn't add this wallet.")).toBeTruthy();
     expect(screen.getByLabelText("Account name").props.value).toBe("Pocket");

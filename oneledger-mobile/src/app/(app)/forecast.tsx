@@ -1,10 +1,13 @@
+import { serverText } from "@/features/insights/server-text";
+import { useLocale } from "@/i18n/store";
+import { useMessages } from "@/i18n/messages";
 import Feather from "@expo/vector-icons/Feather";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
-import { Button, Card, Chip, EmptyState, ProgressBar, Screen, ScreenHeader, Text } from "@/components/ds";
+import { Button, Card, EmptyState, FilterBar, ProgressBar, Screen, ScreenHeader, Text } from "@/components/ds";
 import { fetchForecast, FORECAST_DAYS, type ForecastDays, type WalletForecast } from "@/features/insights/forecast";
 import { fetchIntelligence, type Intelligence } from "@/features/insights/intelligence";
 import { OutlookAdSlot } from "@/features/insights/OutlookAdSlot";
@@ -15,7 +18,7 @@ import { isSection, ScrollToSection, useJumpToSection, useSectionAnchors, type S
 import { SectionShell, toneColors } from "@/features/insights/SectionShell";
 import {
   commitmentLine, datedPayments, formatPlain, largePaymentLine, largePaymentsTitle, outlookFor, paceStory,
-  repeatingLine, repeatingMonthlyTotal, repeatingTitle, sectionPlan, TONE_STATUS, walkRows, worstOutlook,
+  repeatingLine, repeatingMonthlyTotal, repeatingTitle, sectionPlan, walkRows, worstOutlook,
   type SectionId, type SectionPlan,
 } from "@/features/insights/story";
 import { useFirstVisit } from "@/features/insights/useFirstVisit";
@@ -35,9 +38,10 @@ import { space } from "@/theme/tokens";
 
 export default function Forecast() {
   const { activeId } = useActiveSpace();
+  const msg = useMessages();
   // Keyed by Space so a switch never shows the previous Space's figures.
   return activeId ? <ForecastForSpace key={activeId} workspaceId={activeId} /> : (
-    <Screen><ScreenHeader title="Your money outlook" /><Text variant="label" color="textMuted">Loading…</Text></Screen>
+    <Screen><ScreenHeader title={msg.insights.outlook.title} /><Text variant="label" color="textMuted">{msg.common.loading}</Text></Screen>
   );
 }
 
@@ -47,6 +51,9 @@ function ForecastForSpace({ workspaceId }: { workspaceId: string }) {
   const [walletId, setWalletId] = useState<string | null>(null);
   const { amountsHidden, fullPrivacy } = usePrivacy();
   const hidden = amountsHidden || fullPrivacy;
+  const msg = useMessages();
+  const t = msg.insights.outlook;
+  const locale = useLocale();
   const loadForecast = useCallback(() => fetchForecast({ workspaceId, accountId: null, days }), [workspaceId, days]);
   const forecast = useQuery(loadForecast, `${workspaceId}|${days}`);
   const loadFacts = useCallback(() => fetchIntelligence(workspaceId), [workspaceId]);
@@ -61,7 +68,7 @@ function ForecastForSpace({ workspaceId }: { workspaceId: string }) {
   const unavailable = result && !result.ok && result.reason === "unavailable";
   const computedAt = result && result.ok ? result.computedAt : new Date().toISOString();
 
-  const outlooks = useMemo(() => wallets.map((w) => outlookFor(w, days, hidden, computedAt)), [wallets, days, hidden, computedAt]);
+  const outlooks = useMemo(() => wallets.map((w) => outlookFor(w, days, hidden, computedAt)), [wallets, days, hidden, computedAt, locale]);
   const pace = factsData?.baseline ? paceStory(factsData.baseline, hidden) : null;
   const plan = useMemo(
     () => sectionPlan({ outlook: worstOutlook(outlooks), pace, largeCount: factsData?.anomalies.length ?? 0, repeatCount: factsData?.recurring.length ?? 0 }),
@@ -80,48 +87,43 @@ function ForecastForSpace({ workspaceId }: { workspaceId: string }) {
     repeat: factsData ? <RepeatSection data={factsData} hidden={hidden} /> : null,
   };
   const META: Record<SectionId, { icon: React.ComponentProps<typeof Feather>["name"]; title: string; subtitle: string }> = {
-    outlook: { icon: "calendar", title: `The next ${days} days`, subtitle: "Will your money last?" },
-    pace: { icon: "bar-chart-2", title: "Spending this month", subtitle: "Compared with what you usually spend by now" },
-    large: { icon: "alert-circle", title: "Payments to check", subtitle: "Much bigger than you usually pay the same person or shop" },
-    repeat: { icon: "repeat", title: "Payments that repeat", subtitle: "Paid again and again, around the same time each month" },
+    outlook: { icon: "calendar", title: t.nextDays(days), subtitle: t.willLast },
+    pace: { icon: "bar-chart-2", title: t.spendingTitle, subtitle: t.spendingSubtitle },
+    large: { icon: "alert-circle", title: t.checkTitle, subtitle: t.checkSubtitle },
+    repeat: { icon: "repeat", title: t.repeatTitle, subtitle: t.repeatSubtitle },
   };
 
   return (
     <Screen>
-      <ScreenHeader title="Your money outlook" subtitle="Will your money last, and what stands out" />
+      <ScreenHeader title={t.title} subtitle={t.pageSubtitle} />
       <ScrollToSection section={section} ready={settled} available={plan.map((p) => p.id)} anchors={anchors} />
       <Intro deepLinked={isSection(section)} />
 
       {allWallets.length > 1 ? (
         <View style={{ gap: space[1] }}>
-          <Text variant="caption" color="textMuted">Which wallet</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-            <Chip label="All wallets" selected={walletId === null} onPress={() => setWalletId(null)} />
-            {allWallets.map((w) => <Chip key={w.id} label={w.name} selected={walletId === w.id} onPress={() => setWalletId(w.id)} />)}
-          </View>
+          <Text variant="caption" color="textMuted">{t.whichWallet}</Text>
+          <FilterBar label={msg.insights.overview.wallet} allLabel={msg.insights.overview.allWallets} showLabel={false} options={allWallets.map((w) => ({ value: w.id, label: w.name }))} value={walletId} onChange={setWalletId} />
         </View>
       ) : null}
 
       <View style={{ gap: space[1] }}>
-        <Text variant="caption" color="textMuted">How far ahead</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-          {FORECAST_DAYS.map((d) => <Chip key={d} label={`${d} days`} selected={d === days} onPress={() => setDays(d)} />)}
-        </View>
+        <Text variant="caption" color="textMuted">{t.howFar}</Text>
+        <FilterBar label={t.howFar} allLabel={null} showLabel={false} options={FORECAST_DAYS.map((d) => ({ value: String(d), label: t.dayChoice(d) }))} value={String(days)} onChange={(v) => v && setDays(Number(v) as ForecastDays)} />
       </View>
 
       {!result && forecast.loading ? (
-        <Text variant="label" color="textMuted" accessibilityLiveRegion="polite">Working out your outlook…</Text>
+        <Text variant="label" color="textMuted" accessibilityLiveRegion="polite">{t.working}</Text>
       ) : unavailable ? (
         <EmptyState title={result.message} />
       ) : (forecast.error || (result && !result.ok)) ? (
-        <EmptyState title={result && !result.ok ? result.message : "Couldn’t load your outlook."}
-          action={<Button label="Try again" variant="secondary" onPress={() => { forecast.refresh(); facts.refresh(); }} />} />
+        <EmptyState title={result && !result.ok ? result.message : t.loadFailed}
+          action={<Button label={msg.common.tryAgain} variant="secondary" onPress={() => { forecast.refresh(); facts.refresh(); }} />} />
       ) : result && result.ok && wallets.length === 0 ? (
-        <EmptyState illustration={<FoldFigure pose="thinking" height={112} />} title="Not enough to look ahead yet" description="To look ahead we need a recorded balance for a wallet and a few weeks of activity to learn your usual pace from." />
+        <EmptyState illustration={<FoldFigure pose="thinking" height={112} />} title={t.notEnoughTitle} description={t.notEnoughBody} />
       ) : null}
 
       {plan.length > 0 ? <AtAGlance plan={plan} titles={META} anchors={anchors} /> : null}
-      {result && result.ok ? <Text variant="caption" color="textMuted">{`Worked out ${formatDateTime(result.computedAt)}.`}</Text> : null}
+      {result && result.ok ? <Text variant="caption" color="textMuted">{t.workedOut(formatDateTime(result.computedAt))}</Text> : null}
 
       {plan.map((item, index) => (
         <View key={item.id} style={{ gap: space[3] }}>
@@ -135,7 +137,7 @@ function ForecastForSpace({ workspaceId }: { workspaceId: string }) {
       {plan.length === 0 && settled ? <OutlookAdSlot /> : null}
 
       <Text variant="caption" color="textMuted">
-        These are estimates from your own recent activity, not promises and not financial advice. They update as new transactions arrive.
+        {t.disclaimer}
       </Text>
     </Screen>
   );
@@ -146,32 +148,33 @@ function Intro({ deepLinked }: { deepLinked: boolean }) {
   const { first, dismiss } = useFirstVisit("oneledger.outlook.intro.v1");
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
+  const t = useMessages().insights.outlook;
   // Someone who came for one section (a Home row) stays collapsed: an intro that loads late would push
   // the section they are scrolling to out of view.
   if (!((first && !deepLinked) || open)) {
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel="What is this page?" hitSlop={12} onPress={() => setOpen(true)}>
-        <Text variant="caption" color="accent">What is this page?</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.whatIsThis} hitSlop={12} onPress={() => setOpen(true)}>
+        <Text variant="caption" color="accent">{t.whatIsThis}</Text>
       </Pressable>
     );
   }
   return (
     <Card style={{ gap: space[2] }}>
-      <Text variant="bodyStrong">What you can do here</Text>
-      <Text color="textSecondary">A quick look at where your money is heading, so nothing surprises you. Check it once a week.</Text>
+      <Text variant="bodyStrong">{t.whatYouCanDo}</Text>
+      <Text color="textSecondary">{t.intro}</Text>
       {[
-        ["calendar", "See if your money will last over the next 7 to 30 days."],
-        ["bar-chart-2", "Compare this month’s spending with your usual."],
-        ["alert-circle", "Spot a payment that was much bigger than usual."],
-        ["repeat", "See the payments that come back every month."],
+        ["calendar", t.introLast],
+        ["bar-chart-2", t.introCompare],
+        ["alert-circle", t.introSpot],
+        ["repeat", t.introRepeat],
       ].map(([icon, line]) => (
         <View key={line} style={{ flexDirection: "row", gap: space[2], alignItems: "flex-start" }}>
           <Feather name={icon as "calendar"} size={16} color={colors.textMuted} style={{ marginTop: 3 }} />
           <Text style={{ flex: 1 }}>{line}</Text>
         </View>
       ))}
-      <Text variant="caption" color="textMuted">Everything is worked out from your own transactions. Nothing is shared. Red means act now, amber means take a look, blue is good to know, green means all good.</Text>
-      <Button label="Got it" variant="secondary" size="sm" onPress={() => { dismiss(); setOpen(false); }} />
+      <Text variant="caption" color="textMuted">{t.introFoot}</Text>
+      <Button label={t.gotIt} variant="secondary" size="sm" onPress={() => { dismiss(); setOpen(false); }} />
     </Card>
   );
 }
@@ -181,8 +184,9 @@ function AtAGlance({ plan, titles, anchors }: { plan: SectionPlan[]; titles: Rec
   const onJump = useJumpToSection(anchors); // read inside <Screen>: that is where the scroll view provides it
   const { colors } = useTheme();
   const styles = useStyles();
+  const msg = useMessages().insights;
   const counts = plan.reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.tone]: (acc[p.tone] ?? 0) + 1 }), {});
-  const summary = (["urgent", "check", "info", "good"] as const).filter((t) => counts[t]).map((t) => `${counts[t]} ${TONE_STATUS[t].toLowerCase()}`).join(" · ");
+  const summary = (["urgent", "check", "info", "good"] as const).filter((tone) => counts[tone]).map((tone) => `${counts[tone]} ${msg.story.status[tone].toLowerCase()}`).join(" · ");
   return (
     <View style={{ gap: space[2] }}>
       <Text variant="bodyStrong" accessibilityLiveRegion="polite">{summary}</Text>
@@ -190,7 +194,7 @@ function AtAGlance({ plan, titles, anchors }: { plan: SectionPlan[]; titles: Rec
         {plan.map((p) => {
           const t = toneColors(colors, p.tone);
           return (
-            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${titles[p.id].title}. ${p.status}. Jump to this section.`} onPress={() => onJump(p.id)}
+            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={msg.outlook.jumpA11y(titles[p.id].title, msg.story.status[p.tone])} onPress={() => onJump(p.id)}
               style={({ pressed }) => [styles.jump, { backgroundColor: t.wash, borderColor: t.ink }, pressed && { opacity: 0.6 }]}>
               <Feather name={t.icon} size={14} color={t.ink} />
               <Text variant="caption" style={{ color: t.ink, fontWeight: "600" }}>{titles[p.id].title}</Text>
@@ -206,6 +210,7 @@ function AtAGlance({ plan, titles, anchors }: { plan: SectionPlan[]; titles: Rec
 function OutlookSection({ wallets, outlooks, days, hidden, showNames }: { wallets: WalletForecast[]; outlooks: ReturnType<typeof outlookFor>[]; days: number; hidden: boolean; showNames: boolean }) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const t = useMessages().insights.outlook;
   return (
     <>
       {wallets.map((wallet, i) => {
@@ -219,7 +224,7 @@ function OutlookSection({ wallets, outlooks, days, hidden, showNames }: { wallet
             <OutlookChart wallet={wallet} days={days} runsOutInDays={outlook.runsOutInDays} />
 
             <View style={styles.panel}>
-              <Text variant="bodyStrong">{`How we get from today to day ${days}`}</Text>
+              <Text variant="bodyStrong">{t.howWeGet(days)}</Text>
               {walk.map((row) => {
                 const last = row.key === "end";
                 return (
@@ -234,25 +239,25 @@ function OutlookSection({ wallets, outlooks, days, hidden, showNames }: { wallet
               })}
               <WhyThisInsight
                 basis={[
-                  "We start from the balance you last recorded.",
-                  "We add or remove payments that have a regular date: bills and repeating payments.",
-                  "Everyday spending is an estimate from your last 3 months, spread evenly over each day.",
-                  wallet.estimatesIncome ? "Money coming in is an estimate of your usual income. Moves between your own accounts are not counted." : "There is not enough history yet to estimate money coming in, so none is assumed.",
+                  t.basisStart,
+                  t.basisDated,
+                  t.basisEveryday,
+                  wallet.estimatesIncome ? t.basisIncome : t.basisNoIncome,
                 ]}
-                period={`Today to day ${days}`}
-                method="Balance now, plus dated payments, minus the usual daily spending, plus the usual daily income."
+                period={t.walkPeriod(days)}
+                method={t.walkMethod}
               />
             </View>
 
             <View style={styles.panel}>
-              <Text variant="bodyStrong">{`Payments with a date in the next ${days} days`}</Text>
+              <Text variant="bodyStrong">{t.datedTitle(days)}</Text>
               {items.length === 0 ? (
-                <Text variant="caption" color="textMuted">None found. The numbers above are everyday spending only.</Text>
+                <Text variant="caption" color="textMuted">{t.noDated}</Text>
               ) : items.map((item) => (
-                <View key={`${item.day}-${item.label}`} style={styles.walkRow} accessible accessibilityLabel={`In ${item.day} days, ${item.label}. ${commitmentLine(item.delta, hidden)}`}>
+                <View key={`${item.day}-${item.label}`} style={styles.walkRow} accessible accessibilityLabel={t.datedA11y(item.day, serverText(item.label), commitmentLine(item.delta, hidden))}>
                   <View style={{ flexShrink: 1 }}>
-                    <Text>{item.label}</Text>
-                    <Text variant="caption" color="textMuted">{`In ${item.day} days`}</Text>
+                    <Text>{serverText(item.label)}</Text>
+                    <Text variant="caption" color="textMuted">{t.inDays(item.day)}</Text>
                   </View>
                   <Text tabular color={item.delta < 0n ? "textPrimary" : "moneyPositive"} style={{ textAlign: "right", flexShrink: 1 }}>{commitmentLine(item.delta, hidden)}</Text>
                 </View>
@@ -267,6 +272,7 @@ function OutlookSection({ wallets, outlooks, days, hidden, showNames }: { wallet
 
 function PaceSection({ pace, data, hidden }: { pace: ReturnType<typeof paceStory>; data: Intelligence; hidden: boolean }) {
   const styles = useStyles();
+  const t = useMessages().insights.outlook;
   return (
     <>
       <Text variant="heading" color={pace.tone === "watch" ? "attention" : pace.tone === "good" ? "moneyPositive" : "textPrimary"}>{pace.title}</Text>
@@ -274,22 +280,23 @@ function PaceSection({ pace, data, hidden }: { pace: ReturnType<typeof paceStory
       {!hidden ? (
         <View style={styles.panel}>
           <View style={{ gap: 4 }}>
-            <Text variant="caption" color="textMuted">{`This month so far · ${formatPlain(pace.spent)}`}</Text>
-            <ProgressBar label="Spent this month so far" fraction={pace.fraction >= 1 ? 1 : pace.fraction} tone={pace.tone === "watch" ? "attention" : "accent"} />
+            <Text variant="caption" color="textMuted">{t.soFar(formatPlain(pace.spent))}</Text>
+            <ProgressBar label={t.spentSoFarLabel} fraction={pace.fraction >= 1 ? 1 : pace.fraction} tone={pace.tone === "watch" ? "attention" : "accent"} />
           </View>
           <View style={{ gap: 4 }}>
-            <Text variant="caption" color="textMuted">{`Usually by now · ${formatPlain(pace.usual)}`}</Text>
-            <ProgressBar label="What you usually spend by now" fraction={pace.fraction > 1 ? 1 / pace.fraction : 1} tone="positive" />
+            <Text variant="caption" color="textMuted">{t.usuallyByNow(formatPlain(pace.usual))}</Text>
+            <ProgressBar label={t.usuallyLabel} fraction={pace.fraction > 1 ? 1 / pace.fraction : 1} tone="positive" />
           </View>
         </View>
       ) : null}
-      <WhyThisInsight basis={data.baseline!.basis} period={`This month against your last ${data.baseline!.monthsCompared} full months`}
-        method="We add up what you spent in the first days of this month and compare it with the same days in earlier months." />
+      <WhyThisInsight basis={data.baseline!.basis.map(serverText)} period={t.pacePeriod(data.baseline!.monthsCompared)}
+        method={t.paceMethod} />
     </>
   );
 }
 
 function LargeSection({ data, hidden }: { data: Intelligence; hidden: boolean }) {
+  const t = useMessages().insights.outlook;
   return (
     <>
       <Text variant="bodyStrong">{largePaymentsTitle(data.anomaliesTotal)}</Text>
@@ -302,20 +309,21 @@ function LargeSection({ data, hidden }: { data: Intelligence; hidden: boolean })
           </View>
         );
       })}
-      {data.anomaliesTotal > data.anomalies.length ? <Text variant="caption" color="textMuted">{`and ${data.anomaliesTotal - data.anomalies.length} more`}</Text> : null}
-      <Text variant="caption" color="textMuted">If you made these payments, there is nothing to do.</Text>
+      {data.anomaliesTotal > data.anomalies.length ? <Text variant="caption" color="textMuted">{t.andMore(data.anomaliesTotal - data.anomalies.length)}</Text> : null}
+      <Text variant="caption" color="textMuted">{t.nothingToDo}</Text>
       <WhyThisInsight
-        basis={["A single payment far above what you usually pay the same person or shop.", "Only people and shops you have paid several times before are checked.", "A payment is flagged when it is at least 3 times the usual amount and the difference is meaningful."]}
-        period="The last 30 days" method="We compare each recent payment with the middle value of your earlier payments to them." />
+        basis={[t.largeBasis1, t.largeBasis2, t.largeBasis3]}
+        period={t.largePeriod} method={t.largeMethod} />
     </>
   );
 }
 
 function RepeatSection({ data, hidden }: { data: Intelligence; hidden: boolean }) {
+  const t = useMessages().insights.outlook;
   return (
     <>
       <Text variant="bodyStrong">{repeatingTitle(data.recurringTotal)}</Text>
-      {!hidden && data.recurring.length === data.recurringTotal ? <Text color="textSecondary">{`Together they come to about ${formatPlain(repeatingMonthlyTotal(data.recurring))} a month.`}</Text> : null}
+      {!hidden && data.recurring.length === data.recurringTotal ? <Text color="textSecondary">{t.together(formatPlain(repeatingMonthlyTotal(data.recurring)))}</Text> : null}
       {data.recurring.map((p) => {
         const line = repeatingLine(p, hidden);
         return (
@@ -325,10 +333,10 @@ function RepeatSection({ data, hidden }: { data: Intelligence; hidden: boolean }
           </View>
         );
       })}
-      {data.recurringTotal > data.recurring.length ? <Text variant="caption" color="textMuted">{`and ${data.recurringTotal - data.recurring.length} more`}</Text> : null}
+      {data.recurringTotal > data.recurring.length ? <Text variant="caption" color="textMuted">{t.andMore(data.recurringTotal - data.recurring.length)}</Text> : null}
       <WhyThisInsight
-        basis={["Payments to the same person or shop, in the same category, for a similar amount.", "Seen in at least 2 of your last 4 full months.", "Amounts within 15% of each other count as the same payment."]}
-        period="The last 4 full months" method="We group payments by who and what for, then look for ones that come back month after month." />
+        basis={[t.repeatBasis1, t.repeatBasis2, t.repeatBasis3]}
+        period={t.repeatPeriod} method={t.repeatMethod} />
     </>
   );
 }

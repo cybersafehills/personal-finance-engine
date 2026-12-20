@@ -318,7 +318,7 @@ sender_name = "OneLedger"
 # and this exact URL added to Authentication > URL Configuration's
 # redirect allow-list, by hand in the Supabase dashboard.
 [auth.email.template.confirmation]
-subject = "Confirm your OneLedger email"
+subject = "{{ if eq (print .Data.locale) \"fr\" }}Confirmez votre e-mail OneLedger{{ else }}Confirm your OneLedger email{{ end }}"
 content_path = "./supabase/templates/confirmation.html"
 
 # The other Auth emails use the same layout. All six files are generated: edit
@@ -326,23 +326,23 @@ content_path = "./supabase/templates/confirmation.html"
 # (CI runs it with --check). Like the confirmation template above, none of these are
 # synced to the hosted project: paste each file into Authentication > Emails by hand.
 [auth.email.template.invite]
-subject = "You've been invited to OneLedger"
+subject = "{{ if eq (print .Data.locale) \"fr\" }}Vous êtes invité sur OneLedger{{ else }}You've been invited to OneLedger{{ end }}"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.magic_link]
-subject = "Your OneLedger sign-in code"
+subject = "{{ if eq (print .Data.locale) \"fr\" }}Votre code de connexion OneLedger{{ else }}Your OneLedger sign-in code{{ end }}"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.recovery]
-subject = "Reset your OneLedger password"
+subject = "{{ if eq (print .Data.locale) \"fr\" }}Réinitialisez votre mot de passe OneLedger{{ else }}Reset your OneLedger password{{ end }}"
 content_path = "./supabase/templates/recovery.html"
 
 [auth.email.template.email_change]
-subject = "Confirm your new OneLedger email"
+subject = "{{ if eq (print .Data.locale) \"fr\" }}Confirmez votre nouvel e-mail OneLedger{{ else }}Confirm your new OneLedger email{{ end }}"
 content_path = "./supabase/templates/email_change.html"
 
 [auth.email.template.reauthentication]
-subject = "Your OneLedger confirmation code"
+subject = "{{ if eq (print .Data.locale) \"fr\" }}Votre code de confirmation OneLedger{{ else }}Your OneLedger confirmation code{{ end }}"
 content_path = "./supabase/templates/reauthentication.html"
 
 # Uncomment to customize notification email template

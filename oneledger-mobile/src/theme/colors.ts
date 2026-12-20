@@ -56,6 +56,8 @@ export const lightColors = {
   ...creativeColors,
   // Steady's warm cream is the page ground; cards stay white on top of it.
   background: "#faf7ef",
+  /** The launch splash and lock screen: must match expo-splash-screen's backgroundColor in app.json. */
+  launchBackground: "#ffffff",
   guideScrim: "#151a38",
   surface: "#ffffff",
   borderSubtle: "#e2dfd0",
@@ -145,6 +147,8 @@ export const darkColors: Palette = {
   ...darkBrandAccent,
   ...creativeColors,
   background: "#0d0e11",
+  /** The launch splash and lock screen: must match expo-splash-screen's dark backgroundColor in app.json. */
+  launchBackground: "#0d0e11",
   guideScrim: "#000000",
   surface: "#16181d",
   borderSubtle: "#26282f",
@@ -219,3 +223,83 @@ export const darkColors: Palette = {
 };
 
 export const lightPalette: Palette = lightColors;
+
+// Minimal mode (docs/app-experiences/09_MINIMAL_MODE.md): the same tokens, quieter.
+// A plain white (or near-black) page with no cream, neutral greys, and a black main
+// button in light. Everything not listed here is the Classic value, so every screen
+// still works. Applied only while Minimal is in effect (features/app-experience/MinimalTheme).
+/**
+ * Minimal mode is black and white: every brand tint (olive accent, menu icon tiles,
+ * hero and icon gradients, the tracking orange) becomes ink on a neutral fill. Two
+ * colours stay: the orange Pay button (payStart/payEnd) and the meaning colours
+ * (money in and out, attention, danger, the notification badge).
+ */
+function monochrome(ink: string, soft: string, softInk: string, strong: string, strongPressed: string, onInk: string) {
+  const tile = { Bg: soft, Ink: ink };
+  return {
+    accent: ink,
+    accentBg: soft,
+    navSelectedBg: soft,
+    navSelectedInk: ink,
+    navIconStart: ink,
+    navIconEnd: ink,
+    accentSolid: strong,
+    accentSolidPressed: strongPressed,
+    homeGradientStart: strong,
+    homeGradientEnd: strong,
+    heroStart: strong,
+    heroEnd: strong,
+    brandAmber: ink,
+    brandAmberPressed: softInk,
+    onAmber: onInk,
+    goalProgress: ink,
+    insightBg: soft,
+    insightInk: ink,
+    iconMoneyStart: strong, iconMoneyEnd: strong,
+    iconLearningStart: strong, iconLearningEnd: strong,
+    iconCommunicationStart: strong, iconCommunicationEnd: strong,
+    iconNeutralStart: strong, iconNeutralEnd: strong,
+    menuMuted: softInk,
+    menuText: ink,
+    menuMoneyBg: tile.Bg, menuMoneyInk: tile.Ink,
+    menuPreferenceBg: tile.Bg, menuPreferenceInk: tile.Ink,
+    menuPeopleBg: tile.Bg, menuPeopleInk: tile.Ink,
+    menuWarmBg: tile.Bg, menuWarmInk: tile.Ink,
+    menuNeutralBg: tile.Bg, menuNeutralInk: tile.Ink,
+  };
+}
+
+export const minimalLightColors: Palette = {
+  ...lightColors,
+  ...monochrome("#111111", "#f1f1ee", "#2e2e2e", "#111111", "#333333", "#ffffff"),
+  background: "#ffffff",
+  surface: "#ffffff",
+  borderSubtle: "#ebebe7",
+  borderStrong: "#d4d4ce",
+  textPrimary: "#111111",
+  textSecondary: "#2e2e2e",
+  textMuted: "#5f5f5f",
+  menuCanvas: "#f4f4f1",
+  menuSeparator: "#ebebe7",
+  navSelectedBg: "#f4f4f1",
+};
+
+export const minimalDarkColors: Palette = {
+  ...darkColors,
+  ...monochrome("#f2f2f2", "#26262a", "#d4d4d8", "#3a3a3e", "#4a4a4f", "#111111"),
+  /** Lighter end, so grey brand icons still read on the dark surface. */
+  homeGradientEnd: "#6b6b70",
+  background: "#0b0b0c",
+  surface: "#161618",
+  borderSubtle: "#232326",
+  borderStrong: "#3a3a3e",
+  textPrimary: "#f2f2f2",
+  textSecondary: "#d4d4d8",
+  textMuted: "#a1a1a6",
+  menuCanvas: "#0b0b0c",
+  menuSeparator: "#232326",
+  navSelectedBg: "#2a2a2e",
+};
+
+/** One stable object, so styles built per palette are cached once. */
+export const MINIMAL_PALETTES = { light: minimalLightColors, dark: minimalDarkColors } as const;

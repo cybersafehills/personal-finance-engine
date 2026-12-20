@@ -1,28 +1,39 @@
 import { bearerGet, bearerPost, failureForOutcome } from "@/api/bearer";
+import { getMessages } from "@/i18n/messages";
 import { config } from "@/lib/config";
-export type ReferralSummary = { available: boolean; campaign: string; url: string | null; history: { status: string; count: number }[] };
+import { parseReferralSummary, REFERRAL_CODE, referralCodeFrom, type ReferralSummary } from "../../../../web/shared/referrals";
+
+export type { ReferralSummary };
+
 export async function loadReferrals(): Promise<ReferralSummary> {
   const result = await bearerGet("/api/mobile/referrals");
   if (result.kind !== "response") throw new Error(failureForOutcome(result, "Invitations").message);
   const body = result.body as { ok?: boolean; summary?: Record<string, unknown> } | null;
-  if (result.status !== 200 || body?.ok !== true || !body.summary) throw new Error("Invitations are unavailable. Please try again later.");
-  return parseSummary(body.summary);
+  if (result.status !== 200 || body?.ok !== true || !body.summary) throw new Error(getMessages().growth.referrals.unavailable);
+  return parseReferralSummary(body.summary, shareUrl(body.summary.url));
 }
-export function parseSummary(raw: Record<string, unknown>): ReferralSummary {
-  let url: string | null = null;
+
+// The API answers on one OneLedger address and invitation links use another, so the link's host is
+// checked against the ones we own, not against the API's.
+const OWN_HOSTS = ["oneledger.me", "www.oneledger.me", "app.oneledger.me"];
+
+/** The invitation link, or null for anything that is not a plain https /join link on our own site. */
+export function shareUrl(raw: unknown): string | null {
   try {
-    const u = new URL(String(raw.url));
-    const allowed = new URL(config.apiBaseUrl);
-    if (u.protocol === "https:" && u.origin === allowed.origin && !u.username && !u.password && !u.search && !u.hash && /^\/join\/[a-f0-9]{32}$/.test(u.pathname)) url = u.href;
-  } catch { /* Refuse unconfigured/external share destinations. */ }
-  const history = Array.isArray(raw.history) ? raw.history.flatMap(row => {
-    if (typeof row !== "object" || !row || !["attributed", "qualified", "rejected", "revoked"].includes(row.status) || !Number.isSafeInteger(row.count) || row.count < 0) return [];
-    return [{ status: String(row.status), count: Number(row.count) }];
-  }) : [];
-  return { available: raw.available === true, campaign: typeof raw.campaign === "string" ? raw.campaign : "Invitations", url, history };
+    const u = new URL(String(raw));
+    const own = OWN_HOSTS.includes(u.host) || u.host === new URL(config.apiBaseUrl).host;
+    const code = /^\/join\/([0-9A-Za-z]+)$/.exec(u.pathname)?.[1] ?? "";
+    return own && u.protocol === "https:" && !u.username && !u.password && !u.search && !u.hash && REFERRAL_CODE.test(code) ? u.href : null;
+  } catch { return null; }
 }
-export async function applyReferral(code: string): Promise<boolean> {
-  if (!/^[0-9a-f]{32}$/.test(code)) return false;
+
+export type ApplyResult = "recorded" | "unrecognised" | "refused" | "offline";
+
+/** Records who invited this person. Takes a code, a spaced code or a whole invitation link. */
+export async function applyReferral(typed: string): Promise<ApplyResult> {
+  const code = referralCodeFrom(typed);
+  if (!code) return "unrecognised";
   const result = await bearerPost("/api/mobile/referrals", { code });
-  return result.kind === "response" && result.status === 200 && (result.body as { recorded?: boolean } | null)?.recorded === true;
+  if (result.kind !== "response" || result.status >= 500) return "offline";
+  return result.status === 200 && (result.body as { recorded?: boolean } | null)?.recorded === true ? "recorded" : "refused";
 }

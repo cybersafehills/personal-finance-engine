@@ -10,6 +10,7 @@ import { kigaliDateKey } from "../kigali-time.ts";
 import { lastNCompleteMonthKeys } from "../budget-math.ts";
 import {
   detectRecurringPatterns,
+  findMissingRecurringPayments,
   type RecurringCandidateTransaction,
   type RecurringPattern,
 } from "../recurring-payments.ts";
@@ -112,12 +113,19 @@ export function buildWalletForecast(i: WalletForecastInput): WalletForecast {
   if (i.balanceMinor === null) return { recurring, rates, forecast: null };
 
   const dim = daysInMonth(todayMonthKey);
+  // Already paid this month (often a few days early): the balance reflects it, so the next one is next
+  // month's. Counting it again would take the same rent out twice.
+  const thisMonth = candidates.filter((c) => c.monthKey === todayMonthKey);
+  const paidThisMonth = (p: RecurringPattern) =>
+    findMissingRecurringPayments([p], thisMonth, Infinity).length === 0;
   const scheduled: ScheduledMovement[] = recurring.map(
     (p): ScheduledMovement => {
       const rawOffset = p.typicalDayOfMonth - todayDay;
       return {
         label: p.counterpartyKey.replace(/\b\w/g, (c) => c.toUpperCase()),
-        dayOffset: rawOffset >= 0 ? rawOffset : rawOffset + dim,
+        dayOffset: rawOffset >= 0 && !paidThisMonth(p)
+          ? rawOffset
+          : rawOffset + dim,
         amountMinor: -Number(p.typicalAmountMinor),
         kind: "recurring_outflow",
         confidence: p.monthsSeen >= 3 ? "high" : "medium",

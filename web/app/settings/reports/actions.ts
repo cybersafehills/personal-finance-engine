@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { supabaseSession } from "../../../lib/supabase-session-server";
+import { getWorkspacePlanState } from "../../../lib/entitlements/gate";
 import { getActiveWorkspaceId } from "../../../lib/queries";
 import { isValidReportTimezone } from "../../../lib/timezones";
 
@@ -87,6 +88,13 @@ export async function saveReportPreferences(input: {
     return { ok: false, error: "Could not resolve your workspace." };
   }
 
+  const plan = await getWorkspacePlanState(workspaceId);
+  if (plan.lookupFailed) return { ok: false, error: "Could not verify your plan. Try again." };
+  if (plan.fourPlanEnabled) {
+    if (input.dailyReportEnabled && plan.plan === "free") return { ok: false, error: "Upgrade to schedule reports. Free includes on-demand reports." };
+    if (input.includeAiAnalysis && plan.plan !== "household") return { ok: false, error: "AI Insights are included with Personal Plus only." };
+    if (input.emailEnabled && plan.plan === "free") return { ok: false, error: "Upgrade to receive report email delivery." };
+  }
   const supabase = await supabaseSession();
   const {
     data: { user },
@@ -119,7 +127,7 @@ export async function saveReportPreferences(input: {
     );
 
   if (error) {
-    return { ok: false, error: "Could not save your reporting preferences." };
+    return { ok: false, error: error.message.includes("report_email_must_be_verified") ? "Use the verified email address on your account." : error.message.includes("plan_limit_reached") ? "Your plan’s report email recipient limit is reached." : "Could not save your reporting preferences." };
   }
 
   revalidatePath("/settings/reports");

@@ -1,5 +1,6 @@
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
 import { minor, parseTransaction } from "@/features/insights/parse";
+import { getMessages } from "@/i18n/messages";
 import type { SupportedCurrency } from "@/lib/money";
 
 import type { Person, PersonConfidence, PersonCurrency, PersonDetail, PersonKind } from "./types";
@@ -74,7 +75,7 @@ export function parsePersonResponse(status: number, body: unknown): PersonResult
   if (status === 409 && isRecord(body) && typeof body.error === "string" && body.error.startsWith("merged_into:")) {
     const survivorId = body.error.slice("merged_into:".length);
     if (UUID.test(survivorId)) {
-      return { ok: false, reason: "merged", survivorId, message: "This was combined with another." };
+      return { ok: false, reason: "merged", survivorId, message: getMessages().spaces.people.mergedInto };
     }
   }
   if (status !== 200 || !isRecord(body) || body.ok !== true || !str(body.workspace_id)) {

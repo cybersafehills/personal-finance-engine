@@ -14,6 +14,7 @@ import {
   getInsightsContext,
   loadInsightsDataset,
 } from "../../lib/insights/insights-page-data";
+import { isOrganisationSpace } from "../../lib/insights/plan-views-data";
 import {
   compareOverviews,
   excludedTotal,
@@ -547,7 +548,7 @@ export default async function InsightsPage({
   const tz = ctx.timezone;
   const todayKey = zonedDateKey(new Date(), tz);
   let query = parseInsightsQuery(sp, todayKey);
-  // "Custom analysis periods" is sold as VIP and Business only. Inert until FEATURE_GATING_ENABLED
+  // "Custom analysis periods" is sold as Personal Plus and Business only. Inert until FEATURE_GATING_ENABLED
   // is on; the ready-made periods stay for everyone and no data is withheld.
   const customPeriodLocked = query.preset === "custom" &&
     !(await workspaceHasFeature(ctx.workspaceId, "custom_analysis_periods"));
@@ -597,6 +598,7 @@ export default async function InsightsPage({
   }
 
   const data = load.data;
+  const isOrganisation = await isOrganisationSpace(ctx.workspaceId);
   const sourceLabels = new Map(data.sources.map((s) => [s.sourceId, s.label]));
   const scope = scopeFor(query, win.from, win.to);
   const all = computeOverview(data.facts, scope, data.linked);
@@ -643,9 +645,19 @@ export default async function InsightsPage({
           title="Insights"
           subtitle={`${periodLabel} · times in ${tz.replace(/_/g, " ")}`}
         />
+        {(data.sources.length > 1 || isOrganisation) && (
+          <nav aria-label="More insights" className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {data.sources.length > 1 && (
+              <Link href="/insights/wallets" className={`${link} inline-flex min-h-11 items-center`}>All wallets together</Link>
+            )}
+            {isOrganisation && (
+              <Link href="/insights/business" className={`${link} inline-flex min-h-11 items-center`}>Business cash flow</Link>
+            )}
+          </nav>
+        )}
         {customPeriodLocked && (
           <p role="status" className="mb-3 text-sm text-text-muted">
-            Choosing your own dates is included with VIP and Business. Showing this month instead; everything you have recorded stays available.
+            Choosing your own dates is included with Personal Plus and Business. Showing this month instead; everything you have recorded stays available.
           </p>
         )}
         <InsightsFilters

@@ -94,6 +94,9 @@ describe("parseConfigResponse", () => {
       trustedRecipients: false,
       paymentRequests: false,
       paySplits: false,
+      appExperience: false,
+      utilityPayments: false,
+      phoneVerification: false,
     });
     expect(parseConfigResponse(200, { ok: true, config: { pay: true, paySplits: true } })).toMatchObject({ paySplits: true });
     // Save On is opt-in: anything but an explicit true hides it.

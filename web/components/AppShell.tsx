@@ -13,6 +13,7 @@ import { HomeIcon, InboxIcon, ListIcon, MoreIcon, TargetIcon } from "./icons";
 import { LiveDataSync } from "./LiveDataSync";
 import { InsightGlimpse } from "./InsightGlimpse";
 import { InboxButton } from "./InboxButton";
+import { useSlidingHighlight } from "./motion/useSlidingHighlight";
 import { MoreSheet } from "./MoreSheet";
 import { ProfileMenu } from "./ProfileMenu";
 import type { MyAvatar } from "../lib/profile/avatar-data";
@@ -176,6 +177,10 @@ export function AppShell({
     label: item.label,
     Icon: NAV_ICONS[item.key],
   }));
+  const { navRef, pillRef } = useSlidingHighlight(
+    primaryNav.find((item) => isActive(pathname, item.href))?.href ??
+      (moreActive ? "more" : null),
+  );
   const phoneBar = PHONE_BAR_KEYS.map((key) => {
     const item = PRIMARY_NAV.find((i) => i.key === key)!;
     return { href: item.href, label: item.label, Icon: NAV_ICONS[key] };
@@ -211,15 +216,23 @@ export function AppShell({
                 dashboard's own two-column grid switches, so the two
                 breakpoints stay in sync. */}
             <nav
+              ref={navRef}
               aria-label="Primary"
-              className="hidden flex-1 items-center justify-center gap-1 lg:flex"
+              className="relative isolate hidden flex-1 items-center justify-center gap-1 lg:flex"
             >
+              {/* Seen only while it slides; the tabs own their resting look. */}
+              <span
+                ref={pillRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute -z-10 rounded-full bg-[var(--primary-action)] opacity-0"
+              />
               {primaryNav.map(({ href, label }) => {
                 const active = isActive(pathname, href);
                 return (
                   <Link
                     key={href}
                     href={href}
+                    data-tab={href}
                     aria-current={active ? "page" : undefined}
                     className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
                       active
@@ -236,6 +249,7 @@ export function AppShell({
                 onClick={() => setMoreOpen(true)}
                 aria-haspopup="dialog"
                 aria-expanded={moreOpen}
+                data-tab="more"
                 aria-current={moreActive ? "page" : undefined}
                 className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
                   moreActive

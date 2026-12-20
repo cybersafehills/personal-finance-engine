@@ -46,8 +46,8 @@ it("can retry an asset error without dropping the selected plan", async () => {
   const select = jest.fn();
   await render(<PlanCardCarousel tileSize={234} selected="vip" onSelect={select} width={390} />);
   await fireEvent(screen.getByTestId("paywall-art-vip"), "error", {});
-  expect(screen.getByRole("header", { name: "OneLedger VIP" })).toBeTruthy();
-  await fireEvent.press(screen.getByRole("button", { name: "Retry VIP illustration" }));
+  expect(screen.getByRole("header", { name: "OneLedger Personal Plus" })).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Retry Personal Plus illustration" }));
   expect(screen.getByTestId("paywall-art-vip")).toBeTruthy();
   expect(select).not.toHaveBeenCalled();
 });

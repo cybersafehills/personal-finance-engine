@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import type { Inbox, InboxInlineAction, InboxItem, InboxPriority } from "./types";
 
 const PRIORITIES: readonly InboxPriority[] = ["critical", "high", "normal"];
@@ -82,24 +83,24 @@ export function parseInboxResponse(status: number, body: unknown): InboxResult {
   if (status === 200 && isRecord(body) && body.ok === true) {
     const inbox = parseInbox(isRecord(body.inbox) ? body.inbox : null);
     if (inbox) return { ok: true, inbox };
-    return { ok: false, reason: "error", message: "The inbox response wasn't understood." };
+    return { ok: false, reason: "error", message: getMessages().activity.inbox.badResponse };
   }
   if (status === 404) {
-    return { ok: false, reason: "unavailable", message: "The full inbox isn't available yet." };
+    return { ok: false, reason: "unavailable", message: getMessages().activity.inbox.notAvailable };
   }
   if (status === 401) {
-    return { ok: false, reason: "unauthorized", message: "Please sign in again." };
+    return { ok: false, reason: "unauthorized", message: getMessages().activity.inbox.signInAgain };
   }
   if (status === 403) {
     return {
       ok: false,
       reason: "mfa_required",
-      message: "Finish two-step verification to see your inbox.",
+      message: getMessages().activity.inbox.mfa,
     };
   }
   return {
     ok: false,
     reason: "error",
-    message: "Couldn't load your inbox. Check your connection and try again.",
+    message: getMessages().activity.inbox.loadFailed,
   };
 }

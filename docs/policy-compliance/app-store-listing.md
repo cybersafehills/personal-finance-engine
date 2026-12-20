@@ -1,3 +1,7 @@
+> **Superseded for copy, screenshots and App Review text (16 December 2026).** Use
+> [ios-1.0-store-materials.md](ios-1.0-store-materials.md). Do not enter the older text
+> from this file in App Store Connect.
+
 # iOS 1.0 listing and review materials (draft)
 
 Drafted 14 December 2026. Source read: branch `claude/oneledger-policy-compliance-207d84`
@@ -93,7 +97,7 @@ user completes any payment with the operator, on the phone's own screen. The app
 never sends money and never asks for a mobile money PIN. These codes work only on
 a Rwandan mobile network.
 
-Subscriptions: none can be bought in this version and no prices are shown.
+Subscriptions: replace with the subscriptions note in `ios-1.0-readiness-ledger.md` (they are in 1.0 by the owner's decision of 16 December 2026).
 
 ## Demo account setup (owner action)
 
@@ -132,19 +136,16 @@ money.
 - Apple's page marks the 6.1/6.3-inch class as required; its large-display rule is
   unclear. If App Store Connect asks for a large set, capture it on a Pro Max simulator.
 
-## Subscriptions are not live
+## Subscriptions are not switched on
 
-The plans shown on the website cannot be bought anywhere yet, and iOS 1.0 keeps
-them hidden. Selling them on iOS needs Apple in-app purchase (Guideline 3.1.1):
+They are in 1.0 by the owner's decision of 16 December 2026 (#455). The eight products
+are set up in App Store Connect and the app can sell them, but plans and prices stay
+hidden until the server switches are on. What is left: `docs/billing/owner-decisions.md`.
 
-- The billing engine is on unmerged PR #419; PR #435 is marked do not merge.
-- The mobile app has no purchase library and `billingAvailable()` returns false.
-- No in-app purchase products exist in App Store Connect.
 - Apple server keys and root certificates are not configured.
 - The IremboPay contract for web payments is unconfirmed.
-- The Paid Apps agreement and banking must be complete.
-- Another session reported `ENTITLEMENTS_ENABLED` already true in production;
-  the owner should check that nobody is limited by a plan they cannot buy.
+- `ENTITLEMENTS_ENABLED` is already true in production; the owner should check that
+  nobody is limited by a plan they cannot buy.
 
 ## Blockers
 

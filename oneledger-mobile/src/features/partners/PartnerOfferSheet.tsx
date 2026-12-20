@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useContext } from "react";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { Text } from "@/components/ds";
+import { lookup, useMessages } from "@/i18n/messages";
 import { useMotionReduced } from "@/motion/preferences";
 import { useTheme } from "@/theme/ThemeProvider";
 import { formatEnds } from "./brand";
@@ -21,34 +22,35 @@ export function PartnerOfferSheet() {
 function Sheet({ offer }: { offer: PartnerOffer }) {
   const { closeOffer } = usePartnerPreview();
   const { colors } = useTheme();
+  const m = useMessages().growth.partners;
   const look = useOfferLook(offer);
   const insets = useContext(SafeAreaInsetsContext);
   const reduced = useMotionReduced();
   const fullPage = () => { closeOffer(); router.push({ pathname: "/partner-offer/[id]", params: { id: offer.id } }); };
   return <Modal visible transparent animationType={reduced ? "none" : "slide"} statusBarTranslucent onRequestClose={closeOffer}>
     <View style={styles.root}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close offer" onPress={closeOffer} style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.5)" }]}/>
+      <Pressable accessibilityRole="button" accessibilityLabel={m.closeOffer} onPress={closeOffer} style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.5)" }]}/>
       <View accessibilityViewIsModal testID="partner-offer-sheet" style={[styles.sheet, { backgroundColor: colors.surface }]}>
         <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: (insets?.bottom ?? 0) + 20 }}>
           <View>
             <OfferHero offer={offer}/>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={closeOffer} hitSlop={6} style={styles.close}><Feather name="x" size={20} color="rgb(255,255,255)"/></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={m.close} onPress={closeOffer} hitSlop={6} style={styles.close}><Feather name="x" size={20} color="rgb(255,255,255)"/></Pressable>
           </View>
           <View style={styles.body}>
             <View style={styles.brandRow}>
               <BrandMark offer={offer} size={32} look={look}/>
-              <Text variant="label" color="textSecondary" style={{ flex: 1 }} numberOfLines={1}>{offer.brand} · {offer.category}</Text>
+              <Text variant="label" color="textSecondary" style={{ flex: 1 }} numberOfLines={1}>{offer.brand} · {lookup(m.categories, offer.category) ?? offer.category}</Text>
             </View>
             <Text variant="title" accessibilityRole="header">{offer.title}</Text>
             <Text variant="body" color="textSecondary">{offer.benefit}</Text>
             <View style={[styles.facts, { backgroundColor: colors.background }]}>
               <View style={styles.fact}><Feather name="check-circle" size={16} color={colors.textSecondary}/><Text variant="label" color="textSecondary" style={{ flex: 1 }}>{offer.eligibility}</Text></View>
-              <View style={styles.fact}><Feather name="calendar" size={16} color={colors.textSecondary}/><Text variant="label" color="textSecondary" style={{ flex: 1 }}>{isExampleOffer(offer) ? "Example offer, ends" : "Valid until"} {formatEnds(offer.endsOn)}</Text></View>
+              <View style={styles.fact}><Feather name="calendar" size={16} color={colors.textSecondary}/><Text variant="label" color="textSecondary" style={{ flex: 1 }}>{isExampleOffer(offer) ? m.exampleEnds : m.validUntil} {formatEnds(offer.endsOn)}</Text></View>
             </View>
-            {offer.financialDisclosure ? <View style={[styles.facts, { backgroundColor: colors.background }]}><Text variant="caption" color="textSecondary">Financial promotion disclosure</Text><Text variant="label" color="textSecondary">{offer.financialDisclosure}</Text></View> : null}
+            {offer.financialDisclosure ? <View style={[styles.facts, { backgroundColor: colors.background }]}><Text variant="caption" color="textSecondary">{m.disclosure}</Text><Text variant="label" color="textSecondary">{offer.financialDisclosure}</Text></View> : null}
             <OfferActions offer={offer} look={look}/>
-            <Pressable accessibilityRole="button" accessibilityLabel="Read the full offer" onPress={fullPage} style={({ pressed }) => [styles.more, { borderColor: colors.borderStrong, opacity: pressed ? 0.7 : 1 }]}>
-              <Text variant="label" color="textSecondary">Read the full offer</Text><Feather name="chevron-right" size={16} color={colors.textSecondary}/>
+            <Pressable accessibilityRole="button" accessibilityLabel={m.readFull} onPress={fullPage} style={({ pressed }) => [styles.more, { borderColor: colors.borderStrong, opacity: pressed ? 0.7 : 1 }]}>
+              <Text variant="label" color="textSecondary">{m.readFull}</Text><Feather name="chevron-right" size={16} color={colors.textSecondary}/>
             </Pressable>
           </View>
         </ScrollView>

@@ -57,7 +57,7 @@ export function SaveOnSheet({
       title={offer.kind === "capacity" ? ts.capacityTitle : ts.savingTitle}
       onClose={onClose}
       busy={busy}
-      footer={
+      footer={(close) => (
         <>
           {onSendOne && (
             <button
@@ -71,14 +71,14 @@ export function SaveOnSheet({
           )}
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             disabled={busy}
             className="min-h-11 rounded-control px-4 text-sm font-medium text-text-secondary hover:bg-background disabled:opacity-50"
           >
             Back
           </button>
         </>
-      }
+      )}
     >
       <SplitOfferCard offer={offer} pending={busy} onAccept={onAccept} />
       {problem && <p className="mt-3 text-sm text-attention" role="alert">{problem}</p>}

@@ -210,7 +210,7 @@ export async function findRoutes(params: {
   let q = supabase
     .from("access_routes")
     .select(
-      "id, slug, display_name_en, channel, verified_at, provider:service_providers(display_name), flows:route_supported_flows(flow_type)",
+      "id, slug, display_name_en, channel, verified_at, provider:service_providers(slug, display_name), flows:route_supported_flows(flow_type)",
     )
     .eq("payment_network_id", networkId)
     .order("display_name_en");
@@ -230,7 +230,7 @@ export async function findRoutes(params: {
     display_name_en: string;
     channel: string;
     verified_at: string | null;
-    provider: { display_name: string } | null;
+    provider: { slug: string; display_name: string } | null;
     flows: { flow_type: string }[];
   }[]).map((r) => ({
     id: r.id,
@@ -239,6 +239,7 @@ export async function findRoutes(params: {
     channel: r.channel,
     verified_at: r.verified_at,
     provider_name: r.provider?.display_name ?? "?",
+    provider_slug: r.provider?.slug ?? null,
     flow_types: (r.flows ?? []).map((f) => f.flow_type),
   }));
 
@@ -260,7 +261,7 @@ export async function getRouteResult(
     .select(
       `id, slug, display_name_en, description_en, channel, internet_required, device_compat,
        approved_entry_point_en, risk_text, caution_text, verified_at, official_source_url, official_source_label,
-       provider:service_providers(display_name),
+       provider:service_providers(slug, display_name),
        network:payment_networks(slug, canonical_name),
        service_code:service_codes(slug, ussd_template, accepts_parameters),
        flows:route_supported_flows(flow_type),
@@ -305,6 +306,7 @@ export async function getRouteResult(
   return {
     ...(row as unknown as RouteResult),
     provider_name: (row.provider as { display_name: string } | null)?.display_name ?? "?",
+    provider_slug: (row.provider as { slug: string } | null)?.slug ?? null,
     network: (row.network as RouteResult["network"]) ?? null,
     service_code: (row.service_code as RouteResult["service_code"]) ?? null,
     flow_types: ((row.flows as { flow_type: string }[]) ?? []).map((f) => f.flow_type),

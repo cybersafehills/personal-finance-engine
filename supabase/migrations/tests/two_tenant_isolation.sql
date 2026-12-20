@@ -51,6 +51,9 @@ insert into tt.allow values
   ('open_select',    'service_operators',      'public reference data, SELECT only'),
   ('anon_function',  'invite_preview',         'invite landing page, takes an unguessable token hash and returns a redacted preview'),
   ('anon_function',  'resolve_payment_request_with_details', 'same capability-token resolver plus the requester-authored public description; no owner, wallet, history or contact discovery'),
+  ('anon_function',  'referral_public_offer', 'the running referral campaign''s terms for an invited visitor: takes no argument, names no code or person'),
+  ('anon_function',  'revoke_push_device', 'a signed-out phone removes its own push registration: needs the token and a 256-bit secret made on that phone, deletes at most one row, answers the same either way'),
+  ('anon_function',  'require_second_factor_for_api', 'the data API pre-request hook, which runs as the caller''s role; reads only the caller''s own claims and returns nothing'),
   ('anon_function',  'resolve_payment_request','public payment-request link: takes only the SHA-256 digest of an unguessable 256-bit token and returns the minimum a payer needs (docs/oneledger-3/s5-payment-requests.md)');
 
 -- Per-table column values the generic row builder cannot infer from types and

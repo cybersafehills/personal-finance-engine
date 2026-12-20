@@ -29,6 +29,7 @@ test.afterAll(resetAvatar);
 test("a sticker saves and shows on the account button", async ({ page }) => {
   await page.goto("/settings/profile");
   await page.getByRole("button", { name: "Sticker", exact: true }).click();
+  await page.getByRole("button", { name: "Classic", exact: true }).click();
   await page.getByRole("button", { name: "Cat sticker" }).click();
   await page.getByRole("button", { name: "Save avatar" }).click();
   await expect(page.getByText("Avatar saved.")).toBeVisible();

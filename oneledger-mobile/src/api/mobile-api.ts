@@ -24,7 +24,7 @@ import {
   type SaveOnResult,
 } from "@/features/save-on/parse";
 import { parseSavingsResponse, type SaveOnSavings } from "@/features/save-on/savings";
-import type { SaveOnLevels, SaveOnOffer, SaveOnPlan, SaveOnPrefs } from "@/features/save-on/types";
+import type { SaveOnLevels, SaveOnOffer, SaveOnPlan, SaveOnPrefs, SingleTransferFee } from "@/features/save-on/types";
 import { parseCategoriesResponse, type CategoriesResult } from "@/features/categories/parse";
 import {
   parseRulesResponse,
@@ -83,6 +83,7 @@ import { withTimeout } from "@/lib/with-timeout";
 // MFA-gated mutations later).
 
 import { SIGN_IN_UNREACHABLE } from "@/features/auth/sign-in-problem";
+import { getMessages } from "@/i18n/messages";
 
 export type SignInResponse =
   | {
@@ -122,7 +123,7 @@ export function parseSignInResponse(
   if (status === 404) {
     return {
       ok: false,
-      message: "Sign-in from the app isn't available yet.",
+      message: getMessages().account.signInApi.unavailable,
     };
   }
 
@@ -187,8 +188,11 @@ export async function fetchInsights(params: {
   accountIds?: string[];
   compare?: boolean;
   granularity?: "day" | "week" | "month";
+  /** The person chose these dates themselves; some plans don't include that. */
+  custom?: boolean;
 }): Promise<InsightsResult> {
   const q = new URLSearchParams({ from: params.from, to: params.to, tz: "Africa/Kigali" });
+  if (params.custom) q.set("period", "custom");
   for (const id of params.accountIds ?? []) q.append("account_id", id);
   if (params.compare) q.set("compare", "previous");
   if (params.granularity) q.set("granularity", params.granularity);
@@ -291,12 +295,13 @@ const intentFailure = (result: Exclude<Awaited<ReturnType<typeof bearerGet>>, { 
 
 export type CreatePayIntentBody = {
   networkSlug?: "ekash";
-  paymentType: "pay_person" | "pay_merchant";
+  paymentType: "pay_person" | "pay_merchant" | "buy_airtime" | "buy_electricity";
   amountMinor: number;
   idempotencyKey: string;
   recipientName?: string;
   recipientMsisdn?: string;
   merchantCode?: string;
+  meterNumber?: string;
   sourceAccountId?: string;
 };
 
@@ -516,7 +521,7 @@ export type SaveOnOfferBody = {
 };
 
 /** Is there a split to suggest for this amount? Read-only; the server decides the parts. */
-export async function fetchSaveOnOffer(body: SaveOnOfferBody): Promise<SaveOnResult<{ offer: SaveOnOffer | null }>> {
+export async function fetchSaveOnOffer(body: SaveOnOfferBody): Promise<SaveOnResult<{ offer: SaveOnOffer | null; fee: SingleTransferFee | null }>> {
   const result = await bearerPost("/api/mobile/pay/splits/offer", body);
   if (result.kind !== "response") return saveOnFailure(result);
   return parseOfferResponse(result.status, result.body);

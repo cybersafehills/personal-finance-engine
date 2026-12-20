@@ -1,6 +1,7 @@
 import { isOneLedger3FlagEnabled } from "./oneledger3-flags";
 import "server-only";
 
+import { billingAppleEnabled } from "./billing/config";
 import { isFinancialStatementsEnabled } from "./financial-statements";
 import { isBillsEnabled } from "./bills/gate";
 import { isBusinessSurfacesEnabled } from "./experience-mode/gate";
@@ -14,7 +15,9 @@ import {
   isTrustedRecipientsEnabled,
   isUssdDirectoryEnabled,
 } from "./pay/gate";
+import { isPhoneVerificationEnabled } from "./phone-numbers/gate";
 import { isSpacesEnabled } from "./spaces/gate";
+import { isAppExperienceEnabled } from "./app-experience/gate";
 import { isPaymentRequestsEnabledForWorkspace } from "./payment-requests/owner";
 
 // Which optional surfaces are switched on for the caller's workspace, so the
@@ -33,6 +36,11 @@ export type MobileConfig = {
   pay: boolean;
   assistedPay: boolean;
   ussdDirectory: boolean;
+  /** The server prepares airtime and electricity payments and keeps meters.
+   *  An app talking to an older server falls back to the USSD directory. */
+  utilityPayments: boolean;
+  /** Mobile numbers can be verified by text message (/api/mobile/phones). */
+  phoneVerification: boolean;
   scanToPay: boolean;
   /** "Save On": a payment sent as several transfers. */
   paySplits: boolean;
@@ -48,6 +56,10 @@ export type MobileConfig = {
   integrations: boolean;
   developer: boolean;
   businessSurfaces: boolean;
+  /** App Store subscriptions. The app shows no plan or price unless this is true. */
+  subscriptions: boolean;
+  /** App Experience (Classic / Express). Dark unless APP_EXPERIENCE_ENABLED=true. */
+  appExperience: boolean;
 };
 
 export function mobileConfig(workspaceId: string | null): MobileConfig {
@@ -59,6 +71,8 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
     pay: isPayServicesEnabled(workspaceId),
     assistedPay: isAssistedPayEnabled(workspaceId),
     ussdDirectory: isUssdDirectoryEnabled(workspaceId),
+    utilityPayments: isAssistedPayEnabled(workspaceId),
+    phoneVerification: isPhoneVerificationEnabled(),
     scanToPay: isScanToPayEnabled(workspaceId),
     paySplits: isPaySplitsEnabled(workspaceId),
     trustedRecipients: isTrustedRecipientsEnabled(workspaceId),
@@ -78,5 +92,8 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
     integrations: isIntegrationsEnabled(workspaceId),
     developer: isDeveloperApiEnabled(workspaceId),
     businessSurfaces: isBusinessSurfacesEnabled(workspaceId),
+    // Selling needs both the switch and the certificate that verifies a payment.
+    subscriptions: billingAppleEnabled() && Boolean(process.env.APPLE_ROOT_CA_PEM),
+    appExperience: isAppExperienceEnabled(workspaceId),
   };
 }

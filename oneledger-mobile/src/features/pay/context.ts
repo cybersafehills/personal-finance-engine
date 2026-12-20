@@ -67,51 +67,74 @@ async function myMembership(workspaceId: string): Promise<{ userId: string; role
   return { userId, role: (data as { role: string } | null)?.role ?? null };
 }
 
-export async function loadPayAgainOffer(txn: TxnLike): Promise<PayAgainOffer | null> {
-  const target = payAgainTarget(txn);
-  if (!target) return null;
-  try {
-    const config = await fetchPayConfig();
-    if (!config.ok || !config.pay || !config.assistedPay) return null;
+/**
+ * Everything about a transaction's payability that does NOT depend on the
+ * transaction's contents: Pay config, its Space and the user's role there, and
+ * the user's payer accounts. Keyed only by the id, so the screen can start it at
+ * the same moment as the transaction itself instead of after it. `null` means
+ * "can't honestly offer" (any doubt).
+ */
+export type PayAgainPrep = {
+  context: { accountId: string | null; workspaceId: string; workspaceKind: string | undefined };
+  userId: string;
+  accounts: Awaited<ReturnType<typeof listPayerAccounts>>;
+};
 
-    const context = await transactionPaymentContext(txn.id);
+export async function preparePayAgain(id: string): Promise<PayAgainPrep | null> {
+  try {
+    // Independent requests run together; only the role lookup needs the Space.
+    const [config, context, accounts] = await Promise.all([fetchPayConfig(), transactionPaymentContext(id), listPayerAccounts()]);
+    if (!config.ok || !config.pay || !config.assistedPay) return null;
     // An unreadable Space kind is "not personal": any doubt hides the button.
     if (!context || !isInRequestedSpace({ workspaceId: context.workspaceId, workspaceKind: context.workspaceKind ?? "unknown" }, getRequestedWorkspace())) {
       return null;
     }
-
     // A viewer in a household can see this but can't create a draft: the database
     // would refuse it after they typed an amount. (Unreadable role: hide.)
     const me = await myMembership(context.workspaceId);
     if (!me || me.role === null || !DRAFT_ROLES.includes(me.role)) return null;
-    const personal = context.workspaceKind === "personal";
-
-    // Pay from the account this transaction was made from when it can do the
-    // job, else the first account in the same Space that can (the web form
-    // preselects the first as well). A merchant payment can only be dialled on
-    // MTN (the only merchant-pay code in the directory) and its network comes
-    // from this account, so a bank, cash or Airtel account is a dead end: skip
-    // it rather than let someone prepare a draft that has no route. A person's
-    // network comes from the recipient's number, so there the account is just
-    // "pay from" and any mobile-money account will do.
-    // In a household the transaction's own account may be ANOTHER member's (the
-    // web labels it "Amy's account"): never offer to pay from it, and for a
-    // merchant it would also decide the network. Only the user's own accounts
-    // count there; an account whose owner can't be told is skipped. (In a personal
-    // Space every account is the user's.)
-    const usable = (await listPayerAccounts()).filter(
-      (a) =>
-        a.workspaceId === context.workspaceId &&
-        (personal || a.ownerUserId === me.userId) &&
-        a.currency === "RWF" &&
-        (target.type === "pay_merchant" ? accountNetwork(a.provider) === "mtn" : accountNetwork(a.provider) !== null),
-    );
-    const account = usable.find((a) => a.id === context.accountId) ?? usable[0] ?? null;
-
-    if (target.type === "pay_merchant" && !account) return null;
-    const crossNetwork = target.type === "pay_person" && !!account && readReceiver(`+${target.msisdn}`, accountNetwork(account.provider)).kind !== "momo";
-    return { target, account: account ? { id: account.id, name: account.name } : null, ...(crossNetwork ? { crossNetwork: true as const } : {}) };
+    return { context, userId: me.userId, accounts };
   } catch {
     return null;
   }
+}
+
+/** Pure: which offer (target + paying account) a prepared transaction gets. */
+export function resolvePayAgainOffer(txn: TxnLike, prep: PayAgainPrep | null): PayAgainOffer | null {
+  const target = payAgainTarget(txn);
+  if (!target || !prep) return null;
+  const { context } = prep;
+  const personal = context.workspaceKind === "personal";
+
+  // Pay from the account this transaction was made from when it can do the
+  // job, else the first account in the same Space that can (the web form
+  // preselects the first as well). A merchant payment can only be dialled on
+  // MTN (the only merchant-pay code in the directory) and its network comes
+  // from this account, so a bank, cash or Airtel account is a dead end: skip
+  // it rather than let someone prepare a draft that has no route. A person's
+  // network comes from the recipient's number, so there the account is just
+  // "pay from" and any mobile-money account will do.
+  // In a household the transaction's own account may be ANOTHER member's (the
+  // web labels it "Amy's account"): never offer to pay from it, and for a
+  // merchant it would also decide the network. Only the user's own accounts
+  // count there; an account whose owner can't be told is skipped. (In a personal
+  // Space every account is the user's.)
+  const usable = prep.accounts.filter(
+    (a) =>
+      a.workspaceId === context.workspaceId &&
+      (personal || a.ownerUserId === prep.userId) &&
+      a.currency === "RWF" &&
+      (target.type === "pay_merchant" ? accountNetwork(a.provider) === "mtn" : accountNetwork(a.provider) !== null),
+  );
+  const account = usable.find((a) => a.id === context.accountId) ?? usable[0] ?? null;
+
+  if (target.type === "pay_merchant" && !account) return null;
+  const crossNetwork = target.type === "pay_person" && !!account && readReceiver(`+${target.msisdn}`, accountNetwork(account.provider)).kind !== "momo";
+  return { target, account: account ? { id: account.id, name: account.name } : null, ...(crossNetwork ? { crossNetwork: true as const } : {}) };
+}
+
+export async function loadPayAgainOffer(txn: TxnLike): Promise<PayAgainOffer | null> {
+  // Nothing to offer for this kind of transaction: no requests at all.
+  if (!payAgainTarget(txn)) return null;
+  return resolvePayAgainOffer(txn, await preparePayAgain(txn.id));
 }

@@ -5,7 +5,7 @@ export type LegalDocument = { title: string; updated: string; sections: { title:
 export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
 export const PRIVACY_POLICY = {
   "title": "OneLedger Privacy Policy",
-  "updated": "14 December 2026",
+  "updated": "16 December 2026",
   "sections": [
     {
       "title": null,
@@ -30,6 +30,11 @@ export const PRIVACY_POLICY = {
         },
         {
           "kind": "bullet",
+          "term": "Mobile number (optional):",
+          "text": " if you add one, we store it with your account. Where number verification is available, we text a one-time code to the number to check that it is yours, keep the numbers you have verified, and use your primary one to prepare airtime for your own phone. We do not use it to sign in or to read your messages. It is removed when your account is deleted."
+        },
+        {
+          "kind": "bullet",
           "term": "Financial records:",
           "text": " wallets and accounts, balances, transactions, fees, categories, budgets, goals, bills and statements that you enter, import or upload, or that are captured from messages as described below."
         },
@@ -37,6 +42,11 @@ export const PRIVACY_POLICY = {
           "kind": "bullet",
           "term": "Payment details:",
           "text": " the people and businesses you pay or request money from, such as their name, phone number, bank account number, merchant code or meter number, and the drafts and requests you create."
+        },
+        {
+          "kind": "bullet",
+          "term": "App Store subscriptions:",
+          "text": " if you subscribe in the iPhone app, Apple takes the payment and we do not receive your card details. Apple and the app send us a record of the purchase: the plan, price, dates, App Store country, Apple’s transaction numbers, whether you used a free trial, and any renewal, cancellation or refund."
         },
         {
           "kind": "bullet",
@@ -51,7 +61,17 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "Use of the service:",
-          "text": " notifications you have read, services you recently used, referrals and suggestions you send us, and technical logs needed to run and protect the service. If you agree during setup, we also record which setup and plan screens you view."
+          "text": " notifications you have read, services you recently used, referrals and suggestions you send us, and technical logs needed to run and protect the service."
+        },
+        {
+          "kind": "bullet",
+          "term": "Setup answers:",
+          "text": " what you choose when you set up the app, such as what you want to use OneLedger for, your goals, how you keep track of money now, the kinds of account you use and the plan you prefer. If you came from one of our links, we may record which one."
+        },
+        {
+          "kind": "bullet",
+          "term": "Usage sharing (optional):",
+          "text": " if you agree during setup or in Settings, we record when you open the app, when you create and confirm your account, which setup and plan screens you see, finish, skip or close, which version of a screen you were shown, and which plan options you choose. This is linked to your account. It does not include your transactions, balances, messages or contacts."
         },
         {
           "kind": "bullet",
@@ -94,6 +114,21 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "",
+          "text": "To suggest where to start and which plan may suit you, from your setup answers."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "If you agree to usage sharing, to learn how people use setup and come back to the app, and to improve it."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "To confirm a subscription with Apple, give the right Space its plan, and handle renewals, refunds and payment problems."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
           "text": "To answer you, and to meet legal obligations."
         },
         {
@@ -126,8 +161,8 @@ export const PRIVACY_POLICY = {
         },
         {
           "kind": "bullet",
-          "term": "Face ID or fingerprint:",
-          "text": " your phone performs the check and tells the app only whether it succeeded. We never receive biometric data."
+          "term": "Face ID, fingerprint or phone passcode:",
+          "text": " your phone performs the check and tells the app only whether it succeeded. We never receive biometric data or your passcode."
         },
         {
           "kind": "bullet",
@@ -152,7 +187,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "People you share with.",
-          "text": " Members of a shared Space can see what you share into it, according to their role."
+          "text": " Members of a shared Space can see what you share into it, according to their role. They can also see the Space’s plan, its status and when it ends."
         },
         {
           "kind": "bullet",
@@ -167,7 +202,12 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "Service providers",
-          "text": " who process data for us: Supabase (database, sign-in and files), Vercel (web hosting), Resend (email), and Expo, Apple and Google (alerts)."
+          "text": " who process data for us: Supabase (database, sign-in and files), Vercel (web hosting), Resend (email), Pindo (text messages in Rwanda: your number and the code), and Expo, Apple and Google (alerts)."
+        },
+        {
+          "kind": "bullet",
+          "term": "Apple",
+          "text": ", if you subscribe in the iPhone app. Apple handles the payment under its own privacy policy. We give Apple a random reference so that we can match the purchase to your Space."
         },
         {
           "kind": "bullet",
@@ -222,7 +262,7 @@ export const PRIVACY_POLICY = {
       "blocks": [
         {
           "kind": "paragraph",
-          "text": "We keep your account and records, including captured message text, until you delete them or your account. When you ask to delete your account, there is a 30-day period in which you can cancel. After that we erase the account, your personal records and your uploaded files. Records that belong to a shared Space used by others can remain without your name on them. We may keep a record that an account was deleted, the reason you gave, support correspondence, and anything the law requires us to keep. Copies can remain in our providers’ backups until they are overwritten."
+          "text": "We keep your account and records, including captured message text, until you delete them or your account. Usage sharing records are kept until you turn usage sharing off or your account is erased; turning it off deletes them. When you ask to delete your account, there is a 30-day period in which you can cancel. After that we erase the account, your personal records and your uploaded files. Records that belong to a shared Space used by others can remain without your name on them. If you subscribed through the App Store, we keep the payment records after your account is erased, for our accounts and to deal with refunds and payment problems. They hold Apple’s transaction numbers, the plan and dates, but not your name or email address. If we could not match a payment, we also keep the record Apple sent us. Deleting your account does not cancel the subscription: cancel it with Apple, or Apple will keep charging you and sending us records of it. We may keep a record that an account was deleted, the reason you gave, support correspondence, and anything the law requires us to keep. Copies can remain in our providers’ backups until they are overwritten."
         }
       ]
     },
@@ -257,7 +297,7 @@ export const PRIVACY_POLICY = {
         },
         {
           "kind": "paragraph",
-          "text": "Privacy questions: privacy@cybersafehills.com"
+          "text": "Privacy questions: privacy@cybersafehills.com or +250 780 573 077"
         }
       ]
     }
@@ -265,7 +305,7 @@ export const PRIVACY_POLICY = {
 } as LegalDocument;
 export const PRIVACY_CHOICES = {
   "title": "Privacy choices and account deletion",
-  "updated": "14 December 2026",
+  "updated": "16 December 2026",
   "sections": [
     {
       "title": "Delete your OneLedger account",
@@ -286,6 +326,11 @@ export const PRIVACY_CHOICES = {
           "text": " write to privacy@cybersafehills.com from the email address on the account. We will check that the request is yours before acting."
         },
         {
+          "kind": "bullet",
+          "term": "If you subscribed in the iPhone app:",
+          "text": " cancel first in your iPhone’s Settings, under your name, then Subscriptions. Deleting your OneLedger account does not cancel it. We keep the payment records described in the Privacy Policy."
+        },
+        {
           "kind": "paragraph",
           "text": "You have 30 days to cancel. After that the account, your personal records and your uploaded files are erased. If you are the only owner of a shared Space with other members, or you share an account into one, first transfer ownership or stop sharing. Records in a shared Space that others use can remain without your name on them."
         }
@@ -296,7 +341,7 @@ export const PRIVACY_CHOICES = {
       "blocks": [
         {
           "kind": "paragraph",
-          "text": "In the app or on the web, open Your data and choose Export. The file holds your profile, wallets, transactions, budgets, goals, rules, people and payment requests. For anything else we hold, such as uploaded documents or support messages, write to privacy@cybersafehills.com."
+          "text": "In the app or on the web, open Your data and choose Export. The file holds your profile, wallets, transactions, budgets, goals, rules, people and payment requests. For anything else we hold, such as uploaded documents, subscription records or support messages, write to privacy@cybersafehills.com."
         }
       ]
     },
@@ -321,6 +366,11 @@ export const PRIVACY_CHOICES = {
         {
           "kind": "bullet",
           "term": "",
+          "text": "Usage sharing: in the app, open Settings, then Goals & preferences. Turn it off and save. This also deletes what was recorded."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
           "text": "Report emails and AI commentary: in Report schedule."
         },
         {
@@ -335,7 +385,7 @@ export const PRIVACY_CHOICES = {
       "blocks": [
         {
           "kind": "paragraph",
-          "text": "To correct or restrict information, object to a use of it, or ask a question, write to privacy@cybersafehills.com. We respond within 30 days. See the Privacy Policy."
+          "text": "To correct or restrict information, object to a use of it, or ask a question, write to privacy@cybersafehills.com or contact us on +250 780 573 077. We respond within 30 days. See the Privacy Policy."
         },
         {
           "kind": "paragraph",

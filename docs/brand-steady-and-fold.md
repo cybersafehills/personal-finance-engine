@@ -26,6 +26,15 @@ Regenerate every runtime asset (the script prints each source file's SHA-256):
 node scripts/generate-brand-assets.mjs <logo-kit-dir> <mascot-kit-dir>
 ```
 
+> **App icons are now "Black + lime" (2026-12-18).** The icon and favicon rows
+> below describe the original olive tile. Those files are now produced by
+> `python3 brand-source/oneledger/generate-app-icons.py`: black `#111111` ground,
+> white letters, lime `#BED742` bar, at the same mark proportions as before. The
+> Android adaptive background in `oneledger-mobile/app.json` is `#111111`.
+> Running `generate-brand-assets.mjs` again overwrites them with the kit's olive
+> icons, so run `generate-app-icons.py` straight after it. The monochrome,
+> notification, splash and startup images are unchanged.
+
 | Output | Source | Change made |
 | --- | --- | --- |
 | `web/public/brand/oneledger/steady/*.svg` | 12 mark, horizontal and wordmark SVGs | none (byte copy) |
@@ -52,14 +61,24 @@ the split mark differs from the master only in anti-aliasing: at most 18 of 255
 on any channel. The splash's finished frame is pixel-identical to its still
 render, and `e2e/brand-splash.spec.ts` enforces that.
 
-**Sign-in screens ("split stage").** The web's sign-in, create-account, email
-code and two-step screens, and the console's two, put the form beside a Steady
-olive stage with a Fold still (`web/components/auth/AuthStage.tsx`,
-`platform/components/auth/AuthStage.tsx`). Their main button is olive, not the
-amber action colour. The console's copies are byte copies, not produced by the
-generator script: `platform/public/brand/fold/{seated,thinking}.webp` and
-`platform/public/brand/steady-mark-reverse.svg`. The stage's line pattern is a
-generated `stage-strokes.svg` in each app's `public/brand`.
+**Sign-in screens (the night and day scene).** The web's signed-out screens (sign-in,
+create account, email check, password reset, two-step and the launch countdown) are one
+scene, the same as the phone app's sign-in and welcome journey:
+`web/components/auth/AuthStage.tsx`. A sky, the OneLedger mark alone in the middle, the
+title and form in one centred column, Fold on the hill with the screen's one line beside
+him on wide screens, and the company line on the ground. The main button is the journey's
+amber with black text. The device's clock picks the look, Day from 06:00 to 17:59 and Night
+otherwise (`web/lib/auth-look.ts`; an inline script sets it before the first paint), and
+the sun/moon switch flips it until the clock next changes it. Nothing is saved. The
+colours are variables on `.auth-scene[data-look]` in `web/app/globals.css`, which
+re-point the usual tokens, so the forms inside need no knowledge of the look.
+
+The console keeps the older "split stage" (form beside an olive stage with a Fold still,
+`platform/components/auth/AuthStage.tsx`, olive button). Its copies are byte copies, not
+produced by the generator script: `platform/public/brand/fold/{seated,thinking}.webp` and
+`platform/public/brand/steady-mark-reverse.svg`. Its line pattern is the generated
+`stage-strokes.svg` in `platform/public/brand` (the web keeps its copy in
+`web/public/brand/oneledger/` but no longer shows it).
 
 ## Using the identity
 

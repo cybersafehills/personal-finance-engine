@@ -1,3 +1,4 @@
+import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 
@@ -5,19 +6,20 @@ import { Card, Text } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 import { MAX_FONT_SCALE } from "@/theme/typography";
+import { useMessages } from "@/i18n/messages";
 
 // The pieces every payment screen shares, so review, status, scan and "pay again"
 // read as one flow. None of them carries Fold or a success tick: these sit where
 // money is being checked.
 
-const STEPS = ["Review", "Dial", "Confirm"] as const;
-
 /** Where you are in a payment. Numbers only: reaching a step proves nothing about the money. */
 export function StepTrail({ current }: { current: 1 | 2 | 3 }) {
   const styles = useStyles();
+  const m = useMessages().pay;
+  const steps = m.flow.steps;
   return (
-    <View style={styles.trail} accessible accessibilityLabel={`Step ${current} of 3: ${STEPS[current - 1]}`}>
-      {STEPS.map((label, i) => {
+    <View style={styles.trail} accessible accessibilityLabel={m.flow.stepOf(current, steps[current - 1])}>
+      {steps.map((label, i) => {
         const here = i + 1 === current;
         const reached = i + 1 <= current;
         return (
@@ -43,13 +45,11 @@ export function Payee({ name, detail, merchant = false }: { name: string; detail
   const initials = initialsOf(name);
   return (
     <View style={styles.payee}>
-      <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {merchant || !initials ? (
+      {merchant || !initials ? (
+        <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Feather name={merchant ? "shopping-bag" : "user"} size={20} color={colors.accent} />
-        ) : (
-          <Text variant="bodyStrong" color="accent">{initials}</Text>
-        )}
-      </View>
+        </View>
+      ) : <ContactAvatar name={name} size={48} />}
       <View style={styles.grow}>
         <Text variant="heading">{name}</Text>
         {detail ? <Text variant="body" color="textSecondary" tabular selectable>{detail}</Text> : null}
@@ -73,10 +73,11 @@ export function DialCode({ code }: { code: string }) {
   const styles = useStyles();
   const { width, fontScale } = useWindowDimensions();
   const size = dialCodeSize(code, width, fontScale);
+  const m = useMessages().pay;
   return (
     <View style={styles.code}>
-      <Text variant="caption" color="textMuted">Code to dial</Text>
-      <Text variant="title" tabular selectable adjustsFontSizeToFit minimumFontScale={0.5} numberOfLines={1} style={[styles.code1, { fontSize: size, lineHeight: Math.round(size * 1.4) }]} accessibilityLabel={`Code to dial: ${code}`}>
+      <Text variant="caption" color="textMuted">{m.flow.codeToDial}</Text>
+      <Text variant="title" tabular selectable adjustsFontSizeToFit minimumFontScale={0.5} numberOfLines={1} style={[styles.code1, { fontSize: size, lineHeight: Math.round(size * 1.4) }]} accessibilityLabel={m.flow.codeToDialValue(code)}>
         {code}
       </Text>
     </View>

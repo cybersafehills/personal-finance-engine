@@ -6,7 +6,7 @@ import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
 const mockStoreGet = jest.fn();
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/lib/device-store", () => ({ deviceStore: { get: () => mockStoreGet(), set: async () => {} } }));
-jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: null }) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ session: null }) }));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ active: null, activeId: "w1" }) }));
 jest.mock("@/features/goals/management", () => ({ canManageGoals: async () => false }));
 jest.mock("@/features/goals/GoalManagement", () => ({ NewGoalControl: () => null, ArchiveGoalControl: () => null }));

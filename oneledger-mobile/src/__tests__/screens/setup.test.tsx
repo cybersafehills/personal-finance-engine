@@ -15,6 +15,8 @@ const mockHasAccount = jest.fn();
 const mockCreateAccount = ok("account");
 let mockLoading = false;
 const mockSaved = { step: "profile", firstName: "", lastName: "", countryCode: "RW", currency: null, timezone: null, locale: null, intent: null as string | null };
+// The earlier screens, which a build gets only with the journey turned off.
+jest.mock("@/features/journey/enabled", () => ({ journeyFlow: () => false }));
 jest.mock("@/features/capture/capture", () => ({ captureSupported: true }));
 
 jest.mock("@/features/onboarding/service", () => ({
@@ -31,6 +33,8 @@ jest.mock("@/features/onboarding/service", () => ({
     { value: "other", label: "Other", name: "My account" },
   ],
 }));
+const mockSignOut = jest.fn();
+jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ signOut: () => mockSignOut() }) }));
 jest.mock("@/features/onboarding/SetupGate", () => ({
   useSetupGate: () => ({ loading: mockLoading, state: mockSaved, refresh: () => mockRefresh() }),
 }));
@@ -39,6 +43,7 @@ beforeEach(() => {
   calls.length = 0;
   [mockProfile, mockPrefs, mockIntent, mockComplete, mockRefresh, mockHasAccount, mockCreateAccount].forEach((m) => m.mockClear());
   mockHasAccount.mockResolvedValue(true);
+  mockSignOut.mockReset();
   mockLoading = false;
   mockSaved.step = "profile";
   mockSaved.intent = null;
@@ -204,5 +209,20 @@ describe("Account setup in the app", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Could not save your profile. Try again.")).toBeTruthy();
     expect(screen.queryByText("How should your money read?")).toBeNull();
+  });
+});
+
+describe("Setup is never a dead end", () => {
+  it("offers sign out on the first question, so a wrong account can be left", async () => {
+    await render(<Setup />);
+    await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers sign out while the spinner is up, in case the connection stalls", async () => {
+    mockLoading = true;
+    await render(<Setup />);
+    await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
   });
 });

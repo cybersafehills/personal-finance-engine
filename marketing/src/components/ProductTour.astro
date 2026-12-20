@@ -1,11 +1,12 @@
 ---
 import Device from "./Device.astro";
+import { PRICING_PUBLISHED } from "../config";
 interface Props { compact?: boolean; }
 const { compact = false } = Astro.props;
 const steps = [
   { id: "record", label: "Record a purchase", title: "Keep the detail behind the total.", copy: "A 5,000 RWF grocery run at Isoko Fresh Market. The record keeps the amount, date and category, so you can find it again.", result: "One purchase, clearly recorded.", link: "/how-it-works", cta: "See how to get started", screen: "ipad-record", alt: "OneLedger transaction details: 5,000 RWF spent at Isoko Fresh Market, categorised as Groceries" },
   { id: "review", label: "Review spending", title: "See what a month adds up to.", copy: "Your purchase joins the rest of the month. In this sample, 183,900 RWF has been spent, and groceries are 20.4% of it.", result: "Groceries: 20.4% of this month’s spending.", link: "/features", cta: "Explore spending tools", screen: "ipad-spending", alt: "OneLedger spending breakdown for the month, six-month cash flow and wallet balances" },
-  { id: "plan", label: "Plan what’s next", title: "Give your next decision some context.", copy: "Groceries count toward Essentials in this December budget: 114,400 RWF used of 467,500 RWF so far.", result: "Essentials: 24% used · 353,100 RWF remaining.", link: "/pricing", cta: "Find a plan that fits", screen: "ipad-budget", alt: "OneLedger December budget with Essentials, Investing, Emergency savings and Wants allocations" },
+  { id: "plan", label: "Plan what’s next", title: "Give your next decision some context.", copy: "Groceries count toward Essentials in this December budget: 114,400 RWF used of 467,500 RWF so far.", result: "Essentials: 24% used · 353,100 RWF remaining.", link: PRICING_PUBLISHED ? "/pricing" : "/features", cta: PRICING_PUBLISHED ? "Find a plan that fits" : "Explore planning tools", screen: "ipad-budget", alt: "OneLedger December budget with Essentials, Investing, Emergency savings and Wants allocations" },
 ];
 ---
 <div class:list={["product-tour", compact && "product-tour-compact"]} data-product-tour>

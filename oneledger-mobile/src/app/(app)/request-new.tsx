@@ -1,9 +1,9 @@
 import * as Crypto from "expo-crypto";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Share, View } from "react-native";
+import { Share } from "react-native";
 
-import { Button, Card, Chip, QrCode, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { Button, Card, FilterBar, QrCode, Screen, ScreenHeader, SegmentedControl, Text, TextField } from "@/components/ds";
 import { FormSection } from "@/features/pay/FlowParts";
 import { createRequest } from "@/features/requests/actions";
 import {
@@ -20,6 +20,7 @@ import {
 } from "@/features/requests/input";
 import { type SupportedCurrency } from "@/lib/money";
 import { space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
 
 // Create a payment request and share its link. The link is created on the
 // server and shown ONCE - it can't be shown again, so share it from here (or
@@ -29,6 +30,7 @@ import { space } from "@/theme/tokens";
 type Done = { id: string; url: string | null; message: string };
 
 export default function RequestNew() {
+  const m = useMessages().pay;
   // One key per opened form: a double tap or a retry creates ONE request.
   const [key] = useState(() => newIdempotencyKey((n) => Crypto.getRandomBytes(n)));
   const [input, setInput] = useState<CreateInput>({
@@ -67,20 +69,20 @@ export default function RequestNew() {
   if (done) {
     return (
       <Screen>
-        <ScreenHeader title={done.url ? "Your link is ready" : "Already created"} />
+        <ScreenHeader title={done.url ? m.requests.linkReady : m.requests.alreadyCreated} />
         {done.url ? (
           <>
             <Card style={{ gap: space[2] }}>
               <Text variant="label" color="attention">
-                This is the only time the link is shown. Share it now. If you lose it, cancel the request and make a new one.
+                {m.requests.onlyOnce}
               </Text>
               <Text variant="label" selectable>
                 {done.url}
               </Text>
             </Card>
-            <QrCode value={done.url} label="QR code for the payment request link" />
+            <QrCode value={done.url} label={m.requests.qrLabel} />
             <Button
-              label="Share link"
+              label={m.requests.share}
               fullWidth
               onPress={() => {
                 Share.share({ message: done.message }).catch(() => undefined);
@@ -90,39 +92,29 @@ export default function RequestNew() {
         ) : (
           <Card>
             <Text variant="label" color="textSecondary">
-              This request was already created, so its link cannot be shown again. Cancel it and make a new one if you need a fresh link.
+              {m.requests.replayBody}
             </Text>
           </Card>
         )}
-        <Button label="View this request" variant="secondary" fullWidth onPress={() => router.replace({ pathname: "/request/[id]", params: { id: done.id } })} />
+        <Button label={m.requests.view} variant="secondary" fullWidth onPress={() => router.replace({ pathname: "/request/[id]", params: { id: done.id } })} />
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <ScreenHeader title="New payment request" />
+      <ScreenHeader title={m.requests.newTitle} />
 
-      <FormSection title="How much?">
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-        <Chip label="Fixed amount" selected={!input.openAmount} onPress={() => set("openAmount", false)} />
-        <Chip label="Payer chooses" selected={input.openAmount === true} onPress={() => set("openAmount", true)} />
-      </View>
-      {!input.openAmount ? <TextField label="Amount" value={input.amountText} onChangeText={(t) => set("amountText", t)} keyboardType="decimal-pad" autoComplete="off" error={errors.amount} /> : <Text variant="label" color="textSecondary">The payer chooses the amount in their provider’s app or menu. This request closes after one matching payment.</Text>}
-      <View style={{ flexDirection: "row", gap: space[2] }}>
-        {CURRENCIES.map((c: SupportedCurrency) => (
-          <Chip key={c} label={c} selected={input.currency === c} onPress={() => set("currency", c)} />
-        ))}
-      </View>
+      <FormSection title={m.requests.howMuch}>
+      <SegmentedControl label={m.requests.amountType} value={input.openAmount ? "open" : "fixed"} onChange={(v) => set("openAmount", v === "open")} options={[{ value: "fixed", label: m.requests.fixed }, { value: "open", label: m.requests.payerChooses }]} />
+      {!input.openAmount ? <TextField label={m.requests.amount} value={input.amountText} onChangeText={(t) => set("amountText", t)} keyboardType="decimal-pad" autoComplete="off" error={errors.amount} /> : <Text variant="label" color="textSecondary">{m.requests.payerChoosesBody}</Text>}
+      <SegmentedControl label={m.requests.currency} value={input.currency} onChange={(c) => set("currency", c)} options={CURRENCIES.map((c: SupportedCurrency) => ({ value: c, label: c }))} />
       </FormSection>
 
-      <FormSection title="Where should it be sent?">
-      <View style={{ flexDirection: "row", gap: space[2] }}>
-        <Chip label="Mobile Money number" selected={input.destinationType === "momo_phone"} onPress={() => set("destinationType", "momo_phone")} />
-        <Chip label="Merchant code" selected={input.destinationType === "merchant_code"} onPress={() => set("destinationType", "merchant_code")} />
-      </View>
+      <FormSection title={m.requests.whereTo}>
+      <SegmentedControl label={m.requests.destinationType} value={input.destinationType} onChange={(v) => set("destinationType", v)} options={[{ value: "momo_phone", label: m.common.phoneNumber }, { value: "merchant_code", label: m.requests.merchant }]} />
       <TextField
-        label={input.destinationType === "momo_phone" ? "Mobile Money number" : "Merchant code"}
+        label={input.destinationType === "momo_phone" ? m.common.mobileNumber : m.common.merchantCode}
         value={input.destination}
         onChangeText={(t) => set("destination", t)}
         keyboardType="phone-pad"
@@ -131,19 +123,15 @@ export default function RequestNew() {
       />
       </FormSection>
 
-      <FormSection title="What the payer sees">
-      <TextField label="Name the payer will see" value={input.name} onChangeText={(t) => set("name", t)} maxLength={80} error={errors.name} />
-      <TextField label="Description (optional, visible to the payer)" value={input.description ?? ""} onChangeText={t => set("description", t)} maxLength={280} error={errors.description} />
-      <TextField label="Reference (optional)" value={input.reference} onChangeText={(t) => set("reference", t)} maxLength={64} error={errors.reference} />
+      <FormSection title={m.requests.payerSees}>
+      <TextField label={m.requests.payerName} value={input.name} onChangeText={(t) => set("name", t)} maxLength={80} error={errors.name} />
+      <TextField label={m.requests.descriptionField} value={input.description ?? ""} onChangeText={t => set("description", t)} maxLength={280} error={errors.description} />
+      <TextField label={m.common.referenceOptional} value={input.reference} onChangeText={(t) => set("reference", t)} maxLength={64} error={errors.reference} />
 
       <Text variant="label" color="textSecondary">
-        Valid for
+        {m.requests.validFor}
       </Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-        {EXPIRY_CHOICES.map((x) => (
-          <Chip key={x.hours} label={x.label} selected={input.expiresInHours === x.hours} onPress={() => set("expiresInHours", x.hours)} />
-        ))}
-      </View>
+      <FilterBar label={m.requests.validFor} allLabel={null} showLabel={false} options={EXPIRY_CHOICES.map((x) => ({ value: String(x.hours), label: x.label }))} value={String(input.expiresInHours)} onChange={(v) => v && set("expiresInHours", Number(v) as typeof input.expiresInHours)} />
       </FormSection>
 
       {formError ? (
@@ -151,7 +139,7 @@ export default function RequestNew() {
           {formError}
         </Text>
       ) : null}
-      <Button label="Create request" loading={busy} onPress={submit} fullWidth />
+      <Button label={m.requests.create} loading={busy} onPress={submit} fullWidth />
     </Screen>
   );
 }

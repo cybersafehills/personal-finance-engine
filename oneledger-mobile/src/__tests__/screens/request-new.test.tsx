@@ -15,7 +15,7 @@ it("requires a fixed amount by default", async () => {
 });
 it("creates an explicit open-amount request without sending zero or a guessed amount", async () => {
   await render(<RequestNew />);
-  await fireEvent.press(screen.getByRole("button", { name: "Payer chooses" }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Payer chooses" }));
   expect(screen.queryByLabelText("Amount")).toBeNull();
   await fireEvent.changeText(screen.getByLabelText("Mobile Money number"), "0788123456");
   await fireEvent.changeText(screen.getByLabelText("Name the payer will see"), "Test owner");

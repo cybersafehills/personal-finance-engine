@@ -12,6 +12,7 @@ import { formatSignedRwf } from "../../../lib/format";
 import { loadOwnAccountCandidates } from "../../../lib/counterparties/directory-data";
 import { isCounterpartiesEnabledFor } from "../../../lib/counterparties/directory";
 import { topSourcesOfMoneyIn } from "../../../lib/counterparties/own-account-suggestions";
+import { workspaceHasFeature } from "../../../lib/entitlements/gate";
 import { getActiveWorkspace } from "../../../lib/queries";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 
@@ -36,6 +37,8 @@ export default async function ForecastPage() {
   // The "usual income" figure is built from money received. If one of the biggest
   // senders is really one of your own accounts, it inflates that figure - so ask.
   const workspace = await getActiveWorkspace();
+  // Advanced forecasting is VIP/Business. Inert until FEATURE_GATING_ENABLED is on.
+  if (!(await workspaceHasFeature(workspace?.id ?? null, "cash_flow_forecast"))) redirect("/settings/billing");
   let incomeSources: ReturnType<typeof topSourcesOfMoneyIn> = [];
   if (
     workspace && workspace.role !== "viewer" &&

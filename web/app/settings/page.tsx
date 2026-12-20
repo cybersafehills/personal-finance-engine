@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "../../components/PageHeader";
 import { getActiveWorkspaceId, getUserWorkspaces } from "../../lib/queries";
 import { isSpacesEnabled } from "../../lib/spaces/gate";
+import { isPhoneVerificationEnabled } from "../../lib/phone-numbers/gate";
 import { isSurfaceVisible } from "../../lib/experience-mode";
 import {
   isBusinessSurfacesEnabled,
@@ -9,6 +10,8 @@ import {
 } from "../../lib/experience-mode/gate";
 import { visibleSettingsGroups } from "../../lib/settings-navigation";
 import { COMPANY_LINE, CONTACT_EMAIL } from "../../shared/company";
+import { ExperienceDiscoveryCard } from "../../components/app-experience/ExperienceDiscoveryCard";
+import { experienceDiscoveryVisible, getAppExperienceState } from "../../lib/app-experience/state";
 
 export const dynamic = "force-dynamic";
 
@@ -24,9 +27,12 @@ export default async function SettingsPage() {
   ]);
   const experienceMode = resolveExperienceMode(activeWorkspaceId, workspaces);
   const businessEnabled = isBusinessSurfacesEnabled(activeWorkspaceId);
+  const experience = await getAppExperienceState();
+  const showExperienceGuide = experienceDiscoveryVisible(experience, "settings");
 
   const groups = visibleSettingsGroups({
     spacesEnabled: isSpacesEnabled(activeWorkspaceId),
+    phoneVerificationEnabled: isPhoneVerificationEnabled(),
     surfaceVisible: (surface) =>
       isSurfaceVisible(experienceMode, surface, { businessEnabled }),
   });
@@ -38,6 +44,7 @@ export default async function SettingsPage() {
         subtitle="Your profile, accounts, Spaces, and how OneLedger works for you."
       />
 
+      {showExperienceGuide ? <ExperienceDiscoveryCard surface="settings" /> : null}
       {process.env.SUPPORT_ENABLED === "true" ? (
         <Link href="/settings/support" className="mb-2 block min-h-11 text-accent underline">Help &amp; support</Link>
       ) : null}

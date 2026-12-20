@@ -11,9 +11,10 @@ import {
 import { AppState } from "react-native";
 
 import { useSession } from "@/features/auth/SessionProvider";
+import { useLocale } from "@/i18n";
 import { config } from "@/lib/config";
 
-import { describeUnavailable } from "./diagnostics";
+import { describeUnavailable, type UnavailableReason } from "./diagnostics";
 import { OfflineUnavailableError, openUserDatabase, type OpenedDb } from "./expo-db";
 import { EMPTY_SUMMARY, OfflineContext, type OfflineValue } from "./offline-context";
 import { getCursor } from "./local-store";
@@ -44,8 +45,9 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const [summary, setSummary] = useState<OutboxSummary>(EMPTY_SUMMARY);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [syncFailed, setSyncFailed] = useState(false);
-  const [unavailableDetail, setUnavailableDetail] = useState<string | null>(null);
-  const [unavailableReason, setUnavailableReason] = useState<string | null>(null);
+  const [unavailableReason, setUnavailableReason] = useState<UnavailableReason | null>(null);
+  // The status words follow the chosen language, so the value is rebuilt when it changes.
+  const locale = useLocale();
 
   const refreshCounts = useCallback(async () => {
     const handle = opened.current;
@@ -107,13 +109,12 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         setOfflineRuntime({ db: handle.db, userId, bootstrapped: complete });
         setAvailable(true);
         await refreshCounts();
-        void syncNow(true);
+        // The first sync waits for the Space too: see FirstSync.
       } catch (error) {
         // No encryption / unreadable store: stay online-only, never fall back to plaintext.
         if (cancelled) return;
         const why = describeUnavailable(error instanceof OfflineUnavailableError ? error.reason : null);
-        setUnavailableDetail(why.detail);
-        setUnavailableReason(why.code);
+        setUnavailableReason(why.code as UnavailableReason);
         setOfflineRuntime(null);
         const handle = opened.current;
         opened.current = null;
@@ -132,12 +133,11 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       setAuthNeeded(false);
       setSyncFailed(false);
       setSyncing(false);
-      setUnavailableDetail(null);
       setUnavailableReason(null);
       const flight = syncFlight.current?.handle === handle ? syncFlight.current.task : null;
       void Promise.resolve(flight).catch(() => undefined).then(() => handle?.close()).catch(() => undefined);
     };
-  }, [userId, refreshCounts, syncNow]);
+  }, [userId, refreshCounts]);
 
   // Triggers: foreground, connectivity, and a poll while something is waiting.
   useEffect(() => {
@@ -173,7 +173,8 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const syncOnDemand = useCallback(() => syncNow(true), [syncNow]);
   const value = useMemo<OfflineValue>(
     () => ({
-      status: deriveSyncStatus({ available, online, syncing, summary, authNeeded, syncFailed, hasSynced: lastSyncedAt !== null, unavailableDetail }),
+      status: deriveSyncStatus({ available, online, syncing, summary, authNeeded, syncFailed, hasSynced: lastSyncedAt !== null,
+        unavailableDetail: unavailableReason ? describeUnavailable(unavailableReason).detail : null }),
       summary,
       lastSyncedAt,
       available,
@@ -189,7 +190,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         await syncNow(true);
       },
     }),
-    [available, online, syncing, summary, authNeeded, syncFailed, unavailableDetail, unavailableReason, lastSyncedAt, refreshCounts, syncNow, syncOnDemand],
+    [available, online, syncing, summary, authNeeded, syncFailed, unavailableReason, lastSyncedAt, refreshCounts, syncNow, syncOnDemand, locale],
   );
 
   return <OfflineContext.Provider value={value}>{children}</OfflineContext.Provider>;

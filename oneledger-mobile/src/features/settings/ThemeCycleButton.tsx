@@ -1,11 +1,42 @@
-import Feather from '@expo/vector-icons/Feather';
-import { Pressable, View } from 'react-native';
-import { Text } from '@/components/ds';
+import { AccessibilityInfo } from 'react-native';
+
+import { HeaderButton } from '@/components/shell/HeaderButton';
+import { useChooseAppStyle } from '@/features/app-experience/AppStyleSwitch';
+import { haptic } from '@/motion/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useMessages } from '@/i18n/messages';
+
+import { THEME_HOLD_MS, useThemeHold } from './theme-hold';
+
 const choices = ['system', 'light', 'dark'] as const;
-const labels = { system: 'Automatic', light: 'Light', dark: 'Dark' };
+const icons = { system: 'monitor', light: 'sun', dark: 'moon' } as const;
+
+/**
+ * Tap: cycles Automatic, Light and Dark. Hold for 1.5 seconds: switches between Classic and
+ * Minimal (Settings > Button shortcuts can turn that off). A long hold never also cycles
+ * the theme: the press ends as a long press, not a tap.
+ */
 export function ThemeCycleButton() {
-    const { preference, setPreference, colors } = useTheme();
+    const { preference, setPreference } = useTheme();
+    const msg = useMessages();
+    const t = msg.account.settings;
+    const s = msg.insights.appStyle;
+    const labels = t.themes;
+    const hold = useThemeHold();
+    const style = useChooseAppStyle();
     const next = choices[(choices.indexOf(preference) + 1) % choices.length];
-    return <Pressable accessibilityRole="button" accessibilityLabel={`Theme: ${labels[preference]}. Switch to ${labels[next]}`} accessibilityHint="Cycles Automatic, Light and Dark. Saves on this device." onPress={() => setPreference(next)} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 10, borderRadius: 22, backgroundColor: pressed ? colors.accentBg : colors.surface, flexDirection: 'row', gap: 6, alignItems: 'center' })}><Feather name={preference === 'system' ? 'monitor' : preference === 'dark' ? 'moon' : 'sun'} size={19} color={colors.accent}/><View><Text variant="caption" color="accent">{preference === 'system' ? 'Auto' : labels[preference]}</Text></View></Pressable>;
+    const canSwitch = hold.switchStyle && style.available;
+    const target = style.selected === 'express' ? s.classic : s.minimal;
+    return <HeaderButton
+        icon={icons[preference]}
+        label={t.themeButton(labels[preference], labels[next])}
+        hint={canSwitch ? s.themeHintHold(target) : t.themeHint}
+        onPress={() => setPreference(next)}
+        onLongPress={canSwitch ? () => {
+            haptic('medium');
+            AccessibilityInfo.announceForAccessibility(s.switchedTo(target));
+            void style.toggle();
+        } : undefined}
+        delayLongPress={THEME_HOLD_MS}
+    />;
 }

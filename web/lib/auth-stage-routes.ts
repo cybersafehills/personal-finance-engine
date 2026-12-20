@@ -6,4 +6,6 @@ export const AUTH_STAGE_ROUTES: ReadonlySet<string> = new Set([
   "/auth/mfa",
   "/auth/reset-password",
   "/auth/reset-password/confirm",
+  // The launch countdown a held account stays on; it is drawn with the same scene.
+  "/prelaunch",
 ]);

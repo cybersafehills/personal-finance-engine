@@ -67,7 +67,8 @@ export async function loadNetworkFees(
 }
 
 /** Rows read for history. Beyond this only the newest are used (and the page says so). */
-export const HISTORY_ROW_CAP = 1000;
+// One below the API's 1000-row cap, so "there are more" can still be seen.
+export const HISTORY_ROW_CAP = 999;
 
 export type FeeHistory = {
   samples: HistorySample[];

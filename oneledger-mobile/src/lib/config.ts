@@ -20,17 +20,16 @@ export const config = {
   /** Build-time kill switch for on-device storage and sync: set to "true" to ship a build that is online-only, as before. */
   offlineDisabled: process.env.EXPO_PUBLIC_OFFLINE_DISABLED === "true",
   /**
-   * The 7-day free trial screens and the Home trial card. Off unless a build
-   * sets "true". Leave it off until in-app billing is connected in
-   * features/plan/billing.ts.
-   */
-  trialPaywall: process.env.EXPO_PUBLIC_TRIAL_PAYWALL === "true",
-  /**
-   * The guided first-run questions before sign-up (/get-started). Off unless a build sets
-   * "true"; with it off, Create account opens sign-up directly. A build-time convenience,
+   * The guided first-run questions before sign-up (/get-started). On unless a build sets
+   * "false"; with it off, Create account opens sign-up directly. A build-time convenience,
    * never an authorisation control.
    */
-  growthOnboarding: process.env.EXPO_PUBLIC_GROWTH_ONBOARDING === "true",
+  growthOnboarding: process.env.EXPO_PUBLIC_GROWTH_ONBOARDING !== "false",
+  /**
+   * The drawn first-run journey (features/journey). On unless a build sets "false", which
+   * brings back the earlier welcome, sign-up and setup screens. It needs growthOnboarding.
+   */
+  journeyOnboarding: process.env.EXPO_PUBLIC_JOURNEY_ONBOARDING !== "false",
 } as const;
 
 export const isConfigured =

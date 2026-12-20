@@ -5,8 +5,10 @@ import { Text } from "@/components/ds";
 import { AVATAR_COLORS, radii } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
+import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import { payeeImage } from "./payee-images";
 import type { QuickContact } from "./quick-contacts";
+import { useMessages } from "@/i18n/messages";
 
 const TINTS = Object.values(AVATAR_COLORS);
 
@@ -23,17 +25,20 @@ function tint(key: string) {
 }
 
 /** A sideways row of people to pay, led by one extra tile. Home and Pay share it. */
-export function QuickRow({ contacts, selectedKey, onSelect, first, appearance = "default", disabled = false }: {
+export function QuickRow({ contacts, selectedKey, onSelect, first, shortcut, appearance = "default", disabled = false }: {
   appearance?: "default" | "chips";
   disabled?: boolean;
   contacts: readonly QuickContact[];
   selectedKey?: string | null;
   onSelect(contact: QuickContact): void;
   first: { label: string; accessibilityLabel: string; selected?: boolean; onPress(): void; wrap?: (tile: React.ReactElement) => React.ReactElement };
+  /** A chip straight after the first tile that opens another screen, so it stays in view however many people follow. */
+  shortcut?: { label: string; icon: React.ComponentProps<typeof Feather>["name"]; onPress(): void };
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const chips = appearance === "chips";
+  const m = useMessages().pay;
   const firstTile = (
     <Pressable accessibilityRole="button" accessibilityLabel={first.accessibilityLabel} accessibilityState={{ selected: !!first.selected }} disabled={disabled} onPress={first.onPress} style={[styles.tile, chips && styles.chipTile, chips && first.selected && styles.chipSelected]}>
       <View style={[styles.circle, styles.dashed, chips && styles.chipCircle]}><Feather name="plus" size={22} color={colors.textPrimary} /></View>
@@ -44,14 +49,22 @@ export function QuickRow({ contacts, selectedKey, onSelect, first, appearance = 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.row}>
       {first.wrap ? first.wrap(firstTile) : firstTile}
+      {shortcut ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={shortcut.label} disabled={disabled} onPress={shortcut.onPress} style={[styles.tile, chips && styles.chipTile]}>
+          <View style={[styles.circle, chips && styles.chipCircle]}><Feather name={shortcut.icon} size={20} color={colors.textPrimary} /></View>
+          <Text variant="caption" numberOfLines={1}>{shortcut.label}</Text>
+        </Pressable>
+      ) : null}
       {contacts.map((c) => {
         const t = tint(c.key);
         const selected = selectedKey === c.key;
         return (
-          <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={c.trusted ? `${c.name} (trusted)` : c.name} accessibilityState={{ selected }} disabled={disabled} onPress={() => onSelect(c)} style={[styles.tile, chips && styles.chipTile, chips && selected && styles.chipSelected]}>
+          <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={c.trusted ? m.quick.trusted(c.name) : c.name} accessibilityState={{ selected }} disabled={disabled} onPress={() => onSelect(c)} style={[styles.tile, chips && styles.chipTile, chips && selected && styles.chipSelected]}>
             <View style={[styles.circle, { backgroundColor: t.bg }, selected && !chips && styles.ringed, chips && styles.chipCircle]}>
               {c.isCode ? (
                 <Text variant={chips ? "caption" : "bodyStrong"} style={{ color: t.ink }}>{initialsOf(c.name)}</Text>
+              ) : c.kind === "pay_person" ? (
+                <ContactAvatar name={c.name} size={chips ? 28 : 52} />
               ) : (
                 <Image source={payeeImage(c)} style={styles.picture} accessibilityIgnoresInvertColors />
               )}

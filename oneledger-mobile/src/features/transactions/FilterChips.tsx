@@ -1,8 +1,9 @@
+import { useMessages } from "@/i18n/messages";
 import Feather from "@expo/vector-icons/Feather";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { Chip, Text } from "@/components/ds";
+import { Chip, SegmentedControl, Text } from "@/components/ds";
 import { radii, space } from "@/theme/tokens";
 
 import {
@@ -31,6 +32,10 @@ export function FilterChips({
   const styles = useStyles();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
+  const t = useMessages().activity.txn;
+  const f = t.filters;
+  const periodWords = { all: f.allTime, "7d": f.d7, "30d": f.d30, month: f.month };
+  const periods = PERIOD_OPTIONS.map((o) => ({ value: o.value, label: periodWords[o.value] }));
   const hiddenCount = (value.period !== "all" ? 1 : 0) + (value.needsReview ? 1 : 0);
   return (
     <View style={{ gap: space[2] }}>
@@ -38,13 +43,13 @@ export function FilterChips({
         <View style={styles.segments}>
           {DIRECTION_OPTIONS.map((o) => {
             const selected = value.direction === o.value;
-            const text = o.value === "in" ? "Money in" : o.value === "out" ? "Money out" : o.label;
+            const text = o.value === "in" ? f.in : o.value === "out" ? f.out : f.all;
             return (
               <Pressable
                 key={o.value}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                accessibilityLabel={selected ? `${text}, selected` : text}
+                accessibilityLabel={selected ? f.selected(text) : text}
                 onPress={() => onChange({ ...value, direction: o.value })}
                 style={[styles.segment, selected && styles.segmentOn]}
               >
@@ -57,7 +62,7 @@ export function FilterChips({
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={hiddenCount ? `Filters, ${hiddenCount} on` : "Filters"}
+          accessibilityLabel={hiddenCount ? f.filtersOn(hiddenCount) : f.filters}
           accessibilityState={{ expanded: open }}
           onPress={() => setOpen(!open)}
           style={[styles.more, (open || hiddenCount > 0) && styles.moreOn]}
@@ -65,14 +70,21 @@ export function FilterChips({
           <Feather name="sliders" size={19} color={open || hiddenCount > 0 ? colors.onSolid : colors.textPrimary} />
         </Pressable>
       </View>
-      {/* A filter that is on stays visible, even with the panel closed. */}
-      {open || hiddenCount > 0 ? (
-        <View style={styles.wrap}>
-          {PERIOD_OPTIONS.filter((o) => open || value.period === o.value).filter((o) => open || o.value !== "all").map((o) => (
-            <Chip key={o.value} label={o.label} selected={value.period === o.value} onPress={() => onChange({ ...value, period: o.value })} />
-          ))}
-          {open || value.needsReview ? <Chip label="To review" selected={value.needsReview} onPress={() => onChange({ ...value, needsReview: !value.needsReview })} /> : null}
-          {activeFilterCount(value) > 0 ? <Chip label="Clear" selected={false} onPress={() => onChange(NO_FILTERS)} /> : null}
+      {open ? (
+        // The panel: one period switch, then "To review" and Clear on one line. Nothing wraps.
+        <View style={{ gap: space[2] }}>
+          <SegmentedControl label={f.period} value={value.period} onChange={(period) => onChange({ ...value, period })} options={periods} />
+          <View style={styles.line}>
+            <Chip compact label={f.toReview} selected={value.needsReview} onPress={() => onChange({ ...value, needsReview: !value.needsReview })} />
+            {activeFilterCount(value) > 0 ? <Chip compact label={t.clear} selected={false} onPress={() => onChange(NO_FILTERS)} /> : null}
+          </View>
+        </View>
+      ) : hiddenCount > 0 ? (
+        // A filter that is on stays visible with the panel closed, as one short line.
+        <View style={styles.line}>
+          {value.period !== "all" ? <Chip compact label={periodWords[value.period]} selected onPress={() => onChange({ ...value, period: "all" })} /> : null}
+          {value.needsReview ? <Chip compact label={f.toReview} selected onPress={() => onChange({ ...value, needsReview: false })} /> : null}
+          <Chip compact label={t.clear} selected={false} onPress={() => onChange(NO_FILTERS)} />
         </View>
       ) : null}
       {open ? extra : null}
@@ -87,5 +99,5 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   segmentOn: { backgroundColor: colors.surface, boxShadow: "0 1px 4px rgba(0, 0, 0, 0.10)" },
   more: { width: 52, height: 52, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
   moreOn: { backgroundColor: colors.accentSolid },
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
+  line: { flexDirection: "row", alignItems: "center", gap: space[2] },
 }));

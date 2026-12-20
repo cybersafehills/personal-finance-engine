@@ -237,6 +237,32 @@ standardises the seams a sink would attach to rather than adding one.
 - **Device QA + rollback + the §22 completion checklist** live in
   **`docs/pay-scan-verification-runbook.md`**.
 
+## My Banks (mobile app)
+
+Pay starts from who you are paying. **My Banks** starts from the bank or wallet
+you are paying *with*: Pay sheet → My Banks → a bank → one of its USSD
+functions → the phone's dialer. It is another view of the directory, not a
+payment type: it creates no payment intent, and an opened dialer is never shown
+as a payment. `service_recent_usage` records only which code was opened.
+
+Where assisted pay is on, the Pay button opens Send money, which has a My Banks
+chip beside "New"; the Pay sheet is behind its "..." button. My Banks is also under More -> Payments, and can be set
+as the Pay button's hold action.
+
+- **Content** comes from `service_codes` grouped by provider (kinds `bank`,
+  `mfi`, `mno`). `intent = 'open_menu'` is the bank's main menu and comes first,
+  then `ekash_transfer`, then everything else under its own name. A function
+  published in `/admin/ussd` appears without an app release.
+- **Main menu codes** are added only from a published source or after staff dial
+  them. Never shorten an eKash code to guess one. A bank without one shows its
+  other functions and says the menu code is missing.
+- **Codes with parameters** open the code's own page, which fills them in.
+- **Pins** are kept on the phone per signed-in person (`features/my-banks/pins.ts`).
+- **Offline**, pinned banks are named but nothing can be dialed: codes must be
+  current, as in the directory.
+- **Gate:** `USSD_DIRECTORY_ENABLED` (the `ussdDirectory` flag in the mobile
+  config). The website does not have My Banks yet.
+
 ## Data model
 
 Global (not workspace-scoped) directory content, plus per-user tables:

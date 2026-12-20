@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { serviceLogo } from "../../shared/institutions";
+import { ProviderLogo } from "../brand/ProviderLogo";
 import { FavouriteButton } from "./FavouriteButton";
 import { CATEGORY_LABELS, type ServiceCodeListItem } from "../../lib/ussd/queries";
 
@@ -17,8 +19,13 @@ export function ServiceCodeRow({
       <div className="flex items-stretch gap-2">
         <Link
           href={`/pay/ussd/${code.slug}`}
-          className="group flex min-w-0 flex-1 flex-col gap-1.5 py-3 pr-2"
+          className="group flex min-w-0 flex-1 items-center gap-3 py-3 pr-2"
         >
+          <ProviderLogo
+            logo={serviceLogo(code.provider.slug, code.category)}
+            name={code.provider.display_name}
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex items-center gap-2">
             <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text-primary group-hover:text-accent">
               {code.display_name_en}
@@ -41,6 +48,7 @@ export function ServiceCodeRow({
             <span>{code.provider.display_name}</span>
             <span aria-hidden="true">·</span>
             <span>{CATEGORY_LABELS[code.category]}</span>
+          </div>
           </div>
         </Link>
         {showFavourite && (

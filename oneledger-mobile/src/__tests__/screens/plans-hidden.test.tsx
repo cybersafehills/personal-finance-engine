@@ -11,13 +11,13 @@ jest.mock("expo-router", () => ({
 
 beforeEach(() => { resetRouterMock(); jest.clearAllMocks(); });
 
-it("offers no way into plans while nothing can be bought", () => {
-  const rows = visibleSettingsGroups(null).flatMap((group) => group.rows);
-  expect(rows.some((row) => row.route === "/plan-billing")).toBe(false);
+it("offers plan information even while purchases are unavailable", () => {
+  const rows = visibleSettingsGroups().flatMap((group) => group.rows);
+  expect(rows.some((row) => row.route === "/plan-billing")).toBe(true);
 });
 
 it("sends a deep link to the plan screen onwards instead", async () => {
-  setParams({ activation: "ios_tracking" });
+  setParams({ context: "onboarding", activation: "ios_tracking" });
   await render(<PlanAndBilling />);
   expect(mockRedirect).toHaveBeenCalledWith("/shortcuts");
   expect(screen.queryByText(/RWF/)).toBeNull();

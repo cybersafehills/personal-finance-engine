@@ -20,8 +20,10 @@ import {
 } from "@/features/capture/capture";
 import {
   formatLastSuccess,
+  healthDetail,
   healthDisplay,
 } from "@/features/capture/health-display";
+import { useMessages } from "@/i18n/messages";
 import { space } from "@/theme/tokens";
 import { useQuery } from "@/hooks/useQuery";
 import { withTimeout } from "@/lib/with-timeout";
@@ -32,18 +34,11 @@ async function loadHealth() {
   return { health, checkedAt: Date.now() };
 }
 
-const TEST_MESSAGES = {
-  ok: "Test sent. OneLedger received it.",
-  not_paired: "This phone isn't connected yet.",
-  reauthentication_required:
-    "This phone was disconnected from OneLedger. Connect it again.",
-  rejected: "OneLedger didn't accept the test. Try again later.",
-  unreachable: "Couldn't reach OneLedger. Check your connection.",
-} as const;
-
-// Status of automatic recording on this phone. Read-only view of the native
+// Status of Automatic Tracking on this phone. Read-only view of the native
 // engine's health plus the few actions JS is allowed to trigger.
 export default function Capture() {
+  const m = useMessages();
+  const words = m.connect.capture;
   const { data, error, refresh } = useQuery(loadHealth, { refreshIntervalMs: 30_000 });
   const health: CaptureHealth | null = data?.health ?? null;
   const checkedAt = data?.checkedAt ?? 0;
@@ -56,9 +51,9 @@ export default function Capture() {
     setNotice(null);
     try {
       const result = await withTimeout(() => sendCaptureTest());
-      setNotice(result ? TEST_MESSAGES[result] : "Couldn't send the test. Try again.");
+      setNotice(result ? words.test[result] : words.testNotSent);
     } catch {
-      setNotice("Couldn't send the test. Check your connection and try again.");
+      setNotice(words.testNotSentConnection);
     } finally {
       setBusy(false);
       refresh();
@@ -67,12 +62,12 @@ export default function Capture() {
 
   function confirmDisconnect() {
     Alert.alert(
-      "Disconnect this phone?",
-      "OneLedger will stop recording money messages from this phone. To finish, also remove the phone in OneLedger on the web.",
+      words.disconnectQuestion,
+      words.disconnectBody,
       [
-        { text: "Cancel", style: "cancel" },
+        { text: m.common.cancel, style: "cancel" },
         {
-          text: "Disconnect",
+          text: words.disconnect,
           style: "destructive",
           onPress: async () => {
             try {
@@ -80,7 +75,7 @@ export default function Capture() {
               setNotice(null);
               refresh();
             } catch {
-              setNotice("Couldn't disconnect this phone. Please try again.");
+              setNotice(words.disconnectFailed);
             }
           },
         },
@@ -90,8 +85,8 @@ export default function Capture() {
 
   const header = (
     <ScreenHeader
-      title="Automatic recording"
-      subtitle="MoMo messages on this phone"
+      title={m.connect.tracking.title}
+      subtitle={words.subtitle}
     />
   );
 
@@ -101,8 +96,8 @@ export default function Capture() {
         {header}
         <EmptyState
           variant="setup"
-          title="Not available on this device"
-          description="Automatic recording works on Android phones. On iPhone, OneLedger uses an Apple Shortcut instead; set it up from the More tab."
+          title={words.notOnDevice}
+          description={words.androidOnly}
         />
       </Screen>
     );
@@ -110,44 +105,42 @@ export default function Capture() {
 
   if (error || !health) {
     return <Screen>{header}<Card>
-      <Text accessibilityRole={error ? "alert" : undefined}>{error ? "Couldn't check tracking status. Please try again." : "Checking tracking status…"}</Text>
-      {error ? <Button label="Try again" onPress={refresh} /> : null}
+      <Text accessibilityRole={error ? "alert" : undefined}>{error ? words.checkFailed : words.checkingStatus}</Text>
+      {error ? <Button label={m.common.tryAgain} onPress={refresh} /> : null}
     </Card></Screen>;
   }
 
   const display = healthDisplay(health.state);
 
+  const actionLabel = {
+    connect: words.setItUp,
+    allow_access: m.connect.tracking.fixThis,
+    reconnect: m.connect.tracking.connectAgain,
+    none: null,
+  }[display.action];
+
   return (
-    <Screen>
+    <Screen
+      footer={
+        actionLabel ? (
+          <Button label={actionLabel} fullWidth onPress={() => router.push("/connect")} />
+        ) : undefined
+      }
+    >
       {header}
 
       <Card style={{ gap: space[3] }}>
         <Badge variant={display.variant}>{display.label}</Badge>
-        <Text color="textSecondary">{health.detail}</Text>
-
-        {display.action === "allow_access" ? (
-          <Button
-            label="Fix this"
-            fullWidth
-            onPress={() => router.push("/connect")}
-          />
-        ) : null}
-        {display.action === "connect" || display.action === "reconnect" ? (
-          <Button
-            label={display.action === "connect" ? "Set it up" : "Connect again"}
-            fullWidth
-            onPress={() => router.push("/connect")}
-          />
-        ) : null}
+        <Text color="textSecondary">{healthDetail(health.detail)}</Text>
       </Card>
 
       {health.paired ? (
         <Card style={{ gap: space[3] }}>
-          <Row label="Last sent" value={formatLastSuccess(health.lastSuccessAtMs, checkedAt)} />
-          <Row label="Waiting to send" value={String(health.pendingCount)} />
-          <Row label="Couldn't be sent" value={String(health.deadCount)} />
+          <Row label={words.lastSent} value={formatLastSuccess(health.lastSuccessAtMs, checkedAt)} />
+          <Row label={words.waitingToSend} value={String(health.pendingCount)} />
+          <Row label={words.couldNotSend} value={String(health.deadCount)} />
           <Button
-            label="Send a test"
+            label={words.sendTest}
             variant="secondary"
             fullWidth
             loading={busy}
@@ -162,13 +155,12 @@ export default function Capture() {
       ) : null}
 
       <Text variant="label" color="textMuted">
-        OneLedger only keeps messages it recognises as MoMo transactions.
-        Everything else is ignored on your phone and never sent.
+        {words.onlyMomo}
       </Text>
 
       {health.paired ? (
         <Button
-          label="Disconnect this phone"
+          label={words.disconnectPhone}
           variant="ghost"
           fullWidth
           onPress={confirmDisconnect}

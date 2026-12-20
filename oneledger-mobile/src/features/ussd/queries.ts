@@ -1,6 +1,7 @@
 import { bearerPost } from "@/api/bearer";
 import { supabase } from "@/api/supabase";
 import { activeWorkspace } from "@/features/pay/payment-accounts";
+import { getMessages } from "@/i18n/messages";
 
 import { getOfflineRuntime } from "@/offline/runtime";
 import { readDirectoryCache, writeDirectoryCache } from "./directory-cache";
@@ -18,12 +19,15 @@ import {
 // their effective window, so there is no manual state filtering here.
 
 const LIST_COLUMNS =
-  "id, slug, category, display_name_en, ussd_template, accepts_parameters, state, verified_at, description_en, effective_to, provider:service_providers!inner(display_name, slug)";
+  "id, slug, category, intent, display_name_en, ussd_template, accepts_parameters, state, verified_at, description_en, caution_text, effective_to, provider:service_providers!inner(display_name, slug, kind)";
 
+type ProviderRow = { display_name: string; slug?: string; kind?: string };
 type ListRow = {
   id: string;
   slug: string;
   category: DirectoryCategory;
+  intent?: string | null;
+  caution_text?: string | null;
   display_name_en: string;
   ussd_template: string;
   accepts_parameters: boolean;
@@ -31,7 +35,7 @@ type ListRow = {
   verified_at: string | null;
   description_en?: string | null;
   effective_to?: string | null;
-  provider: { display_name: string; slug?: string } | { display_name: string; slug?: string }[];
+  provider: ProviderRow | ProviderRow[];
 };
 
 export function toListItem(row: ListRow): ServiceCodeListItem {
@@ -47,6 +51,9 @@ export function toListItem(row: ListRow): ServiceCodeListItem {
     verified: row.verified_at != null,
     provider: provider?.display_name ?? "",
     providerSlug: provider?.slug ?? "",
+    providerKind: provider?.kind,
+    intent: row.intent,
+    cautionText: row.caution_text,
     description: row.description_en,
     effectiveTo: row.effective_to,
   };
@@ -128,7 +135,7 @@ export async function getFavouriteIds(): Promise<Set<string>> {
   return new Set((data ?? []).map((r) => (r as { service_code_id: string }).service_code_id));
 }
 
-const DETAIL_SELECT = `${LIST_COLUMNS}, official_source_url, official_source_label, risk_text, caution_text, replacement_code_id,
+const DETAIL_SELECT = `${LIST_COLUMNS}, official_source_url, official_source_label, risk_text, replacement_code_id,
   parameters:service_code_parameters(key, label_en, kind, required, position, format_regex, format_hint_en, min_length, max_length),
   steps:service_code_steps(position, instruction_en)`;
 
@@ -142,7 +149,6 @@ export async function getServiceCodeBySlug(slug: string): Promise<ServiceCodeDet
     official_source_url: string | null;
     official_source_label: string | null;
     risk_text: string | null;
-    caution_text: string | null;
     replacement_code_id: string | null;
     parameters: {
       key: string;
@@ -171,7 +177,7 @@ export async function getServiceCodeBySlug(slug: string): Promise<ServiceCodeDet
     sourceLabel: row.official_source_label,
     sourceUrl: row.official_source_url,
     riskText: row.risk_text,
-    cautionText: row.caution_text,
+    cautionText: row.caution_text ?? null,
     replacementSlug,
     parameters: (row.parameters ?? [])
       .map((p) => ({
@@ -206,18 +212,13 @@ export async function toggleFavourite(serviceCodeId: string, currentlyFavourite:
   return true;
 }
 
-export const REPORT_TYPES = {
-  incorrect_code: "The code is wrong",
-  outdated: "The code is out of date",
-  wrong_prerequisites: "The listed prerequisites are wrong",
-  provider_changed: "The provider changed this service",
-  other: "Something else",
-} as const;
-export type ReportType = keyof typeof REPORT_TYPES;
+/** What can be wrong with a code; the words are in the catalog, the id is what is stored. */
+export const REPORT_TYPES = ["incorrect_code", "outdated", "wrong_prerequisites", "provider_changed", "other"] as const;
+export type ReportType = (typeof REPORT_TYPES)[number];
 
 /** File a "this code is wrong" report; the database rate-limits it. Returns an error message, or null on success. */
 export async function reportServiceCode(serviceCodeId: string, reportType: ReportType, details: string): Promise<string | null> {
-  if (!supabase) return "This build isn't connected to OneLedger yet.";
+  if (!supabase) return getMessages().common.notConnected;
   try {
     const { workspaceId, userId } = await activeWorkspace();
     const { error } = await supabase.from("service_code_reports").insert({
@@ -229,10 +230,10 @@ export async function reportServiceCode(serviceCodeId: string, reportType: Repor
     });
     if (!error) return null;
     return /rate_limited/i.test(error.message)
-      ? "You've sent several reports recently. Try again in a little while."
-      : "Could not send your report.";
+      ? getMessages().connect.ussd.reportRateLimited
+      : getMessages().connect.ussd.reportFailed;
   } catch {
-    return "Could not send your report.";
+    return getMessages().connect.ussd.reportFailed;
   }
 }
 
@@ -240,14 +241,14 @@ export async function reportServiceCode(serviceCodeId: string, reportType: Repor
 export async function reorderFavourites(ids: string[]): Promise<void> {
   if (!supabase) throw new Error("Not connected");
   const { error } = await supabase.rpc("reorder_service_favourites", { p_ids: ids });
-  if (error) throw new Error("Your favourites could not be reordered.");
+  if (error) throw new Error(getMessages().connect.ussd.reorderFailed);
 }
 export async function requestService(details: string): Promise<void> {
   const text = details.trim();
-  if (text.length < 10 || text.length > 500 || /[\u0000-\u001f\u007f-\u009f]/.test(text)) throw new Error("Describe the service in 10–500 characters.");
+  if (text.length < 10 || text.length > 500 || /[\u0000-\u001f\u007f-\u009f]/.test(text)) throw new Error(getMessages().connect.ussd.describeService);
   const result = await bearerPost("/api/mobile/directory-suggestions", { body: text });
   if (result.kind !== "response" || result.status !== 200 ||
     typeof result.body !== "object" || result.body === null ||
     (result.body as { ok?: unknown }).ok !== true ||
-    (result.body as { submitted?: unknown }).submitted !== true) throw new Error("Your request could not be sent. Suggestions may be unavailable; please try again later.");
+    (result.body as { submitted?: unknown }).submitted !== true) throw new Error(getMessages().connect.ussd.requestUnavailable);
 }

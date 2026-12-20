@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { router } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
@@ -8,7 +9,7 @@ import {
   Button,
   EmptyState,
   ListScreen,
-  listContentStyle,
+  useListContentStyle,
   ScreenHeader,
   Text,
 } from "@/components/ds";
@@ -24,19 +25,25 @@ import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
 import { radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
-import { PhoneAlerts } from "@/features/push/PhoneAlerts";
 import { EngagementSettings } from "@/features/notifications/EngagementSettings";
 
 export default function NotificationsScreen() {
   const { colors } = useTheme();
+  const listContent = useListContentStyle();
+  const msg = useMessages();
+  const t = msg.insights.notifications;
   const load = useCallback(() => getNotifications(), []);
   const { data, loading, refreshing, error, refresh } = useQuery(load);
   const unreadCount = (data ?? []).filter((row) => row.readAt === null).length;
   const hasUnread = unreadCount > 0;
   const groups = useMemo(() => groupByTitle(data ?? []), [data]);
 
+  const [notice, setNotice] = useState<string | null>(null);
+
   async function open(row: NotificationRow) {
-    if (row.readAt === null) await markNotificationRead(row.id);
+    setNotice(null);
+    // A failed write must not stop the person reaching what the notification is about.
+    if (row.readAt === null) await markNotificationRead(row.id).catch(() => setNotice(t.markReadFailed));
     const target = pushTarget({
       resourceType: row.resourceType,
       resourceId: row.resourceId,
@@ -47,7 +54,8 @@ export default function NotificationsScreen() {
   }
 
   async function markRead(row: NotificationRow) {
-    await markNotificationRead(row.id);
+    setNotice(null);
+    try { await markNotificationRead(row.id); } catch { setNotice(t.markReadFailed); }
     refresh();
   }
 
@@ -56,7 +64,7 @@ export default function NotificationsScreen() {
       <FlatList
         data={groups}
         keyExtractor={(group) => group.first.id}
-        contentContainerStyle={listContentStyle}
+        contentContainerStyle={listContent}
         ItemSeparatorComponent={() => <View style={{ height: space[2] }} />}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />
@@ -64,26 +72,29 @@ export default function NotificationsScreen() {
         ListHeaderComponent={
           <View style={{ paddingTop: space[4], marginBottom: space[2] }}>
             <ScreenHeader
-              title="Notifications"
+              title={t.title}
             />
-            <View style={{ marginBottom: space[5] }}><PhoneAlerts /></View>
-            <View style={{ marginBottom: space[5] }}><EngagementSettings /></View>
-            <Text variant="heading" style={{ marginBottom: space[2] }}>Inbox</Text>
-            {hasUnread ? (
-              <Text variant="label" color="textMuted" style={{ marginBottom: space[2] }}>
-                {unreadCount} unread
-              </Text>
-            ) : null}
-            {hasUnread ? (
-              <Button
-                label="Mark all as read"
-                variant="secondary"
-                fullWidth
-                onPress={async () => {
-                  await markAllNotificationsRead();
-                  refresh();
-                }}
-              />
+            <View style={{ marginBottom: space[5], gap: space[4] }}><EngagementSettings /></View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space[2], minHeight: 44 }}>
+              <View style={{ flexDirection: "row", alignItems: "baseline", gap: space[2] }}>
+                <Text variant="heading" accessibilityRole="header">{t.inbox}</Text>
+                {hasUnread ? <Text variant="label" color="textMuted">{t.unreadCount(unreadCount)}</Text> : null}
+              </View>
+              {hasUnread ? (
+                <Button
+                  label={t.markAll}
+                  variant="ghost"
+                  size="sm"
+                  onPress={async () => {
+                    setNotice(null);
+                    try { await markAllNotificationsRead(); } catch { setNotice(t.markReadFailed); }
+                    refresh();
+                  }}
+                />
+              ) : null}
+            </View>
+            {notice ? (
+              <Text variant="label" color="danger" accessibilityRole="alert" style={{ marginTop: space[2] }}>{notice}</Text>
             ) : null}
           </View>
         }
@@ -93,19 +104,19 @@ export default function NotificationsScreen() {
         ListEmptyComponent={
           loading ? (
             <Text variant="label" color="textMuted">
-              Loading…
+              {msg.common.loading}
             </Text>
           ) : error ? (
             <EmptyState
               title={error}
-              action={<Button label="Try again" variant="secondary" onPress={refresh} />}
+              action={<Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} />}
             />
           ) : (
             <EmptyState
               variant="setup"
               illustration={<FoldFigure pose="seated" height={88} />}
-              title="Nothing yet"
-              description="Budget alerts, member changes and other updates will show up here."
+              title={t.emptyTitle}
+              description={t.emptyBody}
             />
           )
         }
@@ -124,13 +135,14 @@ function GroupItem({
   onMarkRead: (row: NotificationRow) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const t = useMessages().insights.notifications;
   const unreadRest = group.rest.filter((row) => row.readAt === null).length;
   return (
     <View style={{ gap: space[2] }}>
       <Row row={group.first} onOpen={onOpen} onMarkRead={onMarkRead} />
       {group.rest.length > 0 && !expanded ? (
         <Button
-          label={`Show ${group.rest.length} earlier${unreadRest > 0 ? ` (${unreadRest} unread)` : ""}`}
+          label={t.showEarlier(group.rest.length, unreadRest)}
           variant="ghost"
           onPress={() => setExpanded(true)}
         />
@@ -154,6 +166,7 @@ function Row({
   onMarkRead: (row: NotificationRow) => void;
 }) {
   const { colors } = useTheme();
+  const t = useMessages().insights.notifications;
   const unread = row.readAt === null;
   const fold = foldPoseForNotification(row.eventKey);
   return (
@@ -169,7 +182,7 @@ function Row({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${unread ? "Unread. " : ""}${row.title}`}
+        accessibilityLabel={unread ? t.unreadA11y(row.title) : row.title}
         onPress={() => onOpen(row)}
         style={{ gap: space[1] }}
       >
@@ -180,19 +193,22 @@ function Row({
             {row.body}
           </Text>
         ) : null}
+      </Pressable>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space[2] }}>
         <Text variant="caption" color="textMuted">
-          {unread ? "New · " : ""}
+          {unread ? t.newPrefix : ""}
           {formatDateTime(row.createdAt)}
         </Text>
-      </Pressable>
-      {unread ? (
-        <Button
-          label="Mark read"
-          variant="ghost"
-          accessibilityLabel={`Mark read: ${row.title}`}
-          onPress={() => onMarkRead(row)}
-        />
-      ) : null}
+        {unread ? (
+          <Button
+            label={t.markRead}
+            variant="ghost"
+            size="sm"
+            accessibilityLabel={t.markReadA11y(row.title)}
+            onPress={() => onMarkRead(row)}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }

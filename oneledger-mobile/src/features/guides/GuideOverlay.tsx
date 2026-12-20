@@ -1,6 +1,8 @@
+import { useMessages } from "@/i18n/messages";
 import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from "react-native";
+import { FullWindowOverlay } from "react-native-screens";
 import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FoldFigure } from "@/components/brand/FoldFigure";
@@ -16,6 +18,8 @@ type Props = {
 };
 export function GuideOverlay({ mode, title, body, label, action, step, total, target, onNext, onBack, onClose, visible = true, onDismiss, onShow }: Props) {
   const root = useRef<ViewInstance>(null);
+  const msg = useMessages();
+  const t = msg.insights.guides;
   const styles = useStyles(), { colors } = useTheme(), window = useWindowDimensions(), insets = useSafeAreaInsets();
   const [height, setHeight] = useState(210), [origin, setOrigin] = useState({ x: 0, y: 0 });
   const viewport = { width: window.width, height: window.height, top: insets.top, bottom: insets.bottom };
@@ -27,10 +31,9 @@ export function GuideOverlay({ mode, title, body, label, action, step, total, ta
   const top = placement?.top ?? Math.max(insets.top + 12, window.height - insets.bottom - Math.min(height, limits.maxHeight) - 12);
   const horizontal = anchored && ["left", "right"].includes(placement.side);
   useEffect(() => {
-    if (visible && mode !== "loading") AccessibilityInfo.announceForAccessibility(`${title}. ${total ? `Step ${step + 1} of ${total}. ` : ""}${body}`);
-  }, [title, body, mode, step, total, visible]);
-  return <Modal transparent visible={visible} onDismiss={onDismiss} onShow={onShow} animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-    <View ref={root} style={styles.fill} onLayout={() => root.current?.measureInWindow((x, y) => setOrigin(old => old.x === x && old.y === y ? old : { x, y }))}>
+    if (visible && mode !== "loading") AccessibilityInfo.announceForAccessibility(`${title}. ${total ? t.overlay.announce(step + 1, total) : ""}${body}`);
+  }, [title, body, mode, step, total, visible, t]);
+  const content = <View ref={root} style={styles.fill} onLayout={() => root.current?.measureInWindow((x, y) => setOrigin(old => old.x === x && old.y === y ? old : { x, y }))}>
       <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose}/>
       <Svg accessible={false} pointerEvents="none" width={window.width} height={window.height} style={StyleSheet.absoluteFill}>
         <Path fillRule="evenodd" fillOpacity={mode === "loading" ? 0 : 0.24} fill={colors.guideScrim} d={`M0 0H${window.width}V${window.height}H0Z${anchored ? `M${placement.spot.x} ${placement.spot.y}v${placement.spot.height}h${placement.spot.width}v-${placement.spot.height}Z` : ""}`} />
@@ -46,20 +49,23 @@ export function GuideOverlay({ mode, title, body, label, action, step, total, ta
         }]} /> : null}
         <View style={styles.heading}>
           <Text variant="caption" color="textMuted" style={styles.kicker}>{mode === "welcome" ? label : `${label} · ${step + 1}/${total}`}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={mode === "welcome" ? "Dismiss introduction" : "Close and pause guide"} onPress={onClose} style={styles.close}><Feather name="x" color={colors.textMuted} size={17}/></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={mode === "welcome" ? t.overlay.dismissIntro : t.overlay.close} onPress={onClose} style={styles.close}><Feather name="x" color={colors.textMuted} size={17}/></Pressable>
         </View>
-        {mode === "loading" ? <View style={styles.loading}><ActivityIndicator size="small" color={colors.accent}/><Text variant="label" color="textMuted">Finding the next item…</Text></View> : <ScrollView style={{flexGrow:0,flexShrink:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.copy}>
+        {mode === "loading" ? <View style={styles.loading}><ActivityIndicator size="small" color={colors.accent}/><Text variant="label" color="textMuted">{t.overlay.finding}</Text></View> : <ScrollView style={{flexGrow:0,flexShrink:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.copy}>
           {mode === "welcome" ? <View style={styles.fold}><FoldFigure pose="welcome" height={96} enter /></View> : null}
           <Text variant="heading" accessibilityRole="header" style={styles.title}>{title}</Text>
           <Text color="textSecondary" style={styles.body}>{body}</Text>
         </ScrollView>}
         <View style={styles.actions}>
-          {mode === "welcome" ? <Button label="Not now" variant="ghost" size="sm" onPress={onClose}/> : step > 0 ? <Button label="Back" variant="ghost" size="sm" onPress={onBack}/> : <View/>}
-          <Button label={mode === "loading" ? "Loading…" : action} variant="primary" size="sm" disabled={mode === "loading"} onPress={onNext}/>
+          {mode === "welcome" ? <Button label={t.notNow} variant="ghost" size="sm" onPress={onClose}/> : step > 0 ? <Button label={t.overlay.back} variant="ghost" size="sm" onPress={onBack}/> : <View/>}
+          <Button label={mode === "loading" ? msg.common.loading : action} variant="primary" size="sm" disabled={mode === "loading"} onPress={onNext}/>
         </View>
       </View>
-    </View>
-  </Modal>;
+    </View>;
+  // iOS cannot present a Modal from the root while a sheet (Pay) is up, so the guide gets its
+  // own window there, as the app lock does. It presents nothing, so it never reports onShow.
+  if (Platform.OS === "ios") return visible ? <FullWindowOverlay>{content}</FullWindowOverlay> : null;
+  return <Modal transparent visible={visible} onDismiss={onDismiss} onShow={onShow} animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>{content}</Modal>;
 }
 const useStyles = makeStyles(c => StyleSheet.create({
   fill: { flex: 1 },

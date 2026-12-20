@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { kigaliDateKey,kigaliDayBoundsUtc } from "@/lib/kigali-time";
 import type { TrendPoint } from "./Charts";
 export type TrendRange={kind:"months";months:1|3|6|12}|{kind:"custom";from:string;to:string};
@@ -7,14 +8,14 @@ function validKey(key:string){if(!/^\d{4}-\d{2}-\d{2}$/.test(key))return false;c
 export function trendWindow(range:TrendRange,now:Date):TrendWindow {
  const today=kigaliDateKey(now.toISOString());let from:string,to:string,label:string;
  if(range.kind==="months"){
-  const [y,m]=today.split("-").map(Number);from=new Date(Date.UTC(y,m-range.months,1)-7200000).toISOString();to=now.toISOString();label=`${range.months} month${range.months===1?"":"s"}`;
+  const [y,m]=today.split("-").map(Number);from=new Date(Date.UTC(y,m-range.months,1)-7200000).toISOString();to=now.toISOString();label=getMessages().activity.home.months(range.months);
  }else{
-  if(!validKey(range.from)||!validKey(range.to)||range.from>range.to)throw new Error("Enter valid dates in YYYY-MM-DD order.");
-  if(range.to>today)throw new Error("Choose an end date on or before today.");
-  from=kigaliDayBoundsUtc(range.from).startUtc.toISOString();to=new Date(Math.min(kigaliDayBoundsUtc(range.to).endUtc.getTime()+1,now.getTime())).toISOString();label="Custom dates";
+  if(!validKey(range.from)||!validKey(range.to)||range.from>range.to)throw new Error(getMessages().activity.home.invalidDates);
+  if(range.to>today)throw new Error(getMessages().activity.home.futureEnd);
+  from=kigaliDayBoundsUtc(range.from).startUtc.toISOString();to=new Date(Math.min(kigaliDayBoundsUtc(range.to).endUtc.getTime()+1,now.getTime())).toISOString();label=getMessages().activity.home.customDates;
  }
  const days=(Date.parse(to)-Date.parse(from))/DAY;
- if(days<=0||days>400)throw new Error("Choose a range of up to 400 days.");
+ if(days<=0||days>400)throw new Error(getMessages().activity.home.rangeTooLong);
  return {from,to,label,granularity:days<=45?"day":days<=120?"week":"month"};
 }
 export function fillTrendWindow(points:TrendPoint[],window:TrendWindow):TrendPoint[]{

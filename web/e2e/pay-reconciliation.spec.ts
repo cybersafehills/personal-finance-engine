@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { test, expect, grantClipboard, closeSuccessSheet } from "./fixtures";
+import { test, expect, grantClipboard, closeSuccessSheet, prepareButton } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { assertNotProductionSupabaseUrl } from "./production-guard";
 import { E2E_USER } from "./test-users";
@@ -100,7 +100,7 @@ async function prepareAndHandOff(page: import("@playwright/test").Page, phone: s
   await page.goto("/pay/new/pay_person");
   await page.getByLabel("Receiver", { exact: true }).fill(phone);
   await page.getByLabel(/^Amount/).fill(amount);
-  await page.getByRole("button", { name: "Prepare payment" }).click();
+  await prepareButton(page).click();
   await expect(page).toHaveURL(/\/pay\/([0-9a-f-]{36})$/);
   const intentId = page.url().split("/").pop()!;
   await page.getByRole("button", { name: "Copy code" }).click();

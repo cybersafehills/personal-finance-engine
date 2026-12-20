@@ -9,6 +9,8 @@ const mockRelease = jest.fn();
 let mockPending: { email: string; at: number } | null = null;
 let mockParams: { email?: string } = { email: "me@example.com" };
 
+// The earlier screens, which a build gets only with the journey turned off.
+jest.mock("@/features/journey/enabled", () => ({ journeyFlow: () => false }));
 jest.mock("expo-router", () => ({ ...jest.requireActual("@/test/router-mock"), useLocalSearchParams: () => mockParams }));
 jest.mock("@/features/auth/SessionProvider", () => ({
   useSession: () => ({ verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: (e: string) => mockResend(e) }),
@@ -55,6 +57,20 @@ describe("Verify email screen", () => {
     await fireEvent.changeText(screen.getByLabelText("Verification code"), "1234 5678");
     await fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
     await waitFor(() => expect(mockVerify).toHaveBeenCalledWith("me@example.com", "12345678"));
+    await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));
+  });
+
+  it("still lifts the lock when the new session closes the screen first", async () => {
+    let accept = (_: { ok: true }) => {};
+    mockVerify.mockReturnValue(new Promise((resolve) => { accept = resolve; }));
+    const view = await render(<VerifyEmail />);
+    await fireEvent.changeText(screen.getByLabelText("Verification code"), "12345678");
+    // The press settles only once the code is accepted, so it isn't awaited until then.
+    const pressed = fireEvent.press(screen.getByRole("button", { name: "Verify and continue" }));
+    await waitFor(() => expect(mockVerify).toHaveBeenCalled());
+    void view.unmount();
+    accept({ ok: true });
+    await pressed;
     await waitFor(() => expect(mockRelease).toHaveBeenCalledTimes(1));
   });
 

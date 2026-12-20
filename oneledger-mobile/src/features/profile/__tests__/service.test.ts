@@ -28,3 +28,7 @@ it('loads names and uses signed URLs for photo display',async()=>{
  mockSingle.mockResolvedValue({data:{display_name:'Yves Niyoyo',first_name:'Yves',last_name:'Niyoyo',profile_avatar:{...DEFAULT_AVATAR,kind:'photo',path}},error:null});
  const p=await getProfile(id,'test@example.com');expect(p.name).toBe('Yves Niyoyo');expect(p.photoUrl).toBe('https://signed.test/own');expect(mockSigned).toHaveBeenCalledWith(path,3600);
 });
+it('says the phone is offline instead of a bare failure',async()=>{
+ mockSingle.mockResolvedValueOnce({data:null}).mockResolvedValueOnce({data:null,error:{message:'TypeError: Network request failed'}});
+ await expect(saveProfile(id,'Yves','',DEFAULT_AVATAR,null)).rejects.toThrow("You're offline");
+});

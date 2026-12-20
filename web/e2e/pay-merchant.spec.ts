@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { test, expect } from "./fixtures";
+import { test, expect, prepareButton } from "./fixtures";
 import { assertNotProductionSupabaseUrl } from "./production-guard";
 import { E2E_USER } from "./test-users";
 
@@ -73,7 +73,7 @@ test("a fully-filled merchant draft generates the *182*8*1*<code>*<amount># dial
   await page.getByLabel("Pay from").selectOption({ label: `${ACCOUNT_NAME} · RWF` });
   await page.getByLabel("Receiver", { exact: true }).fill("456950");
   await page.getByLabel(/^Amount/).fill("5000");
-  await page.getByRole("button", { name: "Prepare payment" }).click();
+  await prepareButton(page).click();
 
   await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}$/);
 

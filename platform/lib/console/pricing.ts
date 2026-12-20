@@ -19,7 +19,7 @@ export type Product = {
   versions: PriceVersion[]; // newest version first
 };
 
-const PLAN_NAMES: Record<string, string> = { personal: "Personal", vip: "VIP", business: "Business" };
+const PLAN_NAMES: Record<string, string> = { personal: "Personal", vip: "Personal Plus", business: "Business" };
 const INTERVAL_NAMES: Record<string, string> = { weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" };
 
 export const productName = (p: Product): string =>

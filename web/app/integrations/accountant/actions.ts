@@ -1,5 +1,6 @@
 "use server";
 
+import { creditError } from "../../../lib/pricing-credits";
 import { revalidatePath } from "next/cache";
 import { getActiveWorkspaceId } from "../../../lib/queries";
 import { supabaseSession } from "../../../lib/supabase-session-server";
@@ -104,7 +105,7 @@ export async function createAccountantPackage(
     .single();
   if (error || !pkg) {
     console.error("createAccountantPackage insert failed:", error?.message);
-    return { ok: false, error: "Could not start the package build." };
+    return { ok: false, error: creditError(error) ?? "Could not start the package build." };
   }
 
   await admin.from("integration_events").insert({

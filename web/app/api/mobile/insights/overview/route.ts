@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { mobileGet, mobileOptions, MobileApiError } from "../../../../../lib/mobile-request";
 import { requireFlag, resolveMobileWorkspace } from "../../../../../lib/mobile-workspace";
+import { requireCustomPeriod } from "../../../../../lib/insights/plan-gates";
 import { fetchInsightFacts, MAX_FACT_ROWS } from "../../../../../lib/insights/insights-data";
 import {
   compare,
@@ -31,6 +32,7 @@ export function GET(request: NextRequest) {
 
     const { workspaceId } = await resolveMobileWorkspace(p.workspaceId);
     requireFlag("INSIGHTS_CENTER", workspaceId);
+    await requireCustomPeriod(p.customPeriod, workspaceId, p.scope, p.tz);
 
     // One fetch covers the current and (if asked) the previous period.
     const prev = p.compare ? previousScope(p.scope) : null;

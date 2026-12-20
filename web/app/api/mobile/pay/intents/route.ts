@@ -10,6 +10,7 @@ import {
 import { createPaymentIntent } from "../../../../../lib/pay/create-intent";
 import { isAssistedPayEnabled, paymentSessionFreshnessMinutes } from "../../../../../lib/pay/gate";
 import { loadMobileIntent } from "../../../../../lib/pay/mobile-intent";
+import { providerNetworkForAccount } from "../../../../../lib/pay/phone";
 import { getActiveWorkspaceId } from "../../../../../lib/queries";
 import { supabaseSession } from "../../../../../lib/supabase-session-server";
 
@@ -62,6 +63,16 @@ export function POST(request: NextRequest) {
       accountProvider = (data as { provider: string | null }).provider;
     }
 
+    const utility = req.paymentType === "buy_airtime" ||
+      req.paymentType === "buy_electricity";
+    if (utility && providerNetworkForAccount(accountProvider) !== "mtn") {
+      throw new MobileApiError(
+        422,
+        "invalid_account",
+        "Airtime and electricity need an MTN MoMo account.",
+      );
+    }
+
     const created = await createPaymentIntent({
       supabase,
       workspaceId,
@@ -71,6 +82,7 @@ export function POST(request: NextRequest) {
         recipientName: req.recipientName,
         recipientMsisdn: req.recipientMsisdn,
         merchantCode: req.merchantCode,
+        meterNumber: req.meterNumber,
         sourceAccountId: req.sourceAccountId,
         idempotencyKey: req.idempotencyKey,
       },

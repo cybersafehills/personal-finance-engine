@@ -11,6 +11,7 @@ import {
 } from "react";
 import { AppState, Platform } from "react-native";
 
+import { getMessages } from "@/i18n/messages";
 import { deviceStore } from "@/lib/device-store";
 import { withTimeout } from "@/lib/with-timeout";
 
@@ -63,11 +64,9 @@ async function prompt(message: string): Promise<boolean> {
 async function detectAvailable(): Promise<boolean> {
   if (Platform.OS === "web") return false;
   try {
-    const [hardware, enrolled] = await Promise.all([
-      LocalAuthentication.hasHardwareAsync(),
-      LocalAuthentication.isEnrolledAsync(),
-    ]);
-    return hardware && enrolled;
+    // Biometrics OR a phone passcode. Asking about biometrics alone switched the lock off
+    // when Face ID was removed or not allowed, although the passcode can still unlock.
+    return (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE;
   } catch {
     return false;
   }
@@ -100,9 +99,9 @@ export function LockProvider({ children }: { children: ReactNode }) {
           detectAvailable(),
         ]));
         if (!active) return;
-        // If biometrics were removed from the device since the lock was
-        // turned on, the lock cannot be satisfied; treat it as off.
-        const isEnabled = stored === "1" && canUse;
+        // What the person chose decides, never what the phone can do right now. With no
+        // biometrics and no passcode left, the way in is a fresh password sign-in.
+        const isEnabled = stored === "1";
         enabledRef.current = isEnabled;
         setAvailable(canUse);
         setEnabledState(isEnabled);
@@ -111,7 +110,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         // Unknown preferences must not silently disable a previously enabled lock.
         setLocked(true);
-        setStartupError("Your app lock settings couldn't be restored. Please try again.");
+        setStartupError(getMessages().account.lockScreen.restoreFailed);
       } finally {
         if (active) setLoading(false);
       }
@@ -126,6 +125,8 @@ export function LockProvider({ children }: { children: ReactNode }) {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") {
         setObscured(false);
+        // A passcode or Face ID may have been added or removed in Settings meanwhile.
+        void detectAvailable().then(setAvailable);
         if (
           shouldLockOnResume(
             enabledRef.current,
@@ -147,7 +148,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const unlock = useCallback(async () => {
-    const ok = await prompt("Unlock OneLedger");
+    const ok = await prompt(getMessages().account.lockScreen.promptUnlock);
     if (ok) setLocked(false);
     return ok;
   }, []);
@@ -157,11 +158,11 @@ export function LockProvider({ children }: { children: ReactNode }) {
   const setEnabled = useCallback(async (next: boolean) => {
     if (next) {
       if (!(await detectAvailable())) return false;
-      if (!(await prompt("Turn on app lock"))) return false;
+      if (!(await prompt(getMessages().account.lockScreen.promptTurnOn))) return false;
       await deviceStore.set(PREF_KEY, "1");
     } else {
       // Turning the lock off is itself protected.
-      if (!(await prompt("Turn off app lock"))) return false;
+      if (!(await prompt(getMessages().account.lockScreen.promptTurnOff))) return false;
       await deviceStore.remove(PREF_KEY);
     }
     enabledRef.current = next;

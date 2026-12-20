@@ -34,7 +34,7 @@ jest.mock("@/api/mobile-api", () => ({
 }));
 jest.mock("@/lib/device-store", () => { const m = new Map<string, string>(); return { deviceStore: { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, remove: async (k: string) => { m.delete(k); } } }; });
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://app.example.test" }, isConfigured: true }));
-jest.mock("@/features/push/push", () => ({ disablePush: () => mockDisablePush() }));
+jest.mock("@/features/push/push", () => ({ disablePush: () => mockDisablePush(), releasePushToken: async () => undefined, clearShownNotifications: async () => undefined }));
 
 const auth = (supabase as any).auth;
 const SESSION = { access_token: "a", refresh_token: "r", user: { id: "u1", email: "me@example.com" } };
@@ -267,6 +267,24 @@ describe("SessionProvider: verifyMfa", () => {
     expect(ctx.mfaRequired).toBe(false);
   });
 
+  it("adopts the refreshed second-level session the database will accept", async () => {
+    // The database refuses a first-level token once an authenticator is verified, so the
+    // app must carry the new token that challengeAndVerify stores and announces.
+    auth.getSession.mockResolvedValue({ data: { session: { ...SESSION, access_token: "aal1-token" } } });
+    auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: "aal1", nextLevel: "aal2" } });
+    await mountSession();
+    expect(ctx).toMatchObject({ mfaRequired: true });
+    expect(ctx.session?.access_token).toBe("aal1-token");
+
+    auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: "aal2", nextLevel: "aal2" } });
+    await act(async () => {
+      await ctx.verifyMfa("123456");
+      await auth.onAuthStateChange.mock.calls[0][0]("MFA_CHALLENGE_VERIFIED", { ...SESSION, access_token: "aal2-token" });
+    });
+    expect(ctx.mfaRequired).toBe(false);
+    expect(ctx.session?.access_token).toBe("aal2-token");
+  });
+
   it("explains a wrong code without leaking the server error", async () => {
     auth.mfa.challengeAndVerify.mockResolvedValue({ error: { message: "Invalid TOTP code entered" } });
     await mountSession();
@@ -293,8 +311,11 @@ describe("SessionProvider: verifyMfa", () => {
     auth.mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: "f1" }, { id: "f2" }] }, error: null });
     auth.mfa.challengeAndVerify.mockResolvedValue({ error: { code: "over_request_rate_limit", message: "x" } });
     await mountSession();
-    await act(async () => { await ctx.verifyMfa("123456"); });
+    let result: Awaited<ReturnType<typeof ctx.verifyMfa>> | undefined;
+    await act(async () => { result = await ctx.verifyMfa("123456"); });
     expect(auth.mfa.challengeAndVerify).toHaveBeenCalledTimes(1);
+    // A rate limit is not a wrong code.
+    expect(result).toEqual({ ok: false, message: "Couldn't verify the code right now. Wait a moment and try again." });
   });
 
   it("asks to sign in again when no authenticator can be found", async () => {
@@ -386,7 +407,7 @@ describe("SessionProvider: creating an account", () => {
     expect(auth.signUp).toHaveBeenCalledWith({
       email: "new@example.com",
       password: "abcd1234",
-      options: { emailRedirectTo: "https://app.example.test/auth/confirm" },
+      options: { data: { locale: "en" }, emailRedirectTo: "https://app.example.test/auth/confirm" },
     });
   });
 
@@ -431,15 +452,13 @@ describe("SessionProvider: creating an account", () => {
     expect(auth.verifyOtp).not.toHaveBeenCalled();
   });
 
-  it("tells a wrong code from an expired one", async () => {
+  it("says a refused code may be wrong, not only expired", async () => {
     await mountSession();
-    auth.verifyOtp.mockResolvedValueOnce({ error: { message: "Token has expired or is invalid" } });
+    // The server's one answer for both a wrong code and an old one.
+    auth.verifyOtp.mockResolvedValueOnce({ error: { code: "otp_expired", message: "Token has expired or is invalid" } });
     let result: any;
     await act(async () => { result = await ctx.verifySignupCode("a@b.co", "12345678"); });
-    expect(result.message).toMatch(/expired/);
-    auth.verifyOtp.mockResolvedValueOnce({ error: { message: "invalid token" } });
-    await act(async () => { result = await ctx.verifySignupCode("a@b.co", "12345678"); });
-    expect(result.message).toMatch(/didn't match/);
+    expect(result).toEqual({ ok: false, message: "That code is wrong or has expired. Check it, or ask for a new one." });
   });
 
   it("asks for a new code", async () => {
@@ -447,5 +466,115 @@ describe("SessionProvider: creating an account", () => {
     await mountSession();
     await act(async () => { await ctx.resendSignupCode("a@b.co"); });
     expect(auth.resend).toHaveBeenCalledWith({ type: "signup", email: "a@b.co", options: { emailRedirectTo: "https://app.example.test/auth/confirm" } });
+  });
+});
+
+describe("SessionProvider: signOut never strands the person", () => {
+  it("still ends the local session when stopping pushes fails", async () => {
+    auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+    await mountSession();
+    mockDisablePush.mockRejectedValueOnce(new Error("offline"));
+    await act(async () => { await ctx.signOut(); });
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(ctx.session).toBeNull();
+  });
+
+  it("still signs out locally when the server call throws", async () => {
+    auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+    await mountSession();
+    auth.signOut.mockRejectedValueOnce(new Error("boom"));
+    await act(async () => { await ctx.signOut(); });
+    expect(ctx.session).toBeNull();
+  });
+
+  it("does not hang when the push cleanup never answers", async () => {
+    jest.useFakeTimers();
+    try {
+      auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+      await mountSession();
+      mockDisablePush.mockImplementationOnce(() => new Promise(() => undefined));
+      let done = false;
+      const pending = ctx.signOut().then(() => { done = true; });
+      await act(async () => { await jest.advanceTimersByTimeAsync(9_000); });
+      await pending;
+      expect(done).toBe(true);
+      expect(auth.signOut).toHaveBeenCalled();
+      expect(ctx.session).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe("SessionProvider: after Sign out, only a new sign-in brings a session", () => {
+  const NEXT = { access_token: "n", refresh_token: "n", user: { id: "u2", email: "next@example.com" } };
+  const announce = (event: string, session: unknown) => act(async () => auth.onAuthStateChange.mock.calls[0][0](event, session));
+
+  // The phone was offline: sign-out stops waiting while the old session is still being ended.
+  async function signOutThatTimesOut() {
+    auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+    await mountSession();
+    auth.signOut.mockImplementationOnce(() => new Promise(() => undefined));
+    jest.useFakeTimers();
+    try {
+      const pending = ctx.signOut();
+      await act(async () => { await jest.advanceTimersByTimeAsync(9_000); });
+      await act(async () => { await pending; });
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(ctx.session).toBeNull();
+  }
+
+  it("ignores a late refresh of the old session", async () => {
+    await signOutThatTimesOut();
+    await announce("TOKEN_REFRESHED", SESSION);
+    expect(ctx.session).toBeNull();
+    await announce("SIGNED_OUT", null);
+    expect(ctx.session).toBeNull();
+  });
+
+  it("takes the session of a new sign-in, and its refreshes", async () => {
+    await signOutThatTimesOut();
+    mockSignInWithPassword.mockResolvedValue({ ok: true, accessToken: "n", refreshToken: "n", mfaRequired: false });
+    auth.setSession.mockImplementationOnce(async () => { auth.onAuthStateChange.mock.calls[0][0]("SIGNED_IN", NEXT); return { error: null }; });
+    await act(async () => { await ctx.signIn("next@example.com", "pw"); });
+    expect(ctx.session).toBe(NEXT);
+    const refreshed = { ...NEXT, access_token: "n2" };
+    await announce("TOKEN_REFRESHED", refreshed);
+    expect(ctx.session).toBe(refreshed);
+  });
+
+  it("takes the session of a confirmed sign-up code", async () => {
+    await signOutThatTimesOut();
+    auth.verifyOtp.mockReset().mockImplementationOnce(async () => { auth.onAuthStateChange.mock.calls[0][0]("SIGNED_IN", NEXT); return { error: null }; });
+    await act(async () => { await ctx.verifySignupCode("next@example.com", "12345678"); });
+    expect(ctx.session).toBe(NEXT);
+  });
+
+  it("takes the session of a sign-up that needs no code", async () => {
+    await signOutThatTimesOut();
+    auth.signUp.mockReset().mockImplementationOnce(async () => {
+      auth.onAuthStateChange.mock.calls[0][0]("SIGNED_IN", NEXT);
+      return { data: { user: { id: "u2", identities: [{}] }, session: NEXT }, error: null };
+    });
+    await act(async () => { await ctx.signUp("next@example.com", "abcd1234"); });
+    expect(ctx.session).toBe(NEXT);
+  });
+
+  it("still ignores the old session after a wrong password, a wrong code, or a sign-up awaiting its code", async () => {
+    await signOutThatTimesOut();
+    mockSignInWithPassword.mockResolvedValue({ ok: false, message: "no" });
+    await act(async () => { await ctx.signIn("me@example.com", "pw"); });
+    await announce("TOKEN_REFRESHED", SESSION);
+    expect(ctx.session).toBeNull();
+    auth.verifyOtp.mockReset().mockResolvedValue({ error: { code: "otp_expired", message: "x" } });
+    await act(async () => { await ctx.verifySignupCode("me@example.com", "12345678"); });
+    await announce("TOKEN_REFRESHED", SESSION);
+    expect(ctx.session).toBeNull();
+    auth.signUp.mockReset().mockResolvedValue({ data: { user: { id: "n", identities: [{}] }, session: null }, error: null });
+    await act(async () => { await ctx.signUp("new@example.com", "abcd1234"); });
+    await announce("TOKEN_REFRESHED", SESSION);
+    expect(ctx.session).toBeNull();
   });
 });

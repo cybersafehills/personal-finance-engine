@@ -123,8 +123,14 @@ export type PipelineDeps = {
   computeFingerprint: (
     args: ReturnType<typeof fingerprintArgs>,
   ) => Promise<string | null>;
-  /** `transaction_duplicate_candidates` count; -1 signals "lookup failed". */
-  countDuplicateCandidates: (fingerprint: string) => Promise<number>;
+  /**
+   * `transaction_duplicate_candidates` count within the ingesting workspace
+   * only (never across tenants); -1 signals "lookup failed".
+   */
+  countDuplicateCandidates: (
+    fingerprint: string,
+    workspaceId: string,
+  ) => Promise<number>;
   insertTransaction: (
     row: TransactionInsertRow,
   ) => Promise<
@@ -325,7 +331,10 @@ export async function normalizeInboundMessage(
     );
     if (fp) {
       dedupeFingerprint = fp;
-      const count = await deps.countDuplicateCandidates(fp);
+      const count = await deps.countDuplicateCandidates(
+        fp,
+        resolvedWorkspaceId,
+      );
       dedupeState = deriveDedupeState(count > 0 ? count : 0);
     }
   });

@@ -51,3 +51,37 @@ export async function loadIosSetupDone(): Promise<string | null> {
     return null;
   }
 }
+
+// The check that is under way. iOS can close OneLedger while Shortcuts is in
+// front; with this, setup reopens on the same check instead of at step 1. Only
+// the session id is kept, never its one-time code.
+const CHECK_KEY = "oneledger.ios.pendingCheck";
+
+export type PendingCheck = { sessionId: string; expiresAtIso: string };
+
+export async function savePendingCheck(check: PendingCheck): Promise<void> {
+  try {
+    await deviceStore.set(CHECK_KEY, JSON.stringify(check));
+  } catch {
+    // Not remembered: only matters if iOS closes the app during the check.
+  }
+}
+
+export async function loadPendingCheck(): Promise<PendingCheck | null> {
+  try {
+    const value = JSON.parse((await deviceStore.get(CHECK_KEY)) ?? "null") as Partial<PendingCheck> | null;
+    return typeof value?.sessionId === "string" && typeof value.expiresAtIso === "string"
+      ? { sessionId: value.sessionId, expiresAtIso: value.expiresAtIso }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearPendingCheck(): Promise<void> {
+  try {
+    await deviceStore.remove(CHECK_KEY);
+  } catch {
+    // It expires on its own.
+  }
+}

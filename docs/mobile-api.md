@@ -130,7 +130,9 @@ All use the same guard as `/inbox` and `/budgets` (flag `MOBILE_API_ENABLED`, pe
 
 | Endpoint | Flag | Purpose |
 |---|---|---|
-| `GET /api/mobile/insights/overview?from&to[&account_id=…][&category][&counterparty][&tz][&granularity=day\|week\|month][&compare=previous]` | `INSIGHTS_CENTER` | Money in/out/net, categories, accounts, top counterparties, transfers excluded, pending, per currency. `from`/`to` are full ISO instants (`to` exclusive), max 400 days; `422 range_too_large` above 20,000 transactions. Every aggregate carries a `drilldown` filter. |
+| `GET /api/mobile/insights/overview?from&to[&account_id=…][&category][&counterparty][&tz][&granularity=day\|week\|month][&compare=previous]` | `INSIGHTS_CENTER` | Money in/out/net, categories, accounts, top counterparties, transfers excluded, pending, per currency. `from`/`to` are full ISO instants (`to` exclusive), max 400 days; `422 range_too_large` above 20,000 transactions. Every aggregate carries a `drilldown` filter. Send `period=custom` when the person chose the dates: `403 plan_custom_period_unavailable` if the plan does not include that. |
+| `GET /api/mobile/insights/wallets?from&to[&days=7\|14\|30][&period=custom]` | `INSIGHTS_CENTER` | Every wallet together, per currency: total balance (`unknown` names wallets left out), in/out/net with comparison, one row per wallet plus `other` so rows add up to the totals, and a combined RWF `forecast` (null when forecasting is off or not in the plan). VIP and Business: else `403 plan_feature_unavailable`. |
+| `GET /api/mobile/insights/business?from&to[&period=custom]` | `INSIGHTS_CENTER` | Business cash flow for an organisation Space (`404` otherwise): in/out/net with comparison, by category and wallet, opening and closing balances, weekly average, and how many days the cash would cover. Business: else `403 plan_feature_unavailable`. |
 | `GET /api/mobile/insights/intelligence` | `INSIGHTS_CENTER` and `INTELLIGENCE_ENABLED` (+ allowlists) | The non-forecast half of the web Home Insights card: spending this month vs your usual pace (`baseline`), unusually large payments (`anomalies`, max 10, `anomalies_total`), detected recurring payments (`recurring`, max 20, `recurring_total`), the one-line `summary`, and `default_wallet_id`. Same facts as the web (`getIntelligenceInsights`), deterministic only. Amounts are decimal strings; an inexact amount gives `422 intelligence_unavailable`. Read-only: it does not enqueue notifications. |
 | `GET /api/mobile/insights/drilldown?kind&currency&from&to[&value][&limit<=100&offset]` | `INSIGHTS_CENTER` | The transactions behind one aggregate, classified exactly as the totals are. |
 | `GET /api/mobile/accounts` | `BALANCE_PROVENANCE` | Accounts with `balance.status` = `confirmed\|estimated\|stale\|unavailable`, `amount_minor` (null when unavailable), `as_of`, `basis`, `reasons`. |
@@ -185,7 +187,8 @@ cannot read, so this runs the web's own gate functions (`lib/mobile-config.ts`).
 Read-only; same guard as the others.
 
 - `200 { ok: true, config: { pay, assistedPay, ussdDirectory, scanToPay,
-  statements, insights, bills, spaces, integrations, businessSurfaces } }`, all
+  statements, insights, bills, spaces, integrations, businessSurfaces, utilityPayments,
+  phoneVerification } }`, among others, all
   booleans. No env values, allowlists or ids are exposed. `401`, `403
   mfa_required`, `404` flag off, `429`, `500` as for the other endpoints.
 - Resolved for the active Space (`X-Workspace-Id`, else the personal Space), like the Inbox. The pay flags are per Space, so this is the answer for the Space a draft would be created in.
@@ -210,14 +213,18 @@ plus the USSD instruction to hand off with.
   code, and the idempotent, membership-checked `create_payment_intent` RPC.
   On top of that this route checks the assisted-pay gate and that any
   `sourceAccountId` belongs to the workspace (the RPC does not).
-- **Body:** `{ paymentType: pay_person | pay_merchant, amountMinor,
-  idempotencyKey (UUID, required), recipientMsisdn (person) | merchantCode
-  (merchant), recipientName?, sourceAccountId (required for a merchant) }`.
+- **Body:** `{ paymentType: pay_person | pay_merchant | buy_airtime |
+  buy_electricity, amountMinor, meterNumber (electricity), idempotencyKey (UUID, required), recipientMsisdn (person) | merchantCode
+  (merchant), recipientName?, sourceAccountId (required for a merchant, airtime
+  and electricity) }`.
   Nothing else is read (no note, category, budget, provider or
-  trusted-recipient ids). Only these two types have a genuine verified USSD
-  route: airtime is deliberately not offered (the directory resolves
-  `buy_airtime` to the *send-money* code, which would transfer money rather than
-  buy airtime) and bill payments have no route yet.
+  trusted-recipient ids). Bill payments have no route yet.
+- **Airtime and electricity** need an MTN paying account (`422
+  invalid_account` otherwise). The server picks the code: airtime with no
+  `recipientMsisdn`, or the caller's primary verified number, dials the
+  own-number code; any other number dials the other-person code. See
+  `docs/phone-numbers-and-utility-payments.md`. A server older than this does
+  not send `utilityPayments`, and the app keeps the USSD directory.
 - **Which network to dial:** a person payment uses the recipient's number; a
   merchant has no number, so the **paying account's own network** decides. It is
   read from the account row server-side (`providerNetworkForAccount`), never from
@@ -416,6 +423,14 @@ shared bearer guard (second factor required when the account has one).
   erasure is the `ACCOUNT_DELETION_EXECUTE_ENABLED` job.
 - `GET .../export` returns `{ filename, data }`, the same bundle as the web
   export. It is not behind the deletion switch.
+
+## `GET`/`POST /api/mobile/phones`, `GET`/`POST /api/mobile/meters`
+
+Phones: `GET` returns `{ enabled, phones }`; `POST` takes an `action` (send a
+code, confirm it, make primary, remove) and an optional `locale` (`"en"` default,
+`"fr"`) for the text message and error sentences. Meters: `GET` lists the Space's saved
+meters; `POST { meterNumber, name?, makeDefault }` saves one (`403` when
+assisted pay is off). Same guard as the rest.
 
 ## Rollout
 

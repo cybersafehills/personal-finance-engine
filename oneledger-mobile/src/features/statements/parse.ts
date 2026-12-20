@@ -1,5 +1,8 @@
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
 
+import { getMessages } from "@/i18n/messages";
+import { bearerText, thingName } from "@/features/bills/server-words";
+
 import type { Currency, DownloadFormat, Statement, StatementTotals } from "./types";
 
 const STATUSES = ["preparing", "generating", "ready", "failed"] as const;
@@ -59,21 +62,15 @@ export function parseStatementsResponse(status: number, body: unknown): Statemen
     };
   }
   if (status === 200) {
-    return { ok: false, reason: "error", message: "The statements response wasn't understood." };
+    return { ok: false, reason: "error", message: getMessages().planning.statements.responseUnreadable };
   }
-  return { ok: false, ...failureForStatus(status, "Your statements") };
+  const failure = failureForStatus(status, thingName("statements"));
+  return { ok: false, ...failure, message: bearerText(failure.message, "statements") };
 }
 
 export type DownloadResult =
   | { ok: true; url: string; format: DownloadFormat }
   | { ok: false; reason: "unavailable" | "not_found" | "not_ready" | "unauthorized" | "mfa_required" | "error"; message: string };
-
-const DOWNLOAD_MESSAGES = {
-  unavailable: "Statements aren't available yet.",
-  not_found: "That statement couldn't be found.",
-  not_ready: "That statement is still being prepared. Try again in a moment.",
-  failed: "Couldn't prepare the download. Try again.",
-} as const;
 
 /** A download link is only ever accepted over https. */
 export function parseDownloadResponse(status: number, body: unknown): DownloadResult {
@@ -84,10 +81,10 @@ export function parseDownloadResponse(status: number, body: unknown): DownloadRe
     }
     const reason = typeof body.reason === "string" ? body.reason : "";
     if (reason === "unavailable" || reason === "not_found" || reason === "not_ready") {
-      return { ok: false, reason, message: DOWNLOAD_MESSAGES[reason] };
+      return { ok: false, reason, message: getMessages().planning.statements.download[reason] };
     }
-    return { ok: false, reason: "error", message: DOWNLOAD_MESSAGES.failed };
+    return { ok: false, reason: "error", message: getMessages().planning.statements.download.failed };
   }
-  const f = failureForStatus(status, "that statement");
-  return { ok: false, reason: f.reason, message: f.message };
+  const f = failureForStatus(status, thingName("statement"));
+  return { ok: false, reason: f.reason, message: bearerText(f.message, "statement") };
 }

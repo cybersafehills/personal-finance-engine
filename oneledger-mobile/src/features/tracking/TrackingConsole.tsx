@@ -1,41 +1,53 @@
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
+import type { ReactNode } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { captureSupported, getCaptureHealth } from "@/features/capture/capture";
-import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { useTrackingDevice } from "@/features/ios-shortcuts/IosStatusCard";
 import { useQuery } from "@/hooks/useQuery";
 import { withAlpha } from "@/theme/alpha";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 import { withTimeout } from "@/lib/with-timeout";
+import { getMessages, useMessages } from "@/i18n/messages";
 
 import { androidConsoleModel, iosConsoleModel, WEB_CONSOLE, type ConsoleModel } from "./model";
 
-/**
- * Automatic Tracking in More: one rounded status row, set apart by a
- * restrained forest-to-green fill. It shows the live
- * status and opens the setup or status screen.
- */
-export function TrackingConsole() {
-  if (captureSupported) return <AndroidConsole />;
-  if (Platform.OS === "ios") return <IosConsole />;
-  if (Platform.OS === "android") return <ConsoleCard model={{ tone: "neutral", status: "Not available", detail: "This preview can't record money messages.", action: "Open", cta: false, route: "/capture" }} />;
-  return <ConsoleCard model={WEB_CONSOLE} />;
+const NOT_AVAILABLE: ConsoleModel = { tone: "neutral", get status() { return getMessages().connect.tracking.notAvailable; }, get detail() { return getMessages().connect.tracking.previewCannot; }, get action() { return getMessages().connect.tracking.open; }, cta: false, banner: false, route: "/capture" };
+
+type Draw = { children: (model: ConsoleModel) => ReactNode };
+
+/** The live state of Automatic Tracking on this phone, drawn however the screen wants. */
+export function TrackingStatus({ children }: Draw) {
+  useMessages();
+  if (captureSupported) return <AndroidStatus>{children}</AndroidStatus>;
+  if (Platform.OS === "ios") return <IosStatus>{children}</IosStatus>;
+  return children(Platform.OS === "android" ? NOT_AVAILABLE : WEB_CONSOLE);
 }
 
-function IosConsole() {
+function IosStatus({ children }: Draw) {
+  useMessages();
   const { data, error, loading } = useTrackingDevice();
-  return <ConsoleCard model={iosConsoleModel(loading ? null : data, !!error)} />;
+  return children(iosConsoleModel(loading ? null : data, !!error));
 }
 
-function AndroidConsole() {
+function AndroidStatus({ children }: Draw) {
+  useMessages();
   const { data, error, loading } = useQuery(loadAndroidHealth, { refreshIntervalMs: 30_000 });
-  return <ConsoleCard model={androidConsoleModel(loading ? null : data, !!error)} />;
+  return children(androidConsoleModel(loading ? null : data, !!error));
+}
+
+/**
+ * Automatic Tracking in More: one rounded row, set apart by a restrained
+ * forest-to-green fill. It is an invitation, so it goes once tracking is set
+ * up and comes back only if something needs doing. Settings always has the row.
+ */
+export function TrackingConsole({ always = false }: { always?: boolean }) {
+  return <TrackingStatus>{(model) => (always || model.banner ? <ConsoleCard model={model} /> : null)}</TrackingStatus>;
 }
 
 async function loadAndroidHealth() {
@@ -47,12 +59,12 @@ async function loadAndroidHealth() {
 export function ConsoleCard({ model }: { model: ConsoleModel }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const m = useMessages();
   const dot = model.tone === "positive" ? colors.moneyPositive : model.tone === "attention" ? colors.attention : withAlpha(colors.onSolid, 0.6);
   return (
-    <GuideAnchor id="recording" follow={() => router.push(model.route)}>
       <PressableScale
         accessibilityRole="link"
-        accessibilityLabel="Automatic Tracking"
+        accessibilityLabel={m.connect.tracking.title}
         accessibilityHint={`${model.status}. ${model.detail}`}
         onPress={() => router.push(model.route)}
         style={() => [styles.row]}
@@ -68,7 +80,7 @@ export function ConsoleCard({ model }: { model: ConsoleModel }) {
         </Svg>
         <View style={styles.icon}><Feather name="zap" size={18} color={colors.onSolid} /></View>
         <View style={styles.copy}>
-          <Text variant="bodyStrong" color="onSolid" style={styles.title}>Automatic Tracking</Text>
+          <Text variant="bodyStrong" color="onSolid" style={styles.title}>{m.connect.tracking.title}</Text>
           <Text variant="caption" style={styles.detail}>{model.detail}</Text>
         </View>
         <View style={styles.pill}>
@@ -77,7 +89,6 @@ export function ConsoleCard({ model }: { model: ConsoleModel }) {
         </View>
         <Feather name="chevron-right" size={16} color={withAlpha(colors.onSolid, 0.8)} />
       </PressableScale>
-    </GuideAnchor>
   );
 }
 

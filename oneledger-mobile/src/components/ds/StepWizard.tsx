@@ -4,6 +4,7 @@ import { radii, space } from "@/theme/tokens";
 
 import { Text } from "./Text";
 import { makeStyles } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 /**
  * "Step N of M" progress chrome for guided flows. Presentational: the
@@ -21,15 +22,16 @@ export function StepWizard({
   title: string;
 }) {
   const styles = useStyles();
+  const t = useMessages();
   return (
     <View
       style={styles.wrap}
       accessibilityRole="progressbar"
-      accessibilityLabel={`Step ${current} of ${total}: ${title}`}
+      accessibilityLabel={t.insights.ds.stepA11y(current, total, title)}
       accessibilityValue={{ min: 1, max: total, now: current }}
     >
       <Text variant="caption" color="textMuted">
-        Step {current} of {total}
+        {t.insights.ds.stepOf(current, total)}
       </Text>
       <Text variant="heading">{title}</Text>
       <View style={styles.track}>

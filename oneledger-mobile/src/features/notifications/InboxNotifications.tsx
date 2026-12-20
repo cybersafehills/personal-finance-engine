@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -29,15 +30,23 @@ const RECENT_LIMIT = 8;
  */
 export function InboxNotifications() {
   const styles = useStyles();
+  const t = useMessages().insights.notifications;
   const load = useCallback(() => getNotifications(RECENT_LIMIT), []);
   const { data, refresh } = useQuery(load);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [notice, setNotice] = useState<string | null>(null);
+  async function markRead(id: string) {
+    setNotice(null);
+    try { await markNotificationRead(id); } catch { setNotice(t.markReadFailed); }
+    refresh();
+  }
 
   if (!data || data.length === 0) return null;
   const unread = data.filter((n) => n.readAt === null).length;
 
   async function open(n: NotificationRow) {
-    if (n.readAt === null) await markNotificationRead(n.id);
+    setNotice(null);
+    if (n.readAt === null) await markNotificationRead(n.id).catch(() => setNotice(t.markReadFailed));
     const target = pushTarget({ resourceType: n.resourceType, resourceId: n.resourceId });
     if (target.pathname === "/notifications") refresh();
     else router.push(target);
@@ -46,34 +55,37 @@ export function InboxNotifications() {
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
-        <Text variant="bodyStrong">Notifications</Text>
-        <Button label="View all" variant="ghost" onPress={() => router.push("/notifications")} />
+        <Text variant="bodyStrong">{t.title}</Text>
+        <Button label={t.viewAll} variant="ghost" onPress={() => router.push("/notifications")} />
       </View>
       {unread > 0 ? (
         <View style={styles.header}>
-          <Text variant="caption" color="textMuted">{`${unread} unread`}</Text>
+          <Text variant="caption" color="textMuted">{t.unreadCount(unread)}</Text>
           <Button
-            label="Mark all read"
+            label={t.markAllShort}
             variant="ghost"
             onPress={async () => {
-              await markAllNotificationsRead();
+              setNotice(null);
+              try { await markAllNotificationsRead(); } catch { setNotice(t.markReadFailed); }
               refresh();
             }}
           />
         </View>
       ) : null}
 
+      {notice ? <Text variant="caption" color="danger" accessibilityRole="alert">{notice}</Text> : null}
+
       {groupByTitle(data).map(({ first, rest }) => (
         <View key={first.id} style={styles.group}>
-          <Row n={first} onOpen={() => open(first)} onMarkRead={async () => { await markNotificationRead(first.id); refresh(); }} />
+          <Row n={first} onOpen={() => open(first)} onMarkRead={() => markRead(first.id)} />
           {rest.length > 0 ? (
             expanded.has(first.id) ? (
               rest.map((n) => (
-                <Row key={n.id} n={n} onOpen={() => open(n)} onMarkRead={async () => { await markNotificationRead(n.id); refresh(); }} />
+                <Row key={n.id} n={n} onOpen={() => open(n)} onMarkRead={() => markRead(n.id)} />
               ))
             ) : (
               <Button
-                label={`Show ${rest.length} earlier`}
+                label={t.showEarlier(rest.length, 0)}
                 variant="ghost"
                 onPress={() => setExpanded(new Set(expanded).add(first.id))}
               />
@@ -95,12 +107,13 @@ function Row({
   onMarkRead(): void;
 }) {
   const styles = useStyles();
+  const t = useMessages().insights.notifications;
   const unread = n.readAt === null;
   return (
     <View style={[styles.card, unread && styles.cardUnread]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${unread ? "Unread. " : ""}${n.title}`}
+        accessibilityLabel={unread ? t.unreadA11y(n.title) : n.title}
         onPress={onOpen}
         style={styles.body}
       >
@@ -114,7 +127,7 @@ function Row({
           {formatDateTime(n.createdAt)}
         </Text>
       </Pressable>
-      {unread ? <Button label="Mark read" variant="ghost" onPress={onMarkRead} /> : null}
+      {unread ? <Button label={t.markRead} variant="ghost" onPress={onMarkRead} /> : null}
     </View>
   );
 }

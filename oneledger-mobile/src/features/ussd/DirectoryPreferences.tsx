@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { Button, Card, Text, TextField } from "@/components/ds";
+import { useMessages } from "@/i18n/messages";
 import { reorderFavourites, requestService } from "./queries";
 import type { ServiceCodeListItem } from "./types";
-export function DirectoryPreferences({ favourites, refresh }: { favourites: ServiceCodeListItem[]; refresh: () => void }) {
+/** `arrange` sits with the favourites at the top; `request` is the footer under the results. */
+export function DirectoryPreferences({ favourites, refresh, part = "both" }: { favourites: ServiceCodeListItem[]; refresh: () => void; part?: "arrange" | "request" | "both" }) {
+  const m = useMessages();
+  const words = m.connect.ussd;
   const [arrange, setArrange] = useState(false);
   const [request, setRequest] = useState(false);
   const [details, setDetails] = useState("");
@@ -13,26 +17,26 @@ export function DirectoryPreferences({ favourites, refresh }: { favourites: Serv
     const ids = favourites.map(c => c.id);
     [ids[index], ids[index + offset]] = [ids[index + offset], ids[index]];
     setBusy(true);
-    try { await reorderFavourites(ids); refresh(); setMessage("Favourite order saved."); }
-    catch { setMessage("Your favourites could not be reordered."); }
+    try { await reorderFavourites(ids); refresh(); setMessage(words.favouriteOrderSaved); }
+    catch { setMessage(words.reorderFailed); }
     finally { setBusy(false); }
   }
   async function send() {
     if (busy) return; setBusy(true);
-    try { await requestService(details); setMessage("Request sent for review."); setDetails(""); }
-    catch (error) { setMessage(error instanceof Error ? error.message : "Your request could not be sent."); }
+    try { await requestService(details); setMessage(words.requestSentForReview); setDetails(""); }
+    catch (error) { setMessage(error instanceof Error ? error.message : words.requestFailed); }
     finally { setBusy(false); }
   }
   return <>
-    {favourites.length > 1 ? <Button label={arrange ? "Done arranging" : "Arrange favourites"} variant="ghost" onPress={() => setArrange(!arrange)} /> : null}
-    {arrange ? favourites.map((code,index) => <Card key={code.id}><Text>{code.name}</Text>
-      <Button label={`Move ${code.name} up`} variant="ghost" disabled={busy || index === 0} onPress={() => move(index,-1)} />
-      <Button label={`Move ${code.name} down`} variant="ghost" disabled={busy || index === favourites.length-1} onPress={() => move(index,1)} />
+    {part !== "request" && favourites.length > 1 ? <Button label={arrange ? words.doneArranging : words.arrangeFavourites} variant="ghost" onPress={() => setArrange(!arrange)} /> : null}
+    {part !== "request" && arrange ? favourites.map((code,index) => <Card key={code.id}><Text>{code.name}</Text>
+      <Button label={words.moveUp(code.name)} variant="ghost" disabled={busy || index === 0} onPress={() => move(index,-1)} />
+      <Button label={words.moveDown(code.name)} variant="ghost" disabled={busy || index === favourites.length-1} onPress={() => move(index,1)} />
     </Card>) : null}
-    <Button label={request ? "Close service request" : "Request a missing service"} variant="ghost" onPress={() => setRequest(!request)} />
-    {request ? <Card><TextField label="Service and provider" value={details} onChangeText={setDetails} maxLength={500} />
-      <Text variant="caption">Describe what you need. Do not include a PIN, account number or private financial details.</Text>
-      <Button label="Send request" loading={busy} disabled={details.trim().length < 10} onPress={send} />
+    {part !== "arrange" ? <Button label={request ? words.closeRequest : words.requestMissing} variant="ghost" onPress={() => setRequest(!request)} /> : null}
+    {part !== "arrange" && request ? <Card><TextField label={words.serviceAndProvider} value={details} onChangeText={setDetails} maxLength={500} />
+      <Text variant="caption">{words.requestHint}</Text>
+      <Button label={words.sendRequest} loading={busy} disabled={details.trim().length < 10} onPress={send} />
     </Card> : null}
     {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
   </>;

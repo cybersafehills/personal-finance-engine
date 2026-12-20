@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { deviceStore } from "@/lib/device-store";
+import { getMessages } from "@/i18n/messages";
 
 type Preferences = { hidden: boolean; full: boolean };
 type PrivacyContextValue = {
@@ -20,13 +21,13 @@ export function PrivacyProvider({ children, userId }: { children: ReactNode; use
       let next: Preferences = { hidden: false, full: false };
       if (raw) { const stored = JSON.parse(raw); next = { hidden: stored.hidden === true, full: stored.full === true }; }
       if (active) setLoaded({ user: userId, prefs: next });
-    }).catch(() => { if (active) setSaveError("Privacy settings could not be loaded. Amounts stay hidden."); });
+    }).catch(() => { if (active) setSaveError(getMessages().account.privacy.loadFailed); });
     return () => { active = false; };
   }, [userId]);
   const save = useCallback((next: Preferences) => {
     setLoaded({ user: userId, prefs: next });
     setSaveError(null);
-    if (userId) void deviceStore.set(`oneledger.privacy.${userId}`, JSON.stringify(next)).catch(() => setSaveError("Privacy changed for this session but could not be saved. Try again."));
+    if (userId) void deviceStore.set(`oneledger.privacy.${userId}`, JSON.stringify(next)).catch(() => setSaveError(getMessages().account.privacy.saveFailed));
   }, [userId]);
   const toggleAmountsHidden = useCallback(() => save({ ...prefs, hidden: !prefs.hidden }), [prefs, save]);
   const setFullPrivacy = useCallback((full: boolean) => save({ ...prefs, full }), [prefs, save]);

@@ -6,7 +6,7 @@ jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 const mockLoad = jest.fn(), mockExport = jest.fn(), mockSave = jest.fn();
 const mockSpace = {activeId:"s1",active:{id:"s1",name:"Personal",kind:"personal"}};
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({useActiveSpace:()=>mockSpace}));
-jest.mock("@/features/auth/SessionProvider", () => ({useSession:()=>({session:{user:{id:"u1"}}})}));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1",useSession:()=>({session:{user:{id:"u1"}}})}));
 jest.mock("@/features/integrations/queries", () => ({loadIntegrations:(id:string)=>mockLoad(id)}));
 jest.mock("@/features/account/api", () => ({fetchExport:()=>mockExport()}));
 jest.mock("@/features/account/save-export", () => ({saveExport:(...args:unknown[])=>mockSave(...args)}));

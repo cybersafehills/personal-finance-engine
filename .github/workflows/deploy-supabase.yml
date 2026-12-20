@@ -13,6 +13,10 @@ name: Deploy Supabase
 # Supabase credentials. This file is the only place in the repo that
 # does, scoped to the single job below.
 #
+# CI runs finish in any order, so each deploy takes the newest commit on main
+# whose CI passed (scripts/ci/pick-deploy-commit.sh), which can be newer than
+# the commit that triggered it. Deploys also run one at a time.
+#
 # Required repository secrets (Settings -> Secrets and variables ->
 # Actions), neither of which this workflow - or anyone who wrote it -
 # should ever be handed as plain text outside GitHub's own secret store:
@@ -32,25 +36,52 @@ on:
     types: [completed]
     branches: [main]
   # Manual fallback - e.g. to redeploy after adding the secrets for the
-  # first time, or to re-run a deploy without needing a new commit.
+  # first time, or to re-run a deploy without needing a new commit. It deploys
+  # exactly the ref it is started on.
   workflow_dispatch:
 
 permissions:
   contents: read
+  # To list which CI runs have passed.
+  actions: read
 
 jobs:
   deploy:
     name: Push migrations and deploy Edge Functions
     runs-on: ubuntu-24.04
-    # Only proceed if the CI run this was triggered by actually succeeded
-    # (workflow_dispatch has no workflow_run event, so it always proceeds).
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # Only proceed if the CI run this was triggered by succeeded and was for a
+    # push to this repository (workflow_dispatch has no workflow_run event, so
+    # it always proceeds).
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+          (github.event.workflow_run.conclusion == 'success' &&
+           github.event.workflow_run.event == 'push' &&
+           github.event.workflow_run.head_repository.full_name == github.repository) }}
     environment: production
+    # One deploy at a time. `queue: max` keeps every waiting run, so none is
+    # dropped in favour of another.
+    concurrency:
+      group: deploy-supabase
+      cancel-in-progress: false
+      queue: max
     steps:
-      - name: Checkout the exact commit CI validated
+      - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || 'main' }}
+          fetch-depth: 0
+
+      - name: Check out the newest commit on main that passed CI
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=100" --jq '.workflow_runs[].head_sha')
+          target=$(printf '%s\n' "$passed" | scripts/ci/pick-deploy-commit.sh origin/main "$TRIGGER_SHA")
+          git checkout --detach "$target"
+          echo "Deploying \`$target\` (newest commit on main with passing CI). Triggered by \`$TRIGGER_SHA\`." >>"$GITHUB_STEP_SUMMARY"
 
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@46f7f98c7f948ad727d22c1e67fab04c223a0520 # v3.0.0

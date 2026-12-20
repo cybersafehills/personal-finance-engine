@@ -1,4 +1,6 @@
 import "server-only";
+import { creditError } from "./pricing-credits";
+import { allRows } from "./all-rows";
 import { supabaseSession } from "./supabase-session-server";
 import { supabaseServer } from "./supabase-server";
 import {
@@ -80,7 +82,6 @@ export type {
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const FACT_PAGE_SIZE = 1000;
 const MAX_REQUESTED_SOURCES = 100;
 const PREVIEW_SAMPLE_ROWS = 8;
 const CHILD_INSERT_CHUNK = 500;
@@ -115,6 +116,7 @@ const MESSAGES: Record<StatementErrorKind, string> = {
   too_large:
     "This period has too many transactions for a single statement. Choose a shorter range.",
   query_failed: "We couldn't read your transactions just now.",
+  credits_exhausted: "Your monthly statement credits are used. Check Plan & billing for your reset date.",
   persist_failed: "We couldn't save the statement. Please try again.",
   not_found: "That statement no longer exists.",
 };
@@ -450,35 +452,35 @@ async function fetchFacts(
 ): Promise<
   { ok: true; rows: LedgerTxnRow[] } | { ok: false; kind: StatementErrorKind }
 > {
-  const rows: LedgerTxnRow[] = [];
-  let offset = 0;
-
-  while (true) {
-    const q = applyFactFilters(
-      baseFactQuery(
-        workspaceId,
-        period,
-        client.from("transactions").select(factSelect(TXN_COLUMNS, opts)),
-      )
-        .order("occurred_at", { ascending: true })
-        .order("created_at", { ascending: true })
-        .range(offset, offset + FACT_PAGE_SIZE - 1),
-      opts,
+  let rows: (LedgerTxnRow & { created_at: string })[];
+  try {
+    rows = await allRows<LedgerTxnRow & { created_at: string }>(
+      (after) =>
+        applyFactFilters(
+          baseFactQuery(
+            workspaceId,
+            period,
+            client.from("transactions").select(factSelect(`${TXN_COLUMNS}, created_at`, opts)),
+          )
+            .gt("id", after)
+            .order("id")
+            .limit(1000),
+          opts,
+        ),
+      MAX_STATEMENT_TRANSACTIONS + 1,
     );
-
-    const { data, error } = await q;
-    if (error) {
-      console.error("fetchFacts failed:", error.message);
-      return { ok: false, kind: "query_failed" };
-    }
-    const page = (data ?? []) as LedgerTxnRow[];
-    rows.push(...page);
-    if (page.length < FACT_PAGE_SIZE) break;
-    offset += FACT_PAGE_SIZE;
-    if (rows.length > MAX_STATEMENT_TRANSACTIONS) {
-      return { ok: false, kind: "too_large" };
-    }
+  } catch (error) {
+    console.error("fetchFacts failed:", (error as Error).message);
+    return { ok: false, kind: "query_failed" };
   }
+  if (rows.length > MAX_STATEMENT_TRANSACTIONS) {
+    return { ok: false, kind: "too_large" };
+  }
+  // Read by id, presented oldest first.
+  rows.sort((a, b) =>
+    Date.parse(a.occurred_at) - Date.parse(b.occurred_at) ||
+    Date.parse(a.created_at) - Date.parse(b.created_at)
+  );
 
   return { ok: true, rows };
 }
@@ -890,7 +892,7 @@ async function persistStatement(
 
     const { data, error } = await service
       .from("statements")
-      .insert(record)
+      .insert({ ...record, status: "preparing" })
       .select("id, statement_id")
       .single();
 
@@ -924,6 +926,11 @@ async function persistStatement(
       }
     }
 
+    if (creditError(error)) {
+      const { data: existing } = await service.from("statements").select("id,statement_id").eq("workspace_id", ctx.workspace.id).eq("client_token", params.clientToken).maybeSingle();
+      if (existing) return { ok: true, id: existing.id, statementId: existing.statement_id, deduped: true };
+      return err("credits_exhausted");
+    }
     console.error("persistStatement: parent insert failed:", error?.message);
     return err("persist_failed");
   }
@@ -946,6 +953,12 @@ async function persistStatement(
       await service.from("statements").delete().eq("id", parentId);
       return err("persist_failed");
     }
+  }
+
+  const { error: finalizeError } = await service.from("statements").update({ status: "ready" }).eq("id", parentId).eq("status", "preparing");
+  if (finalizeError) {
+    await service.from("statements").delete().eq("id", parentId);
+    return err("persist_failed");
   }
 
   // Operational monitoring: a finalized statement whose balances don't
@@ -1170,6 +1183,11 @@ async function queueStatement(
       if (msg.includes("statement_id") && attempt === 0) continue;
     }
 
+    if (creditError(error)) {
+      const { data: existing } = await service.from("statements").select("id,statement_id").eq("workspace_id", ctx.workspace.id).eq("client_token", params.clientToken).maybeSingle();
+      if (existing) return { ok: true, id: existing.id, statementId: existing.statement_id, deduped: true };
+      return err("credits_exhausted");
+    }
     console.error("queueStatement: insert failed:", error?.message);
     return err("persist_failed");
   }

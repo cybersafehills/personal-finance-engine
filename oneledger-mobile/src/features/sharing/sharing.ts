@@ -1,5 +1,6 @@
 import { fetchMoreFlags } from "@/api/mobile-api";
 import { supabase } from "@/api/supabase";
+import { getMessages } from "@/i18n/messages";
 
 // "Account sharing": what each household can see of the accounts you own.
 // The database functions enforce ownership and membership. Anything that lets
@@ -30,9 +31,10 @@ export type SharedSource = {
 
 export type Result = { ok: true } | { ok: false; message: string };
 
+/** Read when drawn, so the labels follow the chosen language. */
 export const MODE_LABELS: Record<ShareMode, string> = {
-  share_transactions: "Transactions only",
-  share_account: "Balance & transactions",
+  get share_transactions() { return words().modes.share_transactions; },
+  get share_account() { return words().modes.share_account; },
 };
 
 type Row = {
@@ -69,30 +71,28 @@ export async function loadSharedSources(): Promise<SharedSource[]> {
   }));
 }
 
-const OFFLINE = "Couldn't reach OneLedger. Check your connection and try again.";
-const GENERIC = "Couldn't save that change. Please try again.";
-const SWITCHED_OFF = "Sharing isn't available right now, so nothing was changed.";
-// The database's own plain sentences; any other database text stays hidden.
+const words = () => getMessages().account.sharing;
+// The database's own plain sentences (shown as written, in English); any other database text stays hidden.
 const SAFE = /^(Only the owner of a financial source|You must be a member of that Space|Per-source sharing applies|That Space is not active|That source is not shared|Space not found)/;
 
 async function rpc(fn: string, args: Record<string, unknown>): Promise<Result> {
-  if (!supabase) return { ok: false, message: "The app isn't connected yet." };
+  if (!supabase) return { ok: false, message: words().notConnected };
   try {
     const { error } = await supabase.rpc(fn, args);
     if (!error) return { ok: true };
-    return { ok: false, message: SAFE.test(error.message) ? error.message : GENERIC };
+    return { ok: false, message: SAFE.test(error.message) ? error.message : words().generic };
   } catch {
-    return { ok: false, message: OFFLINE };
+    return { ok: false, message: words().offline };
   }
 }
 
 async function sharingIsOn(): Promise<Result> {
   try {
     const flags = await fetchMoreFlags();
-    if (!flags) return { ok: false, message: OFFLINE };
-    return flags.spaces === true ? { ok: true } : { ok: false, message: SWITCHED_OFF };
+    if (!flags) return { ok: false, message: words().offline };
+    return flags.spaces === true ? { ok: true } : { ok: false, message: words().switchedOff };
   } catch {
-    return { ok: false, message: OFFLINE };
+    return { ok: false, message: words().offline };
   }
 }
 
@@ -124,7 +124,7 @@ export async function makePrivate(source: SharedSource): Promise<Result> {
   if (!hidden.ok) return hidden;
   for (const link of source.links.filter((l) => l.paused)) {
     const ended = await stopSharing(source.id, link.workspaceId);
-    if (!ended.ok) return { ok: false, message: "The account is private now, but a paused share couldn't be ended. Choose Stop sharing on it." };
+    if (!ended.ok) return { ok: false, message: words().pausedNotEnded };
   }
   return { ok: true };
 }
