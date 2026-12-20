@@ -114,16 +114,6 @@ export function LaunchPaletteScope({ children }: { children: ReactNode }) {
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
-/**
- * Draws everything below it in the Classic palette, in the person's light or dark mode, even
- * while Minimal is on: for screens that are meant to look the same in both styles.
- */
-export function ClassicPaletteScope({ children }: { children: ReactNode }) {
-  const parent = useContext(ThemeContext);
-  const value = useMemo<Theme_>(() => ({ ...parent, colors: paletteFor(parent.scheme) }), [parent]);
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
-}
-
 export function useTheme(): Theme_ {
   return useContext(ThemeContext);
 }
