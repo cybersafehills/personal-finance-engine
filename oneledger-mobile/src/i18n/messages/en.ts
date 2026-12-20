@@ -40,10 +40,14 @@ const en = {
     language: "Language",
     email: "Email",
     password: "Password",
+    confirmPassword: "Confirm password",
+    confirmPasswordPlaceholder: "Type it again",
     emailPlaceholder: "Enter your email",
     privacyPolicy: "Read our Privacy Policy",
     showPassword: "Show password",
     hidePassword: "Hide password",
+    showConfirmPassword: "Show confirm password",
+    hideConfirmPassword: "Hide confirm password",
     done: "Done",
     save: "Save",
     cancel: "Cancel",
@@ -62,11 +66,11 @@ const en = {
   /** The words on each step of the drawn journey. */
   steps: {
     welcome: { title: "Your money has a story. Let's read\u00a0it.", sub: "OneLedger keeps your MoMo, bank and cash in one clear record.", cta: "Start my journey", skip: "I already have an account" },
-    value: { title: "A message becomes a record", sub: "Tap the message to see what OneLedger does with it.", cta: "That's useful" },
+    value: { title: "A message becomes a record", sub: "Tap the message to see what OneLedger does with it.", cta: "Track my money like this" },
     intent: { title: "Which way are you heading?", sub: "Pick the one that matters most today.", cta: "Continue" },
-    challenges: { title: "What's in your way?", sub: "Choose any that sound like you.", cta: "Continue" },
-    goals: { title: "Where do you want to get to?", sub: "Choose your destinations. You can change them later.", cta: "Continue" },
-    habits: { title: "How do you keep track today?", sub: "No wrong answers here.", cta: "Continue" },
+    challenges: { title: "What's in your way?", sub: "Choose up to 3 that sound like you.", cta: "Continue" },
+    goals: { title: "Where do you want to get to?", sub: "Choose up to 3. You can change them later.", cta: "Continue" },
+    habits: { title: "How do you keep track today?", sub: "Choose up to 3. No wrong answers here.", cta: "Continue" },
     providers: { title: "Where does your money live?", sub: "We only ask for the type. No numbers or balances.", cta: "Continue" },
     account: { title: "Keep what you've told\u00a0us", sub: "Create your account so your answers stay with you.", cta: "Create my account" },
     verify: { title: "Check your email", sub: "Enter the eight-digit code we sent you.", cta: "Confirm email" },
@@ -124,14 +128,29 @@ const en = {
   },
 
   frame: {
-    progress: (step: number, total: number) => `Step ${step} of ${total}`,
-    count: (step: number, total: number) => `${step} of ${total}`,
+    /** The bar on the welcome and the example, which show no count. */
+    gettingStarted: "Getting started",
+    question: (n: number, total: number) => `Question ${n} of ${total}`,
+    step: (n: number, total: number) => `Step ${n} of ${total}`,
+    required: "Required",
+    /** The same word as a screen reader hears it, after the bar's label. */
+    requiredSpoken: "required",
+    skipToSignUp: "Skip to sign-up",
+    skipToSignUpHint: "Leaves the questions and goes to creating your account",
     nightLook: "Night look",
     toDay: "Switches to the day look",
     toNight: "Switches to the night look",
   },
 
   questions: {
+    skipQuestion: "Skip this question",
+    /** Above the welcome's main button. */
+    time: "About 3 minutes",
+    intentHint: "Choose one to continue.",
+    choiceLimit: (max: number) => `Choose up to ${max}. Tap one you chose to remove it.`,
+    chooseUpTo: (max: number) => `Choose up to ${max}.`,
+    chooseUpToSkippable: (max: number) => `Choose up to ${max}. You can skip this.`,
+    chooseAnySkippable: "Choose any that apply. You can skip this.",
     draftNotSaved: "Your progress could not be saved on this phone. Try again before continuing.",
     choicesNotSaved: "Your choices could not be saved. Try again.",
     consentLabel: "Help improve onboarding by sharing product usage",
@@ -154,13 +173,27 @@ const en = {
   },
 
   signUp: {
+    /** The account step when there are no answers to keep. */
+    subNoAnswers: "Create your account to start tracking your money.",
+    hint: "Enter your email, then your password twice, to continue.",
     passwordPlaceholder: "Choose a password",
     alreadyHave: "Already have an account? Sign in",
     passwordHint: (min: number) => `At least ${min} characters, including a letter and a number.`,
     failed: "Couldn't finish creating your account. Check your email before trying again, in case a code was sent.",
   },
 
+  /** The plain sign-up screen, used when the drawn journey is off. */
+  plainSignUp: {
+    title: "Create your account",
+    sub: "Start in a minute. We'll email you a code to confirm your address.",
+    emailPlaceholder: "you@example.com",
+    failedTitle: "Couldn't create your account",
+    submit: "Create account",
+    haveAccount: "Already have an account?",
+  },
+
   verify: {
+    hint: "Enter the code from your email to continue.",
     sentTo: (digits: number, email: string) => `We sent an ${digits}-digit code to ${email}.`,
     fromEmail: "Enter the code from the email we sent you.",
     usedLink: "I used the link: sign in",
@@ -211,6 +244,7 @@ const en = {
     passwordShort: (min: number) => `Use at least ${min} characters for your password.`,
     passwordLong: (max: number) => `Use no more than ${max} characters for your password.`,
     passwordMix: "Include at least one letter and one number in your password.",
+    passwordsDiffer: "Passwords don't match.",
     tooMany: "Too many attempts. Wait a minute, then try again.",
     stronger: (min: number) => `Use a stronger password with at least ${min} characters.`,
     createFailed: "We couldn't create your account. Try again.",
@@ -219,6 +253,11 @@ const en = {
   },
 
   setup: {
+    nameHint: "Enter your first name to continue.",
+    leaveTitle: "Leave setup?",
+    leaveMessage: "Your account is saved. Sign in again any time to finish setting up.",
+    stay: "Stay",
+    leave: "Sign out",
     firstName: "First name",
     lastName: "Last name (optional)",
     country: "Country",

@@ -49,6 +49,25 @@ describe("flow", () => {
   });
 });
 
+describe("skipping the questions", () => {
+  it("resumes at the account, not the intent question, once Skip to sign-up was chosen", () => {
+    const skipped = updateDraft(emptyDraft(NOW), { step: "account", introSkipped: true, answers: { habits: ["bank_app"] } }, NOW);
+    const back = parseDraft(JSON.stringify(skipped), NOW + 1)!;
+    expect(back.introSkipped).toBe(true);
+    expect(back.answers).toEqual({ habits: ["bank_app"] });
+    expect(draftStep(back, false)).toBe("account");
+    expect(draftStep({ ...back, introSkipped: undefined }, false)).toBe("intent");
+    expect(resumeStep("verify", {}, { signedIn: false, introSkipped: true })).toBe("verify");
+  });
+  it("drops a forged flag that is not exactly true", () => {
+    expect(parseDraft(JSON.stringify({ ...emptyDraft(NOW), introSkipped: "yes" }), NOW)!.introSkipped).toBeUndefined();
+  });
+  it("suggests the default plan, monthly, when no question was answered", () => {
+    expect(recommendPlan({}).plan).toBe("personal");
+    expect(resolveSelection({ explicit: null, marketing: null, answers: {} })).toMatchObject({ plan: "personal", interval: "monthly", source: "recommended" });
+  });
+});
+
 describe("recommendation", () => {
   it("follows the approved mapping", () => {
     expect(recommendPlan({ intent: "personal_finances" }).plan).toBe("personal");

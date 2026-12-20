@@ -1,4 +1,3 @@
-import Feather from "@expo/vector-icons/Feather";
 // Steps 1 to 7 of the journey, for real: welcome, the example, and the five questions. One
 // screen holds them all so the walk between them is one movement. Answers go to the same
 // draft as the plain question screen and are saved after sign-up.
@@ -7,9 +6,8 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
-import { PressableScale } from "@/components/ds/PressableScale";
 import { trackGrowth } from "@/features/growth/analytics";
-import { STEPS, canLeave, optionsFor, orderedSteps, type Answers, type StepId } from "@/features/growth/flow";
+import { STEPS, atChoiceLimit, canLeave, optionsFor, orderedSteps, toggleChoice, type Answers, type StepId } from "@/features/growth/flow";
 import { configurationProps, useQuestionDraft } from "@/features/growth/useQuestionDraft";
 import { journey as c } from "@/theme/journey-art";
 
@@ -23,6 +21,7 @@ import { JOURNEY_STEPS, skyAt, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
 import { LOCALES } from "@/features/onboarding/options";
 import { lookup, setLocale, useLocale, useMessages } from "@/i18n";
+import en from "@/i18n/messages/en";
 
 type Screen = "welcome" | "value" | Question;
 type Order = Parameters<typeof orderedSteps>[0];
@@ -36,6 +35,9 @@ type Props =
   | { entry: "welcome"; onSignIn(): void }
   /** From "Create an account": starts at the example, and Back leaves. */
   | { entry: "create"; onLeave(): void };
+
+/** A list question can be left empty; the label says it skips this question only, not the rest. */
+export const SKIP_QUESTION = en.questions.skipQuestion;
 
 export function JourneyQuestions(props: Props) {
   const [screen, setScreen] = useState<Screen>(props.entry === "welcome" ? "welcome" : "value");
@@ -57,7 +59,9 @@ export function JourneyQuestions(props: Props) {
     account.ask();
   }
 
-  const { draft, answers, configurationId, problem, saving, commit, saveChoices } = useQuestionDraft((at, saved, pendingEmail) => {
+  // Questions the person has tapped an answer on during this visit: their moving highlight stops for good.
+  const [touched, setTouched] = useState<ReadonlySet<Screen>>(() => new Set());
+  const { draft, answers, configurationId, problem, saving, commit, saveChoices, skipToAccount } = useQuestionDraft((at, saved, pendingEmail) => {
     const screens = screensFor(saved.questionOrder);
     const found = screens.find((s) => s === at);
     if (found) setScreen(found === "welcome" && props.entry === "create" ? "value" : found);
@@ -92,10 +96,15 @@ export function JourneyQuestions(props: Props) {
     go(to);
   }
 
+  async function skipToSignUp() {
+    if (await skipToAccount(def.id)) openAccount("/sign-up");
+  }
+
   function toggle(id: string) {
     if (!def.answer) return;
+    if (!touched.has(screen)) setTouched(new Set(touched).add(screen));
     if (def.kind === "single") return commit({ answers: { [def.answer]: id } as Answers });
-    commit({ answers: { [def.answer]: selected.includes(id) ? selected.filter((v) => v !== id) : [...selected, id] } as Answers });
+    commit({ answers: { [def.answer]: toggleChoice(def, selected, id) } as Answers });
   }
 
   const back = previous ? () => go(previous) : props.entry === "create" ? props.onLeave : undefined;
@@ -113,25 +122,26 @@ export function JourneyQuestions(props: Props) {
       <Stack.Screen options={{ gestureEnabled: position <= first }} />
       <JourneyFrame
         step={place}
-        progress={{ index: position, total: JOURNEY_STEPS.length }}
+        progress={position}
         title={copy.title}
         subtitle={copy.sub}
         answers={answers}
-        primary={{ label: def.kind === "multi" && !selected.length ? m.common.skip : copy.cta, onPress: () => void next(), disabled: !canLeave(def, answers), loading: saving }}
+        primary={{ label: def.kind === "multi" && !selected.length ? m.questions.skipQuestion : copy.cta, onPress: () => void next(), disabled: !canLeave(def, answers), loading: saving }}
         secondary={screen === "welcome" && props.entry === "welcome" ? { label: copy.skip!, onPress: props.onSignIn } : undefined}
         onBack={back}
-        note={screen === "intent" ? (
-          <PressableScale accessibilityRole="checkbox" accessibilityLabel={m.questions.consentLabel} accessibilityState={{ checked: draft.analyticsConsent === true }} onPress={() => commit({ analyticsConsent: !draft.analyticsConsent })} style={[styles.consent, { backgroundColor: panel }]}>
-            <View style={[styles.box, { borderColor: ink }, draft.analyticsConsent && styles.boxOn]}>{draft.analyticsConsent ? <Feather name="check" size={16} color={c.onAmber} /> : null}</View>
-            <Text variant="caption" style={[styles.consentText, { color: ink }]}>{m.questions.consent}</Text>
-          </PressableScale>
-        ) : null}
+        // Only before the questions: on a question, its own Continue or "Skip this question" is the way on.
+        onSkipToSignUp={screen === "welcome" || screen === "value" ? () => void skipToSignUp() : undefined}
+        hint={screen === "intent" ? m.questions.intentHint : undefined}
+        note={screen === "welcome" ? <Text variant="caption" style={[styles.time, { color: c.cream }]}>{m.questions.time}</Text> : null}
       >
         {/* The language comes on the first screen of either way in (from sign-in the journey
             starts at "value"), so every screen after it is in that language. */}
         {screen === (props.entry === "welcome" ? "welcome" : "value") ? <Chips label={m.common.language} options={LOCALES} value={locale} onChange={(next) => setLocale(next)} /> : null}
         {screen === "value" ? <DemoRecord /> : null}
-        {question ? <AnswerChoices question={question} options={optionsFor(def, answers.intent).map((o) => ({ id: o.id, label: lookup(m.wording, o.id) ?? o.label }))} selected={selected} onToggle={toggle} /> : null}
+        {question ? <AnswerChoices question={question} options={optionsFor(def, answers.intent).map((o) => ({ id: o.id, label: lookup(m.wording, o.id) ?? o.label }))} selected={selected} full={atChoiceLimit(def, selected)} beckon={def.kind === "multi" && !selected.length && !touched.has(screen)} onToggle={toggle} /> : null}
+        {def.maxChoices !== undefined && atChoiceLimit(def, selected) ? (
+          <Text variant="label" accessibilityLiveRegion="polite" style={[styles.limit, { backgroundColor: panel, color: ink }]}>{m.questions.choiceLimit(def.maxChoices)}</Text>
+        ) : null}
         <Problem>{problem}</Problem>
       </JourneyFrame>
     </>
@@ -140,9 +150,6 @@ export function JourneyQuestions(props: Props) {
 
 const styles = StyleSheet.create({
   wait: { flex: 1 },
-  // Its own backing: it sits over the path.
-  consent: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14 },
-  box: { width: 20, height: 20, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  boxOn: { backgroundColor: c.amber, borderColor: c.amber },
-  consentText: { flexShrink: 1 },
+  time: { marginBottom: 6, textAlign: "center" },
+  limit: { marginTop: 12, alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 },
 });

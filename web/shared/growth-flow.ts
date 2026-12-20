@@ -89,10 +89,19 @@ export type StepDef = {
   answer?: AnswerKey;
   options?: readonly Option[];
   required?: boolean;
+  /** For a multi-select question: the most answers one person can pick. */
+  maxChoices?: number;
   /** Plain data, not code: the step is shown only when every condition holds. */
   showIf?: { signedOut?: boolean; signedIn?: boolean; intentIn?: readonly IntentId[] };
   event: string;
 };
+
+/**
+ * Challenges, goals and habits each take at most three answers, so what someone picks says
+ * what matters most to them. Which providers they use stays open. The database refuses more
+ * (validate_growth_answers); answers saved before the limit are left as they are.
+ */
+export const MAX_CHOICES = 3;
 
 // The canonical twelve. Two deliberate differences from the written order, so nothing is
 // duplicated and the value comes first: the personalised preview and summary (which need
@@ -104,9 +113,9 @@ export const STEPS: readonly StepDef[] = [
   { id: "welcome", kind: "info", title: "Meet your financial companion.", event: "welcome" },
   { id: "value", kind: "info", title: "What OneLedger helps you do", event: "value" },
   { id: "intent", kind: "single", title: "What brings you to OneLedger?", answer: "intent", options: INTENT_OPTIONS, required: true, event: "intent" },
-  { id: "challenges", kind: "multi", title: "What is hardest to manage about your money?", answer: "challenges", options: CHALLENGE_OPTIONS, event: "challenges" },
-  { id: "goals", kind: "multi", title: "What would you like to achieve?", answer: "goals", options: GOAL_OPTIONS, event: "goals" },
-  { id: "habits", kind: "multi", title: "How do you manage your money today?", answer: "habits", options: HABIT_OPTIONS, event: "habits" },
+  { id: "challenges", kind: "multi", title: "What is hardest to manage about your money?", answer: "challenges", options: CHALLENGE_OPTIONS, maxChoices: MAX_CHOICES, event: "challenges" },
+  { id: "goals", kind: "multi", title: "What would you like to achieve?", answer: "goals", options: GOAL_OPTIONS, maxChoices: MAX_CHOICES, event: "goals" },
+  { id: "habits", kind: "multi", title: "How do you manage your money today?", answer: "habits", options: HABIT_OPTIONS, maxChoices: MAX_CHOICES, event: "habits" },
   { id: "providers", kind: "multi", title: "Which accounts do you use?", answer: "providers", options: PROVIDER_OPTIONS, event: "providers" },
   { id: "preview", kind: "info", title: "Your OneLedger, at a glance", event: "preview" },
   { id: "summary", kind: "info", title: "Your setup summary", event: "summary" },
@@ -115,7 +124,11 @@ export const STEPS: readonly StepDef[] = [
   { id: "preferences", kind: "preferences", title: "Your language, currency and time zone", showIf: { signedIn: true }, event: "preferences" },
 ];
 
-export type Context = { signedIn: boolean };
+/**
+ * `introSkipped`: the person chose "Skip to sign-up" before the account, so the questions
+ * (intent included) are no longer owed. Answers given before skipping are kept.
+ */
+export type Context = { signedIn: boolean; introSkipped?: boolean };
 
 /** Options relevant to this person's intent. An option with no `intents` is always offered. */
 export function optionsFor(step: StepDef, intent: IntentId | undefined): readonly Option[] {
@@ -157,6 +170,21 @@ export function previousStep(from: StepId, answers: Answers, ctx: Context, order
   return [...list].reverse().find((s) => steps.findIndex((x) => x.id === s.id) < at)?.id ?? null;
 }
 
+/** True when a multi-select step already holds as many answers as it allows. */
+export function atChoiceLimit(step: StepDef, selected: readonly string[]): boolean {
+  return step.maxChoices !== undefined && selected.length >= step.maxChoices;
+}
+
+/**
+ * The answers after tapping one option: a single choice replaces, a multiple choice turns on
+ * or off. A new choice past the step's limit is ignored; removing one always works.
+ */
+export function toggleChoice(step: StepDef, selected: readonly string[], id: string): string[] {
+  if (step.kind === "single") return [id];
+  if (selected.includes(id)) return selected.filter((v) => v !== id);
+  return atChoiceLimit(step, selected) ? [...selected] : [...selected, id];
+}
+
 /** Required answers still missing before this step can be left. */
 export function canLeave(step: StepDef, answers: Answers): boolean {
   if (!step.required || !step.answer) return true;
@@ -167,13 +195,14 @@ export function canLeave(step: StepDef, answers: Answers): boolean {
 /**
  * Where to resume. The last step the person reached, if it still exists and is visible;
  * otherwise the first visible step whose required answer is missing; otherwise the first
- * visible step. A removed or reordered step id therefore never corrupts progress.
+ * visible step. A removed or reordered step id therefore never corrupts progress. After
+ * "Skip to sign-up" a missing question answer (intent) no longer holds anyone back.
  */
 export function resumeStep(saved: string | undefined, answers: Answers, ctx: Context): StepId {
   const list = visibleSteps(answers, ctx);
   const first = list[0]?.id ?? "welcome";
   const known = list.find((s) => s.id === saved);
-  const blocker = list.find((s) => !canLeave(s, answers));
+  const blocker = list.find((s) => !canLeave(s, answers) && !(ctx.introSkipped && s.answer));
   if (known) {
     // Never resume past a missing required answer.
     const knownAt = list.indexOf(known);
@@ -187,16 +216,17 @@ export function sanitizeAnswers(input: unknown): Answers {
   const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const out: Answers = {};
   if (typeof raw.intent === "string" && ids(INTENT_OPTIONS).includes(raw.intent)) out.intent = raw.intent as IntentId;
-  const many = (key: "challenges" | "goals" | "habits" | "providers", options: readonly Option[]) => {
+  const many = (key: "challenges" | "goals" | "habits" | "providers", options: readonly Option[], max?: number) => {
     const value = raw[key];
     if (!Array.isArray(value)) return;
     const allowed = ids(options);
-    const kept = [...new Set(value.filter((v): v is string => typeof v === "string" && allowed.includes(v)))];
+    // Over the limit (an older draft or a saved profile from before it): the first ones stay.
+    const kept = [...new Set(value.filter((v): v is string => typeof v === "string" && allowed.includes(v)))].slice(0, max);
     if (kept.length) out[key] = kept;
   };
-  many("challenges", CHALLENGE_OPTIONS);
-  many("goals", GOAL_OPTIONS);
-  many("habits", HABIT_OPTIONS);
+  many("challenges", CHALLENGE_OPTIONS, MAX_CHOICES);
+  many("goals", GOAL_OPTIONS, MAX_CHOICES);
+  many("habits", HABIT_OPTIONS, MAX_CHOICES);
   many("providers", PROVIDER_OPTIONS);
   return out;
 }

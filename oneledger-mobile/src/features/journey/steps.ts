@@ -38,3 +38,31 @@ export const isListStep = (i: number): boolean => i >= 2 && i <= 6;
  * with useMessages().steps instead (src/i18n/messages).
  */
 export const COPY = en.steps;
+
+/** Only a step that must be answered is marked. One that can be skipped has its own Skip button. */
+export type Need = "required";
+
+/** Which steps must be answered to go on. The rest carry no mark. */
+export const NEED: Partial<Record<JourneyStepId, Need>> = {
+  intent: "required", account: "required", verify: "required", name: "required", preferences: "required",
+};
+
+// The English words of what the screens say, for tests (screens read useMessages()).
+export const NEED_LABEL: Record<Need, string> = { required: en.frame.required };
+
+/** What to do before a required step's button wakes up. */
+export const NEED_HINT = {
+  intent: en.questions.intentHint,
+  account: en.signUp.hint,
+  verify: en.verify.hint,
+  name: en.setup.nameHint,
+} as const;
+
+/** Just above the welcome's main button, so the person knows what they are starting. */
+export const WELCOME_TIME = en.questions.time;
+
+/** The account's subtitle when the questions were skipped or none was answered. */
+export const ACCOUNT_SUB_NO_ANSWERS = en.signUp.subNoAnswers;
+
+/** The optional measurement checkbox, on the account step so everyone who signs up sees it. */
+export const ANALYTICS_CONSENT = { label: en.questions.consentLabel, text: en.questions.consent } as const;
