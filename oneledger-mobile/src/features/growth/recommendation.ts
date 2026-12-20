@@ -9,10 +9,12 @@ import type { Answers } from "./flow";
 
 export type Recommendation = { plan: PlanId; reason: string };
 
-/** Why a plan, in the person's terms and language; VIP reasons only name what the catalogue lists for VIP. */
+/** Why a plan, in the person's terms and language. Only needs the catalogue lists for that plan count. */
 export function recommendPlan(answers: Answers): Recommendation {
   const why = getMessages().plans.reasons;
-  if (answers.intent === "business" || answers.goals?.includes("business_organisation")) return { plan: "business", reason: why.business };
+  if (answers.intent === "business" || answers.goals?.includes("business_organisation")) {
+    return { plan: "business", reason: why.business };
+  }
   if (answers.intent === "household" || answers.challenges?.includes("shared_finances")) return { plan: "vip", reason: why.vipShared };
   if (answers.goals?.includes("prepare_future")) return { plan: "vip", reason: why.vipForecast };
   if (answers.intent === "multiple_wallets") return { plan: "vip", reason: why.vipWallets };
@@ -35,14 +37,14 @@ export type Resolved = {
  * Precedence: an explicit in-app choice, then a validated marketing selection, then the
  * recommendation. An explicit or marketing plan is never silently replaced, so the suggestion
  * is returned alongside as a note. The interval follows the person's choice, falls back to
- * monthly where the plan isn't sold at it (Business is never weekly), and defaults to monthly.
+ * monthly where the plan isn't sold at it (Business is never weekly), and defaults to yearly.
  * An already-active subscription is handled by the caller before this is reached.
  */
 export function resolveSelection(input: { explicit: Choice; marketing: Choice; answers: Answers }): Resolved {
   const rec = recommendPlan(input.answers);
   const picked = input.explicit ?? input.marketing;
   if (!picked) {
-    return { plan: rec.plan, interval: "monthly", source: "recommended", alternative: null, reason: rec.reason };
+    return { plan: rec.plan, interval: "yearly", source: "recommended", alternative: null, reason: rec.reason };
   }
   const interval = intervalFor(picked.plan, picked.interval);
   return {

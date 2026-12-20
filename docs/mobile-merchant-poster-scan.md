@@ -11,8 +11,7 @@
 > artifacts and validation results are recorded at the end of this document.
 
 Pay & services → Scan to pay → Merchant poster → Read merchant poster.
-The user frames the merchant name and the complete MTN MoMoPay
-`*182*8*1*merchant-code#` line, takes a photo, checks/corrects the extracted
+The user frames the whole MTN MoMoPay poster, takes a photo, checks/corrects the extracted
 code and optional name, and continues to the existing Pay a merchant form.
 They then choose an account, enter an amount, and prepare/review the payment.
 Detection does not create an intent or open the dialer.
@@ -25,14 +24,23 @@ Detection does not create an intent or open the dialer.
   The module accepts only a local cache path and deletes the captured file after
   recognition, including recognition errors. A process crash can leave an OS-managed
   cache file; photos are never saved to the photo library.
-- `src/features/scan/poster.ts` accepts one distinct complete merchant payment
-  code, permits whitespace between boxed digits, and preserves leading zeros.
-  If OCR misses the separately printed `#`, an entire line containing the
-  merchant prefix and digits (or the digits on the immediately following line)
-  is accepted for review; extra payment parameters are rejected.
-  It does not guess ambiguous letters as digits, infer arbitrary numbers as
-  merchant IDs, or accept person-payment prefixes. It reads an optional name
-  after `Izina ry’Umucuruzi` / `Merchant name`.
+- `src/features/scan/poster-photo.ts` crops the capture to what the viewfinder
+  showed before OCR (iOS already does; Android returns the whole sensor frame),
+  and keeps a small in-memory copy for the review screen. No image file is kept.
+- `src/features/scan/poster.ts` returns one of four readings:
+  - `found` / `printed`: one complete `*182*8*1*code#` line. Whitespace between
+    digits and a missing `#` are allowed; extra payment parameters are rejected.
+  - `found` / `boxes`: the code is printed apart from the USSD line (for example
+    "Kanda *182*3# kode" above a row of boxes). Needs MTN/MoMo text, a Rwandan
+    sign (`*182` or Kinyarwanda), no Airtel text, and exactly one row of 5-8
+    digits. OCR can drop a handwritten digit, so review asks for a count.
+  - `unreadable`: an MTN poster with no single clear code. The person types the
+    code beside their photo.
+  - `foreign`: `*165*3#` is MTN Uganda's MoMoPay. Its codes are refused because
+    the same digits in Rwanda could belong to another merchant.
+  It does not guess ambiguous letters as digits, choose between codes, or accept
+  person-payment prefixes. It reads an optional name after
+  `Izina ry’Umucuruzi` / `Merchant name`.
 - Every extracted recipient is explicitly reviewed and editable. Poster names
   are suggestions, not provider verification. Missing or ambiguous codes offer
   retry and manual entry. The existing payment API validates the eventual draft.

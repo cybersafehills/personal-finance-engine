@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { Platform } from "react-native";
 import Home from "@/app/(app)/(tabs)/index";
 import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
 import type { CurrencyOverview } from "@/features/insights/types";
@@ -15,8 +14,6 @@ jest.mock("@/features/home/monthly-report",()=>({loadMonthlyReport:(u:string,s:s
 jest.mock("@/lib/device-store",()=>({deviceStore:{get:(key:string)=>mockStoreGet(key),set:(key:string,value:string)=>mockStoreSet(key,value)}}));
 const mockSpace = { activeId: "w1", active: { id: "w1", name: "Personal", kind: "personal" }, spaces: [] as {id:string;name:string;kind:string}[], setActive: jest.fn() };
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
-const mockCapture=jest.fn(),mockEngine={supported:false};
-jest.mock("@/features/capture/capture",()=>({get captureSupported(){return mockEngine.supported;},getCaptureHealth:()=>mockCapture()}));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => mockSpace }));
 jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ session: { user: { id: "u1", user_metadata: { full_name: "Fallback Name" } } } }) }));
 jest.mock("@/api/mobile-api", () => ({ fetchWallets: () => mockWallets(), fetchBudgets: () => mockBudget(), fetchInsights: (p: unknown) => mockInsights(p) }));
@@ -30,7 +27,6 @@ const block = (income: bigint, expense: bigint): CurrencyOverview => ({
   trend: [{ bucketStart: new Date().toISOString().slice(0,7)+"-01", moneyInMinor: income, moneyOutMinor: expense, netMinor: income-expense }],
 });
 beforeEach(() => {
-  mockEngine.supported=false;mockCapture.mockReset().mockResolvedValue(null);
   resetRouterMock(); mockSpace.activeId="w1"; mockSpace.spaces=[];mockSpace.setActive.mockClear();
   mockStoreGet.mockReset().mockResolvedValue(null);mockStoreSet.mockReset().mockResolvedValue(undefined);
   [mockWallets,mockInsights,mockRecent,mockBalance].forEach(m=>m.mockReset());
@@ -311,28 +307,42 @@ it("shows no Pay button on the balance card when Pay is off",async()=>{
  await renderHome();await screen.findAllByText("Real MoMo wallet");
  expect(screen.queryByRole("button",{name:"Pay"})).toBeNull();
 });
-describe("Android Automatic Tracking invite", () => {
-  beforeEach(()=>{mockEngine.supported=true;jest.replaceProperty(Platform,"OS","android");});
-  afterEach(()=>jest.restoreAllMocks());
-  it.each([
-    ["setup_required","Set up Automatic Tracking"],
-    ["permission_required","Finish setup"],
-    ["reauthentication_required","Connect again"],
-  ])("invites the person while the engine reports %s",async(state,button)=>{
-    mockCapture.mockResolvedValue({state});
+describe("asking for a balance on the card", () => {
+  const unavailable = { status: "unavailable", amountMinor: null, asOf: null, basis: null, reasons: ["no_baseline"] };
+  it("offers to add a wallet and its balance when there is no wallet", async () => {
+    mockWallets.mockResolvedValue({ ok: true, workspaceId: "w1", wallets: [] });
     await renderHome();
-    await fireEvent.press(await screen.findByRole("button",{name:button}));
-    expect(router.push).toHaveBeenCalledWith("/connect");
+    await fireEvent.press(await screen.findByRole("button", { name: "Add your balance" }));
+    expect(router.push).toHaveBeenLastCalledWith("/set-balance");
   });
-  it.each(["active","degraded","send_failed_permanent"])("is gone when nothing is left to set up (%s)",async(state)=>{
-    mockCapture.mockResolvedValue({state});
-    await renderHome(); await screen.findByText("Live merchant 1");
-    expect(mockCapture).toHaveBeenCalled();
-    expect(screen.queryByText(/Automatic Tracking|Track your mobile money/)).toBeNull();
+  it("asks for the balance of a wallet that has none, instead of a bare dash", async () => {
+    mockWallets.mockResolvedValue({ ok: true, workspaceId: "w1", wallets: [{ ...wallet, balance: unavailable }] });
+    await renderHome();
+    await fireEvent.press(await screen.findByRole("button", { name: "Add your balance for Real MoMo wallet" }));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/set-balance", params: { accountId: "a" } });
   });
-  it("is not shown where there is no capture engine",async()=>{
-    mockEngine.supported=false;
-    await renderHome(); await screen.findByText("Live merchant 1");
-    expect(mockCapture).not.toHaveBeenCalled();
+  it("offers an update when the balance is out of date", async () => {
+    mockWallets.mockResolvedValue({ ok: true, workspaceId: "w1", wallets: [{ ...wallet, balance: { ...wallet.balance, status: "stale", basis: "manual", reasons: ["baseline_old"] } }] });
+    await renderHome();
+    await fireEvent.press(await screen.findByRole("button", { name: "Update your balance for Real MoMo wallet" }));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/set-balance", params: { accountId: "a" } });
+  });
+  it("asks nothing when the balance is current, or over the fallback figure", async () => {
+    const view = await renderHome();
+    await screen.findAllByText("RWF 14,416");
+    expect(screen.queryByTestId("balance-prompt")).toBeNull();
+    await view.unmount();
+    mockWallets.mockResolvedValue({ ok: false, message: "Wallets are unavailable." });
+    mockBalance.mockResolvedValue({ amountRwf: 5000, asOfIso: "2026-11-19T06:47:00Z" });
+    await renderHome();
+    await screen.findByText("Last reported balance");
+    expect(screen.queryByTestId("balance-prompt")).toBeNull();
+  });
+  it("asks nothing while it can't tell whether there is a wallet", async () => {
+    mockWallets.mockResolvedValue({ ok: false, message: "Wallets are unavailable." });
+    mockBalance.mockResolvedValue(null);
+    await renderHome();
+    await screen.findByText("Live merchant 1");
+    expect(screen.queryByTestId("balance-prompt")).toBeNull();
   });
 });

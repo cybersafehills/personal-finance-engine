@@ -111,8 +111,9 @@ export function nextIndex(current: number, count: number, loop: boolean): number
 export const isExampleOffer = (offer: PartnerOffer) => offer.id.startsWith("example-");
 export const sponsorLabel = (offer: PartnerOffer) => (isExampleOffer(offer) ? getMessages().growth.partners.sponsoredExample : getMessages().growth.partners.sponsored);
 
-export type PartnerFeed = { enabled: boolean; placements: Record<PlacementId, PlacementConfig>; offers: PartnerOffer[] };
-export const EMPTY_FEED: PartnerFeed = { enabled: false, placements: initialPlacements(), offers: [] };
+/** `measure`: the owner has switched on anonymous offer counts (shown, opened, tapped through; never who). */
+export type PartnerFeed = { enabled: boolean; measure: boolean; placements: Record<PlacementId, PlacementConfig>; offers: PartnerOffer[] };
+export const EMPTY_FEED: PartnerFeed = { enabled: false, measure: false, placements: initialPlacements(), offers: [] };
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown, max: number) => (typeof v === "string" && v.trim().length > 0 && v.length <= max ? v : null);
 const hexColour = (v: unknown) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : undefined);
@@ -153,5 +154,5 @@ export function parsePartnerFeed(raw: unknown): PartnerFeed {
     if (category === "Banking" && !disclosure) continue;
     offers.push({ id, brandId, brand, category, title, benefit, eligibility, terms, destination, endsOn, country: text(row.country, 60) ?? "Rwanda", language: text(row.language, 20) ?? "English", homeFeatured: row.homeFeatured === true, financialDisclosure: disclosure , brandColour: hexColour(row.brandColour), brandColourAlt: hexColour(row.brandColourAlt), brandText: row.brandText === "dark" ? "dark" : "light", logo: creativeUrl(row.logo), website: httpsLink(row.website), appUrl: httpsLink(row.appUrl), assets: parseAssets(row.assets) });
   }
-  return { enabled: true, placements, offers };
+  return { enabled: true, measure: raw.measure === true, placements, offers };
 }

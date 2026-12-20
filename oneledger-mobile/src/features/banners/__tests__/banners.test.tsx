@@ -3,7 +3,6 @@ import { Platform, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { ExperienceDiscoveryCard } from "@/features/app-experience/ExperienceDiscoveryCard";
-import { CaptureHomeCard } from "@/features/capture/CaptureHomeCard";
 import { GrowthHomeCard } from "@/features/growth/GrowthHomeCard";
 import { GuideSuggestion } from "@/features/guides/GuideSuggestion";
 import { GuidesHomeCard } from "@/features/guides/GuidesHomeCard";
@@ -80,7 +79,6 @@ const inGuides = (child: ReactElement) => <GuidesProvider>{child}</GuidesProvide
 
 const banners: [string, () => ReactElement, string, string][] = [
   ["next steps", () => <GrowthHomeCard />, "Your next steps", "Dismiss next steps"],
-  ["tracking invitation on Home", () => <CaptureHomeCard />, "Track your mobile money automatically", "Dismiss Automatic Tracking invitation"],
   ["tracking invitation on More", () => <TrackingConsole />, "Automatic Tracking", "Dismiss Automatic Tracking"],
   ["plans", () => <PlanPreviewCard />, "Explore plans", "Dismiss plans card"],
   ["first essentials", () => inGuides(<GuidesHomeCard loaded />), "A good place to start", "Dismiss introduction card"],
@@ -111,14 +109,6 @@ describe.each(banners)("the %s banner", (_name, make, text, label) => {
 });
 
 describe("tracking that has stopped working", () => {
-  it.each(["permission_required", "reauthentication_required"])("has no x on Home, even after the invitation was closed (%s)", async (state) => {
-    mockStore.set("ol.banner.v1.u1.capture-invite", "dismissed");
-    mockHealth.mockResolvedValue({ state });
-    await render(<CaptureHomeCard />);
-    expect(await screen.findByText(/Automatic Tracking/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Dismiss/ })).toBeNull();
-  });
-
   it("has no x on More, even after the invitation was closed", async () => {
     mockStore.set("ol.banner.v1.u1.tracking-invite", "dismissed");
     mockHealth.mockResolvedValue({ state: "reauthentication_required" });

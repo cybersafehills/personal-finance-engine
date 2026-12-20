@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { Button, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
-import { PartnerOfferBar, PartnerPreviewNotice, PartnerSquareCard, PartnerWideCard } from "@/features/partners/PartnerOfferCard";
+import { OfferViewCounter, PartnerOfferBar, PartnerPreviewNotice, PartnerSquareCard, PartnerWideCard } from "@/features/partners/PartnerOfferCard";
 import { usePartnerPreview } from "@/features/partners/PartnerPreviewProvider";
 import { lookup, useMessages } from "@/i18n/messages";
 import { eligiblePreviewOffers, PARTNER_CATEGORIES, type PartnerCategory, type PartnerOffer } from "@/features/partners/model";
@@ -32,6 +32,7 @@ export default function PartnerOffers() {
     {layoutOffers(offers).map(row => row.kind === "wide" ? <PartnerWideCard key={row.key} offer={row.offers[0]}/>
       : row.kind === "square" ? <View key={row.key} style={{ flexDirection: "row", gap: 10 }}>{row.offers.map(offer => <View key={offer.id} style={{ flex: 1 }}><PartnerSquareCard offer={offer}/></View>)}{row.offers.length === 1 ? <View style={{ flex: 1 }}/> : null}</View>
       : <PartnerOfferBar key={row.key} offer={row.offers[0]}/>)}
+    <OfferViewCounter offerIds={offers.map(offer => offer.id)}/>
     {!offers.length ? <EmptyState title={m.noMatch} description={m.noMatchBody} action={<Button label={m.reviewPreferences} variant="secondary" onPress={() => router.push("/partner-preferences")}/>}/> : null}
     <Text variant="caption" color="textMuted">{m.paidNote}</Text>
   </Screen>;

@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "me.oneledger.app",
-      "buildNumber": "2",
+      "buildNumber": "3",
       "infoPlist": {
         "CFBundleLocalizations": ["en", "fr"]
       },
@@ -124,7 +124,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "allowBackup": false,
-      "versionCode": 11,
+      "versionCode": 12,
       "icon": "./assets/branding/android-legacy-icon-1024.png",
       "blockedPermissions": [
         "android.permission.WRITE_CONTACTS"

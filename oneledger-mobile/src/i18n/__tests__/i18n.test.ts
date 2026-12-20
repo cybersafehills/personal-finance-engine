@@ -26,7 +26,8 @@ describe("languages", () => {
 
   it("has every English word in French, and no extra ones", () => {
     expect(paths(fr).sort()).toEqual(paths(en).sort());
-    expect(fr.plans.benefits.vip).toHaveLength(en.plans.benefits.vip.length);
+    expect(fr.plans.benefits.personal).toHaveLength(en.plans.benefits.personal.length);
+    expect(fr.plans.benefits.business).toHaveLength(en.plans.benefits.business.length);
   });
 
   it("shows English wherever the Kinyarwanda catalog has no word yet", () => {

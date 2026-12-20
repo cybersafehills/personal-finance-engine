@@ -10,8 +10,6 @@ export const RESEND_COOLDOWN_SECONDS = 60;
 
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 256;
-/** In English; screens show passwordRequirementHint(), in the current language. */
-export const PASSWORD_REQUIREMENT_HINT = `At least ${MIN_PASSWORD_LENGTH} characters, including a letter and a number.`;
 export const passwordRequirementHint = (): string => getMessages().signUp.passwordHint(MIN_PASSWORD_LENGTH);
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -53,3 +51,22 @@ export function codeErrorMessage(error: { code?: string; message: string }): str
 
 /** The digits of what was typed or pasted, cut to the code length. */
 export const cleanCode = (text: string): string => text.replace(/\D/g, "").slice(0, SIGNUP_CODE_LENGTH);
+
+/** An authenticator code: digits only, at most six, so a pasted "123 456" or a repeated autofill stays one code. */
+export const mfaDigits = (text: string): string => text.replace(/\D/g, "").slice(0, 6);
+
+/** A message when the second password differs from the first, once both are typed; otherwise null. */
+export function confirmPasswordError(password: string, confirm: string): string | null {
+  return password && confirm && password !== confirm ? getMessages().registration.passwordsDiffer : null;
+}
+
+/** Enough typed to try creating the account: an email, a password and the same password again. */
+export const registrationReady = (email: string, password: string, confirm: string): boolean =>
+  email.trim().length > 0 && password.length > 0 && password === confirm;
+
+/**
+ * The confirmation after the first password changes: kept only while it still equals the new
+ * password, otherwise emptied. So a password the person never typed (iOS's generated one,
+ * cleared on screen without telling the app) cannot sit unseen in both fields.
+ */
+export const confirmAfterPasswordChange = (password: string, confirm: string): string => (confirm === password ? confirm : "");

@@ -131,7 +131,7 @@ export function isGenerationDue(
     candidate.generation_time;
 }
 
-type SettledTransactionRow = {
+export type SettledTransactionRow = {
   id: string;
   direction: "in" | "out" | "neutral";
   principal_effect_rwf: number;
@@ -144,7 +144,7 @@ type SettledTransactionRow = {
 const SETTLED_TRANSACTION_COLUMNS =
   "id, direction, principal_effect_rwf, fee_effect_rwf, category, counterparty_name, occurred_at";
 
-async function fetchSettledTransactions(
+export async function fetchSettledTransactions(
   supabase: ServiceClient,
   workspaceId: string,
   startUtc: Date,
@@ -178,7 +178,7 @@ async function fetchSettledTransactions(
   );
 }
 
-function toReportTransactionFacts(
+export function toReportTransactionFacts(
   rows: SettledTransactionRow[],
 ): ReportTransactionFact[] {
   return rows.map((row) => ({
@@ -540,6 +540,8 @@ export async function generateDailyReportForCandidate(
   supabase: ServiceClient,
   candidate: ReportPreferenceCandidate,
   nowInstant: Date,
+  /** False for the cron: nobody is asking, so only plan credits may be spent. */
+  boughtOk = true,
 ): Promise<GenerationOutcome> {
   let key: string | null = null;
   let reportReserved = false;
@@ -576,7 +578,7 @@ export async function generateDailyReportForCandidate(
     );
     if (access.status !== "allowed") return { status: "no_access" };
     key = `${candidate.user_id}:${Math.floor(periodStartUtc.getTime() / 1000)}`;
-    const reservation = await reserveCredit(supabase, candidate.workspace_id, "reports", key);
+    const reservation = await reserveCredit(supabase, candidate.workspace_id, "reports", key, 1, boughtOk, candidate.user_id);
     if (reservation === "exhausted") return { status: "credits_exhausted" };
     if (reservation === "reserved" || reservation === "committed") return { status: "no_data_needed" };
     reportReserved = reservation === "acquired";
@@ -719,7 +721,7 @@ export async function generateDailyReportForCandidate(
     // never blocking generation. generateReportCommentary already
     // swallows every failure mode and returns null; per-user opt-in via
     // report_preferences.include_ai_analysis is the gate here.
-    const aiReservation = candidate.include_ai_analysis ? await reserveCredit(supabase, candidate.workspace_id, "ai", key) : null;
+    const aiReservation = candidate.include_ai_analysis ? await reserveCredit(supabase, candidate.workspace_id, "ai", key, 1, boughtOk, candidate.user_id) : null;
     aiReserved = aiReservation === "acquired";
     const aiPayload = aiReserved || aiReservation === "disabled"
       ? await generateReportCommentary(
@@ -840,6 +842,7 @@ export async function runDailyReportGenerationTick(
       supabase,
       candidate,
       nowInstant,
+      false,
     );
     if (outcome.status === "generated") summary.generated += 1;
     else if (outcome.status === "already_exists") summary.alreadyExists += 1;

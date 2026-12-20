@@ -122,7 +122,7 @@ export async function runBillProcessingTick(
           summary.skipped += 1;
           continue;
         }
-        const credit = await reserveCredit(admin, doc.workspace_id, "extractions", doc.id);
+        const credit = await reserveCredit(admin, doc.workspace_id, "extractions", doc.id, 1, false);
         if (credit !== "acquired" && credit !== "disabled") { summary.skipped += 1; continue; }
         creditReserved = credit === "acquired";
         const claim = await systemTransition(admin, doc.id, "scanning");

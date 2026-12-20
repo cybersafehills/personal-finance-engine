@@ -55,6 +55,13 @@ export async function setDelivery(form: FormData) {
   back("/platform/partners/placements", error ? "err" : "ok", error ? friendlyError(error.message) : enabled ? "Delivery is ON. Approved offers can now reach users." : "Delivery is OFF. No sponsored content reaches users.");
 }
 
+export async function setMeasurement(form: FormData) {
+  const session = await requireSession();
+  const enabled = str(form, "enabled", 5) === "true";
+  const { error } = await session.supabase.rpc("console_partner_measurement_set", { p_enabled: enabled });
+  back("/platform/partners/placements", error ? "err" : "ok", error ? friendlyError(error.message) : enabled ? "Counting is ON. The apps now report anonymous totals." : "Counting is OFF. Nothing new is recorded.");
+}
+
 const BUCKET = "partner-creatives";
 const PATH_OK = (id: string, prefix: string, path: string) => path.startsWith(`${id}/${prefix}-`) && /^[0-9a-f-]{36}\/[a-z]+-[0-9a-f-]{36}\.(png|jpg|webp)$/.test(path);
 

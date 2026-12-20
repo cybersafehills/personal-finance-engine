@@ -9,6 +9,7 @@ import { Platform, View } from "react-native";
 
 import { useSession } from "@/features/auth/SessionProvider";
 import { PlanGoals } from "@/features/goals/PlanGoals";
+import { PlanRecurring } from "@/features/recurring/PlanRecurring";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { BudgetDrafts } from "./BudgetDrafts";
@@ -115,6 +116,7 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
       ) : null}
 
       {embedded && activeId ? <PlanGoals key={activeId} workspaceId={activeId} /> : null}
+      {embedded && activeId ? <PlanRecurring key={`recurring:${activeId}`} workspaceId={activeId} /> : null}
     </Screen>
   );
 }

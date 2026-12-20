@@ -16,6 +16,7 @@ import { displayName } from "../../../lib/display-name";
 import { isSupportedCurrency } from "../../../lib/money";
 import { getPaymentLinkForTransaction } from "../../../lib/pay/intents";
 import { isAssistedPayEnabled } from "../../../lib/pay/gate";
+import { isRecurringPaymentsEnabled } from "../../../lib/recurring/gate";
 import { messages } from "../../../lib/ussd/messages";
 import Link from "next/link";
 import { MoneyAmount } from "../../../components/MoneyAmount";
@@ -145,6 +146,15 @@ export default async function TransactionDetailPage({
         }`
       : null;
 
+  // "Make this repeat": opens a recurring payment prefilled from this one
+  // (RECURRING_PAYMENTS_ENABLED). The page re-reads the transaction within the
+  // active Space; a failed or zero-amount one is not offered.
+  const makeRepeatHref =
+    !isFailed && transaction.direction !== "neutral" && transaction.amount_rwf !== 0 &&
+      isRecurringPaymentsEnabled(activeWorkspaceId)
+      ? `/recurring?new=1&from=${encodeURIComponent(transaction.id)}`
+      : null;
+
   return (
     <SenderPhotosScope transactions={[transaction]}>
     <div className="flex flex-col gap-4">
@@ -188,6 +198,15 @@ export default async function TransactionDetailPage({
             ? displayName(transaction)
             : "this recipient"}{" "}
           again
+        </Link>
+      )}
+
+      {makeRepeatHref && (
+        <Link
+          href={makeRepeatHref}
+          className="flex min-h-11 items-center justify-center rounded-control border border-border-subtle bg-surface px-4 py-2.5 text-sm font-medium text-text-primary hover:border-accent"
+        >
+          Make this repeat
         </Link>
       )}
 

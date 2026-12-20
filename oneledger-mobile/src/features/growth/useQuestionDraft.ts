@@ -8,7 +8,7 @@ import { loadPendingSignup } from "@/features/auth/pending-signup";
 import { trackGrowth } from "./analytics";
 import { parseHandoff } from "./attribution";
 import { loadGrowthConfiguration } from "./configuration";
-import { draftStep, emptyDraft, loadDraft, saveDraft, updateDraft, type Draft } from "./draft";
+import { INTRO_SCREEN_IDS, draftStep, emptyDraft, loadDraft, onDraftConsent, saveDraft, updateDraft, type Draft, type IntroScreen } from "./draft";
 import type { Answers, StepId } from "./flow";
 import { connectPreaccountTelemetry } from "./preaccount-events";
 import { getMessages } from "@/i18n";
@@ -48,6 +48,9 @@ export function useQuestionDraft(onArrive: (at: StepId | null, draft: Draft, pen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Consent is asked on the account step, over these screens: take its answer, so a later save here keeps it.
+  useEffect(() => onDraftConsent((given) => setDraft((d) => (d ? { ...d, analyticsConsent: given } : d))), []);
+
   const answers: Answers = useMemo(() => draft?.answers ?? {}, [draft?.answers]);
   const consent = draft?.analyticsConsent;
   const configurationId = draft?.configurationId;
@@ -65,19 +68,39 @@ export function useQuestionDraft(onArrive: (at: StepId | null, draft: Draft, pen
     void saveDraft(next).catch(() => setProblem(getMessages().questions.draftNotSaved));
   }
 
-  /** The end of the questions: keeps the plan choice before an account is made. True when saved. */
-  async function saveChoices(from: StepId): Promise<boolean> {
-    if (saving) return false;
-    setProblem(null);
-    trackGrowth("onboarding_step_completed", { step: from, plan: resolved.plan, interval: resolved.interval, source: resolved.source }, `done-${from}-${stamp()}`);
-    trackGrowth("registration_started", {}, `registration-start-${stamp()}`);
+  /** Keeps the plan choice and moves the draft on to the account. True when saved. */
+  async function toAccount(extra: { introSkipped?: boolean; introSkippedFrom?: IntroScreen }): Promise<boolean> {
     // The choice is kept; the account comes next. Nothing is charged or granted.
-    const next = updateDraft(draft ?? emptyDraft(stamp()), { step: "account", selection: { plan: resolved.plan, interval: resolved.interval }, selectionSource: resolved.source }, stamp());
+    const next = updateDraft(draft ?? emptyDraft(stamp()), { step: "account", selection: { plan: resolved.plan, interval: resolved.interval }, selectionSource: resolved.source, ...extra }, stamp());
     setSaving(true);
     try { await saveDraft(next); setDraft(next); return true; }
     catch { setProblem(getMessages().questions.choicesNotSaved); return false; }
     finally { setSaving(false); }
   }
 
-  return { draft, answers, resolved, configurationId, problem, saving, commit, saveChoices };
+  /** The end of the questions: keeps the plan choice before an account is made. True when saved. */
+  async function saveChoices(from: StepId): Promise<boolean> {
+    if (saving) return false;
+    setProblem(null);
+    trackGrowth("onboarding_step_completed", { step: from, plan: resolved.plan, interval: resolved.interval, source: resolved.source }, `done-${from}-${stamp()}`);
+    trackGrowth("registration_started", {}, `registration-start-${stamp()}`);
+    // Someone who skipped, came back and answered them all is no longer a skip.
+    return toAccount({ introSkipped: false });
+  }
+
+  /**
+   * "Skip to sign-up" from any screen before the account. Answers given so far are kept; a
+   * missing intent leaves the plan suggestion at its default. Reported as a skip whose step
+   * names where it happened (an event the server already accepts). True when saved.
+   */
+  async function skipToAccount(from: StepId): Promise<boolean> {
+    if (saving) return false;
+    setProblem(null);
+    trackGrowth("onboarding_step_skipped", { step: `intro_from_${from}`, ...configurationProps(configurationId) }, `skip-intro-${from}-${stamp()}`);
+    trackGrowth("registration_started", {}, `registration-start-${stamp()}`);
+    const screen = (INTRO_SCREEN_IDS as readonly string[]).includes(from) ? (from as IntroScreen) : undefined;
+    return toAccount({ introSkipped: true, introSkippedFrom: screen });
+  }
+
+  return { draft, answers, resolved, configurationId, problem, saving, commit, saveChoices, skipToAccount };
 }

@@ -15,8 +15,9 @@ it("selects the snapped plan after a user swipe, without treating programmatic s
   await fireEvent(carousel, "scrollBeginDrag");
   await fireEvent(carousel, "momentumScrollEnd", end);
   expect(select).toHaveBeenCalledWith("vip");
-  await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
-  expect(select).toHaveBeenLastCalledWith("business");
+  await fireEvent.press(screen.getByRole("button", { name: "Show Personal Plus" }));
+  expect(select).toHaveBeenLastCalledWith("vip");
+  expect(screen.queryByRole("button", { name: "Show Business" })).toBeNull();
 });
 
 it("keeps plan navigation usable when an image fails or the brand is switched off", async () => {

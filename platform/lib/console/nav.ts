@@ -42,6 +42,7 @@ export const NAV: NavGroup[] = [
       { label: "Billing & Payments", icon: "card", href: "/revenue/billing", permission: "view_pricing", description: "Go-live readiness and provider controls" },
       { label: "Revenue Analytics", icon: "trend", href: "/revenue/analytics", permission: "view_pricing", description: "Verified subscriptions and recurring value" },
       { label: "Refunds & Reconciliation", icon: "receipt", href: "/revenue/refunds", permission: "view_pricing", description: "How provider notifications were applied" },
+      { label: "Credits", icon: "gift", href: "/revenue/credits", permission: "view_credits", description: "OneLedger Credits: prices, rewards, balances and adjustments" },
     ],
   },
   {

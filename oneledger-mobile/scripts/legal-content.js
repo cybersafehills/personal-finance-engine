@@ -2,6 +2,7 @@
 // own pages, so the two can't drift. After editing either web page run:
 //   node scripts/legal-content.js
 // src/__tests__/legal/content.test.ts fails until you do.
+/* global __dirname */
 const fs = require("fs");
 const path = require("path");
 

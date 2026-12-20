@@ -40,7 +40,7 @@ describe("growth screens in French", () => {
 
   it("writes the plan limit and the purchase disclosure in French", () => {
     expect(planLimitText({ code: "plan_limit_reached", kind: "wallets", limit: 1, plan: "free" }))
-      .toBe("Votre formule comprend jusqu’à 1 portefeuille. Tout ce que vous avez déjà reste disponible. Comparez les formules dans Formule et facturation.");
+      .toBe("Votre formule permet jusqu'à 1 portefeuille. Tout ce que vous avez déjà reste disponible. Comparez les formules dans Formule et facturation.");
     expect(subscriptionDisclosure({ plan: "vip", interval: "monthly" }, { price: "2,49\u00a0$", trialDays: null }).details[0])
       .toBe("OneLedger Personal Plus, abonnement mensuel pour cet Espace.");
   });

@@ -1,105 +1,20 @@
-// Words for partners, referrals, plans, welcome and the older sign-up screens. English is the source; French must have the same shape, or tsc fails.
+// Words for partners, referrals, welcome and the older sign-up screens. English is the source; French must have the same shape, or tsc fails.
 //
 // Words that come from shared lists (web/shared, marketing) are looked up by id: English tables
 // repeat the shared list's own words, French translates them.
-import { CREDIT_LABELS, COUNT_LABELS, type CreditKind } from "../../../../web/shared/pricing-policy";
-import { planLimitMessage, type PlanLimitError, type PlanLimitKind } from "../../../../web/shared/plan-limits";
 import {
-  daysOf, invitationText, offerRules, offerTitle, qualifyText, rewardPlanLabel, rewardState, rewardTitle, shareMessage,
+  creditSteps, daysOf, invitationText, offerBlurb, offerRules, offerTitle, qualifyText, rewardPlanLabel, rewardState, rewardTitle, shareMessage,
   type ReferralInvitation, type ReferralOffer, type ReferralReward, type ReferralSummary, type RewardPlan,
 } from "../../../../web/shared/referrals";
 
 import { CHALLENGE_OPTIONS, GOAL_OPTIONS, HABIT_OPTIONS, INTENT_OPTIONS, PROVIDER_OPTIONS, STEPS } from "../../../../web/shared/growth-flow";
 import { PREVIEW_POINTS } from "../../features/growth/preview";
 
-type PlanKey = "personal" | "vip" | "business";
-type Pitch = Record<PlanKey, { headline: string; pitch: string }>;
 /** English tables built from the shared lists themselves, so they can't drift. */
 const table = (pairs: readonly (readonly [string, string])[]): Record<string, string> => Object.fromEntries(pairs);
 const same = (words: readonly string[]): Record<string, string> => table(words.map((w) => [w, w] as const));
 
 const en = {
-  plan: {
-    /** The plan names as sold; only Free changes in French. */
-    free: "Free",
-    unavailable: "Plan unavailable",
-    creditNotice: (label: string, remaining: number, limit: number, date: string) => `${label} · ${remaining}/${limit} credits remaining · resets ${date}`,
-    overviewTitle: "Plan & billing",
-    overviewSub: "Your Space's plan and allowances",
-    refreshPlan: "Refresh your plan",
-    monthlyCredits: "Monthly credits",
-    refreshes: (date: string) => `Refreshes ${date}`,
-    noPurchases: "Subscription purchases are unavailable on this device. USD list prices are shown for comparison.",
-    pricePerMonth: (name: string, price: string) => `${name} · ${price}/month`,
-    unlimited: "Unlimited",
-    perMonth: (label: string) => `${label} / month`,
-    chooseSpace: "Choose a Space first.",
-    activities: ["A little clarity, every day.", "More room for your goals.", "Give your business a clear view."] as readonly string[],
-    retryArt: (name: string) => `Retry ${name} illustration`,
-    reloadImage: "Reload image",
-    showPlan: (name: string) => `Show ${name}`,
-    trialTitle: "Your OneLedger trial",
-    trialTitlePlan: (name: string) => `Your OneLedger ${name} trial`,
-    daysRemaining: (n: number) => `${n} ${n === 1 ? "day" : "days"} remaining`,
-    dismissTrial: "Dismiss trial reminder",
-    trialDaysUsed: "Trial days used",
-    daysUsed: (used: number, total: number) => `${used} of ${total} days used · `,
-    ends: (date: string) => `ends ${date}`,
-    manageTrial: "Manage my trial",
-    today: "Today",
-    opensInFull: (name: string) => `${name} opens in full. You pay nothing.`,
-    duringTrial: "During your trial",
-    homeShowsDays: "Home shows how many days you have left.",
-    firstPayment: (price: string, unit: string) => `First payment of ${price}, then every ${unit} until you cancel.`,
-    howTrialWorks: "How your free trial works",
-    planAndPeriod: (name: string, period: string) => `OneLedger ${name} · ${period}`,
-    cancelBefore: (date: string) => `To pay nothing, cancel in your App Store subscriptions at least 24 hours before ${date}.`,
-    startTrial: (days: number) => `Start my ${days}-day free trial`,
-    noPaymentToday: (price: string, unit: string) => `No payment today · Then ${price}/${unit} · Renews until you cancel`,
-    termsOfUse: "Terms of Use",
-    terms: "Terms",
-    privacyNotice: "Privacy notice",
-    privacy: "Privacy",
-    trialStarted: (name: string) => `Your ${name} trial has started`,
-    freeUntil: (date: string, price: string | null, unit: string) => `Free until ${date}. ${price ? `Then ${price} every ${unit} until you cancel.` : "Then it renews until you cancel."}`,
-    explore: "Explore OneLedger",
-    pitch: {
-      personal: { headline: "A little more clarity. Every day.", pitch: "Organise your wallets and build better money habits." },
-      vip: { headline: "More room for your financial ambitions.", pitch: "Plan further ahead and manage household money together." },
-      business: { headline: "Your business finances, in order.", pitch: "Organise business transactions and manage team access." },
-    } as Pitch,
-    /** What a store purchase or restore says (billing.ts, apple-store.ts). */
-    store: {
-      notAvailable: "Subscriptions aren't available yet. Nothing was charged.",
-      chooseSpace: "Choose a Space first. Nothing was charged.",
-      restoreNotAvailable: "Restoring purchases isn't available yet.",
-      processing: "Your payment went through. We're still updating your plan. It will appear here shortly, and you won't be charged again.",
-      held: "Your payment is recorded, but we couldn't add it to this Space. Contact support and we'll sort it out. Please don't buy again.",
-      otherAccount: "This Apple subscription belongs to a different OneLedger account. Sign in to that account to use it.",
-      noAnswer: "Couldn't reach OneLedger, so nothing was started or charged. Check your connection and try again.",
-      productMissing: "That plan isn't available in the App Store right now. Nothing was charged.",
-      finishMfa: "Finish two-step verification first. Nothing was charged.",
-      storeFailed: "The App Store couldn't complete this purchase. If you were charged, your plan will update by itself.",
-      restoreFailed: "Couldn't check your purchases with the App Store. Please try again.",
-      noneFound: "We found no active subscription for this Apple Account.",
-      restored: "Your subscription is active in the Space it was bought for.",
-      restoreUnreached: "We found your subscription but couldn't reach OneLedger. Please try again.",
-    },
-    /** What App Review asks to be said before a purchase (disclosure.ts). */
-    disclosure: {
-      price: (price: string, unit: string) => `${price} per ${unit}`,
-      trialHeadline: (days: number, price: string) => `${days} days free, then ${price}. Renews until you cancel.`,
-      headline: (price: string) => `${price}. Renews until you cancel.`,
-      what: (name: string, period: string) => `OneLedger ${name}, ${period.toLowerCase()} subscription for this Space.`,
-      charged: "Payment is charged to your Apple Account when you confirm.",
-      renews: (unit: string) => `It renews by itself every ${unit} unless you cancel at least 24 hours before the current period ends.`,
-      manage: "Manage or cancel any time in Settings > your name > Subscriptions.",
-    },
-    credits: CREDIT_LABELS as Record<CreditKind, string>,
-    counts: COUNT_LABELS as Record<string, string>,
-    /** The shared "your plan is full" message (web/shared/plan-limits.ts). */
-    limit: (error: PlanLimitError): string => planLimitMessage(error, { plansVisible: true }),
-  },
 
   partners: {
     previewNotice: "Design preview · fictional offers, not redeemable",
@@ -216,7 +131,6 @@ const en = {
     earned: (days: number) => `Free days earned: ${days}`,
     plainShare: (website: string) => `I use OneLedger to keep track of my money. Have a look: ${website}`,
     shareOneLedger: "Share OneLedger",
-    defaultMessage: "When a friend gets going, the free days are added for you.",
     noOffer: "No offer is running right now, but you can still tell someone about OneLedger.",
     yourCodeLabel: (spelled: string) => `Your code: ${spelled}`,
     yourCode: "Your code",
@@ -262,9 +176,13 @@ const en = {
     hintWaiting: "Your free days are waiting. See what is left to do.",
     hintAddCode: "Invited by a friend? Add their code.",
     /** The shared sentences (web/shared/referrals.ts). French writes its own. */
-    planLabel: (plan: RewardPlan): string => rewardPlanLabel(plan),
+    planLabel: (plan: RewardPlan | null): string => rewardPlanLabel(plan),
     daysOf: (n: number): string => daysOf(n),
     offerTitle: (o: ReferralOffer): string => offerTitle(o),
+    /** The line under the title when the campaign has no message of its own. */
+    offerBlurb: (o: ReferralOffer): string => offerBlurb(o),
+    /** The three steps of a credits campaign. */
+    creditSteps: (o: ReferralOffer): [string, string][] => creditSteps(o),
     qualifyText: (o: ReferralOffer): string => qualifyText(o),
     offerRules: (o: ReferralOffer, formatDate: (iso: string) => string): string[] => offerRules(o, formatDate),
     shareMessage: (s: Pick<ReferralSummary, "offer" | "code" | "url">): string => shareMessage(s),
@@ -375,100 +293,6 @@ const en = {
 };
 
 const fr: typeof en = {
-  plan: {
-    free: "Gratuit",
-    unavailable: "Formule indisponible",
-    creditNotice: (label, remaining, limit, date) => `${label} · ${remaining}/${limit} crédits restants · renouvelés le ${date}`,
-    overviewTitle: "Formule et facturation",
-    overviewSub: "La formule et les quotas de votre Espace",
-    refreshPlan: "Actualiser la formule",
-    monthlyCredits: "Crédits mensuels",
-    refreshes: (date) => `Renouvelés le ${date}`,
-    noPurchases: "Les abonnements ne peuvent pas être achetés sur cet appareil. Les prix catalogue en USD sont indiqués pour comparaison.",
-    pricePerMonth: (name, price) => `${name} · ${price}/mois`,
-    unlimited: "Illimité",
-    perMonth: (label) => `${label} / mois`,
-    chooseSpace: "Choisissez d’abord un Espace.",
-    activities: ["Un peu plus de clarté, chaque jour.", "Plus de place pour vos objectifs.", "Une vue claire sur votre entreprise."],
-    retryArt: (name) => `Recharger l’illustration ${name}`,
-    reloadImage: "Recharger l’image",
-    showPlan: (name) => `Afficher ${name}`,
-    trialTitle: "Votre essai OneLedger",
-    trialTitlePlan: (name) => `Votre essai OneLedger ${name}`,
-    daysRemaining: (n) => `${n} ${n <= 1 ? "jour restant" : "jours restants"}`,
-    dismissTrial: "Masquer le rappel d’essai",
-    trialDaysUsed: "Jours d’essai utilisés",
-    daysUsed: (used, total) => `${used} ${used <= 1 ? "jour utilisé" : "jours utilisés"} sur ${total} · `,
-    ends: (date) => `fin le ${date}`,
-    manageTrial: "Gérer mon essai",
-    today: "Aujourd’hui",
-    opensInFull: (name) => `${name} s’ouvre en entier. Vous ne payez rien.`,
-    duringTrial: "Pendant votre essai",
-    homeShowsDays: "L’accueil indique combien de jours il vous reste.",
-    firstPayment: (price, unit) => `Premier paiement de ${price}, puis chaque ${unit} jusqu’à ce que vous résiliiez.`,
-    howTrialWorks: "Comment fonctionne votre essai gratuit",
-    planAndPeriod: (name, period) => `OneLedger ${name} · ${period}`,
-    cancelBefore: (date) => `Pour ne rien payer, résiliez dans vos abonnements App Store au moins 24\u00a0heures avant le ${date}.`,
-    startTrial: (days) => `Commencer mon essai gratuit de ${days}\u00a0jours`,
-    noPaymentToday: (price, unit) => `Rien à payer aujourd’hui · Puis ${price}/${unit} · Renouvelé jusqu’à résiliation`,
-    termsOfUse: "Conditions d’utilisation",
-    terms: "Conditions",
-    privacyNotice: "Avis de confidentialité",
-    privacy: "Confidentialité",
-    trialStarted: (name) => `Votre essai ${name} a commencé`,
-    freeUntil: (date, price, unit) => `Gratuit jusqu’au ${date}. ${price ? `Puis ${price} chaque ${unit} jusqu’à ce que vous résiliiez.` : "Puis il se renouvelle jusqu’à ce que vous résiliiez."}`,
-    explore: "Découvrir OneLedger",
-    pitch: {
-      personal: { headline: "Un peu plus de clarté. Chaque jour.", pitch: "Organisez vos portefeuilles et prenez de meilleures habitudes." },
-      vip: { headline: "Plus de place pour vos ambitions financières.", pitch: "Voyez plus loin et gérez l’argent du foyer ensemble." },
-      business: { headline: "Les finances de votre entreprise, en ordre.", pitch: "Organisez les transactions de l’entreprise et gérez les accès de l’équipe." },
-    },
-    store: {
-      notAvailable: "Les abonnements ne sont pas encore disponibles. Rien n’a été facturé.",
-      chooseSpace: "Choisissez d’abord un Espace. Rien n’a été facturé.",
-      restoreNotAvailable: "La restauration des achats n’est pas encore disponible.",
-      processing: "Votre paiement est passé. Nous mettons encore votre formule à jour. Elle apparaîtra ici sous peu, et vous ne serez pas facturé à nouveau.",
-      held: "Votre paiement est enregistré, mais nous n’avons pas pu l’ajouter à cet Espace. Contactez l’assistance et nous réglerons cela. Merci de ne pas racheter.",
-      otherAccount: "Cet abonnement Apple appartient à un autre compte OneLedger. Connectez-vous à ce compte pour l’utiliser.",
-      noAnswer: "Impossible de joindre OneLedger\u00a0: rien n’a été lancé ni facturé. Vérifiez votre connexion et réessayez.",
-      productMissing: "Cette formule n’est pas disponible sur l’App Store pour le moment. Rien n’a été facturé.",
-      finishMfa: "Terminez d’abord la vérification en deux étapes. Rien n’a été facturé.",
-      storeFailed: "L’App Store n’a pas pu finaliser cet achat. Si vous avez été facturé, votre formule se mettra à jour d’elle-même.",
-      restoreFailed: "Impossible de vérifier vos achats auprès de l’App Store. Veuillez réessayer.",
-      noneFound: "Aucun abonnement actif trouvé pour ce compte Apple.",
-      restored: "Votre abonnement est actif dans l’Espace pour lequel il a été acheté.",
-      restoreUnreached: "Nous avons trouvé votre abonnement, mais impossible de joindre OneLedger. Veuillez réessayer.",
-    },
-    disclosure: {
-      price: (price, unit) => `${price} par ${unit}`,
-      trialHeadline: (days, price) => `${days}\u00a0jours gratuits, puis ${price}. Renouvelé jusqu’à résiliation.`,
-      headline: (price) => `${price}. Renouvelé jusqu’à résiliation.`,
-      what: (name, period) => `OneLedger ${name}, abonnement ${period.toLowerCase()} pour cet Espace.`,
-      charged: "Le paiement est débité de votre compte Apple lorsque vous confirmez.",
-      renews: (unit) => `Il se renouvelle automatiquement chaque ${unit}, sauf résiliation au moins 24\u00a0heures avant la fin de la période en cours.`,
-      manage: "Gérez ou résiliez à tout moment dans Réglages > votre nom > Abonnements.",
-    },
-    credits: {
-      reports: "Rapports financiers", statements: "États financiers", ai: "Analyses IA",
-      packs: "Dossiers financiers", extractions: "Extractions de factures", accountant: "Dossiers comptables",
-    },
-    counts: {
-      wallets: "Portefeuilles actifs", budgets: "Budgets actifs", goals: "Objectifs d’épargne actifs", members: "Personnes (propriétaire compris)",
-      sources: "Sources connectées", rules: "Règles de catégorisation", schedules: "Envois de relevés programmés",
-      templates: "Modèles d’import", email_recipients: "Destinataires des rapports par e-mail",
-    },
-    limit: (error) => {
-      const noun = FR_LIMIT_NOUN[error.kind];
-      const head = error.limit === null
-        ? `Vous avez atteint la limite de votre formule pour ${noun.many}.`
-        : error.limit === 0 ? `Passez à une formule supérieure pour créer ${noun.many}.`
-        : `Votre formule comprend jusqu’à ${error.limit} ${error.limit <= 1 ? noun.one : noun.many}.`;
-      const tail = error.kind === "members"
-        ? "Les membres actuels et les invitations en attente restent inchangés."
-        : "Tout ce que vous avez déjà reste disponible.";
-      return `${head} ${tail} Comparez les formules dans Formule et facturation.`;
-    },
-  },
 
   partners: {
     previewNotice: "Aperçu de conception · offres fictives, non utilisables",
@@ -583,7 +407,6 @@ const fr: typeof en = {
     earned: (days) => `Jours gratuits gagnés\u00a0: ${days}`,
     plainShare: (website) => `J’utilise OneLedger pour suivre mon argent. Jetez un œil\u00a0: ${website}`,
     shareOneLedger: "Partager OneLedger",
-    defaultMessage: "Quand un ami se lance, les jours gratuits vous sont ajoutés.",
     noOffer: "Aucune offre en cours pour le moment, mais vous pouvez quand même parler de OneLedger autour de vous.",
     yourCodeLabel: (spelled) => `Votre code\u00a0: ${spelled}`,
     yourCode: "Votre code",
@@ -630,8 +453,11 @@ const fr: typeof en = {
     hintAddCode: "Invité par un ami\u00a0? Ajoutez son code.",
     planLabel: (plan) => rewardPlanLabel(plan),
     daysOf: (n) => frDays(n),
+    // Credits campaigns are worded in both languages by web/shared/referrals.ts.
+    offerBlurb: (o) => (o.credits ? offerBlurb(o, "fr") : "Quand un ami se lance, les jours gratuits vous sont ajoutés."),
+    creditSteps: (o) => creditSteps(o, "fr"),
     offerTitle: (o) => {
-      if (o.headline) return o.headline;
+      if (o.headline || o.credits) return offerTitle(o, "fr");
       const plan = rewardPlanLabel(o.plan);
       if (o.referrerDays && o.friendDays) {
         return o.referrerDays === o.friendDays ? `${frDays(o.referrerDays)} de ${plan} pour vous deux` : `Offrez ${frDays(o.friendDays)}, recevez ${frDays(o.referrerDays)} de ${plan}`;
@@ -640,6 +466,7 @@ const fr: typeof en = {
     },
     qualifyText: (o) => frQualify(o),
     offerRules: (o, formatDate) => {
+      if (o.credits) return offerRules(o, formatDate, "fr");
       const plan = rewardPlanLabel(o.plan);
       return [
         `Votre ami doit découvrir OneLedger et ajouter votre code dans les ${frDays(o.claimWindowDays)} qui suivent la confirmation de son e-mail.`,
@@ -651,6 +478,7 @@ const fr: typeof en = {
       ];
     },
     shareMessage: (s) => {
+      if (s.offer?.credits) return shareMessage(s, "fr");
       const gift = s.offer?.friendDays ? ` Vous recevez ${frDays(s.offer.friendDays)} de ${rewardPlanLabel(s.offer.plan)} gratuits une fois bien lancé.` : "";
       const code = s.code?.length === 8 ? ` Mon code\u00a0: ${s.code}.` : "";
       return `J’utilise OneLedger pour suivre mon argent. Rejoignez-moi.${gift}${code}${s.url ? ` ${s.url}` : ""}`;
@@ -855,17 +683,6 @@ function frQualify(o: Pick<ReferralOffer, "qualifyTransactions" | "qualifyActive
   const spread = o.qualifyActiveDays > 1 ? ` sur ${o.qualifyActiveDays}\u00a0jours différents` : "";
   return `enregistrer ${o.qualifyTransactions}\u00a0${o.qualifyTransactions <= 1 ? "transaction" : "transactions"}${spread} dans les ${frDays(o.qualifyWithinDays)} suivant l’inscription`;
 }
-const FR_LIMIT_NOUN: Record<PlanLimitKind, { one: string; many: string }> = {
-  wallets: { one: "portefeuille", many: "portefeuilles" },
-  budgets: { one: "budget actif", many: "budgets actifs" },
-  goals: { one: "objectif d’épargne actif", many: "objectifs d’épargne actifs" },
-  members: { one: "personne, propriétaire compris", many: "personnes, propriétaire compris" },
-  sources: { one: "source connectée", many: "sources connectées" },
-  rules: { one: "règle personnalisée", many: "règles personnalisées" },
-  schedules: { one: "envoi de relevé programmé", many: "envois de relevés programmés" },
-  templates: { one: "modèle d’import", many: "modèles d’import" },
-  email_recipients: { one: "destinataire des rapports par e-mail", many: "destinataires des rapports par e-mail" },
-};
 
 const growth = { en, fr };
 export default growth;

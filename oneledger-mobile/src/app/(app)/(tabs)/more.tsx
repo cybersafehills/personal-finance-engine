@@ -25,6 +25,8 @@ export default function More() {
   const { mode: partnerMode } = usePartnerPreview();
   const minimal = useMinimalMode();
   const { flags, ready } = useMoreFlagsState();
+  // Redraws on a language change; visibleGroups reads the same catalog.
+  useMessages();
   const [message, setMessage] = useState<string | null>(null);
   const t = useMessages().account;
   const { guideReset } = useLocalSearchParams<{ guideReset?: string }>();

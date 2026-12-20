@@ -1,0 +1,324 @@
+import { loadGrowthProfile, loadGrowthPresentation, saveGrowthProfile, markPaywallSeen, type GrowthPresentation } from "@/features/growth/profile";
+import { paywallContext, type GrowthProfile } from "../../../../web/shared/growth-profile";
+import { resolveSelection } from "@/features/growth/recommendation";
+import { trackGrowth } from "@/features/growth/analytics";
+import Feather from "@expo/vector-icons/Feather";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import * as Linking from "expo-linking";
+import { StatusBar } from "expo-status-bar";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
+
+import { Button, Text } from "@/components/ds";
+import { PressableScale } from "@/components/ds/PressableScale";
+import { DynamicSheet } from "@/components/motion/DynamicSheet";
+import { billingAvailable, manageSubscription, purchasePlan, restorePurchases, storeOffer } from "@/features/plan/billing";
+import { useBilling } from "@/features/plan/use-billing";
+import { SUBSCRIPTIONS_PAGE, subscriptionDisclosure } from "@/features/plan/disclosure";
+import { CurrentPlanDetails } from "@/features/plan/CurrentPlanDetails";
+import { PageFade, PAGE_FADE } from "@/features/plan/PageFade";
+import { PlanIncludes } from "@/features/plan/PlanIncludes";
+import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
+import { formatUsd, intervalFor, offeredIntervals, PLANS, priceUsdCents, type Interval, type PlanId } from "@/features/plan/catalog";
+import { loadPlan, loadCredits } from "@/features/plan/queries";
+import { useOnboardingIntent } from "@/features/onboarding/SetupGate";
+import { PLAN_ROOM } from "@/features/plan/rooms";
+import { PERSONAL_PLANS } from "@/features/plan/family";
+import { TrialStarted, TrialTimeline } from "@/features/plan/TrialScreens";
+import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
+import { useQuery } from "@/hooks/useQuery";
+import { config } from "@/lib/config";
+import { withAlpha } from "@/theme/alpha";
+import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { fonts } from "@/theme/typography";
+import { useMessages } from "@/i18n";
+import { fullDateTime as formatFullDateTime, intervalLabel, intervalNote, intervalUnit, tierLabel as planLabel } from "@/features/plan/words";
+
+/** Height of everything on the plans screen except the mascot box, at ordinary text size. */
+const BESIDE_TILE = 618;
+
+/** The store's price when it has one; otherwise the USD list price (#494). */
+const listPrice = (plan: PlanId, interval: Interval): string => {
+  const cents = priceUsdCents(plan, interval);
+  return cents === null ? "—" : formatUsd(cents);
+};
+
+/** Set when the screen is the last step of setup: what the account is for, and where to go next. */
+export type InSetup = { intent: string | null; onBack(): void; onDone(): Promise<string | null> };
+
+/**
+ * The plans screen. Every price, trial and purchase comes from the store (billing.ts); the server
+ * decides access. Nothing here unlocks anything. Personal and Business are shown apart.
+ */
+export function Paywall({ setup }: { setup?: InSetup }) {
+  const params = useLocalSearchParams();
+  const context = setup ? "onboarding" : paywallContext(params.context);
+  const savedIntent = useOnboardingIntent();
+  const intent = setup?.intent ?? savedIntent;
+  const activationRoute = params.activation === "android_tracking" ? "/connect" : params.activation === "ios_tracking" ? "/shortcuts" : "/";
+  const [presentation, setPresentation] = useState<GrowthPresentation | null>(null);
+  const [growth, setGrowth] = useState<GrowthProfile | null>(null);
+  const [policyNotice, setPolicyNotice] = useState<string | null>(null);
+  const selectionChanged = useRef(false);
+  const { colors, isDark } = useTheme();
+  const styles = useStyles();
+  const words = useMessages().paid;
+  const w = words.paywall;
+  const { width, height, fontScale } = useWindowDimensions();
+  // Size from the room between the notch and the home bar, not the whole window.
+  const insets = useContext(SafeAreaInsetsContext);
+  const usableHeight = height - (insets?.top ?? 0) - (insets?.bottom ?? 0);
+  const frameWidth = Math.min(width, 520);
+  const short = usableHeight < 720;
+  const largeText = fontScale > 1.3;
+  // The box gives up room first, so all four benefits stay in view above the pinned prices.
+  const tileRoom = short ? usableHeight * 0.19 : Math.max(usableHeight * 0.19, Math.min(usableHeight * 0.26, usableHeight - BESIDE_TILE));
+  const tileSize = Math.round(Math.min(frameWidth * 0.6, tileRoom));
+  const { activeId, active } = useActiveSpace();
+  const [selected, setSelected] = useState<PlanId>(active?.kind === "organization" || intent === "business" ? "business" : "vip");
+  const [interval, setInterval] = useState<Interval>("yearly");
+  const [sheet, setSheet] = useState<"current" | "selection" | "billing" | null>(null);
+  const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null);
+  const setLinkError = (text: string | null) => setNotice(text ? { text, bad: true } : null);
+  const billing = useBilling();
+  const load = useCallback(async () => {
+    if (!activeId) throw new Error(w.chooseSpace);
+    const [plan, credits] = await Promise.all([loadPlan(activeId), loadCredits(activeId).catch(() => null)]);
+    return { ...plan, credits };
+    // Read again when the store or the server reports a change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, billing]);
+  const { data, error, refreshing, refresh } = useQuery(load);
+  const offer = storeOffer({ plan: selected, interval });
+  // Only the store knows whether this person still has a free trial.
+  const offerTrial = offer !== null && offer.trialDays !== null;
+  const [step, setStep] = useState<{ name: "choose" } | { name: "timeline"; now: number } | { name: "started"; endsAt: string }>({ name: "choose" });
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  const onTimeline = step.name === "timeline";
+  useEffect(() => {
+    if (!onTimeline) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => { setStep({ name: "choose" }); return true; });
+    return () => back.remove();
+  }, [onTimeline]);
+  /** One path for a trial and for a paid plan; Apple's sheet shows which one it is. */
+  async function buy() {
+    setStarting(true);
+    setStartError(null);
+    setNotice(null);
+    try {
+      const result = await purchasePlan({ plan: selected, interval }, activeId);
+      if (result.status === "cancelled") return;
+      if (result.status === "failed") { setStartError(result.message); return; }
+      refresh();
+      if (result.status === "confirmed" && result.trialEndsAt) { setSheet(null); setStep({ name: "started", endsAt: result.trialEndsAt }); return; }
+      setSheet(null);
+      setStep({ name: "choose" });
+      // Setup ends once they have subscribed; there is nothing left to choose.
+      if (setup && result.status === "confirmed") { void closePlans(); return; }
+      setNotice({ bad: false, text: result.status === "confirmed" ? w.confirmed(plan.name)
+        : result.status === "pending" ? w.pendingApproval
+        : result.status === "scheduled" ? w.scheduled(plan.name)
+        : result.message });
+    } catch {
+      setStartError(w.buyFailed);
+    } finally {
+      setStarting(false);
+    }
+  }
+  async function restore() {
+    setNotice(null);
+    try { const { message, restored } = await restorePurchases(); setNotice({ text: message, bad: !restored }); refresh(); }
+    catch { setLinkError(w.restoreFailed); }
+  }
+  async function manage() {
+    setSheet(null);
+    try { await manageSubscription(); refresh(); }
+    catch { await Linking.openURL(SUBSCRIPTIONS_PAGE).catch(() => setLinkError(w.manageFallback)); }
+  }
+  useEffect(() => {
+    if (!config.growthOnboarding) return;
+    let cancelled = false;
+    void Promise.all([loadGrowthProfile(), loadGrowthPresentation()]).then(([profile, assigned]) => {
+      if (cancelled || !profile) return;
+      setGrowth(profile); setPresentation(assigned);
+      if (assigned) trackGrowth("experiment_exposed", { experiment: "paywall_intro", variant: assigned.variant, configuration: `cfg_${assigned.id.replaceAll("-", "")}`, context }, `exposure-${assigned.id}`);
+      const known = intent ?? profile.answers.intent ?? null;
+      if (!selectionChanged.current && context !== "onboarding" && context !== "marketing" && known === "business") setSelected("business");
+      if (!selectionChanged.current && (context === "onboarding" || context === "marketing")) {
+        const resolved = resolveSelection({ explicit: profile.selection, marketing: null, answers: profile.answers });
+        // What the account is for decides which screen opens, unless they picked a plan themselves.
+        const chosen = profile.source === "explicit" ? resolved.plan
+          : known === "business" ? "business" : known && resolved.plan === "business" ? "vip" : resolved.plan;
+        setSelected(chosen);
+        // A saved suggestion is not a choice of how often to pay: yearly stays the default.
+        setInterval(profile.source === "recommended" ? "yearly" : resolved.interval);
+      }
+    }).catch(() => {});
+    trackGrowth("paywall_viewed", { context }, `paywall-${context}-${Date.now()}`);
+    return () => { cancelled = true; };
+  }, [context, activeId, intent]);
+  const closePlans = useCallback(async () => {
+    if (selectionChanged.current && growth && (growth.selection?.plan !== selected || growth.selection?.interval !== interval)) {
+      await saveGrowthProfile({ ...growth, selection: { plan: selected, interval }, source: "explicit" }).catch(() => {});
+    }
+    if (context === "onboarding") {
+      try { await markPaywallSeen(); }
+      catch { setLinkError(w.saveProgressFailed); return; }
+      trackGrowth("onboarding_completed", { context }, "onboarding-completed");
+      if (setup) { const problem = await setup.onDone(); if (problem) { setLinkError(problem); return; } }
+      else router.replace(activationRoute);
+    } else router.back();
+    trackGrowth("paywall_dismissed", { context, ...(presentation ? {experiment: "paywall_intro" as const, variant: presentation.variant, configuration: `cfg_${presentation.id.replaceAll("-", "")}`} : {}) }, `dismiss-${Date.now()}`);
+  }, [growth, selected, interval, context, activationRoute, presentation, w, setup]);
+  useEffect(() => {
+    if (context !== "onboarding" || onTimeline) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => { if (setup) setup.onBack(); else void closePlans(); return true; });
+    return () => back.remove();
+  }, [context, onTimeline, closePlans, setup]);
+  const plan = PLANS.find(p => p.id === selected)!;
+  const period = { label: intervalLabel(interval), unit: intervalUnit(interval) };
+  function choosePlan(id: PlanId) {
+    setStartError(null);
+    selectionChanged.current = true;
+    setSelected(id);
+    setPolicyNotice(id === "business" && interval === "weekly" ? w.businessMonthly : null);
+    trackGrowth("paywall_plan_selected", { plan: id, context }, `paywall-plan-${Date.now()}`);
+    // Moving to a plan that isn't sold weekly moves the choice to monthly.
+    setInterval(current => intervalFor(id, current));
+  }
+  async function legal(path: "privacy" | "terms") {
+    setLinkError(null);
+    try { await Linking.openURL(`${config.apiBaseUrl}/legal/${path}`); }
+    catch { setLinkError(w.openFailed); }
+  }
+  const { room, ink } = PLAN_ROOM[selected];
+  const pill = { backgroundColor: withAlpha(colors.textPrimary, 0.07) };
+  // With large text or a very short window the price cards scroll, so the button stays on screen.
+  // A store that is connected but lacks a product shows no price; with no store at all, the USD list price.
+  const canBuy = billingAvailable();
+  const shownPrice = (option: Interval): string | null => storeOffer({ plan: selected, interval: option })?.price ?? (canBuy ? null : listPrice(selected, option));
+  const pinPrices = !largeText && usableHeight >= 560;
+  const choices = <View style={[styles.prices, largeText && styles.pricesStacked]}>{offeredIntervals(selected).map(option => {
+      const on = interval === option;
+      const label = intervalLabel(option), unit = intervalUnit(option), note = intervalNote(option);
+      const deal = storeOffer({ plan: selected, interval: option });
+      const free = deal?.trialDays ? w.daysFree(deal.trialDays) : null;
+      return <Pressable key={option} accessibilityRole="radio" accessibilityLabel={w.priceA11y(label, shownPrice(option) ? w.per(shownPrice(option)!, unit) : null, free)} accessibilityHint={option === "yearly" ? w.recommended : undefined} accessibilityState={{ checked: on }} onPress={() => { selectionChanged.current = true; setInterval(option); trackGrowth("paywall_interval_selected", { interval: option, context }, `interval-${Date.now()}`); }} style={[styles.price, short && styles.priceShort, largeText && styles.priceWide, on && { borderColor: colors[ink] }]}>
+        {option === "yearly" ? <View style={[styles.recommended, { backgroundColor: colors[ink] }]}><Text variant="caption" numberOfLines={1} style={[styles.fine, styles.recommendedText, { color: colors[room] }]}>{w.recommended}</Text></View> : null}
+        <View style={styles.priceHead}><Text variant="label">{label}</Text><View style={[styles.radio, on && { backgroundColor: colors[ink], borderColor: colors[ink] }]}>{on ? <Feather name="check" size={11} color={colors[room]}/> : null}</View></View>
+        {short ? null : <Text variant="caption" color="textSecondary">{note}</Text>}
+        <View><Text tabular numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>{shownPrice(option) ?? "—"}</Text><Text variant="caption" color="textSecondary" style={styles.unit}>{w.perUnit(unit)}</Text></View>
+        {free ? <Text variant="caption" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors[ink] }}>{free}</Text> : null}
+      </Pressable>;
+    })}</View>;
+  // A few small words at the foot of the page; hitSlop keeps them easy to touch.
+  const links = <View style={styles.links}>
+    <Pressable accessibilityRole="button" accessibilityLabel={words.billingTitle} onPress={() => setSheet("billing")} hitSlop={10} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{w.billingShort}</Text></Pressable>
+    {canBuy ? <Pressable accessibilityRole="button" accessibilityLabel={w.restore} onPress={() => void restore()} hitSlop={10} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{w.restore}</Text></Pressable> : null}
+    <Pressable accessibilityRole="link" accessibilityLabel={words.common.privacyNotice} onPress={() => void legal("privacy")} hitSlop={10} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{words.common.privacy}</Text></Pressable>
+    <Pressable accessibilityRole="link" accessibilityLabel={words.common.termsOfUse} onPress={() => void legal("terms")} hitSlop={10} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{words.common.terms}</Text></Pressable>
+  </View>;
+  const cta = offerTrial ? w.tryFree(plan.name) : w.continueWith(plan.name);
+  const disclosure = offer ? subscriptionDisclosure({ plan: selected, interval }, offer) : null;
+  // The price, the period and the automatic renewal always sit beside the button.
+  // When this device can't buy at all, one honest line instead of a banner.
+  const terms = disclosure ? disclosure.headline : canBuy ? w.notInStore : words.checkoutSoon;
+  const badge = offerTrial ? w.badgeTrial : w.badgeSecure;
+  return <SafeAreaView testID="paywall-room" style={[styles.safe, { backgroundColor: colors[room] }]} edges={["top", "left", "right", "bottom"]}>
+    <StatusBar style={isDark ? "light" : "dark"} />
+    {/* Inside setup the night scene has left iOS a light status bar; give this screen its own. */}
+    <Stack.Screen options={{ headerShown: false, title: w.screenTitle, ...(setup ? { statusBarStyle: isDark ? "light" as const : "dark" as const } : null) }} />
+    <View style={[styles.frame, { width: frameWidth }]}>
+      <View style={styles.header}>
+        {onTimeline
+          ? <Pressable accessibilityRole="button" accessibilityLabel={w.backToChoice} onPress={() => setStep({ name: "choose" })} style={[styles.close, pill]}><Feather name="arrow-left" size={22} color={colors.textPrimary}/></Pressable>
+          : <Pressable accessibilityRole="button" accessibilityLabel={w.close} onPress={() => void closePlans()} style={[styles.close, pill]}><Feather name="x" size={22} color={colors.textPrimary}/></Pressable>}
+        {step.name === "choose" ? <Pressable accessibilityRole="button" accessibilityLabel={w.viewCurrent} onPress={() => setSheet("current")} style={[styles.current, pill]}><Text variant="label">{w.yourPlan}</Text></Pressable> : null}
+      </View>
+      {step.name === "timeline" && offer ? <TrialTimeline selection={{ plan: selected, interval }} offer={offer} now={step.now} tileSize={tileSize} busy={starting} error={startError} onStart={() => void buy()} onTerms={() => void legal("terms")} onPrivacy={() => void legal("privacy")}/>
+        : step.name === "started" ? <TrialStarted selection={{ plan: selected, interval }} price={offer?.price ?? null} endsAt={step.endsAt} tileSize={tileSize} onDone={() => { if (setup) void closePlans(); else router.navigate("/"); }}/>
+        : <>
+      <View style={styles.scroll}>
+      <ScrollView testID="paywall-details-scroll" style={styles.scroll} contentContainerStyle={[styles.body, pinPrices && styles.bodyUnderFade]} scrollEnabled nestedScrollEnabled showsVerticalScrollIndicator>
+        <PlanCardCarousel selected={selected} onSelect={choosePlan} width={frameWidth} tileSize={tileSize}/>
+        <Pressable accessibilityRole="button" onPress={() => choosePlan(selected === "business" ? PERSONAL_PLANS[1] : "business")} hitSlop={6} style={styles.other}><Text variant="caption" style={[styles.otherText, { color: colors[ink] }]}>{selected === "business" ? w.toPersonal : w.toBusiness}</Text></Pressable>
+        {offerTrial ? <Text variant="caption" color="textSecondary" style={styles.center}>{w.tryFreeFor(offer.trialDays ?? 0)}</Text> : null}
+        {growth && (context === "onboarding" || context === "marketing") && resolveSelection({ explicit: growth.selection, marketing: null, answers: growth.answers }).plan === selected ? <View style={styles.pitch}><Text variant="bodyStrong">{presentation?.variant === "value" ? w.nextStepValue : w.nextStep}</Text><Text color="textSecondary">{resolveSelection({ explicit: growth.selection, marketing: null, answers: growth.answers }).reason}</Text></View> : null}
+        {policyNotice ? <Text accessibilityLiveRegion="polite" style={styles.center}>{policyNotice}</Text> : null}
+        <PlanIncludes plan={selected}/>
+        {pinPrices ? null : <View style={styles.scrolled}>{choices}{links}</View>}
+      </ScrollView>
+      {pinPrices ? <PageFade color={colors[room]}/> : null}
+      </View>
+      <View testID="paywall-action-bar" style={styles.footer}>
+        {pinPrices ? choices : null}
+        <PressableScale accessibilityRole="button" accessibilityLabel={cta} accessibilityState={{ disabled: !offer }} disabled={!offer} onPress={() => { setStartError(null); setNotice(null); if (offerTrial) { setStep({ name: "timeline", now: Date.now() }); } else setSheet("selection"); }} style={() => [styles.cta, !offer && styles.ctaOff]}><Text variant="bodyStrong" color="onSolid">{cta}</Text></PressableScale>
+        <View style={styles.badge}><Feather name="check-circle" size={13} color={colors.textPrimary}/><Text variant="caption" style={styles.badgeText}>{badge}</Text></View>
+        <Text variant="caption" color="textSecondary" style={[styles.center, styles.fine]}>{terms}</Text>
+        {context === "onboarding" || data?.plan === "free" ? <Pressable accessibilityRole="button" accessibilityLabel={words.free.continue} onPress={() => void closePlans()} hitSlop={8} style={styles.free}><Text variant="caption" color="textMuted">{words.free.continue}</Text></Pressable> : null}
+        {pinPrices ? links : null}
+        {notice ? <Text variant="caption" color={notice.bad ? "danger" : "textPrimary"} accessibilityRole="alert" style={styles.center}>{notice.text}</Text> : null}
+      </View>
+        </>}
+    </View>
+    <DynamicSheet visible={sheet !== null} onClose={() => setSheet(null)} expandable={sheet === "current"} contentStyle={styles.sheetContent}>
+        {sheet === "current" ? <>
+          <Text variant="heading" accessibilityRole="header">{w.currentTitle}</Text><Text color="textSecondary">{active?.name ? w.spaceLine(active.name) : w.thisSpace}</Text>
+          {data ? <><Text variant="title">{planLabel(data.plan)}{data.onTrial && !data.granted ? w.trialSuffix : ""}</Text>{data.onTrial && data.trialEndsAt ? <Text variant="caption">{w.trialEnds(formatFullDateTime(data.trialEndsAt))}</Text> : null}<Text variant="caption" color="textSecondary">{w.recordsStay}</Text>{data.granted ? <Text variant="caption">{w.granted({ earned: data.granted.earned, plan: planLabel(data.granted.plan), until: data.granted.endsAt ? formatFullDateTime(data.granted.endsAt) : null, paidSeparate: data.storedPlan !== "free" })}</Text> : null}{error ? <Text color="attention">{w.refreshFailed}</Text> : null}</> : error ? <Text color="attention" accessibilityRole="alert">{error}</Text> : <ActivityIndicator accessibilityLabel={w.loadingPlan} color={colors.brandAmber}/>}
+          {data ? <CurrentPlanDetails stored={data.plan} credits={data.credits}/> : null}
+          <Button label={refreshing ? w.refreshing : !data && error ? words.common.tryAgain : w.refresh} variant="secondary" loading={refreshing} onPress={refresh}/>
+          <Button label={w.manage} variant="ghost" onPress={() => void manage()}/>
+        </> : sheet === "billing" ? <>
+          <Text variant="heading" accessibilityRole="header">{words.billingTitle}</Text>
+          <Text variant="title">{w.oneLedgerPlan(plan.name)}</Text>
+          <View style={styles.summary}><Text>{period.label}</Text><Text variant="bodyStrong" tabular>{shownPrice(interval) ? w.perSlash(shownPrice(interval)!, period.unit) : w.notAvailable}</Text></View>
+          {disclosure ? disclosure.details.map(line => <Text key={line} variant="caption" color="textSecondary">{line}</Text>) : <Text variant="caption" color="textSecondary">{words.billingNoStore}</Text>}
+          {canBuy ? <Button label={w.manage} variant="secondary" onPress={() => void manage()}/> : null}
+        </> : <>
+          <Text variant="heading" accessibilityRole="header">{w.selection}</Text><Text variant="title">{w.oneLedgerPlan(plan.name)}</Text>
+          <View style={styles.summary}><Text>{period.label}</Text><Text variant="bodyStrong" tabular>{offer ? w.perSlash(offer.price, period.unit) : w.notAvailable}</Text></View>
+          {disclosure?.details.map(line => <Text key={line} variant="caption" color="textSecondary">{line}</Text>)}
+          {startError ? <Text variant="caption" color="danger" accessibilityRole="alert">{startError}</Text> : null}
+          <Button label={starting ? w.subscribing : w.subscribe(plan.name)} fullWidth loading={starting} disabled={!offer} onPress={() => void buy()} />
+        </>}
+        <Button label={w.backToPlans} variant="ghost" fullWidth onPress={() => setSheet(null)}/>
+    </DynamicSheet>
+  </SafeAreaView>;
+}
+
+const useStyles = makeStyles(c => StyleSheet.create({
+  safe: { flex: 1 }, frame: { flex: 1, alignSelf: "center", maxWidth: "100%" },
+  header: { paddingHorizontal: 20, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  close: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  current: { minHeight: 44, paddingHorizontal: 16, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  scroll: { flex: 1 }, body: { paddingTop: 4, paddingBottom: 12, gap: 6, flexGrow: 1 },
+  pitch: { paddingHorizontal: 20, gap: 2 },
+  other: { alignSelf: "center", paddingHorizontal: 12, paddingVertical: 4 },
+  otherText: { fontFamily: fonts.semibold, textDecorationLine: "underline" },
+  scrolled: { paddingHorizontal: 20, paddingTop: 8, gap: 8 },
+  prices: { flexDirection: "row", gap: 8, paddingTop: 6 }, pricesStacked: { flexDirection: "column", gap: 14 },
+  price: { flex: 1, minHeight: 92, paddingVertical: 12, paddingHorizontal: 8, gap: 4, justifyContent: "space-between", borderRadius: 22, borderWidth: 2, borderColor: c.borderSubtle, backgroundColor: c.surface },
+  priceShort: { minHeight: 0, paddingVertical: 8, borderRadius: 18 },
+  // Large text gets one choice per row, so no amount is squeezed.
+  priceWide: { flex: 0 },
+  priceHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4 },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: c.borderStrong, alignItems: "center", justifyContent: "center" },
+  amount: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.5 },
+  unit: { fontSize: 11 },
+  recommended: { position: "absolute", top: -10, alignSelf: "center", paddingHorizontal: 10, paddingVertical: 2, borderRadius: 10 },
+  recommendedText: { fontFamily: fonts.semibold },
+  bodyUnderFade: { paddingBottom: PAGE_FADE },
+  footer: { flexShrink: 0, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4, gap: 6 },
+  badge: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 2 },
+  badgeText: { fontFamily: fonts.semibold, flexShrink: 1 },
+  fine: { fontSize: 11, lineHeight: 15 },
+  free: { alignSelf: "center", paddingVertical: 4 },
+  cta: { minHeight: 52, borderRadius: 28, alignItems: "center", justifyContent: "center", paddingHorizontal: 20, backgroundColor: c.heroStart },
+  ctaOff: { opacity: 0.4 },
+  center: { textAlign: "center" },
+  links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 14, rowGap: 6 },
+  link: { paddingVertical: 3 },
+  sheetContent: { paddingHorizontal: 24, gap: 16 }, summary: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 12 },
+}));

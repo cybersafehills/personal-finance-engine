@@ -6,11 +6,12 @@ import { useMessages } from "@/i18n/messages";
 import { useTheme } from "@/theme/ThemeProvider";
 import { isExampleOffer, type PartnerOffer } from "./model";
 import type { OfferLook } from "./brand";
+import { offerCounts } from "./offer-counts";
 
 /** Open a brand link in the system browser. Fictional design-review offers never leave the app. */
 export async function openBrandLink(offer: PartnerOffer, url: string | undefined): Promise<boolean> {
   if (!url || isExampleOffer(offer) || !url.startsWith("https://")) return false;
-  try { await Linking.openURL(url); return true; } catch { return false; }
+  try { await Linking.openURL(url); offerCounts.visit(offer.id); return true; } catch { return false; }
 }
 
 /** The brand's call to action plus its website and app links. Always shows where the user is going. */

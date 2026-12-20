@@ -195,7 +195,7 @@ describe("the quick transfer row", () => {
 
   it("shows words, not sample digits, in the empty number box", async () => {
     await render(<PayNew />);
-    expect((await screen.findByLabelText("Receiver")).props.placeholder).toBe("Number, account or code");
+    expect((await screen.findByLabelText("Receiver")).props.placeholder).toBe("Number, bank account or merchant code");
   });
 });
 
@@ -339,6 +339,21 @@ describe("Opened from a person's page", () => {
     setParams({ type: "pay_merchant", to: "123456", name: "Kigali Shop" });
     await render(<PayNew />);
     expect((await screen.findByLabelText("Receiver")).props.value).toBe("123456");
+  });
+});
+
+describe("Opened from a recurring payment's Pay now", () => {
+  it("fills the amount and who it's for, leaving the number to type", async () => {
+    setParams({ type: "pay_person", amount: "150000", name: "Landlord" });
+    await render(<PayNew />);
+    expect((await screen.findByLabelText("Receiver")).props.value).toBe("");
+    await expectStoredName("Landlord");
+    expect(screen.getByLabelText("Amount (RWF)").props.value).toBe("150000");
+  });
+  it("ignores an amount that isn't whole RWF", async () => {
+    setParams({ type: "pay_person", amount: "12.5" });
+    await render(<PayNew />);
+    expect((await screen.findByLabelText("Amount (RWF)")).props.value).toBe("");
   });
 });
 
@@ -516,21 +531,38 @@ describe("layout around the dial pad", () => {
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
-  it("opens My Banks from the row, keeping what was typed and preparing nothing", async () => {
+  it("has no My Banks chip in the people row; it lives under More", async () => {
     setPayConfigCache({ ussdDirectory: true });
-    await render(<PayNew />);
-    await fill("0781234567", "5000");
-    await fireEvent.press(screen.getByRole("button", { name: "My Banks" }));
-    expect(router.push).toHaveBeenLastCalledWith("/my-banks");
-    expect(screen.getByLabelText("Receiver").props.value).toBe("0781234567");
-    expect(mockCreate).not.toHaveBeenCalled();
-  });
-
-  it("has no My Banks chip where the USSD directory is off", async () => {
-    setPayConfigCache({ ussdDirectory: false });
     await render(<PayNew />);
     await screen.findByTestId("pay-keypad");
     expect(screen.queryByRole("button", { name: "My Banks" })).toBeNull();
+  });
+
+  it("puts the cursor in whichever box the pad is typing into", async () => {
+    await render(<PayNew />);
+    const number = () => screen.getByLabelText("Receiver").props.selection;
+    const amount = () => screen.getByLabelText("Amount (RWF)").props.selection;
+    await screen.findByTestId("pay-keypad");
+    expect(number()).toEqual({ start: 0, end: 0 });
+    expect(amount()).toBeUndefined();
+    for (const d of "0781234567") await fireEvent.press(screen.getByRole("button", { name: d }));
+    expect(number()).toBeUndefined();
+    expect(amount()).toEqual({ start: 0, end: 0 });
+  });
+
+  it("bins a quick amount in one go, and backspaces one that was typed", async () => {
+    await render(<PayNew />);
+    await screen.findByTestId("pay-keypad");
+    for (const d of "0781234567") await fireEvent.press(screen.getByRole("button", { name: d }));
+    const amount = () => screen.getByLabelText("Amount (RWF)").props.value;
+    for (const d of "75") await fireEvent.press(screen.getByRole("button", { name: d }));
+    await fireEvent.press(screen.getByRole("button", { name: "Delete last digit" }));
+    expect(amount()).toBe("7");
+    await fireEvent.press(screen.getByRole("button", { name: "Delete last digit" }));
+    await fireEvent.press(screen.getByRole("button", { name: /5,000/ }));
+    await fireEvent.press(screen.getByRole("button", { name: "Clear amount" }));
+    expect(amount()).toBe("");
+    expect(screen.getByLabelText("Receiver").props.value).toBe("0781234567");
   });
 
   it("has no scan bubble where Scan to pay is off", async () => {
@@ -738,19 +770,29 @@ describe("sent over eKash because of who is being paid", () => {
 
 describe("dialling a code of your own", () => {
   const CODE = "*182*7*1*0788123456#";
-  it("puts * and # on the pad, with delete beside the main button", async () => {
+  it("starts with * and delete on the pad, and no #", async () => {
     await render(<PayNew />);
     expect(await screen.findByRole("button", { name: "Star" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Hash" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Delete last digit" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Hash" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Delete last digit" })).toHaveLength(1);
   });
 
-  it("types * and # into the number box", async () => {
+  it("flips # into delete's corner after a *, and back once the code is closed", async () => {
     await render(<PayNew />);
+    const box = () => screen.getByLabelText("Receiver").props.value;
     await fireEvent.press(await screen.findByRole("button", { name: "Star" }));
+    // Delete is still there, now above the pad.
+    await fireEvent.press(screen.getByRole("button", { name: "Delete last digit" }));
+    expect(box()).toBe("");
+    expect(screen.queryByRole("button", { name: "Hash" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Star" }));
     await fireEvent.press(screen.getByRole("button", { name: "1" }));
     await fireEvent.press(screen.getByRole("button", { name: "Hash" }));
-    expect(screen.getByLabelText("Receiver").props.value).toBe("*1#");
+    expect(box()).toBe("*1#");
+    expect(screen.queryByRole("button", { name: "Hash" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Delete last digit" }));
+    expect(box()).toBe("*1");
+    expect(screen.getByRole("button", { name: "Hash" })).toBeTruthy();
   });
 
   it("dials the code as typed, with no draft and no amount", async () => {

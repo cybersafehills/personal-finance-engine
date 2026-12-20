@@ -2,19 +2,21 @@
 // plans. It saves with the same database functions as the plain setup screen, step by step,
 // so closing the app midway resumes where it stopped.
 import { useRef, useState } from "react";
-import { Platform } from "react-native";
+import { Alert, Platform, type TextInputInstance } from "react-native";
 
+import { useSession } from "@/features/auth/SessionProvider";
 import { captureSupported } from "@/features/capture/capture";
 import { useLock } from "@/features/lock/LockProvider";
-import { setAfterSetupRoute } from "@/features/onboarding/after-setup";
+import { Paywall } from "@/features/plan/Paywall";
+import { FIRST_BALANCE_ROUTE, setAfterSetupRoute } from "@/features/onboarding/after-setup";
 import { CURRENCIES, LOCALES, countryOptions, currencyForCountry, intentOptions, timezoneForCountry, timezoneOptions } from "@/features/onboarding/options";
 import { getMessages, setLocale, useLocale, useMessages } from "@/i18n";
+import en from "@/i18n/messages/en";
 import { completeSetup, createFirstAccount, hasAccount, saveIntent, savePreferences, saveProfile, type SaveResult } from "@/features/onboarding/service";
 import { useSetupGate } from "@/features/onboarding/SetupGate";
 
 import { Chips, Choices, JourneyField, Paper, PaperLine, Picked, Problem } from "./Fields";
 import { JourneyFrame, type JourneyFrameProps } from "./JourneyFrame";
-import { JourneyPlans } from "./JourneyPlans";
 import { JOURNEY_STEPS, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
 import { usePhoneStep } from "./usePhoneStep";
@@ -65,6 +67,7 @@ export function JourneySetup() {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
+  const lastNameField = useRef<TextInputInstance>(null);
 
   async function run(work: () => Promise<SaveResult>, then: () => void | Promise<void>) {
     if (inFlight.current) return;
@@ -89,7 +92,7 @@ export function JourneySetup() {
   async function complete(to: string | null): Promise<SaveResult> {
     const result = await completeSetup();
     if (!result.ok) return result;
-    setAfterSetupRoute(to);
+    setAfterSetupRoute(to ?? FIRST_BALANCE_ROUTE);
     // The gate learns the questions are done and the app takes over.
     await gate.refresh();
     return result;
@@ -99,7 +102,6 @@ export function JourneySetup() {
   async function onward(to: string | null): Promise<SaveResult> {
     setRoute(to);
     if (!plans.offer) return complete(to);
-    plans.viewed();
     go("plans");
     return { ok: true };
   }
@@ -131,7 +133,15 @@ export function JourneySetup() {
     plans: "ready",
   };
   const previous = BACK[step];
-  const back = previous && !busy ? () => go(previous) : undefined;
+  const { signOut } = useSession();
+  // The name comes right after the email is confirmed, so the account already exists: going back
+  // from here means leaving setup, which signs out. Nothing typed so far is lost.
+  const leave = () =>
+    Alert.alert(m.setup.leaveTitle, m.setup.leaveMessage, [
+      { text: m.setup.stay, style: "cancel" },
+      { text: m.setup.leave, style: "destructive", onPress: () => void signOut() },
+    ]);
+  const back = busy ? undefined : previous ? () => go(previous) : step === "name" ? leave : undefined;
   useHardwareBack(back);
 
   // A hook, so it is called on every screen and keeps what was typed when going back.
@@ -142,17 +152,18 @@ export function JourneySetup() {
   const copy = m.steps[id];
   const t = m.setup;
   // Each screen only describes itself; one frame draws them all, so the walk stays continuous.
-  let screen: Pick<JourneyFrameProps, "title" | "subtitle" | "primary" | "secondary" | "children">;
+  let screen: Pick<JourneyFrameProps, "title" | "subtitle" | "primary" | "secondary" | "children" | "need" | "hint">;
 
   if (step === "name") {
     screen = {
       title: copy.title,
       subtitle: copy.sub,
-      primary: { label: copy.cta, loading: busy, onPress: () => void run(() => saveProfile({ firstName, lastName, countryCode: country, locale }), () => go("phone")) },
+      primary: { label: copy.cta, loading: busy, disabled: !firstName.trim(), onPress: () => void run(() => saveProfile({ firstName, lastName, countryCode: country, locale }), () => go("phone")) },
+      hint: m.setup.nameHint,
       children: (
         <>
-          <JourneyField label={t.firstName} value={firstName} onChangeText={setFirstName} editable={!busy} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" returnKeyType="next" />
-          <JourneyField label={t.lastName} value={lastName} onChangeText={setLastName} editable={!busy} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" />
+          <JourneyField label={t.firstName} value={firstName} onChangeText={setFirstName} editable={!busy} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => lastNameField.current?.focus()} />
+          <JourneyField ref={lastNameField} label={t.lastName} returnKeyType="done" value={lastName} onChangeText={setLastName} editable={!busy} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" />
           <Picked label={t.country} options={COUNTRIES} value={country} onChange={pickCountry} />
           <Chips label={m.common.language} options={LOCALES} value={locale} onChange={(next) => setLocale(next)} />
         </>
@@ -196,7 +207,7 @@ export function JourneySetup() {
     screen = {
       title: name ? t.readyTitle(name) : copy.title,
       subtitle: copy.sub,
-      primary: { label: plans.offer === null ? t.continueToFinances : copy.cta, loading: busy || plans.checking, onPress: () => void run(() => onward(null), () => {}) },
+      primary: { label: plans.offer === false ? t.continueToFinances : copy.cta, loading: busy || plans.checking, onPress: () => void run(() => onward(null), () => {}) },
       secondary: hasTracking && !plans.checking ? { label: t.setUpRecording, onPress: () => void startTracking() } : undefined,
       children: (
         <Paper>
@@ -212,6 +223,8 @@ export function JourneySetup() {
   } else if (step === "account") {
     // Tracking attaches to an account, so one is asked for first if there is none.
     screen = {
+      // It shares camp's place on the path, which carries no mark.
+      need: null,
       title: t.accountTitle,
       subtitle: t.accountSub,
       primary: {
@@ -230,18 +243,22 @@ export function JourneySetup() {
       children: accountCreated ? null : <JourneyField label={t.accountName} value={accountName} onChangeText={setAccountName} editable={!busy} autoCapitalize="words" maxLength={60} help={t.accountHelp} />,
     };
   } else {
-    screen = {
-      title: copy.title,
-      subtitle: copy.sub,
-      primary: { label: copy.cta, loading: busy, onPress: () => void run(async () => { await plans.close(); return complete(route); }, () => {}) },
-      children: <JourneyPlans plan={plans.plan} interval={plans.interval} reason={plans.offer?.reason ?? ""} onPlan={plans.choosePlan} onInterval={plans.chooseInterval} />,
-    };
+    return (
+      <Paywall setup={{
+        intent: intentKnown ? intent : null,
+        onBack: () => go("ready"),
+        onDone: async () => { const result = await complete(route); return result.ok ? null : result.message; },
+      }} />
+    );
   }
 
   return (
-    <JourneyFrame step={place} progress={{ index: place, total: JOURNEY_STEPS.length }} onBack={back} title={screen.title} subtitle={screen.subtitle} primary={screen.primary} secondary={screen.secondary}>
+    <JourneyFrame step={place} progress={place} onBack={back} title={screen.title} subtitle={screen.subtitle} primary={screen.primary} secondary={screen.secondary} need={screen.need} hint={screen.hint}>
       {screen.children}
       <Problem>{problem}</Problem>
     </JourneyFrame>
   );
 }
+
+/** Back on the first setup step: the account exists, so leaving setup signs out. English, for tests. */
+export const LEAVE_SETUP = { title: en.setup.leaveTitle, message: en.setup.leaveMessage, stay: en.setup.stay, leave: en.setup.leave } as const;

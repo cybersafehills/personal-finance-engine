@@ -2,10 +2,10 @@
 import { PUBLIC_PLANS, INTERVALS, INTERVAL_ORDER, priceUsdCents, formatUsd, planUrl, type Interval } from "../data/plans";
 import { APP_URL } from "../config";
 const highlights: Record<string, string[]> = {
-  free: ["One wallet and one connected source", "Unlimited transaction history", "4 reports and 1 statement per month"],
-  personal: ["Full dashboard and unlimited history", "Up to 5 wallets, 5 budgets, 3 savings goals", "Reports, PDF and CSV exports"],
-  vip: ["Unlimited wallets, budgets and goals", "12 AI Insights per month", "10 bill and invoice extractions per month"],
-  business: ["Business cash-flow, approvals and reconciliation", "50 statement and 20 document extraction credits", "Up to 3 people, including the owner"],
+  free: ["One wallet and one connected source", "Unlimited transaction history", "50 credits a month for reports and statements"],
+  personal: ["Full dashboard and unlimited history", "Up to 5 wallets, 5 budgets, 3 savings goals", "250 credits a month for reports and statements"],
+  vip: ["Unlimited wallets, budgets and goals", "1,200 credits a month, including AI Insights", "Bill and invoice extraction"],
+  business: ["Business cash-flow, approvals and reconciliation", "2,500 credits a month for reports, statements and documents", "Up to 3 people, including the owner"],
 };
 const tabs = INTERVAL_ORDER.filter((i) => i !== "weekly");
 const choices = (id: (typeof PUBLIC_PLANS)[number]["id"]) => Object.fromEntries(tabs.map((chosen: Interval) => [chosen, {

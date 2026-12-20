@@ -29,7 +29,7 @@ describe("Free trial screens", () => {
     connectFakeStore({ trialDays: null });
     await render(<PlanAndBilling />);
     expect(screen.getByRole("button", { name: "Continue with Personal Plus" })).toBeTruthy();
-    expect(screen.getByText("$3.99 per month. Renews until you cancel.")).toBeTruthy();
+    expect(screen.getByText("$39.99 per year. Renews until you cancel.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Try Personal Plus for free" })).toBeNull();
   });
 
@@ -59,7 +59,7 @@ describe("Free trial screens", () => {
     expect(screen.queryByText(/trial has started/)).toBeNull();
     await start();
     expect(await screen.findByRole("header", { name: "Your Personal Plus trial has started" })).toBeTruthy();
-    expect(screen.getByText("Free until 16 December. Then $3.99 every month until you cancel.")).toBeTruthy();
+    expect(screen.getByText("Free until 16 December. Then $39.99 every year until you cancel.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Explore OneLedger" }));
     expect(router.navigate).toHaveBeenCalledWith("/");
   });
@@ -86,7 +86,7 @@ describe("Free trial screens", () => {
   it("never offer Business a trial", async () => {
     await render(<PlanAndBilling />);
     await waitFor(() => expect(mockLoad).toHaveBeenCalled());
-    await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
+    await fireEvent.press(screen.getByRole("button", { name: "For a business? See Business" }));
     expect(screen.queryByRole("button", { name: "Try Business for free" })).toBeNull();
     expect(screen.getByRole("button", { name: "Continue with Business" })).toBeTruthy();
   });
