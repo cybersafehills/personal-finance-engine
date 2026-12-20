@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 
-import { mobileGet, mobileOptions } from "../../../../lib/mobile-request";
+import { mobileGet, mobilePost, mobilePostOptions } from "../../../../lib/mobile-request";
 import { type MobileReportListItem, toMobileReportListItem } from "../../../../lib/mobile-reports";
 import { getActiveWorkspaceId, getReportRunsStrict } from "../../../../lib/queries";
 
@@ -9,7 +9,7 @@ import { getActiveWorkspaceId, getReportRunsStrict } from "../../../../lib/queri
 // report_runs_select_own), scoped to the selected Space for the Documents console. Read-only; dates are formatted here in each report's
 // own timezone (lib/mobile-reports.ts).
 
-export const OPTIONS = mobileOptions;
+export const OPTIONS = mobilePostOptions;
 
 export function GET(request: NextRequest) {
   return mobileGet(request, "reports", async () => {
@@ -21,5 +21,12 @@ export function GET(request: NextRequest) {
       .map(toMobileReportListItem)
       .filter((r): r is MobileReportListItem => r !== null);
     return { reports };
+  });
+}
+
+export function POST(request: NextRequest) {
+  return mobilePost(request, "report-generate", async () => {
+    const { generateOwnDailyReport } = await import("../../../../lib/report-on-demand");
+    return { result: await generateOwnDailyReport() };
   });
 }

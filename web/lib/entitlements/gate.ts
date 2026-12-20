@@ -44,6 +44,8 @@ export type WorkspacePlanState = {
   onTrial: boolean;
   /** True when entitlement checks are live for this workspace right now. */
   enforced: boolean;
+  fourPlanEnabled?: boolean;
+  lookupFailed?: boolean;
   /** Free access, separate from billing: given by OneLedger, or earned by inviting friends. endsAt null = no end date. */
   granted: { plan: Plan; endsAt: string | null; earned: boolean } | null;
 };
@@ -67,7 +69,8 @@ export async function getWorkspacePlanState(
 
   try {
     const supabase = await supabaseSession();
-    const { data } = await supabase.rpc("get_space_plan", { p_workspace: workspaceId });
+    const { data, error } = await supabase.rpc("get_space_plan", { p_workspace: workspaceId });
+    if (error || !data) throw new Error("Plan lookup failed");
 
     const trialEndsAt = (data?.trial_ends_at as string | null) ?? null;
     return {
@@ -75,13 +78,14 @@ export async function getWorkspacePlanState(
       trialEndsAt,
       onTrial: computeOnTrial(trialEndsAt),
       enforced,
+      fourPlanEnabled: data?.four_plan_enabled === true,
       granted: isPlan(data?.granted_plan)
         ? { plan: data.granted_plan, endsAt: (data.grant_expires_at as string | null) ?? null, earned: data.grant_source === "referral" }
         : null,
     };
   } catch {
     // Pre-migration or any read failure: fall back to free, never throw.
-    return { plan: "free", trialEndsAt: null, onTrial: false, enforced, granted: null };
+    return { plan: "free", trialEndsAt: null, onTrial: false, enforced, lookupFailed: true, granted: null };
   }
 }
 
@@ -106,7 +110,8 @@ export async function workspaceHasEntitlement(
   entitlement: Entitlement,
 ): Promise<boolean> {
   const state = await getWorkspacePlanState(workspaceId);
-  if (!state.enforced) return true;
+  if (state.lookupFailed) return false;
+  if (!state.enforced && !state.fourPlanEnabled) return true;
   return planHasEntitlement(state.plan, entitlement);
 }
 
@@ -121,7 +126,8 @@ export async function workspaceHasFeature(
   workspaceId: string | null,
   entitlement: Entitlement,
 ): Promise<boolean> {
-  if (!isFeatureGatingEnabled(workspaceId)) return true;
-  const { plan } = await getWorkspacePlanState(workspaceId);
-  return planHasEntitlement(plan, entitlement);
+  const state = await getWorkspacePlanState(workspaceId);
+  if (!workspaceId || state.lookupFailed) return false;
+  if (!isFeatureGatingEnabled(workspaceId) && !state.fourPlanEnabled) return true;
+  return planHasEntitlement(state.plan, entitlement);
 }

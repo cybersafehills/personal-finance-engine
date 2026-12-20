@@ -1,3 +1,4 @@
+import { PricingCreditNotice } from "../../components/PricingCreditNotice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "../../components/PageHeader";
@@ -38,6 +39,7 @@ export default async function BillsPage({
         subtitle="Upload an invoice or receipt. The exact original is kept as evidence and every step is recorded."
       />
 
+      <PricingCreditNotice kind="extractions" />
       <BillUploadForm canUpload={permissions.canUpload} />
 
       <section className="flex flex-col gap-3">

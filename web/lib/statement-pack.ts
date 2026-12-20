@@ -1,4 +1,5 @@
 import "server-only";
+import { creditError } from "./pricing-credits";
 import { createHash } from "node:crypto";
 import JSZip from "jszip";
 import { supabaseSession } from "./supabase-session-server";
@@ -96,7 +97,7 @@ export async function createStatementPack(input: {
       "createStatementPack: pack insert failed",
       packUuidRow.error?.message,
     );
-    return { ok: false, error: "We couldn't start the pack. Try again." };
+    return { ok: false, error: creditError(packUuidRow.error) ?? "We couldn't start the pack. Try again." };
   }
   const packUuid = packUuidRow.data.id as string;
   const packPublicId = packUuidRow.data.pack_id as string;

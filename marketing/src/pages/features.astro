@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import FoldMascot from "../components/FoldMascot.astro";
 import { CATEGORIES } from "../data/plans";
-import { SIGNUP_URL } from "../config";
+import { START_URL, START_LABEL, PRICING_PUBLISHED } from "../config";
 const count = CATEGORIES.reduce((n,c) => n + c.rows.length,0);
 ---
 <Base title="Features — OneLedger" description="Explore OneLedger wallets, spending, budgets, reports and shared spaces. Search every feature and see what OneLedger helps you do.">
@@ -26,9 +26,9 @@ const count = CATEGORIES.reduce((n,c) => n + c.rows.length,0);
       </section>)}
     </div>
     <div id="feature-empty" class="py-20 text-center" hidden><h2 class="text-2xl">No matching features.</h2><p class="mt-4 text-muted">Try another search, or reset it to see everything.</p><button type="button" id="feature-reset" class="btn btn-secondary mt-6">Reset search</button></div>
-    <p class="mt-12 text-muted">Plan limits vary. <a href="/pricing" class="underline underline-offset-4 text-ink">Compare plans and pricing</a>.</p>
+    {PRICING_PUBLISHED && <p class="mt-12 text-muted">Plan limits vary. <a href="/pricing" class="underline underline-offset-4 text-ink">Compare plans and pricing</a>.</p>}
   </section>
-  <section class="container-x closing pt-12"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2>Start with a clearer picture.</h2><p>Your wallets, spending and plans. In one place.</p><a class="btn btn-primary btn-large" href={SIGNUP_URL}>Get started</a></section>
+  <section class="container-x closing pt-12"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2>Start with a clearer picture.</h2><p>Your wallets, spending and plans. In one place.</p><a class="btn btn-primary btn-large" href={START_URL}>{START_LABEL}</a></section>
   <script>
     const search = document.getElementById("feature-search") as HTMLInputElement;
     function filter() {

@@ -39,7 +39,7 @@ export function PeriodForm({ action, query, customLocked }: { action: string; qu
       </div>
       <p id="period-hint" className="col-span-2 text-xs text-text-muted sm:col-span-4">
         {customLocked
-          ? "Choosing your own dates is included with VIP and Business. Showing this month instead."
+          ? "Choosing your own dates is included with Personal Plus and Business. Showing this month instead."
           : "From and To apply when Period is “Custom dates” (up to one year)."}
       </p>
     </form>
