@@ -1,7 +1,7 @@
 # Notifications: activation, rollback and troubleshooting
 
-> Go-live (20270320000000): the engagement switch is on and six series are active; see
-> [status.md](status.md#go-live-migration-20270320000000). The steps below describe the
+> Go-live (20270330000000): the engagement switch is on and six series are active; see
+> [status.md](status.md#go-live-migration-20270330000000). The steps below describe the
 > original gated activation and remain valid as the rollback procedure.
 
 Nothing below has been run against production. Merging to `main` deploys the

@@ -14,13 +14,13 @@ ne_q() { psql -d pfe_rls -t -A -c "$1" 2>&1 | tr -d '\n'; }
 ne_send() { ne_q "select public.send_engagement_notification('$1','$2','$3','{}'::jsonb,'$4'::timestamptz);"; }
 NE_NOON="2027-03-10 10:00:00+00"   # 12:00 in Kigali
 
-# --- go-live state (20270320000000): the English library is on, Kinyarwanda is held ---
+# --- go-live state (20270330000000): the English library is on, Kinyarwanda is held ---
 if [ "$(ne_q "select count(*) from public.notification_campaigns where campaign_key in ('money_moments','fold_says','first_steps','we_miss_you','spending_changes','life_after_182') and status = 'active';")" = "6" ] \
    && [ "$(ne_q "select enabled::text from public.notification_controls where key = 'engagement';")" = "true" ] \
    && [ "$(ne_q "select count(*) from public.notification_controls where enabled and key in ('engagement_push','subscription_notifications') or enabled and key like 'capability.%';")" = "0" ] \
    && [ "$(ne_q "select count(*) from public.notification_templates where locale = 'rw' and status <> 'draft';")" = "0" ]; then
   pass "go-live: six campaigns active, engagement on, push/subscription/capabilities off, Kinyarwanda held"
-else fail "go-live: library state is not what 20270320000000 sets"; fi
+else fail "go-live: library state is not what 20270330000000 sets"; fi
 
 # --- privilege boundaries -----------------------------------------------------
 check_console "engagement: clients cannot call the send function" "$(console_call "$NE_USER1" aal1 "select public.send_engagement_notification('$NE_USER1','money_moments','mm_money_story');")" "permission denied"
@@ -46,7 +46,7 @@ NE_TPL_OWN="$(console_call "$CON_OWNER" aal2 "select public.console_notification
 console_call "$CON_OWNER" aal2 "select public.console_notification_template_submit('$NE_TPL_OWN');" >/dev/null
 check_console "go-live: an owner may approve the template they submitted" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_template_decide('$NE_TPL_OWN','approve');")" "approved"
 
-# --- single-owner approval (20270320000000): submitter may approve ----------
+# --- single-owner approval (20270330000000): submitter may approve ----------
 ne_q "insert into public.notification_templates (template_key, locale, campaign_key, title, body, destination, style) values ('mm_go_live_probe','en','money_moments','Probe','Open your overview.','overview','informative');" >/dev/null
 NE_SEED_TPL="$(ne_q "select id from public.notification_templates where template_key = 'mm_go_live_probe';")"
 console_call "$CON_OWNER" aal2 "select public.console_notification_template_submit('$NE_SEED_TPL');" >/dev/null

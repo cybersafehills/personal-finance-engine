@@ -11220,7 +11220,7 @@ check_console "waitlist: views, exports and removals are audited" \
 check_console "controls: non-staff cannot read" "$(console_call "$USER_A" aal2 "select public.console_platform_controls();")" "not_authorized"
 check_console "controls: support agent cannot read" "$(console_call "$CON_SUPPORT" aal2 "select public.console_platform_controls();")" "not_authorized"
 check_console "controls: staff at aal1 cannot read" "$(console_call "$CON_OWNER" aal1 "select public.console_platform_controls();")" "mfa_required"
-check_console "controls: owner sees the engagement master switch, on after go-live (20270320000000)" \
+check_console "controls: owner sees the engagement master switch, on after go-live (20270330000000)" \
   "$(console_call "$CON_OWNER" aal2 "select (select (e->>'enabled') from jsonb_array_elements(public.console_platform_controls()->'notification_controls') e where e->>'key'='engagement');")" "true"
 check_console "controls: plan enforcement ships off" "$(console_call "$CON_OWNER" aal2 "select public.console_platform_controls()->>'plan_enforcement';")" "false"
 check_console "controls: reads are audited" \

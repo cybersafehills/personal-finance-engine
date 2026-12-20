@@ -7,7 +7,7 @@
 > “not applied” describes its original checkpoint, not current hosted installation state.
 > No controls or hosted jobs were changed by the Growth V2 continuation.
 
-## Go-live (migration 20270320000000)
+## Go-live (migration 20270330000000)
 
 Owner decision, 2026-12-20: notifications run live, with no second-person step.
 
