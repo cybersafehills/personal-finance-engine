@@ -40,7 +40,7 @@ def install_ledger_actions(root, host_name, identifier)
   phrases = host_group.children.find { |c| c.isa == 'PBXVariantGroup' && c.name == 'AppShortcuts.strings' }
   unless phrases
     phrases = host_group.new_variant_group('AppShortcuts.strings')
-    phrases.new_reference('fr.lproj/AppShortcuts.strings').name = 'fr'
+    phrases.new_reference(File.join(host_name, 'fr.lproj', 'AppShortcuts.strings')).name = 'fr' # the host group has no path of its own
   end
   host.resources_build_phase.add_file_reference(phrases, true)
   host_info = Xcodeproj::Plist.read_from_path(File.join(root, host_name, 'Info.plist'))
