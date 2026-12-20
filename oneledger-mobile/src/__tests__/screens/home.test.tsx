@@ -336,3 +336,43 @@ describe("Android Automatic Tracking invite", () => {
     expect(mockCapture).not.toHaveBeenCalled();
   });
 });
+
+describe("asking for a balance on the card", () => {
+  const unavailable = { status: "unavailable", amountMinor: null, asOf: null, basis: null, reasons: ["no_baseline"] };
+  it("offers to add a wallet and its balance when there is no wallet", async () => {
+    mockWallets.mockResolvedValue({ ok: true, workspaceId: "w1", wallets: [] });
+    await renderHome();
+    await fireEvent.press(await screen.findByRole("button", { name: "Add your balance" }));
+    expect(router.push).toHaveBeenLastCalledWith("/set-balance");
+  });
+  it("asks for the balance of a wallet that has none, instead of a bare dash", async () => {
+    mockWallets.mockResolvedValue({ ok: true, workspaceId: "w1", wallets: [{ ...wallet, balance: unavailable }] });
+    await renderHome();
+    await fireEvent.press(await screen.findByRole("button", { name: "Add your balance for Real MoMo wallet" }));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/set-balance", params: { accountId: "a" } });
+  });
+  it("offers an update when the balance is out of date", async () => {
+    mockWallets.mockResolvedValue({ ok: true, workspaceId: "w1", wallets: [{ ...wallet, balance: { ...wallet.balance, status: "stale", basis: "manual", reasons: ["baseline_old"] } }] });
+    await renderHome();
+    await fireEvent.press(await screen.findByRole("button", { name: "Update your balance for Real MoMo wallet" }));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/set-balance", params: { accountId: "a" } });
+  });
+  it("asks nothing when the balance is current, or over the fallback figure", async () => {
+    const view = await renderHome();
+    await screen.findAllByText("RWF 14,416");
+    expect(screen.queryByTestId("balance-prompt")).toBeNull();
+    await view.unmount();
+    mockWallets.mockResolvedValue({ ok: false, message: "Wallets are unavailable." });
+    mockBalance.mockResolvedValue({ amountRwf: 5000, asOfIso: "2026-11-19T06:47:00Z" });
+    await renderHome();
+    await screen.findByText("Last reported balance");
+    expect(screen.queryByTestId("balance-prompt")).toBeNull();
+  });
+  it("asks nothing while it can't tell whether there is a wallet", async () => {
+    mockWallets.mockResolvedValue({ ok: false, message: "Wallets are unavailable." });
+    mockBalance.mockResolvedValue(null);
+    await renderHome();
+    await screen.findByText("Live merchant 1");
+    expect(screen.queryByTestId("balance-prompt")).toBeNull();
+  });
+});

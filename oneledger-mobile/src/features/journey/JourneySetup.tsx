@@ -6,7 +6,7 @@ import { Platform } from "react-native";
 
 import { captureSupported } from "@/features/capture/capture";
 import { useLock } from "@/features/lock/LockProvider";
-import { setAfterSetupRoute } from "@/features/onboarding/after-setup";
+import { FIRST_BALANCE_ROUTE, setAfterSetupRoute } from "@/features/onboarding/after-setup";
 import { dialCode, internationalPhone } from "@/features/onboarding/phone";
 import { COUNTRIES, CURRENCIES, INTENTS, LOCALES, TIMEZONES, currencyForCountry, timezoneForCountry } from "@/features/onboarding/options";
 import { completeSetup, createFirstAccount, hasAccount, saveContactPhone, saveIntent, savePreferences, saveProfile, type SaveResult } from "@/features/onboarding/service";
@@ -82,7 +82,7 @@ export function JourneySetup() {
   async function complete(to: string | null): Promise<SaveResult> {
     const result = await completeSetup();
     if (!result.ok) return result;
-    setAfterSetupRoute(to);
+    setAfterSetupRoute(to ?? FIRST_BALANCE_ROUTE);
     // The gate learns the questions are done and the app takes over.
     await gate.refresh();
     return result;

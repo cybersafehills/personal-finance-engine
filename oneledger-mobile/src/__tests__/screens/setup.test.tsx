@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import Setup from "@/app/setup";
-import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
+import { FIRST_BALANCE_ROUTE, takeAfterSetupRoute } from "@/features/onboarding/after-setup";
 import { Platform } from "react-native";
 
 const mockRefresh = jest.fn();
@@ -134,12 +134,12 @@ describe("Account setup in the app", () => {
     expect(await saveProfile({ firstName: " ", lastName: "", countryCode: "RW", locale: "en" })).toEqual({ ok: false, message: "Enter a first name of 80 characters or fewer." });
   });
 
-  it("lets the person skip Automatic Tracking, and finishes", async () => {
+  it("lets the person skip Automatic Tracking, and finishes on the balance question", async () => {
     await toTracking();
     await fireEvent.press(screen.getByRole("button", { name: "Skip for now" }));
     await waitFor(() => expect(mockComplete).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
-    expect(takeAfterSetupRoute()).toBeNull();
+    expect(takeAfterSetupRoute()).toBe(FIRST_BALANCE_ROUTE);
   });
 
   it("opens the tracking setup after finishing when the person already has an account", async () => {
@@ -164,7 +164,7 @@ describe("Account setup in the app", () => {
     expect(takeAfterSetupRoute()).toBe("/shortcuts");
   });
 
-  it("lets the person skip at the account step too, and finishes", async () => {
+  it("lets the person skip at the account step too, and finishes on the balance question", async () => {
     mockHasAccount.mockResolvedValue(false);
     await toTracking();
     await fireEvent.press(screen.getByRole("button", { name: "Set up Automatic Tracking" }));
@@ -172,7 +172,7 @@ describe("Account setup in the app", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Skip for now" }));
     await waitFor(() => expect(mockComplete).toHaveBeenCalledTimes(1));
     expect(mockCreateAccount).not.toHaveBeenCalled();
-    expect(takeAfterSetupRoute()).toBeNull();
+    expect(takeAfterSetupRoute()).toBe(FIRST_BALANCE_ROUTE);
   });
 
   it("marks the chosen country, language and intent so the choice is clear", async () => {
