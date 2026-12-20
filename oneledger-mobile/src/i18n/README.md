@@ -32,6 +32,8 @@ Still English, on purpose or because the server writes it:
   source and validation sentences, USSD directory services (from `_en` columns), offer
   headlines, support replies, sharing safety sentences.
 - The credit notices' figures and plan feature lists that come from `marketing/` and `web/shared`.
+- Labels iOS writes itself (the back button, busy and switch states) follow the phone's language
+  for the languages in `ios.infoPlist.CFBundleLocalizations` (en, fr), from the next native build.
 - Native permission prompts and Shortcuts: need Expo `locales` and a native build. The French
   names of Apple Shortcuts and Android settings controls in the connect guides are best guesses.
 - Development-only screens (motion lab).
