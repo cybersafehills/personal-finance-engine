@@ -7,6 +7,9 @@ import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Button, Card, EmptyState, FilterBar, ProgressBar, Screen, ScreenHeader, Text } from "@/components/ds";
 import { fetchForecast, FORECAST_DAYS, type ForecastDays, type WalletForecast } from "@/features/insights/forecast";
 import { fetchIntelligence, type Intelligence } from "@/features/insights/intelligence";
+import { LockedFeature } from "@/features/plan/LockedFeature";
+import { loadPlan } from "@/features/plan/queries";
+import { featureGate } from "../../../../web/shared/plan-gate";
 import { OutlookAdSlot } from "@/features/insights/OutlookAdSlot";
 import { OutlookCard } from "@/features/insights/OutlookCard";
 import { OutlookChart } from "@/features/insights/OutlookChart";
@@ -59,6 +62,11 @@ function ForecastForSpace({ workspaceId }: { workspaceId: string }) {
   const wallets = walletId ? allWallets.filter((w) => w.id === walletId) : allWallets;
   const estimatesIncome = allWallets.some((w) => w.estimatesIncome);
   const unavailable = result && !result.ok && result.reason === "unavailable";
+  // Only a plan denial shows the lock; a 404 ("not available yet") keeps its own message.
+  const loadPlanState = useCallback(() => loadPlan(workspaceId), [workspaceId]);
+  const planState = useQuery(loadPlanState, `${workspaceId}|plan`);
+  const gate = planState.data ? featureGate("cash_flow_forecast", planState.data.plan) : null;
+  const locked = unavailable && gate?.state === "locked" ? gate : null;
   const computedAt = result && result.ok ? result.computedAt : new Date().toISOString();
 
   const outlooks = useMemo(() => wallets.map((w) => outlookFor(w, days, hidden, computedAt)), [wallets, days, hidden, computedAt]);
@@ -106,6 +114,12 @@ function ForecastForSpace({ workspaceId }: { workspaceId: string }) {
 
       {!result && forecast.loading ? (
         <Text variant="label" color="textMuted" accessibilityLiveRegion="polite">Working out your outlook…</Text>
+      ) : locked ? (
+        <LockedFeature
+          description="See roughly when each wallet could run out, based on your recent pace. Your ledger and everything you have recorded stay exactly as they are."
+          includes={["A 30-day outlook for each wallet", "When a wallet could run out at your recent pace", "Your usual income, spending and large payments"]}
+          nextPlan={locked.nextPlan}
+        />
       ) : unavailable ? (
         <EmptyState title={result.message} />
       ) : (forecast.error || (result && !result.ok)) ? (
