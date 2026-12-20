@@ -46,7 +46,7 @@ and no billing credentials.
 
 | Type | Reason |
 |---|---|
-| Advertising Data | Partner offers are shown, but no view or tap is recorded |
+| Advertising Data | Partner offers are shown, but no view or tap is recorded **while the counting switch is OFF**. Before it is turned on, add Advertising Data as Not linked, not tracking (see `docs/partner-offer-counts.md`) |
 | Crash Data, Performance Data, Other Diagnostic Data | No diagnostic SDK. Revisit when Sentry ships |
 | Location, Health, Browsing History, Search History, Sensitive Info | Not collected |
 

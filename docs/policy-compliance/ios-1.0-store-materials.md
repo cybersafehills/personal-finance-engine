@@ -151,6 +151,11 @@ for the demo account. Fixed on 17 December by `20270318000000`.
   every credit offer off until review is over: the review notes say the app offers no
   loans, and a loan ad brings Apple's personal-loan rules into scope.
 - Owner: confirm the age-rating answer on advertising says yes, since offers can appear.
+- **20 December 2026:** anonymous offer counts were added, behind an owner switch that is OFF
+  (`docs/partner-offer-counts.md`). The OFFERS note below stays true while it is off. For the first
+  submission after counting is turned on, use this instead:
+
+  > Some screens can show offers labelled as sponsored. We count, per offer and per day, how many times an offer was shown, opened and followed to the company's site. These are totals only, not linked to the person, account or device. Links carry no user identifier, offers are not chosen from anyone's records, and nothing is used for tracking.
 
 ## Demo account
 

@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { Button, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
-import { PartnerOfferBar, PartnerPreviewNotice, PartnerSquareCard, PartnerWideCard } from "@/features/partners/PartnerOfferCard";
+import { OfferViewCounter, PartnerOfferBar, PartnerPreviewNotice, PartnerSquareCard, PartnerWideCard } from "@/features/partners/PartnerOfferCard";
 import { usePartnerPreview } from "@/features/partners/PartnerPreviewProvider";
 import { eligiblePreviewOffers, PARTNER_CATEGORIES, type PartnerCategory, type PartnerOffer } from "@/features/partners/model";
 type Row = { key: string; kind: "wide" | "square" | "bar"; offers: PartnerOffer[] };
@@ -30,6 +30,7 @@ export default function PartnerOffers() {
     {layoutOffers(offers).map(row => row.kind === "wide" ? <PartnerWideCard key={row.key} offer={row.offers[0]}/>
       : row.kind === "square" ? <View key={row.key} style={{ flexDirection: "row", gap: 10 }}>{row.offers.map(offer => <View key={offer.id} style={{ flex: 1 }}><PartnerSquareCard offer={offer}/></View>)}{row.offers.length === 1 ? <View style={{ flex: 1 }}/> : null}</View>
       : <PartnerOfferBar key={row.key} offer={row.offers[0]}/>)}
+    <OfferViewCounter offerIds={offers.map(offer => offer.id)}/>
     {!offers.length ? <EmptyState title="No offers match" description="Try another category or search, or review your language and hidden brands." action={<Button label="Review preferences" variant="secondary" onPress={() => router.push("/partner-preferences")}/>}/> : null}
     <Text variant="caption" color="textMuted">A paid placement is not a OneLedger recommendation or a product guarantee. Your financial records are not used to select these examples.</Text>
   </Screen>;

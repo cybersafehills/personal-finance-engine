@@ -5,7 +5,7 @@ export type LegalDocument = { title: string; updated: string; sections: { title:
 export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
 export const PRIVACY_POLICY = {
   "title": "OneLedger Privacy Policy",
-  "updated": "16 December 2026",
+  "updated": "20 December 2026",
   "sections": [
     {
       "title": null,
@@ -235,7 +235,7 @@ export const PRIVACY_POLICY = {
       "blocks": [
         {
           "kind": "paragraph",
-          "text": "The apps may show clearly labelled offers from other companies. They are not chosen using your financial records, and we do not send the company anything about you or record whether you saw or tapped an offer. If you open one, the company’s own site and privacy policy apply."
+          "text": "The apps may show clearly labelled offers from other companies. They are not chosen using your financial records, and we do not send the company anything about you. To show companies how their offers did, we count, for each offer and each day, how many times it was shown, opened and followed to the company’s site. These are totals only: we do not store them with your account or your device, and we may share them with the company. If you open an offer, the company’s own site and privacy policy apply."
         }
       ]
     },

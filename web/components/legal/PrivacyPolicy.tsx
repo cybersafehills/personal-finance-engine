@@ -9,7 +9,7 @@ import { LegalPage, LegalSection, legalList, legalBody, legalLink, PrivacyEmail 
 // source of truth for the wording; docs/policy-compliance/ maps it to the
 // store forms. Change what is collected => change this text in the same PR.
 
-export const PRIVACY_LAST_UPDATED = "16 December 2026";
+export const PRIVACY_LAST_UPDATED = "20 December 2026";
 
 export function PrivacyPolicy() {
   return (
@@ -241,9 +241,12 @@ export function PrivacyPolicy() {
         <p className={legalBody}>
           The apps may show clearly labelled offers from other companies. They
           are not chosen using your financial records, and we do not send the
-          company anything about you or record whether you saw or tapped an
-          offer. If you open one, the company&rsquo;s own site and privacy
-          policy apply.
+          company anything about you. To show companies how their offers did, we
+          count, for each offer and each day, how many times it was shown,
+          opened and followed to the company&rsquo;s site. These are totals
+          only: we do not store them with your account or your device, and we
+          may share them with the company. If you open an offer, the
+          company&rsquo;s own site and privacy policy apply.
         </p>
       </LegalSection>
 
