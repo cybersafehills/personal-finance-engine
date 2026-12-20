@@ -2,6 +2,7 @@ import { useMessages } from "@/i18n/messages";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { View } from "react-native";
+import { useStylePickerStatus } from "@/features/app-experience/stylePicker";
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Button, Card, Text } from "@/components/ds";
 import { GUIDE_REVISION } from "./definitions";
@@ -10,7 +11,9 @@ export function GuidesHomeCard({ loaded }: { loaded: boolean }) {
   const guides = useGuides();
   const consider = guides?.considerWelcome;
   const t = useMessages().insights.guides;
-  useEffect(() => { if (loaded) consider?.(); }, [loaded, consider]);
+  // The style choice comes first on a new account; the welcome tour waits for it.
+  const picker = useStylePickerStatus();
+  useEffect(() => { if (loaded && picker === "done") consider?.(); }, [loaded, picker, consider]);
   if (!guides?.ready || (guides.state.progress.orientation?.status === "completed" && guides.state.progress.orientation.revision === GUIDE_REVISION)) return null;
   return <Card style={{ padding: 16, gap: 8 }}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>

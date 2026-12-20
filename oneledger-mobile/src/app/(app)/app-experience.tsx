@@ -13,6 +13,7 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
 import { APP_EXPERIENCES, type AppExperience } from "../../../../web/shared/app-experience";
+import { useMobileExperienceCopy } from "@/features/app-experience/MinimalTheme";
 
 // Settings → Appearance → App Experience: where OneLedger opens. Classic opens
 // on Home, Express opens on Pay. Changing it never changes records, plan or
@@ -21,7 +22,7 @@ import { APP_EXPERIENCES, type AppExperience } from "../../../../web/shared/app-
 export default function AppExperienceSettings() {
   const styles = useStyles();
   const msg = useMessages();
-  const COPY = msg.insights.experience;
+  const COPY = useMobileExperienceCopy();
   const t = msg.insights.experienceScreen;
   const { session } = useSession();
   const userId = session?.user.id ?? null;

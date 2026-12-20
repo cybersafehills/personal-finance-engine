@@ -50,7 +50,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     row("appearance", "sun", { route: "/appearance" }),
     row("notifications", "bell", { route: "/notifications" }),
     row("reportSchedule", "calendar", { showDescription: true, route: "/report-settings" }),
-    row("payButton", "send", { showDescription: true, route: "/pay-button" }),
+    row("payButton", "command", { showDescription: true, route: "/pay-button" }),
     row("growth", "target", { route: "/growth-preferences", growthOnly: true }),
   ]),
   group("phone", [

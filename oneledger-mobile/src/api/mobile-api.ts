@@ -24,7 +24,7 @@ import {
   type SaveOnResult,
 } from "@/features/save-on/parse";
 import { parseSavingsResponse, type SaveOnSavings } from "@/features/save-on/savings";
-import type { SaveOnLevels, SaveOnOffer, SaveOnPlan, SaveOnPrefs } from "@/features/save-on/types";
+import type { SaveOnLevels, SaveOnOffer, SaveOnPlan, SaveOnPrefs, SingleTransferFee } from "@/features/save-on/types";
 import { parseCategoriesResponse, type CategoriesResult } from "@/features/categories/parse";
 import {
   parseRulesResponse,
@@ -520,7 +520,7 @@ export type SaveOnOfferBody = {
 };
 
 /** Is there a split to suggest for this amount? Read-only; the server decides the parts. */
-export async function fetchSaveOnOffer(body: SaveOnOfferBody): Promise<SaveOnResult<{ offer: SaveOnOffer | null }>> {
+export async function fetchSaveOnOffer(body: SaveOnOfferBody): Promise<SaveOnResult<{ offer: SaveOnOffer | null; fee: SingleTransferFee | null }>> {
   const result = await bearerPost("/api/mobile/pay/splits/offer", body);
   if (result.kind !== "response") return saveOnFailure(result);
   return parseOfferResponse(result.status, result.body);

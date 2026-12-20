@@ -1,6 +1,6 @@
 import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useState } from "react";
-import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Animated, Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
 import { Text } from "@/components/ds";
 import { getMessages, useMessages } from "@/i18n/messages";
 import { useMotionReduced } from "@/motion/preferences";
@@ -82,6 +82,33 @@ export function PartnerWideCard({ offer, onDismiss }: { offer: PartnerOffer; onD
   </Pressable>;
 }
 
+/**
+ * Home's banner: about half the wide card's height, so an offer never takes over the page. It
+ * grows with large text instead of clipping. A brand's wide artwork is made for the taller shape
+ * and would be cropped here, so only its slim bar image is used. The fill is one flat brand
+ * colour: the card's gradient drawing leaves a darker band across a box this short.
+ */
+export function PartnerSlimCard({ offer, onDismiss }: { offer: PartnerOffer; onDismiss?: () => void }) {
+  const look = useOfferLook(offer);
+  const { openOffer } = usePartnerPreview();
+  const m = useMessages().growth.partners;
+  const styles = useStyles();
+  const generated = <>
+    <View style={{ flex: 1, gap: 2 }}>
+      <Text variant="caption" style={[styles.disclosure, { color: look.fgMuted }]} numberOfLines={1}>{sponsorLabel(offer)} · {offer.brand}</Text>
+      <Text variant="label" numberOfLines={2} style={[styles.slimHeadline, { color: look.fg }]}>{offer.title}</Text>
+    </View>
+    {look.branded ? <View pointerEvents="none"><BrandMark offer={offer} size={40} look={look}/></View> : <Feather name="arrow-up-right" size={20} color={look.fg}/>}
+  </>;
+  const image = offer.assets?.bar;
+  return <View>
+    <Pressable testID="partner-slim" accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.slim, image && styles.barImage, onDismiss && !image && styles.slimDismissable, { backgroundColor: look.start, opacity: pressed ? 0.92 : 1 }]}>
+      {image ? <><BrandImage uri={image} label={`${offer.brand}: ${offer.title}`} fallback={generated}/><View style={{ position: "absolute", left: 8, bottom: 6 }}><SponsoredChip offer={offer} compact/></View></> : generated}
+    </Pressable>
+    {onDismiss ? <Pressable accessibilityRole="button" accessibilityLabel={m.dismissHome} onPress={onDismiss} hitSlop={8} style={({ pressed }) => [styles.wideClose, { opacity: pressed ? 0.6 : 1 }]}><Feather name="x" size={16} color="rgb(255,255,255)"/></Pressable> : null}
+  </View>;
+}
+
 /** Small-widget proportions (1 : 1). Shown as a pair, each half the width. The whole card opens the offer sheet. */
 export function PartnerSquareCard({ offer }: { offer: PartnerOffer }) {
   const look = useOfferLook(offer);
@@ -125,7 +152,8 @@ export function PartnerOfferBar({ offer }: { offer: PartnerOffer }) {
  * One placement, driven by Partner Placement Settings: static card or auto-rotating carousel.
  * Rotation pauses while `paused` (typing/submitting), when the user prefers reduced motion, and on the last creative if not looping.
  */
-export function PartnerPlacement({ id, ready = true, paused = false, blockedBy = null, slot }: { id: PlacementId; ready?: boolean; paused?: boolean; blockedBy?: string | null; slot?: PlacementPosition }) {
+/** `style` frames the spot (an inset, a top margin); nothing is drawn when there is no spot. */
+export function PartnerPlacement({ id, ready = true, paused = false, blockedBy = null, slot, style, slim = false }: { slim?: boolean; id: PlacementId; ready?: boolean; paused?: boolean; blockedBy?: string | null; slot?: PlacementPosition; style?: StyleProp<ViewStyle> }) {
   const { state, today, dismissHome, mode, catalog } = usePartnerPreview();
   const m = useMessages().growth.partners;
   const guides = useGuides();
@@ -155,7 +183,7 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
   if (mode === "off") return null;
   // Design-preview aid: when the preview is on, never fail silently; say why nothing is shown.
   const why = guides?.active ? m.guideOpen : !count ? (placementReason(state, id, today) ?? m.noEligible) : !ready ? (blockedBy ?? m.notLoaded) : null;
-  if (why) return mode === "preview" && config.enabled ? <View testID={`partner-${id}-waiting`} style={{ gap: 2, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderStrong }}><Text variant="caption" color="textMuted">{m.waiting}</Text><Text variant="caption" color="textMuted">{m.hiddenNote(why)}</Text></View> : null;
+  if (why) return mode === "preview" && config.enabled ? <View testID={`partner-${id}-waiting`} style={[style, { gap: 2, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderStrong }]}><Text variant="caption" color="textMuted">{m.waiting}</Text><Text variant="caption" color="textMuted">{m.hiddenNote(why)}</Text></View> : null;
   const format = config.format;
   const first = offers[current];
   const second = offers[(current + 1) % count];
@@ -163,19 +191,20 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
   const pair = format === "square" && count > 1;
   const single = format === "half" || (format === "square" && count <= 1);
   const dots = config.mode === "carousel" && count > 1 ? <View style={styles.dots} accessibilityLabel={m.offerOf(current + 1, count)}>{offers.map((offer, i) => <Pressable key={offer.id} accessibilityRole="button" accessibilityLabel={m.showOffer(i + 1, count)} hitSlop={10} onPress={() => setIndex(i)} style={[styles.dot, { backgroundColor: i === current ? colors.accent : colors.borderStrong, width: i === current ? 18 : 6 }]}/>)}</View> : null;
-  return <View testID={id === "home" ? "partner-home-placement" : `partner-${id}-placement`} style={{ gap: 6 }}>
+  return <View testID={id === "home" ? "partner-home-placement" : `partner-${id}-placement`} style={[style, { gap: 6 }]}>
     {format === "bar" ? null : <PartnerPreviewNotice/>}
     <Animated.View style={{ opacity: fade }}>
       {format === "bar" ? <PartnerOfferBar offer={first}/>
         : format === "tall" ? <PartnerOfferCard offer={first} compact onDismiss={id === "home" ? dismissHome : undefined}/>
         : single ? <View style={{ flexDirection: "row" }}><View style={{ width: "50%", paddingRight: 5 }}><PartnerSquareCard offer={first}/></View></View>
         : pair ? <View style={{ flexDirection: "row", gap: 10 }}><View style={{ flex: 1 }}><PartnerSquareCard offer={first}/></View><View style={{ flex: 1 }}><PartnerSquareCard offer={second}/></View></View>
+        : slim ? <PartnerSlimCard offer={first} onDismiss={id === "home" ? dismissHome : undefined}/>
         : <PartnerWideCard offer={first} onDismiss={id === "home" ? dismissHome : undefined}/>}
     </Animated.View>
     {dots}
   </View>;
 }
-export function PartnerHomePlacement({ ready, blockedBy }: { ready: boolean; blockedBy?: string | null }) { return <PartnerPlacement id="home" ready={ready} blockedBy={blockedBy}/>; }
+export function PartnerHomePlacement({ ready, blockedBy, style }: { ready: boolean; blockedBy?: string | null; style?: StyleProp<ViewStyle> }) { return <PartnerPlacement id="home" slim ready={ready} blockedBy={blockedBy} style={style}/>; }
 const useStyles = makeStyles(colors => StyleSheet.create({
   card: { borderRadius: 24, borderCurve: "continuous", overflow: "hidden", padding: 20, gap: 16, flexGrow: 1 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8, zIndex: 1 },
@@ -197,6 +226,9 @@ const useStyles = makeStyles(colors => StyleSheet.create({
   wideHeadline: { color: colors.onSolid, fontSize: 18, lineHeight: 23 },
   wideCta: { alignSelf: "flex-start", backgroundColor: colors.onSolid, borderRadius: 16, height: 32, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 5 },
   wideClose: { position: "absolute", top: 6, right: 6, width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.18)" },
+  slim: { minHeight: 78, borderRadius: 18, borderCurve: "continuous", overflow: "hidden", paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  slimDismissable: { paddingRight: 46 },
+  slimHeadline: { color: colors.onSolid, fontSize: 15, lineHeight: 20, fontWeight: "600" },
   square: { aspectRatio: 1, borderRadius: 22, borderCurve: "continuous", overflow: "hidden", padding: 14 },
   squareArt: { position: "absolute", right: 2, top: 18 },
   squareHeadline: { color: colors.onSolid, fontSize: 14, lineHeight: 18, fontWeight: "600" },

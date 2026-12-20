@@ -77,7 +77,8 @@ describe("Lock screen", () => {
   const splash = splashEntry[1];
 
   it.each([
-    ["light", splash.backgroundColor, require("../../../assets/brand/steady-horizontal-olive-lime.png")],
+    // The splash is black in light mode too, so the lock screen stays black with the white logo.
+    ["light", splash.backgroundColor, require("../../../assets/brand/steady-horizontal-reverse.png")],
     ["dark", splash.dark.backgroundColor, require("../../../assets/brand/steady-horizontal-reverse.png")],
   ] as const)("in %s, matches the launch splash and shows the matching logo", async (theme, background, logo) => {
     mockUnlock.mockResolvedValue(false);

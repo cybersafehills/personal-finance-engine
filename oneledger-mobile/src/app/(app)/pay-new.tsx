@@ -2,10 +2,11 @@ import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
 import { PayPromptCard } from "@/features/app-experience/PayPromptCard";
 import { usePayPrompt } from "@/features/app-experience/payPrompt";
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import * as Linking from "expo-linking";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type ViewInstance } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from "react-native";
+import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
+import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 
 import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, recordPayHandoff, startSaveOn } from "@/api/mobile-api";
 import { ReceiverField } from "@/features/pay/ReceiverField";
@@ -17,9 +18,12 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ServiceTiles } from "@/features/pay/ServiceTiles";
 import { getPaymentTemplate } from "@/features/pay/activity";
 import { getPayConfigCache } from "@/features/pay/config-cache";
+import { MinimalSaveOnSheet } from "@/features/save-on/MinimalSaveOnSheet";
+import { SaveOnLine } from "@/features/save-on/SaveOnLine";
 import { SaveOnStatusRow } from "@/features/save-on/SaveOnStatusRow";
 import { SaveOnBanner, SaveOnSheet } from "@/features/save-on/SaveOnSheet";
-import type { SaveOnOffer } from "@/features/save-on/types";
+import type { SaveOnOffer, SingleTransferFee } from "@/features/save-on/types";
+import type { AfterFee } from "@/features/pay/paying-balance";
 import type { PayIntent } from "@/features/pay/types";
 import { Button, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -30,9 +34,12 @@ import { loadSavedCodes, removeCode, saveCode, telHrefForCode, type SavedCode } 
 import { buildEkashCode, ekashShareText } from "@/features/ussd/ekash";
 import { posterPrefill } from "@/features/scan/poster";
 import { accountNetwork, formatLocalMsisdn } from "@/features/pay/target";
-import { EKASH_LIMIT_RWF, missingDigitsNote, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
+import { EKASH_LIMIT_RWF, missingDigitsNote, networkOf, readReceiver, receiverLabel, receiverProblem, type ReceiverChoice } from "@/features/pay/receiver";
 import { AccountPicker } from "@/features/pay/AccountPicker";
 import { PayingBalanceLine } from "@/features/pay/PayingBalanceLine";
+import { AfterSendingCard } from "@/features/pay/AfterSendingCard";
+import { BalanceIsland } from "@/features/pay/BalanceIsland";
+import { ProviderLogo } from "@/components/brand/ProviderLogo";
 import { createKeyTracker } from "@/features/pay/key";
 import { type PayKind } from "@/features/pay/new-form";
 import { loadPayableAccounts } from "@/features/pay/payment-accounts";
@@ -47,6 +54,8 @@ import { space } from "@/theme/tokens";
 import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { usePaymentDraft } from "@/features/pay/usePaymentDraft";
+import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
+import { PressableScale } from "@/components/ds/PressableScale";
 import { PaymentClearButton } from "@/features/pay/PaymentClearButton";
 import { useMessages } from "@/i18n/messages";
 import { serverText } from "@/features/pay/server-text";
@@ -83,6 +92,8 @@ export default function PayNew() {
   const payPrompt = usePayPrompt();
   // The Express pop-up sits just below this box.
   const receiverBox = useRef<ViewInstance>(null);
+  // Minimal's who-to-pay field: focused whenever the page shows, so the keypad is always up.
+  const whoField = useRef<TextInputInstance>(null);
   const { colors } = useTheme();
 
   // Every mobile-money account: a merchant code additionally needs the chosen one to be MTN.
@@ -117,6 +128,15 @@ export default function PayNew() {
   // Why a phone contact could not be used: shown under the number it was meant to fill.
   const [contactProblem, setContactProblem] = useState<string | null>(null);
   // Which box the dial pad types into; null while the phone's own keyboard is in use (the name).
+  // Minimal mode asks in steps (09_MINIMAL_MODE.md): who to pay first, then the amount on
+  // a keypad, then Send. Classic keeps one screen. Either way this screen is the only one
+  // that prepares a payment.
+  const minimal = useMinimalMode();
+  const { keyboardHeight } = useNavigationChrome();
+  // The context, not the hook, so the screen still renders without a provider (tests).
+  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  const [step, setStep] = useState<"receiver" | "amount">(() =>
+    params.contact || params.to || params.saved || params.template || params.merchantCode || posterPrefill(params).merchantCode ? "amount" : "receiver");
   const [active, setActive] = useState<"number" | "amount" | null>(() => (params.contact || params.to || params.saved || params.template || params.merchantCode ? "amount" : "number"));
   // Someone picked from the row: their number is already known, so only the amount is asked.
   const [picked, setPicked] = useState<string | null>(null);
@@ -133,6 +153,7 @@ export default function PayNew() {
     setReceiverChoice(saved.choice ? { text: saved.receiver, choice: saved.choice } : null);
     if (saved.request) tracker.restore(saved.request);
     setActive(saved.receiver ? "amount" : "number"); setRestored(true);
+    if (saved.receiver) setStep("amount");
   });
 
   // People paid before, rebuilt here from the user's own data.
@@ -164,6 +185,7 @@ export default function PayNew() {
     }
     setName(contact?.name ?? template.recipientName ?? "");
     if (template.defaultAmountMinor) setAmountText(String(template.defaultAmountMinor));
+    if (number) setStep("amount");
   }
 
   // Opened from a person's page ("Pay this person"): their number or code and name, once.
@@ -213,6 +235,7 @@ export default function PayNew() {
     setPicked(c.key);
     setMoreName(false);
     setActive("amount");
+    setStep("amount");
   };
   // Opened from Home's Quick transfer. A key that isn't one of the user's own payees fills nothing.
   const [quickApplied, setQuickApplied] = useState(false);
@@ -248,7 +271,7 @@ export default function PayNew() {
   const [seenCode, setSeenCode] = useState<string | null>(null);
   // The last eKash code handed to the dialer, offered for sharing while the receiver is unchanged.
   const [dialled, setDialled] = useState<{ code: string; receiver: string } | null>(null);
-  const [offerFor, setOfferFor] = useState<{ key: string; offer: SaveOnOffer | null; problem?: boolean; off?: boolean } | null>(null);
+  const [offerFor, setOfferFor] = useState<{ key: string; offer: SaveOnOffer | null; fee?: SingleTransferFee | null; problem?: boolean; off?: boolean } | null>(null);
   const [saveOnBusy, setSaveOnBusy] = useState(false);
   const [contactBusy, setContactBusy] = useState(false);
   // Bumped on return to this screen, so a changed Save On setting is asked about again.
@@ -258,6 +281,7 @@ export default function PayNew() {
   const offerKey =
     splitsOn && kind === "pay_person" && receiver.kind === "momo" && typedAmount !== null ? JSON.stringify([chosenId, receiver.msisdn, typedAmount, offerRevision]) : null;
   const offer = offerKey !== null && offerFor?.key === offerKey ? offerFor.offer : null;
+  const singleFee = offerKey !== null && offerFor?.key === offerKey ? offerFor.fee ?? null : null;
   useEffect(() => {
     if (offerKey === null || !kind || typedAmount === null || receiver.kind !== "momo") return;
     let cancelled = false;
@@ -267,7 +291,7 @@ export default function PayNew() {
       const found = res?.ok ? res.offer : null;
       // No offer can mean Save On is switched off, which is worth saying.
       const prefs = res?.ok && !found ? await Promise.resolve().then(() => fetchSaveOnPrefs()).catch(() => null) : null;
-      if (!cancelled) setOfferFor({ key: offerKey, offer: found, problem: !res?.ok, off: prefs?.ok === true && !prefs.preferences.feeSavingEnabled });
+      if (!cancelled) setOfferFor({ key: offerKey, offer: found, fee: res?.ok ? res.fee : null, problem: !res?.ok, off: prefs?.ok === true && !prefs.preferences.feeSavingEnabled });
     }, 400);
     return () => {
       cancelled = true;
@@ -277,9 +301,46 @@ export default function PayNew() {
   }, [offerKey]);
 
 
+  // eKash: no Save On choice here (that's only over 10,000,000), but the fee is still worth knowing,
+  // so "left after sending" can take it off.
+  const ekashFeeKey = splitsOn && overEkash && !airtelMenu && !overLimit && typedAmount !== null ? JSON.stringify([chosenId, kind, typedAmount]) : null;
+  const [ekashFeeFor, setEkashFeeFor] = useState<{ key: string; fee: SingleTransferFee | null } | null>(null);
+  useEffect(() => {
+    if (ekashFeeKey === null || typedAmount === null) return;
+    let cancelled = false;
+    const handle = setTimeout(async () => {
+      const res = await Promise.resolve(fetchSaveOnOffer({ paymentType: kind, amountMinor: typedAmount, sourceAccountId: chosenId ?? undefined, networkSlug: "ekash" })).catch(() => null);
+      if (!cancelled) setEkashFeeFor({ key: ekashFeeKey, fee: res?.ok ? res.fee : null });
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(handle);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ekashFeeKey]);
+  const ekashFee = ekashFeeKey !== null && ekashFeeFor?.key === ekashFeeKey ? ekashFeeFor.fee : null;
+
   // Which offer's pop-up is open, and which one the person passed over for one transfer.
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const [passedFor, setPassedFor] = useState<string | null>(null);
+
+  // Minimal: coming back to who to pay (from the amount, Scan or a menu) brings the keypad back.
+  useFocusEffect(useCallback(() => {
+    if (!minimal || step !== "receiver") return;
+    const t = setTimeout(() => whoField.current?.focus(), 250);
+    return () => clearTimeout(t);
+  }, [minimal, step]));
+  useEffect(() => {
+    if (minimal && step === "receiver") whoField.current?.focus();
+  }, [minimal, step]);
+
+  // Minimal: Android's back on the amount step returns to who to pay, not out of the payment.
+  const backToReceiver = minimal && step === "amount";
+  useEffect(() => {
+    if (!backToReceiver) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { setMessage(null); setStep("receiver"); return true; });
+    return () => sub.remove();
+  }, [backToReceiver]);
 
   if (!supported) {
     return (
@@ -309,7 +370,7 @@ export default function PayNew() {
 
   function type(digit: string) {
     setMessage(null);
-    if (active === "amount" && !ussd) {
+    if ((active === "amount" || (minimal && step === "amount")) && !ussd) {
       setAmountText((t) => (t === "" && digit === "0" ? t : (t.replace(/\D/g, "") + digit).slice(0, 9)));
       return;
     }
@@ -322,7 +383,7 @@ export default function PayNew() {
   }
   const erase = (all: boolean) => {
     const cut = (t: string) => (all ? "" : t.trimEnd().slice(0, -1).trimEnd());
-    if (active === "amount") setAmountText(cut);
+    if (active === "amount" || (minimal && step === "amount")) setAmountText(cut);
     else { setPicked(null); setRecipientText(cut); }
   };
 
@@ -578,6 +639,12 @@ export default function PayNew() {
     : offerFor?.key !== offerKey ? "checking"
     : offerFor.problem ? "unavailable"
     : offerFor.off ? "off" : "none";
+  // The fee to take off the balance: Save On's total for its transfers while it is offered and
+  // not passed over, else what one transfer costs. Unknown stays unknown (shown "before fees").
+  const splitFee = offer?.kind === "fee_saving" && passedFor !== offerKey && offer.plannedFeeMinor !== null ? offer.plannedFeeMinor : null;
+  const oneFee = singleFee?.feeMinor ?? offer?.singleFeeMinor ?? ekashFee?.feeMinor ?? null;
+  const afterFee: AfterFee | null = splitFee !== null ? { minor: BigInt(splitFee), saveOn: true, transfers: offer?.parts.length }
+    : oneFee !== null ? { minor: BigInt(oneFee), saveOn: false } : null;
 
   if (services) {
     return (
@@ -608,6 +675,176 @@ export default function PayNew() {
   ) : accounts && accounts.length > 1 ? (
     <AccountPicker accounts={accounts} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} />
   ) : null;
+
+  if (minimal) {
+    const query = recipientText.trim().toLowerCase();
+    const queryDigits = query.replace(/\D/g, "");
+    const matches = rowContacts.filter((c) => !query || c.name.toLowerCase().includes(query) || (!!queryDigits && c.number.replace(/\D/g, "").includes(queryDigits)));
+    const usable = ["momo", "ekash_wallet", "merchant", "ekash_account"].includes(receiver.kind);
+    const toReceiver = () => { setMessage(null); setStep("receiver"); };
+    const toAmount = () => {
+      if (!usable) return setMessage(receiver.kind === "empty" ? m.minimal.enterReceiver : receiverProblem(receiver) ?? m.minimal.checkReceiver);
+      setMessage(null); setActive("amount"); setStep("amount");
+    };
+    const scanOn = !!getPayConfigCache()?.scanToPay;
+    const sendLabel = airtelMenu ? m.newPayment.openAirtel : (person ? m.newPayment.send : m.newPayment.pay)(amount !== null ? formatRwf(amount) : null);
+
+    if (step === "receiver") {
+      const keypadTop = keyboardHeight > 0 ? keyboardHeight : bottomInset;
+      return (
+        <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["left", "right"]}>
+          <ScreenHeader title="" />
+          {/* Back always goes Home: Pay may be the first screen the app opened (nothing behind it),
+              or reached through the amount step on the same screen. */}
+          <Stack.Screen options={{
+            headerLeft: () => <Pressable accessibilityRole="button" accessibilityLabel={m.minimal.backHome} onPress={() => { Keyboard.dismiss(); router.navigate("/"); }} style={styles.headerBack}><Feather name="chevron-left" size={24} color={colors.textPrimary} /></Pressable>,
+          }} />
+          <View style={{ flex: 1 }}>
+            {/* Room under the content for the keypad and, once something is typed, Next. */}
+            <ScrollView contentContainerStyle={[styles.content, styles.whoContent, { paddingBottom: keypadTop + (query || message ? 96 : 16) }]} keyboardShouldPersistTaps="handled">
+              {/* One question, one field, two ways to fill it: nothing else competes for attention. */}
+              <Text style={styles.whoTitle} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>{m.minimal.whoTitle}</Text>
+              <View>
+                <TextInput
+                  ref={whoField}
+                  // The keypad is part of this page: it opens with it and stays up.
+                  autoFocus
+                  blurOnSubmit={false}
+                  accessibilityLabel={m.newPayment.receiver}
+                  value={recipientText}
+                  onChangeText={(t) => { setRecipientText(t); setPicked(null); setContactProblem(null); setMessage(null); }}
+                  placeholder={m.minimal.whoPlaceholder}
+                  // Always the number keypad: phones, merchant codes and account numbers are digits.
+                  keyboardType="phone-pad"
+                  placeholderTextColor={colors.placeholder}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                  style={styles.whoInput}
+                />
+                {receiverLabel(receiver) ? (
+                  <View style={styles.detected}>
+                    {detectedNetworkLogo(receiver)}
+                    <Text variant="caption" color="textSecondary">{receiverLabel(receiver)}</Text>
+                  </View>
+                ) : null}
+              </View>
+              {contactProblem || missingDigitsNote(receiver) || note ? <Text variant="caption" color="attention">{contactProblem ?? missingDigitsNote(receiver) ?? note}</Text> : null}
+              {receiver.kind === "ambiguous" ? (
+                <View style={{ flexDirection: "row", gap: space[2] }}>
+                  {receiver.msisdn ? <View style={{ flex: 1 }}><Button label={m.common.phoneNumber} variant="secondary" fullWidth onPress={() => { setReceiverChoice({ text: recipientText, choice: "phone" }); setMessage(null); }} /></View> : null}
+                  <View style={{ flex: 1 }}><Button label={m.common.bankAccount} variant="secondary" fullWidth onPress={() => { setReceiverChoice({ text: recipientText, choice: "account" }); setMessage(null); }} /></View>
+                </View>
+              ) : null}
+
+              {!query ? (
+                <View style={styles.whoWays}>
+                  {scanOn ? (
+                    <PressableScale accessibilityRole="button" accessibilityLabel={m.minimal.scanLabel} onPress={() => router.push("/scan")} style={styles.whoWay}>
+                      <MaterialCommunityIcons name="qrcode-scan" size={18} color={colors.textPrimary} />
+                      <Text variant="label">{m.minimal.scanQr}</Text>
+                    </PressableScale>
+                  ) : null}
+                  <ContactPickButton
+                    quiet
+                    pick={() => pickPhoneContact(undefined, { accounts: true })}
+                    onPicked={(c) => {
+                      setRecipientText(c.number); setPicked(null);
+                      if (c.name) setName(c.name);
+                      setContactProblem(null); setMessage(null); setActive("amount"); setStep("amount");
+                    }}
+                    onProblem={setContactProblem}
+                  />
+                </View>
+              ) : null}
+
+              {matches.length ? (
+                <View>
+                  <Text variant="caption" color="textMuted" style={styles.whoLabel}>{query ? m.minimal.matches : m.minimal.recent}</Text>
+                  {/* Four rows show; the rest scroll inside this window, above the keypad. */}
+                  <ScrollView style={[styles.whoList, { maxHeight: WHO_ROWS * WHO_ROW }]} nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={matches.length > WHO_ROWS} testID="who-recent">
+                  {matches.map((c) => (
+                    <PressableScale key={c.key} accessibilityRole="button" accessibilityLabel={m.minimal.payName(c.name)} onPress={() => choose(c)} style={styles.whoRow}>
+                      <View style={styles.avatar}><Text variant="label">{initialsOf(c.name)}</Text></View>
+                      <View style={{ flex: 1 }}>
+                        <Text variant="bodyStrong" numberOfLines={1}>{c.name}</Text>
+                        {c.name !== c.number ? <Text variant="caption" color="textMuted" numberOfLines={1}>{c.kind === "pay_merchant" ? m.minimal.merchantNumber(c.number) : c.number}</Text> : null}
+                      </View>
+                    </PressableScale>
+                  ))}
+                  </ScrollView>
+                </View>
+              ) : null}
+              {getPayConfigCache()?.ussdDirectory && !query ? (
+                <PressableScale accessibilityRole="link" onPress={() => router.push("/my-banks")} style={styles.whoLink}>
+                  <Text variant="caption" color="textMuted">{m.minimal.ownBank}</Text>
+                </PressableScale>
+              ) : null}
+              {/* No partner spot here: the keypad is always up and would cover it. */}
+            </ScrollView>
+            {/* Next only once something is typed: picking from the list or contacts goes straight on. */}
+            {/* Pinned to the top of the keypad: it may sit over the list, never under the keypad. */}
+            {query || message ? (
+              <View style={[styles.whoFooter, { bottom: keypadTop }]} testID="who-next">
+                {message ? <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>{message}</Text> : null}
+                {ussd ? <Button label={m.newPayment.dialCode} fullWidth loading={submitting} disabled={!ussd.complete} onPress={send} />
+                  : <Button label={m.minimal.next} fullWidth disabled={!usable} onPress={toAmount} />}
+              </View>
+            ) : null}
+          </View>
+        </SafeAreaView>
+      );
+    }
+
+    return (
+      <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["left", "right", "bottom"]}>
+        <ScreenHeader title={person ? m.newPayment.sendTitle : m.newPayment.merchantTitle} />
+        <Stack.Screen options={{
+          gestureEnabled: false,
+          // The balance takes the title's place; the title comes back while it isn't known.
+          headerTitle: () => <BalanceIsland accountId={chosenId} fallback={<Text variant="bodyStrong">{person ? m.newPayment.sendTitle : m.newPayment.merchantTitle}</Text>} />,
+          headerLeft: () => <Pressable accessibilityRole="button" accessibilityLabel={m.minimal.backToWho} onPress={toReceiver} style={styles.headerBack}><Feather name="chevron-left" size={24} color={colors.textPrimary} /></Pressable>,
+        }} />
+        <ScrollView contentContainerStyle={[styles.content, styles.amountContent]}>
+          <View style={styles.amountStep}>
+            <PressableScale accessibilityRole="button" accessibilityLabel={m.minimal.toChange(name.trim() || recipientText)} onPress={toReceiver} style={styles.toChip}>
+              <View style={styles.avatarSmall}><Text variant="caption">{initialsOf(name.trim() || recipientText)}</Text></View>
+              <Text variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>{name.trim() || recipientText}</Text>
+              <Feather name="edit-2" size={14} color={colors.textMuted} />
+            </PressableScale>
+            <View style={styles.bigAmountLine} accessible accessibilityLabel={m.minimal.amountLabel(amount !== null ? formatRwf(amount) : null)}>
+              <Text variant="heading" color={amountText ? "textPrimary" : "textMuted"}>RWF</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} adjustsFontSizeToFit numberOfLines={1} style={[styles.bigAmount, !amountText && { color: colors.placeholder }]}>
+                {amount !== null ? localizeAmount(amount.toLocaleString("en-US")) : "0"}
+              </Text>
+            </View>
+            {loading ? <Text variant="caption" color="textMuted">{m.minimal.loadingAccounts}</Text>
+              : accounts && accounts.length === 0 ? <Text variant="caption" color="attention" style={styles.center}>{person ? m.newPayment.needMobileMoney : m.newPayment.needMtn}</Text>
+              : accounts ? <AccountPicker accounts={accounts} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} /> : null}
+            {/* What stays once this payment and its fee go: the fee Save On would charge
+                unless one transfer was chosen, else the single-transfer fee. */}
+            <AfterSendingCard accountId={chosenId} amount={amount} fee={afterFee} />
+          </View>
+        </ScrollView>
+        <View style={[styles.footer, styles.amountFooter]} testID="pay-footer">
+          {overLimit ? <Text variant="label" color="attention" style={styles.center}>{m.newPayment.ekashLimit}</Text> : null}
+          {draft.notice ? <Text variant="caption" color="attention" accessibilityRole="alert">{draft.notice}</Text> : null}
+          {message && !(offer && sheetFor === offerKey) ? <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>{message}</Text> : null}
+          <SaveOnLine offer={offer} status={saveOnStatus} amount={typedAmount !== null ? formatRwf(typedAmount) : ""} disabled={submitting || saveOnBusy}
+            onOpen={() => { setMessage(null); setSheetFor(offerKey); }}
+            onSettings={() => router.push("/save-on")} onRetry={() => { setOfferFor(null); setOfferRevision(v => v + 1); }} />
+          {/* Send sits above the keypad, where the thumb ends after the last digit. */}
+          <Button label={sendLabel} fullWidth loading={submitting} disabled={amount === null || saveOnBusy || (!overEkash && (!accounts || accounts.length === 0))} onPress={send} />
+          <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting} />
+        </View>
+        {offer ? (
+          <MinimalSaveOnSheet offer={offer} visible={sheetFor === offerKey} busy={saveOnBusy} problem={message} onAccept={onSaveOn}
+            onSendOne={offer.kind === "fee_saving" ? () => { setPassedFor(offerKey); setSheetFor(null); void submit(); } : undefined}
+            onClose={() => setSheetFor(null)} onLearnMore={() => { setSheetFor(null); router.push("/save-on"); }} />
+        ) : null}
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
@@ -891,9 +1128,14 @@ export default function PayNew() {
   );
 }
 
+/** Minimal who to pay: Recent shows this many rows of this height, then scrolls inside. */
+const WHO_ROWS = 4;
+const WHO_ROW = 56;
+
 const useStyles = makeStyles((colors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   content: { paddingHorizontal: 20, paddingVertical: 6, gap: 8, width: "100%", maxWidth: 480, alignSelf: "center" },
+  whoFooter: { position: "absolute", left: 0, right: 0, paddingHorizontal: 20, paddingVertical: 10, gap: 6, backgroundColor: colors.background },
   footer: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 8, gap: 6, width: "100%", maxWidth: 480, alignSelf: "center", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle, backgroundColor: colors.surface },
   center: { textAlign: "center" },
   nameButton: { width: 44, height: 44, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
@@ -909,6 +1151,42 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   captionRow: { width: "100%", minHeight: 44, alignItems: "center", justifyContent: "center" },
   clearAbs: { position: "absolute", right: 0, top: 0 },
   amountInput: { padding: 0, flexShrink: 1, height: 64, textAlign: "left", fontSize: 42, fontFamily: fonts.semibold, color: colors.textPrimary },
+  // Minimal mode's steps.
+  whoContent: { gap: 16, paddingTop: 4 },
+  whoTitle: { fontSize: 30, lineHeight: 36, fontFamily: fonts.semibold, color: colors.textPrimary, letterSpacing: -0.4 },
+  whoInput: { minHeight: 56, fontSize: 22, fontFamily: fonts.medium, color: colors.textPrimary, borderBottomWidth: 1.5, borderBottomColor: colors.textPrimary, paddingVertical: 8 },
+  whoWays: { flexDirection: "row", gap: 10 },
+  whoWay: { flex: 1, minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong },
+  whoLabel: { marginBottom: 6 },
+  whoList: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong, paddingHorizontal: 12 },
+  whoRow: { flexDirection: "row", alignItems: "center", gap: 12, height: WHO_ROW },
+  whoLink: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  detected: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 8 },
+  personRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 },
+  avatar: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
+  avatarSmall: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
+  amountContent: { flexGrow: 1, justifyContent: "center" },
+  amountStep: { alignItems: "center", gap: 14 },
+  toChip: { flexDirection: "row", alignItems: "center", gap: 8, maxWidth: "100%", paddingLeft: 5, paddingRight: 14, minHeight: 38, borderRadius: 999, backgroundColor: colors.accentBg },
+  amountFooter: { borderTopWidth: 0, gap: 10 },
+  bigAmountLine: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 8, minHeight: 76 },
+  bigAmount: { fontSize: 60, lineHeight: 72, fontFamily: fonts.semibold, color: colors.textPrimary, flexShrink: 1 },
+  headerBack: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   presets: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 },
   preset: { flex: 1, minHeight: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
 }));
+
+/** The network tile beside "MTN number" / "Airtel number" / "Merchant code" (MoMo Pay is MTN). */
+function detectedNetworkLogo(receiver: ReturnType<typeof readReceiver>) {
+  const network = receiver.kind === "momo" || receiver.kind === "ekash_wallet" ? networkOf(receiver.msisdn) : receiver.kind === "merchant" ? "mtn" : null;
+  if (!network) return undefined;
+  return network === "mtn"
+    ? <ProviderLogo logo="mtn-rwanda" name="MTN Rwanda" size={20} />
+    : <ProviderLogo logo="airtel-rwanda" name="Airtel Rwanda" size={20} />;
+}
+
+/** Up to two initials for a person or shop; digits only (a number or code) give "#". */
+function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter((w) => /[a-z]/i.test(w));
+  return words.length ? words.slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") : "#";
+}

@@ -4,8 +4,8 @@ import { SessionStartupScreen } from "@/features/auth/SessionStartupScreen";
 
 it("shows progress without offering another concurrent restoration", async () => {
   await render(<SessionStartupScreen error={null} onRetry={jest.fn()} />);
-  expect(screen.getByText("Opening OneLedger")).toBeTruthy();
-  expect(screen.getByLabelText("Restoring your sign-in")).toBeTruthy();
+  // The black logo screen, continuous with the native splash; screen readers hear what is happening.
+  expect(screen.getByLabelText("Opening OneLedger")).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();
 });
 

@@ -602,6 +602,59 @@ const en = {
   failure: (_reason: string, english: string, _what: FailedWhat) => english,
   /** Fixed sentences from the server and shared code, keyed by their English text. English passes them through. */
   server: (english: string) => english,
+  // Button shortcuts screen (app/(app)/pay-button.tsx).
+  shortcuts: {
+    title: "Button shortcuts",
+    subtitle: "Tap does the usual thing. Hold for a shortcut.",
+    themeGroup: "Theme button",
+    themeFooter: (theme: string) => `Tap changes the theme (now ${theme}). Hold it for 1.5 seconds to switch between Classic and Minimal.`,
+    theme: "Theme",
+    holdSwitch: "Hold to switch Classic / Minimal",
+    payGroup: "Pay button: when I hold it",
+    payFooter: "Tap opens Pay & Services. Actions your account can't use yet are not offered.",
+  },
+  // Minimal's Pay steps (app/(app)/pay-new.tsx): who to pay, then the amount.
+  minimal: {
+    enterReceiver: "Enter a number or merchant code, or choose someone.",
+    checkReceiver: "Check the number or code.",
+    backHome: "Back to Home",
+    whoTitle: "Who are you paying?",
+    whoPlaceholder: "Phone, code or bank account",
+    scanLabel: "Scan to pay. A QR code or a merchant poster",
+    scanQr: "Scan QR",
+    matches: "Matches",
+    recent: "Recent",
+    payName: (name: string) => `Pay ${name}`,
+    merchantNumber: (code: string) => `Merchant ${code}`,
+    ownBank: "Or send from your own bank's menu instead",
+    next: "Next",
+    backToWho: "Back to who to pay",
+    toChange: (name: string) => `To ${name}. Change`,
+    amountLabel: (amount: string | null) => `Amount, ${amount ?? "none yet"}`,
+    loadingAccounts: "Loading your accounts…",
+    // Minimal's confirm screen (app/(app)/pay/[id].tsx).
+    confirmTitle: "Confirm",
+  },
+  // What stays on the account after sending (features/pay/paying-balance.ts afterSending, PayingBalanceLine).
+  after: {
+    feeNotListed: "fee not listed",
+    noFee: "no fee",
+    inclSaveOn: (fee: string) => `incl. ${fee} Save On fees`,
+    inclFee: (fee: string) => `incl. ${fee} fee`,
+    short: (about: boolean, amount: string) => `${about ? "≈ " : ""}${amount} short`,
+    shortLabel: (about: boolean, amount: string, sub: string) => `Not enough balance: ${about ? "about " : ""}${amount} short, ${sub}.`,
+    left: (about: boolean, amount: string) => `${about ? "≈ " : ""}${amount} left`,
+    leftLabel: (about: boolean, amount: string, sub: string) => `Left after sending: ${about ? "about " : ""}${amount}, ${sub}.`,
+    overBalance: (line: string) => `${line} · more than your balance`,
+    overBalanceLabel: (label: string) => `${label}. The amount is more than this balance.`,
+  },
+  // Minimal's balance island (features/pay/BalanceIsland.tsx).
+  island: {
+    balance: "Balance",
+    hidden: "Hidden",
+    hiddenLabel: "Balance hidden",
+    change: (up: boolean, amount: string) => `Balance ${up ? "up" : "down"} ${amount}`,
+  },
 };
 
 const FR_WHAT: Record<FailedWhat, { load: string; unavailable: string; verify: string }> = {
@@ -1266,6 +1319,54 @@ const fr: typeof en = {
     return `Impossible de charger ${w.load}. Vérifiez votre connexion et réessayez.`;
   },
   server: (english: string) => FR_SERVER[english] ?? english,
+  shortcuts: {
+    title: "Raccourcis des boutons",
+    subtitle: "Toucher fait l’action habituelle. Maintenir lance un raccourci.",
+    themeGroup: "Bouton de thème",
+    themeFooter: (theme: string) => `Toucher change le thème (actuellement ${theme}). Maintenez-le 1,5 seconde pour passer de Classic à Minimal et inversement.`,
+    theme: "Thème",
+    holdSwitch: "Maintenir pour basculer Classic / Minimal",
+    payGroup: "Bouton Payer\u00a0: quand je le maintiens",
+    payFooter: "Toucher ouvre Payer et services. Les actions que votre compte ne peut pas encore utiliser ne sont pas proposées.",
+  },
+  minimal: {
+    enterReceiver: "Saisissez un numéro ou un code marchand, ou choisissez quelqu’un.",
+    checkReceiver: "Vérifiez le numéro ou le code.",
+    backHome: "Retour à l’accueil",
+    whoTitle: "Qui payez-vous\u00a0?",
+    whoPlaceholder: "Téléphone, code ou compte bancaire",
+    scanLabel: "Scanner pour payer. Un QR code ou une affiche marchand",
+    scanQr: "Scanner un QR",
+    matches: "Résultats",
+    recent: "Récents",
+    payName: (name: string) => `Payer ${name}`,
+    merchantNumber: (code: string) => `Marchand ${code}`,
+    ownBank: "Ou envoyez plutôt depuis le menu de votre banque",
+    next: "Suivant",
+    backToWho: "Retour au choix du bénéficiaire",
+    toChange: (name: string) => `À ${name}. Modifier`,
+    amountLabel: (amount: string | null) => `Montant, ${amount ?? "aucun pour l’instant"}`,
+    loadingAccounts: "Chargement de vos comptes…",
+    confirmTitle: "Confirmer",
+  },
+  after: {
+    feeNotListed: "frais non indiqués",
+    noFee: "sans frais",
+    inclSaveOn: (fee: string) => `dont ${fee} de frais Save On`,
+    inclFee: (fee: string) => `dont ${fee} de frais`,
+    short: (about: boolean, amount: string) => `il manque ${about ? "≈ " : ""}${amount}`,
+    shortLabel: (about: boolean, amount: string, sub: string) => `Solde insuffisant\u00a0: il manque ${about ? "environ " : ""}${amount}, ${sub}.`,
+    left: (about: boolean, amount: string) => `${about ? "≈ " : ""}${amount} restants`,
+    leftLabel: (about: boolean, amount: string, sub: string) => `Reste après l’envoi\u00a0: ${about ? "environ " : ""}${amount}, ${sub}.`,
+    overBalance: (line: string) => `${line} · plus que votre solde`,
+    overBalanceLabel: (label: string) => `${label}. Le montant dépasse ce solde.`,
+  },
+  island: {
+    balance: "Solde",
+    hidden: "Masqué",
+    hiddenLabel: "Solde masqué",
+    change: (up: boolean, amount: string) => `Solde en ${up ? "hausse" : "baisse"} de ${amount}`,
+  },
 };
 
 const pay = { en, fr };

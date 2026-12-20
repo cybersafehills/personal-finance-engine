@@ -10,6 +10,7 @@ import { DialCode, Payee, SafetyNote, StepTrail } from "@/features/pay/FlowParts
 import { PaymentStatus } from "@/features/pay/PaymentStatus";
 import { SuccessSheet } from "@/features/pay/SuccessSheet";
 import { SaveOnPlanPanel } from "@/features/save-on/SaveOnPlanPanel";
+import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { formatLocalMsisdn } from "@/features/pay/target";
 import { PhotoShareControl, photoShareStatus } from "@/features/transfer-photos/PhotoShareControl";
 import { isStale, payPhase, POLL_MS, STALE_AFTER_MS } from "@/features/pay/status";
@@ -41,6 +42,7 @@ const amountText = (intent: PayIntent) =>
 export default function PayReview() {
   const m = useMessages().pay;
   const { id, dialed, contactNote } = useLocalSearchParams<{ id: string; dialed?: string; contactNote?: string }>();
+  const minimal = useMinimalMode();
   const load = useCallback(() => fetchPayIntent(id), [id]);
   const { data, loading, refresh } = useQuery(load);
 
@@ -178,7 +180,7 @@ export default function PayReview() {
 
   // A payment that is one part of a Save On plan also shows the whole plan.
   const panel = intent.splitPlanId ? (
-    <SaveOnPlanPanel planId={intent.splitPlanId} currentIntentId={intent.id} refreshKey={intent.state} />
+    <SaveOnPlanPanel planId={intent.splitPlanId} currentIntentId={intent.id} refreshKey={intent.state} compact={minimal} />
   ) : null;
 
   // Who and how much, in one card: the two things worth checking.
@@ -294,6 +296,48 @@ export default function PayReview() {
             {note}
           </Text>
         ) : null}
+      </Screen>
+    );
+  }
+
+  // Minimal: who, how much, one button. The warnings that protect the money all stay.
+  if (minimal) {
+    const ready = instruction?.ok ? instruction : null;
+    const opened = openedFor === intent.id || dialed === "1";
+    return (
+      <Screen>
+        <ScreenHeader title={m.minimal.confirmTitle} />
+        <View style={{ alignItems: "center", gap: space[2], paddingTop: space[4] }}>
+          <Payee name={intent.recipientName ?? (merchant ? m.review.merchant : m.review.recipient)} detail={number} merchant={merchant} />
+          <Text variant="hero" tabular adjustsFontSizeToFit numberOfLines={1}>{amountText(intent)}</Text>
+          <Text variant="caption" color="textMuted">{stateLabel(intent.state, { verified: intent.verified, manuallyConfirmed: !intent.verified })}</Text>
+          {photoShare ? (
+            <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>
+              {m.review.requestFrom(photoShare.requestedBy)}
+            </Text>
+          ) : null}
+        </View>
+        {contactNote ? <Text variant="label" color="attention" accessibilityRole="alert">{m.review.contactNotSaved(contactNote)}</Text> : null}
+        {panel}
+        {offerShare && ready ? <PhotoShareControl value={sharing} onChange={(on) => setShareFor(on ? intent.id : null)} disabled={busy} /> : null}
+        {instruction === null ? (
+          <EmptyState title={m.review.noRouteTitle} description={PAY_COPY.noRoute} />
+        ) : !instruction.ok ? (
+          <Text variant="label" color="attention" style={{ textAlign: "center" }}>{instruction.error}</Text>
+        ) : (
+          <View style={{ gap: space[2] }}>
+            {dialed === "1" ? (
+              <Text variant="bodyStrong" color="attention" accessibilityRole="alert" style={{ textAlign: "center" }}>
+                {m.review.alreadyOpened}
+              </Text>
+            ) : null}
+            <Text variant="caption" color="textMuted" tabular selectable style={{ textAlign: "center" }} accessibilityLabel={m.flow.codeToDialValue(instruction.display)}>{instruction.display}</Text>
+            <Button label={opened ? m.review.refresh : m.review.openDialer} fullWidth loading={busy} disabled={!opened && busy} onPress={opened ? refresh : onDial} />
+            <Button label={m.common.shareOrCopyCode} variant="ghost" size="sm" disabled={busy} onPress={onShare} />
+            <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>{PAY_COPY.handoffNotice}</Text>
+          </View>
+        )}
+        {note ? <Text variant="label" color="textSecondary" accessibilityLiveRegion="polite">{note}</Text> : null}
       </Screen>
     );
   }
