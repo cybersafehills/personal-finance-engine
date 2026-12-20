@@ -31,7 +31,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     { label: "Appearance", icon: "sun", description: "Light, dark, or automatic.", route: "/appearance" },
     { label: "Notifications", icon: "bell", description: "Choose your alerts.", route: "/notifications" },
     { label: "Report schedule", icon: "calendar", description: "Choose when and where summaries arrive.", showDescription: true, route: "/report-settings" },
-    { label: "Pay button", icon: "send", description: "Choose what holding the Pay button does.", showDescription: true, route: "/pay-button" },
+    { label: "Button shortcuts", icon: "command", description: "What holding the Pay and theme buttons does.", showDescription: true, route: "/pay-button" },
     { label: "Goals & preferences", icon: "target", description: "Review your onboarding choices and measurement consent.", route: "/growth-preferences", growthOnly: true },
   ] },
   { title: THIS_PHONE, description: "What OneLedger does on this phone.", rows: [

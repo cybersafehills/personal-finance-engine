@@ -37,3 +37,34 @@ export function payingBalance(wallet: Wallet | null | undefined, hidden = false)
     accessibilityLabel: `Last known balance of ${wallet.name}: ${amount}${when ? `, as of ${when}` : ""}. It may no longer be right.`,
   };
 }
+
+/**
+ * What is left on the paying account once this amount and its fee are sent, worked out as
+ * the person types. The fee is the one they will actually pay: Save On's total for its
+ * transfers when it is on and they haven't chosen one transfer, else the single-transfer
+ * fee. A fee we don't know is never taken as zero: the figure then says "before fees".
+ * Never shown when the balance is hidden or unknown; an estimated or old balance gives
+ * an "about" figure. Below zero, it says by how much the payment is over the balance.
+ */
+export type AfterFee = { minor: bigint; saveOn: boolean; transfers?: number };
+export type AfterSending = { main: string; sub: string; short: boolean; accessibilityLabel: string };
+
+/** Plain grouped figures: "250". Grouped by hand: Hermes ignores locale grouping for bigint. */
+const num = (v: bigint) => v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+export function afterSending(wallet: Wallet | null | undefined, amount: number | null, hidden: boolean, fee: AfterFee | null): AfterSending | null {
+  if (!wallet || hidden || amount === null || amount <= 0) return null;
+  const { status, amountMinor } = wallet.balance;
+  if (status === "unavailable" || amountMinor === null) return null;
+  const left = amountMinor - BigInt(amount) - (fee?.minor ?? 0n);
+  const about = status === "confirmed" ? "" : "≈ ";
+  const spokenAbout = status === "confirmed" ? "" : "about ";
+  // One quiet note on what was counted; the working itself stays out of the way.
+  const sub = !fee ? "fee not listed" : fee.minor === 0n ? "no fee" : fee.saveOn ? `incl. ${num(fee.minor)} Save On fees` : `incl. ${num(fee.minor)} fee`;
+  if (left < 0n) {
+    const over = formatAmount(-left, wallet.currency, false);
+    return { main: `${about}${over} short`, sub, short: true, accessibilityLabel: `Not enough balance: ${spokenAbout}${over} short, ${sub}.` };
+  }
+  const rest = formatAmount(left, wallet.currency, false);
+  return { main: `${about}${rest} left`, sub, short: false, accessibilityLabel: `Left after sending: ${spokenAbout}${rest}, ${sub}.` };
+}

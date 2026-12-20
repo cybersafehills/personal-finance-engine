@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { haptic } from "@/motion/haptics";
 import { useMotionReduced } from "@/motion/preferences";
+import { DOCK_SLOTS, classicCentre, minimalCentre, popIn, slideFrom, surfaceIn, type DockTab } from "./dockMorph";
 import { duration } from "@/motion/tokens";
 import { TabIndicator } from "./TabIndicator";
 import { Text } from "@/components/ds/Text";
@@ -26,8 +27,9 @@ const routes = [
 ] as const;
 
 /** A floating dock. Only the pill is solid: the page shows around it, with no band behind. */
-export function MotionTabBar(props: Partial<TabProps> = {}) {
+export function MotionTabBar({ arriving = false, ...props }: Partial<TabProps> & { arriving?: boolean } = {}) {
   const { colors } = useTheme();
+  const reduced = useMotionReduced();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // Computed here: a plain function cannot be called from inside an animated style.
@@ -53,7 +55,7 @@ export function MotionTabBar(props: Partial<TabProps> = {}) {
   });
   return (
     <Animated.View pointerEvents={keyboardHeight > 0 ? "none" : "box-none"} accessibilityLabel="Main navigation" style={frameStyle}>
-      <Animated.View style={[styles.dock, {
+      <Animated.View entering={arriving ? surfaceIn(reduced) : undefined} style={[styles.dock, {
         // Solid: content passing behind must not read through as clutter.
         backgroundColor: colors.surface,
         borderColor: colors.borderSubtle,
@@ -61,16 +63,18 @@ export function MotionTabBar(props: Partial<TabProps> = {}) {
       }, dockStyle]}>
         <TabIndicator selected={selected} home={routes[selected]?.home ?? 0} dockWidth={dockWidth} tightWidth={tightWidth} />
         {routes.map((item, position) => (
-          <MotionTab key={item.name} item={item} position={position} dockWidth={dockWidth} tightWidth={tightWidth} navigation={props.state ? props as TabProps : undefined} />
+          <MotionTab key={item.name} item={item} position={position} dockWidth={dockWidth} tightWidth={tightWidth} arriving={arriving} navigation={props.state ? props as TabProps : undefined} />
         ))}
       </Animated.View>
     </Animated.View>
   );
 }
 
-function MotionTab({ item, position, dockWidth, tightWidth, navigation }: {
-  item: typeof routes[number]; position: number; dockWidth: number; tightWidth: number; navigation?: TabProps;
+function MotionTab({ item, position, dockWidth, tightWidth, navigation, arriving = false }: {
+  item: typeof routes[number]; position: number; dockWidth: number; tightWidth: number; navigation?: TabProps; arriving?: boolean;
 }) {
+  const screen = useWindowDimensions().width;
+  const insets = useSafeAreaInsets();
   const { compactProgress, awayProgress, payOn, compact } = useNavigationChrome();
   const path = usePathname();
   const reduced = useMotionReduced();
@@ -93,8 +97,13 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation }: {
     height: 14 * (1 - (compactProgress?.get() ?? 0)),
   }));
   if (navigation && !route) return null;
+  // Back from Minimal: each tab slides out from its Minimal spot to its Classic slot; Plan, which
+  // Minimal has no room for, grows back in once the others have made space.
+  const fromSlot = DOCK_SLOTS[item.name as DockTab]?.minimal;
+  const entering = !arriving ? undefined : fromSlot == null ? popIn(160, reduced)
+    : slideFrom(minimalCentre(fromSlot, screen, insets) - classicCentre(item.home, screen, insets), position * 30, reduced);
   return (
-    <Animated.View testID={`nav-position-${item.name}`} style={[{ position: "absolute", top: 10 }, positionStyle]}>
+    <Animated.View testID={`nav-position-${item.name}`} entering={entering} style={[{ position: "absolute", top: 10 }, positionStyle]}>
       <GuideAnchor persistent id={`nav-${item.name}`}>
         <PressableScale
           accessibilityRole="tab"

@@ -2,7 +2,7 @@ import { failureForStatus } from "@/api/bearer";
 import { parseIntent } from "@/features/pay/parse";
 import type { PayIntent } from "@/features/pay/types";
 
-import type { SaveOnLevels, SaveOnNext, SaveOnOffer, SaveOnPlan, SaveOnPrefs, SaveOnThreshold } from "./types";
+import type { SaveOnLevels, SaveOnNext, SaveOnOffer, SaveOnPlan, SaveOnPrefs, SaveOnThreshold, SingleTransferFee } from "./types";
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 const digits = (v: unknown): v is string => typeof v === "string" && /^\d{1,15}$/.test(v);
@@ -54,13 +54,21 @@ function parseOffer(raw: unknown): SaveOnOffer | null {
   };
 }
 
+/** The fee for sending the amount as one transfer; null when the server doesn't know it (or is older). */
+function parseSingleFee(raw: unknown): SingleTransferFee | null {
+  if (!isRecord(raw) || !digits(raw.feeMinor)) return null;
+  const src = isRecord(raw.source) && typeof raw.source.label === "string" ? raw.source.label : null;
+  return { feeMinor: raw.feeMinor, sourceLabel: src };
+}
+
 /** `offer: null` is a normal answer: this payment goes as one transfer. */
-export function parseOfferResponse(status: number, body: unknown): SaveOnResult<{ offer: SaveOnOffer | null }> {
+export function parseOfferResponse(status: number, body: unknown): SaveOnResult<{ offer: SaveOnOffer | null; fee: SingleTransferFee | null }> {
   if (status === 200 && isRecord(body) && body.ok === true) {
-    if (body.offer === null || body.offer === undefined) return { ok: true, offer: null };
+    const fee = parseSingleFee(body.fee);
+    if (body.offer === null || body.offer === undefined) return { ok: true, offer: null, fee };
     const offer = parseOffer(body.offer);
     // An unreadable offer is a failed check, not evidence that splitting costs more.
-    return offer ? { ok: true, offer } : { ok: false, reason: "error", code: "invalid_offer", message: "Save On couldn't read the fee offer. Try again." };
+    return offer ? { ok: true, offer, fee } : { ok: false, reason: "error", code: "invalid_offer", message: "Save On couldn't read the fee offer. Try again." };
   }
   return failureOf(status, body);
 }
