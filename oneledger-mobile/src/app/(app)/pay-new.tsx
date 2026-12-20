@@ -1179,7 +1179,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   // Minimal mode's steps.
   whoContent: { gap: 16, paddingTop: 4 },
   whoTitle: { fontSize: 30, lineHeight: 36, fontFamily: fonts.semibold, color: colors.textPrimary, letterSpacing: -0.4 },
-  whoHint: { fontSize: 17 },
+  whoHint: { fontSize: 19 },
   whoInput: { minHeight: 56, fontSize: 22, fontFamily: fonts.medium, color: colors.textPrimary, borderBottomWidth: 1.5, borderBottomColor: colors.textPrimary, paddingVertical: 8 },
   whoWays: { flexDirection: "row", gap: 10 },
   whoWay: { flex: 1, minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong },
