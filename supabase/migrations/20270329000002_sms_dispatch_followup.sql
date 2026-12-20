@@ -153,4 +153,3 @@ begin
   update public.phone_sms_operations o set delivery=r.delivery,delivery_at=r.delivery_at
     from public.phone_sms_receipts r where o.provider_id=p_provider_id and r.provider_id=o.provider_id;
 end $$;
-
