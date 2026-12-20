@@ -36,6 +36,7 @@ test.beforeAll(async () => {
   await db.from("phone_verification_codes").delete().eq("user_id", userId);
   await db.from("phone_sms_operations").delete().not("id", "is", null);
   await db.from("phone_sms_checks").delete().not("created_at", "is", null);
+  await db.rpc("set_phone_utility_release", { p_enabled: true });
   await db.from("phone_sms_control").update({ enabled: true, max_charge_minor: 10, daily_cap_minor: 1000, consecutive_failures: 0 }).eq("singleton", true);
 });
 
@@ -51,6 +52,7 @@ test.afterAll(async () => {
   await db.from("accounts").delete().eq("name", ACCOUNT_NAME);
   await db.from("user_phone_numbers").delete().eq("user_id", userId);
   await db.from("phone_verification_codes").delete().eq("user_id", userId);
+  await db.rpc("set_phone_utility_release", { p_enabled: false });
   await db.from("phone_sms_control").update({ enabled: false }).eq("singleton", true);
 });
 
@@ -100,7 +102,7 @@ test("verify two numbers and choose the one used for transactions", async ({ pag
   });
   await page.goto("/pay/new/buy_airtime");
   await shot("pay-airtime-mine");
-  await page.getByLabel("Someone else").check();
+  await page.getByLabel("Another number").check();
   await shot("pay-airtime-other");
   await page.goto("/pay/new/buy_electricity");
   await shot("pay-electricity");
@@ -155,10 +157,38 @@ test("the app's API picks each code and keeps meters", async ({ baseURL }) => {
     expect(confirmed.status()).toBe(200);
     const replay = await api.post("/api/mobile/phones", { headers, data: { action: "confirm", challengeId, code, locale: "fr" } });
     expect(replay.status()).toBe(422);
+    const receiptId = `stand-in-${texts.length}`;
+    const receipt = { sms_id: receiptId, status: "DELIVRD", modified_at: new Date().toISOString() };
+    expect((await api.post("/api/phone-sms/delivery", { data: receipt })).status()).toBe(401);
+    expect((await api.post("/api/phone-sms/delivery", { headers: { authorization: "Bearer e2e-phone-delivery-secret-not-for-live-use" }, data: receipt })).status()).toBe(200);
+    const delivery = await db.from("phone_sms_operations").select("delivery").eq("provider_id", receiptId).single();
+    expect(delivery.data?.delivery).toBe("DELIVRD");
     const removed = await api.post("/api/mobile/phones", { headers, data: { action: "remove", phoneId: listed.phones[1].id } });
     expect(removed.status()).toBe(200);
     expect((await (await api.get("/api/mobile/phones", { headers })).json()).phones).toHaveLength(2);
   } finally {
     await api.dispose();
   }
+});
+
+
+test("web settings in French can verify a number", async ({ page }) => {
+  const db = adminClient();
+  const userId = await testUserId(db);
+  await db.from("profiles").update({ locale: "fr" }).eq("id", userId);
+  await db.from("phone_sms_operations").update({ created_at: new Date(Date.now() - 61_000).toISOString() }).not("id", "is", null);
+  try {
+    await page.goto("/settings/phone-numbers");
+    await expect(page.getByRole("heading", { name: "Numéros de mobile" })).toBeVisible();
+    await page.getByRole("button", { name: "Ajouter un autre numéro" }).click();
+    await page.getByLabel("Numéro de mobile").fill("0786000444");
+    const before = texts.length;
+    await page.getByRole("button", { name: "Envoyer le code" }).click();
+    await expect.poll(() => texts.length).toBe(before + 1);
+    expect(texts.at(-1)?.text).toContain("code OneLedger");
+    const code = texts.at(-1)!.text.slice(0, 6);
+    await page.getByLabel(/^Code envoyé au/).fill(code);
+    await page.getByRole("button", { name: "Vérifier" }).click();
+    await expect(page.getByText("Numéro vérifié.")).toBeVisible();
+  } finally { await db.from("profiles").update({ locale: "en" }).eq("id", userId); }
 });

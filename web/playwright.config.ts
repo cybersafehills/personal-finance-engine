@@ -170,6 +170,7 @@ export default defineConfig({
       PORT: String(PHONE_PORT),
       MOBILE_API_ENABLED: "true",
       PHONE_VERIFICATION_ENABLED: "true",
+      UTILITY_FIXED_CODES_ENABLED: "true",
       PHONE_OTP_SECRET: "e2e-phone-otp-secret-not-for-live-use",
       PHONE_RATE_LIMIT_SECRET: "e2e-phone-rate-secret-not-for-live-use",
       PHONE_VERIFICATION_USER_ALLOWLIST: "*",
