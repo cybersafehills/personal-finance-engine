@@ -79,7 +79,7 @@ test("verify two numbers and choose the one used for transactions", async ({ pag
   await expect(page.getByText("Primary · used for your transactions")).toBeVisible();
   await shot("settings-first");
 
-  await adminClient().from("phone_sms_operations").update({ created_at: new Date(Date.now() - 61_000).toISOString() }).not("id", "is", null);
+  await adminClient().from("phone_sms_operations").update({ created_at: new Date(Date.now() - 61_000).toISOString(), dispatched_at: new Date(Date.now() - 61_000).toISOString() }).not("id", "is", null);
   await page.reload();
   await page.getByRole("button", { name: "Add another number" }).click();
   await verify(page, SECOND);
@@ -144,7 +144,7 @@ test("the app's API picks each code and keeps meters", async ({ baseURL }) => {
     expect(saved.meters[0]).toMatchObject({ meter: METER, name: "Home", isDefault: true });
 
     // Exercise a new proof through the actual mobile endpoint in French.
-    await db.from("phone_sms_operations").update({ created_at: new Date(Date.now() - 61_000).toISOString() }).not("id", "is", null);
+    await db.from("phone_sms_operations").update({ created_at: new Date(Date.now() - 61_000).toISOString(), dispatched_at: new Date(Date.now() - 61_000).toISOString() }).not("id", "is", null);
     const op = crypto.randomUUID();
     const started = await api.post("/api/mobile/phones", { headers, data: { action: "start", phone: "0787000333", operationId: op, locale: "fr" } });
     expect(started.status()).toBe(200);
@@ -163,6 +163,10 @@ test("the app's API picks each code and keeps meters", async ({ baseURL }) => {
     expect((await api.post("/api/phone-sms/delivery", { headers: { authorization: "Bearer e2e-phone-delivery-secret-not-for-live-use" }, data: receipt })).status()).toBe(200);
     const delivery = await db.from("phone_sms_operations").select("delivery").eq("provider_id", receiptId).single();
     expect(delivery.data?.delivery).toBe("DELIVRD");
+    expect((await api.get("/api/admin/phone-sms-health")).status()).toBe(401);
+    const health = await api.get("/api/admin/phone-sms-health", { headers: { "x-report-cron-secret": "e2e-phone-health-secret" } });
+    expect(health.status()).toBe(200);
+    expect(await health.json()).toMatchObject({ currency: "RWF", delivered: 1 });
     const removed = await api.post("/api/mobile/phones", { headers, data: { action: "remove", phoneId: listed.phones[1].id } });
     expect(removed.status()).toBe(200);
     expect((await (await api.get("/api/mobile/phones", { headers })).json()).phones).toHaveLength(2);
@@ -176,7 +180,7 @@ test("web settings in French can verify a number", async ({ page }) => {
   const db = adminClient();
   const userId = await testUserId(db);
   await db.from("profiles").update({ locale: "fr" }).eq("id", userId);
-  await db.from("phone_sms_operations").update({ created_at: new Date(Date.now() - 61_000).toISOString() }).not("id", "is", null);
+  await db.from("phone_sms_operations").update({ created_at: new Date(Date.now() - 61_000).toISOString(), dispatched_at: new Date(Date.now() - 61_000).toISOString() }).not("id", "is", null);
   try {
     await page.goto("/settings/phone-numbers");
     await expect(page.getByRole("heading", { name: "Numéros de mobile" })).toBeVisible();

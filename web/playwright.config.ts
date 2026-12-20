@@ -179,6 +179,7 @@ export default defineConfig({
       PINDO_COST_MINOR_SCALE: "1",
       PINDO_COST_CURRENCY: "RWF",
       PINDO_DLR_SECRET: "e2e-phone-delivery-secret-not-for-live-use",
+      REPORT_CRON_SECRET: "e2e-phone-health-secret",
       PINDO_NONCHARGE_HTTP_STATUSES: "400",
       PINDO_API_TOKEN: "e2e-stand-in",
       PINDO_BASE_URL: "http://127.0.0.1:3424",
