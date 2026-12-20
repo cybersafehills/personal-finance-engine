@@ -161,7 +161,7 @@ export function offerRules(o: ReferralOffer, formatDate: (iso: string) => string
     `They count once they ${qualifyText(o)}.${o.reviewed ? " OneLedger then checks each one." : ""}`,
     `Free days are ${plan} for the personal Space. They start on their own, one after another, and cannot be exchanged for money.`,
     `If you already have ${plan} or a higher plan, your days are saved and start when that plan ends. They do not change or cancel a subscription.`,
-    `${o.maxRewards === 1 ? "You can earn for one friend" : `You can earn for up to ${o.maxRewards} friends`} in this campaign. OneLedger may hold or take back days earned with fake or duplicate accounts.`,
+    `${o.maxRewards === 1 ? "You earn free days for your first friend only" : `You can earn for up to ${o.maxRewards} friends`} in this campaign${o.friendDays ? "; friends after that still get their own days" : ""}. OneLedger may hold or take back days earned with fake or duplicate accounts.`,
     ...(o.endsAt ? [`The offer ends on ${formatDate(o.endsAt)}. Friends who joined before then still count.`] : []),
   ];
 }

@@ -125,7 +125,7 @@ function Invite({ summary }: { summary: ReferralSummary }) {
       ) : null}
       {url && qr ? (
         <View testID="invite-qr" style={styles.qrCard}>
-          <QrCode value={url} size={232} branded label="QR code for your OneLedger invitation" />
+          <QrCode value={url} size={248} branded label="QR code for your OneLedger invitation" />
           <Text variant="label" color="textSecondary" style={styles.center}>Your friend points their phone camera here to open your invitation.</Text>
         </View>
       ) : null}
@@ -138,7 +138,9 @@ function HowItWorks({ offer }: { offer: ReferralOffer }) {
   const styles = useStyles();
   const plan = rewardPlanLabel(offer.plan);
   const first = offer.maxRewards === 1 ? " for your first friend" : "";
-  const reward = offer.referrerDays && offer.friendDays ? `You get ${daysOf(offer.referrerDays)} of ${plan}${first}, and every friend gets ${daysOf(offer.friendDays)}.`
+  // Say plainly what the friends after the cap bring, so nobody expects more days than they get.
+  const after = offer.referrerDays && offer.maxRewards > 0 ? ` Friends after your ${offer.maxRewards === 1 ? "first" : `first ${offer.maxRewards}`} still get their days, but don't add to yours.` : "";
+  const reward = offer.referrerDays && offer.friendDays ? `You get ${daysOf(offer.referrerDays)} of ${plan}${first}, and every friend gets ${daysOf(offer.friendDays)}.${after}`
     : offer.referrerDays ? `You get ${daysOf(offer.referrerDays)} of ${plan}${first}.` : `They get ${daysOf(offer.friendDays)} of ${plan}.`;
   const steps: [string, string][] = [
     ["Share your code", "Send it to someone who is new to OneLedger."],
