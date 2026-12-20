@@ -134,7 +134,6 @@ export function JourneySetup() {
     plans: "ready",
   };
   const previous = BACK[step];
-  const { signOut } = useSession();
   // The name comes right after the email is confirmed, so the account already exists: going back
   // from here means leaving setup, which signs out. Nothing typed so far is lost.
   const leave = () =>
