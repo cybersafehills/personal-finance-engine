@@ -373,6 +373,7 @@ test.describe("mobile API", () => {
         "paySplits",
         "paymentRequests",
         "people",
+        "recurring",
         "referrals",
         "scanToPay",
         "spaces",
