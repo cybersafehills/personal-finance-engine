@@ -5,7 +5,8 @@ import { usePhoneStep } from "../usePhoneStep";
 
 const mockSend = jest.fn();
 const mockCheck = jest.fn();
-const mockPrimary = jest.fn(async (..._a: unknown[]) => ({ kind: "ok" as const, body: {} }));
+const mockPrimary = jest.fn();
+const mockReauth = jest.fn();
 const mockContact = jest.fn(async (..._a: unknown[]) => ({ ok: true as const }));
 jest.mock("@/features/onboarding/phone-verification", () => ({
   sendPhoneCode: (x: unknown) => mockSend(x),
@@ -24,6 +25,7 @@ function Harness() {
     run: async (work, then) => { if ((await work()).ok) then(); },
     onSaved: () => {},
     onDone: done,
+    onReauth: mockReauth,
   });
   return (
     <View>
@@ -37,6 +39,8 @@ function Harness() {
 beforeEach(() => {
   [mockSend, mockCheck, mockPrimary, mockContact, done].forEach((m) => m.mockClear());
   mockCheck.mockReset();
+  mockPrimary.mockReset().mockResolvedValue({ kind: "ok", body: {} });
+  mockReauth.mockClear();
   mockSend.mockReset().mockResolvedValue({ kind: "ok", body: { challengeId: "c1" } });
 });
 
@@ -79,5 +83,18 @@ test("a refused code is kept on screen", async () => {
   await enter("Code", "000000", "Verify");
   await waitFor(() => expect(mockCheck).toHaveBeenCalled());
   expect(screen.getByText("Enter your code")).toBeTruthy();
+  expect(done).not.toHaveBeenCalled();
+});
+
+
+test("primary choice offers reauthentication when sign-in is stale", async () => {
+  mockCheck.mockResolvedValueOnce({ kind: "ok", body: { phoneId: "p2", isPrimary: false } });
+  mockPrimary.mockResolvedValueOnce({ kind: "error", status: "reauth", message: "Sign in again." });
+  await render(<Harness />);
+  await enter("Mobile number", "0788 123 456", "Continue");
+  await enter("Code", "123456", "Verify");
+  await press("Use the new number");
+  await press("Sign out to sign in again");
+  expect(mockReauth).toHaveBeenCalledTimes(1);
   expect(done).not.toHaveBeenCalled();
 });

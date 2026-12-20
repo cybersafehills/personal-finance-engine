@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
+import { resetLocaleForTests, setLocale } from "@/i18n";
 import PhoneNumbers from "@/app/(app)/phone-numbers";
 
 const mockPhones = jest.fn();
@@ -7,6 +8,7 @@ const mockSend = jest.fn();
 const mockCheck = jest.fn();
 
 jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ signOut: jest.fn() }), useSessionUserId: () => "user" }));
+jest.mock("expo-crypto", () => ({ randomUUID: () => "00000000-0000-4000-8000-000000000099" }));
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/phone/api", () => ({ fetchPhones: () => mockPhones() }));
 jest.mock("@/features/onboarding/phone-verification", () => ({
@@ -17,6 +19,8 @@ jest.mock("@/features/onboarding/phone-verification", () => ({
 }));
 
 const one = { id: "p1", msisdn: "250788000111", display: "078 800 0111", isPrimary: true };
+
+afterEach(() => resetLocaleForTests());
 
 beforeEach(() => {
   mockPhones.mockReset().mockResolvedValue({ kind: "ok", enabled: true, phones: [one] });
@@ -74,4 +78,15 @@ it("gives a return path when recent authentication is required", async () => {
   await fireEvent.changeText(await screen.findByLabelText("Mobile number"), "0789 123 456");
   await fireEvent.press(screen.getByRole("button", { name: "Send code" }));
   expect(await screen.findByRole("button", { name: "Sign out to sign in again" })).toBeTruthy();
+});
+
+
+it("renders verification entry and the code prompt in French", async () => {
+  setLocale("fr", { persist: false });
+  await render(<PhoneNumbers />);
+  expect(await screen.findByText("Numéros de mobile")).toBeTruthy();
+  await fireEvent.changeText(await screen.findByLabelText("Numéro de mobile"), "0789 123 456");
+  await fireEvent.press(screen.getByRole("button", { name: "Envoyer le code" }));
+  expect(await screen.findByLabelText("Code")).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Vérifier" })).toBeTruthy();
 });

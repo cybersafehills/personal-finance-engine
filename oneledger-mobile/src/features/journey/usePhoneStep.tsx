@@ -129,15 +129,16 @@ export function usePhoneStep(options: {
           loading: busy,
           onPress: () => void run(async () => {
             const res = await makePhonePrimary(state.phoneId);
-            return res.kind === "error" ? { ok: false, message: res.message } : { ok: true };
+            if (res.kind === "error") { setReauth(res.status === "reauth"); return { ok: false, message: res.message }; }
+            return { ok: true };
           }, onDone),
         },
         secondary: { label: words.keepFirst, onPress: onDone },
         children: (
-          <Paper>
+          <><Paper>
             <PaperLine name={words.firstName} value={primary ?? ""} />
             <PaperLine name={words.newName} value={state.number} />
-          </Paper>
+          </Paper>{reauth && options.onReauth ? <Button label={words.signIn} onPress={options.onReauth} variant="secondary" /> : null}</>
         ),
       };
   }
