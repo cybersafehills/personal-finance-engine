@@ -12,6 +12,7 @@ import { useQuery } from "@/hooks/useQuery";
 import { useMotionReduced } from "@/motion/preferences";
 import { withAlpha } from "@/theme/alpha";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 import { useTrackingDevice } from "./IosStatusCard";
 
@@ -49,12 +50,13 @@ function AndroidRing() {
 function Ring({ route }: { route: "/shortcuts" | "/connect" }) {
   const { colors } = useTheme();
   const reduced = useMotionReduced();
+  const m = useMessages();
   return (
     <PressableScale
       testID="tracking-ring"
       accessibilityRole="button"
-      accessibilityLabel="Set up Automatic Tracking"
-      accessibilityHint="Adds your mobile money transactions for you"
+      accessibilityLabel={m.connect.tracking.ringLabel}
+      accessibilityHint={m.connect.tracking.ringHint}
       onPress={() => router.push(route)}
       style={[styles.button, { backgroundColor: withAlpha(colors.brandAmber, 0.12) }]}
     >

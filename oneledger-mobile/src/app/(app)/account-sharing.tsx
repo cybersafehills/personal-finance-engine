@@ -23,16 +23,13 @@ import { PROVIDER_LABEL } from "@/features/wallets/display";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
-
-const MODE_MEANING: Record<ShareMode, string> = {
-  share_transactions: "Shares the transactions you put in this household. This may not hide the balance: a transaction can include the balance left after it. If your balance must stay private, don't share this account.",
-  share_account: "They also see the account's balance, where the provider gives one.",
-};
+import { getMessages, useMessages } from "@/i18n/messages";
 
 type Household = { id: string; name: string };
 
 export default function AccountSharing() {
   const { colors } = useTheme();
+  const t = useMessages().account.sharing;
   const { spaces } = useActiveSpace();
   const flags = useMoreFlags();
   const load = useCallback(() => loadSharedSources(), []);
@@ -56,7 +53,7 @@ export default function AccountSharing() {
       if (!result.ok) setMessage(result.message);
       return result.ok;
     } catch {
-      setMessage("Couldn't save that change. Check your connection and try again.");
+      setMessage(t.saveFailed);
       return false;
     } finally {
       refresh();
@@ -67,27 +64,27 @@ export default function AccountSharing() {
 
   const confirm = (title: string, body: string, action: string, destructive: boolean, run: () => Promise<Result>) =>
     Alert.alert(title, body, [
-      { text: "Cancel", style: "cancel" },
+      { text: t.cancel, style: "cancel" },
       { text: action, style: destructive ? "destructive" : "default", onPress: () => void change(run) },
     ]);
 
   return (
     <Screen contentStyle={styles.content}>
-      <Stack.Screen options={{ title: "Account sharing", headerTitle: "", headerStyle: { backgroundColor: colors.background } }} />
+      <Stack.Screen options={{ title: t.title, headerTitle: "", headerStyle: { backgroundColor: colors.background } }} />
       <View style={styles.gapSmall}>
-        <Text variant="display" accessibilityRole="header">Account sharing</Text>
-        <Text color="textMuted">Choose what each household can see of your accounts. Nothing is shared until you say so.</Text>
+        <Text variant="display" accessibilityRole="header">{t.title}</Text>
+        <Text color="textMuted">{t.intro}</Text>
       </View>
       {message ? <Text color="attention" accessibilityRole="alert">{message}</Text> : null}
-      {data && error ? <Text variant="label" color="attention">Couldn&apos;t refresh. This may not show the latest sharing.</Text> : null}
-      {flags && !canWiden ? <Text variant="label" color="attention">New sharing isn&apos;t available right now. You can still pause or stop existing sharing.</Text> : null}
+      {data && error ? <Text variant="label" color="attention">{t.refreshFailed}</Text> : null}
+      {flags && !canWiden ? <Text variant="label" color="attention">{t.noNewSharing}</Text> : null}
 
       {!data ? (
         error
-          ? <EmptyState title={error} action={<Button label="Try again" onPress={refresh} />} />
-          : <ActivityIndicator accessibilityLabel="Loading your accounts" color={colors.accent} />
+          ? <EmptyState title={error} action={<Button label={t.tryAgain} onPress={refresh} />} />
+          : <ActivityIndicator accessibilityLabel={t.loading} color={colors.accent} />
       ) : data.length === 0 ? (
-        <EmptyState title="No accounts yet" description="Add one under Financial accounts." action={<Button label="Financial accounts" onPress={() => router.push("/accounts")} />} />
+        <EmptyState title={t.emptyTitle} description={t.emptyBody} action={<Button label={t.accounts} onPress={() => router.push("/accounts")} />} />
       ) : (
         <>
           {data.map((source) => (
@@ -99,14 +96,14 @@ export default function AccountSharing() {
               busy={busy}
               onShare={(householdId, mode, isDefault) => change(() => shareSource(source.id, householdId, mode, isDefault))}
               onPause={(link) => void change(() => pauseSharing(source.id, link.workspaceId))}
-              onResume={(link) => confirm("Resume sharing?", `${nameOf(link)} will see ${link.mode === "share_account" ? "the balance and transactions" : "the shared transactions"} of ${source.name} again.`, "Resume", false, () => resumeSharing(source.id, link.workspaceId))}
-              onStop={(link) => confirm("Stop sharing?", `${nameOf(link)} will lose access to ${source.name}.`, "Stop sharing", true, () => stopSharing(source.id, link.workspaceId))}
-              onPrivate={() => confirm(`Make ${source.name} private?`, "Every household loses access to it immediately.", "Make private", true, () => makePrivate(source))}
+              onResume={(link) => confirm(t.resumeTitle, t.resumeBody(nameOf(link), link.mode === "share_account", source.name), t.resume, false, () => resumeSharing(source.id, link.workspaceId))}
+              onStop={(link) => confirm(t.stopTitle, t.stopBody(nameOf(link), source.name), t.stop, true, () => stopSharing(source.id, link.workspaceId))}
+              onPrivate={() => confirm(t.privateTitle(source.name), t.privateBody, t.makePrivate, true, () => makePrivate(source))}
             />
           ))}
           {households.length === 0 ? (
-            <MenuGroup footer="You're not in a household yet. Create one to start sharing an account.">
-              <MenuRow role="link" icon="users" label="Spaces & members" onPress={() => router.push("/space-members")} />
+            <MenuGroup footer={t.noHousehold}>
+              <MenuRow role="link" icon="users" label={t.spaces} onPress={() => router.push("/space-members")} />
             </MenuGroup>
           ) : null}
         </>
@@ -115,13 +112,14 @@ export default function AccountSharing() {
   );
 }
 
-const nameOf = (link: ShareLink) => link.workspaceName ?? "A household";
+const nameOf = (link: ShareLink) => link.workspaceName ?? getMessages().account.sharing.aHousehold;
 
 function SourceCard({ source, households, canWiden, busy, onShare, onPause, onResume, onStop, onPrivate }: {
   source: SharedSource; households: Household[]; canWiden: boolean; busy: boolean;
   onShare(householdId: string, mode: ShareMode, isDefault: boolean): Promise<boolean>;
   onPause(link: ShareLink): void; onResume(link: ShareLink): void; onStop(link: ShareLink): void; onPrivate(): void;
 }) {
+  const t = useMessages().account.sharing;
   const [adding, setAdding] = useState(false);
   const [target, setTarget] = useState<string | null>(null);
   // The narrower choice is the starting one.
@@ -137,43 +135,43 @@ function SourceCard({ source, households, canWiden, busy, onShare, onPause, onRe
       <View style={styles.gapSmall}>
         <Text variant="bodyStrong">{source.name}</Text>
         <Text variant="caption" color="textMuted">
-          {[PROVIDER_LABEL[source.provider] ?? "Account", source.currency, source.maskedIdentifier].filter(Boolean).join(" · ")}
+          {[PROVIDER_LABEL[source.provider] ?? t.account, source.currency, source.maskedIdentifier].filter(Boolean).join(" · ")}
         </Text>
-        <Badge variant={isPrivate ? "neutral" : "accent"}>{source.ceiling === "personal_only" ? "Private" : MODE_LABELS[source.ceiling]}</Badge>
+        <Badge variant={isPrivate ? "neutral" : "accent"}>{source.ceiling === "personal_only" ? t.private : t.modes[source.ceiling]}</Badge>
       </View>
 
       {source.links.map((link) => (
         <View key={link.workspaceId} style={styles.gapSmall}>
           <Text variant="label">{nameOf(link)}</Text>
           <Text variant="caption" color={link.paused ? "attention" : "textMuted"}>
-            {[MODE_LABELS[link.mode], link.paused ? "Paused" : "Sharing", link.isDefault ? "New transactions go here" : null].filter(Boolean).join(" · ")}
+            {[t.modes[link.mode], link.paused ? t.paused : t.sharing, link.isDefault ? t.defaultHere : null].filter(Boolean).join(" · ")}
           </Text>
-          {link.mode === "share_transactions" ? <Text variant="caption" color="attention">&quot;Transactions only&quot; may not hide your balance from this household.</Text> : null}
+          {link.mode === "share_transactions" ? <Text variant="caption" color="attention">{t.transactionsWarning}</Text> : null}
           <View style={styles.row}>
-            {!link.paused ? <Button label="Pause" accessibilityLabel={`Pause sharing ${source.name} with ${nameOf(link)}`} variant="secondary" size="sm" disabled={busy} onPress={() => onPause(link)} />
-              : canWiden ? <Button label="Resume" accessibilityLabel={`Resume sharing ${source.name} with ${nameOf(link)}`} variant="secondary" size="sm" disabled={busy} onPress={() => onResume(link)} /> : null}
-            <Button label="Stop sharing" accessibilityLabel={`Stop sharing ${source.name} with ${nameOf(link)}`} variant="destructive" size="sm" disabled={busy} onPress={() => onStop(link)} />
+            {!link.paused ? <Button label={t.pause} accessibilityLabel={t.pauseA11y(source.name, nameOf(link))} variant="secondary" size="sm" disabled={busy} onPress={() => onPause(link)} />
+              : canWiden ? <Button label={t.resume} accessibilityLabel={t.resumeA11y(source.name, nameOf(link))} variant="secondary" size="sm" disabled={busy} onPress={() => onResume(link)} /> : null}
+            <Button label={t.stop} accessibilityLabel={t.stopA11y(source.name, nameOf(link))} variant="destructive" size="sm" disabled={busy} onPress={() => onStop(link)} />
           </View>
         </View>
       ))}
 
       {adding && canWiden && targets.length ? (
         <View style={styles.gap}>
-          <SelectField label="Household" value={chosen?.id ?? null} placeholder="Choose a household" onChange={(id) => id && setTarget(id)} options={targets.map((h) => ({ value: h.id, label: h.name }))} />
-          <Text variant="label" color="textSecondary">What can this household see?</Text>
-          <SegmentedControl label="What can this household see?" value={mode} onChange={setMode} options={(Object.keys(MODE_LABELS) as ShareMode[]).map((m) => ({ value: m, label: MODE_LABELS[m] }))} />
-          <Text variant="caption" color="textMuted">{MODE_MEANING[mode]}</Text>
+          <SelectField label={t.household} value={chosen?.id ?? null} placeholder={t.chooseHousehold} onChange={(id) => id && setTarget(id)} options={targets.map((h) => ({ value: h.id, label: h.name }))} />
+          <Text variant="label" color="textSecondary">{t.whatCanSee}</Text>
+          <SegmentedControl label={t.whatCanSee} value={mode} onChange={setMode} options={(Object.keys(MODE_LABELS) as ShareMode[]).map((m) => ({ value: m, label: t.modes[m] }))} />
+          <Text variant="caption" color="textMuted">{t.meaning[mode]}</Text>
           <MenuGroup>
-            <MenuRow label="Send new transactions here" toggle={isDefault} onToggle={setIsDefault} />
+            <MenuRow label={t.sendHere} toggle={isDefault} onToggle={setIsDefault} />
           </MenuGroup>
-          <Button label={chosen ? `Share with ${chosen.name}` : "Choose a household"} fullWidth loading={busy} disabled={!chosen} onPress={() => { if (chosen) void onShare(chosen.id, mode, isDefault).then((saved) => { if (saved) close(); }); }} />
-          <Button label="Cancel" variant="ghost" fullWidth disabled={busy} onPress={close} />
+          <Button label={chosen ? t.shareWith(chosen.name) : t.chooseHousehold} fullWidth loading={busy} disabled={!chosen} onPress={() => { if (chosen) void onShare(chosen.id, mode, isDefault).then((saved) => { if (saved) close(); }); }} />
+          <Button label={t.cancel} variant="ghost" fullWidth disabled={busy} onPress={close} />
         </View>
       ) : canWiden && targets.length ? (
-        <Button label="Share with a household" accessibilityLabel={`Share ${source.name} with a household`} variant="secondary" fullWidth disabled={busy} onPress={() => setAdding(true)} />
+        <Button label={t.shareWithHousehold} accessibilityLabel={t.shareA11y(source.name)} variant="secondary" fullWidth disabled={busy} onPress={() => setAdding(true)} />
       ) : null}
 
-      {!isPrivate ? <Button label="Make private" accessibilityLabel={`Make ${source.name} private`} variant="ghost" fullWidth disabled={busy} onPress={onPrivate} /> : null}
+      {!isPrivate ? <Button label={t.makePrivate} accessibilityLabel={t.privateA11y(source.name)} variant="ghost" fullWidth disabled={busy} onPress={onPrivate} /> : null}
     </Card>
   );
 }

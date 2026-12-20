@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -23,6 +24,7 @@ export function TransactionTags({
   suggestions: string[];
 }) {
   const { colors } = useTheme();
+  const t = useMessages().activity.detail;
   // Local list once the user changes something; until then, what was loaded.
   const [override, setOverride] = useState<string[] | null>(null);
   const tags = override ?? initialTags;
@@ -39,7 +41,7 @@ export function TransactionTags({
     try {
       await work();
     } catch (e) {
-      setError(e instanceof TagError ? e.message : "Something went wrong. Try again.");
+      setError(e instanceof TagError ? e.message : t.tryAgainError);
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -60,7 +62,7 @@ export function TransactionTags({
   const remove = (tag: string) =>
     run(async () => {
       await removeTag(transactionId, tag);
-      setOverride((current) => (current ?? initialTags).filter((t) => t !== tag));
+      setOverride((current) => (current ?? initialTags).filter((other) => other !== tag));
     });
 
   const unused = unusedSuggestions(suggestions, tags);
@@ -68,10 +70,10 @@ export function TransactionTags({
   return (
     <Card style={{ gap: space[2] }}>
       <Text variant="caption" color="textMuted" accessibilityRole="header">
-        TAGS
+        {t.tags}
       </Text>
       <Text variant="caption" color="textMuted">
-        Free-form labels for your own filtering. Tagging a transaction never changes an already-generated statement.
+        {t.tagsHelp}
       </Text>
 
       {tags.length > 0 ? (
@@ -93,7 +95,7 @@ export function TransactionTags({
               {workspaceId ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove tag ${tag}`}
+                  accessibilityLabel={t.removeTag(tag)}
                   disabled={busy}
                   onPress={() => remove(tag)}
                   hitSlop={8}
@@ -111,17 +113,17 @@ export function TransactionTags({
         </View>
       ) : (
         <Text variant="label" color="textSecondary">
-          No tags yet.
+          {t.noTags}
         </Text>
       )}
 
       {workspaceId ? (
         <>
           <TextField
-            label="Add a tag"
+            label={t.addATag}
             value={input}
             onChangeText={setInput}
-            placeholder="e.g. reimbursable"
+            placeholder={t.tagPlaceholder}
             maxLength={MAX_TAG_LENGTH}
             autoCapitalize="none"
             autoCorrect={false}
@@ -130,18 +132,18 @@ export function TransactionTags({
             editable={!busy}
             error={error ?? undefined}
           />
-          <Button label="Add tag" variant="secondary" fullWidth loading={busy} disabled={!input.trim()} onPress={() => add(input)} />
+          <Button label={t.addTag} variant="secondary" fullWidth loading={busy} disabled={!input.trim()} onPress={() => add(input)} />
           {unused.length > 0 ? (
             <View style={{ gap: space[2] }}>
               <Text variant="caption" color="textMuted">
-                Used elsewhere
+                {t.usedElsewhere}
               </Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
                 {unused.map((suggestion) => (
                   <Pressable
                     key={suggestion}
                     accessibilityRole="button"
-                    accessibilityLabel={`Add suggested tag ${suggestion}`}
+                    accessibilityLabel={t.addSuggested(suggestion)}
                     disabled={busy}
                     onPress={() => add(suggestion)}
                     style={{

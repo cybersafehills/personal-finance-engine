@@ -1,5 +1,6 @@
 import { supabase } from "@/api/supabase";
 import { formatLocalMsisdn } from "@/features/pay/target";
+import { getMessages } from "@/i18n/messages";
 
 import type { PersonKind } from "./types";
 
@@ -11,7 +12,8 @@ export type Identifier = { type: string; value: string };
 
 export type PersonPayTarget = {
   type: "pay_person" | "pay_merchant";
-  label: "Pay this person" | "Pay this merchant";
+  /** "Pay this person" / "Pay this merchant", in the chosen language. */
+  label: string;
   /** The number or merchant code to pay, in the form the Pay form shows; null when none is on record (they type it). */
   to: string | null;
   name: string;
@@ -21,11 +23,11 @@ export type PersonPayTarget = {
 export function personPayTarget(person: { kind: PersonKind; displayName: string }, identifiers: readonly Identifier[]): PersonPayTarget | null {
   if (person.kind === "person") {
     const msisdn = identifiers.find((i) => i.type === "msisdn")?.value;
-    return { type: "pay_person", label: "Pay this person", to: msisdn ? formatLocalMsisdn(msisdn) : null, name: person.displayName };
+    return { type: "pay_person", label: getMessages().spaces.people.payPerson, to: msisdn ? formatLocalMsisdn(msisdn) : null, name: person.displayName };
   }
   if (person.kind === "merchant") {
     const code = identifiers.find((i) => i.type === "merchant_code")?.value;
-    return { type: "pay_merchant", label: "Pay this merchant", to: code ?? null, name: person.displayName };
+    return { type: "pay_merchant", label: getMessages().spaces.people.payMerchant, to: code ?? null, name: person.displayName };
   }
   return null;
 }

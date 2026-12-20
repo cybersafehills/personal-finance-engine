@@ -1,4 +1,5 @@
 import { supabase } from "@/api/supabase";
+import { getMessages } from "@/i18n/messages";
 
 import { friendlyPeopleError } from "./display";
 import type { PersonKind } from "./types";
@@ -10,7 +11,7 @@ import type { PersonKind } from "./types";
 export type ActionResult<T = null> = { ok: true; value: T } | { ok: false; message: string };
 
 async function call<T>(fn: string, args: Record<string, unknown>, pick: (data: unknown) => T): Promise<ActionResult<T>> {
-  if (!supabase) return { ok: false, message: "The app isn't connected yet." };
+  if (!supabase) return { ok: false, message: getMessages().spaces.people.errors.notConnected };
   const { data, error } = await supabase.rpc(fn, args);
   if (error) return { ok: false, message: friendlyPeopleError(error.message) };
   return { ok: true, value: pick(data) };

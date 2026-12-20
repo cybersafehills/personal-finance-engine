@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { router } from "expo-router";
 import * as Linking from "expo-linking";
 import { useCallback, useState } from "react";
@@ -62,6 +63,8 @@ function runAction(action: InboxInlineAction): Promise<void> {
 export default function Inbox() {
   const listContent = useListContentStyle();
   const { colors } = useTheme();
+  const msg = useMessages();
+  const t = msg.activity.inbox;
   const forecastEnabled = useForecastEnabled();
   const load = useCallback(() => fetchInbox(), []);
   const { data, loading, refreshing, refresh } = useQuery(load, { cacheKey: "inbox" });
@@ -83,13 +86,13 @@ export default function Inbox() {
         refresh();
       } catch (e) {
         const message =
-          e instanceof ReviewActionError ? e.message : "Couldn't save that. Try again.";
+          e instanceof ReviewActionError ? e.message : t.saveFailed;
         setErrors((prev) => ({ ...prev, [item.id]: message }));
       } finally {
         setBusy(null);
       }
     },
-    [refresh],
+    [refresh, t],
   );
 
   const notice = fallbackNotice(data);
@@ -116,17 +119,17 @@ export default function Inbox() {
           <View style={{ paddingTop: space[4], gap: space[3], marginBottom: space[3] }}>
             {forecastEnabled ? (
               <Card style={{ gap: space[1] }}>
-                <Text variant="bodyStrong">Your money outlook</Text>
-                <Text variant="caption" color="textMuted">Will your money last, and what stands out this month.</Text>
-                <Button label="Open my outlook" variant="ghost" size="sm" onPress={() => router.push("/forecast")} />
+                <Text variant="bodyStrong">{t.outlookTitle}</Text>
+                <Text variant="caption" color="textMuted">{t.outlookDetail}</Text>
+                <Button label={t.openOutlook} variant="ghost" size="sm" onPress={() => router.push("/forecast")} />
               </Card>
             ) : null}
             <InboxNotifications />
             {items.length > 0 ? (
               <View style={{ flexDirection: "row", gap: space[2] }}>
-                <StatTile label="Open" value={String(items.length)} />
-                <StatTile label="Resolve first" value={String(critical)} />
-                <StatTile label="Next up" value={String(high)} />
+                <StatTile label={t.open} value={String(items.length)} />
+                <StatTile label={t.priority.critical} value={String(critical)} />
+                <StatTile label={t.priority.high} value={String(high)} />
               </View>
             ) : null}
           </View>
@@ -155,17 +158,17 @@ export default function Inbox() {
         }
         ListEmptyComponent={
           loading ? (
-            <SkeletonRows testID="inbox-skeleton" count={4} rowHeight={88} label="Loading your inbox" />
+            <SkeletonRows testID="inbox-skeleton" count={4} rowHeight={88} label={t.loading} />
           ) : data && !data.ok ? (
             <EmptyState
               title={data.message}
-              action={<Button label="Try again" variant="secondary" onPress={refresh} />}
+              action={<Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} />}
             />
           ) : (
             <EmptyState
               variant="setup"
-              title="You're all caught up"
-              description="Decisions and problems across your ledger show up here."
+              title={t.caughtUp}
+              description={t.caughtUpDetail}
             />
           )
         }
@@ -185,6 +188,7 @@ function InboxCard({
   error: string | null;
   onAction(action: InboxInlineAction): void;
 }) {
+  const t = useMessages().activity.inbox;
   const transactionId = transactionIdFromHref(item.href);
   const url = transactionId ? null : webUrl(config.apiBaseUrl, item.href);
 
@@ -192,20 +196,20 @@ function InboxCard({
     <Card style={{ gap: space[2] }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[1] }}>
         <Badge variant={item.priority === "critical" ? "attention" : "neutral"}>
-          {item.priority === "critical" ? "Resolve first" : kindLabel(item.kind)}
+          {item.priority === "critical" ? t.priority.critical : kindLabel(item.kind)}
         </Badge>
         {item.priority === "critical" ? <Badge variant="neutral">{kindLabel(item.kind)}</Badge> : null}
-        {item.affectedCount > 1 ? <Badge variant="neutral">{`${item.affectedCount} items`}</Badge> : null}
+        {item.affectedCount > 1 ? <Badge variant="neutral">{t.items(item.affectedCount)}</Badge> : null}
       </View>
-      <Text variant="bodyStrong">{item.title}</Text>
+      <Text variant="bodyStrong">{t.server(item.title)}</Text>
       {item.description ? (
         <Text variant="label" color="textSecondary">
-          {item.description}
+          {t.server(item.description)}
         </Text>
       ) : null}
       {item.actionableSince ? (
         <Text variant="caption" color="textMuted">
-          Since {formatDateTime(item.actionableSince)}
+          {t.since(formatDateTime(item.actionableSince))}
         </Text>
       ) : null}
       {error ? (
@@ -217,7 +221,7 @@ function InboxCard({
         {item.actions.map((action, index) => (
           <Button
             key={actionKey(action)}
-            label={action.label}
+            label={t.server(action.label)}
             variant={index === 0 ? "primary" : "secondary"}
             loading={busy && index === 0}
             disabled={busy}
@@ -226,7 +230,7 @@ function InboxCard({
         ))}
         {canPickCategory(item) && transactionId ? (
           <Button
-            label="Pick another"
+            label={t.pickAnother}
             variant="ghost"
             disabled={busy}
             onPress={() => router.push({ pathname: "/category/[id]", params: { id: transactionId } })}
@@ -234,7 +238,7 @@ function InboxCard({
         ) : null}
         {transactionId && !canPickCategory(item) ? (
           <Button
-            label="Open"
+            label={t.open}
             variant="secondary"
             disabled={busy}
             onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: transactionId } })}
@@ -242,7 +246,7 @@ function InboxCard({
         ) : null}
         {url ? (
           <Button
-            label="Open on the web"
+            label={t.openOnWeb}
             variant={item.actions.length === 0 ? "secondary" : "ghost"}
             disabled={busy}
             onPress={() => Linking.openURL(url)}
@@ -258,27 +262,28 @@ function InboxCard({
  * place (web GroupSummaryItem). Decisions are made on that page, not here.
  */
 function GroupCard({ group }: { group: InboxGroup }) {
+  const t = useMessages().activity.inbox;
   const url = webUrl(config.apiBaseUrl, group.href);
   return (
     <Card style={{ gap: space[2] }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[1] }}>
         <Badge variant={group.priority === "critical" ? "attention" : "neutral"}>
-          {group.priority === "critical" ? "Resolve first" : kindLabel(group.kind)}
+          {group.priority === "critical" ? t.priority.critical : kindLabel(group.kind)}
         </Badge>
         {group.priority === "critical" ? <Badge variant="neutral">{kindLabel(group.kind)}</Badge> : null}
       </View>
       <Text variant="bodyStrong">{`${kindLabel(group.kind)} (${group.count})`}</Text>
       <Text variant="label" color="textSecondary">
-        {`${group.count} items need review - most recent: ${group.latestDescription}`}
+        {t.groupSummary(group.count, t.server(group.latestDescription))}
       </Text>
       {group.oldestSince ? (
         <Text variant="caption" color="textMuted">
-          {`Oldest waiting since ${formatDateTime(group.oldestSince)}`}
+          {t.oldestSince(formatDateTime(group.oldestSince))}
         </Text>
       ) : null}
       {url ? (
         <View style={{ flexDirection: "row" }}>
-          <Button label={`Review all ${group.count}`} onPress={() => Linking.openURL(url)} />
+          <Button label={t.reviewAll(group.count)} onPress={() => Linking.openURL(url)} />
         </View>
       ) : null}
     </Card>

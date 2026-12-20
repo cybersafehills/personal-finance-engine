@@ -7,6 +7,7 @@ import { Button, Card, Text } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useGuides } from "@/features/guides/context";
 import { canOfferWelcome } from "@/features/guides/model";
+import { useMessages } from "@/i18n/messages";
 import { space } from "@/theme/tokens";
 
 import { claimGreeting, endGreeting, getGreeting, noteScreen, subscribeGreeting } from "./signin-greeting";
@@ -25,6 +26,7 @@ export function SignInGreeting() {
   const state = useSyncExternalStore(subscribeGreeting, getGreeting, getGreeting);
   const guides = useGuides();
   const createdAt = useSession().session?.user.created_at;
+  const t = useMessages().account.greeting;
   // A brand-new account gets the first-run introduction instead, never both.
   const firstRun = !!guides && (guides.active || (!guides.state.welcomeSeen && canOfferWelcomeNow(createdAt)));
   const ready = !guides || guides.ready;
@@ -50,9 +52,9 @@ export function SignInGreeting() {
     <Card style={{ flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[2] }}>
       <FoldFigure pose="welcome" height={72} enter />
       <View style={{ flex: 1 }}>
-        <Text variant="bodyStrong">Welcome back. Here&apos;s your overview.</Text>
+        <Text variant="bodyStrong">{t.body}</Text>
       </View>
-      <Button label="Dismiss" accessibilityLabel="Dismiss welcome" variant="ghost" size="sm" onPress={endGreeting} />
+      <Button label={t.dismiss} accessibilityLabel={t.dismissLabel} variant="ghost" size="sm" onPress={endGreeting} />
     </Card>
   );
 }

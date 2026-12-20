@@ -1,10 +1,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from "react-native";
+import { Pressable, StyleSheet, TextInput, useWindowDimensions, View, type TextInputInstance, type TextInputProps } from "react-native";
 
 import { Text } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii } from "@/theme/tokens";
 import { fonts, MAX_FONT_SCALE } from "@/theme/typography";
+import { useMessages } from "@/i18n/messages";
 
 /**
  * The one box for who is being paid. The number sits on the top line beside "To", with
@@ -49,6 +50,9 @@ export function ReceiverField({
   const styles = useStyles();
   const { colors } = useTheme();
   const spotlight = appearance === "spotlight";
+  const m = useMessages().pay;
+  // The spotlight box keeps one height while typing; it grows only with the phone's text size.
+  const scale = Math.min(useWindowDimensions().fontScale, MAX_FONT_SCALE);
   const field = useRef<TextInputInstance>(null);
   useEffect(() => {
     if (active && input.editable !== false) field.current?.focus();
@@ -58,13 +62,14 @@ export function ReceiverField({
   return (
     <View style={{ gap: 4 }}>
       <View style={[styles.box, active && styles.active, spotlight && styles.spotlight, spotlight && active && styles.spotlightActive, !!error && styles.invalid]}>
-        {spotlight ? <Text variant="caption" color="onSolid">Send to</Text> : null}
+        {spotlight ? <Text variant="caption" color="onSolid">{m.receiver.sendTo}</Text> : null}
         <View style={styles.line}>
-          {!spotlight ? <Text variant="label" color="textMuted">To</Text> : null}
+          {!spotlight ? <Text variant="label" color="textMuted">{m.receiver.to}</Text> : null}
           <TextInput
             ref={field}
             accessibilityLabel={label}
-            accessibilityHint={error}
+            // Spotlight shows no read-back chip; screen readers still hear what the app took it to be.
+            accessibilityHint={error ?? (spotlight ? detected ?? undefined : undefined)}
             showSoftInputOnFocus={false}
             maxFontSizeMultiplier={MAX_FONT_SCALE}
             placeholderTextColor={spotlight ? colors.onSolid : colors.placeholder}
@@ -73,32 +78,49 @@ export function ReceiverField({
             cursorColor={spotlight ? colors.onSolid : colors.accent}
             selectionColor={spotlight ? colors.onSolid : colors.accent}
             selection={active ? input.selection ?? { start: length, end: length } : input.selection}
-            style={[styles.input, length > 17 && styles.long, length > 24 && styles.longer, !input.value && styles.empty, spotlight && styles.spotlightInput]}
+            style={[styles.input, length > 17 && styles.long, length > 24 && styles.longer, !input.value && styles.empty, spotlight && styles.spotlightInput, spotlight && { height: Math.ceil(40 * scale) }]}
           />
         </View>
-        {name ? spotlight ? (
-          <Text variant="caption" color="onSolid"><Text variant="caption" color="onSolid">{name}</Text></Text>
-        ) : <Text variant="label" color="textSecondary" numberOfLines={1}>{name}</Text> : null}
-        {hint ? <Text variant="caption" color={spotlight ? "onSolid" : "attention"} accessibilityLiveRegion="polite">{hint}</Text> : null}
-        <View style={[styles.foot, spotlight && styles.spotlightFoot]}>
-          <View style={[styles.kind, spotlight && styles.spotlightKind, spotlight && !detected && !onChange && { display: "none" }]}>
-            {detected ? (
-              <View style={[styles.chip, spotlight && styles.spotlightChip, !!detectedLogo && styles.chipWithLogo]}>
-                {detectedLogo}
-                <Text variant="caption" color={spotlight ? "onSolid" : "accent"} accessibilityLiveRegion="polite">{detected}</Text>
-              </View>
-            ) : null}
-            {onChange && changeLabel ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={changeLabel} onPress={onChange} disabled={input.editable === false} hitSlop={10} style={styles.change}>
-                <Text variant="caption" color={spotlight ? "onSolid" : "accent"} style={styles.underline}>{changeLabel}</Text>
-              </Pressable>
-            ) : null}
+        {spotlight ? (
+          // One fixed height whatever is typed: no read-back chip, no name, no notes inside the box.
+          <View style={[styles.foot, styles.spotlightFoot, { height: Math.ceil(50 * scale) }]}>
+            <View style={styles.kind}>
+              {onChange && changeLabel ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={changeLabel} onPress={onChange} disabled={input.editable === false} hitSlop={10} style={styles.change}>
+                  <Text variant="caption" color="onSolid" numberOfLines={1} style={styles.underline}>{changeLabel}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {leadingActions}
+            {accessory}
+            {trailing}
           </View>
-          {leadingActions}
-          {accessory}
-          {trailing}
-        </View>
+        ) : (
+          <>
+            {name ? <Text variant="label" color="textSecondary" numberOfLines={1}>{name}</Text> : null}
+            {hint ? <Text variant="caption" color="attention" accessibilityLiveRegion="polite">{hint}</Text> : null}
+            <View style={styles.foot}>
+              <View style={styles.kind}>
+                {detected ? (
+                  <View style={[styles.chip, !!detectedLogo && styles.chipWithLogo]}>
+                    {detectedLogo}
+                    <Text variant="caption" color="accent" accessibilityLiveRegion="polite">{detected}</Text>
+                  </View>
+                ) : null}
+                {onChange && changeLabel ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={changeLabel} onPress={onChange} disabled={input.editable === false} hitSlop={10} style={styles.change}>
+                    <Text variant="caption" color="accent" style={styles.underline}>{changeLabel}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              {leadingActions}
+              {accessory}
+              {trailing}
+            </View>
+          </>
+        )}
       </View>
+      {spotlight && hint ? <Text variant="caption" color="attention" accessibilityLiveRegion="polite">{hint}</Text> : null}
       {error ? <Text variant="caption" color="attention" accessibilityRole="alert">{error}</Text> : null}
     </View>
   );
@@ -109,9 +131,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   spotlight: { backgroundColor: colors.homeGradientStart, borderColor: colors.homeGradientStart, borderRadius: 24, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10, gap: 6 },
   spotlightActive: { borderColor: colors.homeGradientEnd },
   spotlightInput: { color: colors.onSolid },
-  spotlightFoot: { flexWrap: "wrap", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(255,255,255,0.25)", paddingTop: 6 },
-  spotlightKind: { flexBasis: "100%", flexGrow: 1 },
-  spotlightChip: { backgroundColor: "rgba(255,255,255,0.12)" },
+  spotlightFoot: { flexWrap: "nowrap", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(255,255,255,0.25)", paddingTop: 6 },
   box: { gap: 4, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 6, borderRadius: 18, borderCurve: "continuous", borderWidth: 2, borderColor: "transparent", backgroundColor: colors.background },
   active: { borderColor: colors.accent, backgroundColor: colors.surface },
   invalid: { borderColor: colors.attention },

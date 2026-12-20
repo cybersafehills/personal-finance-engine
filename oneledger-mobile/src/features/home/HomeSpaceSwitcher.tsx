@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import Feather from "@expo/vector-icons/Feather";
 import { useState } from "react";
@@ -14,14 +15,16 @@ export function HomeSpaceSwitcher({ name, compact = false, guideEnabled = true }
   const [open,setOpen]=useState(false);
   const {colors}=useTheme();
   const styles=useStyles();
+  const msg=useMessages();
+  const t=msg.activity.home;
   return <View style={styles.wrapper}>
-    <GuideAnchor id="space-switcher" enabled={guideEnabled && spaces.length > 1} follow={() => setOpen(true)}><Pressable accessibilityRole="button" accessibilityLabel={`Change Space, ${active?.name ?? "Workspace"}`} accessibilityValue={compact && active ? {text:kindLabel(active.kind)} : undefined} hitSlop={compact ? hitSlopFor(40) : undefined} disabled={spaces.length===0} onPress={()=>setOpen(true)} style={compact ? styles.compactTrigger : styles.trigger}>
-      <View style={styles.pill}><Text variant="caption" color={compact ? "onSolid" : "textMuted"} numberOfLines={1} style={[{flexShrink:1},compact&&styles.compactLabel]}>{compact ? active ? kindLabel(active.kind) : "Space" : active?.name ?? "Workspace"}</Text><Feather name="chevron-down" size={13} color={compact ? colors.onSolid : colors.textMuted}/></View>
+    <GuideAnchor id="space-switcher" enabled={guideEnabled && spaces.length > 1} follow={() => setOpen(true)}><Pressable accessibilityRole="button" accessibilityLabel={t.changeSpace(active?.name ?? t.workspace)} accessibilityValue={compact && active ? {text:kindLabel(active.kind)} : undefined} hitSlop={compact ? hitSlopFor(40) : undefined} disabled={spaces.length===0} onPress={()=>setOpen(true)} style={compact ? styles.compactTrigger : styles.trigger}>
+      <View style={styles.pill}><Text variant="caption" color={compact ? "onSolid" : "textMuted"} numberOfLines={1} style={[{flexShrink:1},compact&&styles.compactLabel]}>{compact ? active ? kindLabel(active.kind) : t.space : active?.name ?? t.workspace}</Text><Feather name="chevron-down" size={13} color={compact ? colors.onSolid : colors.textMuted}/></View>
       {compact ? null : <Text variant="heading" numberOfLines={1} style={styles.name}>{name}</Text>}
     </Pressable></GuideAnchor>
     <Modal transparent animationType="fade" visible={open} onRequestClose={()=>setOpen(false)}><View style={styles.scrim}><View style={styles.sheet} accessibilityViewIsModal>
-      <MenuGroup title="Choose a Space">{spaces.map(s=><MenuRow key={s.id} label={s.name} selected={active?.id===s.id} role="radio" onPress={()=>{setActive(s.id);setOpen(false);}}/>)}</MenuGroup>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close Space picker" onPress={()=>setOpen(false)} style={styles.close}><Text color="accent">Close</Text></Pressable>
+      <MenuGroup title={t.chooseSpace}>{spaces.map(s=><MenuRow key={s.id} label={s.name} selected={active?.id===s.id} role="radio" onPress={()=>{setActive(s.id);setOpen(false);}}/>)}</MenuGroup>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.closeSpacePicker} onPress={()=>setOpen(false)} style={styles.close}><Text color="accent">{msg.common.close}</Text></Pressable>
     </View></View></Modal>
   </View>;
 }

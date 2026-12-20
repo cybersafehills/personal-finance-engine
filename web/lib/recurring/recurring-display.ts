@@ -36,6 +36,8 @@ export type RecurringRow = {
   note: string | null;
   /** The last due date marked Paid or skipped. */
   lastSettledOn: string | null;
+  /** That last due date was settled by a payment that arrived, not by a person (it can be undone). */
+  settledByMatch: boolean;
   /**
    * The payment it was made from, when that payee can be paid again from here
    * (a send-money or merchant payment with a usable number or code).

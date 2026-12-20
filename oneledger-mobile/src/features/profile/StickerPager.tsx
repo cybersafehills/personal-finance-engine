@@ -9,6 +9,7 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { chunk, GRID_GAP, ROWS_PER_PAGE, stickerGrid } from "./picker-layout";
 import { SelectedBadge } from "./SelectedBadge";
+import { useMessages } from "@/i18n/messages";
 
 type Sticker = { id: string; glyph: string; label: string };
 
@@ -28,6 +29,7 @@ export function StickerPager({ stickers, selected, width, bleed, onSelect }: {
   onSelect: (id: string) => void;
 }) {
   const styles = useStyles();
+  const t = useMessages().account.profile;
   const reduced = useMotionReduced();
   const scroll = useRef<ScrollViewInstance>(null);
   /** The page an arrow is moving to; scroll positions on the way there are ignored. */
@@ -76,7 +78,7 @@ export function StickerPager({ stickers, selected, width, bleed, onSelect }: {
         onScrollBeginDrag={() => { target.current = null; }}
         onScroll={follow}
         onMomentumScrollEnd={follow}
-        accessibilityLabel="Choose a sticker"
+        accessibilityLabel={t.chooseSticker}
         style={{ marginHorizontal: -bleed }}
       >
         {pages.map((items, index) => (
@@ -95,7 +97,7 @@ export function StickerPager({ stickers, selected, width, bleed, onSelect }: {
                     <Pressable
                       key={sticker.id}
                       accessibilityRole="button"
-                      accessibilityLabel={`${sticker.label} sticker`}
+                      accessibilityLabel={t.stickerLabel(t.legacy[sticker.id] ?? sticker.label)}
                       accessibilityState={{ selected: on }}
                       onPress={() => onSelect(sticker.id)}
                       style={({ pressed }) => [styles.cell, { width: cell, height: cell }, pressed && styles.pressed, on && styles.selected]}
@@ -113,11 +115,11 @@ export function StickerPager({ stickers, selected, width, bleed, onSelect }: {
       </ScrollView>
       {pages.length > 1 ? (
         <View style={styles.pager}>
-          <Arrow icon="chevron-left" label="Previous stickers" disabled={page === 0} onPress={() => go(page - 1)} />
-          <Text variant="label" color="menuMuted" tabular accessibilityLabel={`Stickers, page ${page + 1} of ${pages.length}`} accessibilityLiveRegion="polite">
-            {`${page + 1} of ${pages.length}`}
+          <Arrow icon="chevron-left" label={t.previous} disabled={page === 0} onPress={() => go(page - 1)} />
+          <Text variant="label" color="menuMuted" tabular accessibilityLabel={t.pageA11y(page + 1, pages.length)} accessibilityLiveRegion="polite">
+            {t.page(page + 1, pages.length)}
           </Text>
-          <Arrow icon="chevron-right" label="More stickers" disabled={page === pages.length - 1} onPress={() => go(page + 1)} />
+          <Arrow icon="chevron-right" label={t.next} disabled={page === pages.length - 1} onPress={() => go(page + 1)} />
         </View>
       ) : null}
     </View>

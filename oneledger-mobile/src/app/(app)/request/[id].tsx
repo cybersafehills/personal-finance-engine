@@ -9,12 +9,14 @@ import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
 import { formatMoney } from "@/lib/money";
 import { space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
 
 // One payment request. The link isn't shown here (it was shown once, when you
 // created the request). From here you can confirm you were paid - by linking
 // the real incoming payment, or by marking it paid yourself - or cancel it.
 
 export default function RequestDetail() {
+  const m = useMessages().pay;
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(() => getRequest(id), [id]);
   const { data, loading, refresh } = useQuery(load);
@@ -37,10 +39,10 @@ export default function RequestDetail() {
     <Screen>
       {loading && !data ? (
         <Text variant="label" color="textMuted">
-          Loading…
+          {m.common.loading}
         </Text>
       ) : data && !data.ok ? (
-        <EmptyState title={data.message} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
+        <EmptyState title={data.message} action={<Button label={m.common.tryAgain} variant="secondary" onPress={refresh} />} />
       ) : data && data.ok ? (
         (() => {
           const r = data.request;
@@ -55,20 +57,20 @@ export default function RequestDetail() {
 
               {r.status === "marked_paid_by_owner" ? (
                 <Text variant="label" color="attention">
-                  You marked this as paid. OneLedger has not verified it.
+                  {m.requests.markedByYou}
                 </Text>
               ) : null}
 
               <Card style={{ gap: space[2] }}>
-                <Row label={r.destinationType === "momo_phone" ? "Mobile Money number" : "Merchant code"} value={destinationText(r)} />
-                {r.description ? <Row label="Description" value={r.description} /> : null}
-                {r.reference ? <Row label="Reference" value={r.reference} /> : null}
-                <Row label="Valid until" value={formatDateTime(r.expiresAt)} />
-                <Row label="Created" value={formatDateTime(r.createdAt)} />
+                <Row label={r.destinationType === "momo_phone" ? m.common.mobileNumber : m.common.merchantCode} value={destinationText(r)} />
+                {r.description ? <Row label={m.requests.description} value={r.description} /> : null}
+                {r.reference ? <Row label={m.requests.reference} value={r.reference} /> : null}
+                <Row label={m.requests.validUntil} value={formatDateTime(r.expiresAt)} />
+                <Row label={m.requests.createdLabel} value={formatDateTime(r.createdAt)} />
               </Card>
 
               <Text variant="caption" color="textMuted">
-                The link was shown once, when you created this request. To share a new link, cancel this request and create another.
+                {m.requests.linkOnce}
               </Text>
 
               {error ? (
@@ -77,22 +79,22 @@ export default function RequestDetail() {
                 </Text>
               ) : null}
 
-              {r.matchedTransactionId ? <Button label="View the linked transaction" variant="secondary" onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: r.matchedTransactionId! } })} /> : null}
+              {r.matchedTransactionId ? <Button label={m.requests.viewLinked} variant="secondary" onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: r.matchedTransactionId! } })} /> : null}
 
               {canLink ? (
                 <View style={{ gap: space[2] }}>
-                  <Text variant="bodyStrong">Link the payment you received</Text>
+                  <Text variant="bodyStrong">{m.requests.linkTitle}</Text>
                   {data.candidates.length === 0 ? (
                     <Text variant="label" color="textSecondary">
-                      {r.amountMinor === null ? "No eligible settled incoming payment has been recorded yet. You choose the matching payment; OneLedger does not verify it." : "No settled incoming payment of exactly this amount has been recorded yet. Once it is, it will appear here for you to confirm."}
+                      {r.amountMinor === null ? m.requests.noneOpenAmount : m.requests.noneExact}
                     </Text>
                   ) : (
                     data.candidates.map((c) => (
                       <Card key={c.id} style={{ gap: space[2] }}>
                         <Text variant="label">
-                          {c.counterpartyName ?? "Unknown sender"} · {formatDateTime(c.occurredAt)}{c.amountMinor !== undefined ? ` · ${formatMoney(c.amountMinor, "RWF")}` : ""}
+                          {c.counterpartyName ?? m.requests.unknownSender} · {formatDateTime(c.occurredAt)}{c.amountMinor !== undefined ? ` · ${formatMoney(c.amountMinor, "RWF")}` : ""}
                         </Text>
-                        <Button label="This is it" variant="secondary" disabled={busy} onPress={() => run(() => linkRequestPayment(r.id, c.id))} />
+                        <Button label={m.requests.thisIsIt} variant="secondary" disabled={busy} onPress={() => run(() => linkRequestPayment(r.id, c.id))} />
                       </Card>
                     ))
                   )}
@@ -101,35 +103,35 @@ export default function RequestDetail() {
 
               {canMark ? (
                 <View style={{ gap: space[2] }}>
-                  <Text variant="bodyStrong">Mark as paid yourself</Text>
+                  <Text variant="bodyStrong">{m.requests.markTitle}</Text>
                   <Text variant="caption" color="textMuted">
-                    Use this if you were paid some other way, like cash. It records your own statement and is shown as marked paid by you. OneLedger does not verify it.
+                    {m.requests.markBody}
                   </Text>
-                  <TextField label="Note (optional)" value={note} onChangeText={setNote} maxLength={200} />
+                  <TextField label={m.requests.note} value={note} onChangeText={setNote} maxLength={200} />
                   {confirm === "paid" ? (
                     <View style={{ gap: space[2] }}>
-                      <Button label="Yes, mark as paid" disabled={busy} onPress={() => run(() => markRequestPaid(r.id, note))} fullWidth />
-                      <Button label="Keep open" variant="ghost" onPress={() => setConfirm(null)} />
+                      <Button label={m.requests.yesMarkPaid} disabled={busy} onPress={() => run(() => markRequestPaid(r.id, note))} fullWidth />
+                      <Button label={m.requests.keepOpen} variant="ghost" onPress={() => setConfirm(null)} />
                     </View>
                   ) : (
-                    <Button label="Mark as paid" variant="secondary" onPress={() => setConfirm("paid")} />
+                    <Button label={m.requests.markPaid} variant="secondary" onPress={() => setConfirm("paid")} />
                   )}
                 </View>
               ) : null}
 
               {canCancel ? (
                 <View style={{ gap: space[2] }}>
-                  <Text variant="bodyStrong">Cancel this request</Text>
+                  <Text variant="bodyStrong">{m.requests.cancelTitle}</Text>
                   <Text variant="caption" color="textMuted">
-                    The link stops showing the payment details straight away.
+                    {m.requests.cancelBody}
                   </Text>
                   {confirm === "cancel" ? (
                     <View style={{ gap: space[2] }}>
-                      <Button label="Yes, cancel it" disabled={busy} onPress={() => run(() => cancelRequest(r.id))} fullWidth />
-                      <Button label="Keep open" variant="ghost" onPress={() => setConfirm(null)} />
+                      <Button label={m.requests.yesCancel} disabled={busy} onPress={() => run(() => cancelRequest(r.id))} fullWidth />
+                      <Button label={m.requests.keepOpen} variant="ghost" onPress={() => setConfirm(null)} />
                     </View>
                   ) : (
-                    <Button label="Cancel request" variant="secondary" onPress={() => setConfirm("cancel")} />
+                    <Button label={m.requests.cancel} variant="secondary" onPress={() => setConfirm("cancel")} />
                   )}
                 </View>
               ) : null}

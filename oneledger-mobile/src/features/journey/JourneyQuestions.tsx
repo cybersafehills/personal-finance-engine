@@ -16,12 +16,13 @@ import { journey as c } from "@/theme/journey-art";
 import { AccountScreens } from "./AccountScreens";
 import { AnswerChoices, type Question } from "./AnswerChoices";
 import { DemoRecord } from "./DemoRecord";
-import { Problem } from "./Fields";
+import { Chips, Problem } from "./Fields";
 import { JourneyFrame } from "./JourneyFrame";
 import { journeyInk, useJourneyLook } from "./look";
-import { COPY, JOURNEY_STEPS, skyAt, type JourneyStepId } from "./steps";
+import { JOURNEY_STEPS, skyAt, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
-import { WORDING } from "./wording";
+import { LOCALES } from "@/features/onboarding/options";
+import { lookup, setLocale, useLocale, useMessages } from "@/i18n";
 
 type Screen = "welcome" | "value" | Question;
 type Order = Parameters<typeof orderedSteps>[0];
@@ -41,6 +42,8 @@ export function JourneyQuestions(props: Props) {
   // On a first run the account screens are not there until asked for, so the push waits.
   const account = useContext(AccountScreens);
   const look = useJourneyLook();
+  const m = useMessages();
+  const locale = useLocale();
   const { ink, panel } = journeyInk(look);
   const waiting = useRef<Href | null>(null);
   useEffect(() => {
@@ -102,7 +105,7 @@ export function JourneyQuestions(props: Props) {
   const place = JOURNEY_STEPS.indexOf(screen as JourneyStepId);
   // Nothing is shown until the draft is read, so a returning person never sees step 1 flash by.
   if (!draft) return <View style={[styles.wait, { backgroundColor: skyAt(place, look)[1] }]} />;
-  const copy = COPY[screen as JourneyStepId];
+  const copy = m.steps[screen as JourneyStepId];
 
   return (
     <>
@@ -114,18 +117,21 @@ export function JourneyQuestions(props: Props) {
         title={copy.title}
         subtitle={copy.sub}
         answers={answers}
-        primary={{ label: def.kind === "multi" && !selected.length ? "Skip" : copy.cta, onPress: () => void next(), disabled: !canLeave(def, answers), loading: saving }}
+        primary={{ label: def.kind === "multi" && !selected.length ? m.common.skip : copy.cta, onPress: () => void next(), disabled: !canLeave(def, answers), loading: saving }}
         secondary={screen === "welcome" && props.entry === "welcome" ? { label: copy.skip!, onPress: props.onSignIn } : undefined}
         onBack={back}
         note={screen === "intent" ? (
-          <PressableScale accessibilityRole="checkbox" accessibilityLabel="Help improve onboarding by sharing product usage" accessibilityState={{ checked: draft.analyticsConsent === true }} onPress={() => commit({ analyticsConsent: !draft.analyticsConsent })} style={[styles.consent, { backgroundColor: panel }]}>
+          <PressableScale accessibilityRole="checkbox" accessibilityLabel={m.questions.consentLabel} accessibilityState={{ checked: draft.analyticsConsent === true }} onPress={() => commit({ analyticsConsent: !draft.analyticsConsent })} style={[styles.consent, { backgroundColor: panel }]}>
             <View style={[styles.box, { borderColor: ink }, draft.analyticsConsent && styles.boxOn]}>{draft.analyticsConsent ? <Feather name="check" size={16} color={c.onAmber} /> : null}</View>
-            <Text variant="caption" style={[styles.consentText, { color: ink }]}>Help improve onboarding by sharing product usage. Optional; no financial records or credentials. Change it in Settings.</Text>
+            <Text variant="caption" style={[styles.consentText, { color: ink }]}>{m.questions.consent}</Text>
           </PressableScale>
         ) : null}
       >
+        {/* The language comes on the first screen of either way in (from sign-in the journey
+            starts at "value"), so every screen after it is in that language. */}
+        {screen === (props.entry === "welcome" ? "welcome" : "value") ? <Chips label={m.common.language} options={LOCALES} value={locale} onChange={(next) => setLocale(next)} /> : null}
         {screen === "value" ? <DemoRecord /> : null}
-        {question ? <AnswerChoices question={question} options={optionsFor(def, answers.intent).map((o) => ({ id: o.id, label: WORDING[o.id] ?? o.label }))} selected={selected} onToggle={toggle} /> : null}
+        {question ? <AnswerChoices question={question} options={optionsFor(def, answers.intent).map((o) => ({ id: o.id, label: lookup(m.wording, o.id) ?? o.label }))} selected={selected} onToggle={toggle} /> : null}
         <Problem>{problem}</Problem>
       </JourneyFrame>
     </>

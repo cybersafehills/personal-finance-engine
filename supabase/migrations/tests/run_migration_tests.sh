@@ -1214,10 +1214,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Recurring payments (20270320000000): recurring_occurrence, recurring_next_due and
 # advance_recurring_payment (security invoker, under the table's RLS) = 300 with four-plan pricing.
 # Recurring household privacy (20270322000000): can_view_recurring_payment (row-policy primitive) = 301.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "301" ]; then
-  pass "authenticated holds EXECUTE on exactly the 301 functions expected, no more"
+# Recurring auto-match (20270323000000): undo_recurring_match (security invoker, under the table's RLS) = 302.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "302" ]; then
+  pass "authenticated holds EXECUTE on exactly the 302 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 301 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 302 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"

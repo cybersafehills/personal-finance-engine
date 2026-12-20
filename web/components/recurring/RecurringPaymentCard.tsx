@@ -7,6 +7,7 @@ import {
   type RecurringActionResult,
   setRecurringPausedAction,
   settleRecurringAction,
+  undoRecurringMatchAction,
 } from "../../app/recurring/actions";
 import { InsightAmount } from "../insights/InsightAmount";
 import { formatMoney } from "../../lib/insights/insights-facts";
@@ -129,6 +130,22 @@ export function RecurringPaymentCard({
           </span>
         )}
       </p>
+      {row.settledByMatch && row.lastSettledOn && (
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-text-secondary">
+          <span>
+            {income ? "Marked received" : "Marked paid"} for {shortDate(row.lastSettledOn, today)}: a matching
+            {income ? " payment came in" : " payment went out"}.
+          </span>
+          <button
+            type="button"
+            disabled={pending}
+            className="min-h-11 font-medium text-text-primary underline disabled:opacity-60"
+            onClick={() => run(() => undoRecurringMatchAction(row.id))}
+          >
+            That wasn’t it<span className="sr-only">{" "}for {row.name}</span>
+          </button>
+        </p>
+      )}
       {row.note && <p className="text-sm text-text-muted">{row.note}</p>}
 
       {error && <p role="alert" className="text-sm text-attention">{error}</p>}

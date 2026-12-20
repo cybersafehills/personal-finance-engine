@@ -5,6 +5,7 @@ import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { subscribeRuntime } from "@/offline/runtime";
 import { queryCacheKey, readQueryCache, scopeQueryCache, writeQueryCache } from "./query-cache";
+import { getMessages } from "@/i18n/messages";
 
 export type QueryState<T> = {
   data: T | null; loading: boolean; refreshing: boolean; error: string | null; refresh(): void;
@@ -55,7 +56,7 @@ export function useQuery<T>(rawLoad: () => Promise<T>, optionsOrKey: { refreshIn
         setFailure(null);
       } catch {
         if (id !== requestId.current) return;
-        setFailure({ space: activeId, message: "Couldn't load this. Check your connection and try again." });
+        setFailure({ space: activeId, message: getMessages().account.query.loadFailed });
       } finally {
         if (inFlight.current === job) inFlight.current = null;
         if (id === requestId.current) {

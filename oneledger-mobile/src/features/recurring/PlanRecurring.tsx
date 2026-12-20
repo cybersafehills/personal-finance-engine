@@ -6,9 +6,9 @@ import { Button, Card, Text } from "@/components/ds";
 import { useMoreFlags } from "@/features/more/flags-cache";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n/messages";
 
-import { dueText } from "../../../../web/shared/recurrence";
-import { kigaliToday, recurringAmount } from "./display";
+import { dueLabel, kigaliToday, recurringAmount } from "./display";
 import { listRecurring } from "./queries";
 
 const SHOWN = 3;
@@ -24,6 +24,8 @@ export function PlanRecurring({ workspaceId }: { workspaceId: string }) {
 
 function Section({ workspaceId }: { workspaceId: string }) {
   const { amountsHidden } = usePrivacy();
+  const msg = useMessages();
+  const w = msg.recurring.plan;
   const load = useCallback(async () => ({ workspaceId, list: await listRecurring() }), [workspaceId]);
   const { data, error, refresh } = useQuery(load);
   const list = data?.workspaceId === workspaceId ? data.list : null;
@@ -32,27 +34,27 @@ function Section({ workspaceId }: { workspaceId: string }) {
 
   return <View style={styles.section}>
     <View style={styles.heading}>
-      <Text variant="heading" accessibilityRole="header">Recurring</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="All recurring payments" onPress={() => router.push("/recurring")} style={styles.link}>
-        <Text variant="label" color="accent">All recurring →</Text>
+      <Text variant="heading" accessibilityRole="header">{w.heading}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={w.allLabel} onPress={() => router.push("/recurring")} style={styles.link}>
+        <Text variant="label" color="accent">{w.all}</Text>
       </Pressable>
     </View>
     <Card style={styles.card}>
       {!list ? (error
-        ? <><Text variant="label" color="textSecondary">Couldn’t load your recurring payments.</Text><Button label="Retry recurring" variant="secondary" onPress={refresh} /></>
-        : <Text variant="label" color="textMuted">Loading…</Text>)
+        ? <><Text variant="label" color="textSecondary">{w.loadFailed}</Text><Button label={w.retry} variant="secondary" onPress={refresh} /></>
+        : <Text variant="label" color="textMuted">{msg.recurring.loading}</Text>)
         : !active.length ? <>
-          <Text variant="label" color="textMuted">Rent, fees or salary that come round again? Add them and see what’s due next.</Text>
-          <Button label="Add a recurring payment" variant="secondary" onPress={() => router.push("/recurring-edit")} />
+          <Text variant="label" color="textMuted">{w.empty}</Text>
+          <Button label={msg.recurring.addOne} variant="secondary" onPress={() => router.push("/recurring-edit")} />
         </>
         : active.slice(0, SHOWN).map((p) => <View key={p.id} style={styles.row}>
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong">{p.name}</Text>
-            <Text variant="label" color="textSecondary">{dueText(p.nextDueDate, today, p.direction)}</Text>
+            <Text variant="label" color="textSecondary">{dueLabel(p.nextDueDate, today, p.direction)}</Text>
           </View>
           <Text variant="label" tabular>{amountsHidden ? "••••" : recurringAmount(p)}</Text>
         </View>)}
-      {active.length > SHOWN ? <Text variant="caption" color="textMuted">{`${active.length - SHOWN} more in All recurring`}</Text> : null}
+      {active.length > SHOWN ? <Text variant="caption" color="textMuted">{w.more(active.length - SHOWN)}</Text> : null}
     </Card>
   </View>;
 }

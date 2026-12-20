@@ -42,7 +42,7 @@ describe("Add a recurring payment", () => {
     expect(await screen.findByDisplayValue("Landlord")).toBeTruthy();
     expect(screen.getByDisplayValue("150000")).toBeTruthy();
     expect(screen.getByText("Every month on the 5th")).toBeTruthy();
-    expect(screen.getByText("Next: 2027-01-05, 2027-02-05, 2027-03-05")).toBeTruthy();
+    expect(screen.getByText("Next: 5 Jan 2027, 5 Feb 2027, 5 Mar 2027")).toBeTruthy();
     // Today's transaction: the first reminder is next month's, not today's.
     await fireEvent.press(screen.getByText("Save"));
     await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
@@ -62,7 +62,7 @@ describe("Add a recurring payment", () => {
   it("does not move the due date when only the name changes", async () => {
     mockGet.mockResolvedValue({ id: "r1", name: "Rent", direction: "out", amountMinor: 150000, amountVaries: false, currency: "RWF",
       accountId: "a1", accountName: "MoMo", counterpartyName: null, cadence: "monthly", intervalCount: 1, anchorDate: "2026-01-05",
-      nextDueDate: "2026-12-05", endsOn: null, reminderDaysBefore: 1, status: "active", lastSettledOn: null, lastSettledAction: null, note: null, sourceTransactionId: null });
+      nextDueDate: "2026-12-05", endsOn: null, reminderDaysBefore: 1, status: "active", lastSettledOn: null, lastSettledAction: null, settledByMatch: false, note: null, sourceTransactionId: null });
     setParams({ id: "r1" });
     await render(<RecurringEdit />);
     await fireEvent.changeText(await screen.findByDisplayValue("Rent"), "House rent");
@@ -82,7 +82,7 @@ describe("Add a recurring payment", () => {
   it("lets the last one of an overdue payment be renamed", async () => {
     mockGet.mockResolvedValue({ id: "r1", name: "Rent", direction: "out", amountMinor: 150000, amountVaries: false, currency: "RWF",
       accountId: "a1", accountName: "MoMo", counterpartyName: null, cadence: "monthly", intervalCount: 1, anchorDate: "2026-01-05",
-      nextDueDate: "2026-12-05", endsOn: "2026-12-31", reminderDaysBefore: 1, status: "active", lastSettledOn: null, lastSettledAction: null, note: null, sourceTransactionId: null });
+      nextDueDate: "2026-12-05", endsOn: "2026-12-31", reminderDaysBefore: 1, status: "active", lastSettledOn: null, lastSettledAction: null, settledByMatch: false, note: null, sourceTransactionId: null });
     setParams({ id: "r1" });
     await render(<RecurringEdit />);
     await fireEvent.changeText(await screen.findByDisplayValue("Rent"), "Last rent");

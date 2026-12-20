@@ -7,6 +7,7 @@
 // wallet leaks in.
 
 import { kigaliDateKey } from "../kigali-time.ts";
+import { addDays, daysBetween, nextDueAfter, type Schedule } from "../../shared/recurrence.ts";
 import { lastNCompleteMonthKeys } from "../budget-math.ts";
 import {
   detectRecurringPatterns,
@@ -38,12 +39,42 @@ export type ForecastTxn = {
 
 export type DueBillInput = { totalMinor: number; dueDate: string };
 
+/**
+ * A recurring payment the person declared (Recurring payments). It is what they
+ * told us, so it beats a pattern guessed from history: it goes in as a dated,
+ * high-confidence item, and its payee's past payments leave the everyday rates
+ * (otherwise the same rent or salary would be counted twice).
+ */
+export type DeclaredRecurring = Schedule & {
+  name: string;
+  direction: "out" | "in";
+  /** Positive minor units. */
+  amountMinor: number;
+  nextDueDate: string;
+  endsOn: string | null;
+  /**
+   * Who it is paid to or from, as transactions name them: the name typed on it
+   * and the name on the transaction it was made from. Empty when unknown.
+   */
+  payeeNames: readonly string[];
+};
+
+const payeeKey = (name: string) => name.trim().toLowerCase();
+
+/** Within 15% of each other (a usage bill varies a little). */
+function near(a: number, b: number): boolean {
+  const larger = Math.max(Math.abs(a), Math.abs(b));
+  return larger === 0 || Math.abs(Math.abs(a) - Math.abs(b)) * 100 <= larger * 15;
+}
+
 export type WalletForecastInput = {
   /** null = no trusted balance, so only the recurring list is returned. */
   balanceMinor: number | null;
   currency: string;
   txns: readonly ForecastTxn[];
   dueBills: readonly DueBillInput[];
+  /** Declared recurring payments for this wallet (RWF, active). */
+  declared?: readonly DeclaredRecurring[];
   nowMs: number;
   /** True when the read hit its row cap, so older rows may be missing. */
   truncated: boolean;
@@ -86,13 +117,33 @@ export function buildWalletForecast(i: WalletForecastInput): WalletForecast {
       dayOfMonth: Number(dayKey.slice(8, 10)),
     };
   });
-  const recurring = detectRecurringPatterns(candidates, completeMonths);
+  const declared = i.declared ?? [];
+  // The same payment as a declared one: same payee, same way, about the same amount.
+  const isDeclared = (name: string | null, direction: string, amountMinor: number) =>
+    name !== null && declared.some((d) =>
+      d.direction === direction && near(d.amountMinor, amountMinor) &&
+      d.payeeNames.some((n) => payeeKey(n) === payeeKey(name))
+    );
+  // A monthly one typed by hand has no payee: the guessed pattern on about the
+  // same day of the month, for about the same amount, is taken to be it.
+  const isUnnamedDeclared = (p: RecurringPattern) =>
+    declared.some((d) =>
+      d.payeeNames.length === 0 && d.direction === "out" && d.cadence === "monthly" &&
+      near(d.amountMinor, Number(p.typicalAmountMinor)) &&
+      Math.abs(Number(d.nextDueDate.slice(8, 10)) - p.typicalDayOfMonth) <= 3
+    );
+  // A payment the person declared is not guessed at as well.
+  const recurring = detectRecurringPatterns(candidates, completeMonths)
+    .filter((p) => !isDeclared(p.counterpartyKey, "out", Number(p.typicalAmountMinor)) && !isUnnamedDeclared(p));
   const recurringKeys = new Set(
     recurring.map((p) => `${p.counterpartyKey}::${p.category ?? ""}`),
   );
 
   const rateTxns: RateTxn[] = i.txns
     .filter((t) => t.settled && (t.direction === "in" || t.direction === "out"))
+    // Declared payments (rent out, salary in) are scheduled below, so their
+    // payee's history is not everyday spending or typical income.
+    .filter((t) => !isDeclared(t.counterpartyName, t.direction, t.amountMinor))
     .map((t) => ({
       id: t.id,
       direction: t.direction as "in" | "out",
@@ -132,6 +183,23 @@ export function buildWalletForecast(i: WalletForecastInput): WalletForecast {
       };
     },
   );
+  const lastDay = addDays(todayKey, horizon);
+  for (const d of declared) {
+    if (!(d.amountMinor > 0)) continue;
+    // Every due date in the horizon. One already late and not yet marked paid is
+    // still owed, so it counts today.
+    let due = d.nextDueDate;
+    for (let n = 0; n < 400 && due <= lastDay && (d.endsOn === null || due <= d.endsOn); n++) {
+      scheduled.push({
+        label: d.name,
+        dayOffset: Math.max(0, daysBetween(todayKey, due)),
+        amountMinor: d.direction === "in" ? d.amountMinor : -d.amountMinor,
+        kind: d.direction === "in" ? "recurring_inflow" : "recurring_outflow",
+        confidence: "high",
+      });
+      due = nextDueAfter(d, due);
+    }
+  }
   for (const bill of i.dueBills) {
     const dueKey = kigaliDateKey(`${bill.dueDate}T12:00:00Z`);
     const dayOffset = Math.round(

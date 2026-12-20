@@ -1,21 +1,14 @@
+import { getMessages } from "@/i18n/messages";
+import { monthShort } from "@/lib/kigali-time";
+
 import type { Goal, GoalType } from "./types";
 
-const TYPE_LABELS: Record<GoalType, string> = {
-  emergency_fund: "Emergency fund",
-  investing: "Investing",
-  planned_purchase: "Planned purchase",
-  debt: "Debt repayment",
-  general_savings: "General savings",
-};
-
-export const goalTypeLabel = (type: GoalType): string => TYPE_LABELS[type];
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const goalTypeLabel = (type: GoalType): string => getMessages().planning.goals.types[type];
 
 /** "12 Mar 2027" from a YYYY-MM-DD key (no time zone conversion). */
 export function dayLabel(dateKey: string): string {
   const [y, m, d] = dateKey.split("-");
-  return `${Number(d)} ${MONTHS[Number(m) - 1] ?? ""} ${y}`.replace("  ", " ").trim();
+  return `${Number(d)} ${monthShort(Number(m) - 1)} ${y}`.replace("  ", " ").trim();
 }
 
 /** 0-100 share of the target reached. The database's figure when we have it. */
@@ -37,18 +30,19 @@ export function paceNotes(goal: Goal, fmt: (minor: number) => string): string[] 
   if (goal.status !== "active" || isReached(goal) || !goal.progress) return [];
   const p = goal.progress;
   const notes: string[] = [];
+  const words = getMessages().planning.goals;
 
   if (goal.targetDate) {
     if (p.monthsToTarget !== null && p.monthsToTarget <= 0) {
-      notes.push(`The target date (${dayLabel(goal.targetDate)}) has passed.`);
+      notes.push(words.targetPassed(dayLabel(goal.targetDate)));
     } else if (p.requiredMonthlyMinor > 0) {
-      notes.push(`Save about ${fmt(p.requiredMonthlyMinor)} a month to reach it by ${dayLabel(goal.targetDate)}.`);
+      notes.push(words.saveMonthly(fmt(p.requiredMonthlyMinor), dayLabel(goal.targetDate)));
     }
   }
   if (p.projectedCompletionDate) {
-    notes.push(`At your recent pace you'd reach it around ${dayLabel(p.projectedCompletionDate)}.`);
+    notes.push(words.projected(dayLabel(p.projectedCompletionDate)));
   } else {
-    notes.push("No contributions in the last 3 months, so there's no projection yet.");
+    notes.push(words.noProjection);
   }
   return notes;
 }

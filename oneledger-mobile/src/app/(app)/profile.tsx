@@ -15,6 +15,7 @@ import { MenuGroup, MenuRow, SignOutRow } from "@/features/settings/MenuUI";
 import { StopSharingCard } from "@/features/transfer-photos/StopSharingCard";
 import { radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 /** Side padding of a menu group's rows; the fields and the picker line up with them. */
 const INSET = 18;
@@ -22,14 +23,15 @@ const SCREEN_MAX_WIDTH = 480;
 
 export default function ProfileScreen() {
   const state = useProfile();
+  const t = useMessages().account.profile;
   if (state?.profile) return <ProfileEditor key={state.profile.id} profile={state.profile} refresh={state.refresh} />;
   return (
     <ProfileFrame>
       <GuideAnchor id="profile-page">
         <MenuGroup>
           <GroupBody>
-            <Text>{state?.error || "Loading your profile…"}</Text>
-            {state?.error ? <Button label="Try again" fullWidth onPress={() => void state.refresh()} /> : null}
+            <Text>{state?.error || t.loading}</Text>
+            {state?.error ? <Button label={t.tryAgain} fullWidth onPress={() => void state.refresh()} /> : null}
           </GroupBody>
         </MenuGroup>
       </GuideAnchor>
@@ -41,6 +43,7 @@ const sameAvatar = (a: AvatarValue, b: AvatarValue) => a.kind === b.kind && a.co
 
 export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(): Promise<void> }) {
   const styles = useStyles();
+  const t = useMessages().account.profile;
   const window = useWindowDimensions();
   const [first, setFirst] = useState(profile.firstName || (profile.name.includes("@") ? "" : profile.name.split(" ")[0]));
   const [last, setLast] = useState(profile.lastName || (profile.firstName ? "" : profile.name.includes("@") ? "" : profile.name.split(" ").slice(1).join(" ")));
@@ -49,14 +52,16 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
   const [saved, setSaved] = useState({ first, last, avatar });
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  // A success is kept as a flag, so its sentence follows the chosen language.
+  const [outcome, setMessage] = useState<"saved" | string | null>(null);
+  const message = outcome === "saved" ? t.saved : outcome;
   const [measured, setMeasured] = useState<number | null>(null);
   const saving = useRef(false);
 
   const name = [first, last].filter(Boolean).join(" ") || profile.name;
   const photoUrl = photo?.uri ?? profile.photoUrl;
   const changed = first !== saved.first || last !== saved.last || !sameAvatar(avatar, saved.avatar) || (avatar.kind === "photo" && !!photo);
-  const succeeded = !!message?.startsWith("Profile saved");
+  const succeeded = outcome === "saved";
   // Good news clears itself; an error stays until something changes.
   useEffect(() => {
     if (!succeeded) return;
@@ -77,7 +82,7 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
         setAvatar({ ...avatar, kind: "photo", path: null, sticker: null });
       }
     } catch {
-      setMessage("Could not open that photo. Please choose another image.");
+      setMessage(t.photoFailed);
     } finally {
       setPicking(false);
     }
@@ -94,9 +99,9 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
       setAvatar(next);
       setSaved({ first, last, avatar: next });
       setPhoto(null);
-      setMessage("Profile saved. Your avatar is updated throughout OneLedger.");
+      setMessage("saved");
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not save your profile. Try again.");
+      setMessage(e instanceof Error ? e.message : t.saveFailed);
     } finally {
       saving.current = false;
       setBusy(false);
@@ -106,7 +111,7 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
   // Floats beside Pay while there is something to save or report, so Save is in reach from any
   // part of the page and stays well away from Sign out.
   const footer = changed || busy || message ? (
-    <SaveFooter label="Save profile" message={message} succeeded={succeeded} showSave={changed || busy} busy={busy} disabled={picking} onSave={() => void save()} />
+    <SaveFooter label={t.save} message={message} succeeded={succeeded} showSave={changed || busy} busy={busy} disabled={picking} onSave={() => void save()} />
   ) : undefined;
 
   return (
@@ -124,8 +129,8 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
       </GuideAnchor>
 
       <MenuGroup
-        title="Make it yours"
-        footer={`Your avatar appears on Home, More and Settings.${avatar.kind === "photo" || profile.avatar.kind === "photo" ? " Someone you pay sees your photo only if you choose to share it on that payment. Removing the photo stops that on past payments too." : ""}`}
+        title={t.makeItYours}
+        footer={`${t.avatarFooter}${avatar.kind === "photo" || profile.avatar.kind === "photo" ? t.photoFooter : ""}`}
       >
         <GroupBody onWidth={setMeasured}>
           <AvatarPicker
@@ -142,24 +147,24 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
         </GroupBody>
       </MenuGroup>
 
-      <MenuGroup title="Personal details">
+      <MenuGroup title={t.personal}>
         <GroupBody>
-          <TextField label="First name" value={first} onChangeText={(v) => { setFirst(v); setMessage(null); }} maxLength={80} autoComplete="given-name" />
-          <TextField label="Last name" value={last} onChangeText={(v) => { setLast(v); setMessage(null); }} maxLength={80} autoComplete="family-name" />
+          <TextField label={t.firstName} value={first} onChangeText={(v) => { setFirst(v); setMessage(null); }} maxLength={80} autoComplete="given-name" />
+          <TextField label={t.lastName} value={last} onChangeText={(v) => { setLast(v); setMessage(null); }} maxLength={80} autoComplete="family-name" />
         </GroupBody>
       </MenuGroup>
 
-      <MenuGroup title="Region and account">
+      <MenuGroup title={t.regionGroup}>
         <MenuRow
-          label="Regional preferences"
+          label={t.regional}
           valueBelow
           value={[profile.country, profile.currency].filter(Boolean).join(" · ") || undefined}
           icon="globe"
           role="link"
           onPress={() => router.push("/regional-preferences")}
         />
-        <MenuRow label="App lock" icon="lock" onPress={() => router.push("/security")} />
-        <MenuRow label="Settings" icon="settings" onPress={() => router.push("/settings")} />
+        <MenuRow label={t.appLock} icon="lock" onPress={() => router.push("/security")} />
+        <MenuRow label={t.settings} icon="settings" onPress={() => router.push("/settings")} />
       </MenuGroup>
 
       <StopSharingCard key={profile.avatar.kind} />
@@ -174,9 +179,10 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
 function ProfileFrame({ footer, children }: { footer?: ReactNode; children: ReactNode }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const t = useMessages().account.profile;
   return (
     <Screen backgroundColor={colors.menuCanvas} contentStyle={styles.content} footer={footer}>
-      <Stack.Screen options={{ title: "Your profile", headerStyle: { backgroundColor: colors.menuCanvas } }} />
+      <Stack.Screen options={{ title: t.title, headerStyle: { backgroundColor: colors.menuCanvas } }} />
       {children}
     </Screen>
   );

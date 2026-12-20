@@ -2,6 +2,7 @@ import { supabase } from "@/api/supabase";
 import { config } from "@/lib/config";
 import { getRequestedWorkspace } from "@/features/spaces/request-space";
 import { echoMatches } from "@/features/spaces/spaces";
+import { getMessages } from "@/i18n/messages";
 
 // GET/POST helpers for the web app's bearer-authenticated /api/mobile
 // endpoints (inbox, budgets, pay, ...). Sends the user's own Supabase access token; the
@@ -73,32 +74,29 @@ export type BearerFailure = {
 };
 
 /**
- * Maps a non-success HTTP status to something the screen can act on. Pass the body where the server
+ * Maps a non-success HTTP status to something the screen can act on, in the chosen language
+ * (the English name of what failed is translated too). Pass the body where the server
  * may refuse because of the Space's plan: that is also a 403, and retrying or two-step verification
  * would not help.
  */
 export function failureForStatus(status: number, what: string, body?: unknown): BearerFailure {
+  const t = getMessages().account.bearer;
+  const name = t.name(what);
   const code = typeof body === "object" && body !== null ? (body as { error?: unknown }).error : null;
   if (status === 403 && code === "plan_feature_unavailable") {
-    return { reason: "unavailable", message: `${what} isn't included in this Space's plan.` };
+    return { reason: "unavailable", message: t.plan(name) };
   }
   if (status === 403 && code === "plan_custom_period_unavailable") {
-    return { reason: "unavailable", message: "Choosing your own dates isn't included in this Space's plan. Pick one of the other periods." };
+    return { reason: "unavailable", message: t.customPeriod };
   }
   if (status === 404) {
-    return { reason: "unavailable", message: `${what} isn't available yet.` };
+    return { reason: "unavailable", message: t.notAvailable(name) };
   }
-  if (status === 401) return { reason: "unauthorized", message: "Please sign in again." };
+  if (status === 401) return { reason: "unauthorized", message: t.signIn };
   if (status === 403) {
-    return {
-      reason: "mfa_required",
-      message: `Finish two-step verification to see ${what.toLowerCase()}.`,
-    };
+    return { reason: "mfa_required", message: t.mfa(name) };
   }
-  return {
-    reason: "error",
-    message: `Couldn't load ${what.toLowerCase()}. Check your connection and try again.`,
-  };
+  return { reason: "error", message: t.loadFailed(name) };
 }
 
 /** Failure for the non-response outcomes of bearerGet. */
@@ -106,20 +104,16 @@ export function failureForOutcome(
   outcome: Exclude<BearerResponse, { kind: "response" }>,
   what: string,
 ): BearerFailure {
+  const t = getMessages().account.bearer;
+  const name = t.name(what);
   switch (outcome.kind) {
     case "unconfigured":
-      return { reason: "unavailable", message: `${what} isn't available yet.` };
+      return { reason: "unavailable", message: t.notAvailable(name) };
     case "no_session":
-      return { reason: "unauthorized", message: "Please sign in again." };
+      return { reason: "unauthorized", message: t.signIn };
     case "space_unsupported":
-      return {
-        reason: "unavailable",
-        message: `${what} can't be shown for this Space yet.`,
-      };
+      return { reason: "unavailable", message: t.otherSpace(name) };
     case "network":
-      return {
-        reason: "error",
-        message: `Couldn't load ${what.toLowerCase()}. Check your connection and try again.`,
-      };
+      return { reason: "error", message: t.loadFailed(name) };
   }
 }

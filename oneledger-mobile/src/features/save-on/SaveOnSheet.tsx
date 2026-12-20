@@ -6,9 +6,9 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { Button, Text } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
 
 import { rwf } from "./format";
-import { SAVE_ON } from "./messages";
 import { SaveOnOfferCard } from "./SaveOnOfferCard";
 import type { SaveOnOffer } from "./types";
 
@@ -16,9 +16,10 @@ import type { SaveOnOffer } from "./types";
 export function SaveOnBanner({ offer, onOpen }: { offer: SaveOnOffer; onOpen(): void }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const words = useMessages().planning.saveOn;
   const capacity = offer.kind === "capacity";
-  const title = capacity ? SAVE_ON.capacityTitle : SAVE_ON.savingTitle;
-  const detail = capacity ? SAVE_ON.sheet.capacityDetail(offer.parts.length) : SAVE_ON.sheet.savingDetail(rwf(offer.savingsMinor ?? "0"));
+  const title = capacity ? words.capacityTitle : words.savingTitle;
+  const detail = capacity ? words.sheet.capacityDetail(offer.parts.length) : words.sheet.savingDetail(rwf(offer.savingsMinor ?? "0"));
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPress={onOpen} style={({ pressed }) => [styles.banner, pressed && { opacity: 0.8 }]}>
       <View style={styles.grow}>
@@ -55,6 +56,7 @@ export function SaveOnSheet({
   onLearnMore(): void;
 }) {
   const styles = useStyles();
+  const words = useMessages().planning.saveOn;
   const { height } = useWindowDimensions();
   const insets = useContext(SafeAreaInsetsContext) ?? { top: 0, bottom: 0 };
   return (
@@ -67,8 +69,8 @@ export function SaveOnSheet({
           </ScrollView>
           {/* Pinned, so the way out is always in reach. */}
           <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space[3]) }]}>
-            {onSendOne ? <Button label={SAVE_ON.sheet.sendOne} variant="secondary" fullWidth disabled={busy} onPress={onSendOne} /> : null}
-            <Button label={SAVE_ON.sheet.back} variant="ghost" fullWidth disabled={busy} onPress={onClose} />
+            {onSendOne ? <Button label={words.sheet.sendOne} variant="secondary" fullWidth disabled={busy} onPress={onSendOne} /> : null}
+            <Button label={words.sheet.back} variant="ghost" fullWidth disabled={busy} onPress={onClose} />
           </View>
         </View>
       </View>

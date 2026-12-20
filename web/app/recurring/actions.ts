@@ -319,3 +319,22 @@ export async function settleRecurringAction(
   revalidate();
   return { ok: true };
 }
+
+/**
+ * "That wasn't it": a payment that arrived was taken as this one, wrongly. The
+ * due date it settled is due again. Changes nothing when the last settle was a
+ * person's own Paid or Skip.
+ */
+export async function undoRecurringMatchAction(id: string): Promise<RecurringActionResult> {
+  const ctx = await context();
+  if (!ctx) return { ok: false, error: UNAVAILABLE };
+  const stored = await loadStored(ctx, id);
+  if (!stored) return { ok: false, error: NOT_FOUND };
+  const { error } = await ctx.supabase.rpc("undo_recurring_match", { p_id: stored.id });
+  if (error) {
+    if (/recurring_payment_not_found/.test(error.message)) return { ok: false, error: NO_PERMISSION };
+    return failed("undoRecurringMatchAction", error, "Couldn't undo that. Try again.");
+  }
+  revalidate();
+  return { ok: true };
+}

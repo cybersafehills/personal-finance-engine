@@ -14,7 +14,7 @@ jest.mock("../queries", () => ({ listRecurring: () => mockList() }));
 const row = (id: string, name: string, nextDueDate: string, status = "active") => ({
   id, name, direction: "out", amountMinor: 5000, amountVaries: false, currency: "RWF", accountId: null, accountName: null,
   counterpartyName: null, cadence: "monthly", intervalCount: 1, anchorDate: "2026-01-01", nextDueDate, endsOn: null,
-  reminderDaysBefore: 1, status, lastSettledOn: null, lastSettledAction: null, note: null, sourceTransactionId: null,
+  reminderDaysBefore: 1, status, lastSettledOn: null, lastSettledAction: null, settledByMatch: false, note: null, sourceTransactionId: null,
 });
 
 beforeEach(() => { mockOn = true; mockList.mockReset(); });

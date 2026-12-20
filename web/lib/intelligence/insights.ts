@@ -4,7 +4,7 @@ import { cache } from "react";
 import { getActiveWorkspaceId } from "../queries";
 import { workspaceHasFeature } from "../entitlements/gate";
 import { buildWalletForecast } from "./wallet-forecast";
-import { loadCashFlowForecast, loadForecastHistory, FORECAST_HISTORY_MONTHS } from "./forecast-data";
+import { loadCashFlowForecast, loadDeclaredRecurring, loadForecastHistory, FORECAST_HISTORY_MONTHS } from "./forecast-data";
 import type { WalletForecastEntry } from "./forecast-api";
 import { supabaseSession } from "../supabase-session-server";
 import { kigaliDateKey } from "../kigali-time";
@@ -80,19 +80,23 @@ async function _getIntelligenceInsights(): Promise<IntelligenceInsights> {
   const nowIso = now.toISOString();
   const todayKey = kigaliDateKey(nowIso);
   const completeMonths = lastNCompleteMonthKeys(todayKey.slice(0, 7), FORECAST_HISTORY_MONTHS);
-  const history = supabaseSession().then((client) => loadForecastHistory(client, workspaceId, now));
-  const [transactions, walletForecasts] = await Promise.all([
+  const session = supabaseSession();
+  const history = session.then((client) => loadForecastHistory(client, workspaceId, now));
+  // Declared recurring payments are not listed again as guessed ones (best-effort).
+  const declared = session.then((client) => loadDeclaredRecurring(client, workspaceId)).catch(() => []);
+  const [transactions, walletForecasts, declaredRows] = await Promise.all([
     history,
     loadCashFlowForecast(workspaceId, { now, history }),
+    declared,
   ]).catch((error: unknown) => {
     console.error("Cash-flow insights unavailable:", error instanceof Error ? error.message : "unknown");
-    return [null, []] as const;
+    return [null, [], []] as const;
   });
   if (!transactions) return empty;
 
   const settledOut = transactions.filter((t) => t.direction === "out" && t.counterpartyName !== null);
   const recurring = buildWalletForecast({
-    balanceMinor: null, currency: "RWF", txns: transactions, dueBills: [],
+    balanceMinor: null, currency: "RWF", txns: transactions, dueBills: [], declared: declaredRows,
     nowMs: now.getTime(), truncated: false, historyMonths: FORECAST_HISTORY_MONTHS,
   }).recurring;
   const forecast = (walletForecasts.find((f) => f.isDefault) ?? walletForecasts[0])?.forecast ?? null;

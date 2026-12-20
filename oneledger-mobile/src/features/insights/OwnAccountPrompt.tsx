@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
@@ -10,7 +11,7 @@ import { useQuery } from "@/hooks/useQuery";
 import { formatMoney } from "@/lib/money";
 import { space } from "@/theme/tokens";
 
-import { SELF_EXPLANATION, topIncomeSources } from "./own-account";
+import { topIncomeSources } from "./own-account";
 
 /**
  * "Is this you?" for the biggest senders behind your usual income. One tap on
@@ -25,6 +26,8 @@ export function OwnAccountPrompt({ onChanged }: { onChanged: () => void }) {
   const [marked, setMarked] = useState<ReadonlyMap<string, PersonKind>>(new Map()); // id -> kind to restore
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const messages = useMessages();
+  const t = messages.insights.own;
 
   if (!data?.ok) return null;
   // Keep a just-marked row visible so it can be undone, even though the server now calls it "self".
@@ -51,12 +54,12 @@ export function OwnAccountPrompt({ onChanged }: { onChanged: () => void }) {
   }
 
   return (
-    <Card style={{ gap: space[2] }} accessibilityLabel="Where your usual income comes from">
-      <Text variant="bodyStrong">Where your usual income comes from</Text>
+    <Card style={{ gap: space[2] }} accessibilityLabel={t.title}>
+      <Text variant="bodyStrong">{t.title}</Text>
       <Text variant="caption" color="textSecondary">
-        The forecast counts money you receive as income. If one of these is really one of your own accounts, mark it and it stops counting. Amounts are all-time.
+        {t.body}
       </Text>
-      <Text variant="caption" color="textMuted">{SELF_EXPLANATION}</Text>
+      <Text variant="caption" color="textMuted">{t.explanation}</Text>
       {error ? <Text color="attention" accessibilityLiveRegion="polite">{error}</Text> : null}
       {shown.map((s) => {
         const done = marked.has(s.id);
@@ -65,14 +68,14 @@ export function OwnAccountPrompt({ onChanged }: { onChanged: () => void }) {
             <View style={{ flexShrink: 1 }}>
               <Text variant="bodyStrong">{s.name}</Text>
               <Text variant="caption" color="textMuted">
-                {`${s.txnCount} ${s.txnCount === 1 ? "transaction" : "transactions"}${amountsHidden ? "" : ` · received ${formatMoney(s.received, "RWF")}`}`}
+                {`${messages.insights.overview.transactions(s.txnCount)}${amountsHidden ? "" : t.received(formatMoney(s.received, "RWF"))}`}
               </Text>
             </View>
             {done ? (
-              <Button label="Undo" variant="ghost" size="sm" disabled={busy === s.id} accessibilityLabel={`Undo: ${s.name} is not me`}
+              <Button label={t.undo} variant="ghost" size="sm" disabled={busy === s.id} accessibilityLabel={t.undoA11y(s.name)}
                 onPress={() => void set(s.id, s.name, marked.get(s.id) ?? "person")} />
             ) : (
-              <Button label="This is me" variant="secondary" size="sm" disabled={busy !== null} accessibilityLabel={`${s.name}: this is me`}
+              <Button label={t.thisIsMe} variant="secondary" size="sm" disabled={busy !== null} accessibilityLabel={t.thisIsMeA11y(s.name)}
                 onPress={() => void set(s.id, s.name, "self")} />
             )}
           </View>

@@ -7,6 +7,8 @@ import { Button, Card, Screen, ScreenHeader, Text, TextField } from "@/component
 import { requestTokenFromLink } from "@/features/transfer-photos/link";
 import { config } from "@/lib/config";
 import { space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
+import { serverText } from "@/features/pay/server-text";
 
 const TOKEN = /^[0-9a-f]{64}$/;
 
@@ -25,12 +27,13 @@ function PayRequestForm({ scanned }: { scanned: string | null }) {
   const [error, setError] = useState<string | null>(null);
   // One id per request, so a double tap or a retry returns the same payment.
   const keys = useRef(new Map<string, string>());
+  const m = useMessages().pay;
 
   async function review() {
     if (busy) return;
     const token = scanned ?? requestTokenFromLink(link, config.apiBaseUrl);
     if (!token) {
-      setError("That isn't a OneLedger payment request link.");
+      setError(m.requests.badLink);
       return;
     }
     let key = keys.current.get(token);
@@ -43,30 +46,30 @@ function PayRequestForm({ scanned }: { scanned: string | null }) {
     const result = await preparePaymentRequest(token, key);
     setBusy(false);
     if (result.ok) router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id } });
-    else setError(result.message);
+    else setError(serverText(result.message));
   }
 
   return (
     <Screen>
-      <ScreenHeader title="Pay a request" />
+      <ScreenHeader title={m.requests.payTitle} />
       <Card style={{ gap: space[3] }}>
         {scanned ? (
-          <Text color="textSecondary">You scanned a payment request. Review the amount and number before you pay.</Text>
+          <Text color="textSecondary">{m.requests.scanned}</Text>
         ) : (
           <TextField
-            label="Request link"
+            label={m.requests.requestLink}
             value={link}
             onChangeText={(v) => {
               setLink(v);
               setError(null);
             }}
-            placeholder="Paste the link they sent you"
+            placeholder={m.requests.linkPlaceholder}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
           />
         )}
-        <Button label="Review payment" fullWidth loading={busy} onPress={() => void review()} />
+        <Button label={m.requests.review} fullWidth loading={busy} onPress={() => void review()} />
         {error ? (
           <Text variant="label" color="attention" accessibilityRole="alert">
             {error}
@@ -74,7 +77,7 @@ function PayRequestForm({ scanned }: { scanned: string | null }) {
         ) : null}
       </Card>
       <Text variant="caption" color="textMuted">
-        Nothing is sent until you dial and approve it with your provider.
+        {m.requests.nothingSent}
       </Text>
     </Screen>
   );

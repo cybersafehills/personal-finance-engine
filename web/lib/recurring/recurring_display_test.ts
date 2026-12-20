@@ -39,6 +39,7 @@ function row(over: Partial<RecurringRow>): RecurringRow {
     accountId: null,
     note: null,
     lastSettledOn: null,
+    settledByMatch: false,
     payFrom: null,
     ...over,
   };

@@ -5,6 +5,7 @@ import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { FLOATING_SHADOW } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 // The raised, tracking-orange, round Pay button in the middle of the bottom bar (the web's
 // elevated centre trigger). A tap opens the Pay sheet. A hold, when one is set
@@ -13,7 +14,7 @@ export function PayTabButton({
   onPress,
   onHold,
   holdMs = 500,
-  hint = "Opens Pay and Services",
+  hint: hintProp,
   floating = false,
 }: {
   onPress: () => void;
@@ -23,13 +24,14 @@ export function PayTabButton({
   floating?: boolean;
 }) {
   const styles = useStyles();
+  const t = useMessages().insights.shell;
   const { colors } = useTheme();
   return (
     <View style={floating ? styles.floatingSlot : styles.slot}>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel="Pay"
-        accessibilityHint={hint}
+        accessibilityLabel={t.pay}
+        accessibilityHint={hintProp ?? t.payHint}
         onPress={onPress}
         onLongPress={onHold}
         delayLongPress={holdMs}
@@ -38,7 +40,7 @@ export function PayTabButton({
         <Feather name="send" size={20} color={colors.onSolid} />
       </PressableScale>
       {floating ? null : <Text variant="caption" color="textPrimary" style={styles.label}>
-        Pay
+        {t.pay}
       </Text>}
     </View>
   );

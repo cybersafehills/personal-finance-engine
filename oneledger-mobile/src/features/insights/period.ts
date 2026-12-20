@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { kigaliDateKey, kigaliDayBoundsUtc } from "@/lib/kigali-time";
 
 // Periods are whole Africa/Kigali calendar days. `to` is EXCLUSIVE (the start
@@ -27,11 +28,12 @@ export function insightPeriods(now: Date): Period[] {
   const endOfToday = new Date(todayStart.getTime() + 24 * 3600 * 1000);
   const thirtyFrom = new Date(todayStart.getTime() - 29 * 24 * 3600 * 1000);
 
+  const words = getMessages().insights.period;
   return [
     // The month so far, as on the web. The server compares with an equally long period before it, so
     // ending at the end of the month would set part of a month against a whole one.
-    { id: "this_month", label: "This month", from: thisFrom.toISOString(), to: endOfToday.toISOString() },
-    { id: "last_month", label: "Last month", from: lastFrom.toISOString(), to: thisFrom.toISOString() },
-    { id: "last_30_days", label: "Last 30 days", from: thirtyFrom.toISOString(), to: endOfToday.toISOString() },
+    { id: "this_month", label: words.thisMonth, from: thisFrom.toISOString(), to: endOfToday.toISOString() },
+    { id: "last_month", label: words.lastMonth, from: lastFrom.toISOString(), to: thisFrom.toISOString() },
+    { id: "last_30_days", label: words.last30, from: thirtyFrom.toISOString(), to: endOfToday.toISOString() },
   ];
 }
