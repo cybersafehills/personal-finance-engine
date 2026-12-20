@@ -228,7 +228,8 @@ export function Paywall({ setup }: { setup?: InSetup }) {
   const badge = offerTrial ? w.badgeTrial : w.badgeSecure;
   return <SafeAreaView testID="paywall-room" style={[styles.safe, { backgroundColor: colors[room] }]} edges={["top", "left", "right", "bottom"]}>
     <StatusBar style={isDark ? "light" : "dark"} />
-    <Stack.Screen options={{ headerShown: false, title: w.screenTitle }} />
+    {/* Inside setup the night scene has left iOS a light status bar; give this screen its own. */}
+    <Stack.Screen options={{ headerShown: false, title: w.screenTitle, ...(setup ? { statusBarStyle: isDark ? "light" as const : "dark" as const } : null) }} />
     <View style={[styles.frame, { width: frameWidth }]}>
       <View style={styles.header}>
         {onTimeline
