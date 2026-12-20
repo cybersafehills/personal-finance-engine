@@ -92,3 +92,34 @@ Branch `release/ios-1.0-rc`, SHA `5fb1b809db4d3791c47a5e1c059509548d095660`. Unc
 ## N. Verdict
 
 **1.0 SOURCE NOT YET CONSOLIDATED.** Owner decisions needed: (1) commercial model, (2) 1.0 scope. Then: push or replace build 3, integrate into the RC via PR, and run full validation on the merged SHA.
+
+## O. Session status replies, 20 December (all seven received)
+
+Reported by each session's own message. Not independently verified.
+
+| Session | Work | State | iOS 1.0 scope |
+|---|---|---|---|
+| French / i18n (#490) | English/French, Kinyarwanda prepared not shown; French auth emails; Pay chip removed | Pushed, PR #490 ready, head `a60875c2`, merges main #499. No migrations | Owner asked for whole app in French (per session) |
+| TestFlight release | Build 3 not uploaded; `85e207ce` only set build numbers. Next candidate is `6ff59f5f` (18 commits ahead) | Branch `claude/testers-1.0.0-build-3` local-only | Owner: next tester build = combined branch incl. #495 |
+| Minimal app style (#499 merged, #501) | #501 adds banner close buttons and style preview; conflicts with main `4c7abf27` | #501 head `22e2b71a`, not merged | Not decided |
+| Subscription restructuring (#487) | Four plans + credits; head `50d0192d` | Draft, conflicting with main | Owner: decision pending (see below) |
+| Recurring payments and balance | #483, #485, #492, #496 chain; #482, #497 chain; #500, #504 need retarget to main | All pushed, clean worktree | Not decided |
+| Partners / ads / referrals (#495) | Offer counts, referral credits; head `ff8cd354` | Pushed. Sponsored delivery dark (database switches off) | Owner decision |
+| Notifications enablement | Migration turning engagement on; push stays off | Uncommitted, not in a PR | Not decided |
+
+### Blocking collisions
+
+1. **Migration version `20270320000000` used twice:** recurring payments (#483) and notifications (`notification_go_live`). Renumber one before either merges.
+2. **Duplicate functions:** draft #487 and #495 (`20270331000000_referral_credits`) both re-issue referral and pricing functions. Only one may merge, or the later migration silently overwrites the other.
+3. **Retargeting:** #500 and #504 are stacked on merged branches and must be retargeted to main.
+
+### Owner decisions outstanding
+
+1. iOS 1.0 scope. A peer relayed that everything built after the released build goes to the next release, not 1.0. Unverified. Needs your confirmation and the identity of the released build.
+2. Commercial model: four plans with Credits (`#494` on main) versus the RC's Personal/VIP/Business. The TestFlight session reports "keep four plans".
+3. Whether #487 merges at all.
+
+### Production state to verify
+
+- A peer reports `BILLING_APPLE_ENABLED` and `BILLING_APPLE_ALLOW_SANDBOX` set on web production today, with a redeploy of `7cbcb07c`. This contradicts the ledger (unset, BLOCKED) and the pricing hold. Not verified. Confirm with the owner.
+- Migrations `20270320000000`–`20270331000000` (the recurring, notification, partner and credits sets) are not applied to production, per their sessions.
