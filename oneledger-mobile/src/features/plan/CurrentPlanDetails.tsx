@@ -9,6 +9,9 @@ import { creditsLeft, planCreditUses, planMonthlyCredits, type SpaceCreditStatus
 import { planInclusions } from "./inclusions";
 import { fullDateTime } from "./words";
 
+// Which limit each inclusion line already gives, by its icon.
+const STATED_BY: Record<string, string> = { "credit-card": "wallets", users: "members", link: "sources" };
+
 /** The current plan's credits, what it includes and its limits, each as its own titled block. */
 export function CurrentPlanDetails({ stored, credits }: { stored: string; credits: SpaceCreditStatus | null | undefined }) {
   const { colors } = useTheme();
@@ -23,7 +26,9 @@ export function CurrentPlanDetails({ stored, credits }: { stored: string; credit
   const prices = uses.flatMap(kind => kind === "statements"
     ? [{ label: w.kinds.statements, cost: costs.statements }, { label: w.detailedStatements, cost: costs.statements_detailed }]
     : [{ label: w.kinds[kind], cost: costs[kind] }]);
-  const limits = (Object.keys(COUNT_LABELS) as (keyof typeof COUNT_LABELS)[]).filter(kind => PRICING_POLICY[plan].counts[kind] !== 0);
+  const included = planInclusions(plan).filter(item => item.icon !== "zap");
+  const stated = new Set(included.flatMap(item => STATED_BY[item.icon] ?? []));
+  const limits = (Object.keys(COUNT_LABELS) as (keyof typeof COUNT_LABELS)[]).filter(kind => PRICING_POLICY[plan].counts[kind] !== 0 && !stated.has(kind));
   const heading = (title: string) => <Text variant="caption" color="textSecondary" accessibilityRole="header" style={styles.heading}>{title}</Text>;
   return <>
     <View style={styles.section}>
@@ -33,6 +38,7 @@ export function CurrentPlanDetails({ stored, credits }: { stored: string; credit
           <Text variant="title">{left !== null ? w.creditsLeft(left) : w.monthTotal(planMonthlyCredits(plan))}</Text>
           {credits?.enforced ? <Text variant="caption" color="textSecondary">{w.refreshes(fullDateTime(credits.refresh_at))}</Text> : null}
         </View>
+        {prices.length ? <Text variant="caption" color="textSecondary" style={[styles.subheading, styles.divided]}>{w.perUseTitle}</Text> : null}
         {prices.map(row => <View key={row.label} accessible style={[styles.row, styles.divided]}>
           <Text variant="label" style={styles.grow}>{row.label}</Text><Text variant="label" color="textSecondary" tabular>{w.each(row.cost)}</Text>
         </View>)}
@@ -43,7 +49,7 @@ export function CurrentPlanDetails({ stored, credits }: { stored: string; credit
     <View style={styles.section}>
       {heading(words.includes.title)}
       <View style={styles.card}>
-        {planInclusions(plan).filter(item => item.icon !== "zap").map((item, i) => <View key={item.text} accessible style={[styles.row, i > 0 && styles.divided]}>
+        {included.map((item, i) => <View key={item.text} accessible style={[styles.row, i > 0 && styles.divided]}>
           <Feather name={item.icon as "check"} size={16} color={colors.textSecondary}/><Text variant="label" style={styles.grow}>{item.text}</Text>
         </View>)}
       </View>
@@ -64,6 +70,7 @@ const useStyles = makeStyles(c => StyleSheet.create({
   card: { borderRadius: 20, backgroundColor: c.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: c.borderSubtle, paddingHorizontal: 16 },
   block: { paddingVertical: 14, gap: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 46, paddingVertical: 8 },
+  subheading: { paddingTop: 12, paddingBottom: 4 },
   divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.borderSubtle },
   grow: { flex: 1 },
 }));

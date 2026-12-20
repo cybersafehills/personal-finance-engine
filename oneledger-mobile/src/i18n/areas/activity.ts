@@ -1377,7 +1377,7 @@ const fr: typeof en = {
     timezone: "Fuseau horaire",
     coverage: "Personal programme un résumé hebdomadaire\u00a0; Personal Plus et Business peuvent le programmer chaque jour. Chaque résumé porte sur la dernière journée complète.",
     aiInsights: "Analyses IA",
-    aiInsightsDetail: "Personal Plus comprend les analyses IA. Chacune utilise 80\u00a0crédits, et les crédits du forfait en couvrent jusqu'à 12 par mois.",
+    aiInsightsDetail: "Personal Plus comprend les analyses IA. Chacune utilise 80\u00a0crédits, et les crédits de la formule en couvrent jusqu'à 12 par mois.",
     emailDelivery: "Envoi par e-mail",
     deliveryEmail: "Adresse de réception",
     deliverAt: "Envoyer à (HH:MM)",
