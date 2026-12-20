@@ -48,7 +48,7 @@ const en = {
     offerImage: (brand: string) => `${brand} offer image`,
     /** Why nothing shows (model.ts). */
     off: "Sponsored content is off.",
-    homeOff: "Home promotions are off. Offers & partners remains available.",
+    homeOff: "Home promotions are off. Offers & Partners remains available.",
     homeFirstVisit: "No Home promotion during the first three sessions.",
     homeDailyCap: "Daily limit reached: no additional Home promotion today.",
     homeWeeklyCap: "Weekly limit reached: three Home exposures this week.",
@@ -62,7 +62,7 @@ const en = {
     categories: same(["Connectivity", "Learning", "Banking"]),
     languages: same(["English", "Kinyarwanda"]),
     all: "All",
-    offersTitle: "Offers & partners",
+    offersTitle: "Offers & Partners",
     noneTitle: "No partner offers are available",
     noneBody: "The placement design is not enabled.",
     offersSub: "Useful benefits to explore, with sponsorship always clear.",
@@ -114,7 +114,7 @@ const en = {
     previewTitle: "Partner placement preview",
     previewSub: "Review the approved concept inside the mobile app.",
     previewHeading: "A useful offer, after the essentials",
-    previewBody: "A wide banner above Recent transactions on Home, paired square cards under the Pay forms and a slim bar in Plan. Offers & partners opens from More. Payment and ledger screens stay clear.",
+    previewBody: "A slim banner above Recent transactions on Home, paired square cards under the Pay forms and a slim bar in Plan. Offers & Partners opens from More. Payment and ledger screens stay clear.",
     previewHome: "Preview on my Home screen",
     browseExamples: "Browse example offers",
     resetPreview: "Reset preview choices",
@@ -285,6 +285,11 @@ const en = {
     /** The suggested account names (features/onboarding/service.ts), by provider. */
     accountNames: { mtn_momo: "MTN MoMo (Primary)", airtel_money: "Airtel Money (Primary)", bank: "Bank account", other: "My account" } as Record<string, string>,
   },
+  // Goals and preferences when onboarding was skipped (app/(app)/growth-preferences.tsx).
+  growthPrefs: {
+    skipped: "You skipped these when you joined. Choose any that fit, then save.",
+    loadFailed: "Couldn't load your preferences. Check your connection and try again.",
+  },
 };
 
 const fr: typeof en = {
@@ -385,7 +390,7 @@ const fr: typeof en = {
     previewTitle: "Aperçu des emplacements partenaires",
     previewSub: "Revoyez le concept approuvé dans l’appli mobile.",
     previewHeading: "Une offre utile, après l’essentiel",
-    previewBody: "Une large bannière au-dessus des transactions récentes sur l’accueil, des cartes carrées par deux sous les formulaires de paiement et une barre fine dans Plan. Offres et partenaires s’ouvre depuis Plus. Les écrans de paiement et du registre restent dégagés.",
+    previewBody: "Une bannière fine au-dessus des transactions récentes sur l’accueil, des cartes carrées par deux sous les formulaires de paiement et une barre fine dans Plan. Offres et partenaires s’ouvre depuis Plus. Les écrans de paiement et du registre restent dégagés.",
     previewHome: "Aperçu sur mon accueil",
     browseExamples: "Parcourir les offres d’exemple",
     resetPreview: "Réinitialiser les choix d’aperçu",
@@ -665,6 +670,10 @@ const fr: typeof en = {
     setUpTracking: "Configurer le suivi automatique",
     continueTracking: "Continuer vers le suivi",
     accountNames: { mtn_momo: "MTN MoMo (principal)", airtel_money: "Airtel Money (principal)", bank: "Compte bancaire", other: "Mon compte" },
+  },
+  growthPrefs: {
+    skipped: "Vous les avez passées à l’inscription. Choisissez celles qui vous conviennent, puis enregistrez.",
+    loadFailed: "Impossible de charger vos préférences. Vérifiez votre connexion et réessayez.",
   },
 };
 

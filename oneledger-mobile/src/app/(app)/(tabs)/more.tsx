@@ -12,6 +12,7 @@ import { TrackingConsole } from "@/features/tracking/TrackingConsole";
 import { InviteRow } from "@/features/referrals/InviteRow";
 import { HELP_GROUP, INVITE_GROUP, visibleGroups, type MoreLink } from "@/features/more/groups";
 import { MORE_ICONS } from "@/features/more/icons";
+import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
 import { config } from "@/lib/config";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -22,6 +23,7 @@ export default function More() {
   const { colors } = useTheme();
   const styles = useStyles();
   const { mode: partnerMode } = usePartnerPreview();
+  const minimal = useMinimalMode();
   const { flags, ready } = useMoreFlagsState();
   // Redraws on a language change; visibleGroups reads the same catalog.
   useMessages();
@@ -55,7 +57,8 @@ export default function More() {
   return (
     <MenuScreen title={t.more.title} root>
       <ProfileSummary onPress={() => router.push("/profile")} />
-      {!query || searchedTracking ? <TrackingConsole always={searchedTracking} /> : null}
+      {/* Minimal keeps More quiet: the tracking invitation stays in Settings, and shows here only when searched for. */}
+      {(!query && !minimal) || searchedTracking ? <TrackingConsole always={searchedTracking} /> : null}
       <TextField compact appearance="menu" label={t.more.search} placeholder={t.more.search} value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} returnKeyType="search" leading={<Feather name="search" size={19} color={colors.textMuted} />} />
       {message ? <Text color="attention" accessibilityRole="alert">{message}</Text> : null}
       {showSettings ? <MenuGroup><GuideAnchor id="tool-/settings"><MenuRow role="link" icon="settings" label={t.more.settings} onPress={() => router.push("/settings")} /></GuideAnchor></MenuGroup> : null}

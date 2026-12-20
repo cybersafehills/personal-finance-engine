@@ -696,6 +696,12 @@ const en = {
     counterparty_sent: "Sent",
     counterparty_received: "Received",
   },
+  // Minimal's Activity period headings (features/transactions/display.ts periodLabel).
+  periods: {
+    thisWeek: "This week",
+    earlierThisMonth: "Earlier this month",
+    monthYear: (month: string, year: number) => `${month} ${year}`,
+  },
 };
 
 /* ------------------------------------------------------------------ French */
@@ -1459,6 +1465,11 @@ const fr: typeof en = {
     account: "Activité du portefeuille",
     counterparty_sent: "Envoyé",
     counterparty_received: "Reçu",
+  },
+  periods: {
+    thisWeek: "Cette semaine",
+    earlierThisMonth: "Plus tôt ce mois-ci",
+    monthYear: (month, year) => `${month} ${year}`,
   },
 };
 

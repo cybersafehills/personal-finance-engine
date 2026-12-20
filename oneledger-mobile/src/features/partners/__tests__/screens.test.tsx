@@ -5,10 +5,10 @@ import Offers from "@/app/(app)/partner-offers";
 import Detail from "@/app/(app)/partner-offer/[id]";
 import Preferences from "@/app/(app)/partner-preferences";
 import { PartnerPreviewProvider, usePartnerPreview } from "../PartnerPreviewProvider";
-import { PartnerHomePlacement, PartnerPlacement } from "../PartnerOfferCard";
+import { PartnerHomePlacement, PartnerPlacement, PartnerSlimCard } from "../PartnerOfferCard";
 import { Linking } from "react-native";
 import { router, resetRouterMock, setParams } from "@/test/router-mock";
-import { initialPlacements } from "../model";
+import { initialPlacements, PREVIEW_OFFERS } from "../model";
 const mockUser = { id: "account-one" };
 jest.mock("../feed", () => ({ fetchPartnerFeed: jest.fn(async () => ({ enabled: false, placements: {}, offers: [] })) }));
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
@@ -134,4 +134,19 @@ it("renders nothing for a normal user while the platform has delivery off", asyn
   await render(<PartnerPreviewProvider><PartnerHomePlacement ready/></PartnerPreviewProvider>);
   await act(async () => { await Promise.resolve(); });
   expect(screen.queryByTestId("partner-home-placement")).toBeNull();
+});
+
+it("draws Home's banner slim, leaving the wide card for other uses", async () => {
+  const tree = await render(<PartnerPreviewProvider><Toggle/><PartnerHomePlacement ready/></PartnerPreviewProvider>);
+  await fireEvent.press(screen.getByRole("button", {name:"Enable preview"}));
+  expect(screen.getByTestId("partner-slim")).toBeTruthy();
+  expect(screen.queryByTestId("partner-wide")).toBeNull();
+  await tree.rerender(<PartnerPreviewProvider><Toggle/><PartnerPlacement id="home"/></PartnerPreviewProvider>);
+  expect(screen.getByTestId("partner-wide")).toBeTruthy();
+});
+it("uses a brand's slim bar image in Home's banner, still marked as sponsored", async () => {
+  await render(<PartnerPreviewProvider><PartnerSlimCard offer={{ ...PREVIEW_OFFERS[0], assets: { bar: "https://example.com/bar.png" } }} onDismiss={() => {}}/></PartnerPreviewProvider>);
+  expect(screen.getByTestId("partner-slim")).toBeTruthy();
+  expect(screen.getByText(/Sponsored/)).toBeTruthy();
+  expect(screen.getByRole("button", {name:"Dismiss Home promotion for seven days"})).toBeTruthy();
 });

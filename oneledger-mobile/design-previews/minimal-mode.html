@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OneLedger minimal mode</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--soft:#f4f4f1;--line:#ebebe7;--text:#111111;--muted:#6b6b6b;--accent:#384717;--accentSoft:#eef2e0;--primary:#111111;--onPrimary:#fff;--warn:#8a5a00;--pos:#067a4d}
+.dark{--bg:#0b0b0c;--soft:#18181a;--line:#232326;--text:#f2f2f2;--muted:#a1a1a6;--accent:#c5dc55;--accentSoft:#232a10;--primary:#f2f2f2;--onPrimary:#0b0b0c;--warn:#f0c36b;--pos:#4fd69a}
+*{box-sizing:border-box}
+body{margin:0;background:#e9e9e4;font-family:Geist,system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:48px;padding:48px;align-items:flex-start}
+.label{font:600 13px Geist;color:#555;margin:0 0 10px 4px}
+.phone{width:390px;height:844px;background:var(--bg);color:var(--text);border-radius:44px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.12)}
+button,input{font-family:inherit;color:inherit;cursor:pointer}
+.body{flex:1;overflow:auto;padding:64px 22px 12px;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center}
+.wallet{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 10px;border-radius:999px;border:0;background:var(--soft);font-size:14px;font-weight:500}
+.dot{width:18px;height:18px;border-radius:50%;background:#ffcb05;display:inline-block}
+.avatar{width:40px;height:40px;border-radius:50%;border:0;background:var(--accentSoft);color:var(--accent);font-weight:600}
+h1{font-size:34px;font-weight:600;letter-spacing:-.8px;margin:28px 0 18px}
+.search{display:flex;align-items:center;gap:10px;height:54px;padding:0 16px;border-radius:16px;background:var(--soft)}
+.search input{flex:1;border:0;background:transparent;outline:none;font:400 16px Geist,system-ui,sans-serif;color:var(--text)}
+.search input::placeholder{color:var(--muted)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btn{height:56px;border-radius:16px;border:0;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:600}
+.btn.primary{background:var(--primary);color:var(--onPrimary)}
+.btn.soft{background:var(--soft)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:30px 0 14px}
+.sec h2{margin:0;font-size:15px;font-weight:600}
+.sec span{font-size:13px;color:var(--muted)}
+.people{display:flex;gap:6px;justify-content:space-between}
+.person{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:8px;width:64px;padding:0}
+.face{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:17px}
+.person small{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:64px}
+.ways{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.way{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;font-size:13px}
+.way i{width:56px;height:56px;border-radius:18px;background:var(--soft);display:flex;align-items:center;justify-content:center}
+nav{display:flex;border-top:1px solid var(--line);padding:8px 8px 30px;background:var(--bg)}
+nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:6px;color:var(--muted);font-size:12px;font-weight:500;text-decoration:none}
+nav a.on{color:var(--text);font-weight:600}
+nav a.on::after{content:"";width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.pending{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--line)}
+.pending .mid{flex:1}.pending b{display:block;font-size:15px;font-weight:500}.pending span{font-size:13px;color:var(--warn)}.pending .amt{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);display:none;align-items:flex-end}
+.scrim.open{display:flex}
+.sheet{width:100%;background:var(--bg);border-radius:28px 28px 0 0;padding:10px 22px 30px}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.to{display:flex;align-items:center;gap:12px}
+.to .face{width:44px;height:44px;font-size:15px}
+.to b{display:block;font-size:16px;font-weight:600}.to span{font-size:13px;color:var(--muted)}
+.x{margin-left:auto;width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);display:flex;align-items:center;justify-content:center}
+.amount{text-align:center;margin:26px 0 4px;font-size:56px;font-weight:600;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.amount small{font-size:18px;color:var(--muted);letter-spacing:0;font-weight:500}
+.amount.zero{color:var(--muted)}
+.note{text-align:center;font-size:13px;color:var(--muted)}
+.chips{display:flex;justify-content:center;gap:8px;margin:16px 0 8px}
+.chip{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;font-size:14px;font-variant-numeric:tabular-nums}
+.pad{display:grid;grid-template-columns:repeat(3,1fr)}
+.pad button{height:58px;border:0;background:none;font-size:26px;font-weight:500;border-radius:14px}
+.pad button:active{background:var(--soft)}
+.pay{width:100%;margin-top:8px}
+.done{text-align:center;padding:22px 0 8px}
+.tick{width:64px;height:64px;border-radius:50%;background:var(--accentSoft);color:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--warn);margin-top:10px}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+/* scan */
+.cam{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 35%,#3a3d40 0%,#141516 70%)}
+.frame{position:absolute;left:65px;top:220px;width:260px;height:260px}
+.camtop{position:absolute;top:58px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center;color:#fff}
+.round{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center}
+.camhint{position:absolute;top:500px;width:100%;text-align:center;color:#fff;font-size:15px;opacity:.9}
+.camsheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:28px 28px 0 0;padding:22px 22px 36px}
+.camsheet .duo{margin:0}
+/* activity */
+.month{display:flex;align-items:center;justify-content:space-between}
+.month h1{margin:0}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);display:flex;align-items:center;justify-content:center}
+.sum{display:flex;gap:28px;margin:18px 0 6px}
+.sum div{font-size:13px;color:var(--muted)}
+.sum b{display:block;font-size:22px;font-weight:600;color:var(--text);letter-spacing:-.4px;font-variant-numeric:tabular-nums;margin-top:2px}
+.seg{display:flex;gap:6px;margin:18px 0 4px}
+.seg button{height:34px;padding:0 14px;border-radius:999px;border:0;background:none;font-size:14px;color:var(--muted)}
+.seg button.on{background:var(--text);color:var(--bg);font-weight:600}
+.day{font-size:13px;color:var(--muted);margin:22px 0 4px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0}
+.row .face{width:44px;height:44px;font-size:15px}
+.row .mid{flex:1;min-width:0}
+.row b{display:block;font-size:16px;font-weight:500}
+.row span{font-size:13px;color:var(--muted)}
+.row .amt{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.row .amt.in{color:var(--pos)}
+.row .wait{color:var(--warn)}
+/* more */
+.me{display:flex;align-items:center;gap:14px;margin:4px 0 22px}
+.me .face{width:56px;height:56px}
+.me b{display:block;font-size:18px;font-weight:600}.me span{font-size:14px;color:var(--muted)}
+.setting{margin-bottom:18px}
+.setting p{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.toggle{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.toggle.two{grid-template-columns:repeat(2,1fr)}
+.toggle button{height:40px;border:0;border-radius:11px;background:none;font-size:14px;font-weight:500;color:var(--muted)}
+.toggle button.on{background:var(--bg);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.group{font-size:13px;color:var(--muted);margin:22px 0 4px}
+.item{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);font-size:16px}
+.item svg.lead{color:var(--muted)}
+.item em{margin-left:auto;font-style:normal;font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div><p class="label">Pay · start screen (tap a person)</p>
+<div class="phone" id="pay">
+  <div class="body">
+    <div class="top">
+      <button class="wallet"><span class="dot"></span>MTN MoMo
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="avatar" aria-label="Profile">Y</button>
+    </div>
+    <h1>Pay</h1>
+    <label class="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input placeholder="Name, number or merchant code" aria-label="Who to pay">
+    </label>
+    <div class="duo">
+      <button class="btn primary" onclick="location.hash='scan'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16"/></svg>Scan to pay</button>
+      <button class="btn soft">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 7L7 17M7 9v8h8"/></svg>Request</button>
+    </div>
+    <div class="sec"><h2>Recent</h2><span>See all</span></div>
+    <div class="people" id="people"></div>
+    <div class="sec"><h2>More ways to pay</h2></div>
+    <div class="ways">
+      <button class="way"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg></i>Merchant</button>
+      <button class="way"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></i>Airtime</button>
+      <button class="way"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i>Electricity</button>
+      <button class="way"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/></svg></i>Bills</button>
+    </div>
+    <div class="sec"><h2>In progress</h2><span>Activity</span></div>
+    <div class="pending"><span class="face" style="background:#e8eefc;color:#2f4a94;width:40px;height:40px;font-size:14px">AU</span><div class="mid"><b>Aline Uwase</b><span>Waiting for MTN's SMS</span></div><span class="amt">−7 000</span></div>
+  </div>
+  <nav>
+    <a class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>Pay</a>
+    <a><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</a>
+    <a><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+  </nav>
+  <div class="scrim" id="scrim">
+    <div class="sheet">
+      <div class="grab"></div>
+      <div class="to"><div class="face" id="sface">AU</div><div><b id="sname">Aline Uwase</b><span id="snum">078 412 3390 · MTN</span></div>
+        <button class="x" onclick="closeSheet()" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div id="edit">
+        <div class="amount zero" id="amt">0 <small>RWF</small></div>
+        <div class="note">From MTN MoMo · fee shown before your PIN</div>
+        <div class="chips"><button class="chip" onclick="setAmt('1000')">1 000</button><button class="chip" onclick="setAmt('5000')">5 000</button><button class="chip" onclick="setAmt('10000')">10 000</button></div>
+        <div class="pad" id="pad"></div>
+        <button class="btn primary pay" id="paybtn" onclick="send()">Pay</button>
+      </div>
+      <div id="sent" hidden>
+        <div class="done">
+          <div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg></div>
+          <div style="font-size:15px;color:var(--muted)">Sent to MTN</div>
+          <div class="amount" style="margin:6px 0 0" id="sentamt"></div>
+          <div class="status">Waiting for MTN's confirmation SMS</div>
+        </div>
+        <button class="btn primary pay" style="margin-top:22px" onclick="closeSheet()">Done</button>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div><p class="label">Scan to pay</p>
+<div class="phone dark-cam" id="scan">
+  <div class="cam"></div>
+  <div class="camtop"><button class="round" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <span style="font-weight:600">Scan to pay</span>
+    <button class="round" aria-label="Torch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 2h6l-1 7h4l-8 13 2-9H8z"/></svg></button></div>
+  <svg class="frame" viewBox="0 0 260 260" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M20 66V36a16 16 0 0116-16h30M194 20h30a16 16 0 0116 16v30M240 194v30a16 16 0 01-16 16h-30M66 240H36a16 16 0 01-16-16v-30"/></svg>
+  <div class="camhint">Point at a MoMo Pay QR code</div>
+  <div class="camsheet">
+    <div class="duo">
+      <button class="btn soft"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg>Enter code</button>
+      <button class="btn soft"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>From photo</button>
+    </div>
+  </div>
+</div></div>
+
+<div><p class="label">Activity</p>
+<div class="phone">
+  <div class="body">
+    <div class="month"><h1>Activity</h1><button class="iconbtn" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
+    <div class="sum"><div>Sent in December<b>38 500</b></div><div>Received<b style="color:var(--pos)">+25 000</b></div></div>
+    <div class="seg"><button class="on">All</button><button>Sent</button><button>Received</button><button>Pending</button></div>
+    <div id="rows"></div>
+  </div>
+  <nav>
+    <a><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>Pay</a>
+    <a class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</a>
+    <a><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+  </nav>
+</div></div>
+
+<div><p class="label">More</p>
+<div class="phone" id="more">
+  <div class="body">
+    <h1 style="margin-top:0">More</h1>
+    <div class="me"><div class="face" style="background:var(--accentSoft);color:var(--accent)">Y</div><div><b>[Your name]</b><span>Personal · 2 wallets</span></div></div>
+    <div class="setting"><p>App style</p><div class="toggle two"><button class="on">Minimal</button><button>Classic</button></div></div>
+    <div class="setting"><p>Theme</p><div class="toggle" id="theme"><button class="on" onclick="theme(0)">Light</button><button onclick="theme(1)">Dark</button><button onclick="theme(2)">Auto</button></div></div>
+    <div class="group">Money</div>
+    <div class="item"><svg class="lead" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Dashboard<em>Classic home</em></div>
+    <div class="item"><svg class="lead" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 13h2M2 10h20"/></svg>Wallets and accounts<em>2</em></div>
+    <div class="item"><svg class="lead" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Budgets and goals</div>
+    <div class="item"><svg class="lead" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports and statements</div>
+    <div class="group">People</div>
+    <div class="item"><svg class="lead" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0114 0M16 4a4 4 0 010 8M22 21a7 7 0 00-4-6.3"/></svg>Household and shared spaces</div>
+    <div class="item"><svg class="lead" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4zM4 9h16"/></svg>Import and connect</div>
+  </div>
+  <nav>
+    <a><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>Pay</a>
+    <a><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</a>
+    <a class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+  </nav>
+</div></div>
+
+<div><p class="label">Pay · dark option</p>
+<div class="phone dark" id="paydark"></div></div>
+
+<script>
+const tones=[['#e8eefc','#2f4a94'],['#e2f4ec','#176952'],['#fdeedd','#94500c'],['#fbe7ee','#94365a'],['#eee8fb','#5f3d9c']];
+const ppl=[['Aline Uwase','078 412 3390 · MTN'],['Jean Mugabo','073 228 1047 · Airtel'],['Simba Market','Merchant 204 118'],['Grace Ingabire','079 655 2081 · MTN'],['Eric Habimana','078 301 7765 · MTN']];
+const ini=n=>n.split(' ').map(w=>w[0]).join('');
+document.getElementById('people').innerHTML=ppl.map((p,i)=>`<button class="person" onclick="openSheet(${i})"><span class="face" style="background:${tones[i][0]};color:${tones[i][1]}">${ini(p[0])}</span><small>${p[0].split(' ')[0]}</small></button>`).join('');
+let amt='0';
+const fmt=a=>a.replace(/\B(?=(\d{3})+(?!\d))/g,'\u2009');
+function render(){const el=document.getElementById('amt');el.innerHTML=fmt(amt)+' <small>RWF</small>';el.classList.toggle('zero',amt==='0');document.getElementById('paybtn').textContent=amt==='0'?'Type an amount':'Pay '+fmt(amt)+' RWF'}
+function setAmt(a){amt=a;render()}
+document.getElementById('pad').innerHTML=['1','2','3','4','5','6','7','8','9','000','0','⌫'].map(k=>`<button onclick="key('${k}')">${k}</button>`).join('');
+function key(k){if(k==='⌫')amt=amt.length>1?amt.slice(0,-1):'0';else if(k==='000'){if(amt!=='0')amt=(amt+'000').slice(0,9)}else if(amt.length<9)amt=amt==='0'?k:amt+k;render()}
+function openSheet(i){const p=ppl[i];const f=document.getElementById('sface');f.textContent=ini(p[0]);f.style.background=tones[i][0];f.style.color=tones[i][1];document.getElementById('sname').textContent=p[0];document.getElementById('snum').textContent=p[1];amt='0';render();document.getElementById('edit').hidden=false;document.getElementById('sent').hidden=true;document.getElementById('scrim').classList.add('open')}
+function closeSheet(){document.getElementById('scrim').classList.remove('open')}
+function send(){if(amt==='0')return;document.getElementById('sentamt').innerHTML=fmt(amt)+' <small>RWF</small>';document.getElementById('edit').hidden=true;document.getElementById('sent').hidden=false}
+const rows=[['Today','Aline Uwase','Waiting for SMS','−7 000','wait',0],['Today','Simba Market','Merchant · Confirmed','−12 500','',2],['Yesterday','Jean Mugabo','Received','+15 000','in',1],['Yesterday','Electricity','Token 4417 …','−5 000','',4],['Wed 16 Dec','Grace Ingabire','Confirmed','−4 000','',3],['Wed 16 Dec','Eric Habimana','Received','+10 000','in',4]];
+let last='';document.getElementById('rows').innerHTML=rows.map(r=>{const d=r[0]!==last?`<div class="day">${r[0]}</div>`:'';last=r[0];const t=tones[r[5]];return d+`<div class="row"><span class="face" style="background:${t[0]};color:${t[1]}">${ini(r[1])}</span><div class="mid"><b>${r[1]}</b><span class="${r[4]==='wait'?'wait':''}">${r[2]}</span></div><span class="amt ${r[4]==='in'?'in':''}">${r[3]}</span></div>`}).join('');
+document.getElementById('paydark').innerHTML=document.getElementById('pay').innerHTML.replace('id="people"','id="people2"').replace(/id="(scrim|sface|sname|snum|edit|amt|pad|paybtn|sent|sentamt)"/g,'');
+document.getElementById('paydark').querySelector('.dark .people, #people2') ;
+document.getElementById('people2').innerHTML=ppl.map((p,i)=>`<span class="person"><span class="face" style="background:${['#1f2a44','#173229','#3a2a17','#3a1f2b','#2b2140'][i]};color:${['#a9c1f5','#8fd8bb','#f3c995','#f2a9c4','#cbb6f5'][i]}">${ini(p[0])}</span><small>${p[0].split(' ')[0]}</small></span>`).join('');
+function theme(i){document.querySelectorAll('#theme button').forEach((b,j)=>b.classList.toggle('on',i===j));document.getElementById('more').classList.toggle('dark',i===1)}
+</script>
+</body>
+</html>

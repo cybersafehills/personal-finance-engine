@@ -7,7 +7,8 @@ import { PartnerHomePlacement } from "@/features/partners/PartnerOfferCard";
 import { useDockClearance } from "@/components/shell/dockClearance";
 import { GuideScrollView } from "@/features/guides/GuideScrollView";
 import { GuidesHomeCard } from "@/features/guides/GuidesHomeCard";
-import { ExperienceDiscoveryCard } from "@/features/app-experience/ExperienceDiscoveryCard";
+import { MinimalPay } from "@/features/app-experience/MinimalPay";
+import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { TrialHomeCard } from "@/features/plan/TrialHomeCard";
 import { useBilling } from "@/features/plan/use-billing";
 import { plansVisible } from "@/features/plan/visibility";
@@ -42,7 +43,12 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import type { SupportedCurrency } from "@/lib/money";
 import { kigaliDateKey } from "@/lib/kigali-time";
 
+/** Home: Minimal mode's start screen (search, Scan to pay, recent people) or the Classic dashboard. */
 export default function Home() {
+  return useMinimalMode() ? <MinimalPay /> : <ClassicHome />;
+}
+
+function ClassicHome() {
   const styles = useStyles();
   const msg = useMessages();
   const text = msg.activity.home;
@@ -123,7 +129,6 @@ export default function Home() {
       <HeroBalance key={`${session?.user.id}:${activeId}`} preferenceScope={`${session?.user.id ?? "unknown"}.${activeId}`} wallets={wallets} currency={currency} fallback={balanceQuery.data ?? null} loading={!wallets && balanceQuery.loading} hideAdd={quickOn} onWalletChange={setShownWallet} cornerCurrency={currency} corner={<BudgetRing result={budget.data} currency={currency} now={now} error={budget.error} />} />
       {/* New here: the tour comes straight after the setup step, above today's figures. */}
       {config.growthOnboarding ? <GrowthHomeCard /> : null}
-        <ExperienceDiscoveryCard surface="announcement" />
         <GuidesHomeCard loaded={!walletsQuery.loading && !recentQuery.loading && !walletsQuery.error && !recentQuery.error} />
       <TodayStats currency={currency} today={currencyBlock(insights?.today,currency)} available={insights?.today.ok === true} pending={merged.todayPending && !analytics.error} />
       {session ? <ReportBanner userId={session.user.id} spaceId={activeId} /> : null}

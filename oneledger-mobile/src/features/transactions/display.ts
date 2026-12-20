@@ -1,5 +1,5 @@
 import { getMessages, lookup } from "@/i18n/messages";
-import { dateGroupLabel } from "@/lib/kigali-time";
+import { dateGroupLabel, kigaliDateKey, monthLong } from "@/lib/kigali-time";
 import { formatRwf, localizeAmount } from "@/lib/money";
 
 import { formatAmount, isCurrency } from "../../../../web/shared/financial";
@@ -213,4 +213,43 @@ export function sumTodayTotals(
 /** Escapes what a user might type that PostgREST's `or` filter treats as syntax. */
 export function safeSearchTerm(q: string): string {
   return q.trim().replace(/[%,()]/g, " ").trim();
+}
+
+/**
+ * The wider period a day belongs to, for Minimal's Activity: "This week" (the last 7 days),
+ * "Earlier this month", then one heading per older month ("November", or "November 2025"
+ * in another year). Kigali dates, like the day headings.
+ */
+export function periodLabel(instantIso: string, nowIso: string): string {
+  const day = kigaliDateKey(instantIso);
+  const today = kigaliDateKey(nowIso);
+  const [y, m, d] = day.split("-").map(Number);
+  const [ty, tm, td] = today.split("-").map(Number);
+  const daysAgo = Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(y, m - 1, d)) / 86400000);
+  const t = getMessages().activity.periods;
+  if (daysAgo < 7) return t.thisWeek;
+  if (y === ty && m === tm) return t.earlierThisMonth;
+  // A heading on its own line: capitalised in every language (French month names are lower case).
+  const month = monthLong(m - 1).replace(/^./, (c) => c.toUpperCase());
+  return y === ty ? month : t.monthYear(month, y);
+}
+
+export type PeriodSection<T> = TransactionSection<T> & {
+  period: string;
+  /** The first day section of its period: draws the period heading. */
+  opensPeriod: boolean;
+  /** The last day section of the first period, when another follows: the sponsored spot goes after it. */
+  closesFirstPeriod: boolean;
+};
+
+/** Day sections, each tagged with its period (see periodLabel). */
+export function groupByPeriod<T extends Pick<TransactionRow, "occurred_at">>(transactions: T[], nowIso: string): PeriodSection<T>[] {
+  const days = groupByDay(transactions, nowIso);
+  const periods = days.map((s) => periodLabel(s.data[0].occurred_at, nowIso));
+  return days.map((s, i) => ({
+    ...s,
+    period: periods[i],
+    opensPeriod: i === 0 || periods[i - 1] !== periods[i],
+    closesFirstPeriod: periods[i] === periods[0] && i + 1 < days.length && periods[i + 1] !== periods[i],
+  }));
 }

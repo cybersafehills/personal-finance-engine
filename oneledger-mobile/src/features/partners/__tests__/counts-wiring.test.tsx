@@ -21,7 +21,7 @@ it("sends anonymous totals for a shown, opened and followed offer when the owner
   jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   await render(<PartnerPreviewProvider><PartnerHomePlacement ready/></PartnerPreviewProvider>);
   expect(await screen.findByText("Build a skill")).toBeTruthy();
-  await fireEvent.press(screen.getByTestId("partner-wide"));
+  await fireEvent.press(screen.getByTestId("partner-slim"));
   await fireEvent.press(await screen.findByRole("button", { name: "Visit Acme" }));
   await act(async () => { await offerCounts.flush(); });
   const calls = mockRpc.mock.calls.filter(([name]) => name === "partner_count");
@@ -34,7 +34,7 @@ it("sends nothing while counting is off, even though offers are shown and opened
   (jest.requireMock("../feed") as { fetchPartnerFeed: jest.Mock }).fetchPartnerFeed.mockResolvedValue(feedWith(false));
   await render(<PartnerPreviewProvider><PartnerHomePlacement ready/></PartnerPreviewProvider>);
   expect(await screen.findByText("Build a skill")).toBeTruthy();
-  await fireEvent.press(screen.getByTestId("partner-wide"));
+  await fireEvent.press(screen.getByTestId("partner-slim"));
   await act(async () => { await offerCounts.flush(); });
   expect(mockRpc.mock.calls.filter(([name]) => name === "partner_count")).toHaveLength(0);
 });
