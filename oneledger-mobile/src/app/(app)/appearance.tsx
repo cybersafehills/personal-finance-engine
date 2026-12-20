@@ -8,6 +8,7 @@ import { setMotionPreference, useMotionPreferences } from "@/motion/preferences"
 import { THEME_PREFERENCES } from "@/theme/preference";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
+import { AppStyleSwitch } from "@/features/app-experience/AppStyleSwitch";
 import { useAppExperience } from "@/features/app-experience/ExperienceLaunch";
 
 // Appearance: Automatic (follows the phone, including its automatic switch at
@@ -23,17 +24,18 @@ export default function Appearance() {
   return (
     <MenuScreen title={t.title} anchor="Appearance" subtitle={t.subtitle}>
       {/* Separate from the theme: changing one never changes the other. */}
-      {experience.featureEnabled && experience.payAvailable ? (
-        <MenuGroup title={copy.settingTitle} footer={copy.settingIntro}>
-          <MenuRow
+      {/* Classic / Minimal first, with the detailed "where it opens" choice under it. */}
+      {experience.featureEnabled ? (
+        <AppStyleSwitch footer={copy.settingIntro}>
+          {experience.payAvailable ? <MenuRow
             role="link"
             icon={experience.selected === "express" ? "zap" : "home"}
             label={t.opensWhere}
             value={`${copy.options[experience.selected].label}${experience.source === "device" ? t.thisPhone : ""}`}
             valueBelow
             onPress={() => router.push("/app-experience")}
-          />
-        </MenuGroup>
+          /> : null}
+        </AppStyleSwitch>
       ) : null}
       <MenuGroup title={t.theme} footer={t.themeFooter}>
         {THEME_PREFERENCES.map((option) => (

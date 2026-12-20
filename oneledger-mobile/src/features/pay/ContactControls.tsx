@@ -37,11 +37,14 @@ export function ContactPickButton({
   pick = pickPhoneContact,
   small = false,
   inverse = false,
+  quiet = false,
   disabled = false,
 }: {
   /** The slimmer pill used inside the receiver box. */
   small?: boolean;
   inverse?: boolean;
+  /** An outlined, text-coloured button that fills its row (Minimal Pay). */
+  quiet?: boolean;
   disabled?: boolean;
   onPicked: (contact: PickedContact) => void;
   onProblem: (message: string) => void;
@@ -67,10 +70,10 @@ export function ContactPickButton({
         } finally { busy.current = false; }
       }}
       hitSlop={8}
-      style={[styles.contacts, small && styles.contactsSmall, inverse && styles.contactsInverse]}
+      style={[styles.contacts, small && styles.contactsSmall, inverse && styles.contactsInverse, quiet && styles.contactsQuiet]}
     >
-      <Feather name="users" size={small ? 14 : 18} color={colors.onSolid} />
-      <Text variant={small ? "caption" : "label"} color="onSolid">{m.contacts.button}</Text>
+      <Feather name="users" size={small ? 14 : 18} color={quiet ? colors.textPrimary : colors.onSolid} />
+      <Text variant={small ? "caption" : "label"} color={quiet ? "textPrimary" : "onSolid"}>{m.contacts.button}</Text>
     </Pressable>
   );
 }
@@ -78,6 +81,7 @@ export function ContactPickButton({
 const useStyles = makeStyles((colors) => StyleSheet.create({
   contacts: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.accentSolid },
   contactsInverse: { minHeight: 44, backgroundColor: "rgba(255,255,255,0.14)" },
+  contactsQuiet: { flex: 1, minHeight: 50, justifyContent: "center", borderRadius: 16, backgroundColor: "transparent", borderWidth: 1, borderColor: colors.borderStrong },
   contactsSmall: { minHeight: 34, gap: 4, paddingHorizontal: 10 },
   round: {
     width: 44,

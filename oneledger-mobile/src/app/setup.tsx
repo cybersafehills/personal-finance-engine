@@ -17,6 +17,8 @@ import { initialSetupStep, type SetupFormStep as Step } from "@/features/onboard
 import { captureSupported } from "@/features/capture/capture";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { lookup, setLocale, useLocale, useMessages } from "@/i18n";
+import { LaunchScreen } from "@/components/brand/LaunchScreen";
+import { readLastShownOnDevice } from "@/features/app-experience/lastShown";
 import { radii, space } from "@/theme/tokens";
 
 // The account questions, in the app, on a white page like the website: name, country and
@@ -34,6 +36,10 @@ export default function Setup() {
   const look = useJourneyLook();
   const all = useMessages();
   if (gate.loading) {
+    // Someone who already uses the app on this phone is only passing through on the way in:
+    // the black logo screen, never the onboarding sky.
+    const returning = readLastShownOnDevice();
+    if (returning) return <LaunchScreen />;
     // The journey keeps its own sky (by day or by night) while the account is read, instead of a white page.
     if (journey) return <View style={[styles.safe, styles.center, { backgroundColor: skyAt(JOURNEY_STEPS.indexOf("name"), look)[1] }]}><ActivityIndicator color={journeyInk(look).ink} accessibilityLabel={all.growth.plain.loading} /></View>;
     return (
@@ -281,3 +287,4 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   num: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.moneyRequestSolid },
   footer: { paddingHorizontal: space[6], paddingTop: space[3], paddingBottom: space[2], gap: space[1], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle, backgroundColor: colors.surface, maxWidth: 560, width: "100%", alignSelf: "center" },
 }));
+

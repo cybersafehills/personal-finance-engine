@@ -9,17 +9,21 @@ import { useMessages } from "@/i18n/messages";
 import { space } from "@/theme/tokens";
 
 import { useLock } from "./LockProvider";
-import { makeStyles } from "@/theme/ThemeProvider";
+import { LaunchPaletteScope, makeStyles } from "@/theme/ThemeProvider";
 
 /**
  * Covers the whole app while locked, and (without controls) while the app
  * is in the app switcher so balances never appear in a screenshot preview.
  *
- * It looks like the launch splash in the person's chosen theme: white with the
- * olive logo in light, near-black with the white logo in dark, so opening the
- * app runs splash -> Face ID -> app with no colour jump.
+ * It looks like the launch splash, which is near-black with the white logo in
+ * light and dark alike, so opening the app runs splash -> Face ID -> app with no
+ * colour jump.
  */
 export function LockScreen({ mode }: { mode: "locked" | "cover" }) {
+  return <LaunchPaletteScope><LockCover mode={mode} /></LaunchPaletteScope>;
+}
+
+function LockCover({ mode }: { mode: "locked" | "cover" }) {
   const styles = useStyles();
   const { unlock, available } = useLock();
   const { signOut } = useSession();

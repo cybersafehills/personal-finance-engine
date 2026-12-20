@@ -2,10 +2,11 @@ import { StatusBar } from "expo-status-bar";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Appearance, useColorScheme } from "react-native";
 
-import { darkColors, lightPalette, type Palette } from "./colors";
+import { darkColors, lightPalette, MINIMAL_PALETTES, type Palette } from "./colors";
 import {
   DEFAULT_PREFERENCE,
   loadPreference,
+  loadPreferenceSync,
   resolveScheme,
   savePreference,
   type ColorScheme,
@@ -46,7 +47,7 @@ export function paletteFor(scheme: ColorScheme): Palette {
 }
 
 export function ThemeProvider({ children, initialPreference }: { children: ReactNode; initialPreference?: ThemePreference }) {
-  const [preference, setPreferenceState] = useState<ThemePreference>(initialPreference ?? DEFAULT_PREFERENCE);
+  const [preference, setPreferenceState] = useState<ThemePreference>(() => initialPreference ?? loadPreferenceSync() ?? DEFAULT_PREFERENCE);
   const system = useColorScheme();
 
   // The saved choice is read once. Until it arrives the phone's setting is used, so a
@@ -87,6 +88,30 @@ export function ThemeProvider({ children, initialPreference }: { children: React
       {children}
     </ThemeContext.Provider>
   );
+}
+
+/**
+ * Draws everything below it with Minimal mode's palettes while `active`, keeping the
+ * person's light/dark choice. Inactive, it changes nothing.
+ */
+export function MinimalPaletteScope({ active, children }: { active: boolean; children: ReactNode }) {
+  const parent = useContext(ThemeContext);
+  const value = useMemo<Theme_>(
+    () => (active ? { ...parent, colors: parent.isDark ? MINIMAL_PALETTES.dark : MINIMAL_PALETTES.light } : parent),
+    [parent, active],
+  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+/**
+ * Draws everything below it in the dark palette whatever the person chose: for the
+ * screens that continue the black launch splash (opening, app lock) so the app opens
+ * splash -> lock -> app with no colour jump.
+ */
+export function LaunchPaletteScope({ children }: { children: ReactNode }) {
+  const parent = useContext(ThemeContext);
+  const value = useMemo<Theme_>(() => ({ ...parent, scheme: "dark", isDark: true, colors: darkColors }), [parent]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme(): Theme_ {
