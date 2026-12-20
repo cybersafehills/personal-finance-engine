@@ -1,0 +1,108 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+
+import ChooseStyleScreen from "@/app/(app)/choose-style";
+
+import { loadDiscovery, resetDiscoveryForTests } from "../discovery";
+import { StylePickerGate } from "../stylePicker";
+import { loadExperience, resetExperienceStoreForTests } from "../store";
+
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1" }));
+const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true };
+let mockPath = "/";
+jest.mock("expo-router", () => ({ get router() { return mockRouter; }, usePathname: () => mockPath }));
+let mockChrome = { appExperienceOn: true, payOn: true, configLoaded: true };
+jest.mock("@/components/shell/NavigationChromeContext", () => ({ useNavigationChrome: () => mockChrome }));
+const mockStore = new Map<string, string>();
+jest.mock("@/lib/device-store", () => ({
+  deviceStore: {
+    get: async (k: string) => mockStore.get(k) ?? null,
+    set: async (k: string, v: string) => void mockStore.set(k, v),
+    remove: async (k: string) => void mockStore.delete(k),
+  },
+}));
+let mockProfile: { data: { app_experience: string | null } | null; error: unknown };
+let mockRow: Record<string, unknown> | null;
+const mockUpsert = jest.fn(async () => ({ error: null }));
+const mockRpc = jest.fn(async (): Promise<{ error: unknown }> => ({ error: null }));
+jest.mock("@/api/supabase", () => ({
+  supabase: {
+    rpc: (...a: unknown[]) => (mockRpc as (...x: unknown[]) => unknown)(...a),
+    from: () => ({
+      select: () => {
+        const chain = { eq: () => chain, single: async () => mockProfile, maybeSingle: async () => ({ data: mockRow, error: null }) };
+        return chain;
+      },
+      upsert: (...a: unknown[]) => (mockUpsert as (...x: unknown[]) => unknown)(...a),
+    }),
+  },
+}));
+
+beforeEach(() => {
+  resetDiscoveryForTests();
+  resetExperienceStoreForTests();
+  mockStore.clear();
+  jest.clearAllMocks();
+  mockPath = "/";
+  mockChrome = { appExperienceOn: true, payOn: true, configLoaded: true };
+  mockProfile = { data: { app_experience: null }, error: null };
+  mockRow = null;
+});
+
+async function openHome() {
+  await loadExperience("u1");
+  await loadDiscovery("u1");
+  await render(<StylePickerGate />);
+}
+
+describe("the first-login style question", () => {
+  it("opens once for someone who has never chosen", async () => {
+    await openHome();
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith("/choose-style"));
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["already chose", () => { mockProfile = { data: { app_experience: "classic" }, error: null }; }],
+    ["the server has not answered", () => { mockProfile = { data: null, error: new Error("offline") }; }],
+    ["styles are switched off", () => { mockChrome.appExperienceOn = false; }],
+    ["Pay is unavailable", () => { mockChrome.payOn = false; }],
+    ["it was answered before", () => { mockRow = { state: "completed", version: 1, shown_count: 1, updated_at: new Date().toISOString() }; }],
+    ["another screen is open", () => { mockPath = "/connect"; }],
+  ])("stays away when %s", async (_, arrange) => {
+    arrange();
+    await openHome();
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it("shows either style in light or dark without saving anything", async () => {
+    await render(<ChooseStyleScreen />);
+    await fireEvent.press(screen.getByText("Dark"));
+    expect(screen.getByLabelText("Example of the Classic home screen, dark theme")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Minimal"));
+    expect(screen.getByLabelText("Example of the Minimal home screen, dark theme")).toBeTruthy();
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("saves the choice and does not ask again", async () => {
+    await loadExperience("u1");
+    await loadDiscovery("u1");
+    await render(<ChooseStyleScreen />);
+    await fireEvent.press(screen.getByText("Minimal"));
+    expect(screen.getByTestId("style-preview-express")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Start with Minimal"));
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+    expect(mockRpc).toHaveBeenCalledWith("set_app_experience", { p_experience: "express" });
+    await waitFor(() => expect(mockUpsert).toHaveBeenCalledWith(expect.objectContaining({ state: "completed" }), expect.anything()));
+  });
+
+  it("lets the person continue when saving fails, and asks again later", async () => {
+    mockRpc.mockResolvedValueOnce({ error: new Error("offline") });
+    await loadExperience("u1");
+    await loadDiscovery("u1");
+    await render(<ChooseStyleScreen />);
+    await fireEvent.press(screen.getByText("Start with Classic"));
+    await fireEvent.press(await screen.findByText("Continue for now"));
+    expect(mockRouter.back).toHaveBeenCalled();
+    expect(mockUpsert).not.toHaveBeenCalled();
+  });
+});

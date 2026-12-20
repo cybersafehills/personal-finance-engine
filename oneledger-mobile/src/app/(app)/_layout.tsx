@@ -8,6 +8,7 @@ import { View,Platform } from "react-native";
 
 import { AfterSetupRoute } from "@/features/onboarding/AfterSetupRoute";
 import { ExperienceLaunch } from "@/features/app-experience/ExperienceLaunch";
+import { StylePickerGate } from "@/features/app-experience/stylePicker";
 import { PushBridge } from "@/features/push/PushBridge";
 import { LiveUpdates } from "@/features/realtime/LiveUpdates";
 import { fonts } from "@/theme/typography";
@@ -22,6 +23,7 @@ export default function AppLayout() {
       <GreetingScreenWatcher />
       <AfterSetupRoute />
       <ExperienceLaunch />
+      <StylePickerGate />
       <AppStack />
     </View></NavigationChromeProvider></GuidesProvider></PartnerPreviewProvider></ProfileProvider>
   );
@@ -55,6 +57,8 @@ function AppStack() {
         <Stack.Screen name="category/[id]" options={{ title: "Choose a category" }} />
         <Stack.Screen name="shortcuts" options={{ title: "Automatic Tracking" }} />
         <Stack.Screen name="delete-account" options={{ title: "Delete account" }} />
+        {/* Asked once on a new account; it closes with its own button. */}
+        <Stack.Screen name="choose-style" options={{ headerShown: false, gestureEnabled: false, presentation: "fullScreenModal" }} />
         <Stack.Screen name="app-experience" options={{ title: "App Experience" }} />
         <Stack.Screen name="express-favorites" options={{ title: "Favourite services" }} />
         <Stack.Screen name="accounts" options={{ title: "Financial accounts" }} />
