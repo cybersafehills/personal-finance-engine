@@ -14,8 +14,9 @@ English (`en`) and French (`fr`) are live; Kinyarwanda (`rw`) is prepared but no
   stay English until the app declares French among its iOS localizations, for example with
   Expo's `locales` config; app.json must not set `ios.infoPlist` by hand — unverified), then the one chosen on this phone
   (stored as `ol.locale.v1`), then the account's saved language once setup has saved it.
-  Choosing a language on the first welcome screen, in setup or in Regional preferences
-  applies it at once.
+  Choosing a language on the first welcome screen or in setup applies it at once. After
+  that it is changed in Settings → Language (which opens Regional preferences) and saved to
+  the account.
 
 ## Covered today
 
