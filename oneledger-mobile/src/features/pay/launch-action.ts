@@ -19,6 +19,8 @@ export function launchPayAction(action: LauncherAction, config: Partial<PayConfi
     router.push({ pathname: "/pay-new", params: { type: action.id } });
   } else if (action.kind === "ekash") {
     router.push("/ekash");
+  } else if (action.id !== "government" && config.utilityPayments === true && config.assistedPay === true) {
+    router.push({ pathname: "/pay-utility", params: { type: action.id } });
   } else if (opensInApp(config)) {
     router.push({ pathname: "/ussd", params: { category: action.category, title: action.label } });
   } else {

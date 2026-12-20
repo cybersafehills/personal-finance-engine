@@ -35,13 +35,11 @@ Deno.test("a request id is required and must be a UUID", () => {
 });
 
 Deno.test("only person and merchant payments are accepted", () => {
-  // Airtime resolves to the send-money code (it would transfer money) and bills
-  // have no verified route, so neither is offered, nor is anything else.
+  // Bills and government payments have no verified route, so neither is offered,
+  // nor is anything else.
   for (
     const paymentType of [
-      "buy_airtime",
       "pay_bill",
-      "buy_electricity",
       "government",
       7,
     ]
@@ -228,4 +226,16 @@ Deno.test("an intent that is a Save On part carries its plan; an ordinary one ca
   assertEquals([plain.splitPlanId, plain.splitIndex], [null, null]);
   const part = toMobileIntent({ ...base, split_plan_id: "p1", split_index: 2 }, null);
   assertEquals([part.splitPlanId, part.splitIndex], ["p1", 2]);
+});
+
+Deno.test("parseCreateIntent: airtime and electricity need the paying account", () => {
+  const KEY_2 = "22222222-2222-4222-8222-222222222222";
+  const base = { amountMinor: 500, idempotencyKey: KEY_2 };
+  for (const paymentType of ["buy_airtime", "buy_electricity"]) {
+    const meterNumber = paymentType === "buy_electricity" ? "04123456789" : undefined;
+    assertEquals(parseCreateIntent({ ...base, paymentType, meterNumber }).ok, false);
+    assertEquals(parseCreateIntent({ ...base, paymentType, meterNumber, sourceAccountId: KEY_2 }).ok, true);
+  }
+  // Airtime with no number is for the paying phone; electricity needs its meter.
+  assertEquals(parseCreateIntent({ ...base, paymentType: "buy_electricity", sourceAccountId: KEY_2 }).ok, false);
 });

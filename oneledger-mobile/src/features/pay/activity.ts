@@ -2,6 +2,7 @@ import { supabase } from "@/api/supabase";
 
 import { stateLabel } from "./messages";
 import { formatLocalMsisdn } from "./target";
+import { getMessages, lookup } from "@/i18n/messages";
 
 // Payment activity and templates, read under RLS exactly as the web does
 // (web/lib/pay/intents.ts): payment_intents are read-only to members, and
@@ -20,14 +21,7 @@ export type PaymentRow = {
   manuallyConfirmed: boolean;
 };
 
-export const TYPE_LABELS: Record<string, string> = {
-  pay_person: "Person",
-  pay_merchant: "Merchant",
-  pay_bill: "Bill",
-  buy_electricity: "Electricity",
-  buy_airtime: "Airtime or data",
-  government: "Government",
-};
+const typeLabel = (type: string): string => lookup(getMessages().pay.activity.types, type) ?? getMessages().pay.activity.payment;
 
 type IntentRow = {
   id: string;
@@ -51,16 +45,19 @@ export function toPaymentRow(r: IntentRow): PaymentRow {
     state: r.state,
     amountMinor: Number(r.amount_minor),
     currency: r.currency ?? "RWF",
-    recipient: r.recipient_name?.trim() || (r.recipient_msisdn_normalized ? formatLocalMsisdn(r.recipient_msisdn_normalized) : null) || r.recipient_msisdn_masked || (r.merchant_code ? `Merchant ${r.merchant_code}` : TYPE_LABELS[r.payment_type] ?? "Payment"),
+    recipient: r.recipient_name?.trim() || (r.recipient_msisdn_normalized ? formatLocalMsisdn(r.recipient_msisdn_normalized) : null) || r.recipient_msisdn_masked || (r.merchant_code ? getMessages().pay.activity.merchant(r.merchant_code) : typeLabel(r.payment_type)),
     createdAt: r.created_at,
     verified: r.verified_at != null,
     manuallyConfirmed: r.manually_confirmed_at != null,
   };
 }
 
+/** What kind of payment this is, in the current language. */
+export const paymentTypeLabel = typeLabel;
+
 /** The status line under a payment: what it was, and where it stands. */
 export function paymentHint(row: PaymentRow): string {
-  return `${TYPE_LABELS[row.type] ?? "Payment"} · ${stateLabel(row.state, row)}`;
+  return `${typeLabel(row.type)} · ${stateLabel(row.state, row)}`;
 }
 
 export async function getPaymentActivity(limit = 50): Promise<PaymentRow[]> {

@@ -1,11 +1,11 @@
 import { deviceStore } from "@/lib/device-store";
+import { getMessages } from "@/i18n";
 import { supabase } from "@/api/supabase";
 import { FLOW_VERSION, reconcileAnswers, sanitizeAnswers } from "./flow";
 import { parseGrowthProfile, type GrowthProfile } from "../../../../web/shared/growth-profile";
 import { connectGrowthTelemetry } from "./telemetry";
 
 const LOAD_TIMEOUT_MS = 15_000;
-const LOAD_FAILED = "Couldn't load your preferences. Check your connection and try again.";
 
 /**
  * The saved onboarding answers. Pass the signed-in user's id when the caller has it (the
@@ -20,7 +20,7 @@ export async function loadGrowthProfile(knownUserId?: string | null): Promise<Gr
     const userId = knownUserId ?? (await client.auth.getUser()).data.user?.id;
     if (!userId) return null;
     const { data, error } = await client.from("onboarding_personalization").select("*").eq("user_id", userId).maybeSingle();
-    if (error) throw new Error(LOAD_FAILED);
+    if (error) throw new Error(getMessages().growth.growthPrefs.loadFailed);
     const profile = parseGrowthProfile(data);
     const locallyDismissed = await deviceStore.get(`growth.paywall.${userId}`).catch(() => null);
     if (profile && locallyDismissed === "seen") {
@@ -30,7 +30,7 @@ export async function loadGrowthProfile(knownUserId?: string | null): Promise<Gr
     return profile;
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(LOAD_FAILED)), LOAD_TIMEOUT_MS); });
+  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(getMessages().growth.growthPrefs.loadFailed)), LOAD_TIMEOUT_MS); });
   try { return await Promise.race([load(), timeout]); }
   finally { clearTimeout(timer); }
 }

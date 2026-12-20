@@ -1,5 +1,8 @@
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
 
+import { getMessages } from "@/i18n/messages";
+
+import { bearerText, thingName } from "./server-words";
 import type {
   BillDetail,
   BillEvent,
@@ -105,8 +108,9 @@ export function parseBillsResponse(status: number, body: unknown): BillsResult {
   if (status === 200 && isRecord(body) && body.ok === true && Array.isArray(body.bills)) {
     return { ok: true, bills: body.bills.map(parseItem).filter(notNull), hasMore: body.hasMore === true };
   }
-  if (status === 200) return { ok: false, reason: "error", message: "The documents response wasn't understood." };
-  return { ok: false, ...failureForStatus(status, "Bills") };
+  if (status === 200) return { ok: false, reason: "error", message: getMessages().planning.bills.listUnreadable };
+  const failure = failureForStatus(status, thingName("bills"));
+  return { ok: false, ...failure, message: bearerText(failure.message, "bills") };
 }
 
 export type BillResult =
@@ -117,13 +121,13 @@ export function parseBillResponse(status: number, body: unknown): BillResult {
   if (status === 200 && isRecord(body) && body.ok === true) {
     const bill = parseDetail(body.bill);
     if (bill) return { ok: true, bill };
-    return { ok: false, reason: "error", message: "The document response wasn't understood." };
+    return { ok: false, reason: "error", message: getMessages().planning.bills.detailUnreadable };
   }
   // 404 is "not in this Space" or Bills off; the server's `error` tells them apart
   // only by wording, so say what is true of both.
-  if (status === 404) return { ok: false, reason: "not_found", message: "That document wasn't found in this Space." };
-  const f = failureForStatus(status, "That document");
-  return { ok: false, reason: f.reason, message: f.message };
+  if (status === 404) return { ok: false, reason: "not_found", message: getMessages().planning.bills.notInSpace };
+  const f = failureForStatus(status, thingName("document"));
+  return { ok: false, reason: f.reason, message: bearerText(f.message, "document") };
 }
 
 export type OriginalResult =
@@ -135,12 +139,12 @@ export function parseOriginalResponse(status: number, body: unknown): OriginalRe
   if (status === 200 && isRecord(body) && body.ok === true) {
     const d = body.download;
     if (isRecord(d) && str(d.url) && d.url.startsWith("https://")) return { ok: true, url: d.url };
-    return { ok: false, reason: "error", message: "Couldn't prepare the original. Try again." };
+    return { ok: false, reason: "error", message: getMessages().planning.bills.prepareFailed };
   }
   if (status === 403 && isRecord(body) && body.error === "forbidden") {
-    return { ok: false, reason: "forbidden", message: "You don't have permission to open the original." };
+    return { ok: false, reason: "forbidden", message: getMessages().planning.bills.noOriginalPermission };
   }
-  if (status === 404) return { ok: false, reason: "not_found", message: "That document wasn't found in this Space." };
-  const f = failureForStatus(status, "That document");
-  return { ok: false, reason: f.reason, message: f.message };
+  if (status === 404) return { ok: false, reason: "not_found", message: getMessages().planning.bills.notInSpace };
+  const f = failureForStatus(status, thingName("document"));
+  return { ok: false, reason: f.reason, message: bearerText(f.message, "document") };
 }

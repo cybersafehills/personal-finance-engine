@@ -4,11 +4,11 @@ import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } f
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
 import { Button, Text } from "@/components/ds";
+import { useMessages } from "@/i18n/messages";
 import { fonts } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { rwf } from "./format";
-import { SAVE_ON } from "./messages";
 import type { SaveOnOffer } from "./types";
 
 /**
@@ -27,6 +27,9 @@ export function MinimalSaveOnSheet({ offer, visible, busy, problem, onAccept, on
   onLearnMore(): void;
 }) {
   const styles = useStyles();
+  const words = useMessages().planning;
+  const SAVE_ON = words.saveOn;
+  const t = words.saveOnMinimal;
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
   const insets = useContext(SafeAreaInsetsContext) ?? { top: 0, bottom: 0 };
@@ -34,8 +37,8 @@ export function MinimalSaveOnSheet({ offer, visible, busy, problem, onAccept, on
   const capacity = offer.kind === "capacity";
   const exact = offer.feeBasis === "verified_tariff";
   const first = offer.parts[0]?.feeMinor ?? null;
-  const title = capacity ? `Send in ${n} transfers` : `Save ${rwf(offer.savingsMinor ?? "0")}`;
-  const body = capacity ? SAVE_ON.capacityBody(rwf(offer.capacityMinor ?? "0"), rwf(offer.totalMinor), n) : `Send ${rwf(offer.totalMinor)} as ${n} transfers instead of one.`;
+  const title = capacity ? t.sendIn(n) : t.save(rwf(offer.savingsMinor ?? "0"));
+  const body = capacity ? SAVE_ON.capacityBody(rwf(offer.capacityMinor ?? "0"), rwf(offer.totalMinor), n) : t.body(rwf(offer.totalMinor), n);
   const close = () => { if (!busy) onClose(); };
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
@@ -54,14 +57,14 @@ export function MinimalSaveOnSheet({ offer, visible, busy, problem, onAccept, on
 
             {!capacity && offer.singleFeeMinor && offer.plannedFeeMinor ? (
               <View style={styles.rows} accessible accessibilityLabel={SAVE_ON.compare.spoken(rwf(offer.singleFeeMinor), n, rwf(offer.plannedFeeMinor), rwf(offer.savingsMinor ?? "0"))}>
-                <Row left={SAVE_ON.compare.one} right={`${rwf(offer.singleFeeMinor)} fee`} muted />
-                <Row left={`${n} transfers`} right={`${rwf(offer.plannedFeeMinor)} fees`} />
+                <Row left={SAVE_ON.compare.one} right={t.oneFee(rwf(offer.singleFeeMinor))} muted />
+                <Row left={t.transfers(n)} right={t.fees(rwf(offer.plannedFeeMinor))} />
               </View>
             ) : null}
 
             <View style={!capacity && offer.singleFeeMinor && offer.plannedFeeMinor ? undefined : styles.rows}>
               {offer.parts.map((p) => (
-                <Row key={p.index} left={`Transfer ${p.index} · ${rwf(p.amountMinor)}`} right={p.feeMinor !== null ? `${capacity && !exact ? "up to " : ""}${rwf(p.feeMinor)}` : ""} muted />
+                <Row key={p.index} left={t.transferRow(p.index, rwf(p.amountMinor))} right={p.feeMinor !== null ? (capacity && !exact ? SAVE_ON.partFeeUpTo(rwf(p.feeMinor)) : rwf(p.feeMinor)) : ""} muted />
               ))}
             </View>
 
@@ -71,7 +74,7 @@ export function MinimalSaveOnSheet({ offer, visible, busy, problem, onAccept, on
             ) : null}
             {capacity ? <Text variant="caption" color="textSecondary">{SAVE_ON.limitsNote}</Text> : null}
             {offer.source ? (
-              <Text variant="caption" color="textMuted">{SAVE_ON.source}: {offer.source.label}{offer.source.asOf ? ` · verified ${offer.source.asOf.slice(0, 10)}` : ""}</Text>
+              <Text variant="caption" color="textMuted">{SAVE_ON.source}: {offer.source.label}{offer.source.asOf ? SAVE_ON.verified(offer.source.asOf.slice(0, 10)) : ""}</Text>
             ) : null}
             <Pressable accessibilityRole="link" onPress={onLearnMore} hitSlop={8} style={styles.learn}>
               <Text variant="caption" style={styles.underline}>{SAVE_ON.learnMore}</Text>
@@ -79,7 +82,7 @@ export function MinimalSaveOnSheet({ offer, visible, busy, problem, onAccept, on
             {problem ? <Text variant="label" color="attention" accessibilityRole="alert">{problem}</Text> : null}
           </ScrollView>
           <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-            <Button label={busy ? SAVE_ON.working : `Split into ${n} transfers`} fullWidth loading={busy} onPress={onAccept} />
+            <Button label={busy ? SAVE_ON.working : t.split(n)} fullWidth loading={busy} onPress={onAccept} />
             {onSendOne ? <Button label={SAVE_ON.sheet.sendOne} variant="ghost" fullWidth disabled={busy} onPress={onSendOne} /> : null}
           </View>
         </View>

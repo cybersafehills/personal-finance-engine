@@ -1,6 +1,8 @@
+import { getPayConfigCache } from "@/features/pay/config-cache";
 import { plansVisible } from "@/features/plan/visibility";
 import { config } from "@/lib/config";
 import type Feather from "@expo/vector-icons/Feather";
+import { getMessages, type Messages } from "@/i18n/messages";
 
 // How the app behaves, for this person and on this phone. The things you open
 // and use (accounts, Spaces, documents, connections, help) are on More
@@ -8,53 +10,77 @@ import type Feather from "@expo/vector-icons/Feather";
 // screen open on the web.
 
 export type SettingsRow = {
+  /** Its words in the catalog (account.settings.rows). */
+  key: SettingsRowKey;
   label: string;
   icon: React.ComponentProps<typeof Feather>["name"];
   description: string;
   showDescription?: boolean;
   /** A screen in this app. */
-  route?: "/appearance" | "/growth-preferences" | "/notifications" | "/pay-button" | "/plan-billing" | "/privacy" | "/privacy-policy" | "/report-settings" | "/security" | "/sign-in-security" | "/sync";
+  route?: "/appearance" | "/growth-preferences" | "/notifications" | "/pay-button" | "/phone-numbers" | "/plan-billing" | "/privacy" | "/privacy-policy" | "/regional-preferences" | "/report-settings" | "/security" | "/sign-in-security" | "/sync";
   /** A page on the web, opened in the browser (the user may need to sign in). */
   webPath?: string;
   /** Shown only once plans can actually be bought. */
   needsBilling?: boolean;
   growthOnly?: boolean;
+  /** Shown only where the server can verify numbers by text message. */
+  needsPhoneVerification?: boolean;
 };
 
-export type SettingsGroup = { title: string; description: string; rows: SettingsRow[] };
+type SettingsRowKey = keyof Messages["account"]["settings"]["rows"];
+type SettingsGroupKey = keyof Messages["account"]["settings"]["groups"];
+
+export type SettingsGroup = { key: SettingsGroupKey; title: string; description: string; rows: SettingsRow[] };
 
 /** This group also carries the live Automatic Tracking row, which the screen adds. */
-export const THIS_PHONE = "This phone";
+export const THIS_PHONE: SettingsGroupKey = "phone";
+
+// Words are read when the screen draws, so they follow the chosen language.
+const words = () => getMessages().account.settings;
+// Assigned onto the object, not spread beside the getters: the compiler turns a spread into
+// a one-off copy, which would freeze the words in the language the file first loaded in.
+const row = (key: SettingsRowKey, icon: SettingsRow["icon"], rest: Omit<SettingsRow, "key" | "label" | "description" | "icon">): SettingsRow => Object.assign({
+  key, icon,
+  get label() { return words().rows[key].label; },
+  get description() { return words().rows[key].description; },
+}, rest);
+const group = (key: SettingsGroupKey, rows: SettingsRow[]): SettingsGroup => ({
+  key, rows,
+  get title() { return words().groups[key].title; },
+  get description() { return words().groups[key].description; },
+});
 
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
-  { title: "Preferences", description: "Personalize OneLedger.", rows: [
-    { label: "Appearance", icon: "sun", description: "Light, dark, or automatic.", route: "/appearance" },
-    { label: "Notifications", icon: "bell", description: "Choose your alerts.", route: "/notifications" },
-    { label: "Report schedule", icon: "calendar", description: "Choose when and where summaries arrive.", showDescription: true, route: "/report-settings" },
-    { label: "Button shortcuts", icon: "command", description: "What holding the Pay and theme buttons does.", showDescription: true, route: "/pay-button" },
-    { label: "Goals & preferences", icon: "target", description: "Review your onboarding choices and measurement consent.", route: "/growth-preferences", growthOnly: true },
-  ] },
-  { title: THIS_PHONE, description: "What OneLedger does on this phone.", rows: [
-    { label: "Device sync", icon: "smartphone", description: "What is saved on this phone and when it last synced.", showDescription: true, route: "/sync" },
-  ] },
-  { title: "Security & data", description: "Protect your account and what shows on screen.", rows: [
-    { label: "App lock", icon: "lock", description: "Require your fingerprint, face or phone passcode.", route: "/security" },
-    { label: "Sign-in & security", icon: "shield", description: "Two-step verification and sessions.", showDescription: true, route: "/sign-in-security" },
-    { label: "Balances & data", icon: "eye-off", description: "Hide amounts on screen. Export or delete your data.", showDescription: true, route: "/privacy" },
-  ] },
-  { title: "Plan", description: "Your subscription.", rows: [
-    { label: "Plan & billing", icon: "file-text", description: "Your plan and what it includes.", route: "/plan-billing" },
-  ] },
-  { title: "Legal", description: "How we handle your data, and the agreement.", rows: [
-    { label: "Privacy Policy", icon: "file-text", description: "What we collect and why, and your privacy choices.", showDescription: true, route: "/privacy-policy" },
-    { label: "Terms of Use", icon: "file-text", description: "The agreement for using OneLedger and its plans.", webPath: "/legal/terms" },
-  ] },
+  group("preferences", [
+    row("appearance", "sun", { route: "/appearance" }),
+    row("language", "globe", { route: "/regional-preferences" }),
+    row("notifications", "bell", { route: "/notifications" }),
+    row("reportSchedule", "calendar", { showDescription: true, route: "/report-settings" }),
+    row("payButton", "command", { showDescription: true, route: "/pay-button" }),
+    row("growth", "target", { route: "/growth-preferences", growthOnly: true }),
+  ]),
+  group("phone", [
+    row("sync", "smartphone", { showDescription: true, route: "/sync" }),
+  ]),
+  group("security", [
+    row("mobileNumbers", "phone", { showDescription: true, route: "/phone-numbers", needsPhoneVerification: true }),
+    row("appLock", "lock", { route: "/security" }),
+    row("signInSecurity", "shield", { showDescription: true, route: "/sign-in-security" }),
+    row("privacy", "eye-off", { showDescription: true, route: "/privacy" }),
+  ]),
+  group("plan", [
+    row("planBilling", "file-text", { route: "/plan-billing" }),
+  ]),
+  group("legal", [
+    row("privacyPolicy", "file-text", { showDescription: true, route: "/privacy-policy" }),
+    row("terms", "file-text", { webPath: "/legal/terms" }),
+  ]),
 ];
 
 /** Groups without the rows that don't apply to this build; empty groups are dropped. */
 export function visibleSettingsGroups(): SettingsGroup[] {
   return SETTINGS_GROUPS.map((group) => ({
-    ...group,
-    rows: group.rows.filter((row) => (!row.growthOnly || config.growthOnboarding) && (!row.needsBilling || plansVisible())),
+    key: group.key, title: group.title, description: group.description,
+    rows: group.rows.filter((row) => (!row.growthOnly || config.growthOnboarding) && (!row.needsBilling || plansVisible()) && (!row.needsPhoneVerification || getPayConfigCache()?.phoneVerification === true)),
   })).filter((group) => group.rows.length > 0);
 }

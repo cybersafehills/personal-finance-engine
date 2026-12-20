@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 
 import { SegmentedControl, Text } from "@/components/ds";
 import { useMotionPreferences } from "@/motion/preferences";
+import { useMessages } from "@/i18n/messages";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
@@ -11,11 +12,6 @@ import type { AppExperience } from "../../../../web/shared/app-experience";
 import { HandHint } from "./HandHint";
 
 export type Look = "light" | "dark";
-
-const THEMES = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-] as const;
 
 // Real screens of the two styles, with example figures.
 const SCREENS = {
@@ -27,8 +23,6 @@ const SCREEN_RATIO = 644 / 1400;
 /** Each screen rests for HOLD_MS, then SWIPE_MS passes while the next takes its place. */
 export const HOLD_MS = 8000;
 export const SWIPE_MS = 2000;
-
-export const styleName = (style: AppExperience) => (style === "express" ? "Minimal" : "Classic");
 
 type Role = "still" | "enter" | "leave";
 
@@ -134,6 +128,12 @@ export function StylePhone({ carousel, heightShare, showHint }: { carousel: Styl
   const styles = useStyles();
   const { height, width } = useWindowDimensions();
   const { choice, look, leaving } = carousel;
+  const words = useMessages().insights.appStyle;
+  const t = words.chooser;
+  const themes = [
+    { value: "light", label: t.light },
+    { value: "dark", label: t.dark },
+  ] as const;
   const phoneHeight = Math.max(280, Math.round(height * heightShare));
   const size = { height: phoneHeight, width: phoneHeight * SCREEN_RATIO };
   const current = `${choice}-${look}` as const;
@@ -160,16 +160,16 @@ export function StylePhone({ carousel, heightShare, showHint }: { carousel: Styl
                   resizeMode="cover"
                   accessible={now}
                   accessibilityRole="image"
-                  accessibilityLabel={now ? `Example of the ${styleName(style)} home screen, ${theme} theme` : undefined}
+                  accessibilityLabel={now ? t.example(style === "express" ? words.minimal : words.classic, theme) : undefined}
                 />
               </SwipeFrame>
             );
           })}
         </Pressable>
-        {showHint ? <HandHint gesture="hold" label="Hold to pause" onDark={look === "dark"} style={[styles.holdHint, { top: phoneHeight * 0.52 }]} /> : null}
+        {showHint ? <HandHint gesture="hold" label={t.holdHint} onDark={look === "dark"} style={[styles.holdHint, { top: phoneHeight * 0.52 }]} /> : null}
       </View>
       <View style={styles.themes}>
-        <SegmentedControl label="Preview theme" options={THEMES} value={look} onChange={carousel.setLook} inverse compact />
+        <SegmentedControl label={t.previewTheme} options={themes} value={look} onChange={carousel.setLook} inverse compact />
       </View>
     </>
   );
@@ -179,10 +179,12 @@ export function StylePhone({ carousel, heightShare, showHint }: { carousel: Styl
 export function StylePreviewPanel({ start }: { start: AppExperience }) {
   const styles = useStyles();
   const carousel = useStyleCarousel(start);
+  const words = useMessages().insights.appStyle;
+  const name = carousel.choice === "express" ? words.minimal : words.classic;
   return (
     <View style={styles.panel}>
       <Text variant="label" color="textSecondary" style={styles.caption}>
-        {carousel.automatic ? "Hold the preview to pause it. " : ""}Showing {styleName(carousel.choice)}.
+        {carousel.automatic ? words.chooser.holdToPause : ""}{words.chooser.showing(name)}
       </Text>
       <StylePhone carousel={carousel} heightShare={0.42} showHint={carousel.automatic && !carousel.held && !carousel.triedHold && !carousel.leaving} />
     </View>

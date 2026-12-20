@@ -163,8 +163,8 @@ test("a bank account can be saved as a payee and picked again", async ({ page })
 
 test("airtime, bills and the other forms still prepare a draft", async ({ page }) => {
   await page.goto("/pay/new/buy_airtime?msisdn=0781234567&name=Airtime%20Test");
-  await expect(page.getByPlaceholder("Phone number, e.g. 0781234567")).toHaveValue("0781234567");
-  await expect(page.getByPlaceholder("Name (optional)")).toHaveValue("Airtime Test");
+  await expect(page.getByLabel("Receiver's number")).toHaveValue("0781234567");
+  await expect(page.getByLabel("Receiver's name")).toHaveValue("Airtime Test");
   await amount(page).fill("1000");
   await prepareButton(page).click();
   await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}$/);

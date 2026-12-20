@@ -13,29 +13,32 @@ import {
   type TrustedRecipient } from "@/features/pay/recipients";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
+import { serverText } from "@/features/pay/server-text";
 
 // Saved recipients, as on the web's /pay/recipients: people and merchants you pay
 // often, so Pay can fill them in. "Trusted" is your own mark that you've checked
 // the details; it never authorizes anything.
 export default function Recipients() {
+  const m = useMessages().pay;
   const load = useCallback(() => getTrustedRecipients(), []);
   const { data, loading, error, refresh } = useQuery(load);
   const [adding, setAdding] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   async function toggleTrust(r: TrustedRecipient) {
-    setNote((await setRecipientTrust(r.id, !r.trusted)) ? null : "Could not update the recipient.");
+    setNote((await setRecipientTrust(r.id, !r.trusted)) ? null : m.recipients.updateFailed);
     refresh();
   }
 
   function confirmRemove(r: TrustedRecipient) {
-    Alert.alert(`Remove ${r.name}?`, "They will no longer appear when you start a payment. Past payments are not affected.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(m.recipients.removeTitle(r.name), m.recipients.removeBody, [
+      { text: m.common.cancel, style: "cancel" },
       {
-        text: "Remove",
+        text: m.common.remove,
         style: "destructive",
         onPress: async () => {
-          setNote((await deleteTrustedRecipient(r.id)) ? null : "Could not remove the recipient.");
+          setNote((await deleteTrustedRecipient(r.id)) ? null : m.recipients.removeFailed);
           refresh();
         } },
     ]);
@@ -43,7 +46,7 @@ export default function Recipients() {
 
   return (
     <Screen>
-      <ScreenHeader title="Saved recipients" subtitle="People and merchants you pay often." />
+      <ScreenHeader title={m.recipients.title} subtitle={m.recipients.subtitle} />
 
       {adding ? (
         <AddForm
@@ -54,7 +57,7 @@ export default function Recipients() {
           onCancel={() => setAdding(false)}
         />
       ) : (
-        <Button label="Add a recipient" onPress={() => setAdding(true)} />
+        <Button label={m.recipients.add} onPress={() => setAdding(true)} />
       )}
       {note ? (
         <Text variant="label" color="attention" accessibilityRole="alert">
@@ -63,28 +66,28 @@ export default function Recipients() {
       ) : null}
 
       {loading && !data ? (
-        <SkeletonRows count={5} label="Loading…" />
+        <SkeletonRows count={5} label={m.common.loading} />
       ) : error && !data ? (
-        <EmptyState title={error} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
+        <EmptyState title={serverText(error)} action={<Button label={m.common.tryAgain} variant="secondary" onPress={refresh} />} />
       ) : data && data.length === 0 ? (
-        <EmptyState variant="setup" illustration={<FoldFigure pose="seated" height={104} />} title="No saved recipients yet" description="Add someone you pay often to fill them in faster." />
+        <EmptyState variant="setup" illustration={<FoldFigure pose="seated" height={104} />} title={m.recipients.emptyTitle} description={m.recipients.emptyBody} />
       ) : (
         (data ?? []).map((r) => (
           <Card key={r.id} style={{ gap: space[2] }}>
             <Payee
               name={r.name}
-              detail={r.msisdn ? formatLocalMsisdn(r.msisdn) : r.merchantCode ? `Merchant code ${r.merchantCode}` : r.accountReference ? `Account ${r.accountReference}` : ""}
+              detail={r.msisdn ? formatLocalMsisdn(r.msisdn) : r.merchantCode ? m.common.merchantNumber(r.merchantCode) : r.accountReference ? m.recipients.account(r.accountReference) : ""}
               merchant={!!r.merchantCode}
             />
-            {r.trusted ? <Badge variant="positive">Trusted by you</Badge> : null}
+            {r.trusted ? <Badge variant="positive">{m.recipients.trustedBadge}</Badge> : null}
             <View style={{ flexDirection: "row", gap: space[2] }}>
               <Button
-                label={r.trusted ? "Remove trust" : "Mark as trusted"}
+                label={r.trusted ? m.recipients.removeTrust : m.recipients.markTrusted}
                 variant="secondary"
-                accessibilityLabel={`${r.trusted ? "Remove trust from" : "Mark as trusted:"} ${r.name}`}
+                accessibilityLabel={r.trusted ? m.recipients.removeTrustFrom(r.name) : m.recipients.markTrustedName(r.name)}
                 onPress={() => toggleTrust(r)}
               />
-              <Button label="Remove" variant="ghost" accessibilityLabel={`Remove ${r.name}`} onPress={() => confirmRemove(r)} />
+              <Button label={m.common.remove} variant="ghost" accessibilityLabel={m.recipients.removeName(r.name)} onPress={() => confirmRemove(r)} />
             </View>
           </Card>
         ))
@@ -94,6 +97,7 @@ export default function Recipients() {
 }
 
 function AddForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+  const m = useMessages().pay;
   const [kind, setKind] = useState<"phone" | "merchant">("phone");
   const [name, setName] = useState("");
   const [number, setNumber] = useState("");
@@ -114,24 +118,24 @@ function AddForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
 
   return (
     <Card style={{ gap: space[2] }}>
-      <SegmentedControl label="Who is it" value={kind} onChange={setKind} options={[{ value: "phone", label: "A person" }, { value: "merchant", label: "A merchant" }]} />
-      <TextField label="Name" value={name} onChangeText={setName} editable={!busy} />
+      <SegmentedControl label={m.recipients.who} value={kind} onChange={setKind} options={[{ value: "phone", label: m.recipients.aPerson }, { value: "merchant", label: m.recipients.aMerchant }]} />
+      <TextField label={m.recipients.name} value={name} onChangeText={setName} editable={!busy} />
       <TextField
-        label={kind === "phone" ? "Mobile number" : "Merchant code"}
+        label={kind === "phone" ? m.recipients.mobile : m.common.merchantCode}
         value={number}
         onChangeText={setNumber}
         keyboardType="phone-pad"
         editable={!busy}
       />
-      <TextField label="Relationship (optional)" value={relationship} onChangeText={setRelationship} editable={!busy} />
-      <Chip label="Mark as trusted by me" selected={trusted} onPress={() => setTrusted(!trusted)} />
+      <TextField label={m.recipients.relationship} value={relationship} onChangeText={setRelationship} editable={!busy} />
+      <Chip label={m.recipients.trustedByMe} selected={trusted} onPress={() => setTrusted(!trusted)} />
       {error ? (
         <Text variant="label" color="attention" accessibilityRole="alert">
           {error}
         </Text>
       ) : null}
-      <Button label="Save recipient" fullWidth loading={busy} onPress={save} />
-      <Button label="Cancel" variant="ghost" onPress={onCancel} />
+      <Button label={m.recipients.save} fullWidth loading={busy} onPress={save} />
+      <Button label={m.common.cancel} variant="ghost" onPress={onCancel} />
     </Card>
   );
 }

@@ -407,7 +407,7 @@ describe("SessionProvider: creating an account", () => {
     expect(auth.signUp).toHaveBeenCalledWith({
       email: "new@example.com",
       password: "abcd1234",
-      options: { emailRedirectTo: "https://app.example.test/auth/confirm" },
+      options: { data: { locale: "en" }, emailRedirectTo: "https://app.example.test/auth/confirm" },
     });
   });
 

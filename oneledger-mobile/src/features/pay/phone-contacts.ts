@@ -2,6 +2,7 @@ import { Keyboard, Platform } from "react-native";
 
 import { normalizeAccountReference } from "@/features/ussd/ekash";
 import { normalizeRwandaMsisdn } from "./target";
+import { getMessages } from "@/i18n/messages";
 
 // "Choose from my contacts": opens the phone's own contact picker, the user picks
 // one person, and only that person's name and Rwandan mobile number come back.
@@ -79,7 +80,7 @@ async function loadCompatiblePicker(): Promise<ContactsModule> {
 
 export async function savePhoneContact(name: string, number: string): Promise<{ ok: boolean; message: string }> {
   const normalized = chooseRwandanNumber([number]);
-  if (!normalized) return { ok: false, message: "Enter a mobile number before adding a contact." };
+  if (!normalized) return { ok: false, message: getMessages().pay.contacts.enterNumberFirst };
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const contacts: typeof import("expo-contacts/legacy") = require("expo-contacts/legacy");
@@ -92,8 +93,8 @@ export async function savePhoneContact(name: string, number: string): Promise<{ 
     }, { isNew: true });
     return { ok: true, message: "" };
   } catch (e) {
-    if (e instanceof Error && e.message === "contacts_permission_denied") return { ok: false, message: "Allow Contacts access in your phone’s settings to add this person." };
-    return { ok: false, message: "Couldn't open the new contact form. You can still save this person in OneLedger." };
+    if (e instanceof Error && e.message === "contacts_permission_denied") return { ok: false, message: getMessages().pay.contacts.allowAddPerson };
+    return { ok: false, message: getMessages().pay.contacts.formFailedPerson };
   }
 }
 
@@ -111,8 +112,8 @@ export async function saveCodeAsPhoneContact(name: string, code: string): Promis
     }, { isNew: true });
     return { ok: true, message: "" };
   } catch (e) {
-    if (e instanceof Error && e.message === "contacts_permission_denied") return { ok: false, message: "Allow Contacts access in your phone’s settings to add this code." };
-    return { ok: false, message: "Couldn't open the new contact form. The code is still saved in OneLedger." };
+    if (e instanceof Error && e.message === "contacts_permission_denied") return { ok: false, message: getMessages().pay.contacts.allowAddCode };
+    return { ok: false, message: getMessages().pay.contacts.formFailedCode };
   }
 }
 
@@ -123,8 +124,8 @@ export async function pickPhoneContact(load: () => Promise<ContactsModule> = loa
     picked = await Contact.presentPicker();
   } catch (e) {
     logWhy(`the picker could not open: ${e instanceof Error ? e.message : String(e)}`);
-    if (e instanceof Error && e.message === "contacts_permission_denied") return { ok: false, cancelled: false, message: "Allow Contacts access in your phone’s settings to choose a number, or type it here." };
-    return { ok: false, cancelled: false, message: "Your phone's contacts couldn't be opened. Type the number instead." };
+    if (e instanceof Error && e.message === "contacts_permission_denied") return { ok: false, cancelled: false, message: getMessages().pay.contacts.allowPick };
+    return { ok: false, cancelled: false, message: getMessages().pay.contacts.openFailed };
   }
   if (!picked) {
     logWhy("the picker was closed without a choice");
@@ -136,7 +137,7 @@ export async function pickPhoneContact(load: () => Promise<ContactsModule> = loa
     phones = await picked.getPhones();
   } catch (e) {
     logWhy(`the chosen contact's numbers could not be read: ${e instanceof Error ? e.message : String(e)}`);
-    return { ok: false, cancelled: false, message: "We couldn't read that contact's number. Type it instead." };
+    return { ok: false, cancelled: false, message: getMessages().pay.contacts.readFailed };
   }
   try {
     fullName = (await picked.getFullName()) ?? "";
@@ -147,7 +148,7 @@ export async function pickPhoneContact(load: () => Promise<ContactsModule> = loa
   const number = chooseRwandanNumber(numbers) ?? (options.accounts ? chooseAccountNumber(numbers) : null);
   if (!number) {
     logWhy(`the chosen contact has ${phones.length} number(s), none a Rwandan mobile (shapes: ${phones.map((p) => numberShape(p.number ?? "")).join(" | ") || "none"})`);
-    return { ok: false, cancelled: false, message: "That contact has no Rwandan mobile number." };
+    return { ok: false, cancelled: false, message: getMessages().pay.contacts.noNumber };
   }
   return { ok: true, contact: { name: fullName.trim(), number } };
 }

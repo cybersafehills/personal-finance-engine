@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { useSession } from '@/features/auth/SessionProvider';
 import { getProfile } from './service';
 import type { Profile } from './model';
+import { getMessages } from "@/i18n/messages";
 const ProfileContext=createContext<{profile:Profile|null;loading:boolean;error:string|null;refresh():Promise<void>} | null>(null);
 export function ProfileProvider({children}:{children:ReactNode}){
   const {session}=useSession();const id=session?.user.id,email=session?.user.email ?? '';
@@ -12,7 +13,7 @@ export function ProfileProvider({children}:{children:ReactNode}){
     if(!id)return;
     const current=++request.current;
     try{const p=await getProfile(id,email);if(current===request.current){setSnapshot(p);setError(null);}}
-    catch(e){if(current===request.current)setError(e instanceof Error?e.message:'Could not load your profile.');}
+    catch(e){if(current===request.current)setError(e instanceof Error?e.message:getMessages().account.profile.loadFailedShort);}
     finally{if(current===request.current)setLoading(false);}
   },[id,email]);
   useEffect(()=>{

@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { useEffect } from "react";
@@ -9,7 +10,7 @@ import { DismissButton } from "@/features/banners/DismissButton";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
-import { APP_EXPERIENCE_COPY as COPY, discoveryEligible, type DiscoverySurface } from "../../../../web/shared/app-experience";
+import { discoveryEligible, type DiscoverySurface } from "../../../../web/shared/app-experience";
 import { decideDiscovery, hideDiscovery, recordDiscovery, useDiscovery } from "./discovery";
 import { useAppExperience } from "./ExperienceLaunch";
 import { useExperienceSnapshot } from "./store";
@@ -24,6 +25,8 @@ import { useExperienceSnapshot } from "./store";
 export function ExperienceDiscoveryCard({ surface }: { surface: DiscoverySurface }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const words = useMessages().insights;
+  const COPY = words.experience;
   const { session } = useSession();
   const userId = session?.user.id ?? null;
   const discovery = useDiscovery();
@@ -62,7 +65,7 @@ export function ExperienceDiscoveryCard({ surface }: { surface: DiscoverySurface
           {copy.title}
         </Text>
         <DismissButton
-          label="Dismiss"
+          label={words.experienceScreen.dismiss}
           style={styles.dismiss}
           onPress={() => {
             hideDiscovery(surface);

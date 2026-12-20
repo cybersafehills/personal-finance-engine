@@ -1,3 +1,4 @@
+import { getMessages, useMessages } from "@/i18n/messages";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { FoldFigure } from "@/components/brand/FoldFigure";
@@ -9,6 +10,7 @@ import type { GuideId } from "./model";
 export function GuideSuggestion({ id, enabled = true }: { id: GuideId; enabled?: boolean }) {
   const guides = useGuides();
   const [offered, setOffered] = useState(false);
+  const t = useMessages().insights.guides;
   const claim = guides?.claimSuggestion;
   const ready = guides?.ready && !guides.active;
   useEffect(() => { if (!enabled || !ready || !claim) return; const timer = setTimeout(() => setOffered(claim(id)), 0); return () => clearTimeout(timer); }, [enabled, ready, claim, id]);
@@ -18,10 +20,10 @@ export function GuideSuggestion({ id, enabled = true }: { id: GuideId; enabled?:
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
       <FoldFigure pose="guide" height={56} enter />
       <View style={{ flex: 1, gap: 4 }}>
-        <Text variant="bodyStrong">{guide.title}</Text><Text variant="label" color="textMuted">{guide.description}. Want a quick pointer?</Text>
+        <Text variant="bodyStrong">{guide.title}</Text><Text variant="label" color="textMuted">{t.wantPointer(guide.description)}</Text>
       </View>
-      <DismissButton label="Dismiss suggestion" onPress={() => guides.dismissSuggestion(id)} style={{ marginTop: -10, marginRight: -10 }} />
+      <DismissButton label={getMessages().insights.banners.suggestion} onPress={() => guides.dismissSuggestion(id)} style={{ marginTop: -10, marginRight: -10 }} />
     </View>
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Button label="Show me" size="sm" onPress={() => guides.start(id)}/><Button label="Not now" size="sm" variant="ghost" onPress={() => guides.dismissSuggestion(id)}/></View>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Button label={t.showMe} size="sm" onPress={() => guides.start(id)}/><Button label={t.notNow} size="sm" variant="ghost" onPress={() => guides.dismissSuggestion(id)}/></View>
   </Card>;
 }

@@ -6,6 +6,7 @@ import { fonts } from "@/theme/typography";
 import { Text } from "./Text";
 import { PressableScale } from "./PressableScale";
 import { makeStyles } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 const CHIP_COMPACT_HEIGHT = 28;
 
@@ -27,11 +28,12 @@ export function Chip({
   compact?: boolean;
 }) {
   const styles = useStyles();
+  const t = useMessages().insights.ds;
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={selected ? `${label}, selected` : label}
+      accessibilityLabel={selected ? t.selectedA11y(label) : label}
       hitSlop={hitSlopFor(compact ? CHIP_COMPACT_HEIGHT : CONTROL_HEIGHT.sm)}
       onPress={onPress}
       style={(pressed) => [

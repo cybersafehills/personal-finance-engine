@@ -10,19 +10,22 @@ import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/c
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 import { FeeCompare } from "@/features/save-on/FeeCompare";
 import { rwf } from "@/features/save-on/format";
-import { SAVE_ON } from "@/features/save-on/messages";
 import { hasSavingsActivity } from "@/features/save-on/savings";
 import { SaveOnOverview, useSaveOnSavings } from "@/features/save-on/SaveOnSavingsCard";
 import type { SaveOnLevels, SaveOnPrefs, SaveOnThreshold } from "@/features/save-on/types";
 import { useQuery } from "@/hooks/useQuery";
+import { getMessages, useMessages } from "@/i18n/messages";
+import { bearerText } from "@/features/bills/server-words";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
-const S = SAVE_ON.settings;
+// The example's figures; its words are in the catalog.
+const EXAMPLE = { singleFeeMinor: "1500", partsFeeMinor: "500", keepMinor: "1000", parts: 2 };
 const ORDER: SaveOnThreshold[] = ["any", "balanced", "bigger"];
 
 /** The name of a level, and the line under it (its figure is the server's, never typed here). */
 function describe(value: SaveOnThreshold, levels: SaveOnLevels): { name: string; tag: string | null; hint: string } {
+  const S = getMessages().planning.saveOn.settings;
   const l = S.levels[value];
   const tag = "tag" in l ? l.tag : null;
   if ("hint" in l) return { name: l.name, tag, hint: l.hint };
@@ -34,6 +37,8 @@ function describe(value: SaveOnThreshold, levels: SaveOnLevels): { name: string;
 // you've saved), the one choice you have, then how it works and where. Over-the-eKash-limit
 // amounts do not depend on that choice.
 export default function SaveOn() {
+  const m = useMessages();
+  const S = m.planning.saveOn.settings;
   const styles = useStyles();
   const { colors } = useTheme();
   const { payOn, assistedOn } = useNavigationChrome();
@@ -56,14 +61,14 @@ export default function SaveOn() {
     setLocal(next);
     setStatus(null);
     setBusy(true);
-    const res = await saveSaveOnPrefs(next).catch(() => ({ ok: false as const, message: "Couldn't save your choice. Try again." }));
+    const res = await saveSaveOnPrefs(next).catch(() => ({ ok: false as const, message: S.saveFailed }));
     setBusy(false);
     if (res.ok) {
       setLocal(res.preferences);
       setStatus(S.saved);
     } else {
       setLocal(before);
-      setStatus(res.message);
+      setStatus(bearerText(res.message, "saveOn"));
     }
   }
 
@@ -82,12 +87,12 @@ export default function SaveOn() {
       {!prefs ? (
         loading ? (
           <Text variant="label" color="textMuted">
-            Loading…
+            {m.common.loading}
           </Text>
         ) : (
           <EmptyState
-            title={data && !data.ok ? data.message : S.loadFailed}
-            action={<Button label="Try again" variant="secondary" onPress={refresh} />}
+            title={data && !data.ok ? bearerText(data.message, "saveOn") : S.loadFailed}
+            action={<Button label={m.common.tryAgain} variant="secondary" onPress={refresh} />}
           />
         )
       ) : newHere ? (
@@ -162,10 +167,10 @@ export default function SaveOn() {
             <Text variant="label" color="textSecondary">{S.example.lead}</Text>
           </View>
           <FeeCompare
-            oneFeeMinor={S.example.singleFeeMinor}
-            partsFeeMinor={S.example.partsFeeMinor}
-            keepMinor={S.example.keepMinor}
-            parts={S.example.parts}
+            oneFeeMinor={EXAMPLE.singleFeeMinor}
+            partsFeeMinor={EXAMPLE.partsFeeMinor}
+            keepMinor={EXAMPLE.keepMinor}
+            parts={EXAMPLE.parts}
             partsLabel={S.example.split}
           />
         </Card>

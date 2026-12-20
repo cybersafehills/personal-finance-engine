@@ -373,6 +373,7 @@ test.describe("mobile API", () => {
         "paySplits",
         "paymentRequests",
         "people",
+        "phoneVerification",
         "referrals",
         "scanToPay",
         "spaces",
@@ -381,6 +382,7 @@ test.describe("mobile API", () => {
         "support",
         "trustedRecipients",
         "ussdDirectory",
+        "utilityPayments",
         "wallets",
       ]);
       for (const k of keys) expect(typeof body.config[k]).toBe("boolean");

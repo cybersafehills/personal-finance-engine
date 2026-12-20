@@ -8,6 +8,7 @@ import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useQuery } from "@/hooks/useQuery";
 
 import { payingBalance } from "./paying-balance";
+import { useMessages } from "@/i18n/messages";
 
 /**
  * Express only: a small line with the recorded balance of the paying account.
@@ -25,6 +26,7 @@ function Line({ accountId, amount, center }: { accountId: string | null; amount:
   const load = useCallback(() => fetchWallets(), []);
   const { data } = useQuery(load);
   const { amountsHidden, fullPrivacy } = usePrivacy();
+  const words = useMessages().pay.after; // payingBalance reads the current language too
   const wallet = data?.ok ? data.wallets.find((w) => w.id === accountId) : null;
   const line = payingBalance(wallet, amountsHidden || fullPrivacy);
   if (!line) {
@@ -34,8 +36,8 @@ function Line({ accountId, amount, center }: { accountId: string | null; amount:
   const confirmed = wallet?.balance.status === "confirmed" && wallet.balance.amountMinor !== null ? wallet.balance.amountMinor : null;
   const over = !amountsHidden && !fullPrivacy && amount !== null && confirmed !== null && BigInt(amount) > confirmed;
   return (
-    <Text variant="caption" color={over ? "attention" : "textSecondary"} accessibilityLabel={over ? `${line.accessibilityLabel}. The amount is more than this balance.` : line.accessibilityLabel} numberOfLines={1} style={[styles.line, center && styles.center]}>
-      {over ? `${line.text} · more than your balance` : line.text}
+    <Text variant="caption" color={over ? "attention" : "textSecondary"} accessibilityLabel={over ? words.overBalanceLabel(line.accessibilityLabel) : line.accessibilityLabel} numberOfLines={1} style={[styles.line, center && styles.center]}>
+      {over ? words.overBalance(line.text) : line.text}
     </Text>
   );
 }

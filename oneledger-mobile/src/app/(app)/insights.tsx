@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -55,6 +56,8 @@ export default function Insights() {
   const walletList = wallets && wallets.ok ? wallets.wallets : [];
   const forecastEnabled = useForecastEnabled();
   const foldOn = useFoldEnabled();
+  const msg = useMessages();
+  const t = msg.insights.overview;
 
   const key = `${period.from}|${period.to}|${walletId ?? "all"}`;
   const load = useCallback(
@@ -77,36 +80,36 @@ export default function Insights() {
 
   return (
     <Screen>
-      <ScreenHeader title="Insights" subtitle="Where your money went" />
+      <ScreenHeader title={t.title} subtitle={t.subtitle} />
 
       {forecastEnabled ? (
-        <Button label="Your money outlook" variant="secondary" accessibilityHint="Will your money last over the next 7 to 30 days, and what stands out"
+        <Button label={t.outlookButton} variant="secondary" accessibilityHint={t.outlookHint}
           onPress={() => router.push("/forecast")} />
       ) : null}
 
       {walletList.length > 1 ? (
-        <Button label="All wallets together" variant="secondary" accessibilityHint="Every wallet's balance, activity and outlook in one place"
+        <Button label={t.allWalletsButton} variant="secondary" accessibilityHint={t.allWalletsHint}
           onPress={() => router.push("/all-wallets")} />
       ) : null}
       {active?.kind === "organization" ? (
-        <Button label="Business cash flow" variant="secondary" accessibilityHint="Where this business's money came from, where it went, and how long it would last"
+        <Button label={t.businessButton} variant="secondary" accessibilityHint={t.businessHint}
           onPress={() => router.push("/business-cash-flow")} />
       ) : null}
 
       <PeriodPicker choice={choice} />
 
       {walletList.length > 1 ? (
-        <FilterBar label="Wallet" allLabel="All wallets" showLabel={false} options={walletList.map((w) => ({ value: w.id, label: w.name }))} value={walletId} onChange={setWalletId} />
+        <FilterBar label={t.wallet} allLabel={t.allWallets} showLabel={false} options={walletList.map((w) => ({ value: w.id, label: w.name }))} value={walletId} onChange={setWalletId} />
       ) : null}
 
       {(loading && !data) || switching ? (
-        <SkeletonRows count={5} label="Loading…" />
+        <SkeletonRows count={5} label={msg.common.loading} />
       ) : result && !result.ok ? (
         <EmptyState
           title={result.message}
           action={
             result.reason === "unavailable" ? undefined : (
-              <Button label="Try again" variant="secondary" onPress={refresh} />
+              <Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} />
             )
           }
         />
@@ -114,8 +117,8 @@ export default function Insights() {
         result.overview.currencies.length === 0 ? (
           <EmptyState
             variant="setup"
-            title="Nothing recorded in this period"
-            description="Transactions appear here once they have been recorded and settled."
+            title={t.emptyTitle}
+            description={t.emptyBody}
           />
         ) : (
           <>
@@ -124,7 +127,7 @@ export default function Insights() {
               <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
                 <FoldFigure pose="spending-review" height={80} enter />
                 <Text variant="label" color="textSecondary" style={{ flex: 1 }}>
-                  A look back at the activity recorded for this period.
+                  {t.lookBack}
                 </Text>
               </View>
             ) : null}
@@ -133,12 +136,12 @@ export default function Insights() {
             ))}
             {result.overview.skippedCurrencies > 0 ? (
               <Text variant="caption" color="textMuted">
-                Some activity in a currency this app cannot show yet is not included.
+                {t.skippedCurrencies}
               </Text>
             ) : null}
             {result.overview.latestTxnAt ? (
               <Text variant="caption" color="textMuted">
-                Based on transactions up to {formatDateTime(result.overview.latestTxnAt)}.
+                {t.basedOn(formatDateTime(result.overview.latestTxnAt))}
               </Text>
             ) : null}
           </>
@@ -154,6 +157,7 @@ export default function Insights() {
 function CurrencySection({ c, multi }: { c: CurrencyOverview; multi: boolean }) {
   const m = (v: bigint) => formatMoney(v, c.currency);
   const net = netTone(c.netMinor);
+  const t = useMessages().insights.overview;
   return (
     <View style={{ gap: space[3] }}>
       {multi ? <Text variant="heading">{c.currency}</Text> : null}
@@ -163,40 +167,40 @@ function CurrencySection({ c, multi }: { c: CurrencyOverview; multi: boolean }) 
           <Pressable
             style={{ flexGrow: 1 }}
             accessibilityRole="button"
-            accessibilityLabel={`Money in ${m(c.moneyInMinor)}. See the transactions.`}
-            onPress={() => openDrilldown(c.drilldowns.moneyIn, "Money in")}
+            accessibilityLabel={t.moneyInA11y(m(c.moneyInMinor))}
+            onPress={() => openDrilldown(c.drilldowns.moneyIn, t.moneyIn)}
           >
-            <StatTile label="Money in" value={m(c.moneyInMinor)} hint={`${c.countIn} ${c.countIn === 1 ? "transaction" : "transactions"}`} />
+            <StatTile label={t.moneyIn} value={m(c.moneyInMinor)} hint={t.transactions(c.countIn)} />
           </Pressable>
         }
         second={
           <Pressable
             style={{ flexGrow: 1 }}
             accessibilityRole="button"
-            accessibilityLabel={`Money out ${m(c.moneyOutMinor)}. See the transactions.`}
-            onPress={() => openDrilldown(c.drilldowns.moneyOut, "Money out")}
+            accessibilityLabel={t.moneyOutA11y(m(c.moneyOutMinor))}
+            onPress={() => openDrilldown(c.drilldowns.moneyOut, t.moneyOut)}
           >
-            <StatTile label="Money out" value={m(c.moneyOutMinor)} hint={`${c.countOut} ${c.countOut === 1 ? "transaction" : "transactions"}`} />
+            <StatTile label={t.moneyOut} value={m(c.moneyOutMinor)} hint={t.transactions(c.countOut)} />
           </Pressable>
         }
       />
 
       <Card style={{ gap: space[1] }}>
         <Text variant="caption" color="textMuted">
-          Net
+          {t.net}
         </Text>
         <Text variant="title" tabular>
           {c.netMinor > BigInt(0) ? "+" : ""}
           {m(c.netMinor)}
         </Text>
-        <Badge variant={net}>{net === "positive" ? "More came in than went out" : net === "attention" ? "More went out than came in" : "Even"}</Badge>
+        <Badge variant={net}>{net === "positive" ? t.moreIn : net === "attention" ? t.moreOut : t.even}</Badge>
         {c.compare ? (
           <View style={{ gap: 2, marginTop: space[2] }}>
             <Text variant="caption" color="textSecondary">
-              Money in: {compareText(c.compare.moneyIn, c.currency)}
+              {t.moneyInChange(compareText(c.compare.moneyIn, c.currency))}
             </Text>
             <Text variant="caption" color="textSecondary">
-              Money out: {compareText(c.compare.moneyOut, c.currency)}
+              {t.moneyOutChange(compareText(c.compare.moneyOut, c.currency))}
             </Text>
           </View>
         ) : null}
@@ -204,44 +208,44 @@ function CurrencySection({ c, multi }: { c: CurrencyOverview; multi: boolean }) 
 
       {c.cashOutMinor > BigInt(0) ? (
         <Text variant="label" color="textSecondary">
-          Includes {m(c.cashOutMinor)} withdrawn as cash - money you took out, not necessarily spent.
+          {t.cashOut(m(c.cashOutMinor))}
         </Text>
       ) : null}
       {c.transfersExcluded.count > 0 ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="See transfers between your own wallets, which are not counted"
-          onPress={() => openDrilldown(c.drilldowns.transfers, "Transfers between your wallets")}
+          accessibilityLabel={t.transfersA11y}
+          onPress={() => openDrilldown(c.drilldowns.transfers, t.transfersTitle)}
         >
           <Text variant="caption" color="textMuted">
-            {c.transfersExcluded.count} transactions are transfers between your own wallets and are not counted. See them
+            {t.transfersNote(c.transfersExcluded.count)}
           </Text>
         </Pressable>
       ) : null}
       {c.pending.count > 0 ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="See pending transactions, which are not counted yet"
-          onPress={() => openDrilldown(c.drilldowns.pending, "Pending")}
+          accessibilityLabel={t.pendingA11y}
+          onPress={() => openDrilldown(c.drilldowns.pending, t.pending)}
         >
           <Text variant="caption" color="textMuted">
-            {c.pending.count} {c.pending.count === 1 ? "transaction is" : "transactions are"} still pending and not counted yet. See {c.pending.count === 1 ? "it" : "them"}
+            {t.pendingNote(c.pending.count)}
           </Text>
         </Pressable>
       ) : null}
 
       <Card style={{ gap: space[3] }}>
-        <Text variant="bodyStrong">Where it went</Text>
+        <Text variant="bodyStrong">{t.whereItWent}</Text>
         {c.byCategory.length === 0 ? (
           <Text variant="label" color="textMuted">
-            No spending in this period.
+            {t.noSpending}
           </Text>
         ) : (
           c.byCategory.map((row) => (
             <Pressable
               key={row.category}
               accessibilityRole="button"
-              accessibilityLabel={`${categorySummary(row.category, row.amountMinor, row.percentBps, row.count, c.currency)}. See the transactions.`}
+              accessibilityLabel={t.categoryA11y(categorySummary(row.category, row.amountMinor, row.percentBps, row.count, c.currency))}
               onPress={() => openDrilldown(row.drilldown, row.category)}
               style={{ gap: space[1] }}
             >
@@ -253,7 +257,7 @@ function CurrencySection({ c, multi }: { c: CurrencyOverview; multi: boolean }) 
                   {m(row.amountMinor)} · {formatBps(row.percentBps)}
                 </Text>
               </View>
-              <ProgressBar fraction={bpsFraction(row.percentBps)} label={`${row.category} share of money out`} />
+              <ProgressBar fraction={bpsFraction(row.percentBps)} label={t.shareOfOut(row.category)} />
             </Pressable>
           ))
         )}
@@ -261,7 +265,7 @@ function CurrencySection({ c, multi }: { c: CurrencyOverview; multi: boolean }) 
 
       {c.topPeople.length > 0 ? (
         <Card style={{ gap: space[2] }}>
-          <Text variant="bodyStrong">People and merchants</Text>
+          <Text variant="bodyStrong">{t.people}</Text>
           {c.topPeople.slice(0, 5).map((p) => {
             const personId = personIdFromKey(p.key);
             const row = (
@@ -270,9 +274,9 @@ function CurrencySection({ c, multi }: { c: CurrencyOverview; multi: boolean }) 
                 {p.displayName}
               </Text>
               <Text variant="label" color="textSecondary" tabular>
-                {p.sentMinor > BigInt(0) ? `Sent ${m(p.sentMinor)}` : ""}
+                {p.sentMinor > BigInt(0) ? t.sent(m(p.sentMinor)) : ""}
                 {p.sentMinor > BigInt(0) && p.receivedMinor > BigInt(0) ? " · " : ""}
-                {p.receivedMinor > BigInt(0) ? `Got ${m(p.receivedMinor)}` : ""}
+                {p.receivedMinor > BigInt(0) ? t.got(m(p.receivedMinor)) : ""}
               </Text>
             </View>
             );
@@ -280,7 +284,7 @@ function CurrencySection({ c, multi }: { c: CurrencyOverview; multi: boolean }) 
               <Pressable
                 key={p.key}
                 accessibilityRole="button"
-                accessibilityLabel={`${p.displayName}. Open.`}
+                accessibilityLabel={t.openA11y(p.displayName)}
                 onPress={() => router.push({ pathname: "/person/[id]", params: { id: personId } })}
               >
                 {row}

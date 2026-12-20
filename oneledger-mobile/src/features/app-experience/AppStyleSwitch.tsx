@@ -4,15 +4,12 @@ import { StyleSheet, View } from "react-native";
 import { SegmentedControl } from "@/components/ds";
 import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { MenuGroup } from "@/features/settings/MenuUI";
+import { useMessages } from "@/i18n/messages";
 
 import type { AppExperience } from "../../../../web/shared/app-experience";
 import { useAppExperience } from "./ExperienceLaunch";
 import { saveAccountExperience, saveDeviceExperience, useExperienceSnapshot } from "./store";
 
-const STYLES = [
-  { value: "classic", label: "Classic" },
-  { value: "express", label: "Minimal" },
-] as const;
 
 /**
  * Switches Classic / Minimal the way the person saved it (this phone only, or the account).
@@ -44,11 +41,16 @@ export function useChooseAppStyle() {
  */
 export function AppStyleSwitch({ footer, children }: { footer?: string; children?: ReactNode }) {
   const style = useChooseAppStyle();
+  const t = useMessages().insights.appStyle;
   if (!useAppExperience().featureEnabled) return null;
+  const options = [
+    { value: "classic", label: t.classic },
+    { value: "express", label: t.minimal },
+  ] as const;
   return (
-    <MenuGroup title="Experience" footer={footer}>
+    <MenuGroup title={t.section} footer={footer}>
       <View testID="app-style-switch" style={styles.row}>
-        <SegmentedControl label="App style" options={STYLES} value={style.selected} onChange={(v) => void style.choose(v)} disabled={!style.available} inverse={style.minimal} />
+        <SegmentedControl label={t.switchLabel} options={options} value={style.selected} onChange={(v) => void style.choose(v)} disabled={!style.available} inverse={style.minimal} />
       </View>
       {children}
     </MenuGroup>

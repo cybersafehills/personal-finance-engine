@@ -2,6 +2,7 @@ import { Pressable, View } from "react-native";
 
 import { WalletLogo } from "@/components/brand/ProviderLogo";
 import { Text } from "@/components/ds";
+import { useMessages } from "@/i18n/messages";
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
 
 import type { PairableAccount } from "./pairing";
@@ -18,6 +19,7 @@ export function AccountPicker({
   onSelect: (id: string) => void;
 }) {
   const { colors } = useTheme();
+  const m = useMessages();
   return (
     <View accessibilityRole="radiogroup" style={{ gap: space[2] }}>
       {accounts.map((account) => {
@@ -44,7 +46,7 @@ export function AccountPicker({
             <WalletLogo provider="mtn_momo" name={account.name} size={32} />
             <Text variant="bodyStrong" style={{ flex: 1 }}>{account.name}</Text>
             <Text variant="caption" color={selected ? "accent" : "textMuted"}>
-              {selected ? "Selected" : "MTN MoMo"}
+              {selected ? m.connect.account.selected : "MTN MoMo"}
             </Text>
           </Pressable>
         );

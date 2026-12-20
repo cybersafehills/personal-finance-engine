@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { supabase } from "@/api/supabase";
 
 import type { Member } from "./detailDisplay";
@@ -35,10 +36,11 @@ export const ATTRIBUTION_OPTIONS: { value: AttributionType; label: string }[] = 
 ];
 
 const nameOf = (members: readonly Member[], userId: string | null, selfUserId: string | null): string => {
-  if (!userId) return "Someone";
+  const t = getMessages().activity;
+  if (!userId) return t.someone;
   const named = members.find((m) => m.userId === userId)?.displayName;
   if (named) return named;
-  return userId === selfUserId ? "You" : "A member";
+  return userId === selfUserId ? t.you : t.aMember;
 };
 
 export const memberDisplayName = nameOf;
@@ -55,8 +57,8 @@ export function attributionSummary(
       .map((s) => `${nameOf(members, s.userId, selfUserId)} ${Math.round(s.shareBps / 100)}%`)
       .join(" · ");
   }
-  if (current.type === "shared") return "Shared by the household";
-  return "Not decided yet";
+  if (current.type === "shared") return getMessages().activity.detail.sharedByHousehold;
+  return getMessages().activity.detail.notDecided;
 }
 
 /** Whether to flag it as needing a decision (never decided, or "not sure yet"). */
@@ -106,17 +108,17 @@ export function checkSplit(rows: readonly SplitRow[]): SplitCheck {
   const splits: MemberSplit[] = [];
   for (const row of rows) {
     const bps = percentTextToBps(row.percentText);
-    if (bps === null) return { ok: false, totalBps: total, message: "Enter each share as a percentage, like 50 or 33.33." };
+    if (bps === null) return { ok: false, totalBps: total, message: getMessages().activity.detail.shareFormat };
     total += bps;
     if (bps > 0) splits.push({ userId: row.userId, shareBps: bps });
   }
-  if (splits.length === 0) return { ok: false, totalBps: total, message: "Give at least one member a share." };
-  if (total !== FULL_BPS) return { ok: false, totalBps: total, message: "The shares must add up to 100%." };
+  if (splits.length === 0) return { ok: false, totalBps: total, message: getMessages().activity.detail.shareSomeone };
+  if (total !== FULL_BPS) return { ok: false, totalBps: total, message: getMessages().activity.detail.shareTotal };
   return { ok: true, splits, totalBps: total };
 }
 
 /** "60%" of 100 etc., for the running total under the editor. */
-export const totalLabel = (totalBps: number): string => `${formatPercent(totalBps)}% of 100%`;
+export const totalLabel = (totalBps: number): string => getMessages().activity.detail.ofHundred(formatPercent(totalBps));
 
 // ---------------------------------------------------------------------------
 // Saving
@@ -128,7 +130,7 @@ export type AttributionChange =
   | { type: "split"; splits: MemberSplit[] };
 
 function client() {
-  if (!supabase) throw new AttributionError("This build isn't connected to OneLedger yet.");
+  if (!supabase) throw new AttributionError(getMessages().common.notConnected);
   return supabase;
 }
 
@@ -152,7 +154,7 @@ export async function setAttribution(transactionId: string, change: AttributionC
   });
   if (error) {
     const own = error.code === "P0001" && error.message.length > 0 && error.message.length <= 200;
-    throw new AttributionError(own ? error.message : "Couldn't save that. Check your connection and try again.");
+    throw new AttributionError(own ? error.message : getMessages().activity.detail.saveFailed);
   }
   return {
     type: change.type,

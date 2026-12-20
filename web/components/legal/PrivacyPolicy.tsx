@@ -34,11 +34,12 @@ export function PrivacyPolicy() {
             preferences and, if you add one, a profile photo.
           </li>
           <li>
-            <strong>Mobile number (optional):</strong> if you add one while
-            setting up your account, we store it on your profile. We do not
-            verify it by text message, and we do not use it to sign in, to make
-            payments or to read your messages. It is removed when your account
-            is deleted.
+            <strong>Mobile number (optional):</strong> if you add one, we store
+            it with your account. Where number verification is available, we
+            text a one-time code to the number to check that it is yours, keep
+            the numbers you have verified, and use your primary one to prepare
+            airtime for your own phone. We do not use it to sign in or to read
+            your messages. It is removed when your account is deleted.
           </li>
           <li>
             <strong>Financial records:</strong> wallets and accounts, balances,
@@ -205,7 +206,8 @@ export function PrivacyPolicy() {
           </li>
           <li>
             <strong>Service providers</strong> who process data for us: Supabase
-            (database, sign-in and files), Vercel (web hosting), Resend (email),
+            (database, sign-in and files), Vercel (web hosting), Resend (email), Pindo
+            (text messages in Rwanda: your number and the code),
             and Expo, Apple and Google (alerts).
           </li>
           <li>

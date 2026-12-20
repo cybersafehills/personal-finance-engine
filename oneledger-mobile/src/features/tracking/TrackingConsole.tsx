@@ -15,26 +15,30 @@ import { withAlpha } from "@/theme/alpha";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 import { withTimeout } from "@/lib/with-timeout";
+import { getMessages, useMessages } from "@/i18n/messages";
 
 import { androidConsoleModel, iosConsoleModel, WEB_CONSOLE, type ConsoleModel } from "./model";
 
-const NOT_AVAILABLE: ConsoleModel = { tone: "neutral", status: "Not available", detail: "This preview can't record money messages.", action: "Open", cta: false, banner: false, route: "/capture" };
+const NOT_AVAILABLE: ConsoleModel = { tone: "neutral", get status() { return getMessages().connect.tracking.notAvailable; }, get detail() { return getMessages().connect.tracking.previewCannot; }, get action() { return getMessages().connect.tracking.open; }, cta: false, banner: false, route: "/capture" };
 
 type Draw = { children: (model: ConsoleModel) => ReactNode };
 
 /** The live state of Automatic Tracking on this phone, drawn however the screen wants. */
 export function TrackingStatus({ children }: Draw) {
+  useMessages();
   if (captureSupported) return <AndroidStatus>{children}</AndroidStatus>;
   if (Platform.OS === "ios") return <IosStatus>{children}</IosStatus>;
   return children(Platform.OS === "android" ? NOT_AVAILABLE : WEB_CONSOLE);
 }
 
 function IosStatus({ children }: Draw) {
+  useMessages();
   const { data, error, loading } = useTrackingDevice();
   return children(iosConsoleModel(loading ? null : data, !!error));
 }
 
 function AndroidStatus({ children }: Draw) {
+  useMessages();
   const { data, error, loading } = useQuery(loadAndroidHealth, { refreshIntervalMs: 30_000 });
   return children(androidConsoleModel(loading ? null : data, !!error));
 }
@@ -66,12 +70,13 @@ async function loadAndroidHealth() {
 export function ConsoleCard({ model, onDismiss }: { model: ConsoleModel; onDismiss?: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const m = useMessages();
   const dot = model.tone === "positive" ? colors.moneyPositive : model.tone === "attention" ? colors.attention : withAlpha(colors.onSolid, 0.6);
   return (
     <View>
       <PressableScale
         accessibilityRole="link"
-        accessibilityLabel="Automatic Tracking"
+        accessibilityLabel={m.connect.tracking.title}
         accessibilityHint={`${model.status}. ${model.detail}`}
         onPress={() => router.push(model.route)}
         style={() => [styles.row, onDismiss && styles.dismissible]}
@@ -87,7 +92,7 @@ export function ConsoleCard({ model, onDismiss }: { model: ConsoleModel; onDismi
         </Svg>
         <View style={styles.icon}><Feather name="zap" size={18} color={colors.onSolid} /></View>
         <View style={styles.copy}>
-          <Text variant="bodyStrong" color="onSolid" style={styles.title}>Automatic Tracking</Text>
+          <Text variant="bodyStrong" color="onSolid" style={styles.title}>{m.connect.tracking.title}</Text>
           <Text variant="caption" style={styles.detail}>{model.detail}</Text>
         </View>
         <View style={styles.pill}>
@@ -97,7 +102,7 @@ export function ConsoleCard({ model, onDismiss }: { model: ConsoleModel; onDismi
         {onDismiss ? null : <Feather name="chevron-right" size={16} color={withAlpha(colors.onSolid, 0.8)} />}
       </PressableScale>
       {/* Beside the link, not inside it, so each is its own button to a screen reader. */}
-      {onDismiss ? <View style={styles.dismiss} pointerEvents="box-none"><DismissButton label="Dismiss Automatic Tracking" onPress={onDismiss} color={colors.onSolid} /></View> : null}
+      {onDismiss ? <View style={styles.dismiss} pointerEvents="box-none"><DismissButton label={getMessages().insights.banners.tracking} onPress={onDismiss} color={colors.onSolid} /></View> : null}
     </View>
   );
 }

@@ -2,6 +2,7 @@ import * as Linking from "expo-linking";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import Settings from "@/app/(app)/settings";
+import { setLocale } from "@/i18n/store";
 import { MORE_GROUPS } from "@/features/more/groups";
 import { SETTINGS_GROUPS, visibleSettingsGroups } from "@/features/settings/groups";
 import { resetRouterMock, router } from "@/test/router-mock";
@@ -52,6 +53,20 @@ describe("Settings screen", () => {
     await render(<Settings />);
     expect(screen.getByText("Automatic")).toBeTruthy();
     expect(screen.getByText("On")).toBeTruthy();
+  });
+
+  it("has a Language row that shows the language and opens its list", async () => {
+    await render(<Settings />);
+    expect(screen.getByText("English")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("link", { name: "Language" }));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/regional-preferences", params: { open: "locale" } });
+  });
+
+  it("names the Language row in French", async () => {
+    setLocale("fr", { persist: false });
+    await render(<Settings />);
+    expect(screen.getByRole("link", { name: "Langue" })).toBeTruthy();
+    expect(screen.getByText("Français")).toBeTruthy();
   });
 
   it("explains a failed browser launch", async () => {

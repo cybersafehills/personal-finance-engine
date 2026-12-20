@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -23,6 +24,7 @@ const money = (minor: number, currency: Budget["currency"]) =>
 export function BudgetStatusCard({ budget, nowIso }: { budget: Budget; nowIso: string }) {
   const styles = useStyles();
   const { amountsHidden } = usePrivacy();
+  const t = useMessages().activity.home;
   const sum = totals(budget.allocations);
   const status = homeStatus(worstStatus(budget.allocations));
   const fraction = usedFraction(sum.percentUsed);
@@ -32,24 +34,24 @@ export function BudgetStatusCard({ budget, nowIso }: { budget: Budget; nowIso: s
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Budget status, ${status.label}. Open budget`}
+      accessibilityLabel={t.budgetStatusLabel(status.label)}
       onPress={() => router.push("/budgets")}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.row}>
         <Text variant="caption" color="textMuted" style={styles.kicker}>
-          BUDGET STATUS
+          {t.budgetStatusKicker}
         </Text>
         <Badge variant={status.variant}>{status.label}</Badge>
       </View>
 
       {fraction !== null ? (
         <>
-          <ProgressBar fraction={fraction} label="Budget used" />
+          <ProgressBar fraction={fraction} label={t.budgetUsed} />
           <Text variant="caption" color="textMuted" tabular>
             {amountsHidden
-              ? "••••• of ••••• used"
-              : `${money(sum.actualMinor, budget.currency)} of ${money(sum.targetMinor, budget.currency)} used`}
+              ? t.hiddenOfHidden
+              : t.ofUsed(money(sum.actualMinor, budget.currency), money(sum.targetMinor, budget.currency))}
           </Text>
         </>
       ) : null}
@@ -57,13 +59,13 @@ export function BudgetStatusCard({ budget, nowIso }: { budget: Budget; nowIso: s
       <View style={[styles.row, styles.bottom]}>
         <View>
           <Text variant="caption" color="textMuted">
-            {over ? "Over by" : "Remaining"}
+            {over ? t.overBy : t.remaining}
           </Text>
           <Text
             variant="title"
             color={amountsHidden ? "textMuted" : "textPrimary"}
             tabular
-            accessibilityLabel={amountsHidden ? "Amount hidden" : undefined}
+            accessibilityLabel={amountsHidden ? t.amountHiddenLabel : undefined}
           >
             {amountsHidden ? "••••••" : money(Math.abs(sum.remainingMinor), budget.currency)}
           </Text>

@@ -1,3 +1,4 @@
+import { getMessages, useMessages } from "@/i18n/messages";
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
@@ -14,6 +15,7 @@ import { acknowledgeMonthlyReport, loadMonthlyReport } from "./monthly-report";
 export function ReportBanner({ userId, spaceId }: { userId: string; spaceId: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const t = useMessages().activity.home;
   const load = useCallback(async () => ({ spaceId, report: await loadMonthlyReport(userId, spaceId) }), [userId, spaceId]);
   const { data } = useQuery(load, { refreshIntervalMs: 300000 });
   const [opened, setOpened] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export function ReportBanner({ userId, spaceId }: { userId: string; spaceId: str
     <View testID="monthly-report-banner" style={styles.banner}>
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Your monthly report for ${report.periodLabel} is ready. Open it`}
+      accessibilityLabel={t.reportBannerLabel(report.periodLabel)}
       onPress={() => {
         acknowledge();
         router.push("/statements");
@@ -35,10 +37,10 @@ export function ReportBanner({ userId, spaceId }: { userId: string; spaceId: str
       style={styles.open}
     >
       <View style={styles.icon}><Feather name="pie-chart" size={20} color={colors.onSolid} /></View>
-      <Text variant="bodyStrong" style={{ flex: 1 }}>{`See your monthly report for ${report.periodLabel}`}</Text>
+      <Text variant="bodyStrong" style={{ flex: 1 }}>{t.reportBanner(report.periodLabel)}</Text>
       <Feather name="chevron-right" size={20} color={colors.textPrimary} />
     </Pressable>
-    <DismissButton label="Dismiss monthly report" onPress={acknowledge} />
+    <DismissButton label={getMessages().insights.banners.monthlyReport} onPress={acknowledge} />
     </View>
   );
 }

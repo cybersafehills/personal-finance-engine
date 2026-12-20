@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 
@@ -18,6 +19,7 @@ export function ReceiptCard({ transactionId }: { transactionId: string }) {
   const [left, setLeft] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const text = useMessages().activity.receipts;
 
   useEffect(() => {
     if (!token) return;
@@ -50,9 +52,9 @@ export function ReceiptCard({ transactionId }: { transactionId: string }) {
 
   return (
     <Card style={{ gap: space[2] }}>
-      <Text variant="bodyStrong">Electricity</Text>
+      <Text variant="bodyStrong">{text.title}</Text>
       <Text variant="label" color="textSecondary">
-        {receipt.kwh} kWh bought{receipt.meterLast4 ? ` · meter ending ${receipt.meterLast4}` : ""}
+        {text.bought(receipt.kwh)}{receipt.meterLast4 ? text.meterEnding(receipt.meterLast4) : ""}
       </Text>
       {receipt.hasToken ? (
         token ? (
@@ -61,21 +63,21 @@ export function ReceiptCard({ transactionId }: { transactionId: string }) {
               {token}
             </Text>
             <Text variant="caption" color="textMuted">
-              Hides in {left}s
+              {text.hidesIn(left)}
             </Text>
-            <Button label="Hide" variant="secondary" onPress={() => setToken(null)} />
+            <Button label={text.hide} variant="secondary" onPress={() => setToken(null)} />
           </View>
         ) : (
           <>
             <Text variant="caption" color="textMuted">
-              Anyone with this token can use the electricity, so it is hidden until you ask. Each time you view it is recorded.
+              {text.hiddenWhy}
             </Text>
-            <Button label="Show token" variant="secondary" loading={busy} onPress={reveal} />
+            <Button label={text.show} variant="secondary" loading={busy} onPress={reveal} />
           </>
         )
       ) : (
         <Text variant="caption" color="textMuted">
-          The token itself wasn&apos;t kept for this purchase.
+          {text.notKept}
         </Text>
       )}
       {error ? (

@@ -6,6 +6,7 @@ import { PressableScale } from "@/components/ds/PressableScale";
 import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { FLOATING_SHADOW } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 // The raised, round Pay button in the middle of the bottom bar (the web's elevated centre
 // trigger). Tracking orange in Classic; in Minimal it is the ink colour (black in light,
@@ -15,7 +16,7 @@ export function PayTabButton({
   onPress,
   onHold,
   holdMs = 500,
-  hint = "Opens Pay and Services",
+  hint: hintProp,
   floating = false,
 }: {
   onPress: () => void;
@@ -25,14 +26,15 @@ export function PayTabButton({
   floating?: boolean;
 }) {
   const styles = useStyles();
+  const t = useMessages().insights.shell;
   const { colors } = useTheme();
   const minimal = useMinimalMode();
   return (
     <View style={floating ? styles.floatingSlot : styles.slot}>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel="Pay"
-        accessibilityHint={hint}
+        accessibilityLabel={t.pay}
+        accessibilityHint={hintProp ?? t.payHint}
         onPress={onPress}
         onLongPress={onHold}
         delayLongPress={holdMs}
@@ -41,7 +43,7 @@ export function PayTabButton({
         <Feather name="send" size={20} color={minimal ? colors.background : colors.onSolid} />
       </PressableScale>
       {floating ? null : <Text variant="caption" color="textPrimary" style={styles.label}>
-        Pay
+        {t.pay}
       </Text>}
     </View>
   );

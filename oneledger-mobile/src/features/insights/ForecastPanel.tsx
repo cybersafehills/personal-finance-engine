@@ -1,3 +1,6 @@
+import { serverText } from "./server-text";
+import { localizeAmount } from "@/lib/money";
+import { useMessages } from "@/i18n/messages";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
@@ -15,27 +18,29 @@ export function ForecastPanel({ workspaceId, accountId }: { workspaceId: string;
   const load = useCallback(() => open ? fetchForecast({ workspaceId, accountId, days }) : Promise.resolve(null), [workspaceId, accountId, days, open]);
   const query = useQuery(load, `${workspaceId}|${accountId ?? "all"}|${days}|${open}`);
   const result = query.data;
+  const messages = useMessages();
+  const t = messages.insights.forecastPanel;
 
   return (
     <Card style={{ gap: space[2] }}>
-      <Button label={open ? "Hide cash-flow forecast" : "Show cash-flow forecast"} variant="secondary"
+      <Button label={open ? t.hide : t.show} variant="secondary"
         accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} />
       {open ? (
         <>
-          <Text variant="caption">Choose how far ahead to look. The forecast starts today and uses recent activity.</Text>
-          <FilterBar label="How far ahead" allLabel={null} showLabel={false} options={FORECAST_DAYS.map((day) => ({ value: String(day), label: `Next ${day} days` }))} value={String(days)} onChange={(v) => v && setDays(Number(v) as typeof days)} />
+          <Text variant="caption">{t.intro}</Text>
+          <FilterBar label={messages.insights.outlook.howFar} allLabel={null} showLabel={false} options={FORECAST_DAYS.map((day) => ({ value: String(day), label: t.nextDays(day) }))} value={String(days)} onChange={(v) => v && setDays(Number(v) as typeof days)} />
           {query.error || (result && !result.ok) ? (
             <>
-              <Text accessibilityLiveRegion="polite">{result && !result.ok ? result.message : "Couldn’t load the forecast."}</Text>
-              <Button label="Retry forecast" variant="ghost" onPress={query.refresh} />
+              <Text accessibilityLiveRegion="polite">{result && !result.ok ? result.message : t.loadFailed}</Text>
+              <Button label={t.retry} variant="ghost" onPress={query.refresh} />
             </>
           ) : !result ? (
-            <Text accessibilityLiveRegion="polite">Loading forecast…</Text>
+            <Text accessibilityLiveRegion="polite">{t.loading}</Text>
           ) : result.wallets.length === 0 ? (
-            <Text>No RWF forecast is available for the selected wallets. A recorded provider balance is needed.</Text>
+            <Text>{t.none}</Text>
           ) : (
             <>
-              <Text variant="caption" color="textMuted">Calculated {formatDateTime(result.computedAt)}.</Text>
+              <Text variant="caption" color="textMuted">{t.calculated(formatDateTime(result.computedAt))}</Text>
               {result.wallets.map((wallet) => <WalletOutlook key={wallet.id} wallet={wallet} />)}
             </>
           )}
@@ -48,28 +53,29 @@ export function ForecastPanel({ workspaceId, accountId }: { workspaceId: string;
 function WalletOutlook({ wallet }: { wallet: WalletForecast }) {
   const { amountsHidden } = usePrivacy();
   const [details, setDetails] = useState(false);
-  const money = (value: bigint) => amountsHidden ? "Amount hidden" : formatAmount(value, "RWF", false);
+  const t = useMessages().insights.forecastPanel;
+  const money = (value: bigint) => amountsHidden ? t.amountHidden : localizeAmount(formatAmount(value, "RWF", false));
   return (
     <View style={{ gap: space[2] }}>
       <Text variant="heading">{wallet.name}</Text>
-      <Text>{`Starting balance: ${money(wallet.opening)}`}</Text>
-      {wallet.balanceAsOf ? <Text variant="caption">Balance as of {formatDateTime(wallet.balanceAsOf)}.</Text> : null}
-      <Text>{`Scheduled items only: ${money(wallet.scheduledEnd)}`}</Text>
-      <Text>{`Estimated closing balance: ${money(wallet.estimatedEnd)}`}</Text>
-      {wallet.estimatesIncome ? <Text>{`If no new income arrives: ${money(wallet.noIncomeEnd)}`}</Text> : null}
+      <Text>{t.starting(money(wallet.opening))}</Text>
+      {wallet.balanceAsOf ? <Text variant="caption">{t.asOf(formatDateTime(wallet.balanceAsOf))}</Text> : null}
+      <Text>{t.scheduledOnly(money(wallet.scheduledEnd))}</Text>
+      <Text>{t.estimatedClose(money(wallet.estimatedEnd))}</Text>
+      {wallet.estimatesIncome ? <Text>{t.noIncome(money(wallet.noIncomeEnd))}</Text> : null}
       {wallet.low ? (
-        <Text color="attention">{`The balance may fall below zero around day ${wallet.low.day}: ${money(wallet.low.amount)}.`}</Text>
+        <Text color="attention">{t.low(wallet.low.day, money(wallet.low.amount))}</Text>
       ) : null}
-      <Text variant="caption" color="textMuted">{wallet.disclaimer}</Text>
-      <Button label={details ? "Hide forecast details" : "Show forecast details"} variant="ghost"
+      <Text variant="caption" color="textMuted">{serverText(wallet.disclaimer)}</Text>
+      <Button label={details ? t.hideDetails : t.showDetails} variant="ghost"
         accessibilityState={{ expanded: details }} onPress={() => setDetails(!details)} />
       {details ? (
         <>
-          {wallet.basis.map((line) => <Text key={line} variant="caption">{line}</Text>)}
+          {wallet.basis.map((line) => <Text key={line} variant="caption">{serverText(line)}</Text>)}
           {wallet.points.map((point) => (
             <View key={point.day} style={{ gap: 2 }}>
-              <Text variant="label">{point.day === 0 ? point.label : `Day ${point.day} · ${point.label}`}</Text>
-              <Text variant="caption">{`Scheduled ${money(point.scheduled)} · Estimated ${money(point.estimated)}`}</Text>
+              <Text variant="label">{point.day === 0 ? serverText(point.label) : t.dayPoint(point.day, serverText(point.label))}</Text>
+              <Text variant="caption">{t.point(money(point.scheduled), money(point.estimated))}</Text>
             </View>
           ))}
         </>

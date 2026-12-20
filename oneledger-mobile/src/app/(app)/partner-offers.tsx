@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { Button, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
 import { PartnerOfferBar, PartnerPreviewNotice, PartnerSquareCard, PartnerWideCard } from "@/features/partners/PartnerOfferCard";
 import { usePartnerPreview } from "@/features/partners/PartnerPreviewProvider";
+import { lookup, useMessages } from "@/i18n/messages";
 import { eligiblePreviewOffers, PARTNER_CATEGORIES, type PartnerCategory, type PartnerOffer } from "@/features/partners/model";
 type Row = { key: string; kind: "wide" | "square" | "bar"; offers: PartnerOffer[] };
 /** Lays offers out in the approved creative sizes, in a repeating rhythm: one wide banner, a pair of half-width squares, then slim bars. */
@@ -19,18 +20,19 @@ function layoutOffers(offers: PartnerOffer[]): Row[] {
 }
 export default function PartnerOffers() {
   const { state, today, mode, catalog } = usePartnerPreview();
+  const m = useMessages().growth.partners;
   const [category, setCategory] = useState<PartnerCategory | "All">("All");
   const [search, setSearch] = useState("");
-  if (mode === "off") return <Screen><ScreenHeader title="Offers & Partners"/><EmptyState title="No partner offers are available" description="The placement design is not enabled."/></Screen>;
+  if (mode === "off") return <Screen><ScreenHeader title={m.offersTitle}/><EmptyState title={m.noneTitle} description={m.noneBody}/></Screen>;
   const query = search.trim().toLowerCase();
-  const offers = eligiblePreviewOffers(state, today, catalog).filter(offer => (category === "All" || offer.category === category) && (!query || `${offer.brand} ${offer.title} ${offer.category}`.toLowerCase().includes(query)));
-  return <Screen><ScreenHeader title="Offers & Partners" subtitle="Useful benefits to explore, with sponsorship always clear." action={<Button label="Preferences" size="sm" variant="ghost" onPress={() => router.push("/partner-preferences")}/>}/><PartnerPreviewNotice/>
-    <TextField compact label="Search offers" placeholder="Search a brand or benefit" value={search} onChangeText={setSearch} autoCapitalize="none"/>
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{(["All", ...PARTNER_CATEGORIES] as const).map(item => <Chip key={item} label={item} selected={category === item} onPress={() => setCategory(item)}/>)}</View>
+  const offers = eligiblePreviewOffers(state, today, catalog).filter(offer => (category === "All" || offer.category === category) && (!query || `${offer.brand} ${offer.title} ${offer.category} ${lookup(m.categories, offer.category) ?? ""}`.toLowerCase().includes(query)));
+  return <Screen><ScreenHeader title={m.offersTitle} subtitle={m.offersSub} action={<Button label={m.preferences} size="sm" variant="ghost" onPress={() => router.push("/partner-preferences")}/>}/><PartnerPreviewNotice/>
+    <TextField compact label={m.searchLabel} placeholder={m.searchPlaceholder} value={search} onChangeText={setSearch} autoCapitalize="none"/>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{(["All", ...PARTNER_CATEGORIES] as const).map(item => <Chip key={item} label={item === "All" ? m.all : lookup(m.categories, item) ?? item} selected={category === item} onPress={() => setCategory(item)}/>)}</View>
     {layoutOffers(offers).map(row => row.kind === "wide" ? <PartnerWideCard key={row.key} offer={row.offers[0]}/>
       : row.kind === "square" ? <View key={row.key} style={{ flexDirection: "row", gap: 10 }}>{row.offers.map(offer => <View key={offer.id} style={{ flex: 1 }}><PartnerSquareCard offer={offer}/></View>)}{row.offers.length === 1 ? <View style={{ flex: 1 }}/> : null}</View>
       : <PartnerOfferBar key={row.key} offer={row.offers[0]}/>)}
-    {!offers.length ? <EmptyState title="No offers match" description="Try another category or search, or review your language and hidden brands." action={<Button label="Review preferences" variant="secondary" onPress={() => router.push("/partner-preferences")}/>}/> : null}
-    <Text variant="caption" color="textMuted">A paid placement is not a OneLedger recommendation or a product guarantee. Your financial records are not used to select these examples.</Text>
+    {!offers.length ? <EmptyState title={m.noMatch} description={m.noMatchBody} action={<Button label={m.reviewPreferences} variant="secondary" onPress={() => router.push("/partner-preferences")}/>}/> : null}
+    <Text variant="caption" color="textMuted">{m.paidNote}</Text>
   </Screen>;
 }

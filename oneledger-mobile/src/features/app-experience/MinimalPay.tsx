@@ -22,6 +22,7 @@ import { useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { useQuery } from "@/hooks/useQuery";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
+import { useMessages } from "@/i18n/messages";
 
 import { useFavorites } from "./favorites";
 
@@ -40,13 +41,8 @@ const TILE_ICONS: Partial<Record<LauncherAction["id"], IconName>> = {
   government: "file-text",
   ekash: "repeat",
 };
-const TILE_LABELS: Partial<Record<LauncherAction["id"], string>> = {
-  pay_merchant: "Merchant",
-  buy_airtime: "Airtime",
-  buy_electricity: "Electricity",
-  government: "Government",
-  ekash: "eKash",
-};
+/** Short tile names (from the catalog); eKash is a product name and stays as is. */
+type TileLabels = Partial<Record<LauncherAction["id"], string>>;
 
 /** Up to four "more ways to pay": the person's favourites first, then the rest, only what works here. */
 export function payTiles(favorites: readonly string[], available: (a: LauncherAction) => boolean): LauncherAction[] {
@@ -91,6 +87,10 @@ export function MinimalPay() {
   const { activeId } = useActiveSpace();
   const favorites = useFavorites();
   const { amountsHidden } = usePrivacy();
+  const msg = useMessages();
+  const t = msg.insights.appStyle.pay;
+  const home = msg.activity.home;
+  const TILE_LABELS: TileLabels = { ...t.tiles, ekash: "eKash" };
 
   const loadContacts = useCallback(async () => ({ spaceId: activeId, contacts: await loadQuickContacts() }), [activeId]);
   const contacts = useQuery(loadContacts, { refreshIntervalMs: 60000 });
@@ -108,13 +108,13 @@ export function MinimalPay() {
       <Screen edges={["left", "right"]}>
         {!configLoaded ? (
           <Text variant="label" color="textMuted" accessibilityRole="alert">
-            Loading…
+            {msg.common.loading}
           </Text>
         ) : (
           <EmptyState
-            title="Pay isn't available right now"
-            description="Your dashboard and everything else work as usual."
-            action={<Button label="Go to Home" variant="secondary" onPress={() => router.navigate("/")} />}
+            title={msg.insights.express.unavailableTitle}
+            description={msg.insights.express.unavailableBody}
+            action={<Button label={msg.insights.express.goHome} variant="secondary" onPress={() => router.navigate("/")} />}
           />
         )}
       </Screen>
@@ -142,7 +142,7 @@ export function MinimalPay() {
               <BigButton
                 primary
                 icon={scanOn ? "maximize" : "hash"}
-                label={scanOn ? "Scan to pay" : "Merchant code"}
+                label={scanOn ? t.scan : t.merchantCode}
                 onPress={() => (scanOn ? router.push("/scan") : router.push({ pathname: "/pay-new", params: { type: "pay_merchant" } }))}
               />
             </View>
@@ -150,17 +150,17 @@ export function MinimalPay() {
 
           {assistedOn ? (
             <View style={styles.section}>
-              <Text variant="heading" accessibilityRole="header">Recent</Text>
+              <Text variant="heading" accessibilityRole="header">{t.recent}</Text>
               <View style={styles.people}>
                 {/* First in the row: someone new. */}
-                <PressableScale accessibilityRole="button" accessibilityLabel="Pay someone new" onPress={() => router.push({ pathname: "/pay-new", params: { type: "pay_person" } })} style={styles.person}>
+                <PressableScale accessibilityRole="button" accessibilityLabel={t.paySomeoneNew} onPress={() => router.push({ pathname: "/pay-new", params: { type: "pay_person" } })} style={styles.person}>
                   <View style={[styles.avatar, styles.addAvatar]}>
                     <Feather name="plus" size={26} color={colors.textPrimary} />
                   </View>
-                  <Text variant="caption" color="textSecondary" numberOfLines={1}>New</Text>
+                  <Text variant="caption" color="textSecondary" numberOfLines={1}>{t.newPerson}</Text>
                 </PressableScale>
                 {recent.slice(0, RECENT_PEOPLE - 1).map((c) => (
-                    <PressableScale key={c.key} accessibilityRole="button" accessibilityLabel={`Pay ${c.name}`} onPress={() => payPerson(c)} style={styles.person}>
+                    <PressableScale key={c.key} accessibilityRole="button" accessibilityLabel={t.payPerson(c.name)} onPress={() => payPerson(c)} style={styles.person}>
                       <View style={styles.avatar}>
                         <Text style={styles.avatarText}>{initials(c.name)}</Text>
                       </View>
@@ -168,13 +168,13 @@ export function MinimalPay() {
                     </PressableScale>
                 ))}
               </View>
-              {!recent.length ? <Text variant="caption" color="textMuted">People you pay show up here, so the next payment is one tap.</Text> : null}
+              {!recent.length ? <Text variant="caption" color="textMuted">{t.recentEmpty}</Text> : null}
             </View>
           ) : null}
 
           {assistedOn && tiles.length ? (
             <View style={styles.section}>
-              <Text variant="heading" accessibilityRole="header">More ways to pay</Text>
+              <Text variant="heading" accessibilityRole="header">{t.moreWays}</Text>
               <View style={styles.tiles}>
                 {tiles.map((a) => (
                   <PressableScale key={a.id} accessibilityRole="button" accessibilityLabel={a.label} onPress={() => launchPayAction(a, payConfig)} style={styles.tileWrap}>
@@ -190,34 +190,34 @@ export function MinimalPay() {
 
           {/* The Home partner spot: after the ways to pay, inset from the page edges so it reads
               as a smaller card, not a full-width banner. */}
-          <PartnerHomePlacement style={styles.partner} ready={!contacts.loading && !activity.loading && !recentQuery.loading} blockedBy={contacts.loading || activity.loading || recentQuery.loading ? "Home is still loading" : null} />
+          <PartnerHomePlacement style={styles.partner} ready={!contacts.loading && !activity.loading && !recentQuery.loading} blockedBy={contacts.loading || activity.loading || recentQuery.loading ? home.stillLoading : null} />
 
           {/* Without the keypad Pay screen, the full launcher is the way to every service. */}
           {!assistedOn ? <PayLauncher config={payConfig} onClose={() => {}} embedded /> : null}
 
           <HomeSection
             guideId="home-recent"
-            title="Recent transactions"
+            title={home.recentTitle}
             plain
-            action={<HomeLink label="View all" onPress={() => router.navigate({ pathname: "/transactions", params: { focusSearch: "", category: "", accountId: "", walletName: "", period: "all", reset: String(Date.now()) } })} />}
+            action={<HomeLink label={home.viewAll} onPress={() => router.navigate({ pathname: "/transactions", params: { focusSearch: "", category: "", accountId: "", walletName: "", period: "all", reset: String(Date.now()) } })} />}
           >
             {activeId && recentQuery.error ? (
               <View style={{ gap: 8 }}>
-                <Text color="attention">Couldn&apos;t refresh transactions.</Text>
-                <Button label="Try again" variant="secondary" onPress={recentQuery.refresh} />
+                <Text color="attention">{home.recentFailed}</Text>
+                <Button label={msg.common.tryAgain} variant="secondary" onPress={recentQuery.refresh} />
               </View>
             ) : null}
             {!activeId || recentQuery.loading ? (
-              <SkeletonRows testID="home-recent-skeleton" count={RECENT_TRANSACTIONS} label="Loading transactions" />
+              <SkeletonRows testID="home-recent-skeleton" count={RECENT_TRANSACTIONS} label={home.loadingTransactions} />
             ) : !transactions.length && !recentQuery.error ? (
-              <EmptyState illustration={<FoldFigure pose="seated" height={72} />} title="No transactions yet" description="New transactions will appear here as they are recorded." />
+              <EmptyState illustration={<FoldFigure pose="seated" height={72} />} title={home.noTransactions} description={home.noTransactionsDetail} />
             ) : (
-              <View>{transactions.map((t) => <TransactionItem key={t.id} transaction={t} showDate compact sender={senders.get(t.id)} />)}</View>
+              <View>{transactions.map((row) => <TransactionItem key={row.id} transaction={row} showDate compact sender={senders.get(row.id)} />)}</View>
             )}
           </HomeSection>
 
           {pending.length ? (
-            <ListGroup title="In progress">
+            <ListGroup title={t.inProgress}>
               {pending.map((p) => (
                 <ListRow
                   key={p.id}

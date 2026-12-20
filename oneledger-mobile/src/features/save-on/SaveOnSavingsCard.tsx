@@ -10,12 +10,12 @@ import { getPayConfigCache } from "@/features/pay/config-cache";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
+import { useMessages } from "@/i18n/messages";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
 import { FeeCompare } from "./FeeCompare";
 import { rwf } from "./format";
-import { SAVE_ON } from "./messages";
 import {
   DEFAULT_SAVINGS_PERIOD,
   hasSavingsActivity,
@@ -26,7 +26,6 @@ import {
   type SavingsPeriodKey,
 } from "./savings";
 
-const S = SAVE_ON.savings;
 const HIDDEN = "••••";
 
 /**
@@ -61,12 +60,14 @@ function Compact({ savings }: { savings: SaveOnSavings }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { amountsHidden } = usePrivacy();
+  const words = useMessages().planning.saveOn;
+  const S = words.savings;
   if (!hasSavingsActivity(savings)) return null;
   const saved = amountsHidden ? HIDDEN : rwf(periodOf(savings, "30d").savedMinor);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${S.title}, last month: ${amountsHidden ? "amount hidden" : saved}. ${S.seeAll}`}
+      accessibilityLabel={S.compactLabel(S.title, amountsHidden ? null : saved, S.seeAll)}
       onPress={() => router.push("/save-on")}
       style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]}
     >
@@ -75,7 +76,7 @@ function Compact({ savings }: { savings: SaveOnSavings }) {
       </View>
       <View style={styles.grow}>
         <Text variant="label" color="textSecondary">{S.title}</Text>
-        <Text variant="caption" color="textMuted">Last month</Text>
+        <Text variant="caption" color="textMuted">{S.lastMonth}</Text>
       </View>
       <Text variant="heading" color="moneyPositive" tabular>{saved}</Text>
       <Feather name="chevron-right" size={18} color={colors.textMuted} />
@@ -85,12 +86,14 @@ function Compact({ savings }: { savings: SaveOnSavings }) {
 
 function Empty() {
   const styles = useStyles();
+  const words = useMessages().planning.saveOn;
+  const S = words.savings;
   return (
     <Card style={styles.empty} accessibilityLabel={S.title}>
       <FoldFigure pose="seated" height={88} />
       <Text variant="bodyStrong">{S.none}</Text>
       <Text variant="label" color="textSecondary" style={styles.centre}>{S.emptyBody}</Text>
-      <Button label={SAVE_ON.learnMore} variant="ghost" onPress={() => router.push("/save-on")} />
+      <Button label={words.learnMore} variant="ghost" onPress={() => router.push("/save-on")} />
     </Card>
   );
 }
@@ -100,8 +103,10 @@ export function SaveOnOverview({ savings, linkToPage = false }: { savings: SaveO
   const styles = useStyles();
   const { amountsHidden } = usePrivacy();
   const [key, setKey] = useState<SavingsPeriodKey>(DEFAULT_SAVINGS_PERIOD);
+  const words = useMessages().planning.saveOn;
+  const S = words.savings;
   const p = periodOf(savings, key);
-  const label = SAVINGS_PERIODS.find((x) => x.key === key)?.label ?? "";
+  const label = words.periods[key].label;
   const show = (v: string) => (amountsHidden ? HIDDEN : rwf(v));
   const percent = amountsHidden ? null : savedPercent(p);
   return (
@@ -130,13 +135,13 @@ export function SaveOnOverview({ savings, linkToPage = false }: { savings: SaveO
               <Pressable
                 key={x.key}
                 accessibilityRole="button"
-                accessibilityLabel={selected ? `${x.label}, selected` : x.label}
+                accessibilityLabel={selected ? S.selected(words.periods[x.key].label) : words.periods[x.key].label}
                 accessibilityState={{ selected }}
                 onPress={() => setKey(x.key)}
                 hitSlop={4}
                 style={[styles.period, selected && styles.periodOn]}
               >
-                <Text variant="caption" color={selected ? "onSolid" : "textSecondary"}>{x.short}</Text>
+                <Text variant="caption" color={selected ? "onSolid" : "textSecondary"}>{words.periods[x.key].short}</Text>
               </Pressable>
             );
           })}
@@ -149,10 +154,10 @@ export function SaveOnOverview({ savings, linkToPage = false }: { savings: SaveO
               partsFeeMinor={p.paidMinor}
               keepMinor={p.savedMinor}
               parts={p.transfers}
-              partsLabel="In parts"
+              partsLabel={words.compare.inParts}
               hidden={amountsHidden}
             />
-            {percent !== null ? <Text variant="caption" color="textMuted">{`${percent}% of the one-transfer fees ${S.kept}`}</Text> : null}
+            {percent !== null ? <Text variant="caption" color="textMuted">{S.percentKept(percent)}</Text> : null}
           </>
         ) : null}
 
@@ -170,17 +175,17 @@ export function SaveOnOverview({ savings, linkToPage = false }: { savings: SaveO
             {savings.recent.map((r) => (
               <View key={r.planId} style={styles.recent}>
                 <View style={styles.grow}>
-                  <Text variant="label" tabular>{`${show(r.totalMinor)} in ${r.transfers} parts`}</Text>
+                  <Text variant="label" tabular>{S.recentRow(show(r.totalMinor), r.transfers)}</Text>
                   <Text variant="caption" color="textMuted">{formatDateTime(r.completedAt)}</Text>
                 </View>
-                <Text variant="label" color="moneyPositive" tabular>{`Saved ${show(r.savedMinor)}`}</Text>
+                <Text variant="label" color="moneyPositive" tabular>{S.saved(show(r.savedMinor))}</Text>
               </View>
             ))}
           </View>
         ) : null}
 
         <Text variant="caption" color="textMuted">{S.estimate}</Text>
-        {linkToPage ? <Button label={SAVE_ON.learnMore} variant="ghost" onPress={() => router.push("/save-on")} /> : null}
+        {linkToPage ? <Button label={words.learnMore} variant="ghost" onPress={() => router.push("/save-on")} /> : null}
       </View>
     </Card>
   );
