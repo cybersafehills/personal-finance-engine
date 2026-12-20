@@ -28,13 +28,14 @@ export function SaveOnOfferCard({
   onAccept: () => void;
   onLearnMore?: () => void;
 }) {
-  const words = useMessages().planning.saveOn;
+  const m = useMessages();
+  const words = m.planning.saveOn;
   const n = offer.parts.length;
   const capacity = offer.kind === "capacity";
   const exact = offer.feeBasis === "verified_tariff";
   const first = offer.parts[0]?.feeMinor ?? null;
   return (
-    <Card style={{ gap: space[2] }} accessibilityLabel={`${words.name}: ${capacity ? words.capacityTitle : words.savingTitle}`}>
+    <Card style={{ gap: space[2] }} accessibilityLabel={m.planning.labelled(words.name, capacity ? words.capacityTitle : words.savingTitle)}>
       <Text variant="caption" color="accent">
         {words.name.toUpperCase()}
       </Text>
@@ -79,7 +80,7 @@ export function SaveOnOfferCard({
       ) : null}
       {offer.source ? (
         <Text variant="caption" color="textMuted">
-          {words.source}: {offer.source.label}
+          {m.planning.labelled(words.source, offer.source.label)}
           {offer.source.asOf ? words.verified(offer.source.asOf.slice(0, 10)) : ""}
         </Text>
       ) : null}

@@ -5,6 +5,7 @@ import type { ColorToken } from "@/theme/tokens";
 import type { TextVariant } from "@/theme/typography";
 
 import { Text } from "./Text";
+import { useMessages } from "@/i18n/messages";
 
 const SIZES = {
   sm: "label",
@@ -36,6 +37,7 @@ export function MoneyAmount({
   unsigned?: boolean;
 }) {
   const { amountsHidden, fullPrivacy } = usePrivacy();
+  const t = useMessages().insights.ds;
   const hidden = fullPrivacy || (masked ?? amountsHidden);
 
   if (hidden) {
@@ -43,14 +45,14 @@ export function MoneyAmount({
       <Text
         variant={SIZES[size]}
         color="textMuted"
-        accessibilityLabel="Amount hidden"
+        accessibilityLabel={t.amountHidden}
       >
         ••••••
       </Text>
     );
   }
 
-  if (!Number.isSafeInteger(amountRwf) || (currency && !isCurrency(currency))) return <Text>Amount unavailable</Text>;
+  if (!Number.isSafeInteger(amountRwf) || (currency && !isCurrency(currency))) return <Text>{t.amountUnavailable}</Text>;
 
   const color: ColorToken = unsigned
     ? "textMuted"

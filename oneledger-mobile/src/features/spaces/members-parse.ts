@@ -2,6 +2,8 @@
 // fixed, user-facing `message` for every refusal (never database text), so a
 // 4xx message can be shown as is; anything else gets a generic line.
 
+import { getMessages } from "@/i18n/messages";
+
 export type WriteFailure = {
   ok: false;
   reason: "unavailable" | "unauthorized" | "mfa_required" | "error";
@@ -12,22 +14,21 @@ export type WriteResult<T extends object = object> = ({ ok: true } & T) | WriteF
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
-const GENERIC = "Couldn't do that. Check your connection and try again.";
-
 export function parseWriteFailure(status: number, body: unknown): WriteFailure {
   const b = isRecord(body) ? body : {};
+  const words = getMessages().spaces.spaces.write;
   if (status === 404 && b.error === "not_found" && typeof b.message === "string") {
     return { ok: false, reason: "error", message: b.message };
   }
-  if (status === 404) return { ok: false, reason: "unavailable", message: "This isn't available yet." };
-  if (status === 401) return { ok: false, reason: "unauthorized", message: "Please sign in again." };
+  if (status === 404) return { ok: false, reason: "unavailable", message: words.unavailable };
+  if (status === 401) return { ok: false, reason: "unauthorized", message: words.signIn };
   if (status === 403 && b.error === "mfa_required") {
-    return { ok: false, reason: "mfa_required", message: "Finish two-step verification to do that." };
+    return { ok: false, reason: "mfa_required", message: words.mfa };
   }
   if (status >= 400 && status < 500 && typeof b.message === "string" && b.message) {
     return { ok: false, reason: "error", message: b.message };
   }
-  return { ok: false, reason: "error", message: GENERIC };
+  return { ok: false, reason: "error", message: words.generic };
 }
 
 export function parseSimpleWrite(status: number, body: unknown): WriteResult {

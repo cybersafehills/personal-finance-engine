@@ -67,7 +67,7 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
   return (
     <Screen edges={embedded ? ["left", "right"] : undefined}>
       {/* As the Plan tab, its name is in the tab header. */}
-      {embedded ? null : <ScreenHeader title={words.title} subtitle={words.subtitle} />}
+      {embedded ? null : <ScreenHeader title={words.title} subtitle={words.subtitle} guideId="page-budget" />}
       {showDrafts && activeId && session ? (
         <BudgetDrafts key={`${session.user.id}:${activeId}`} scope={{ userId: session.user.id, workspaceId: activeId }} onActivated={refresh} />
       ) : null}

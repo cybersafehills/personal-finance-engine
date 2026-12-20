@@ -2,9 +2,12 @@
 
 English (`en`) and French (`fr`) are live; Kinyarwanda (`rw`) is prepared but not offered.
 
-- **Words** live in `messages/en.ts` (the source), `messages/fr.ts` and `messages/rw.ts`.
-  French must have every English key, or `tsc` fails. Kinyarwanda may leave keys out; they
-  show in English.
+- **Words** live in `messages/en.ts` (the source), `messages/fr.ts` and `messages/rw.ts`, plus one
+  file per app area in `areas/` (activity, insights, pay, planning, connect, account, spaces,
+  growth), each holding its English and French side by side. French must have every English
+  key, or `tsc` fails. Kinyarwanda may leave keys out; they show in English.
+- **Numbers and dates** go through `lib/money.ts` and `lib/kigali-time.ts`, which follow the
+  language ("12 500 RWF", "20 août"). Typed amounts read "12,50" as a decimal in French.
 - **Screens** call `useMessages()` and redraw when the language changes. Plain functions
   (services, validation) call `getMessages()` when they build a message.
 - **Which language**: the phone's language at first (as `Intl` reports it; on iOS this may
@@ -16,14 +19,24 @@ English (`en`) and French (`fr`) are live; Kinyarwanda (`rw`) is prepared but no
 
 ## Covered today
 
-The onboarding journey (welcome, questions, sign-up, email code, setup, camp, plans),
-sign-in and its two-step code screen, and the messages they show. The rest of the app is still English and moves over
-section by section: add a section to `en.ts`, translate it in `fr.ts`, switch the screens.
+The whole app, including the onboarding journey, settings and the account emails (the six
+Supabase Auth templates pick French from `user_metadata.locale`). Guide anchors and other ids
+stay English. Server sentences are translated by code or by their exact known English text;
+anything unrecognised is shown as sent.
 
-Not yet translated: text that comes from the server (for example the plan recommendation
-reason and server error sentences we don't recognise), plan names, the company line, the
-sign-up email, and the plain fallback screens used only when the journey flags are off
-(`get-started.tsx`, the plain `sign-up.tsx` and `verify-email.tsx`, `WelcomePages`).
+Still English, on purpose or because the server writes it:
+- Legal document bodies (privacy policy, terms); their screen chrome is French.
+- Plan and product names (Personal, Personal Plus, Business, Save On, Express, eKash, MoMo).
+- Server-written text: notification titles and bodies, insight and intelligence summaries,
+  report date labels and alerts, bill findings, statement coverage and warnings, Save On fee
+  source and validation sentences, USSD directory services (from `_en` columns), offer
+  headlines, support replies, sharing safety sentences.
+- The credit notices' figures and plan feature lists that come from `marketing/` and `web/shared`.
+- Native permission prompts and Shortcuts: need Expo `locales` and a native build. The French
+  names of Apple Shortcuts and Android settings controls in the connect guides are best guesses.
+- Development-only screens (motion lab).
+
+All French needs a native speaker's review before release.
 
 ## Turning on Kinyarwanda
 

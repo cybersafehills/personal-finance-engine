@@ -16,6 +16,7 @@ import { fonts, MAX_FONT_SCALE } from "@/theme/typography";
 
 import { Text } from "./Text";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 export type TextFieldProps = Omit<TextInputProps, "style"> & {
   label: string;
@@ -40,6 +41,7 @@ export type TextFieldProps = Omit<TextInputProps, "style"> & {
  */
 export function TextField({ label, help, error, leading, trailing, compact = false, prominent = false, appearance = "default", inputRef, ...input }: TextFieldProps) {
   const styles = useStyles();
+  const done = useMessages().common.done;
   const { colors, isDark } = useTheme();
   const id = useId();
   const [focused, setFocused] = useState(false);
@@ -92,9 +94,9 @@ export function TextField({ label, help, error, leading, trailing, compact = fal
       {doneBar ? (
         <InputAccessoryView nativeID={`${id}-done`}>
           <View style={styles.doneBar}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Done" onPress={Keyboard.dismiss} hitSlop={8} style={styles.doneButton}>
+            <Pressable accessibilityRole="button" accessibilityLabel={done} onPress={Keyboard.dismiss} hitSlop={8} style={styles.doneButton}>
               <Text variant="bodyStrong" color="accent">
-                Done
+                {done}
               </Text>
             </Pressable>
           </View>

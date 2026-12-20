@@ -83,6 +83,7 @@ import { withTimeout } from "@/lib/with-timeout";
 // MFA-gated mutations later).
 
 import { SIGN_IN_UNREACHABLE } from "@/features/auth/sign-in-problem";
+import { getMessages } from "@/i18n/messages";
 
 export type SignInResponse =
   | {
@@ -122,7 +123,7 @@ export function parseSignInResponse(
   if (status === 404) {
     return {
       ok: false,
-      message: "Sign-in from the app isn't available yet.",
+      message: getMessages().account.signInApi.unavailable,
     };
   }
 

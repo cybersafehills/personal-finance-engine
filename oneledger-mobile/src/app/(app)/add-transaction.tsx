@@ -145,7 +145,7 @@ export default function AddTransaction() {
 
   return (
     <Screen>
-      <ScreenHeader title={t.title} subtitle={t.subtitle} />
+      <ScreenHeader title={t.title} subtitle={t.subtitle} guideId="page-add-a-transaction" />
 
       {/* The money: which way, how much, and any fee, together at the top. */}
       <Card style={{ gap: space[3] }}>

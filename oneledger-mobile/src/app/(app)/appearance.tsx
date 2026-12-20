@@ -21,7 +21,7 @@ export default function Appearance() {
   const t = words.appearance;
   const copy = words.experience;
   return (
-    <MenuScreen title={t.title} subtitle={t.subtitle}>
+    <MenuScreen title={t.title} anchor="Appearance" subtitle={t.subtitle}>
       {/* Separate from the theme: changing one never changes the other. */}
       {experience.featureEnabled && experience.payAvailable ? (
         <MenuGroup title={copy.settingTitle} footer={copy.settingIntro}>

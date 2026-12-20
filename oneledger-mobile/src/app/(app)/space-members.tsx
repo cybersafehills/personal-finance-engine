@@ -23,6 +23,7 @@ import {
 import { getMemberNames, getMembers, getPendingInvites } from "@/features/spaces/members-queries";
 import { kindLabel, type Space } from "@/features/spaces/spaces";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n/messages";
 import { formatDateTime } from "@/lib/kigali-time";
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -35,16 +36,17 @@ import { useTheme } from "@/theme/ThemeProvider";
 // database would refuse.
 export default function SpaceMembers() {
   const { active } = useActiveSpace();
+  const t = useMessages().spaces.spaces.members;
 
   if (!active || active.kind === "personal") {
     return (
       <Screen>
-        <ScreenHeader guideId="spaces-page" title="Space & members" subtitle="Personal is yours alone. Create a shared Space to collaborate." />
+        <ScreenHeader guideId="spaces-page" title={t.title} subtitle={t.personalSubtitle} />
         <EmptyState
           variant="setup"
-          title="Nobody else is in your Personal Space"
-          description="Start a household or an organization, then invite the people you want in it."
-          action={<Button label="Create a Space" onPress={() => router.push("/create-space")} />}
+          title={t.personalEmptyTitle}
+          description={t.personalEmptyBody}
+          action={<Button label={t.createSpace} onPress={() => router.push("/create-space")} />}
         />
       </Screen>
     );
@@ -66,6 +68,7 @@ function SpaceMembersFor({ space: sp }: { space: Space }) {
   const { data, loading, error, refresh } = useQuery(load);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { bearer, spaces: { members: t } } = useMessages().spaces;
 
   // Your role as the Space's own member list says it (the switcher's copy can be stale).
   const myRole = data?.members.find((m) => m.isSelf)?.role ?? sp.role;
@@ -76,16 +79,16 @@ function SpaceMembersFor({ space: sp }: { space: Space }) {
       setMessage(null);
       const result = await run();
       setBusy(false);
-      if (!result.ok) setMessage(result.message ?? "Couldn't do that. Try again.");
+      if (!result.ok) setMessage(result.message ? bearer(result.message) : t.actFailed);
       refresh();
       return result.ok;
     },
-    [refresh],
+    [refresh, t, bearer],
   );
 
   return (
     <Screen>
-      <ScreenHeader guideId="spaces-page" title={sp.name} subtitle={`${kindLabel(sp.kind)} · members and invites`} />
+      <ScreenHeader guideId="spaces-page" title={sp.name} subtitle={t.subtitle(kindLabel(sp.kind))} />
 
       {sp.kind === "household" ? <HowHouseholdsWork /> : null}
 
@@ -97,12 +100,12 @@ function SpaceMembersFor({ space: sp }: { space: Space }) {
 
       {loading && !data ? (
         <Text variant="label" color="textMuted">
-          Loading…
+          {t.loading}
         </Text>
       ) : error && !data ? (
         <EmptyState
           title={error}
-          action={<Button label="Try again" variant="secondary" onPress={refresh} />}
+          action={<Button label={t.tryAgain} variant="secondary" onPress={refresh} />}
         />
       ) : data ? (
         <>
@@ -122,7 +125,7 @@ function SpaceMembersFor({ space: sp }: { space: Space }) {
             <>
               {data.invites.length > 0 ? (
                 <View style={{ gap: space[2] }}>
-                  <Text variant="bodyStrong">Pending invites</Text>
+                  <Text variant="bodyStrong">{t.pendingInvites}</Text>
                   {data.invites.map((invite) => (
                     <InviteRow
                       key={invite.id}
@@ -136,7 +139,7 @@ function SpaceMembersFor({ space: sp }: { space: Space }) {
               <InviteForm spaceName={sp.name} workspaceId={sp.id} onSent={refresh} />
             </>
           ) : null}
-          <Button label="Create another Space" variant="secondary" fullWidth onPress={() => router.push("/create-space")} />
+          <Button label={t.createAnother} variant="secondary" fullWidth onPress={() => router.push("/create-space")} />
         </>
       ) : null}
     </Screen>
@@ -145,6 +148,7 @@ function SpaceMembersFor({ space: sp }: { space: Space }) {
 
 function HowHouseholdsWork() {
   const [open, setOpen] = useState(false);
+  const t = useMessages().spaces.spaces.members;
   return (
     <Card style={{ gap: space[2] }}>
       <Pressable
@@ -153,18 +157,18 @@ function HowHouseholdsWork() {
         onPress={() => setOpen(!open)}
         style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }}
       >
-        <Text variant="bodyStrong">How households work</Text>
+        <Text variant="bodyStrong">{t.howTitle}</Text>
       </Pressable>
       {open ? (
         <View style={{ gap: space[2] }}>
           <Text variant="label" color="textSecondary">
-            Everyone here keeps their own OneLedger account and their own private transactions. Nothing is shared automatically.
+            {t.how1}
           </Text>
           <Text variant="label" color="textSecondary">
-            You choose, per account, what this household sees: nothing, transactions only, or the full balance.
+            {t.how2}
           </Text>
           <Text variant="label" color="textSecondary">
-            Every shared transaction can be marked as one person’s spending, split between people, or shared by the household. This only changes how the household’s reports count it; it never moves money.
+            {t.how3}
           </Text>
         </View>
       ) : null}
@@ -234,17 +238,18 @@ function MemberRow({
 }) {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [confirmOwner, setConfirmOwner] = useState(false);
+  const t = useMessages().spaces.spaces.members;
 
   return (
     <Card style={{ gap: space[2] }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>
         <Text variant="bodyStrong">{label}</Text>
         <Badge variant="neutral">{roleLabel(member.role)}</Badge>
-        {member.status === "invited" ? <Badge variant="neutral">Invited</Badge> : null}
-        {member.status === "suspended" ? <Badge variant="attention">Suspended</Badge> : null}
+        {member.status === "invited" ? <Badge variant="neutral">{t.invited}</Badge> : null}
+        {member.status === "suspended" ? <Badge variant="attention">{t.suspended}</Badge> : null}
       </View>
       <Text variant="caption" color="textMuted">
-        {member.joinedAt ? `Joined ${formatDateTime(member.joinedAt)}` : "Not yet joined"}
+        {member.joinedAt ? t.joined(formatDateTime(member.joinedAt)) : t.notJoined}
       </Text>
 
       {editable ? (
@@ -262,41 +267,41 @@ function MemberRow({
           {confirmOwner ? (
             <View style={{ gap: space[2] }}>
               <Text variant="label" color="textSecondary">
-                Make {label} an owner? Owners can change roles and remove anyone.
+                {t.makeOwnerQuestion(label)}
               </Text>
               <View style={{ flexDirection: "row", gap: space[2] }}>
                 <Button
-                  label="Make owner"
+                  label={t.makeOwner}
                   disabled={busy}
                   onPress={async () => {
                     setConfirmOwner(false);
                     await onRole("owner");
                   }}
                 />
-                <Button label="Cancel" variant="ghost" onPress={() => setConfirmOwner(false)} />
+                <Button label={t.cancel} variant="ghost" onPress={() => setConfirmOwner(false)} />
               </View>
             </View>
           ) : null}
 
           {!confirmRemove ? (
             <View style={{ flexDirection: "row" }}>
-              <Button label="Remove" variant="ghost" onPress={() => setConfirmRemove(true)} />
+              <Button label={t.remove} variant="ghost" onPress={() => setConfirmRemove(true)} />
             </View>
           ) : (
             <View style={{ gap: space[2] }}>
               <Text variant="label" color="textSecondary">
-                Remove {label} from this Space?
+                {t.removeQuestion(label)}
               </Text>
               <View style={{ flexDirection: "row", gap: space[2] }}>
                 <Button
-                  label="Yes, remove"
+                  label={t.yesRemove}
                   disabled={busy}
                   onPress={async () => {
                     const ok = await onRemove();
                     if (!ok) setConfirmRemove(false);
                   }}
                 />
-                <Button label="Cancel" variant="ghost" onPress={() => setConfirmRemove(false)} />
+                <Button label={t.cancel} variant="ghost" onPress={() => setConfirmRemove(false)} />
               </View>
             </View>
           )}
@@ -316,6 +321,7 @@ function InviteRow({
   onCancel(): Promise<boolean>;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const t = useMessages().spaces.spaces.members;
   return (
     <Card style={{ gap: space[1] }}>
       <Text variant="bodyStrong">{invite.email}</Text>
@@ -324,19 +330,19 @@ function InviteRow({
       </Text>
       {!confirming ? (
         <View style={{ flexDirection: "row" }}>
-          <Button label="Cancel invite" variant="ghost" onPress={() => setConfirming(true)} />
+          <Button label={t.cancelInvite} variant="ghost" onPress={() => setConfirming(true)} />
         </View>
       ) : (
         <View style={{ flexDirection: "row", gap: space[2] }}>
           <Button
-            label="Yes, cancel it"
+            label={t.yesCancel}
             disabled={busy}
             onPress={async () => {
               const ok = await onCancel();
               if (!ok) setConfirming(false);
             }}
           />
-          <Button label="Keep" variant="ghost" onPress={() => setConfirming(false)} />
+          <Button label={t.keep} variant="ghost" onPress={() => setConfirming(false)} />
         </View>
       )}
     </Card>
@@ -358,10 +364,11 @@ function InviteForm({
   const [error, setError] = useState<string | null>(null);
   // The link exists only in this state: never stored, gone when dismissed.
   const [sent, setSent] = useState<{ email: string; emailSent: boolean; link: string | null } | null>(null);
+  const { bearer, spaces: { members: t } } = useMessages().spaces;
 
   async function submit() {
     if (!isPlausibleEmail(email)) {
-      setError("Enter a valid email address.");
+      setError(t.invalidEmail);
       return;
     }
     setSending(true);
@@ -369,7 +376,7 @@ function InviteForm({
     const result = await inviteMember(workspaceId, email.trim(), role);
     setSending(false);
     if (!result.ok) {
-      setError(result.message);
+      setError(bearer(result.message));
       return;
     }
     setSent({ email: email.trim(), emailSent: result.emailSent, link: result.link });
@@ -379,15 +386,15 @@ function InviteForm({
 
   return (
     <Card style={{ gap: space[3] }}>
-      <Text variant="bodyStrong">Invite someone</Text>
+      <Text variant="bodyStrong">{t.inviteTitle}</Text>
       <TextField
-        label="Email"
+        label={t.email}
         value={email}
         onChangeText={(t) => {
           setEmail(t);
           if (error) setError(null);
         }}
-        placeholder="name@example.com"
+        placeholder={t.emailPlaceholder}
         keyboardType="email-address"
         autoCapitalize="none"
         autoCorrect={false}
@@ -395,7 +402,7 @@ function InviteForm({
         editable={!sending}
       />
       <RoleChips<InviteRole> options={INVITE_ROLE_OPTIONS} value={role} onPick={setRole} disabled={sending} />
-      <Button label="Send invite" fullWidth loading={sending} onPress={submit} />
+      <Button label={t.sendInvite} fullWidth loading={sending} onPress={submit} />
 
       {sent ? (
         <View style={{ gap: space[2] }} accessibilityLiveRegion="polite">
@@ -404,12 +411,12 @@ function InviteForm({
           </Text>
           {sent.link ? (
             <Button
-              label="Share link"
+              label={t.shareLink}
               variant="secondary"
-              onPress={() => Share.share({ message: `Join ${spaceName} on OneLedger: ${sent.link}` })}
+              onPress={() => Share.share({ message: t.shareMessage(spaceName, sent.link ?? "") })}
             />
           ) : null}
-          <Button label="Done" variant="ghost" onPress={() => setSent(null)} />
+          <Button label={t.done} variant="ghost" onPress={() => setSent(null)} />
         </View>
       ) : null}
     </Card>

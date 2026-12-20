@@ -8,6 +8,7 @@ import { gesture } from "@/motion/tokens";
 import { useDrag } from "@/motion/useDrag";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
 
 const COLUMNS = 16;
 const ROWS = 8;
@@ -40,6 +41,7 @@ export function ScratchReveal({ children, height = 140, brush = 22, threshold = 
   onReveal?: () => void;
 }) {
   const styles = useStyles();
+  const t = useMessages().insights.ds;
   const [cleared, setCleared] = useState<ReadonlySet<number>>(() => new Set());
   const [revealed, setRevealed] = useState(initiallyRevealed);
   const done = useRef(initiallyRevealed);
@@ -76,11 +78,11 @@ export function ScratchReveal({ children, height = 140, brush = 22, threshold = 
                 <View key={cell} style={[styles.cell, cleared.has(cell) && styles.gone]} />
               ))}
             </View>
-            <View style={styles.hint} pointerEvents="none"><Text variant="label" color="onSolid">Scratch to reveal</Text></View>
+            <View style={styles.hint} pointerEvents="none"><Text variant="label" color="onSolid">{t.scratch}</Text></View>
           </View>
         )}
       </View>
-      {revealed ? null : <Button label="Reveal without scratching" variant="ghost" size="sm" onPress={reveal} />}
+      {revealed ? null : <Button label={t.reveal} variant="ghost" size="sm" onPress={reveal} />}
     </View>
   );
 }

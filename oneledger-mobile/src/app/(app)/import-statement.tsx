@@ -114,7 +114,7 @@ export default function ImportStatement() {
 
   if (!data) {
     return frame(error
-      ? <EmptyState title={error} action={<Button label={m.common.tryAgain} onPress={refresh} />} />
+      ? <EmptyState title={m.planning.loadFailed} action={<Button label={m.common.tryAgain} onPress={refresh} />} />
       : <ActivityIndicator accessibilityLabel={m.planning.loadingAccounts} color={colors.accent} />);
   }
 

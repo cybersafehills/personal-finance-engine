@@ -1,5 +1,6 @@
 import { kigaliDayBoundsUtc } from "@/lib/kigali-time";
 import { toMinorUnits, type SupportedCurrency } from "@/lib/money";
+import { getMessages } from "@/i18n/messages";
 
 // Building a manually entered transaction. These are the rules of the web's
 // createManualTransaction (web/app/transactions/actions.ts), validated here
@@ -89,7 +90,7 @@ export function resolveWhen(when: When, nowMs: number): { ok: true; iso: string 
 
   const dateKey = when.dateKey.trim();
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
-  if (!match) return { ok: false, error: "Enter the date as YYYY-MM-DD." };
+  if (!match) return { ok: false, error: getMessages().account.manual.dateFormat };
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const probe = new Date(Date.UTC(year, month - 1, day));
   if (
@@ -97,17 +98,17 @@ export function resolveWhen(when: When, nowMs: number): { ok: true; iso: string 
     probe.getUTCMonth() !== month - 1 ||
     probe.getUTCDate() !== day
   ) {
-    return { ok: false, error: "That date doesn't exist." };
+    return { ok: false, error: getMessages().account.manual.noSuchDate };
   }
   const time = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(when.timeText.trim() || "12:00");
-  if (!time) return { ok: false, error: "Enter the time as HH:MM, 24-hour." };
+  if (!time) return { ok: false, error: getMessages().account.manual.timeFormat };
 
   const instant = new Date(
     kigaliDayBoundsUtc(dateKey).startUtc.getTime() +
       (Number(time[1]) * 60 + Number(time[2])) * 60_000,
   );
   if (instant.getTime() > nowMs + FUTURE_SLACK_MS) {
-    return { ok: false, error: "That time is in the future." };
+    return { ok: false, error: getMessages().account.manual.future };
   }
   return { ok: true, iso: instant.toISOString() };
 }
@@ -126,17 +127,17 @@ export function buildManualTransaction(
   nowMs: number,
 ): BuildResult {
   const amount = parseAmount(form.amountText, account.currency);
-  if (amount === null) return { ok: false, error: "Enter a valid amount." };
-  if (amount <= BigInt(0)) return { ok: false, error: "Amount must be greater than zero." };
-  if (amount > BigInt(MAX_MINOR)) return { ok: false, error: "That amount is too large." };
+  if (amount === null) return { ok: false, error: getMessages().account.manual.amount };
+  if (amount <= BigInt(0)) return { ok: false, error: getMessages().account.manual.positive };
+  if (amount > BigInt(MAX_MINOR)) return { ok: false, error: getMessages().account.manual.tooLarge };
 
   // Fees are only modelled on money going out (as on the web and in ingestion).
   let fee = BigInt(0);
   if (form.direction === "out" && form.feeText.trim()) {
     const parsed = parseAmount(form.feeText, account.currency);
-    if (parsed === null) return { ok: false, error: "Enter a valid fee amount." };
-    if (parsed < BigInt(0)) return { ok: false, error: "Fee cannot be negative." };
-    if (parsed > BigInt(MAX_MINOR)) return { ok: false, error: "That fee is too large." };
+    if (parsed === null) return { ok: false, error: getMessages().account.manual.fee };
+    if (parsed < BigInt(0)) return { ok: false, error: getMessages().account.manual.feeNegative };
+    if (parsed > BigInt(MAX_MINOR)) return { ok: false, error: getMessages().account.manual.feeTooLarge };
     fee = parsed;
   }
 
@@ -146,10 +147,10 @@ export function buildManualTransaction(
   const counterparty = form.counterpartyName.trim();
   const notes = form.notes.trim();
   if (counterparty.length > MAX_COUNTERPARTY) {
-    return { ok: false, error: `Keep the name under ${MAX_COUNTERPARTY} characters.` };
+    return { ok: false, error: getMessages().account.manual.nameLength(MAX_COUNTERPARTY) };
   }
   if (notes.length > MAX_NOTES) {
-    return { ok: false, error: `Keep the note under ${MAX_NOTES} characters.` };
+    return { ok: false, error: getMessages().account.manual.noteLength(MAX_NOTES) };
   }
 
   return {

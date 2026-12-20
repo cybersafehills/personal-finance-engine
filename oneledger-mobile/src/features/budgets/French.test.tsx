@@ -4,6 +4,8 @@ import SaveOn from "@/app/(app)/save-on";
 import Budgets from "@/app/(app)/budgets";
 import { resetLocaleForTests, setLocale } from "@/i18n/store";
 
+import { bearerText, serverDates } from "@/features/bills/server-words";
+
 import { alertText } from "./words";
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
@@ -45,6 +47,11 @@ describe("planning screens in French", () => {
     await render(<SaveOn />);
     expect(await screen.findByText("Activer Save On")).toBeTruthy();
     expect(screen.getByText("Gardez davantage sur chaque envoi")).toBeTruthy();
+  });
+
+  it("translates sentences and dates that arrive already written", () => {
+    expect(bearerText("That statement isn't available yet.", "statement")).toBe("Pas encore disponible\u00a0: ce relevé.");
+    expect(serverDates("Monday, August 24, 2026 at 02:03 PM")).toBe("lundi 24 août 2026 à 14:03");
   });
 
   it("leaves an alert it does not recognise as the server wrote it", () => {
