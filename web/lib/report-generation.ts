@@ -35,6 +35,7 @@ import type {
   ReportPayload,
 } from "./report-types";
 import { budgetAlertMessage, reportAlertMessage } from "./report-alert-messages";
+import { reserveCredit, finishCredit } from "./pricing-credits";
 import { generateReportCommentary } from "./ai/report-commentary";
 import {
   balanceScopeFor,
@@ -519,6 +520,7 @@ export type GenerationOutcome =
   | { status: "generated"; reportRunId: string }
   | { status: "already_exists"; reportRunId: string }
   | { status: "no_data_needed" }
+  | { status: "credits_exhausted" }
   /** The recipient is no longer an active member; no report is made. */
   | { status: "no_access" }
   | { status: "error"; message: string };
@@ -539,6 +541,10 @@ export async function generateDailyReportForCandidate(
   candidate: ReportPreferenceCandidate,
   nowInstant: Date,
 ): Promise<GenerationOutcome> {
+  let key: string | null = null;
+  let reportReserved = false;
+  let aiReserved = false;
+  let committed = false;
   try {
     const dateKey = previousCompleteDayKey(nowInstant, candidate.timezone);
     const { periodStartUtc, periodEndUtc } = dailyReportPeriod(
@@ -569,6 +575,11 @@ export async function generateDailyReportForCandidate(
       candidate.user_id,
     );
     if (access.status !== "allowed") return { status: "no_access" };
+    key = `${candidate.user_id}:${Math.floor(periodStartUtc.getTime() / 1000)}`;
+    const reservation = await reserveCredit(supabase, candidate.workspace_id, "reports", key);
+    if (reservation === "exhausted") return { status: "credits_exhausted" };
+    if (reservation === "reserved" || reservation === "committed") return { status: "no_data_needed" };
+    reportReserved = reservation === "acquired";
     const { scope } = access;
     const balanceScope = balanceScopeFor(scope);
 
@@ -708,7 +719,9 @@ export async function generateDailyReportForCandidate(
     // never blocking generation. generateReportCommentary already
     // swallows every failure mode and returns null; per-user opt-in via
     // report_preferences.include_ai_analysis is the gate here.
-    const aiPayload = candidate.include_ai_analysis
+    const aiReservation = candidate.include_ai_analysis ? await reserveCredit(supabase, candidate.workspace_id, "ai", key) : null;
+    aiReserved = aiReservation === "acquired";
+    const aiPayload = aiReserved || aiReservation === "disabled"
       ? await generateReportCommentary(
         reportPayload,
         [...alerts.map(reportAlertMessage), ...(
@@ -753,12 +766,19 @@ export async function generateDailyReportForCandidate(
       throw new Error(`insert failed: ${insertError.message}`);
     }
 
+    committed = true;
+    if (aiReserved) await finishCredit(supabase, candidate.workspace_id, "ai", key, aiPayload !== null);
     return { status: "generated", reportRunId: inserted!.id };
   } catch (err) {
     return {
       status: "error",
       message: err instanceof Error ? err.message : String(err),
     };
+  } finally {
+    if (key && !committed) {
+      if (reportReserved) await finishCredit(supabase, candidate.workspace_id, "reports", key, false).catch(() => {});
+      if (aiReserved) await finishCredit(supabase, candidate.workspace_id, "ai", key, false).catch(() => {});
+    }
   }
 }
 
@@ -814,6 +834,8 @@ export async function runDailyReportGenerationTick(
   };
 
   for (const candidate of due) {
+    const { data: allowed, error: scheduleError } = await supabase.rpc("pricing_report_schedule_allowed", { p_workspace: candidate.workspace_id, p_local_date: previousCompleteDayKey(nowInstant, candidate.timezone) });
+    if (scheduleError || allowed !== true) continue;
     const outcome = await generateDailyReportForCandidate(
       supabase,
       candidate,

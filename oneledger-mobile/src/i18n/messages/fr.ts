@@ -236,16 +236,16 @@ const fr: Messages = {
     units: { weekly: "semaine", monthly: "mois", yearly: "an" },
     reasons: {
       business: "Business ajoute l'analyse de trésorerie de votre entreprise et jusqu'à 3 personnes, vous compris.",
-      vipShared: "VIP comprend un Espace partagé pour un partenaire ou la famille.",
-      vipForecast: "VIP comprend la prévision de trésorerie pour anticiper les dépenses à venir.",
-      vipWallets: "VIP ajoute l'analyse multi-portefeuilles et supprime la limite de portefeuilles.",
+      vipShared: "Personal Plus comprend un Espace partagé pour un partenaire ou la famille.",
+      vipForecast: "Personal Plus comprend la prévision de trésorerie pour anticiper les dépenses à venir.",
+      vipWallets: "Personal Plus ajoute l'analyse multi-portefeuilles et supprime la limite de portefeuilles.",
       personal: "Personal couvre les dépenses du quotidien, les budgets et les objectifs d'épargne.",
       chose: (plan) => `Vous avez choisi ${plan}.`,
     },
     benefits: {
-      personal: ["Jusqu'à 5 portefeuilles", "5 budgets · 3 objectifs d'épargne", "Historique illimité des transactions", "Analyses et rapports au quotidien"],
-      vip: ["Portefeuilles, budgets et objectifs illimités", "Un Espace partagé pour votre foyer", "Alertes sur les paiements inhabituels", "Prévision de trésorerie"],
-      business: ["Tout ce que contient VIP", "Analyse de trésorerie de l'entreprise", "Jusqu'à 3 personnes, vous compris", "Rôles et accès d'équipe"],
+      personal: ["Jusqu'à 5 portefeuilles", "5 budgets · 3 objectifs d'épargne", "Historique illimité des transactions", "12 rapports · 5 relevés par mois"],
+      vip: ["Portefeuilles, budgets et objectifs illimités", "Partage avec jusqu'à 5 personnes", "12 analyses IA · 10 scans de factures par mois", "31 rapports · 20 relevés par mois"],
+      business: ["Approbations et rapprochement pour l'entreprise", "93 rapports · 50 relevés par mois", "Jusqu'à 3 personnes, vous compris", "20 scans de factures par mois"],
     },
   },
 

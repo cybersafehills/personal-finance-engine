@@ -246,16 +246,16 @@ const en = {
     /** Why a plan is suggested (features/growth/recommendation.ts). Plan names stay as sold. */
     reasons: {
       business: "Business adds cash-flow analysis for your business and up to 3 people, including you.",
-      vipShared: "VIP includes a Shared Space for a partner or family.",
-      vipForecast: "VIP includes cash-flow forecasting to prepare for future expenses.",
-      vipWallets: "VIP adds multi-wallet intelligence and removes the wallet limit.",
+      vipShared: "Personal Plus includes a Shared Space for a partner or family.",
+      vipForecast: "Personal Plus includes cash-flow forecasting to prepare for future expenses.",
+      vipWallets: "Personal Plus adds multi-wallet intelligence and removes the wallet limit.",
       personal: "Personal covers everyday spending, budgets and savings goals.",
       chose: (plan: string) => `You chose ${plan}.`,
     },
     benefits: {
-      personal: ["Up to 5 wallets", "5 budgets · 3 savings goals", "Unlimited transaction history", "Everyday insights & reports"],
-      vip: ["Unlimited wallets, budgets & goals", "A Shared Space for your household", "Unusual-payment insights", "Cash-flow forecasting"],
-      business: ["Everything in VIP", "Business cash-flow analysis", "Up to 3 people, including you", "Team roles & access"],
+      personal: ["Up to 5 wallets", "5 budgets · 3 savings goals", "Unlimited transaction history", "12 reports · 5 statements per month"],
+      vip: ["Unlimited wallets, budgets & goals", "Share with up to 5 people", "12 AI Insights · 10 invoice scans monthly", "31 reports · 20 statements monthly"],
+      business: ["Business approvals & reconciliation", "93 reports · 50 statements monthly", "Up to 3 people, including you", "20 invoice scans monthly"],
     },
   },
 

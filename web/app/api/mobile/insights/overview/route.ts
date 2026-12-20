@@ -32,7 +32,7 @@ export function GET(request: NextRequest) {
 
     const { workspaceId } = await resolveMobileWorkspace(p.workspaceId);
     requireFlag("INSIGHTS_CENTER", workspaceId);
-    await requireCustomPeriod(p.customPeriod, workspaceId);
+    await requireCustomPeriod(p.customPeriod, workspaceId, p.scope, p.tz);
 
     // One fetch covers the current and (if asked) the previous period.
     const prev = p.compare ? previousScope(p.scope) : null;

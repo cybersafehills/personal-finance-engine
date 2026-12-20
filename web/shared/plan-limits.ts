@@ -8,7 +8,7 @@
 // Only CREATING one more is ever refused. Existing records are never deleted, hidden or locked,
 // and reading, export, account deletion and security are never behind a plan (plans.ts).
 
-export type PlanLimitKind = "wallets" | "budgets" | "goals" | "members";
+export type PlanLimitKind = "wallets" | "budgets" | "goals" | "members" | "sources" | "rules" | "schedules" | "templates" | "email_recipients";
 
 export const PLAN_LIMIT_CODE = "plan_limit_reached" as const;
 
@@ -23,14 +23,14 @@ export type PlanLimitError = {
 
 type ErrorLike = { message?: unknown; details?: unknown; hint?: unknown; code?: unknown } | null | undefined;
 
-const KINDS: readonly string[] = ["wallets", "budgets", "goals", "members"];
+const KINDS: readonly string[] = ["wallets", "budgets", "goals", "members", "sources", "rules", "schedules", "templates", "email_recipients"];
 
 /** Reads a Supabase/PostgREST error (or any Error) and returns the typed limit error, or null. */
 export function parsePlanLimitError(error: ErrorLike | Error): PlanLimitError | null {
   if (!error || typeof error !== "object") return null;
   const e = error as { message?: unknown; hint?: unknown };
   const message = typeof e.message === "string" ? e.message : "";
-  const m = /plan_limit_reached:([a-z]+)/.exec(message);
+  const m = /plan_limit_reached:([a-z_]+)/.exec(message);
   if (!m || !KINDS.includes(m[1])) return null;
   const hint = typeof e.hint === "string" ? e.hint : "";
   const limitMatch = /limit=(\d+)/.exec(hint);
@@ -48,6 +48,11 @@ const NOUN: Record<PlanLimitKind, { one: string; many: string }> = {
   budgets: { one: "active budget", many: "active budgets" },
   goals: { one: "active savings goal", many: "active savings goals" },
   members: { one: "person, including the owner", many: "people, including the owner" },
+  sources: { one: "connected source", many: "connected sources" },
+  rules: { one: "custom rule", many: "custom rules" },
+  schedules: { one: "statement schedule", many: "statement schedules" },
+  templates: { one: "import template", many: "import templates" },
+  email_recipients: { one: "report email recipient", many: "report email recipients" },
 };
 
 export type PlanLimitWording = {
@@ -63,7 +68,7 @@ export function planLimitMessage(error: PlanLimitError, wording: PlanLimitWordin
   const noun = NOUN[error.kind];
   const head = error.limit === null
     ? `You have reached the limit your plan includes for ${noun.many}.`
-    : `Your plan includes up to ${error.limit} ${error.limit === 1 ? noun.one : noun.many}.`;
+    : error.limit === 0 ? `Upgrade your plan to create ${noun.many}.` : `Your plan includes up to ${error.limit} ${error.limit === 1 ? noun.one : noun.many}.`;
   const tail = error.kind === "members"
     ? "Existing members and pending invites stay as they are."
     : "Everything you already have stays available.";

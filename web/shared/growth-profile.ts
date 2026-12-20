@@ -38,7 +38,7 @@ export const paywallContext = (value: unknown): PaywallContext =>
 
 /** Approved display mapping; this does not migrate stored tiers or alter feature rights. */
 export function commercialPlanLabel(tier: string): string {
-  return ({ free: "Existing access", personal_plus: "Personal", household: "VIP", business: "Business" } as Record<string,string>)[tier] ?? "Plan unavailable";
+  return ({ free: "Free", personal_plus: "Personal", household: "Personal Plus", business: "Business" } as Record<string,string>)[tier] ?? "Plan unavailable";
 }
 
 /** Only intent, never a price, identity, redirect, permission or payment credential. */
