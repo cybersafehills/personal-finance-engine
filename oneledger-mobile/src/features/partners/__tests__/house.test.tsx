@@ -1,0 +1,94 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { resetRouterMock, router } from "@/test/router-mock";
+import { PartnerPreviewContext } from "../context";
+import { createOfferCounter } from "../counts";
+import { GiveawayBanner, invitePromo } from "../house";
+import { initialPartnerPreview } from "../model";
+import { PartnerPlacement } from "../PartnerOfferCard";
+import type { ReferralOffer, ReferralSummary } from "../../../../../web/shared/referrals";
+
+jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
+
+const offer = { headline: null, message: null, plan: "household" as const, referrerDays: 30, friendDays: 14, milestones: [{ friends: 3, days: 30 }, { friends: 10, days: 90 }], qualifyTransactions: 5, qualifyActiveDays: 3, qualifyWithinDays: 30, claimWindowDays: 14, maxRewards: 10, reviewed: false, endsAt: "2027-01-31T21:59:59Z" } satisfies ReferralOffer;
+const summary: ReferralSummary = { available: true, campaign: "Launch", code: "K7MP2QXR", url: null, offer, canApply: false, joined: 4, waiting: 0, counted: 4, rewards: [], invitation: null };
+
+beforeEach(() => resetRouterMock());
+
+describe("invitePromo", () => {
+  it("is there only while a campaign with a reward is running", () => {
+    expect(invitePromo(null)).toBeNull();
+    expect(invitePromo({ ...summary, available: false })).toBeNull();
+    expect(invitePromo({ ...summary, offer: null })).toBeNull();
+    expect(invitePromo({ ...summary, offer: { ...offer, referrerDays: 0, friendDays: 0 } })).toBeNull();
+  });
+  it("says what each side gets, without claiming they get the same when they don't", () => {
+    const promo = invitePromo(summary)!;
+    expect(promo.id).toBe("house-invite");
+    expect(promo.route).toBe("/referrals");
+    expect(promo.title).toBe("Give 14 days, get 30 days of Personal Plus");
+    expect(promo.body).toBe("Your friend gets 14 days of Personal Plus. You get 30 days once they get going.");
+    expect(invitePromo({ ...summary, offer: { ...offer, friendDays: 30 } })!.body).toBe("Your friend gets 30 days of Personal Plus, and so do you once they get going.");
+  });
+});
+
+describe("OneLedger's own promotion in a placement", () => {
+  it("shows even with partner delivery off, is labelled as OneLedger's, and opens Invite friends", async () => {
+    await render(<PartnerPlacement id="more" house={invitePromo(summary)}/>);
+    const banner = screen.getByTestId("house-banner-house-invite");
+    expect(screen.getByText("From OneLedger · Invite friends")).toBeTruthy();
+    expect(screen.queryByText(/Sponsored/)).toBeNull();
+    await fireEvent.press(banner);
+    expect(router.push).toHaveBeenCalledWith("/referrals");
+  });
+  it("shows nothing when there is neither an offer nor a promotion", async () => {
+    await render(<PartnerPlacement id="more"/>);
+    expect(screen.queryByTestId("partner-more-placement")).toBeNull();
+  });
+  it("is hidden when the platform switches the placement off", async () => {
+    const state = initialPartnerPreview();
+    const off = { ...state, enabled: true, placements: { ...state.placements, more: { ...state.placements.more, enabled: false } } };
+    const noop = () => {};
+    await render(<PartnerPreviewContext.Provider value={{ state: off, today: "2026-12-20", mode: "live", catalog: [], start: noop, stop: noop, reset: noop, update: noop, dismissHome: noop, hideBrand: noop, unhideBrand: noop, activeOffer: null, openOffer: noop, closeOffer: noop }}>
+      <PartnerPlacement id="more" house={invitePromo(summary)}/>
+    </PartnerPreviewContext.Provider>);
+    expect(screen.queryByTestId("house-banner-house-invite")).toBeNull();
+  });
+  it("draws as a slim strip where the placement uses the bar format", async () => {
+    const state = initialPartnerPreview();
+    const bar = { ...state, placements: { ...state.placements, more: { ...state.placements.more, format: "bar" as const } } };
+    const noop = () => {};
+    await render(<PartnerPreviewContext.Provider value={{ state: bar, today: "2026-12-20", mode: "off", catalog: [], start: noop, stop: noop, reset: noop, update: noop, dismissHome: noop, hideBrand: noop, unhideBrand: noop, activeOffer: null, openOffer: noop, closeOffer: noop }}>
+      <PartnerPlacement id="more" house={invitePromo(summary)}/>
+    </PartnerPreviewContext.Provider>);
+    expect(screen.getByTestId("house-bar-house-invite")).toBeTruthy();
+  });
+});
+
+it("never counts OneLedger's own promotions, so a batch of partner counts is never refused", async () => {
+  const send = jest.fn(async () => {});
+  const counter = createOfferCounter(send, () => "2026-12-20");
+  counter.setEnabled(true);
+  counter.view("house-invite", "more");
+  counter.open("house-invite", "more");
+  counter.view("33333333-3333-3333-3333-333333333333", "more");
+  await counter.flush();
+  expect(send).toHaveBeenCalledWith([{ offer: "33333333-3333-3333-3333-333333333333", placement: "more", views: 1, opens: 0, visits: 0 }]);
+  counter.setEnabled(false);
+});
+
+describe("GiveawayBanner", () => {
+  it("lays out what everyone gets, the next bonus and the end date", async () => {
+    await render(<GiveawayBanner summary={summary}/>);
+    expect(screen.getByText("Giveaway · ends 31 January")).toBeTruthy();
+    expect(screen.getByText("14 days")).toBeTruthy();
+    expect(screen.getByText("of Personal Plus for your friend")).toBeTruthy();
+    expect(screen.getByText("30 days")).toBeTruthy();
+    // Four friends counted already, so the next bonus is the one for ten.
+    expect(screen.getByText("+90 days")).toBeTruthy();
+    expect(screen.getByText("bonus for 10 friends")).toBeTruthy();
+  });
+  it("is not shown when no campaign with a reward is running", async () => {
+    await render(<GiveawayBanner summary={{ ...summary, offer: null }}/>);
+    expect(screen.queryByTestId("giveaway-banner")).toBeNull();
+  });
+});

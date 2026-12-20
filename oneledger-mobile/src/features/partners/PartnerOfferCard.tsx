@@ -12,7 +12,17 @@ import { offerCounts } from "./offer-counts";
 import type { CountSurface } from "./counts";
 import { PartnerArtwork } from "./PartnerArtwork";
 import { BrandBackdrop, BrandImage, BrandMark, SponsoredChip, useOfferLook } from "./OfferVisuals";
-import { nextIndex, placementOffers, placementReason, sponsorLabel, type PartnerOffer, type PlacementId, type PlacementPosition } from "./model";
+import { asHouse, houseSlide, HouseBanner, HouseBar, isHouseId, type HousePromo } from "./house";
+import { initialPlacements, nextIndex, placementOffers, placementReason, sponsorLabel, type PartnerOffer, type PlacementId, type PlacementPosition } from "./model";
+
+/** The partner offer after `index`, skipping OneLedger's own promotions (a pair of squares is always two partners). */
+function nextPartner(offers: PartnerOffer[], index: number): PartnerOffer | undefined {
+  for (let step = 1; step < offers.length; step++) {
+    const offer = offers[(index + step) % offers.length];
+    if (offer && !asHouse(offer)) return offer;
+  }
+  return undefined;
+}
 
 export function PartnerPreviewNotice() {
   const { mode } = usePartnerPreview();
@@ -127,13 +137,20 @@ export function PartnerOfferBar({ offer }: { offer: PartnerOffer }) {
  * One placement, driven by Partner Placement Settings: static card or auto-rotating carousel.
  * Rotation pauses while `paused` (typing/submitting), when the user prefers reduced motion, and on the last creative if not looping.
  */
-export function PartnerPlacement({ id, ready = true, paused = false, blockedBy = null, slot }: { id: PlacementId; ready?: boolean; paused?: boolean; blockedBy?: string | null; slot?: PlacementPosition }) {
+/**
+ * One placement. `house` adds OneLedger's own promotion (such as Invite friends) to the rotation: it shows even
+ * when partner delivery is off, is never counted, and is hidden only when the platform switches the placement off.
+ */
+export function PartnerPlacement({ id, ready = true, paused = false, blockedBy = null, slot, house = null }: { id: PlacementId; ready?: boolean; paused?: boolean; blockedBy?: string | null; slot?: PlacementPosition; house?: HousePromo | null }) {
   const { state, today, dismissHome, mode, catalog } = usePartnerPreview();
   const guides = useGuides();
   const { colors } = useTheme();
   const styles = useStyles();
-  const config = state.placements[id];
-  const offers = placementOffers(state, id, today, catalog);
+  // A server without this placement yet still gets the app's default for it.
+  const config = state.placements[id] ?? initialPlacements()[id];
+  const partnerOffers = mode === "off" || !state.placements[id] ? [] : placementOffers(state, id, today, catalog);
+  const offers = house && config.enabled ? [...partnerOffers, houseSlide(house)] : partnerOffers;
+  const partnerOnly = offers.filter(offer => !asHouse(offer));
   const count = offers.length;
   const [index, setIndex] = useState(0);
   const reduceMotion = useMotionReduced();
@@ -150,7 +167,8 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
     }, config.intervalSec * 1000);
     return () => clearTimeout(timer);
   }, [rotates, current, count, config.loop, config.intervalSec, fade]);
-  const shownIds = mode === "live" && count ? [offers[current]?.id, config.format === "square" && count > 1 ? offers[(current + 1) % count]?.id : undefined].filter((x): x is string => !!x).join(",") : "";
+  const shownHouse = !!offers[current] && !!asHouse(offers[current]);
+  const shownIds = mode === "live" && count && !shownHouse ? [offers[current]?.id, config.format === "square" && partnerOnly.length > 1 ? nextPartner(offers, current)?.id : undefined].filter((x): x is string => !!x && !isHouseId(x)).join(",") : "";
   // Counted only while this screen is in front and the placement really shows here (slot matches, nothing blocks it).
   const focused = useIsFocused();
   const visible = focused && !!shownIds && !(slot && config.position !== slot) && !guides?.active && ready;
@@ -158,21 +176,23 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
   // A screen with a top and a bottom slot shows the placement only where the platform put it.
   if (slot && config.position !== slot) return null;
   // Customers get a live placement only from the platform; the "why is nothing here" notes are for design review only.
-  if (mode === "off") return null;
+  if (mode === "off" && !house) return null;
   // Design-preview aid: when the preview is on, never fail silently; say why nothing is shown.
-  const why = guides?.active ? "A guide is open" : !count ? (placementReason(state, id, today) ?? "No eligible example offer matches your language, interests and hidden brands") : !ready ? (blockedBy ?? "Essential content has not loaded yet") : null;
+  const why = guides?.active ? "A guide is open" : !count && mode === "off" ? "Nothing to show" : !count ? (placementReason(state, id, today) ?? "No eligible example offer matches your language, interests and hidden brands") : !ready ? (blockedBy ?? "Essential content has not loaded yet") : null;
   if (why) return mode === "preview" && config.enabled ? <View testID={`partner-${id}-waiting`} style={{ gap: 2, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderStrong }}><Text variant="caption" color="textMuted">Sponsored preview is waiting</Text><Text variant="caption" color="textMuted">{why}. Real placements stay hidden in this state.</Text></View> : null;
   const format = config.format;
   const first = offers[current];
-  const second = offers[(current + 1) % count];
+  const second = nextPartner(offers, current) ?? first;
+  const promo = asHouse(first);
   // "square" is a pair when there are two creatives to show; a lone creative (or "half") is one half-width square.
-  const pair = format === "square" && count > 1;
-  const single = format === "half" || (format === "square" && count <= 1);
+  const pair = format === "square" && partnerOnly.length > 1;
+  const single = format === "half" || (format === "square" && partnerOnly.length <= 1);
   const dots = config.mode === "carousel" && count > 1 ? <View style={styles.dots} accessibilityLabel={`Offer ${current + 1} of ${count}`}>{offers.map((offer, i) => <Pressable key={offer.id} accessibilityRole="button" accessibilityLabel={`Show offer ${i + 1} of ${count}`} hitSlop={10} onPress={() => setIndex(i)} style={[styles.dot, { backgroundColor: i === current ? colors.accent : colors.borderStrong, width: i === current ? 18 : 6 }]}/>)}</View> : null;
   return <OfferSurfaceContext.Provider value={id}><View testID={id === "home" ? "partner-home-placement" : `partner-${id}-placement`} style={{ gap: 6 }}>
-    {format === "bar" ? null : <PartnerPreviewNotice/>}
+    {format === "bar" || promo ? null : <PartnerPreviewNotice/>}
     <Animated.View style={{ opacity: fade }}>
-      {format === "bar" ? <PartnerOfferBar offer={first}/>
+      {promo ? (format === "bar" ? <HouseBar promo={promo}/> : <HouseBanner promo={promo}/>)
+        : format === "bar" ? <PartnerOfferBar offer={first}/>
         : format === "tall" ? <PartnerOfferCard offer={first} compact onDismiss={id === "home" ? dismissHome : undefined}/>
         : single ? <View style={{ flexDirection: "row" }}><View style={{ width: "50%", paddingRight: 5 }}><PartnerSquareCard offer={first}/></View></View>
         : pair ? <View style={{ flexDirection: "row", gap: 10 }}><View style={{ flex: 1 }}><PartnerSquareCard offer={first}/></View><View style={{ flex: 1 }}><PartnerSquareCard offer={second}/></View></View>

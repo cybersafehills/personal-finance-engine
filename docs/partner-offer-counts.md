@@ -56,6 +56,18 @@ Console → Placement settings → **Turn counting OFF**. The app stops at its n
 minutes) and drops anything not yet sent. Existing totals stay and remain readable in the console. Turning
 delivery off also stops counting.
 
+## The More placement and OneLedger's own promotions
+
+A sixth placement, `more`, puts a banner on the More tab after its first section (hidden while the person is searching).
+
+- Partner offers rotate there like on any other placement, set in Console → Partners & Placements → Placement settings.
+- OneLedger's own promotions ("house" promotions) join the same rotation. The first one is **Invite friends**: it appears only while a referral campaign with a reward is running, and it opens the Invite friends screen inside the app.
+- House promotions are not advertising. They are labelled "From OneLedger", never "Sponsored", carry no external link, and are never counted (ids starting `house-` are skipped by the app before anything is sent).
+- The delivery master switch does not affect them; switching the `more` placement off does hide them.
+- The Invite friends screen itself now opens with a giveaway banner: what the friend gets, what the inviter gets, the next bonus and the end date, all read from the running campaign. With no campaign running, the banner is not shown.
+
+Code: `oneledger-mobile/src/features/partners/house.tsx` (promotions and banners), `features/referrals/MorePromo.tsx` (the More banner), `app/(app)/referrals.tsx` (giveaway banner).
+
 ## Code map
 
 | Part | Where |

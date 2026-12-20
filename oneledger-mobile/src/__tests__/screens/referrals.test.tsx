@@ -26,6 +26,10 @@ it("leads with the offer, the code and a ready-made message", async () => {
   const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
   await show({});
   expect(await screen.findByText("Give 14 days, get 30 days of Personal Plus")).toBeTruthy();
+  // The giveaway banner leads; the code card below it does not repeat the offer.
+  expect(screen.getByTestId("giveaway-banner")).toBeTruthy();
+  expect(screen.getAllByText("Give 14 days, get 30 days of Personal Plus")).toHaveLength(1);
+  expect(screen.getByText("Your invitation")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
   expect(screen.getByText("K7MP 2QXR")).toBeTruthy();
   expect(screen.getByLabelText("Joined: 2")).toBeTruthy();
@@ -42,6 +46,7 @@ it("leads with the offer, the code and a ready-made message", async () => {
 it("with no offer running it is still useful, and earned days stay in sight", async () => {
   const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
   await show({ available: false, offer: null, code: null, url: null, rewards: [reward] });
+  expect(screen.queryByTestId("giveaway-banner")).toBeNull();
   await fireEvent.press(await screen.findByRole("button", { name: "Share OneLedger" }));
   expect(share).toHaveBeenLastCalledWith({ message: expect.stringContaining("https://www.oneledger.me") });
   expect(screen.getByText("Free days earned: 30")).toBeTruthy();

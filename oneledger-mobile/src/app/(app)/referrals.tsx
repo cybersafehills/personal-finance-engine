@@ -9,6 +9,7 @@ import { fetchMoreFlags } from "@/api/mobile-api";
 import { useMoreFlags } from "@/features/more/flags-cache";
 import { applyReferral, loadReferrals, type ApplyResult } from "@/features/referrals/actions";
 import { REFERRALS_KEY } from "@/features/referrals/InviteRow";
+import { GiveawayBanner } from "@/features/partners/house";
 import { useQuery } from "@/hooks/useQuery";
 import { formatDayMonth } from "@/lib/kigali-time";
 import { haptic } from "@/motion/haptics";
@@ -17,7 +18,7 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { radii, space } from "@/theme/tokens";
 import {
-  daysOf, earnedDays, invitationText, nextMilestone, offerRules, offerTitle, qualifyText, referralCodeFrom, rewardPlanLabel,
+  daysOf, earnedDays, invitationText, nextMilestone, offerRules, qualifyText, referralCodeFrom, rewardPlanLabel,
   rewardState, rewardTitle, shareMessage, spacedCode, type ReferralInvitation, type ReferralOffer, type ReferralSummary,
 } from "../../../../web/shared/referrals";
 
@@ -49,6 +50,8 @@ function InviteFriends() {
         <EmptyState title="Invitations couldn’t load" description={error ?? undefined} action={<Button label="Try again" onPress={refresh} />} />
       ) : <>
         {error ? <Text variant="caption" color="attention" accessibilityRole="alert">{error}</Text> : null}
+        {/* The giveaway at a glance, only while a campaign with a reward is running. */}
+        <GiveawayBanner summary={data} />
         {data.invitation ? <Invitation invitation={data.invitation} /> : null}
         {data.canApply ? <EnterCode offer={data.offer} initial={typeof code === "string" ? code : ""} onDone={refresh} /> : code && !data.invitation ? (
           <Card><Text>Codes are for people who are new to OneLedger. You can still invite friends of your own.</Text></Card>
@@ -102,7 +105,7 @@ function Invite({ summary }: { summary: ReferralSummary }) {
         <Rect x="0" y="0" width="1" height="1" fill="url(#inviteHero)" />
       </Svg>
       <View style={styles.heroIcon}><Feather name="gift" size={22} color={colors.onSolid} /></View>
-      <Text variant="title" color="onSolid" accessibilityRole="header">{offer ? offerTitle(offer) : "Share OneLedger"}</Text>
+      <Text variant="title" color="onSolid" accessibilityRole="header">{offer ? "Your invitation" : "Share OneLedger"}</Text>
       <Text style={styles.heroText}>{offer ? offer.message ?? "When a friend gets going, the free days are added for you." : "No offer is running right now, but you can still tell someone about OneLedger."}</Text>
       {code ? (
         <View accessible accessibilityLabel={`Your code: ${code.split("").join(" ")}`} style={styles.code}>

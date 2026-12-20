@@ -30,7 +30,8 @@ export function createOfferCounter(send: Sender, today: () => string = () => kig
   const schedule = () => { if (!timer) timer = setTimeout(() => { timer = null; void flush(); }, FLUSH_AFTER_MS); };
 
   function add(kind: CountKind, offer: string, placement: CountSurface) {
-    if (!enabled || offer.startsWith("example-")) return;
+    // Fictional preview offers and OneLedger's own promotions ("house-") are never counted.
+    if (!enabled || offer.startsWith("example-") || offer.startsWith("house-")) return;
     if (kind === "view") {
       // One view per offer and place per day while the app stays open, so a carousel coming round again is
       // not a new view. Nothing is stored on the phone, so reopening the app the same day can count again.

@@ -112,6 +112,17 @@ describe("Option B More", () => {
     await fireEvent.press(screen.getByRole("link", { name: "Invite friends" }));
     expect(router.push).toHaveBeenLastCalledWith("/referrals");
   });
+  it("puts a banner after the first section, with the Invite friends promotion while a reward is running", async () => {
+    mockReferrals.mockResolvedValue({ available: true, offer: { headline: null, plan: "household", referrerDays: 30, friendDays: 14, milestones: [] }, canApply: false, invitation: null, counted: 0 });
+    mockFlags.mockResolvedValue({ referrals: true });
+    await render(<More />);
+    const banner = await screen.findByTestId("house-banner-house-invite");
+    expect(screen.getByText("From OneLedger · Invite friends")).toBeTruthy();
+    await fireEvent.press(banner);
+    expect(router.push).toHaveBeenLastCalledWith("/referrals");
+    await fireEvent.changeText(screen.getByLabelText("Search tools"), "wallet");
+    expect(screen.queryByTestId("house-banner-house-invite")).toBeNull();
+  });
   it("keeps Invite friends out of sight, and asks nothing, where it is off", async () => {
     mockReferrals.mockClear();
     await render(<More />);

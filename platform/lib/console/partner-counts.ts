@@ -20,6 +20,7 @@ export const SURFACE_NAMES: Record<string, string> = {
   "pay-merchant": "Pay a merchant",
   plan: "Plan",
   transactions: "Transactions",
+  more: "More tab",
   offers: "Offers & partners list",
 };
 export const surfaceName = (id: string) => SURFACE_NAMES[id] ?? id;

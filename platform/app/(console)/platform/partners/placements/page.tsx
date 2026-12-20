@@ -19,6 +19,7 @@ const NAMES: Record<string, { label: string; where: string }> = {
   "pay-merchant": { label: "Pay a merchant", where: "Below the Prepare payment button" },
   plan: { label: "Plan", where: "Under the header" },
   transactions: { label: "Transactions", where: "Under the header, above the list" },
+  more: { label: "More", where: "Between the sections of the More tab. OneLedger's own Invite friends banner also rotates here while a referral campaign runs, even with delivery off. Switching this placement off hides both" },
 };
 const FORMATS = [["wide", "Wide banner (medium-widget proportions)"], ["square", "Square pair (two small-widget cards)"], ["tall", "Tall card"], ["bar", "Slim bar"]];
 
