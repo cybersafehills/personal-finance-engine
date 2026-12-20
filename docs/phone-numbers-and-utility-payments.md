@@ -2,7 +2,7 @@
 
 ## Verified phone numbers (`20270328000000`)
 
-Production-readiness follow-ups `20270329000000` through `20270329000005` add a protected runtime switch, quotas, delivery state, exclusive ownership, recent authentication and separate fixed-utility release control. See [the runbook](sms-verification-runbook.md) for configuration and the [readiness report](sms-verification-readiness-results.md) for local evidence. The descriptions below refer to the original feature; the runbook is authoritative for launch.
+Production-readiness follow-ups `20270401000000` through `20270401000005` add a protected runtime switch, quotas, delivery state, exclusive ownership, recent authentication and separate fixed-utility release control. See [the runbook](sms-verification-runbook.md) for configuration and the [readiness report](sms-verification-readiness-results.md) for local evidence. The descriptions below refer to the original feature; the runbook is authoritative for launch.
 
 A person proves a Rwandan mobile number with a texted 6-digit code. Up to three
 numbers; one is primary (the phone they transact from). Codes are stored as an
