@@ -39,7 +39,7 @@ export default function More() {
   const invite = groups.find((group) => group.title === INVITE_TITLE)?.links[0];
   const help = groups.find((group) => group.title === HELP_TITLE)?.links ?? [];
   const showContact = matches(`contact us email help ${CONTACT_EMAIL}`);
-  const showSettings = matches("settings appearance theme dark light notifications alerts report schedule pay button app lock face id security password two-step privacy policy terms hide balances data export delete account plan billing device sync");
+  const showSettings = matches("settings appearance app style classic minimal theme dark light notifications alerts report schedule pay button app lock face id security password two-step privacy policy terms hide balances data export delete account plan billing device sync");
   const searchedTracking = !!query && "automatic recording tracking this phone iphone shortcuts setup".includes(query);
   async function open(url: string, problem: string) {
     setMessage(null);
@@ -54,7 +54,8 @@ export default function More() {
   return (
     <MenuScreen title="More" root>
       <ProfileSummary onPress={() => router.push("/profile")} />
-      {!query ? <AppStyleSwitch /> : null}
+      {/* Classic / Minimal, near the top in both styles and through any search. */}
+      <AppStyleSwitch />
       {/* Minimal keeps More quiet: the tracking invitation stays in Settings, and shows here only when searched for. */}
       {(!query && !minimal) || searchedTracking ? <TrackingConsole always={searchedTracking} /> : null}
       <TextField compact appearance="menu" label="Search tools" placeholder="Search tools" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} returnKeyType="search" leading={<Feather name="search" size={19} color={colors.textMuted} />} />

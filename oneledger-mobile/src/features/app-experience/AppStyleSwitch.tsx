@@ -1,7 +1,8 @@
 import { StyleSheet, View } from "react-native";
 
-import { SegmentedControl, Text } from "@/components/ds";
+import { SegmentedControl } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
+import { MenuGroup } from "@/features/settings/MenuUI";
 
 import type { AppExperience } from "../../../../web/shared/app-experience";
 import { useAppExperience } from "./ExperienceLaunch";
@@ -13,10 +14,11 @@ const STYLES = [
 ] as const;
 
 /**
- * The App style switch at the top of More, in both Classic and Minimal
- * (09_MINIMAL_MODE.md §3.6). It writes the same App Experience choice as Settings
- * (this phone only when that is how it is saved). The theme lives on the header's
- * own button, so it is not repeated here. Hidden while App Experience is off.
+ * The Experience section near the top of More: the Classic / Minimal switch, shown the
+ * same way in both styles and never hidden by a search, so the way back is always in
+ * plain sight. It writes the same App Experience choice as Settings (this phone only
+ * when that is how it is saved). The theme lives on the header's own button. Hidden
+ * only while App Experience is off for the account, when there is nothing to switch to.
  */
 export function AppStyleSwitch() {
   const { session } = useSession();
@@ -32,11 +34,12 @@ export function AppStyleSwitch() {
   }
 
   return (
-    <View style={styles.row}>
-      <Text variant="caption" color="textMuted">App style</Text>
-      <SegmentedControl label="App style" options={STYLES} value={resolved.selected} onChange={(v) => void chooseStyle(v)} disabled={!userId} inverse={resolved.effective === "express"} />
-    </View>
+    <MenuGroup title="Experience">
+      <View testID="app-style-switch" style={styles.row}>
+        <SegmentedControl label="App style" options={STYLES} value={resolved.selected} onChange={(v) => void chooseStyle(v)} disabled={!userId} inverse={resolved.effective === "express"} />
+      </View>
+    </MenuGroup>
   );
 }
 
-const styles = StyleSheet.create({ row: { gap: 8 } });
+const styles = StyleSheet.create({ row: { padding: 8 } });
