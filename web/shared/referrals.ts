@@ -133,14 +133,16 @@ export const daysOf = (n: number): string => `${n} ${n === 1 ? "day" : "days"}`;
 const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 type Days = Pick<ReferralOffer, "plan" | "referrerDays" | "friendDays">;
-/** "Give 14 days, get 30 days of Personal Plus" */
+/** "14 free days" */
+export const freeDays = (n: number): string => `${n} free ${n === 1 ? "day" : "days"}`;
+/** "Get 14 free days of Personal and give 7 days": what you get comes first. */
 export function offerTitle(o: Days & { headline?: string | null }): string {
   if (o.headline) return o.headline;
   const plan = rewardPlanLabel(o.plan);
   if (o.referrerDays && o.friendDays) {
-    return o.referrerDays === o.friendDays ? `${daysOf(o.referrerDays)} of ${plan} for you both` : `Give ${daysOf(o.friendDays)}, get ${daysOf(o.referrerDays)} of ${plan}`;
+    return o.referrerDays === o.friendDays ? `${freeDays(o.referrerDays)} of ${plan} for you both` : `Get ${freeDays(o.referrerDays)} of ${plan} and give ${daysOf(o.friendDays)}`;
   }
-  return o.referrerDays ? `Get ${daysOf(o.referrerDays)} of ${plan} per friend` : `Give friends ${daysOf(o.friendDays)} of ${plan}`;
+  return o.referrerDays ? `Get ${freeDays(o.referrerDays)} of ${plan} per friend` : `Give friends ${freeDays(o.friendDays)} of ${plan}`;
 }
 
 /** What a friend has to do, in one sentence fragment: "record 5 transactions on 3 different days within 30 days of joining". */
@@ -163,9 +165,14 @@ export function offerRules(o: ReferralOffer, formatDate: (iso: string) => string
 }
 
 export function shareMessage(summary: Pick<ReferralSummary, "offer" | "code" | "url">): string {
-  const gift = summary.offer?.friendDays ? ` You get ${daysOf(summary.offer.friendDays)} of ${rewardPlanLabel(summary.offer.plan)} free once you are up and running.` : "";
+  return `${shareText(summary)}${summary.url ? ` ${summary.url}` : ""}`;
+}
+
+/** The invitation without its link, for share sheets that carry the link on its own and show it as a card. */
+export function shareText(summary: Pick<ReferralSummary, "offer" | "code">): string {
+  const gift = summary.offer?.friendDays ? ` You get ${freeDays(summary.offer.friendDays)} of ${rewardPlanLabel(summary.offer.plan)} once you are up and running.` : "";
   const code = summary.code?.length === 8 ? ` My code is ${summary.code}.` : "";
-  return `I use OneLedger to keep track of my money. Join me.${gift}${code}${summary.url ? ` ${summary.url}` : ""}`;
+  return `Join me on OneLedger, the simple way to see all your money in one place.${gift}${code}`;
 }
 
 /** The next bonus still ahead, or null. */

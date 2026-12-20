@@ -117,7 +117,7 @@ describe("Option B More", () => {
     mockFlags.mockResolvedValue({ referrals: true });
     await render(<More />);
     const banner = await screen.findByTestId("house-banner-house-invite");
-    expect(screen.getByText("From OneLedger · Invite friends")).toBeTruthy();
+    expect(screen.getByText("From OneLedger · Invite & earn")).toBeTruthy();
     await fireEvent.press(banner);
     expect(router.push).toHaveBeenLastCalledWith("/referrals");
     await fireEvent.changeText(screen.getByLabelText("Search tools"), "wallet");

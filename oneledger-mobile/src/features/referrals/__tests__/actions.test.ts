@@ -38,7 +38,7 @@ it("says in More what is worth opening the page for", () => {
   const hint = (raw: Record<string, unknown>) => inviteHint(parseReferralSummary(raw, null), "Share OneLedger");
   expect(inviteHint(null, "Share OneLedger")).toBe("Share OneLedger");
   expect(hint({ available: false })).toBe("Share OneLedger");
-  expect(hint({ offer })).toBe("Give 14 days, get 30 days of Personal Plus");
+  expect(hint({ offer })).toBe("Get 30 free days of Personal Plus and give 14 days");
   expect(hint({ offer, can_apply: true })).toMatch(/Add their code/);
   expect(hint({ offer, invitation: { status: "attributed", rewards: true } })).toMatch(/free days are waiting/);
 });

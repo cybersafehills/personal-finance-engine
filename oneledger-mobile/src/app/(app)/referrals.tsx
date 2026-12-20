@@ -1,7 +1,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Pressable, Share, StyleSheet, View } from "react-native";
+import { Platform, Pressable, Share, StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { Button, Card, EmptyState, ListGroup, ListRow, ProgressBar, QrCode, Screen, ScreenHeader, SkeletonBlock, Text, TextField } from "@/components/ds";
@@ -19,7 +19,7 @@ import { fonts } from "@/theme/typography";
 import { radii, space } from "@/theme/tokens";
 import {
   daysOf, earnedDays, invitationText, nextMilestone, offerRules, qualifyText, referralCodeFrom, rewardPlanLabel,
-  rewardState, rewardTitle, shareMessage, spacedCode, type ReferralInvitation, type ReferralOffer, type ReferralSummary,
+  rewardState, rewardTitle, shareMessage, shareText, spacedCode, type ReferralInvitation, type ReferralOffer, type ReferralSummary,
 } from "../../../../web/shared/referrals";
 
 const WEBSITE = "https://www.oneledger.me";
@@ -95,8 +95,10 @@ function Invite({ summary }: { summary: ReferralSummary }) {
   const { offer, code, url } = summary;
   async function share() {
     setProblem(false);
-    const message = code ? shareMessage(summary) : `I use OneLedger to keep track of my money. Have a look: ${WEBSITE}`;
-    try { await Share.share({ message }); } catch { setProblem(true); }
+    // iOS shows a link passed on its own as a card with a picture and title; Android only sends text.
+    const content = !code ? { message: `I use OneLedger to keep track of my money. Have a look: ${WEBSITE}` }
+      : Platform.OS === "ios" && url ? { message: shareText(summary), url } : { message: shareMessage(summary) };
+    try { await Share.share(content); } catch { setProblem(true); }
   }
   return (
     <View style={styles.hero}>
@@ -111,15 +113,22 @@ function Invite({ summary }: { summary: ReferralSummary }) {
         <View accessible accessibilityLabel={`Your code: ${code.split("").join(" ")}`} style={styles.code}>
           <Text variant="caption" style={styles.heroText}>Your code</Text>
           <Text selectable variant={code.length === 8 ? "display" : "label"} color="onSolid" style={code.length === 8 ? styles.codeText : undefined}>{spacedCode(code)}</Text>
+          <Text variant="caption" style={styles.heroHint}>Press and hold to copy</Text>
         </View>
       ) : null}
-      <Button label={code ? "Share invitation" : "Share OneLedger"} fullWidth onPress={() => void share()} />
+      <Button label={code ? "Share invite link" : "Share OneLedger"} fullWidth onPress={() => void share()} />
       {url ? (
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: qr }} onPress={() => setQr(!qr)} style={styles.qrToggle}>
-          <Text variant="bodyStrong" color="onSolid">{qr ? "Hide QR code" : "Show a QR code"}</Text>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: qr }} onPress={() => { haptic("selection"); setQr(!qr); }} style={styles.qrToggle}>
+          <Feather name="maximize" size={18} color={colors.onSolid} />
+          <Text variant="bodyStrong" color="onSolid">{qr ? "Hide QR code" : "Show QR code"}</Text>
         </Pressable>
       ) : null}
-      {url && qr ? <View style={styles.qr}><QrCode value={url} size={200} label="QR code for your OneLedger invitation" /></View> : null}
+      {url && qr ? (
+        <View testID="invite-qr" style={styles.qrCard}>
+          <QrCode value={url} size={208} label="QR code for your OneLedger invitation" />
+          <Text variant="label" color="textSecondary" style={styles.center}>Your friend points their phone camera here to open your invitation.</Text>
+        </View>
+      ) : null}
       {problem ? <Text color="onSolid" accessibilityRole="alert">Sharing isn’t available right now. Press and hold your code to copy it.</Text> : null}
     </View>
   );
@@ -248,7 +257,9 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   heroText: { color: withAlpha(colors.onSolid, 0.88) },
   code: { alignItems: "center", gap: 2, paddingVertical: space[3], borderRadius: radii.card, borderCurve: "continuous", borderWidth: 1, borderStyle: "dashed", borderColor: withAlpha(colors.onSolid, 0.45), backgroundColor: withAlpha(colors.onSolid, 0.08) },
   codeText: { letterSpacing: 3 },
-  qrToggle: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  qr: { alignSelf: "center", borderRadius: radii.control, overflow: "hidden" },
+  heroHint: { color: withAlpha(colors.onSolid, 0.64) },
+  qrToggle: { minHeight: 48, flexDirection: "row", gap: space[2], alignItems: "center", justifyContent: "center", borderRadius: radii.pill, borderWidth: 1, borderColor: withAlpha(colors.onSolid, 0.4) },
+  qrCard: { alignItems: "center", gap: space[3], padding: space[4], borderRadius: radii.card, borderCurve: "continuous", backgroundColor: colors.surface },
+  center: { textAlign: "center" },
   number: { width: 28, height: 28, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
 }));

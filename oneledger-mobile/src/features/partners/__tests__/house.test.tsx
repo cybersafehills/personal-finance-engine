@@ -25,9 +25,9 @@ describe("invitePromo", () => {
     const promo = invitePromo(summary)!;
     expect(promo.id).toBe("house-invite");
     expect(promo.route).toBe("/referrals");
-    expect(promo.title).toBe("Give 14 days, get 30 days of Personal Plus");
-    expect(promo.body).toBe("Your friend gets 14 days of Personal Plus. You get 30 days once they get going.");
-    expect(invitePromo({ ...summary, offer: { ...offer, friendDays: 30 } })!.body).toBe("Your friend gets 30 days of Personal Plus, and so do you once they get going.");
+    expect(promo.title).toBe("Get 30 free days of Personal Plus and give 14 days");
+    expect(promo.body).toBe("Every friend who gets going earns you 30 free days of Personal Plus, and gives them 14 days.");
+    expect(invitePromo({ ...summary, offer: { ...offer, friendDays: 0 } })!.body).toBe("Every friend who gets going earns you 30 free days of Personal Plus.");
   });
 });
 
@@ -35,7 +35,7 @@ describe("OneLedger's own promotion in a placement", () => {
   it("shows even with partner delivery off, is labelled as OneLedger's, and opens Invite friends", async () => {
     await render(<PartnerPlacement id="more" house={invitePromo(summary)}/>);
     const banner = screen.getByTestId("house-banner-house-invite");
-    expect(screen.getByText("From OneLedger · Invite friends")).toBeTruthy();
+    expect(screen.getByText("From OneLedger · Invite & earn")).toBeTruthy();
     expect(screen.queryByText(/Sponsored/)).toBeNull();
     await fireEvent.press(banner);
     expect(router.push).toHaveBeenCalledWith("/referrals");
@@ -81,7 +81,7 @@ describe("GiveawayBanner", () => {
     await render(<GiveawayBanner summary={summary}/>);
     expect(screen.getByText("Giveaway · ends 31 January")).toBeTruthy();
     expect(screen.getByText("14 days")).toBeTruthy();
-    expect(screen.getByText("of Personal Plus for your friend")).toBeTruthy();
+    expect(screen.getByText("free for your friend")).toBeTruthy();
     expect(screen.getByText("30 days")).toBeTruthy();
     // Four friends counted already, so the next bonus is the one for ten.
     expect(screen.getByText("+90 days")).toBeTruthy();

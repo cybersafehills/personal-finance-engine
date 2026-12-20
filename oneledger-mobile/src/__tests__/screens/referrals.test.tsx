@@ -25,19 +25,22 @@ beforeEach(() => { resetRouterMock(); clearQueryCache(); mockLoad.mockReset(); m
 it("leads with the offer, the code and a ready-made message", async () => {
   const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
   await show({});
-  expect(await screen.findByText("Give 14 days, get 30 days of Personal Plus")).toBeTruthy();
+  expect(await screen.findByText("Get 30 free days of Personal Plus and give 14 days")).toBeTruthy();
   // The giveaway banner leads; the code card below it does not repeat the offer.
   expect(screen.getByTestId("giveaway-banner")).toBeTruthy();
-  expect(screen.getAllByText("Give 14 days, get 30 days of Personal Plus")).toHaveLength(1);
+  expect(screen.getAllByText("Get 30 free days of Personal Plus and give 14 days")).toHaveLength(1);
   expect(screen.getByText("Your invitation")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
   expect(screen.getByText("K7MP 2QXR")).toBeTruthy();
   expect(screen.getByLabelText("Joined: 2")).toBeTruthy();
   expect(screen.getByLabelText("Bonus: 30 days more at 3 friends, 1 of 3")).toBeTruthy();
   expect(screen.queryByText("Did someone invite you?")).toBeNull();
-  await fireEvent.press(screen.getByRole("button", { name: "Share invitation" }));
-  expect(share.mock.calls[0][0]).toEqual({ message: expect.stringContaining("https://oneledger.me/join/K7MP2QXR") });
-  await fireEvent.press(screen.getByRole("button", { name: "Show a QR code" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Share invite link" }));
+  // iOS gets the link on its own, so the share sheet shows it as a card; Android gets it in the text.
+  const sent = share.mock.calls[0][0] as { message: string; url?: string };
+  expect(sent.url ?? sent.message).toContain("https://oneledger.me/join/K7MP2QXR");
+  expect(sent.message).toContain("K7MP2QXR");
+  await fireEvent.press(screen.getByRole("button", { name: "Show QR code" }));
   expect(screen.getByLabelText("QR code for your OneLedger invitation")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "The rules" }));
   expect(screen.getByText(/They count once they record 5 transactions on 3 different days/)).toBeTruthy();

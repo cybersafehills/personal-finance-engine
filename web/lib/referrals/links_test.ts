@@ -43,10 +43,10 @@ Deno.test("malformed parts of a summary are dropped, not shown", () => {
 
 Deno.test("the offer reads the same everywhere", () => {
   const offer = parseOffer(TERMS)!;
-  assertEquals(offerTitle(offer), "Give 14 days, get 30 days of Personal Plus");
-  assertEquals(offerTitle({ ...offer, friendDays: 30 }), "30 days of Personal Plus for you both");
-  assertEquals(offerTitle({ ...offer, friendDays: 0 }), "Get 30 days of Personal Plus per friend");
-  assertEquals(offerTitle({ ...offer, referrerDays: 0, plan: "personal_plus" }), "Give friends 14 days of Personal");
+  assertEquals(offerTitle(offer), "Get 30 free days of Personal Plus and give 14 days");
+  assertEquals(offerTitle({ ...offer, friendDays: 30 }), "30 free days of Personal Plus for you both");
+  assertEquals(offerTitle({ ...offer, friendDays: 0 }), "Get 30 free days of Personal Plus per friend");
+  assertEquals(offerTitle({ ...offer, referrerDays: 0, plan: "personal_plus" }), "Give friends 14 free days of Personal");
   assertEquals(offerTitle({ ...offer, headline: "Bring a friend" }), "Bring a friend");
   assertEquals(qualifyText(offer), "record 5 transactions on 3 different days within 30 days of joining");
   assertEquals(qualifyText({ ...offer, qualifyTransactions: 1, qualifyActiveDays: 1, qualifyWithinDays: 1 }), "record 1 transaction within 1 day of joining");
@@ -69,6 +69,6 @@ Deno.test("rewards and the friend's own progress are described by their state", 
 
 Deno.test("the shared message carries the gift, the code and the link, and nothing personal", () => {
   const text = shareMessage({ offer: parseOffer(TERMS), code: "K7MP2QXR", url: "https://oneledger.me/join/K7MP2QXR" });
-  for (const part of ["14 days of Personal Plus", "K7MP2QXR", "https://oneledger.me/join/K7MP2QXR"]) assertStringIncludes(text, part);
+  for (const part of ["14 free days of Personal Plus", "K7MP2QXR", "https://oneledger.me/join/K7MP2QXR"]) assertStringIncludes(text, part);
   assert(!shareMessage({ offer: null, code: "a".repeat(32), url: null }).includes("free"));
 });

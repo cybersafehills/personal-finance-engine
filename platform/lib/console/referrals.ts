@@ -49,13 +49,13 @@ export type Values = {
 };
 
 const BASE: Values = {
-  name: "", headline: "", message: "", reward: "household", referrer_days: "30", friend_days: "14", milestones: [],
+  name: "", headline: "", message: "", reward: "household", referrer_days: "14", friend_days: "7", milestones: [],
   qualify_transactions: "5", qualify_active_days: "3", qualify_within_days: "30", claim_window_days: "14",
   max_rewards_per_referrer: "10", max_referrals: "1000", review_mode: "automatic", starts: "", ends: "",
 };
 /** Starting points, not recommendations of cost: every number stays editable until the campaign starts. */
 export const PRESETS: { key: string; label: string; hint: string; values: Values }[] = [
-  { key: "both", label: "Both win", hint: "The friend gets two weeks, the inviter a month", values: { ...BASE, name: "Give and get" } },
+  { key: "both", label: "Both win", hint: "The inviter gets two weeks, the friend one", values: { ...BASE, name: "Give and get" } },
   { key: "champions", label: "Champions", hint: "Bonuses for people who bring several friends", values: { ...BASE, name: "Champions", referrer_days: "14", friend_days: "14", milestones: [{ friends: "3", days: "30" }, { friends: "5", days: "60" }, { friends: "10", days: "90" }] } },
   { key: "careful", label: "Careful start", hint: "Small, and staff check every friend", values: { ...BASE, name: "Pilot", referrer_days: "7", friend_days: "7", max_referrals: "100", max_rewards_per_referrer: "3", review_mode: "manual" } },
   { key: "thanks", label: "No reward", hint: "Only records who invited whom", values: { ...BASE, name: "Invitations", reward: "none" } },
@@ -170,12 +170,13 @@ export function maxFreeDays(v: Values): number {
 
 export const planName = (plan: string | null): string => (plan === "personal_plus" ? "Personal" : "Personal Plus");
 const days = (n: number): string => `${n} ${n === 1 ? "day" : "days"}`;
+const free = (n: number): string => `${n} free ${n === 1 ? "day" : "days"}`;
 
 export function offerTitle(v: Values): string {
   if (v.headline.trim()) return v.headline.trim();
   const plan = planName(v.reward), get = n0(v.referrer_days), give = n0(v.friend_days);
-  if (get && give) return get === give ? `${days(get)} of ${plan} for you both` : `Give ${days(give)}, get ${days(get)} of ${plan}`;
-  return get ? `Get ${days(get)} of ${plan} per friend` : `Give friends ${days(give)} of ${plan}`;
+  if (get && give) return get === give ? `${free(get)} of ${plan} for you both` : `Get ${free(get)} of ${plan} and give ${days(give)}`;
+  return get ? `Get ${free(get)} of ${plan} per friend` : `Give friends ${free(give)} of ${plan}`;
 }
 export function qualifyText(v: Values): string {
   const t = n0(v.qualify_transactions), d = n0(v.qualify_active_days);
