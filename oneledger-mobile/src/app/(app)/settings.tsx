@@ -17,6 +17,8 @@ import { useAppExperience } from "@/features/app-experience/ExperienceLaunch";
 import { APP_EXPERIENCE_COPY } from "../../../../web/shared/app-experience";
 import { COMPANY_LINE } from "../../../../web/shared/company";
 import { messagesFor, useMessages } from "@/i18n/messages";
+import { LOCALE_NAMES } from "@/i18n/locales";
+import { useLocale } from "@/i18n/store";
 
 /** Always here, whatever its state; More only shows its banner while something needs doing. `divider` comes from the group. */
 function TrackingRow({ divider }: { divider?: boolean }) {
@@ -39,12 +41,15 @@ export default function Settings() {
   const t = useMessages().account;
   async function open(row: Pick<SettingsRow, "route" | "webPath">) {
     setMessage(null);
-    if (row.route) router.push(row.route);
+    // The language lives in Regional preferences, which opens on its list of languages.
+    if (row.route === "/regional-preferences") router.push({ pathname: row.route, params: { open: "locale" } });
+    else if (row.route) router.push(row.route);
     else if (row.webPath) {
       try { await Linking.openURL(`${config.apiBaseUrl}${row.webPath}`); }
       catch { setMessage(t.menu.openBrowserFailed); }
     }
   }
+  const locale = useLocale();
   const appLock = loading ? t.settings.checking : !available ? t.settings.unavailable : enabled ? t.settings.on : t.settings.off;
   const theme = t.settings.themes[preference];
   // Where the app opens sits under Appearance, so its row names both once the choice exists.
@@ -61,7 +66,7 @@ export default function Settings() {
           {group.rows.map((row) => (
             <GuideAnchor key={row.key} id={row.route ? `setting-${row.route.slice(1)}` : `setting-${messagesFor("en").account.settings.rows[row.key].label.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><MenuRow role="link" icon={row.icon} label={row.label} hint={row.showDescription ? row.description : undefined}
               valueBelow
-              value={row.route === "/appearance" ? `${theme}${opens}` : row.route === "/security" ? appLock : undefined}
+              value={row.route === "/appearance" ? `${theme}${opens}` : row.route === "/regional-preferences" ? LOCALE_NAMES[locale] : row.route === "/security" ? appLock : undefined}
               external={!!row.webPath} onPress={() => void open(row)} /></GuideAnchor>
           ))}
         </MenuGroup>

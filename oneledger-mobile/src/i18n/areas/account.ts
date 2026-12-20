@@ -91,6 +91,7 @@ const en = {
     },
     rows: {
       appearance: { label: "Appearance", description: "Light, dark, or automatic." },
+      language: { label: "Language", description: "English or French, in the app and its messages." },
       notifications: { label: "Notifications", description: "Choose your alerts." },
       reportSchedule: { label: "Report schedule", description: "Choose when and where summaries arrive." },
       payButton: { label: "Pay button", description: "Choose what holding the Pay button does." },
@@ -149,7 +150,7 @@ const en = {
       support: { label: "Help & support", hint: "Ask us anything about OneLedger and follow your requests." },
     },
     /** Extra words the search also finds, in this language and in English. */
-    searchSettings: "settings appearance theme dark light notifications alerts report schedule pay button app lock face id security password two-step privacy policy terms hide balances data export delete account plan billing device sync",
+    searchSettings: "settings language english french appearance theme dark light notifications alerts report schedule pay button app lock face id security password two-step privacy policy terms hide balances data export delete account plan billing device sync",
     searchContact: "contact us email help",
     searchTracking: "automatic recording tracking this phone iphone shortcuts setup",
     searchSignOut: "sign out log out",
@@ -685,6 +686,7 @@ const fr: typeof en = {
     },
     rows: {
       appearance: { label: "Apparence", description: "Clair, sombre ou automatique." },
+      language: { label: "Langue", description: "Anglais ou français, dans l'application et ses messages." },
       notifications: { label: "Notifications", description: "Choisissez vos alertes." },
       reportSchedule: { label: "Programme des rapports", description: "Choisissez quand et où arrivent les résumés." },
       payButton: { label: "Bouton Payer", description: "Choisissez l'effet d'un appui long sur le bouton Payer." },
@@ -742,7 +744,7 @@ const fr: typeof en = {
       guides: { label: "Guides et aide", hint: "Tutoriels courts, prise en main et visites guidées." },
       support: { label: "Aide et assistance", hint: "Posez-nous vos questions sur OneLedger et suivez vos demandes." },
     },
-    searchSettings: "réglages apparence thème sombre clair notifications alertes programme rapports bouton payer verrouillage visage empreinte sécurité mot de passe deux étapes politique confidentialité conditions masquer soldes données exporter supprimer compte formule facturation synchronisation settings appearance theme dark light notifications alerts report schedule pay button app lock face id security password two-step privacy policy terms hide balances data export delete account plan billing device sync",
+    searchSettings: "réglages langue anglais français apparence thème sombre clair notifications alertes programme rapports bouton payer verrouillage visage empreinte sécurité mot de passe deux étapes politique confidentialité conditions masquer soldes données exporter supprimer compte formule facturation synchronisation settings appearance theme dark light notifications alerts report schedule pay button app lock face id security password two-step privacy policy terms hide balances data export delete account plan billing device sync",
     searchContact: "nous contacter e-mail aide contact us email help",
     searchTracking: "suivi automatique enregistrement ce téléphone iphone raccourcis configuration automatic recording tracking this phone iphone shortcuts setup",
     searchSignOut: "se déconnecter déconnexion sign out log out",

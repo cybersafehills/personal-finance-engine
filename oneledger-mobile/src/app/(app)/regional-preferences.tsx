@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 
 import { Button, Text } from "@/components/ds";
@@ -32,7 +33,9 @@ export default function RegionalPreferences() {
 export function RegionEditor({ profile, refresh }: { profile: Profile; refresh(): Promise<void> }) {
   const [saved, setSaved] = useState<Region>({ country: profile.country, currency: profile.currency, timezone: profile.timezone, locale: profile.locale });
   const [draft, setDraft] = useState(saved);
-  const [open, setOpen] = useState<RegionField | null>(null);
+  // Settings' Language row arrives asking for the language list to be open.
+  const params = useLocalSearchParams<{ open?: string }>();
+  const [open, setOpen] = useState<RegionField | null>(() => FIELDS.find((f) => f.id === params.open)?.id ?? null);
   const [busy, setBusy] = useState(false);
   const t = useMessages().account.region;
   // A success is kept as a flag, so its sentence follows a language just chosen.
