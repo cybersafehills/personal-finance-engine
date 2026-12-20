@@ -30,7 +30,7 @@ export function SegmentedControl<T extends string>({
   disabled?: boolean;
   /** Selected segment in the text colour (white on dark, black on light), for black-and-white screens. */
   inverse?: boolean;
-  /** A shorter, tighter switch for a secondary choice. The touch area stays full size. */
+  /** A shorter, tighter switch for screens short on room. */
   compact?: boolean;
 }) {
   const styles = useStyles();
@@ -46,7 +46,6 @@ export function SegmentedControl<T extends string>({
             accessibilityLabel={option.label}
             accessibilityState={{ selected, checked: selected, disabled }}
             disabled={disabled}
-            hitSlop={compact ? { top: space[2], bottom: space[2] } : undefined}
             onPress={() => { if (!selected) onChange(option.value); }}
             style={(pressed) => [styles.segment, compact && styles.compactSegment, selected && styles.selected, selected && inverse && { backgroundColor: colors.textPrimary }, pressed && !selected && styles.pressed]}
           >
@@ -80,7 +79,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     borderRadius: radii.control,
   },
   compactTrack: { padding: 2, gap: 2 },
-  compactSegment: { minHeight: 30, paddingVertical: 0 },
+  compactSegment: { minHeight: 34, paddingVertical: 0 },
   selected: { backgroundColor: colors.accentSolid },
   pressed: { backgroundColor: colors.surface },
   text: { textAlign: "center" },

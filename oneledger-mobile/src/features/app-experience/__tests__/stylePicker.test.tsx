@@ -105,6 +105,20 @@ describe("the first-login style question", () => {
     }
   });
 
+  it("keeps a tapped style while the theme still alternates", async () => {
+    jest.useFakeTimers();
+    try {
+      await render(<ChooseStyleScreen />);
+      await fireEvent.press(screen.getByRole("radio", { name: "Minimal" }));
+      await act(async () => { jest.advanceTimersByTime(5000); });
+      expect(screen.getByLabelText("Example of the Minimal home screen, dark theme")).toBeTruthy();
+      await act(async () => { jest.advanceTimersByTime(5000); });
+      expect(screen.getByLabelText("Example of the Minimal home screen, light theme")).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("saves the choice and does not ask again", async () => {
     await loadExperience("u1");
     await loadDiscovery("u1");

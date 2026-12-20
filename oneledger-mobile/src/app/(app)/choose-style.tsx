@@ -47,10 +47,13 @@ export default function ChooseStyleScreen() {
   // Which theme the preview shows. It starts as the app's and changes only the preview.
   const [look, setLook] = useState<"light" | "dark">(isDark ? "dark" : "light");
   // The preview turns by itself: the other style, then the other theme. Holding it pauses.
+  // Once a style is tapped it stays, so the turns never undo a choice; only the theme alternates.
+  const [picked, setPicked] = useState(false);
   const [held, setHeld] = useState(false);
   const [screenReader, setScreenReader] = useState(false);
   const reducedMotion = useReducedMotion();
-  const rotating = !held && !saving && !failed && !screenReader && !reducedMotion;
+  const automatic = !screenReader && !reducedMotion;
+  const rotating = automatic && !held && !saving && !failed;
   useEffect(() => {
     void AccessibilityInfo.isScreenReaderEnabled().then((on) => setScreenReader(!!on));
     const listener = AccessibilityInfo.addEventListener("screenReaderChanged", setScreenReader);
@@ -60,14 +63,20 @@ export default function ChooseStyleScreen() {
     if (!rotating) return;
     // Restarts after every change, so a tap on either switch gets the full time.
     const timer = setTimeout(() => {
-      if (choice === "classic") return setChoice("express");
-      setChoice("classic");
+      if (!picked) {
+        if (choice === "classic") return setChoice("express");
+        setChoice("classic");
+      }
       setLook((current) => (current === "light" ? "dark" : "light"));
     }, ROTATE_MS);
     return () => clearTimeout(timer);
-  }, [rotating, choice, look]);
+  }, [rotating, picked, choice, look]);
+  const pick = (value: AppExperience) => {
+    setPicked(true);
+    setChoice(value);
+  };
   const { height } = useWindowDimensions();
-  const previewHeight = Math.max(280, Math.round(height * 0.4));
+  const previewHeight = Math.max(280, Math.round(height * 0.418));
   const name = choice === "express" ? "Minimal" : "Classic";
 
   const close = () => {
@@ -90,11 +99,12 @@ export default function ChooseStyleScreen() {
           <Feather name="smartphone" size={22} color={colors.textPrimary} />
           <View style={styles.flex}>
             <Text variant="bodyStrong" accessibilityRole="header">How should OneLedger look?</Text>
-            <Text variant="label" color="textSecondary">Hold the preview to pause it. You can switch any time in Appearance, or by holding the theme button.</Text>
+            <Text variant="label" color="textSecondary">{automatic ? "Hold the preview to pause it. " : ""}You can change this later in Appearance.</Text>
           </View>
         </View>
         <View style={styles.styleSwitch}>
-          <SegmentedControl label="App style" options={STYLES} value={choice} onChange={setChoice} disabled={saving} inverse compact />
+          <Text variant="label" style={styles.prompt}>Tap one to choose your experience</Text>
+          <SegmentedControl label="App style" options={STYLES} value={choice} onChange={pick} disabled={saving} compact />
         </View>
         <Pressable
           testID="style-preview"
@@ -146,7 +156,8 @@ const useStyles = makeStyles((colors) =>
     flex: { flex: 1, gap: space[1] },
     frame: { alignSelf: "center", borderRadius: 32, borderWidth: 6, borderColor: colors.borderStrong, overflow: "hidden" },
     screenshot: { position: "absolute", width: "100%", height: "100%" },
-    styleSwitch: { alignSelf: "center", width: 210 },
+    styleSwitch: { alignSelf: "center", width: 260, gap: space[1] },
+    prompt: { textAlign: "center" },
     themes: { alignSelf: "center", width: 150 },
     points: { gap: space[1] },
     footer: { padding: space[4], paddingTop: space[2], gap: space[2] },
