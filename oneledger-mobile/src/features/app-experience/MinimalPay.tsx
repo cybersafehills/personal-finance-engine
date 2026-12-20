@@ -3,17 +3,22 @@ import { router } from "expo-router";
 import { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, EmptyState, ListGroup, ListRow, MoneyAmount, Screen, Text } from "@/components/ds";
+import { Button, EmptyState, ListGroup, ListRow, MoneyAmount, Screen, SkeletonRows, Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { PayLauncher } from "@/components/shell/PayLauncher";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 import { getPaymentActivity, paymentHint, type PaymentRow } from "@/features/pay/activity";
 import { launchPayAction } from "@/features/pay/launch-action";
 import { actionAvailableHere, LAUNCHER_ACTIONS, type LauncherAction } from "@/features/pay/launcher";
+import { FoldFigure } from "@/components/brand/FoldFigure";
+import { HomeLink, HomeSection } from "@/features/home/HomeCards";
 import { PartnerHomePlacement } from "@/features/partners/PartnerOfferCard";
 import { loadQuickContacts, type QuickContact } from "@/features/pay/quick-contacts";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
+import { getTransactions } from "@/features/transactions/queries";
+import { TransactionItem } from "@/features/transactions/TransactionItem";
+import { useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { useQuery } from "@/hooks/useQuery";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
@@ -23,6 +28,7 @@ import { useFavorites } from "./favorites";
 type IconName = React.ComponentProps<typeof Feather>["name"];
 
 const RECENT_PEOPLE = 5;
+const RECENT_TRANSACTIONS = 3;
 const TILE_COUNT = 4;
 /** Payments still waiting on the provider: the "In progress" cards. */
 export const PENDING_STATES = new Set(["initiated", "awaiting_verification", "processing"]);
@@ -72,7 +78,8 @@ const initials = (name: string) =>
 
 /**
  * Minimal mode's start screen (docs/app-experiences/09_MINIMAL_MODE.md §3.2): search,
- * Scan to pay, recent people, a few more ways to pay, and what is still in progress.
+ * Scan to pay, recent people, a few more ways to pay, recent transactions, and what is still
+ * in progress.
  * Tapping a person opens the keypad Pay screen with them filled in, on the amount:
  * type it and Pay. That screen's own checks and hand-off are unchanged, and nothing
  * is paid from here.
@@ -89,6 +96,12 @@ export function MinimalPay() {
   const contacts = useQuery(loadContacts, { refreshIntervalMs: 60000 });
   const loadActivity = useCallback(async () => ({ spaceId: activeId, rows: await getPaymentActivity(10) }), [activeId]);
   const activity = useQuery(loadActivity, { refreshIntervalMs: 60000 });
+  // The same saved list Classic Home keeps, so switching styles shows it at once.
+  const loadRecent = useCallback(async () => ({ recent: await getTransactions({ limit: RECENT_TRANSACTIONS, workspaceId: activeId }) }), [activeId]);
+  const recentQuery = useQuery(loadRecent, { refreshIntervalMs: 60000, cacheKey: "home:recent" });
+  // useQuery keys what it keeps by Space, so these are never another Space's rows.
+  const transactions = (recentQuery.data?.recent ?? []).slice(0, RECENT_TRANSACTIONS);
+  const senders = useSenderSlots(transactions, recentQuery.data);
 
   if (!payConfig) {
     return (
@@ -177,10 +190,31 @@ export function MinimalPay() {
 
           {/* The Home partner spot: after the ways to pay, inset from the page edges so it reads
               as a smaller card, not a full-width banner. */}
-          <PartnerHomePlacement style={styles.partner} ready={!contacts.loading && !activity.loading} blockedBy={contacts.loading || activity.loading ? "Home is still loading" : null} />
+          <PartnerHomePlacement style={styles.partner} ready={!contacts.loading && !activity.loading && !recentQuery.loading} blockedBy={contacts.loading || activity.loading || recentQuery.loading ? "Home is still loading" : null} />
 
           {/* Without the keypad Pay screen, the full launcher is the way to every service. */}
           {!assistedOn ? <PayLauncher config={payConfig} onClose={() => {}} embedded /> : null}
+
+          <HomeSection
+            guideId="home-recent"
+            title="Recent transactions"
+            plain
+            action={<HomeLink label="View all" onPress={() => router.navigate({ pathname: "/transactions", params: { focusSearch: "", category: "", accountId: "", walletName: "", period: "all", reset: String(Date.now()) } })} />}
+          >
+            {activeId && recentQuery.error ? (
+              <View style={{ gap: 8 }}>
+                <Text color="attention">Couldn&apos;t refresh transactions.</Text>
+                <Button label="Try again" variant="secondary" onPress={recentQuery.refresh} />
+              </View>
+            ) : null}
+            {!activeId || recentQuery.loading ? (
+              <SkeletonRows testID="home-recent-skeleton" count={RECENT_TRANSACTIONS} label="Loading transactions" />
+            ) : !transactions.length && !recentQuery.error ? (
+              <EmptyState illustration={<FoldFigure pose="seated" height={72} />} title="No transactions yet" description="New transactions will appear here as they are recorded." />
+            ) : (
+              <View>{transactions.map((t) => <TransactionItem key={t.id} transaction={t} showDate compact sender={senders.get(t.id)} />)}</View>
+            )}
+          </HomeSection>
 
           {pending.length ? (
             <ListGroup title="In progress">

@@ -6,7 +6,8 @@ import type { QuickContact } from "@/features/pay/quick-contacts";
 import { router } from "expo-router";
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
-jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "w1", active: null, spaces: [] }) }));
+const mockSpace: { id: string | null } = { id: "w1" };
+jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: mockSpace.id, active: null, spaces: [] }) }));
 jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: null }), useSessionUserId: () => null }));
 jest.mock("@/features/privacy/PrivacyProvider", () => ({ usePrivacy: () => ({ amountsHidden: false }) }));
 const people: QuickContact[] = [
@@ -23,11 +24,18 @@ jest.mock("@/features/pay/activity", () => ({
   paymentHint: () => "Person · Awaiting verification",
 }));
 
+jest.mock("@/features/transactions/queries", () => ({ getTransactions: jest.fn(async () => [{ id: "t1" }, { id: "t2" }]) }));
+jest.mock("@/features/transactions/TransactionItem", () => {
+  const { Text } = jest.requireActual("react-native");
+  return { TransactionItem: ({ transaction }: { transaction: { id: string } }) => <Text>{`row ${transaction.id}`}</Text> };
+});
+jest.mock("@/features/transfer-photos/useSenderSlots", () => ({ useSenderSlots: () => new Map() }));
+
 const config = { pay: true, assistedPay: true, ussdDirectory: true, scanToPay: true, trustedRecipients: true, paymentRequests: true, paySplits: false, appExperience: true };
 const chrome = (over: Partial<NavigationChromeValue> = {}): NavigationChromeValue => ({ compact: false, home: false, onTabs: true, payOn: true, requestsOn: true, assistedOn: true, payConfig: config, configLoaded: true, keyboardHeight: 0, compactProgress: null, awayProgress: null, setCompact: () => {}, ...over });
 const draw = (value: NavigationChromeValue) => render(<NavigationChromeContext.Provider value={value}><MinimalPay /></NavigationChromeContext.Provider>);
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => { jest.clearAllMocks(); mockSpace.id = "w1"; });
 
 it("leads with recent people, someone new first, and what is still in progress; Pay covers search and Scan", async () => {
   await draw(chrome());
@@ -90,4 +98,20 @@ it("shows at most four more ways to pay, favourites first, only what works here"
   expect(all).toHaveLength(4);
   expect(all).not.toContain("pay_person");
   expect(payTiles([], (a) => a.id !== "buy_electricity").map((a) => a.id)).not.toContain("buy_electricity");
+});
+
+it("shows the latest transactions under the offer, with a way to all of them", async () => {
+  await draw(chrome());
+  expect(await screen.findByText("row t1")).toBeTruthy();
+  expect(screen.getByText("row t2")).toBeTruthy();
+  fireEvent.press(screen.getByText("View all"));
+  expect(router.navigate).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/transactions" }));
+});
+
+it("waits for the Space before saying anything about transactions", async () => {
+  mockSpace.id = null;
+  await draw(chrome());
+  expect(screen.getByTestId("home-recent-skeleton")).toBeTruthy();
+  expect(screen.queryByText("Couldn't refresh transactions.")).toBeNull();
+  expect(screen.queryByText("No transactions yet")).toBeNull();
 });

@@ -135,7 +135,9 @@ From top to bottom:
    available rather than showing it disabled. Note: pay_bill and electricity have no
    USSD template yet (see the Assisted Pay notes), so until they do, those tiles open
    the existing guided flow, not the sheet.
-7. **In progress**: one card per payment still waiting on its provider's SMS, from
+7. **The Home partner spot** (when one shows): a half-height banner.
+8. **Recent transactions**: the latest 3, with "View all" opening Activity.
+9. **In progress**: one card per payment still waiting on its provider's SMS, from
    `getPaymentActivity()`. It shows avatar, name, "Waiting for MTN's SMS" and amount, and
    opens it in Activity. It's hidden when nothing is pending.
 
@@ -202,8 +204,9 @@ A bottom sheet over Pay. It replaces the separate review screen for this path.
 ### 3.6 More
 
 1. **Profile row**: name, Space and wallet count.
-2. **App style**: Minimal | Classic. This writes the existing App Experience preference,
-   on this phone or the account, as Settings does today.
+2. **App style**: Minimal | Classic, low on the page above Sign out (also under Settings,
+   Appearance). This writes the existing App Experience preference, on this phone or the
+   account, as Settings does today.
 3. **Theme**: Light | Dark | Auto. This writes `ol.theme.v1`.
 4. **Grouped lists**:
    - **Money**: Dashboard (Classic Home), Wallets and accounts, Budgets and goals,
