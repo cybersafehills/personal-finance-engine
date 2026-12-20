@@ -57,7 +57,7 @@ export function HandHint({ gesture, label, style }: { gesture: keyof typeof MOVE
         <Animated.View style={[styles.hand, { animationName: MOVES[gesture].hand, ...loop }]}>
           {/* Tilted like a system pointer: the finger leans left, the wrist sits to the right. */}
           <View style={styles.tilt}>
-            <Svg width={40} height={40} viewBox="0 0 24 24">
+            <Svg width={33} height={33} viewBox="0 0 24 24">
               {/* A pointing hand; the fingertip is at the top left of centre. */}
               <Path
                 d="M8 13V4.5a1.5 1.5 0 0 1 3 0V11V9.5a1.5 1.5 0 0 1 3 0V11v-.5a1.5 1.5 0 0 1 3 0V12v-.3a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2c-2.2 0-3.5-.7-4.8-2.2l-2.900-3.700a1.6 1.6 0 0 1 2.4-2.1L8 15.500Z"
@@ -80,12 +80,12 @@ export function HandHint({ gesture, label, style }: { gesture: keyof typeof MOVE
 
 const styles = StyleSheet.create({
   root: { position: "absolute", alignItems: "center", gap: space[1], zIndex: 2 },
-  stage: { width: 44, height: 44 },
+  stage: { width: 36, height: 36 },
   // Centred on the fingertip.
-  ring: { position: "absolute", left: -3, top: -13, width: 36, height: 36, borderRadius: 18, borderWidth: 3, borderColor: HAND, backgroundColor: "rgba(17,17,17,0.25)" },
+  ring: { position: "absolute", left: -2, top: -11, width: 30, height: 30, borderRadius: 15, borderWidth: 3, borderColor: HAND, backgroundColor: "rgba(17,17,17,0.25)" },
   hand: { position: "absolute", left: 0, top: 0 },
   // Turns about the fingertip, so it still lands on the middle of the ring.
-  tilt: { transformOrigin: "16px 5px", transform: [{ rotate: "-28deg" }] },
+  tilt: { transformOrigin: "13px 4px", transform: [{ rotate: "-28deg" }] },
   bubble: { paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radii.pill, backgroundColor: INK, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" },
   label: { color: HAND },
 });
