@@ -170,6 +170,10 @@ it("offers monthly and yearly plans and retains the interval when switching paid
   expect(screen.getByRole("radio", { name: "Yearly, $39.99 per year" })).toBeChecked();
   expect(screen.getByText("Recommended")).toBeTruthy();
   expect(screen.queryByRole("radio", { name: /^Weekly/ })).toBeNull();
+  await fireEvent.press(screen.getByRole("radio", { name: "Monthly, $3.99 per month" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Show Personal" }));
+  expect(screen.getByRole("radio", { name: "Monthly, $2.69 per month" })).toBeChecked();
+  await fireEvent.press(screen.getByRole("radio", { name: "Yearly, $26.99 per year" }));
   await fireEvent.press(screen.getByRole("button", { name: "Show Personal" }));
   expect(screen.getByRole("radio", { name: "Yearly, $26.99 per year" })).toBeChecked();
   await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));

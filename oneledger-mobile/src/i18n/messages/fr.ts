@@ -784,7 +784,7 @@ const fr: Messages = {
       title: "Trouvez la formule adaptée à votre argent",
       benefits: ["Free, Personal, Personal Plus et Business", "Portefeuilles, budgets et objectifs d'épargne", "Au mois ou à l'année"],
       explore: "Découvrir les formules",
-      exploreHint: "Voir la formule actuelle de votre Espace et comparer les fonctionnalités",
+      exploreHint: "Voir la formule actuelle de votre Espace et ce qu'elle comprend",
       note: "Découvrez ce que comprend chaque formule",
     },
     store: {

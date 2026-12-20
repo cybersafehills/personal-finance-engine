@@ -1,6 +1,6 @@
 // Step 15's data: whether to show plans at all, and which one is chosen. The rules are the
 // ones that decide today whether Home opens the paywall after setup.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { trackGrowth } from "@/features/growth/analytics";
 import { loadGrowthProfile, markPaywallSeen, saveGrowthProfile } from "@/features/growth/profile";
@@ -24,6 +24,7 @@ export function usePlanStep() {
   const [offer, setOffer] = useState<Offer>(() => (plansVisible() ? undefined : null));
   const [plan, setPlan] = useState<PlanId>("personal");
   const [interval, setInterval] = useState<Interval>("yearly");
+  const changed = useRef(false);
 
   useEffect(() => {
     // No plans or prices until they can be bought (see plan/visibility).
@@ -44,6 +45,7 @@ export function usePlanStep() {
   }, [activeId, visible]);
 
   function choosePlan(id: PlanId) {
+    changed.current = true;
     setPlan(id);
     setInterval((current) => intervalFor(id, current));
     trackGrowth("paywall_plan_selected", { plan: id, context: "onboarding" }, `paywall-plan-${Date.now()}`);
@@ -52,7 +54,7 @@ export function usePlanStep() {
   /** Keeps a changed choice and records that plans have been seen. Nothing is charged. */
   async function close() {
     const growth = offer?.growth;
-    if (growth && (growth.selection?.plan !== plan || growth.selection?.interval !== interval)) {
+    if (growth && changed.current && (growth.selection?.plan !== plan || growth.selection?.interval !== interval)) {
       await saveGrowthProfile({ ...growth, selection: { plan, interval }, source: "explicit" }).catch(() => {});
     }
     await markPaywallSeen();
@@ -66,7 +68,7 @@ export function usePlanStep() {
     plan,
     interval,
     choosePlan,
-    chooseInterval: setInterval,
+    chooseInterval: (next: Interval) => { changed.current = true; setInterval(next); },
     viewed: () => trackGrowth("paywall_viewed", { context: "onboarding" }, `paywall-onboarding-${Date.now()}`),
     close,
   };

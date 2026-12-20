@@ -813,7 +813,7 @@ const en = {
       title: "Find the right plan for your money",
       benefits: ["Free, Personal, Personal Plus & Business", "Wallets, budgets & savings goals", "Monthly or yearly"],
       explore: "Explore plans",
-      exploreHint: "View your Space’s current plan and compare features",
+      exploreHint: "View your Space’s current plan and what it includes",
       note: "See what’s included in each plan",
     },
     /** App Store purchase messages (features/plan/billing.ts, apple-store.ts). */
