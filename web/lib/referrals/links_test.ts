@@ -54,6 +54,8 @@ Deno.test("the offer reads the same everywhere", () => {
   assertEquals(nextMilestone(offer, 10), null);
   const rules = offerRules({ ...offer, endsAt: "2027-03-01T00:00:00Z", reviewed: true }, date).join(" ");
   for (const part of ["within 14 days of confirming", "up to 10 friends", "ends on 2027-03-01", "checks each one", "cannot be exchanged for money"]) assertStringIncludes(rules, part);
+  const credited = offerRules({ ...offer, maxRewards: 1, creditsPerFriend: 5, creditValidMonths: 6 }, date).join(" ");
+  for (const part of ["free days for your first friend", "each friend who counts earns you 5 credits", "Credits last 6 months", "fake or duplicate accounts"]) assertStringIncludes(credited, part);
 });
 
 Deno.test("rewards and the friend's own progress are described by their state", () => {

@@ -777,7 +777,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Referral rewards (20270317000000): referral_rewards (RLS on, own rows readable): 208.
 # Partner offer counts (20270330000000): partner_measurement and partner_offer_counts
 # (RLS on, service_role read only). 210 + 2 = 212.
-if [ "$TABLE_COUNT" = "212" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Referral credits (20270331000000): referral_credit_grants (own rows readable) and
+# referral_credit_spends (service_role read only). 212 + 2 = 214.
+if [ "$TABLE_COUNT" = "214" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -944,10 +946,11 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # (own rows by RLS). 188 + 3 = 191.
 # Referral rewards (20270317000000): people read their own referral_rewards (+1); attributions and
 # events move to column grants, so staff notes stay private (-2). 191 - 1 = 190.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "190" ]; then
-  pass "authenticated holds exactly the 190 table grants expected, no more"
+# Referral credits (20270331000000): people read their own referral_credit_grants. 190 + 1 = 191.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "191" ]; then
+  pass "authenticated holds exactly the 191 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 190 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 191 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.

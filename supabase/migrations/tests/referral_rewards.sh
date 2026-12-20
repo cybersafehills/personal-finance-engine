@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Sourced by run_migration_tests.sh straight after platform_access.sh: reuses as_user, as_user_aal,
 # bill_apply, bill_plan, pag_q, PAG_STAFF (platform owner) and PAG_ADMIN (administrator).
-# Covers 20270317000000: campaigns, counting friends, and free days that never collide with
+# Covers 20270317000000 and 20270331000000 (credits past the free-days limit): campaigns, counting friends, and free days that never collide with
 # billing or with access the Platform Owner gives.
 echo "=== Referral campaigns and rewards ==="
 rr_expect() { if printf '%s' "$2" | grep -q -- "$3"; then pass "Referral rewards: $1"; else fail "Referral rewards: $1 (wanted $3, got: $2)"; fi; }
@@ -35,7 +35,7 @@ RR_OWNER="$PAG_STAFF"; RR_ADMIN="$PAG_ADMIN"
 rr_q "update public.referral_campaigns set enabled = false;" >/dev/null
 
 # --- Who may prepare and start a campaign -----------------------------------
-RR_TERMS='{"name":"Launch friends","reward_mode":"premium_days","reward_plan":"household","referrer_days":30,"friend_days":14,"milestones":[{"friends":2,"days":10}],"qualify_transactions":4,"qualify_active_days":2,"qualify_within_days":30,"max_rewards_per_referrer":3,"max_referrals":100}'
+RR_TERMS='{"name":"Launch friends","reward_mode":"premium_days","reward_plan":"household","referrer_days":30,"friend_days":14,"milestones":[{"friends":2,"days":10}],"qualify_transactions":4,"qualify_active_days":2,"qualify_within_days":30,"max_rewards_per_referrer":3,"max_referrals":100,"credits_per_friend":5,"credit_valid_months":6}'
 rr_save() { rr_console "${3:-$RR_ADMIN}" "select public.console_referral_campaign_save($1,'$2');"; }
 rr_expect "a customer cannot create a campaign" "$(rr_save null "$RR_TERMS" "$PAG_USER")" "not_authorized"
 RR_C="$(rr_save null "$RR_TERMS")"
@@ -61,6 +61,7 @@ rr_expect "a draft can be discarded" "$(rr_do "$RR_D" discard)" "^discarded$"
 rr_expect "a running campaign cannot be discarded" "$(rr_do "$RR_C" discard)" "invalid_transition"
 rr_expect "reward terms are fixed once started" "$(rr_save "'$RR_C'" '{"friend_days":1}' "$RR_OWNER")" "terms_locked"
 rr_expect "an administrator cannot widen a running campaign" "$(rr_save "'$RR_C'" '{"max_referrals":5000}')" "not_authorized"
+rr_expect "credit terms are fixed once started" "$(rr_save "'$RR_C'" '{"credits_per_friend":50}' "$RR_OWNER")" "terms_locked"
 rr_expect "wording can still change" "$(rr_save "'$RR_C'" '{"headline":"Bring a friend"}')" "^$RR_C$"
 rr_expect "the state cannot be changed through save" "$(rr_save "'$RR_C'" '{"enabled":false,"joined_count":99}'; rr_q "select enabled::text || joined_count from public.referral_campaigns where id = '$RR_C';")" "true0"
 
@@ -145,6 +146,23 @@ rr_expect "and the plan applies" "$(rr_plan 4)" "^household$"
 rr_user 8; rr_claim 8 "$RR_CODE" >/dev/null; rr_use 8 4 2; rr_q "select public.sweep_referrals();" >/dev/null
 rr_expect "a friend past the inviter's cap still counts and is paid" "$(rr_q "select a.status || ':' || (select count(*) from public.referral_rewards where user_id = a.invitee_id) from public.referral_attributions a where invitee_id = '$(rr_id 8)';")" "^qualified:1$"
 rr_expect "the inviter stops at the cap" "$(rr_q "select count(*) from public.referral_rewards where user_id = '$(rr_id 1)' and kind = 'referrer';")" "^3$"
+rr_expect "past the cap the inviter earns credits, not days" "$(rr_q "select count(*) || ':' || sum(amount) || ':' || bool_and(workspace_id = '$(rr_space 1)') from public.referral_credit_grants where user_id = '$(rr_id 1)';")" "^1:5:true$"
+rr_expect "credits last the campaign's six months" "$(rr_q "select (expires_at::date - created_at::date) between 180 and 185 from public.referral_credit_grants where user_id = '$(rr_id 1)';")" "^t$"
+rr_expect "the inviter sees their credits" "$(rr_see 1 "#>> '{credits,remaining}'")" "^5$"
+rr_expect "and is told about them" "$(rr_q "select title from public.notifications where user_id = '$(rr_id 1)' and channel = 'in_app' and title = 'You earned 5 credits';")" "^You earned 5 credits$"
+rr_q "select public.sweep_referrals();" >/dev/null
+rr_expect "checking again gives no more credits" "$(rr_q "select count(*) from public.referral_credit_grants;")" "^1$"
+rr_expect "people cannot write credits" "$(as_user "$(rr_id 1)" "update public.referral_credit_grants set amount = 100;" 2>&1)" "permission denied"
+rr_expect "another person cannot read credits" "$(as_user "$(rr_id 3)" "select count(*) from public.referral_credit_grants;")" "^0$"
+# Household has no accountant allowance, so that spend comes straight from the credits. Rolled back:
+# switching four-plan pricing on would archive other test data.
+rr_expect "credits pay once the plan allowance is used up, and the balance goes down" "$(psql -d pfe_rls -t -A -c "begin; update public.plan_enforcement_controls set four_plan_enabled = true;
+  select public.pricing_reserve_credit('$(rr_space 1)','accountant','rr-spend',1); select public.pricing_finish_credit('$(rr_space 1)','accountant','rr-spend',true);
+  select 'left=' || remaining from public.referral_credit_balance('$(rr_space 1)'); rollback;" 2>&1 | tr '\n' ' ')" "acquired .*left=4"
+RR_A8="$(rr_q "select id from public.referral_attributions where invitee_id = '$(rr_id 8)';")"
+rr_console "$RR_ADMIN" "select public.console_review_referral('$RR_A8','revoked','Testing that credits are taken back');" >/dev/null
+rr_expect "taking the friend back takes the unspent credits" "$(rr_see 1 "#>> '{credits,remaining}'")" "^0$"
+rr_expect "the console counts only credits still owed" "$(rr_console "$RR_ADMIN" "select public.console_referral_campaign('$RR_C') #>> '{campaign,stats,credits}';")" "^0$"
 rr_q "update public.referral_attributions set created_at = now() - interval '31 days' where invitee_id = '$(rr_id 6)';" >/dev/null
 rr_q "select public.sweep_referrals();" >/dev/null
 rr_expect "a friend who never used it times out" "$(rr_see 6 "-> 'invitation' ->> 'status'")" "^expired$"

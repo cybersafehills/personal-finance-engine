@@ -66,6 +66,7 @@ insert into tt.overrides values
   ('payment_split_plans',          'network_slug',    $$'ekash'$$),
   ('payment_split_plans',          'planned_parts',   $$'["1","2"]'::jsonb$$),
   ('provider_statements',          'file_sha256',     $$repeat('b', 64)$$),
+  ('referral_credit_grants',       'expires_at',      $$now() + interval '6 months'$$),
   ('report_runs',                  'period_start',    $$date '2026-01-01'$$),
   ('report_runs',                  'period_end',      $$date '2026-01-31'$$),
   ('service_code_reports',         'service_code_id', $$extensions.gen_random_uuid()$$),

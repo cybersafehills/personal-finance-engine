@@ -62,4 +62,11 @@ export function priceUsdCents(plan: PublicPlanId, interval: string): number | nu
 export const formatUsd = (cents: number): string => `$${(cents / 100).toFixed(cents === 0 ? 0 : 2)}`;
 
 export type CreditBalance = { limit: number; used: number; remaining: number };
-export type CreditStatus = { plan: string; enforced: boolean; refresh_at: string; credits: Record<CreditKind, CreditBalance> };
+export type CreditStatus = {
+  plan: string; enforced: boolean; refresh_at: string; credits: Record<CreditKind, CreditBalance>;
+  /** Credits earned by inviting friends, spent once a monthly allowance is used up. */
+  referral_credits?: { remaining: number; next_expiry: string | null };
+};
+/** " · 5 more from friends", or nothing. */
+export const friendCreditsNote = (s: Pick<CreditStatus, "referral_credits"> | null | undefined): string =>
+  s?.referral_credits?.remaining ? ` · ${s.referral_credits.remaining} more from friends` : "";

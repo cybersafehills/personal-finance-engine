@@ -6,7 +6,7 @@ import Svg, { Circle, Defs, LinearGradient, Rect, Stop, G } from "react-native-s
 import { Text } from "@/components/ds";
 import { withAlpha } from "@/theme/alpha";
 import { useTheme } from "@/theme/ThemeProvider";
-import { daysOf, freeDays, nextMilestone, offerTitle, rewardPlanLabel, type ReferralSummary } from "../../../../web/shared/referrals";
+import { creditsLine, creditsOf, daysOf, freeDays, nextMilestone, offerTitle, rewardPlanLabel, type ReferralSummary } from "../../../../web/shared/referrals";
 import type { PartnerOffer } from "./model";
 
 /**
@@ -46,7 +46,8 @@ export function invitePromo(summary: ReferralSummary | null | undefined): HouseP
   const body = offer.friendDays && offer.referrerDays
     ? `${who} earns you ${freeDays(offer.referrerDays)} of ${plan}. Every friend you invite gets ${daysOf(offer.friendDays)}.`
     : offer.referrerDays ? `${who} earns you ${freeDays(offer.referrerDays)} of ${plan}.` : `Your friends get ${freeDays(offer.friendDays)} of ${plan} once they get going.`;
-  return { id: `${HOUSE_PREFIX}invite`, kicker: "Invite & earn", title: offerTitle(offer), body, cta: "Start inviting", route: "/referrals" };
+  const credits = creditsLine(offer);
+  return { id: `${HOUSE_PREFIX}invite`, kicker: "Invite & earn", title: offerTitle(offer), body: credits ? `${body} ${credits}` : body, cta: "Start inviting", route: "/referrals" };
 }
 
 /** A house promotion carried through the placement carousel as an offer-shaped slide. */
@@ -138,7 +139,7 @@ export function GiveawayBanner({ summary }: { summary: ReferralSummary | null | 
   const ends = offer.endsAt ? new Date(Date.parse(offer.endsAt) + 7_200_000) : null;
   const endsText = ends && !Number.isNaN(ends.getTime()) ? ends.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : null;
   return <View testID="giveaway-banner" accessible accessibilityRole="summary"
-    accessibilityLabel={`Giveaway. ${offerTitle(offer)}.${offer.referrerDays ? ` You get ${daysOf(offer.referrerDays)} of ${plan} ${offer.maxRewards === 1 ? "for your first friend" : "per friend"}.` : ""}${offer.friendDays ? ` Your friend gets ${daysOf(offer.friendDays)} of ${plan}.` : ""}${bonus ? ` Bonus: ${daysOf(bonus.days)} more for ${bonus.friends} friends.` : ""}${endsText ? ` Ends ${endsText}.` : ""}`}
+    accessibilityLabel={`Giveaway. ${offerTitle(offer)}.${offer.referrerDays ? ` You get ${daysOf(offer.referrerDays)} of ${plan} ${offer.maxRewards === 1 ? "for your first friend" : "per friend"}.` : ""}${offer.friendDays ? ` Your friend gets ${daysOf(offer.friendDays)} of ${plan}.` : ""}${offer.creditsPerFriend ? ` ${creditsLine(offer)}` : ""}${bonus ? ` Bonus: ${daysOf(bonus.days)} more for ${bonus.friends} friends.` : ""}${endsText ? ` Ends ${endsText}.` : ""}`}
     style={[styles.giveaway, look.edge]}>
     <Backdrop/>
     <View pointerEvents="none" style={styles.giveawayArt}><GiftArt size={132}/></View>
@@ -147,6 +148,7 @@ export function GiveawayBanner({ summary }: { summary: ReferralSummary | null | 
     <View style={styles.tiles}>
       {offer.referrerDays ? <Tile value={daysOf(offer.referrerDays)} label={offer.maxRewards === 1 ? "free for you, for your first friend" : "free for you, for each friend"}/> : null}
       {offer.friendDays ? <Tile value={daysOf(offer.friendDays)} label={`free for your friend`}/> : null}
+      {offer.creditsPerFriend ? <Tile value={`+${creditsOf(offer.creditsPerFriend)}`} label={offer.referrerDays ? "for you, for each friend after that" : "for you, for each friend"}/> : null}
       {bonus ? <Tile value={`+${daysOf(bonus.days)}`} label={`bonus for ${bonus.friends} friends`}/> : null}
     </View>
   </View>;

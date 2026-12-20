@@ -33,7 +33,11 @@ export type ReferralOffer = {
   maxRewards: number;
   reviewed: boolean;
   endsAt: string | null;
+  /** Credits for each friend past maxRewards; 0 when friends past the limit earn nothing. */
+  creditsPerFriend: number;
+  creditValidMonths: number;
 };
+export type ReferralCredits = { remaining: number; earned: number; nextExpiry: string | null };
 export type ReferralReward = {
   id: string;
   kind: "referrer" | "friend" | "milestone";
@@ -69,6 +73,7 @@ export type ReferralSummary = {
   waiting: number;
   counted: number;
   rewards: ReferralReward[];
+  credits: ReferralCredits;
   invitation: ReferralInvitation | null;
 };
 
@@ -92,6 +97,7 @@ export function parseOffer(raw: unknown): ReferralOffer | null {
     qualifyTransactions: count(raw.qualify_transactions), qualifyActiveDays: count(raw.qualify_active_days),
     qualifyWithinDays: count(raw.qualify_within_days), claimWindowDays: count(raw.claim_window_days),
     maxRewards: count(raw.max_rewards), reviewed: raw.reviewed === true, endsAt: when(raw.ends_at),
+    creditsPerFriend: count(raw.credits_per_friend), creditValidMonths: count(raw.credit_valid_months) || 6,
   };
 }
 
@@ -99,6 +105,7 @@ export function parseOffer(raw: unknown): ReferralOffer | null {
 export function parseReferralSummary(raw: Raw, url: string | null): ReferralSummary {
   const code = typeof raw.code === "string" && REFERRAL_CODE.test(raw.code) ? raw.code : null;
   const invitation = isRecord(raw.invitation) ? raw.invitation : null;
+  const credits = isRecord(raw.credits) ? raw.credits : {};
   const status = oneOf(invitation?.status, ["attributed", "review", "qualified", "rejected", "revoked", "expired"] as const);
   return {
     available: raw.available === true,
@@ -116,6 +123,7 @@ export function parseReferralSummary(raw: Raw, url: string | null): ReferralSumm
       if (!kind || !state || !plan || !earnedAt || typeof r.id !== "string") return [];
       return [{ id: r.id, kind, status: state, plan, earnedAt, days: count(r.days), friends: count(r.milestone_friends) || null, startsAt: when(r.starts_at), endsAt: when(r.ends_at) }];
     }),
+    credits: { remaining: count(credits.remaining), earned: count(credits.earned), nextExpiry: when(credits.next_expiry) },
     invitation: invitation && status ? {
       status, rewards: invitation.rewards === true, plan: rewardPlan(invitation.plan), days: count(invitation.days),
       transactions: count(invitation.transactions), transactionsNeeded: count(invitation.transactions_needed),
@@ -134,6 +142,17 @@ const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : 
 
 type Days = Pick<ReferralOffer, "plan" | "referrerDays" | "friendDays"> & { maxRewards?: number };
 /** "14 free days" */
+export const creditsOf = (n: number): string => `${n} ${n === 1 ? "credit" : "credits"}`;
+/** Who the free days stop at: "your first friend" or "your first 3 friends". */
+const firstFriends = (n: number): string => (n === 1 ? "your first friend" : `your first ${n} friends`);
+/** What a friend past the free-days limit brings, or null when they bring the inviter nothing. */
+export function creditsLine(o: Pick<ReferralOffer, "referrerDays" | "maxRewards" | "creditsPerFriend">): string | null {
+  if (!o.creditsPerFriend) return null;
+  return o.referrerDays && o.maxRewards
+    ? `Every friend after your first${o.maxRewards === 1 ? "" : ` ${o.maxRewards}`} earns you ${creditsOf(o.creditsPerFriend)}.`
+    : `Every friend earns you ${creditsOf(o.creditsPerFriend)}.`;
+}
+export const CREDITS_USE = "Use them for statements, reports and more once your plan's allowance for the month runs out.";
 export const freeDays = (n: number): string => `${n} free ${n === 1 ? "day" : "days"}`;
 /**
  * "Get 14 free days while your friend gets 7 free days": what you get comes first, and the friend's
@@ -161,7 +180,10 @@ export function offerRules(o: ReferralOffer, formatDate: (iso: string) => string
     `They count once they ${qualifyText(o)}.${o.reviewed ? " OneLedger then checks each one." : ""}`,
     `Free days are ${plan} for the personal Space. They start on their own, one after another, and cannot be exchanged for money.`,
     `If you already have ${plan} or a higher plan, your days are saved and start when that plan ends. They do not change or cancel a subscription.`,
-    `${o.maxRewards === 1 ? "You earn free days for your first friend only" : `You can earn for up to ${o.maxRewards} friends`} in this campaign${o.friendDays ? "; friends after that still get their own days" : ""}. OneLedger may hold or take back days earned with fake or duplicate accounts.`,
+    o.creditsPerFriend
+      ? `${o.referrerDays ? `You earn free days for ${firstFriends(o.maxRewards)}. After that, each` : "Each"} friend who counts earns you ${creditsOf(o.creditsPerFriend)}. ${CREDITS_USE} Credits last ${o.creditValidMonths} months from when you earn them and cannot be exchanged for money.`
+      : `${o.maxRewards === 1 ? "You earn free days for your first friend only" : `You can earn for up to ${o.maxRewards} friends`} in this campaign${o.friendDays ? "; friends after that still get their own days" : ""}.`,
+    "OneLedger may hold or take back days or credits earned with fake or duplicate accounts.",
     ...(o.endsAt ? [`The offer ends on ${formatDate(o.endsAt)}. Friends who joined before then still count.`] : []),
   ];
 }

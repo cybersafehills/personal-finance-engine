@@ -87,6 +87,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
       <KpiCard label="Counted" value={n(c.stats.qualified)} hint={c.stats.joined ? `${Math.round(c.stats.qualified / c.stats.joined * 100)}% of those who joined` : "Nobody has joined yet"} />
       <KpiCard label="Needs review" value={n(c.stats.review)} tone={c.stats.review ? "attention" : undefined} href={href("review")} />
       <KpiCard label="Free days given" value={n(c.stats.days)} hint={`${n(c.stats.rewards)} rewards${c.stats.days_saved ? `, ${n(c.stats.days_saved)} days saved for later` : ""}`} help="Days saved for later belong to people who already have this plan or a higher one." />
+      {c.stats.credits || c.stats.credits_spent ? <KpiCard label="Credits given" value={n(c.stats.credits ?? 0)} hint={`${n(c.stats.credits_spent ?? 0)} spent`} help="Credits go to inviters for each friend past the free-days limit. Taken-back credits are not counted." /> : null}
     </div>
 
     <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">

@@ -21,5 +21,5 @@ export async function finishCredit(db: SupabaseClient, workspaceId: string, kind
 }
 export function creditError(error: { message?: string } | null | undefined): string | null {
   const kind = error?.message?.match(/credits_exhausted:([a-z_]+)/)?.[1];
-  return kind ? "Your monthly credits for this feature are used. See Plan & billing for your allowance and reset date." : null;
+  return kind ? "Your monthly credits for this feature, and any credits from inviting friends, are used. See Plan & billing for your allowance and reset date." : null;
 }

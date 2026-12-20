@@ -9,8 +9,8 @@ import type { ReferralOffer, ReferralSummary } from "../../../../../web/shared/r
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 
-const offer = { headline: null, message: null, plan: "household" as const, referrerDays: 30, friendDays: 14, milestones: [{ friends: 3, days: 30 }, { friends: 10, days: 90 }], qualifyTransactions: 5, qualifyActiveDays: 3, qualifyWithinDays: 30, claimWindowDays: 14, maxRewards: 10, reviewed: false, endsAt: "2027-01-31T21:59:59Z" } satisfies ReferralOffer;
-const summary: ReferralSummary = { available: true, campaign: "Launch", code: "K7MP2QXR", url: null, offer, canApply: false, joined: 4, waiting: 0, counted: 4, rewards: [], invitation: null };
+const offer = { headline: null, message: null, plan: "household" as const, referrerDays: 30, friendDays: 14, milestones: [{ friends: 3, days: 30 }, { friends: 10, days: 90 }], qualifyTransactions: 5, qualifyActiveDays: 3, qualifyWithinDays: 30, claimWindowDays: 14, maxRewards: 10, reviewed: false, endsAt: "2027-01-31T21:59:59Z", creditsPerFriend: 0, creditValidMonths: 6 } satisfies ReferralOffer;
+const summary: ReferralSummary = { available: true, campaign: "Launch", code: "K7MP2QXR", url: null, offer, canApply: false, joined: 4, waiting: 0, counted: 4, rewards: [], credits: { remaining: 0, earned: 0, nextExpiry: null }, invitation: null };
 
 beforeEach(() => resetRouterMock());
 
@@ -30,6 +30,8 @@ describe("invitePromo", () => {
     // Capped at one friend: only the first earns the inviter days, and the words say so.
     expect(invitePromo({ ...summary, offer: { ...offer, maxRewards: 1 } })!.body).toBe("Your first friend who gets going earns you 30 free days of Personal Plus. Every friend you invite gets 14 days.");
     expect(invitePromo({ ...summary, offer: { ...offer, friendDays: 0 } })!.body).toBe("Every friend who gets going earns you 30 free days of Personal Plus.");
+    // Friends past the free-days limit earn credits, and the banner says so.
+    expect(invitePromo({ ...summary, offer: { ...offer, maxRewards: 1, creditsPerFriend: 5 } })!.body).toBe("Your first friend who gets going earns you 30 free days of Personal Plus. Every friend you invite gets 14 days. Every friend after your first earns you 5 credits.");
   });
 });
 

@@ -11,6 +11,7 @@ export type Milestone = { friends: number; days: number };
 export type CampaignStats = {
   sharers: number; inviters: number; joined: number; waiting: number; review: number; qualified: number;
   expired: number; refused: number; rewards: number; days: number; days_saved: number;
+  credits?: number; credits_spent?: number;
 };
 export type Campaign = {
   id: string; name: string; headline: string | null; message: string | null; state: CampaignState; stats: CampaignStats;
@@ -18,6 +19,7 @@ export type Campaign = {
   referrer_days: number; friend_days: number; milestones: Milestone[];
   qualify_transactions: number; qualify_active_days: number; qualify_within_days: number; claim_window_days: number;
   max_rewards_per_referrer: number; max_referrals: number; review_mode: "automatic" | "manual";
+  credits_per_friend?: number; credit_valid_months?: number;
   starts_at: string; ends_at: string | null; launched_at: string | null; ended_at: string | null; created_at: string;
 };
 export type Referral = {
@@ -46,16 +48,18 @@ export type Values = {
   referrer_days: string; friend_days: string; milestones: { friends: string; days: string }[];
   qualify_transactions: string; qualify_active_days: string; qualify_within_days: string; claim_window_days: string;
   max_rewards_per_referrer: string; max_referrals: string; review_mode: "automatic" | "manual"; starts: string; ends: string;
+  credits_per_friend: string; credit_valid_months: string;
 };
 
 const BASE: Values = {
   name: "", headline: "", message: "", reward: "household", referrer_days: "14", friend_days: "7", milestones: [],
   qualify_transactions: "5", qualify_active_days: "3", qualify_within_days: "30", claim_window_days: "14",
   max_rewards_per_referrer: "1", max_referrals: "1000", review_mode: "automatic", starts: "", ends: "",
+  credits_per_friend: "5", credit_valid_months: "6",
 };
 /** Starting points, not recommendations of cost: every number stays editable until the campaign starts. */
 export const PRESETS: { key: string; label: string; hint: string; values: Values }[] = [
-  { key: "both", label: "Both win", hint: "Two weeks for the inviter's first friend, one week for every friend", values: { ...BASE, name: "Give and get" } },
+  { key: "both", label: "Both win", hint: "Two weeks for the inviter's first friend, then 5 credits for each friend after; one week for every friend", values: { ...BASE, name: "Give and get" } },
   { key: "careful", label: "Careful start", hint: "Small, and staff check every friend", values: { ...BASE, name: "Pilot", referrer_days: "7", friend_days: "7", max_referrals: "100", review_mode: "manual" } },
   { key: "thanks", label: "No reward", hint: "Only records who invited whom", values: { ...BASE, name: "Invitations", reward: "none" } },
 ];
@@ -72,6 +76,7 @@ export function toValues(c: Campaign, now = new Date()): Values {
     qualify_within_days: String(c.qualify_within_days), claim_window_days: String(c.claim_window_days),
     max_rewards_per_referrer: String(c.max_rewards_per_referrer), max_referrals: String(c.max_referrals), review_mode: c.review_mode,
     starts: Date.parse(c.starts_at) > now.getTime() ? kigaliDay(c.starts_at) : "", ends: c.ends_at ? kigaliDay(c.ends_at) : "",
+    credits_per_friend: String(c.credits_per_friend ?? 0), credit_valid_months: String(c.credit_valid_months ?? 6),
   };
 }
 
@@ -119,6 +124,9 @@ export function toTerms(v: Values, started: boolean, now = new Date()): { ok: tr
   if (days === null) return bad("A friend must use OneLedger on 1 to 30 different days.");
   if (within === null || within < days) return bad("The time limit must be 1 to 180 days, and long enough for the different days you ask for.");
   if (claim === null) return bad("Friends need from 1 to 90 days to add the code.");
+  const credits = rewards ? whole(v.credits_per_friend || "0", 0, 100) : 0, months = whole(v.credit_valid_months || "6", 1, 24);
+  if (credits === null) return bad("Credits per friend must be between 0 and 100.");
+  if (months === null) return bad("Credits must last from 1 to 24 months.");
   const milestones: Milestone[] = [];
   if (rewards) {
     for (const m of v.milestones) {
@@ -135,6 +143,7 @@ export function toTerms(v: Values, started: boolean, now = new Date()): { ok: tr
       ...open, starts_at: starts, reward_mode: rewards ? "premium_days" : "disabled", reward_plan: rewards ? v.reward : null,
       referrer_days: referrer, friend_days: friend, milestones, qualify_transactions: transactions, qualify_active_days: days,
       qualify_within_days: within, claim_window_days: claim, review_mode: v.review_mode,
+      credits_per_friend: credits, credit_valid_months: months,
     },
   };
 }
@@ -153,6 +162,7 @@ export function readValues(raw: unknown): Values {
     qualify_within_days: text("qualify_within_days"), claim_window_days: text("claim_window_days"),
     max_rewards_per_referrer: text("max_rewards_per_referrer"), max_referrals: text("max_referrals"),
     review_mode: v.review_mode === "manual" ? "manual" : "automatic", starts: text("starts"), ends: text("ends"),
+    credits_per_friend: text("credits_per_friend"), credit_valid_months: text("credit_valid_months"),
   };
 }
 

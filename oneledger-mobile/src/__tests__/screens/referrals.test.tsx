@@ -15,8 +15,8 @@ const mockFlags = jest.fn(), mockRemembered = jest.fn();
 jest.mock("@/api/mobile-api", () => ({ fetchMoreFlags: () => mockFlags() }));
 jest.mock("@/features/more/flags-cache", () => ({ useMoreFlags: () => mockRemembered() }));
 
-const offer = { headline: null, message: null, plan: "household", referrerDays: 30, friendDays: 14, milestones: [{ friends: 3, days: 30 }], qualifyTransactions: 5, qualifyActiveDays: 3, qualifyWithinDays: 30, claimWindowDays: 14, maxRewards: 10, reviewed: false, endsAt: null };
-const live = { available: true, campaign: "Launch", code: "K7MP2QXR", url: "https://oneledger.me/join/K7MP2QXR", offer, canApply: false, joined: 2, waiting: 1, counted: 1, rewards: [], invitation: null };
+const offer = { headline: null, message: null, plan: "household", referrerDays: 30, friendDays: 14, milestones: [{ friends: 3, days: 30 }], qualifyTransactions: 5, qualifyActiveDays: 3, qualifyWithinDays: 30, claimWindowDays: 14, maxRewards: 10, reviewed: false, endsAt: null, creditsPerFriend: 0, creditValidMonths: 6 };
+const live = { available: true, campaign: "Launch", code: "K7MP2QXR", url: "https://oneledger.me/join/K7MP2QXR", offer, canApply: false, joined: 2, waiting: 1, counted: 1, rewards: [], credits: { remaining: 0, earned: 0, nextExpiry: null }, invitation: null };
 const reward = { id: "r1", kind: "referrer", friends: null, plan: "household", days: 30, status: "running", startsAt: "2026-12-01T00:00:00Z", endsAt: "2026-12-31T00:00:00Z", earnedAt: "2026-12-01T00:00:00Z" };
 const show = async (summary: object) => { mockLoad.mockResolvedValue({ ...live, ...summary }); await render(<Referrals />); };
 
@@ -131,4 +131,18 @@ it("a remembered off does not shut out someone once invitations are on", async (
   mockRemembered.mockReturnValue({ referrals: false });
   await show({});
   expect(await screen.findByText("K7MP 2QXR")).toBeTruthy();
+});
+
+it("says what friends past the free-days limit earn, and shows the credits", async () => {
+  await show({ offer: { ...offer, maxRewards: 1, creditsPerFriend: 5 }, credits: { remaining: 4, earned: 5, nextExpiry: "2027-06-20T10:00:00Z" } });
+  expect(await screen.findByText(/Every friend after your first earns you 5 credits\. Use them for statements, reports and more/)).toBeTruthy();
+  expect(screen.getByText("4 credits to use")).toBeTruthy();
+  expect(screen.getByText(/The next expire on 20 June 2027/)).toBeTruthy();
+  expect(screen.getByText("+5 credits")).toBeTruthy();
+});
+
+it("still opens with a summary saved before credits existed", async () => {
+  await show({ credits: undefined });
+  expect(await screen.findByLabelText("Joined: 2")).toBeTruthy();
+  expect(screen.queryByText(/credits to use/)).toBeNull();
 });

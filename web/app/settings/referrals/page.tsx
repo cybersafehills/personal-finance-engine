@@ -4,7 +4,7 @@ import { supabaseSession } from "../../../lib/supabase-session-server";
 import { siteUrl } from "../../../lib/site-url";
 import { referralUrl } from "../../../lib/referrals/links";
 import {
-  daysOf, earnedDays, invitationText, nextMilestone, offerRules, offerTitle, parseReferralSummary, qualifyText,
+  CREDITS_USE, creditsLine, creditsOf, daysOf, earnedDays, invitationText, nextMilestone, offerRules, offerTitle, parseReferralSummary, qualifyText,
   referralCodeFrom, rewardPlanLabel, rewardState, rewardTitle, shareMessage, spacedCode,
 } from "../../../shared/referrals";
 import { claimReferral } from "./actions";
@@ -84,6 +84,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
           <li>Your friend joins and adds your code.</li>
           <li>They {qualifyText(offer)}.</li>
           <li>The free days are added. There is nothing to claim.</li>
+          {creditsLine(offer) ? <li>{creditsLine(offer)} {CREDITS_USE}</li> : null}
         </ol> : null}
       </section> : <section className={card}>
         <h2 className="font-semibold text-text-primary">No offer running right now</h2>
@@ -97,6 +98,8 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
             <dt className="text-sm text-text-secondary">{label}</dt><dd className="text-2xl font-semibold tabular-nums text-text-primary">{n}</dd>
           </div>)}
         </dl>
+        {s.credits.earned > 0 ? <p className="mt-4 text-sm text-text-secondary"><span className="font-semibold text-text-primary">{creditsOf(s.credits.remaining)} to use.</span>{" "}
+          {s.credits.remaining > 0 && s.credits.nextExpiry ? `For statements, reports and more. The next expire on ${formatDate(s.credits.nextExpiry)}.` : `You've earned ${creditsOf(s.credits.earned)} from friends.`}</p> : null}
         {bonus ? <div className="mt-4"><Progress label={`Bonus: ${daysOf(bonus.days)} more at ${bonus.friends} friends`} value={s.counted} of={bonus.friends} /></div> : null}
         <p className="mt-3 text-sm text-text-muted">We never tell you who joined or what they do with their money.</p>
       </section> : null}

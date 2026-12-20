@@ -18,7 +18,7 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { radii, space } from "@/theme/tokens";
 import {
-  daysOf, earnedDays, invitationText, nextMilestone, offerRules, qualifyText, referralCodeFrom, rewardPlanLabel,
+  CREDITS_USE, creditsLine, creditsOf, daysOf, earnedDays, invitationText, nextMilestone, offerRules, qualifyText, referralCodeFrom, rewardPlanLabel,
   rewardState, rewardTitle, shareMessage, shareText, spacedCode, type ReferralInvitation, type ReferralOffer, type ReferralSummary,
 } from "../../../../web/shared/referrals";
 
@@ -138,14 +138,16 @@ function HowItWorks({ offer }: { offer: ReferralOffer }) {
   const styles = useStyles();
   const plan = rewardPlanLabel(offer.plan);
   const first = offer.maxRewards === 1 ? " for your first friend" : "";
-  // Say plainly what the friends after the cap bring, so nobody expects more days than they get.
-  const after = offer.referrerDays && offer.maxRewards > 0 ? ` Friends after your ${offer.maxRewards === 1 ? "first" : `first ${offer.maxRewards}`} still get their days, but don't add to yours.` : "";
+  // Say plainly what the friends after the free-days limit bring.
+  const credits = creditsLine(offer);
+  const after = credits ? ` ${credits} ${CREDITS_USE}`
+    : offer.referrerDays && offer.maxRewards > 0 ? ` Friends after your ${offer.maxRewards === 1 ? "first" : `first ${offer.maxRewards}`} still get their days, but don't add to yours.` : "";
   const reward = offer.referrerDays && offer.friendDays ? `You get ${daysOf(offer.referrerDays)} of ${plan}${first}, and every friend gets ${daysOf(offer.friendDays)}.${after}`
     : offer.referrerDays ? `You get ${daysOf(offer.referrerDays)} of ${plan}${first}.` : `They get ${daysOf(offer.friendDays)} of ${plan}.`;
   const steps: [string, string][] = [
     ["Share your code", "Send it to someone who is new to OneLedger."],
     ["They join and use it", `Your friend adds your code, then they ${qualifyText(offer)}.`],
-    ["The free days are added", `${reward} There is nothing to claim.`],
+    [credits ? "Days and credits are added" : "The free days are added", `${reward} There is nothing to claim.`],
   ];
   return (
     <Card style={layout.stack}>
@@ -162,6 +164,8 @@ function HowItWorks({ offer }: { offer: ReferralOffer }) {
 
 function Friends({ summary: s }: { summary: ReferralSummary }) {
   const bonus = s.offer ? nextMilestone(s.offer, s.counted) : null;
+  // A summary saved on the phone by an older version has no credits.
+  const credits = s.credits ?? { remaining: 0, earned: 0, nextExpiry: null };
   return (
     <Card style={layout.stack}>
       <Text variant="heading" accessibilityRole="header">Your friends</Text>
@@ -173,6 +177,14 @@ function Friends({ summary: s }: { summary: ReferralSummary }) {
         ))}
       </View>
       {bonus ? <Meter label={`Bonus: ${daysOf(bonus.days)} more at ${bonus.friends} friends`} value={s.counted} of={bonus.friends} /> : null}
+      {credits.earned > 0 ? (
+        <View accessible style={layout.credits}>
+          <Text variant="bodyStrong">{`${creditsOf(credits.remaining)} to use`}</Text>
+          <Text variant="caption" color="textSecondary">
+            {credits.remaining > 0 && credits.nextExpiry ? `For statements, reports and more. The next expire on ${formatDay(credits.nextExpiry)}.` : `You've earned ${creditsOf(credits.earned)} from friends.`}
+          </Text>
+        </View>
+      ) : null}
       <Text variant="caption" color="textMuted">We never tell you who joined or what they do with their money.</Text>
     </Card>
   );
@@ -247,6 +259,7 @@ const layout = StyleSheet.create({
   grow: { flex: 1 },
   center: { textAlign: "center" },
   regular: { fontFamily: fonts.regular },
+  credits: { gap: 2 },
   stat: { flex: 1, alignItems: "center", gap: 2 },
   step: { flexDirection: "row", gap: space[3] },
   meter: { gap: space[1] },
