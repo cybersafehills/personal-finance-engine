@@ -10,20 +10,12 @@ import { HandHint } from "@/features/app-experience/HandHint";
 import { hideDiscovery, recordDiscovery } from "@/features/app-experience/discovery";
 import { saveAccountExperience, useExperienceSnapshot } from "@/features/app-experience/store";
 import { useSessionUserId } from "@/features/auth/SessionProvider";
+import { useMessages } from "@/i18n/messages";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
 import type { AppExperience } from "../../../../web/shared/app-experience";
 
-const STYLES = [
-  { value: "classic", label: "Classic" },
-  { value: "express", label: "Minimal" },
-] as const;
-
-const THEMES = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-] as const;
 
 // Real screens of the two styles, with example figures.
 const SCREENS = {
@@ -33,14 +25,20 @@ const SCREENS = {
 const SCREEN_RATIO = 644 / 1400;
 const ROTATE_MS = 5000;
 
-const POINTS = {
-  classic: ["Opens on Home, with your balance and plans", "Every tool one tap away", "Five tabs: Home, Transactions, Pay, Plan, More"],
-  express: ["Opens ready to pay: recent people first", "Black and white, one floating Pay button", "Three tabs: Home, Activity, More"],
-};
-
 export default function ChooseStyleScreen() {
   const styles = useStyles();
   const { colors, isDark } = useTheme();
+  const words = useMessages().insights.appStyle;
+  const t = words.chooser;
+  const STYLES = [
+    { value: "classic", label: words.classic },
+    { value: "express", label: words.minimal },
+  ] as const;
+  const THEMES = [
+    { value: "light", label: t.light },
+    { value: "dark", label: t.dark },
+  ] as const;
+  const POINTS = { classic: t.classicPoints, express: t.minimalPoints };
   const userId = useSessionUserId();
   const { saving, error } = useExperienceSnapshot();
   const [choice, setChoice] = useState<AppExperience>("classic");
@@ -82,7 +80,7 @@ export default function ChooseStyleScreen() {
   const hint = automatic && !held && !failed ? toShow[choice === "classic" ? 0 : toShow.length - 1] : undefined;
   const { height } = useWindowDimensions();
   const previewHeight = Math.max(280, Math.round(height * 0.418));
-  const name = choice === "express" ? "Minimal" : "Classic";
+  const name = choice === "express" ? words.minimal : words.classic;
 
   const close = () => {
     if (router.canGoBack()) router.back();
@@ -103,14 +101,14 @@ export default function ChooseStyleScreen() {
         <View style={styles.banner}>
           <Feather name="smartphone" size={22} color={colors.textPrimary} />
           <View style={styles.flex}>
-            <Text variant="bodyStrong" accessibilityRole="header">How should OneLedger look?</Text>
-            <Text variant="label" color="textSecondary">{automatic ? "Hold the preview to pause it. " : ""}You can change this later in Appearance.</Text>
+            <Text variant="bodyStrong" accessibilityRole="header">{t.title}</Text>
+            <Text variant="label" color="textSecondary">{automatic ? t.holdToPause : ""}{t.changeLater}</Text>
           </View>
         </View>
         <View style={styles.styleSwitch}>
-          <Text variant="label" style={styles.prompt}>Tap one to choose your experience</Text>
-          <SegmentedControl label="App style" options={STYLES} value={choice} onChange={pick} onReselect={pick} disabled={saving} compact />
-          {hint === "tap" ? <HandHint gesture="tap" label="Tap to choose" onDark={look === "dark"} style={styles.tapHint} /> : null}
+          <Text variant="label" style={styles.prompt}>{t.prompt}</Text>
+          <SegmentedControl label={words.switchLabel} options={STYLES} value={choice} onChange={pick} onReselect={pick} disabled={saving} compact />
+          {hint === "tap" ? <HandHint gesture="tap" label={t.tapHint} onDark={look === "dark"} style={styles.tapHint} /> : null}
         </View>
         <View style={styles.preview}>
           <Pressable
@@ -132,15 +130,15 @@ export default function ChooseStyleScreen() {
                   resizeMode="cover"
                   accessible={shown}
                   accessibilityRole="image"
-                  accessibilityLabel={shown ? `Example of the ${name} home screen, ${look} theme` : undefined}
+                  accessibilityLabel={shown ? t.example(name, look) : undefined}
                 />
               );
             }))}
           </Pressable>
-          {hint === "hold" ? <HandHint gesture="hold" label="Hold to pause" onDark={look === "dark"} style={[styles.holdHint, { top: previewHeight * 0.52 }]} /> : null}
+          {hint === "hold" ? <HandHint gesture="hold" label={t.holdHint} onDark={look === "dark"} style={[styles.holdHint, { top: previewHeight * 0.52 }]} /> : null}
         </View>
         <View style={styles.themes}>
-          <SegmentedControl label="Preview theme" options={THEMES} value={look} onChange={setLook} inverse compact />
+          <SegmentedControl label={t.previewTheme} options={THEMES} value={look} onChange={setLook} inverse compact />
         </View>
         <View style={styles.points}>
           {POINTS[choice].map((point) => (
@@ -150,8 +148,8 @@ export default function ChooseStyleScreen() {
       </ScrollView>
       <View style={styles.footer} onTouchStart={() => setHeld(true)} onTouchEnd={() => setHeld(false)} onTouchCancel={() => setHeld(false)}>
         {failed && error ? <Text variant="label" color="danger" accessibilityRole="alert">{error}</Text> : null}
-        <Button label={`Start with ${name}`} onPress={() => void start()} loading={saving} fullWidth />
-        {failed ? <Button label="Continue for now" variant="ghost" onPress={close} /> : null}
+        <Button label={t.start(name)} onPress={() => void start()} loading={saving} fullWidth />
+        {failed ? <Button label={t.continueForNow} variant="ghost" onPress={close} /> : null}
       </View>
     </SafeAreaView>
   );

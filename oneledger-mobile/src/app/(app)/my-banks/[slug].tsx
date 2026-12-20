@@ -13,6 +13,7 @@ import { DirectoryPreferences } from "@/features/ussd/DirectoryPreferences";
 import { getDirectorySnapshot } from "@/features/ussd/queries";
 import type { ServiceCodeListItem } from "@/features/ussd/types";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n/messages";
 import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -23,6 +24,7 @@ import { providerLogo } from "../../../../../web/shared/institutions";
 // and an opened dialer is never reported as a payment.
 export default function MyBank() {
   const { colors } = useTheme();
+  const t = useMessages().spaces.banks;
   const { slug } = useLocalSearchParams<{ slug?: string }>();
   const { data, loading, error, refresh } = useQuery(getDirectorySnapshot);
   const { pins, toggle } = usePins();
@@ -35,14 +37,14 @@ export default function MyBank() {
   if (!provider) {
     return (
       <Screen>
-        <ScreenHeader title="My Banks" />
+        <ScreenHeader title={t.title} />
         {!data && loading ? (
-          <Text variant="label" color="textMuted">Loading…</Text>
+          <Text variant="label" color="textMuted">{t.loading}</Text>
         ) : (
           <EmptyState
-            title={offline ? "You're offline" : data ? "We couldn't find that bank" : (error ?? "Couldn't load this bank")}
-            description={offline ? "Connect to the internet to load this bank's USSD menu." : undefined}
-            action={<Button label="Try again" variant="secondary" onPress={refresh} />}
+            title={offline ? t.offline : data ? t.notFound : (error ?? t.loadBankFailed)}
+            description={offline ? t.offlineBankBody : undefined}
+            action={<Button label={t.tryAgain} variant="secondary" onPress={refresh} />}
           />
         )}
       </Screen>
@@ -59,20 +61,20 @@ export default function MyBank() {
 
   return (
     <Screen>
-      <ScreenHeader title="My Banks" />
+      <ScreenHeader title={t.title} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
         <ProviderLogo logo={providerLogo(provider.slug)} name={provider.name} size={56} />
         <Text variant="title" accessibilityRole="header" style={{ flex: 1 }}>{provider.name}</Text>
         <PinButton name={provider.name} pinned={pins.some((p) => p.slug === provider.slug)} onPress={() => toggle(provider)} />
       </View>
       <Text variant="label" color="textSecondary">
-        {`${provider.kind === "mno" ? "Mobile Money" : "Mobile banking"} must already be active with ${provider.name}. Enter your PIN only on your phone's own screen, never in OneLedger.`}
+        {t.mustBeActive(provider.kind === "mno", provider.name)}
       </Text>
 
       {failed ? (
         <Card style={{ gap: space[2] }}>
-          <Text variant="label" color="attention" accessibilityRole="alert">{`Couldn't open the dialer. Dial ${failed.template} yourself.`}</Text>
-          <Button label="Share or copy code" variant="secondary" fullWidth onPress={() => void Share.share({ message: failed.template }).catch(() => undefined)} />
+          <Text variant="label" color="attention" accessibilityRole="alert">{t.dialFailed(failed.template)}</Text>
+          <Button label={t.share} variant="secondary" fullWidth onPress={() => void Share.share({ message: failed.template }).catch(() => undefined)} />
         </Card>
       ) : null}
 
@@ -84,26 +86,26 @@ export default function MyBank() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={details ? label : `${label}, ${code.template}`}
-              accessibilityHint={details ? "Asks for the details this code needs" : "Opens your phone's dialer with this code"}
+              accessibilityHint={details ? t.detailsHint : t.dialHint}
               onPress={() => void use(code)}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 48, opacity: pressed ? 0.6 : 1 })}
             >
               <View style={{ flex: 1, gap: 2 }}>
                 <Text variant="bodyStrong">{label}</Text>
-                <Text variant="label" color="textMuted">{details ? "Asks for a few details first" : code.template}</Text>
+                <Text variant="label" color="textMuted">{details ? t.detailsFirst : code.template}</Text>
               </View>
               <Feather name={details ? "chevron-right" : "phone"} size={20} color={colors.accent} />
             </Pressable>
-            {!code.verified ? <Text variant="caption" color="attention">Not officially verified</Text> : null}
+            {!code.verified ? <Text variant="caption" color="attention">{t.notVerified}</Text> : null}
             {code.cautionText ? <Text variant="caption" color="textMuted">{code.cautionText}</Text> : null}
-            <Button label="About this code" accessibilityLabel={`About ${label}`} size="sm" variant="ghost" onPress={() => openDetails(code)} />
+            <Button label={t.about} accessibilityLabel={t.aboutName(label)} size="sm" variant="ghost" onPress={() => openDetails(code)} />
           </Card>
         );
       })}
 
       {!hasMainMenu(provider) ? (
         <View style={{ gap: space[1] }}>
-          <Text variant="label" color="textMuted">{`We don't have the main menu code for ${provider.name} yet.`}</Text>
+          <Text variant="label" color="textMuted">{t.noMainMenu(provider.name)}</Text>
           <DirectoryPreferences favourites={[]} refresh={refresh} />
         </View>
       ) : null}

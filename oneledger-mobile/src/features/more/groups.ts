@@ -1,3 +1,5 @@
+import { getMessages, type Messages } from "@/i18n/messages";
+
 // The More screen's directly accessible destinations, grouped for mobile
 // (web/lib/navigation.ts MORE_GROUPS). Only screens the app actually has
 // are listed; a feature the server says is off is hidden, but an unknown
@@ -47,71 +49,82 @@ export type MoreLink = {
   onlyWhenOn?: boolean;
 } & ({ route: MoreRoute; web?: false } | { route: MoreWebPath; web: true });
 
-export type MoreGroup = { title: string; links: MoreLink[] };
+export type MoreGroup = { key: MoreGroupKey; title: string; links: MoreLink[] };
+type MoreGroupKey = keyof Messages["account"]["more"]["groups"];
+type MoreLinkKey = keyof Messages["account"]["more"]["links"];
+
+// Words are read when the screen draws, so they follow the chosen language.
+const words = () => getMessages().account.more;
+/** A row whose label and hint are looked up each time they are read (spreading the row would freeze them). */
+const link = (key: MoreLinkKey, rest: DistributiveOmit<MoreLink, "label" | "hint">): MoreLink => Object.defineProperties({ ...rest }, {
+  label: { enumerable: true, get: () => words().links[key].label },
+  hint: { enumerable: true, get: () => words().links[key].hint },
+}) as MoreLink;
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 /** Drawn on its own, so help is there even before the server has answered. */
-export const HELP_TITLE = "Help";
+export const HELP_GROUP: MoreGroupKey = "help";
 /** One row of its own near the top, without a heading. */
-export const INVITE_TITLE = "Invite";
+export const INVITE_GROUP: MoreGroupKey = "invite";
 
 // More holds the things you open and use. How the app itself behaves lives in
 // Settings (features/settings/groups.ts). Nothing is listed in both.
 export const MORE_GROUPS: readonly MoreGroup[] = [
   {
-    title: INVITE_TITLE,
-    links: [{ route: "/referrals", label: "Invite friends", hint: "Share OneLedger with someone you know.", showHint: true, requires: "referrals", onlyWhenOn: true }],
+    key: "invite", get title() { return words().groups.invite; },
+    links: [link("referrals", { route: "/referrals", showHint: true, requires: "referrals", onlyWhenOn: true })],
   },
   {
-    title: "Money",
+    key: "money", get title() { return words().groups.money; },
     links: [
-      { route: "/wallets", label: "Wallets", hint: "Your balances, and how sure we are about each one.", requires: "wallets", onlyWhenOn: true },
-      { route: "/accounts", label: "Financial accounts", hint: "Add or manage your MoMo, bank and cash accounts." },
-      { route: "/categories", label: "Categories", hint: "See where your money has gone." },
-      { route: "/goals", label: "Goals", hint: "See how your savings goals are going." },
-      { route: "/people", label: "People & merchants", hint: "Who you pay and who pays you.", requires: "people", onlyWhenOn: true },
-      { route: "/insights", label: "Insights", hint: "Where your money went this month.", requires: "insightsCenter", onlyWhenOn: true },
-      { route: "/bills", label: "Bills", hint: "Invoices and receipts in this Space.", requires: "bills", onlyWhenOn: true },
+      link("wallets", { route: "/wallets", requires: "wallets", onlyWhenOn: true }),
+      link("accounts", { route: "/accounts" }),
+      link("categories", { route: "/categories" }),
+      link("goals", { route: "/goals" }),
+      link("people", { route: "/people", requires: "people", onlyWhenOn: true }),
+      link("insights", { route: "/insights", requires: "insightsCenter", onlyWhenOn: true }),
+      link("bills", { route: "/bills", requires: "bills", onlyWhenOn: true }),
     ],
   },
   {
-    title: "Payments",
+    key: "payments", get title() { return words().groups.payments; },
     links: [
-      { route: "/requests", label: "Payment requests", hint: "Ask someone to pay you with a link.", showHint: true, requires: "paymentRequests", onlyWhenOn: true },
-      { route: "/payment-activity", label: "Payment activity", hint: "Prepared payments and their status.", showHint: true, requires: "assistedPay", onlyWhenOn: true },
-      { route: "/payment-templates", label: "Payment templates", hint: "Saved payments you can reuse.", requires: "assistedPay", onlyWhenOn: true },
-      { route: "/save-on", label: "Save On", hint: "Find lower-cost ways to send.", showHint: true, requires: "paySplits", onlyWhenOn: true },
-      { route: "/my-banks", label: "My Banks", hint: "Open your bank's USSD menu from one place.", showHint: true, requires: "ussdDirectory", onlyWhenOn: true },
-      { route: "/ussd", label: "USSD directory", hint: "Browse Mobile Money, banking and service codes.", showHint: true, requires: "ussdDirectory", onlyWhenOn: true },
+      link("requests", { route: "/requests", showHint: true, requires: "paymentRequests", onlyWhenOn: true }),
+      link("paymentActivity", { route: "/payment-activity", showHint: true, requires: "assistedPay", onlyWhenOn: true }),
+      link("paymentTemplates", { route: "/payment-templates", requires: "assistedPay", onlyWhenOn: true }),
+      link("saveOn", { route: "/save-on", showHint: true, requires: "paySplits", onlyWhenOn: true }),
+      link("myBanks", { route: "/my-banks", showHint: true, requires: "ussdDirectory", onlyWhenOn: true }),
+      link("ussd", { route: "/ussd", showHint: true, requires: "ussdDirectory", onlyWhenOn: true }),
     ],
   },
   {
-    title: "Documents",
+    key: "documents", get title() { return words().groups.documents; },
     links: [
-      { route: "/reports", label: "Reports", hint: "Your daily financial reports." },
-      { route: "/statements", label: "Statements", hint: "Generated statements to view or download.", requires: "statements" },
-      { route: "/import-statement", label: "Import a statement", hint: "Add past transactions from a CSV file.", showHint: true },
+      link("reports", { route: "/reports" }),
+      link("statements", { route: "/statements", requires: "statements" }),
+      link("importStatement", { route: "/import-statement", showHint: true }),
     ],
   },
   {
-    title: "Spaces & connections",
+    key: "spaces", get title() { return words().groups.spaces; },
     links: [
-      { route: "/space-members", label: "Spaces & members", hint: "Manage Spaces, members and roles." },
-      { route: "/account-sharing", label: "Account sharing", hint: "Choose what each Space can see.", showHint: true, requires: "spaces", onlyWhenOn: true },
-      { route: "/integrations", label: "Integrations", hint: "Connect services and move your data.", showHint: true, requires: "integrations", onlyWhenOn: true },
-      { route: "/integrations/developer", web: true, label: "Developer platform", hint: "API keys, webhooks and the marketplace.", showHint: true, requires: "developer", onlyWhenOn: true },
+      link("spaceMembers", { route: "/space-members" }),
+      link("accountSharing", { route: "/account-sharing", showHint: true, requires: "spaces", onlyWhenOn: true }),
+      link("integrations", { route: "/integrations", showHint: true, requires: "integrations", onlyWhenOn: true }),
+      link("developer", { route: "/integrations/developer", web: true, showHint: true, requires: "developer", onlyWhenOn: true }),
     ],
   },
   {
-    title: "Discover",
+    key: "discover", get title() { return words().groups.discover; },
     links: [
-      { route: "/partner-offers", label: "Offers & Partners", hint: "Explore clearly labelled partner benefits", showHint: true },
+      link("partners", { route: "/partner-offers", showHint: true }),
     ],
   },
   {
-    title: HELP_TITLE,
+    key: "help", get title() { return words().groups.help; },
     links: [
-      { route: "/guides", label: "Guides & help", hint: "Short tutorials, onboarding and tours." },
-      { route: "/support", label: "Help & support", hint: "Ask us anything about OneLedger and follow your requests.", requires: "support", onlyWhenOn: true },
+      link("guides", { route: "/guides" }),
+      link("support", { route: "/support", requires: "support", onlyWhenOn: true }),
     ],
   },
 ];
@@ -119,6 +132,7 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
 /** Groups with switched-off features removed; empty groups are dropped. An explicit `false` hides; dark-by-default features need an explicit `true`. */
 export function visibleGroups(flags: MoreFlags | null): MoreGroup[] {
   return MORE_GROUPS.map((group) => ({
+    key: group.key,
     title: group.title,
     links: group.links.filter((l) => {
       if (!l.requires) return true;

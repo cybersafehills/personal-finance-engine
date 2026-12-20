@@ -1,3 +1,4 @@
+import { getMessages, useMessages } from "@/i18n/messages";
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { GuideSuggestion } from "@/features/guides/GuideSuggestion";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
@@ -64,6 +65,8 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
   const onScroll=useChromeScroll();
   const minimal = useMinimalMode();
   const { activeId } = useActiveSpace();
+  const msg = useMessages();
+  const t = msg.activity.txn;
   const { syncNow } = useOffline();
   const listRef = useRef<SectionList<TransactionRow>>(null);
   const revealFirst = useCallback(() => listRef.current?.scrollToLocation({ sectionIndex: 0, itemIndex: 0, animated: false, viewPosition: 0 }), []);
@@ -123,7 +126,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
         setError(null);
       } catch {
         if (id !== requestId.current) return;
-        setError("Couldn't load transactions. Check your connection and try again.");
+        setError(getMessages().activity.txn.loadFailed);
         if (pageKeyRef.current !== viewKey) setRows([]);
         pageKeyRef.current = viewKey;
         setPageKey(viewKey);
@@ -194,39 +197,39 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
         ListHeaderComponent={
           <View style={{ gap: space[2] }}>
             <GuideSuggestion id={stats && stats.reviewCount > 0 && !accountId ? "inbox" : "transaction"} enabled={!loading && !error && displayedRows.length > 0} />
-            {error && displayedRows.length > 0 ? <View style={{ gap: 8 }}><Text color="attention">{error} Showing previously loaded transactions.</Text><Button label="Try again" onPress={() => void loadFirstPage(true)} variant="secondary" /></View> : null}
+            {error && displayedRows.length > 0 ? <View style={{ gap: 8 }}><Text color="attention">{error} {t.showingPrevious}</Text><Button label={msg.common.tryAgain} onPress={() => void loadFirstPage(true)} variant="secondary" /></View> : null}
             {/* Minimal shows its sponsored spot between the first two periods instead. */}
             {!minimal ? <PartnerPlacement id="transactions" ready={!loading && !error && displayedRows.length > 0} /> : null}
             {/* Search and filters sit under the sponsored banner. */}
             <View style={{ gap: space[2], paddingTop: space[1] }}>
               <GuideAnchor id="transactions-search"><TextField
           compact
-          label="Search"
+          label={msg.common.search}
           inputRef={searchRef}
           autoFocus={!!focusSearch}
           value={input}
           onChangeText={setInput}
-          placeholder="Search transactions"
+          placeholder={t.searchPlaceholder}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
           clearButtonMode="while-editing"
           leading={<Feather name="search" size={16} color={colors.textMuted} />}
         /></GuideAnchor>
-        {accountId ? <View style={{flexDirection:"row",alignItems:"center",gap:8}}><Text variant="label" style={{flex:1}}>{walletName || "Selected wallet"}</Text><Button label="All wallets" size="sm" variant="ghost" onPress={() => router.setParams({accountId:undefined,walletName:undefined})} /></View> : null}
+        {accountId ? <View style={{flexDirection:"row",alignItems:"center",gap:8}}><Text variant="label" style={{flex:1}}>{walletName || t.selectedWallet}</Text><Button label={msg.activity.home.allWallets} size="sm" variant="ghost" onPress={() => router.setParams({accountId:undefined,walletName:undefined})} /></View> : null}
         {category ? (
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
             <Text variant="label" color="textSecondary" style={{ flex: 1 }}>
-              {`Category: ${category}`}
+              {t.categoryFilter(msg.activity.categoryName(category))}
             </Text>
-            <Button label="Clear" size="sm" variant="ghost" onPress={() => router.setParams({ category: undefined })} />
+            <Button label={t.clear} size="sm" variant="ghost" onPress={() => router.setParams({ category: undefined })} />
           </View>
         ) : null}
         <GuideAnchor id="transactions-filters"><FilterChips value={filters} onChange={setFilters} extra={
           <View style={{ gap: space[2] }}>
             {stats && !accountId ? <LifetimeChips totals={stats.lifetime} accountCreatedIso={stats.lifetime.accountCreatedIso} /> : null}
             {/* Where categories are made and applied to past and new transactions. Review items live in Inbox (header). */}
-            <Button label="Manage categories" variant="secondary" fullWidth onPress={() => router.push("/categories")} />
+            <Button label={t.manageCategories} variant="secondary" fullWidth onPress={() => router.push("/categories")} />
           </View>
         } /></GuideAnchor>
             </View>
@@ -265,7 +268,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
         )}
         ListEmptyComponent={
           loading || (pageKey !== viewKey && !error) ? (
-            <View accessibilityRole="progressbar" accessibilityLabel="Loading transactions" accessibilityState={{ busy: true }} style={{ marginTop: space[4], gap: 10 }}>
+            <View accessibilityRole="progressbar" accessibilityLabel={t.loadingList} accessibilityState={{ busy: true }} style={{ marginTop: space[4], gap: 10 }}>
               {[0, 1, 2].map(key => <View key={key} accessible={false} style={{ minHeight: 64, padding: 14, borderRadius: 12, backgroundColor: colors.surface, gap: 10 }}>
                 <View style={{ width: "55%", height: 12, borderRadius: 4, backgroundColor: colors.borderSubtle }} />
                 <View style={{ width: "30%", height: 10, borderRadius: 4, backgroundColor: colors.borderSubtle }} />
@@ -275,7 +278,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
             <EmptyState
               title={error}
               action={
-                <Button label="Try again" variant="secondary" onPress={() => loadFirstPage(true)} />
+                <Button label={msg.common.tryAgain} variant="secondary" onPress={() => loadFirstPage(true)} />
               }
             />
           ) : (
@@ -284,7 +287,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
               action={
                 query.trim() || activeFilterCount(filters) || category ? (
                   <Button
-                    label="Clear search and filters"
+                    label={t.clearSearch}
                     variant="secondary"
                     onPress={() => {
                       setInput("");
@@ -295,11 +298,11 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
                   />
                 ) : undefined
               }
-              title={query.trim() || activeFilterCount(filters) || category ? "Nothing matches that search" : "No transactions yet"}
+              title={query.trim() || activeFilterCount(filters) || category ? t.nothingMatches : t.noneYet}
               description={
                 query.trim() || activeFilterCount(filters) || category
-                  ? "Try a different name, reference or category, or clear the filters."
-                  : "They appear here as OneLedger records them."
+                  ? t.tryDifferent
+                  : t.appearHere
               }
             />
           )
@@ -308,7 +311,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
           hasMore && pageKey === viewKey ? (
             <View style={{ marginTop: space[4] }}>
               <Button
-                label="Show more"
+                label={t.showMore}
                 variant="secondary"
                 fullWidth
                 loading={loadingMore}

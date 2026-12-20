@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { useIsFocused } from "expo-router";
 import { useContext, useEffect, useState, type RefObject } from "react";
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions, type ViewInstance } from "react-native";
@@ -11,13 +12,11 @@ import type { PayConfig } from "@/features/pay/types";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { hitSlopFor, CONTROL_HEIGHT, space } from "@/theme/tokens";
 
-import { APP_EXPERIENCE_COPY, payPromptEligible } from "../../../../web/shared/app-experience";
+import { payPromptEligible } from "../../../../web/shared/app-experience";
 import { recordDiscovery } from "./discovery";
 import { ExperienceMorph } from "./ExperienceMorph";
 import { decidePayPrompt, hidePayPrompt, recordPayPrompt, usePayPrompt } from "./payPrompt";
 import { saveAccountExperience, useExperienceSnapshot } from "./store";
-
-const COPY = APP_EXPERIENCE_COPY.payPrompt;
 
 type Phase = "ask" | "tried" | "switchedBack";
 
@@ -40,6 +39,7 @@ type Phase = "ask" | "tried" | "switchedBack";
  */
 export function PayPromptCard({ config, anchor }: { config: Partial<PayConfig>; anchor?: RefObject<ViewInstance | null> }) {
   const styles = useStyles();
+  const COPY = useMessages().insights.experience.payPrompt;
   const userId = useSessionUserId();
   const prompt = usePayPrompt();
   const snap = useExperienceSnapshot();

@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { useSyncExternalStore } from "react";
 
 import { supabase } from "@/api/supabase";
@@ -99,7 +100,7 @@ export async function saveAccountExperience(userId: string, next: AppExperience)
     return true;
   } catch {
     if (snapshot.userId === userId) {
-      set({ account: previous, saving: false, error: "Couldn't save your choice. Check your connection and try again." });
+      set({ account: previous, saving: false, error: getMessages().insights.experienceScreen.saveFailed });
     }
     return false;
   }
@@ -113,7 +114,7 @@ export async function saveDeviceExperience(userId: string, next: DeviceExperienc
     await (next === "account" ? deviceStore.remove(deviceKey(userId)) : deviceStore.set(deviceKey(userId), next));
     return true;
   } catch {
-    if (snapshot.userId === userId) set({ device: previous, error: "Couldn't save this phone's setting. Try again." });
+    if (snapshot.userId === userId) set({ device: previous, error: getMessages().insights.experienceScreen.deviceFailed });
     return false;
   }
 }

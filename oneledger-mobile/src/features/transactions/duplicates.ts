@@ -1,3 +1,4 @@
+import { getMessages, lookup } from "@/i18n/messages";
 import { supabase } from "@/api/supabase";
 
 // The duplicate-resolution trail on a transaction, ported from the web's
@@ -61,13 +62,7 @@ export async function getDuplicateContext(id: string): Promise<DuplicateContext 
   return { dedupeState: row.dedupe_state, mergedInto, mergedDuplicates };
 }
 
-const SOURCE_LABELS: Record<string, string> = {
-  mtn_momo: "MTN MoMo",
-  manual: "Manual entry",
-  statement: "Imported statement",
-};
-
-export const duplicateSourceLabel = (source: string): string => SOURCE_LABELS[source] ?? source;
+export const duplicateSourceLabel = (source: string): string => lookup(getMessages().activity.detail.sources, source) ?? source;
 
 /** Whether the Duplicates card has anything to say (the web renders nothing otherwise). */
 export function hasDuplicateTrail(ctx: DuplicateContext | null): boolean {
@@ -80,7 +75,5 @@ export function hasDuplicateTrail(ctx: DuplicateContext | null): boolean {
 }
 
 export function mergedCountSentence(count: number): string {
-  return count === 1
-    ? "1 duplicate was merged into this transaction"
-    : `${count} duplicates were merged into this transaction`;
+  return getMessages().activity.detail.mergedCount(count);
 }

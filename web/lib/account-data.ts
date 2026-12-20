@@ -23,7 +23,7 @@ export type AccountDataExport = {
   /** 3 adds private referral history, service favourites and directory suggestions.
    *  4 adds the person's own support requests and the customer-visible thread
    *  (never staff-internal notes). 5 adds free days earned by inviting. */
-  schemaVersion: 5;
+  schemaVersion: 6;
   profile: Record<string, unknown> | null;
   onboardingPersonalization: unknown;
   workspaces: unknown[];
@@ -54,6 +54,7 @@ export type AccountDataExport = {
   serviceRequests: unknown[];
   supportRequests: unknown[];
   supportMessages: unknown[];
+  phoneNumbers: unknown[];
 };
 
 // Explicit columns, never "*": the payment_requests table holds a token digest
@@ -92,6 +93,7 @@ export async function assembleAccountDataExport(): Promise<
     serviceFavourites,
     serviceRequests,
     supportExport,
+    phoneNumbers,
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase.from("onboarding_personalization").select("*").eq("user_id", user.id).maybeSingle(),
@@ -144,6 +146,8 @@ export async function assembleAccountDataExport(): Promise<
     // The database function returns only this person's requests and the
     // customer-visible messages. Missing (not yet migrated) reads as empty.
     supabase.rpc("support_export_my_data"),
+    // Own rows only. Missing (not yet migrated) reads as empty.
+    supabase.from("user_phone_numbers").select("msisdn, is_primary, verified_at, created_at"),
   ]);
   const support = (supportExport.data ?? {}) as { requests?: unknown[]; messages?: unknown[] };
 
@@ -171,7 +175,7 @@ export async function assembleAccountDataExport(): Promise<
   return {
     onboardingPersonalization: onboardingPersonalization.data,
     exportedAt: new Date().toISOString(),
-    schemaVersion: 5,
+    schemaVersion: 6,
     profile: (profile.data as Record<string, unknown> | null) ?? null,
     workspaces: memberships.data ?? [],
     financialSources: sources.data ?? [],
@@ -197,5 +201,6 @@ export async function assembleAccountDataExport(): Promise<
     serviceRequests: serviceRequests.data ?? [],
     supportRequests: support.requests ?? [],
     supportMessages: support.messages ?? [],
+    phoneNumbers: phoneNumbers.data ?? [],
   };
 }

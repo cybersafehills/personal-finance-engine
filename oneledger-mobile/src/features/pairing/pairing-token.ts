@@ -1,3 +1,5 @@
+import { getMessages } from "@/i18n/messages";
+
 // Port of the token half of web/lib/pairing.ts. Pure: the caller supplies
 // the random bytes and the hash, so this is testable and identical on every
 // platform. Must keep producing tokens the server accepts
@@ -67,17 +69,18 @@ export function connectorKeyForProvider(provider: string): string {
  * web wizard's wording (app/integrations/connections/pair/actions.ts).
  */
 export function startPairingErrorMessage(rpcMessage: string): string {
+  const words = getMessages().connect.connectPhone.startErrors;
   if (rpcMessage.includes("Only a workspace owner")) {
-    return "Only a workspace owner can connect a device.";
+    return words.ownerOnly;
   }
   if (rpcMessage.includes("Too many pending")) {
-    return "You have a few pairing codes on the go already. Finish or wait for one to expire, then try again.";
+    return words.tooMany;
   }
   if (rpcMessage.includes("owned by another user")) {
-    return "This account is linked to another person's data and can't be paired from here.";
+    return words.otherUser;
   }
   if (rpcMessage.includes("selected account is unavailable")) {
-    return "That account can't be connected. Check that it's active and belongs to this workspace.";
+    return words.unavailable;
   }
-  return "Could not start connecting. Please try again.";
+  return words.other;
 }

@@ -25,7 +25,7 @@ export function SoftIconTile({ name, size = 34 }: { name: IconName; size?: numbe
 export function iconGradient(name: IconName, colors: ReturnType<typeof useTheme>["colors"]): readonly [string, string] {
   if (["dollar-sign", "download", "trending-up", "check-circle", "repeat", "credit-card", "send", "command", "plus-circle", "file-text", "copy", "pie-chart", "bar-chart-2"].includes(name)) return [colors.iconMoneyStart, colors.iconMoneyEnd];
   if (["book-open", "zap", "star", "award", "target", "flag", "calendar", "sun"].includes(name)) return [colors.iconLearningStart, colors.iconLearningEnd];
-  if (["mail", "message-circle", "heart", "gift", "bell", "smartphone", "users", "user", "inbox"].includes(name)) return [colors.iconCommunicationStart, colors.iconCommunicationEnd];
+  if (["mail", "message-circle", "heart", "gift", "bell", "smartphone", "phone", "users", "user", "inbox"].includes(name)) return [colors.iconCommunicationStart, colors.iconCommunicationEnd];
   if (["settings", "sliders", "lock", "shield", "help-circle", "log-out", "eye", "eye-off", "trash-2"].includes(name)) return [colors.iconNeutralStart, colors.iconNeutralEnd];
   return [colors.homeGradientStart, colors.homeGradientEnd];
 }

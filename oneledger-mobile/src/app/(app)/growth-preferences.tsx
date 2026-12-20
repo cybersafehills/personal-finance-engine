@@ -6,9 +6,12 @@ import { STEPS, optionsFor, reconcileAnswers, type Answers } from "@/features/gr
 import { emptyGrowthProfile, loadGrowthProfile, saveGrowthProfile } from "@/features/growth/profile";
 import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { useQuery } from "@/hooks/useQuery";
+import { lookup, useMessages } from "@/i18n/messages";
 import type { GrowthProfile } from "../../../../web/shared/growth-profile";
 
 export default function GrowthPreferences() {
+  const all = useMessages();
+  const m = all.growth.growth;
   const userId = useSessionUserId();
   const query = useQuery(useCallback(() => loadGrowthProfile(userId), [userId]));
   const [draft, setDraft] = useState<GrowthProfile | null>(null);
@@ -20,31 +23,31 @@ export default function GrowthPreferences() {
   async function save() {
     if (!profile || busy) return;
     setBusy(true); setNotice(null);
-    try { await saveGrowthProfile(profile); setNotice("Your preferences are saved. Your subscription has not changed."); }
-    catch { setNotice("Couldn't save your preferences. Try again."); }
+    try { await saveGrowthProfile(profile); setNotice(m.saved); }
+    catch { setNotice(m.saveFailed); }
     finally { setBusy(false); }
   }
   return <Screen contentStyle={{ gap: 16, padding: 20 }}>
-    <Text variant="title" accessibilityRole="header">Your goals and preferences</Text>
-    <Text color="textSecondary">These choices guide suggestions. They never create accounts, move money or change your subscription.</Text>
-    {query.loading ? <Text>Loading your preferences…</Text> : null}
-    {query.error ? <><Text accessibilityRole="alert">{query.error}</Text><Button label="Try again" onPress={query.refresh} /></> : null}
-    {blank && !draft ? <Text color="textSecondary">You skipped these when you joined. Choose any that fit, then save.</Text> : null}
+    <Text variant="title" accessibilityRole="header">{m.prefsTitle}</Text>
+    <Text color="textSecondary">{m.prefsSub}</Text>
+    {query.loading ? <Text>{m.prefsLoading}</Text> : null}
+    {query.error ? <><Text accessibilityRole="alert">{query.error}</Text><Button label={all.common.tryAgain} onPress={query.refresh} /></> : null}
+    {blank && !draft ? <Text color="textSecondary">{all.growth.growthPrefs.skipped}</Text> : null}
     {profile ? <>
       {STEPS.filter(step => step.answer).map(step => <Card key={step.id} style={{ gap: 8 }}>
-        <Text variant="heading">{step.title}</Text>
+        <Text variant="heading">{lookup(m.stepTitles, step.id) ?? step.title}</Text>
         {optionsFor(step, profile.answers.intent).map(option => {
           const value = profile.answers[step.answer!];
           const selected = Array.isArray(value) ? value.includes(option.id) : value === option.id;
-          return <OptionRow multiple={step.kind === "multi"} key={option.id} label={option.label} selected={selected} disabled={busy} onPress={() => {
+          return <OptionRow multiple={step.kind === "multi"} key={option.id} label={lookup(m.options, option.id) ?? option.label} selected={selected} disabled={busy} onPress={() => {
             const next = step.kind === "single" ? option.id : selected ? (value as string[]).filter(id => id !== option.id) : [...(Array.isArray(value) ? value : []), option.id];
             setDraft({ ...profile, answers: reconcileAnswers({ ...profile.answers, [step.answer!]: next } as Answers) });
           }} />;
         })}
       </Card>)}
-      <View><OptionRow multiple label="Share product usage to help improve onboarding" selected={profile.analyticsConsent} onPress={() => setDraft({ ...profile, analyticsConsent: !profile.analyticsConsent })} />
-      <Text variant="caption" color="textMuted">Optional. Turning this off deletes collected onboarding events and stops future collection.</Text></View>
-      <Button label="Save preferences" loading={busy} onPress={() => void save()} />
+      <View><OptionRow multiple label={m.shareUsage} selected={profile.analyticsConsent} onPress={() => setDraft({ ...profile, analyticsConsent: !profile.analyticsConsent })} />
+      <Text variant="caption" color="textMuted">{m.turningOff}</Text></View>
+      <Button label={m.savePrefs} loading={busy} onPress={() => void save()} />
     </> : null}
     {notice ? <Text accessibilityRole="alert">{notice}</Text> : null}
   </Screen>;

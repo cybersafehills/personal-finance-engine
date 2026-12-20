@@ -13,26 +13,30 @@ import { withAlpha } from "@/theme/alpha";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 import { withTimeout } from "@/lib/with-timeout";
+import { getMessages, useMessages } from "@/i18n/messages";
 
 import { androidConsoleModel, iosConsoleModel, WEB_CONSOLE, type ConsoleModel } from "./model";
 
-const NOT_AVAILABLE: ConsoleModel = { tone: "neutral", status: "Not available", detail: "This preview can't record money messages.", action: "Open", cta: false, banner: false, route: "/capture" };
+const NOT_AVAILABLE: ConsoleModel = { tone: "neutral", get status() { return getMessages().connect.tracking.notAvailable; }, get detail() { return getMessages().connect.tracking.previewCannot; }, get action() { return getMessages().connect.tracking.open; }, cta: false, banner: false, route: "/capture" };
 
 type Draw = { children: (model: ConsoleModel) => ReactNode };
 
 /** The live state of Automatic Tracking on this phone, drawn however the screen wants. */
 export function TrackingStatus({ children }: Draw) {
+  useMessages();
   if (captureSupported) return <AndroidStatus>{children}</AndroidStatus>;
   if (Platform.OS === "ios") return <IosStatus>{children}</IosStatus>;
   return children(Platform.OS === "android" ? NOT_AVAILABLE : WEB_CONSOLE);
 }
 
 function IosStatus({ children }: Draw) {
+  useMessages();
   const { data, error, loading } = useTrackingDevice();
   return children(iosConsoleModel(loading ? null : data, !!error));
 }
 
 function AndroidStatus({ children }: Draw) {
+  useMessages();
   const { data, error, loading } = useQuery(loadAndroidHealth, { refreshIntervalMs: 30_000 });
   return children(androidConsoleModel(loading ? null : data, !!error));
 }
@@ -55,11 +59,12 @@ async function loadAndroidHealth() {
 export function ConsoleCard({ model }: { model: ConsoleModel }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const m = useMessages();
   const dot = model.tone === "positive" ? colors.moneyPositive : model.tone === "attention" ? colors.attention : withAlpha(colors.onSolid, 0.6);
   return (
       <PressableScale
         accessibilityRole="link"
-        accessibilityLabel="Automatic Tracking"
+        accessibilityLabel={m.connect.tracking.title}
         accessibilityHint={`${model.status}. ${model.detail}`}
         onPress={() => router.push(model.route)}
         style={() => [styles.row]}
@@ -75,7 +80,7 @@ export function ConsoleCard({ model }: { model: ConsoleModel }) {
         </Svg>
         <View style={styles.icon}><Feather name="zap" size={18} color={colors.onSolid} /></View>
         <View style={styles.copy}>
-          <Text variant="bodyStrong" color="onSolid" style={styles.title}>Automatic Tracking</Text>
+          <Text variant="bodyStrong" color="onSolid" style={styles.title}>{m.connect.tracking.title}</Text>
           <Text variant="caption" style={styles.detail}>{model.detail}</Text>
         </View>
         <View style={styles.pill}>

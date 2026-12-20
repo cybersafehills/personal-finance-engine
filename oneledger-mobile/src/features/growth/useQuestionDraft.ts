@@ -11,6 +11,7 @@ import { loadGrowthConfiguration } from "./configuration";
 import { draftStep, emptyDraft, loadDraft, saveDraft, updateDraft, type Draft } from "./draft";
 import type { Answers, StepId } from "./flow";
 import { connectPreaccountTelemetry } from "./preaccount-events";
+import { getMessages } from "@/i18n";
 import { resolveSelection } from "./recommendation";
 
 const stamp = () => Date.now();
@@ -61,7 +62,7 @@ export function useQuestionDraft(onArrive: (at: StepId | null, draft: Draft, pen
   function commit(patch: Parameters<typeof updateDraft>[1]) {
     const next = updateDraft(draft ?? emptyDraft(stamp()), patch, stamp());
     setDraft(next);
-    void saveDraft(next).catch(() => setProblem("Your progress could not be saved on this phone. Try again before continuing."));
+    void saveDraft(next).catch(() => setProblem(getMessages().questions.draftNotSaved));
   }
 
   /** The end of the questions: keeps the plan choice before an account is made. True when saved. */
@@ -74,7 +75,7 @@ export function useQuestionDraft(onArrive: (at: StepId | null, draft: Draft, pen
     const next = updateDraft(draft ?? emptyDraft(stamp()), { step: "account", selection: { plan: resolved.plan, interval: resolved.interval }, selectionSource: resolved.source }, stamp());
     setSaving(true);
     try { await saveDraft(next); setDraft(next); return true; }
-    catch { setProblem("Your choices could not be saved. Try again."); return false; }
+    catch { setProblem(getMessages().questions.choicesNotSaved); return false; }
     finally { setSaving(false); }
   }
 

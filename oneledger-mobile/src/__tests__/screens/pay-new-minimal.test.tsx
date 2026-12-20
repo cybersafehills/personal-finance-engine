@@ -62,10 +62,19 @@ describe("Minimal Pay: who to pay first, then the amount", () => {
     expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
   });
 
-  it("takes a bank account number as the receiver and names it as eKash", async () => {
+  it("takes a bank account number as the receiver and says it is eKash to screen readers only", async () => {
     await render(<PayNew />);
     await fireEvent.changeText(await screen.findByLabelText("Receiver"), "00040-01234567-89");
-    expect(await screen.findByText(/eKash/)).toBeTruthy();
+    expect(screen.getByLabelText("Receiver").props.accessibilityHint).toMatch(/eKash/);
+    expect(screen.queryByText(/eKash/)).toBeNull();
+  });
+
+  it("shows no number-type chip or network logo for a phone number", async () => {
+    await render(<PayNew />);
+    await fireEvent.changeText(await screen.findByLabelText("Receiver"), "078 123 4567");
+    expect(screen.queryByText(/MTN number/)).toBeNull();
+    expect(screen.queryByLabelText("MTN Rwanda")).toBeNull();
+    expect(screen.getByLabelText("Receiver").props.accessibilityHint).toMatch(/MTN/);
   });
 
   it("goes receiver, amount on the keypad, then prepares the payment", async () => {

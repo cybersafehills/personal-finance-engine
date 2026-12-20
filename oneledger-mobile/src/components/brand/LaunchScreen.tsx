@@ -1,5 +1,6 @@
 import { Image, View } from "react-native";
 
+import { useMessages } from "@/i18n/messages";
 import { LaunchPaletteScope, useTheme } from "@/theme/ThemeProvider";
 
 /**
@@ -7,8 +8,9 @@ import { LaunchPaletteScope, useTheme } from "@/theme/ThemeProvider";
  * the app shows while it opens (restoring the sign-in, checking setup) looks like one
  * screen until the person's own landing page appears in their own look.
  */
-export function LaunchScreen({ label = "Opening OneLedger" }: { label?: string }) {
-  return <LaunchPaletteScope><LaunchMark label={label} /></LaunchPaletteScope>;
+export function LaunchScreen({ label }: { label?: string }) {
+  const opening = useMessages().account.session.opening;
+  return <LaunchPaletteScope><LaunchMark label={label ?? opening} /></LaunchPaletteScope>;
 }
 
 function LaunchMark({ label }: { label: string }) {

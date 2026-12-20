@@ -2,6 +2,7 @@ import { GrowthSession } from "@/features/growth/GrowthSession";
 import { config } from "@/lib/config";
 import { NavigationTheme } from "@/theme/NavigationTheme";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
+import { loadSavedLocale } from "@/i18n";
 import { Geist_400Regular } from "@expo-google-fonts/geist/400Regular";
 import { Geist_500Medium } from "@expo-google-fonts/geist/500Medium";
 import { Geist_600SemiBold } from "@expo-google-fonts/geist/600SemiBold";
@@ -147,6 +148,8 @@ export default function RootLayout() {
   // Read the remembered More/Settings flags while fonts and the session start, so those
   // screens have their full shape on first paint rather than rows arriving one by one.
   useEffect(() => { void hydrateMoreFlags(); }, []);
+  // The language chosen earlier on this phone (the phone's own language until then).
+  useEffect(() => { void loadSavedLocale(); }, []);
 
   // Render nothing until Geist is ready so text never flashes in a fallback
   // face. On a font error, carry on with the system font rather than block.

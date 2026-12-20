@@ -5,11 +5,13 @@ import { StyleSheet, View } from "react-native";
 import { fetchSaveOnPlan, nextSaveOnPart, stopSaveOn } from "@/api/mobile-api";
 import { Button, Card, Text } from "@/components/ds";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n/messages";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
+import { bearerText } from "@/features/bills/server-words";
+
 import { rwf } from "./format";
-import { SAVE_ON } from "./messages";
 
 /**
  * The parts of a Save On plan, shown on the payment screen of any one part. Every part
@@ -30,6 +32,8 @@ export function SaveOnPlanPanel({
   compact?: boolean;
 }) {
   const styles = useStyles();
+  const planning = useMessages().planning;
+  const words = planning.saveOn;
   const load = useCallback(() => fetchSaveOnPlan(planId), [planId, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const { data, refresh } = useQuery(load);
   const [busy, setBusy] = useState(false);
@@ -38,7 +42,7 @@ export function SaveOnPlanPanel({
   // A plan that can't be read is simply not shown: the payment itself still works.
   if (!data || !data.ok) return null;
   const { plan } = data;
-  const t = SAVE_ON.plan;
+  const t = words.plan;
   const total = plan.plannedPartsMinor.length;
   const next = plan.next;
 
@@ -49,7 +53,7 @@ export function SaveOnPlanPanel({
     const res = await nextSaveOnPart(planId);
     setBusy(false);
     if (!res.ok) {
-      setProblem(res.message);
+      setProblem(bearerText(res.message, "saveOn"));
       refresh();
       return;
     }
@@ -62,7 +66,7 @@ export function SaveOnPlanPanel({
     setProblem(null);
     const res = await stopSaveOn(planId);
     setBusy(false);
-    if (!res.ok) setProblem(res.message);
+    if (!res.ok) setProblem(bearerText(res.message, "saveOn"));
     refresh();
   }
 
@@ -78,10 +82,10 @@ export function SaveOnPlanPanel({
     return (
       <View style={styles.compact} accessible={false}>
         <View style={styles.compactHead}>
-          <Text variant="bodyStrong" tabular>{hereIndex ? `Transfer ${hereIndex} of ${total}` : t.title(total)}</Text>
-          <Text variant="caption" color="textMuted">{SAVE_ON.name}</Text>
+          <Text variant="bodyStrong" tabular>{hereIndex ? planning.saveOnMinimal.transferOf(hereIndex, total) : t.title(total)}</Text>
+          <Text variant="caption" color="textMuted">{words.name}</Text>
         </View>
-        <View style={styles.bars} accessibilityLabel={`${plan.parts.length} of ${total} transfers prepared`}>
+        <View style={styles.bars} accessibilityLabel={planning.saveOnMinimal.prepared(plan.parts.length, total)}>
           {plan.plannedPartsMinor.map((amount, i) => {
             const prepared = plan.parts.find((p) => p.index === i + 1);
             const here = prepared?.intentId === currentIntentId;
@@ -106,7 +110,7 @@ export function SaveOnPlanPanel({
   return (
     <Card style={{ gap: space[2] }} accessibilityLabel={t.title(total)}>
       <Text variant="caption" color="accent">
-        {SAVE_ON.name.toUpperCase()}
+        {words.name.toUpperCase()}
       </Text>
       <Text variant="bodyStrong">{t.title(total)}</Text>
       <Text variant="label" color="textSecondary">
@@ -124,7 +128,7 @@ export function SaveOnPlanPanel({
                 <Text variant="caption" color={prepared ? "onSolid" : "textSecondary"}>{String(i + 1)}</Text>
               </View>
               <Text variant={here ? "bodyStrong" : "label"} tabular style={styles.stepText}>
-                {SAVE_ON.partRow(i + 1, rwf(amount))}
+                {words.partRow(i + 1, rwf(amount))}
                 {here ? `  ·  ${t.thisPayment}` : ""}
               </Text>
             </View>

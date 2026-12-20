@@ -1,4 +1,5 @@
 import { supabase } from "@/api/supabase";
+import { getMessages } from "@/i18n/messages";
 
 // Two-step verification and sessions: the app's version of the web's
 // "Sign-in & security" page. Supabase Auth enforces the rules (removing a
@@ -18,9 +19,8 @@ export type Enrollment = { factorId: string; uri: string; secret: string };
 
 export type Result = { ok: true } | { ok: false; message: string };
 
-const DEFAULT_NAME = "Authenticator app";
-const NOT_CONNECTED = "The app isn't connected yet.";
-const OFFLINE = "Couldn't reach OneLedger. Check your connection and try again.";
+// Read when a message is built, so it is in the chosen language.
+const words = () => getMessages().account.twoStep;
 
 /** Throws on any failure: a failed read must never look like "two-step is off". */
 export async function loadSecurity(): Promise<SecurityOverview> {
@@ -32,13 +32,13 @@ export async function loadSecurity(): Promise<SecurityOverview> {
     email: user.data.user.email ?? null,
     createdAt: user.data.user.created_at ?? null,
     lastSignInAt: user.data.user.last_sign_in_at ?? null,
-    authenticators: factors.data.totp.map((f) => ({ id: f.id, name: f.friendly_name ?? DEFAULT_NAME, addedAt: f.created_at })),
+    authenticators: factors.data.totp.map((f) => ({ id: f.id, name: f.friendly_name ?? words().defaultName, addedAt: f.created_at })),
   };
 }
 
 export async function startEnrollment(name: string): Promise<({ ok: true } & Enrollment) | { ok: false; message: string }> {
-  if (!supabase) return { ok: false, message: NOT_CONNECTED };
-  const friendlyName = name.trim() || DEFAULT_NAME;
+  if (!supabase) return { ok: false, message: words().notConnected };
+  const friendlyName = name.trim() || words().defaultName;
   try {
     // A setup that was left half-way keeps its name and would block a new one.
     const { data: existing } = await supabase.auth.mfa.listFactors();
@@ -52,35 +52,35 @@ export async function startEnrollment(name: string): Promise<({ ok: true } & Enr
       return {
         ok: false,
         message: /friendly name/i.test(error?.message ?? "")
-          ? "You already have an authenticator with that name. Choose another name."
-          : "Couldn't start the setup. Please try again.",
+          ? words().nameTaken
+          : words().startFailed,
       };
     }
     return { ok: true, factorId: data.id, uri: data.totp.uri, secret: data.totp.secret };
   } catch {
-    return { ok: false, message: OFFLINE };
+    return { ok: false, message: words().offline };
   }
 }
 
 export async function finishEnrollment(factorId: string, code: string): Promise<Result> {
-  if (!supabase) return { ok: false, message: NOT_CONNECTED };
+  if (!supabase) return { ok: false, message: words().notConnected };
   try {
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
     return error
-      ? { ok: false, message: "That code wasn't accepted. Check your phone's time and try the newest code." }
+      ? { ok: false, message: words().codeRejected }
       : { ok: true };
   } catch {
-    return { ok: false, message: OFFLINE };
+    return { ok: false, message: words().offline };
   }
 }
 
 export async function removeAuthenticator(factorId: string): Promise<Result> {
-  if (!supabase) return { ok: false, message: NOT_CONNECTED };
+  if (!supabase) return { ok: false, message: words().notConnected };
   try {
     const { error } = await supabase.auth.mfa.unenroll({ factorId });
-    if (error) return { ok: false, message: "Couldn't remove it. Sign out, sign in with your two-step code, then try again." };
+    if (error) return { ok: false, message: words().removeFailed };
   } catch {
-    return { ok: false, message: OFFLINE };
+    return { ok: false, message: words().offline };
   }
   // Brings the session's own record of two-step up to date; the removal is already done.
   try { await supabase.auth.refreshSession(); } catch { /* the next refresh will do it */ }
@@ -89,11 +89,11 @@ export async function removeAuthenticator(factorId: string): Promise<Result> {
 
 /** Ends every other session. This phone stays signed in. */
 export async function signOutOtherDevices(): Promise<Result> {
-  if (!supabase) return { ok: false, message: NOT_CONNECTED };
+  if (!supabase) return { ok: false, message: words().notConnected };
   try {
     const { error } = await supabase.auth.signOut({ scope: "others" });
-    return error ? { ok: false, message: "Couldn't sign out your other devices. Please try again." } : { ok: true };
+    return error ? { ok: false, message: words().signOutOthersFailed } : { ok: true };
   } catch {
-    return { ok: false, message: OFFLINE };
+    return { ok: false, message: words().offline };
   }
 }

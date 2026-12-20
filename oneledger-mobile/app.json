@@ -11,6 +11,9 @@
       "supportsTablet": false,
       "bundleIdentifier": "me.oneledger.app",
       "buildNumber": "2",
+      "infoPlist": {
+        "CFBundleLocalizations": ["en", "fr"]
+      },
       "config": {
         "usesNonExemptEncryption": false
       },

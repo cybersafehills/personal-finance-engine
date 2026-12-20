@@ -6,6 +6,7 @@ import { WalletLogo } from "@/components/brand/ProviderLogo";
 import { Text } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
 
 /**
  * Which account pays, directly under who is paid. With one account it is a plain line;
@@ -25,6 +26,7 @@ export function AccountPicker({
   onSelect(id: string): void;
 }) {
   const styles = useStyles();
+  const m = useMessages().pay;
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const selected = accounts.find((a) => a.id === selectedId) ?? accounts[0];
@@ -35,14 +37,14 @@ export function AccountPicker({
     <>
       <WalletLogo provider={selected.provider} name={selected.name} size={34} />
       <View style={styles.grow}>
-        <Text variant="caption" color="textSecondary" accessibilityLabel={`Paying from ${selected.name}`}>Paying from</Text>
+        <Text variant="caption" color="textSecondary" accessibilityLabel={m.picker.payingFromName(selected.name)}>{m.picker.payingFrom}</Text>
         <Text variant="bodyStrong">{selected.name}</Text>
       </View>
     </>
   );
   if (accounts.length === 1 && compact) {
     return (
-      <View style={styles.compactSingleRow} accessible accessibilityLabel={`Paying from ${selected.name}`}>
+      <View style={styles.compactSingleRow} accessible accessibilityLabel={m.picker.payingFromName(selected.name)}>
         <WalletLogo provider={selected.provider} name={selected.name} size={22} />
         <Text variant="caption" color="onSolid" numberOfLines={1} style={styles.compactSingle}>{selected.name}</Text>
       </View>
@@ -52,7 +54,7 @@ export function AccountPicker({
   if (accounts.length === 1) {
     return (
       <Text variant="caption" color="textMuted" style={styles.single}>
-        Paying from {selected.name}
+        {m.picker.payingFromName(selected.name)}
       </Text>
     );
   }
@@ -60,21 +62,21 @@ export function AccountPicker({
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Paying from ${selected.name}. Change account`}
+        accessibilityLabel={m.picker.change(selected.name)}
         accessibilityState={{ expanded: open, disabled }}
         disabled={disabled}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [styles.field, card && styles.card, compact && styles.compact, pressed && styles.pressed]}
       >
-        {compact ? <><WalletLogo provider={selected.provider} name={selected.name} size={22} /><Text variant="caption" color="onSolid" numberOfLines={1} style={styles.grow}>{selected.name}</Text></> : card ? cardContent : <><Text variant="label" color="textMuted">From</Text>
+        {compact ? <><WalletLogo provider={selected.provider} name={selected.name} size={22} /><Text variant="caption" color="onSolid" numberOfLines={1} style={styles.grow}>{selected.name}</Text></> : card ? cardContent : <><Text variant="label" color="textMuted">{m.picker.from}</Text>
         <Text variant="bodyStrong" numberOfLines={1} style={styles.grow}>{selected.name}</Text></>}
         <Feather name="chevron-down" size={compact ? 14 : 20} color={compact ? colors.onSolid : colors.accent} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close account list" style={styles.scrim} onPress={() => setOpen(false)}>
+        <Pressable accessibilityRole="button" accessibilityLabel={m.picker.close} style={styles.scrim} onPress={() => setOpen(false)}>
           {/* Taps inside the list must not close it. */}
           <Pressable accessible={false} style={styles.menu} onPress={() => {}}>
-            <Text variant="heading" accessibilityRole="header">Pay from</Text>
+            <Text variant="heading" accessibilityRole="header">{m.picker.title}</Text>
             <ScrollView style={styles.list}>
               {accounts.map((a) => {
                 const on = a.id === selected.id;

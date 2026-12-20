@@ -1,4 +1,5 @@
 import { Badge, type BadgeVariant } from "./Badge";
+import { getMessages } from "@/i18n/messages";
 
 // The canonical 7-state connection vocabulary. Labels and hints are copied
 // from web/components/ds/StatusBadge.tsx and must stay identical, so
@@ -16,36 +17,26 @@ export const CONNECTION_STATUSES = [
 
 export type ConnectionStatus = (typeof CONNECTION_STATUSES)[number];
 
-const DISPLAY: Record<
-  ConnectionStatus,
-  { label: string; variant: BadgeVariant; hint: string }
-> = {
-  setup: { label: "Setup", variant: "neutral", hint: "Not finished connecting yet." },
-  testing: { label: "Testing", variant: "neutral", hint: "Checking the connection." },
-  healthy: { label: "Healthy", variant: "positive", hint: "Receiving activity normally." },
-  stale: {
-    label: "No recent activity",
-    variant: "attention",
-    hint: "Nothing received lately - it may need reconnecting.",
-  },
-  paused: { label: "Paused", variant: "neutral", hint: "Temporarily not receiving activity." },
-  error: {
-    label: "Needs attention",
-    variant: "attention",
-    hint: "Something is wrong with this connection.",
-  },
-  revoked: { label: "Disconnected", variant: "neutral", hint: "Access was removed." },
+const VARIANTS: Record<ConnectionStatus, BadgeVariant> = {
+  setup: "neutral", testing: "neutral", healthy: "positive", stale: "attention", paused: "neutral", error: "attention", revoked: "neutral",
 };
 
+/** Words in the chosen language, read when drawn. */
+function display(status: ConnectionStatus) {
+  const table = getMessages().insights.ds.connection;
+  const key: ConnectionStatus = status in VARIANTS ? status : "error";
+  return { ...table[key], variant: VARIANTS[key] };
+}
+
 export function connectionStatusLabel(status: ConnectionStatus): string {
-  return DISPLAY[status].label;
+  return display(status).label;
 }
 
 export function connectionStatusHint(status: ConnectionStatus): string {
-  return DISPLAY[status].hint;
+  return display(status).hint;
 }
 
 export function ConnectionStatusBadge({ status }: { status: ConnectionStatus }) {
-  const d = DISPLAY[status] ?? DISPLAY.error;
+  const d = display(status);
   return <Badge variant={d.variant}>{d.label}</Badge>;
 }

@@ -8,7 +8,8 @@ import { REPORT_TIMEZONE_OPTIONS } from "../lib/timezones";
 
 const inputClass = "min-h-11 rounded-control border border-border-strong bg-background px-3 py-2 text-base text-text-primary";
 
-export function FinancialPreferencesOnboardingForm({ initial }: {
+export function FinancialPreferencesOnboardingForm({ initial, nextHref }: {
+  nextHref: string;
   initial: { countryCode: string; preferredCurrency: string; timezone: string; locale: string };
 }) {
   const router = useRouter();
@@ -33,7 +34,7 @@ export function FinancialPreferencesOnboardingForm({ initial }: {
       startTransition(async () => {
         const result = await saveFinancialPreferences({ preferredCurrency: currency, timezone, locale });
         if (result.ok) {
-          router.push("/onboarding");
+          router.push(nextHref);
           router.refresh();
         } else setError(result.error);
       });

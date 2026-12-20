@@ -1,19 +1,13 @@
 import { useRef, useState } from "react";
 import { View } from "react-native";
 
-import { formatAmount } from "../../../../web/shared/financial";
+import { useMessages } from "@/i18n/messages";
+import { amountText } from "@/features/bills/server-words";
 import { Button, Text, TextField } from "@/components/ds";
 import { HapticDial } from "@/components/motion/HapticDial";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { space } from "@/theme/tokens";
 import { ALLOCATION_TYPES, allocationPercentages, editAllocationPlan, type AllocationFields, type AllocationSnapshot } from "./allocation-editor";
-
-const LABELS = {
-  ESSENTIALS: "Essentials",
-  INVESTING: "Investing",
-  EMERGENCY: "Emergency savings",
-  WANTS: "Wants",
-};
 
 export function AllocationEditor({ userId, workspaceId, budgetId, onSaved }: {
   userId: string;
@@ -22,6 +16,8 @@ export function AllocationEditor({ userId, workspaceId, budgetId, onSaved }: {
   onSaved(): void;
 }) {
   const { fullPrivacy } = usePrivacy();
+  const m = useMessages();
+  const words = m.planning.budgets;
   const [snapshot, setSnapshot] = useState<AllocationSnapshot | null>(null);
   const [fields, setFields] = useState<AllocationFields | null>(null);
   const [preview, setPreview] = useState<AllocationSnapshot | null>(null);
@@ -42,7 +38,7 @@ export function AllocationEditor({ userId, workspaceId, budgetId, onSaved }: {
     setBusy(false);
 
     if (result.kind !== "snapshot") {
-      setMessage("Couldn’t load allocations. Check your access and connection, then try again.");
+      setMessage(words.loadAllocationsFailed);
       return;
     }
     setSnapshot(result.value);
@@ -68,7 +64,7 @@ export function AllocationEditor({ userId, workspaceId, budgetId, onSaved }: {
       setSnapshot(null);
       setFields(null);
       setPreview(null);
-      setMessage("Allocations saved.");
+      setMessage(words.allocationsSaved);
       onSaved();
       return;
     }
@@ -76,46 +72,46 @@ export function AllocationEditor({ userId, workspaceId, budgetId, onSaved }: {
     if (result.kind === "stale" || result.kind === "denied" || save) {
       setMustReload(true);
       setMessage(result.kind === "stale"
-        ? "This budget changed since you opened it. Load the latest allocations before saving."
+        ? words.stale
         : result.kind === "denied"
-          ? "You no longer have access to edit this budget."
-          : "Couldn’t confirm the save. Load the latest allocations to see what was recorded.");
+          ? words.noAccess
+          : words.saveUnconfirmedReload);
     } else {
-      setMessage("Couldn’t preview these allocations. Check your connection and try again.");
+      setMessage(words.previewFailed);
     }
   }
 
   return (
     <View style={{ gap: space[2] }}>
-      {!fields ? <Button label="Edit allocations" variant="secondary" loading={busy} onPress={load} /> : (
+      {!fields ? <Button label={words.editAllocations} variant="secondary" loading={busy} onPress={load} /> : (
         <>
           {ALLOCATION_TYPES.map((type) => {
             const change = (value: string) => { setFields({ ...fields, [type]: value }); setPreview(null); setMessage(null); };
             return (
               <View key={type} style={{ gap: space[1] }}>
-                <TextField label={`${LABELS[type]} (%)`} value={fields[type]} keyboardType="decimal-pad"
+                <TextField label={words.percentField(words.allocations[type])} value={fields[type]} keyboardType="decimal-pad"
                   editable={!busy && !mustReload} maxLength={6} onChangeText={change} />
                 {/* Whole percentages by hand; type for decimals. The total is still checked. */}
-                <HapticDial label={`${LABELS[type]} share`} value={Number(fields[type].replace(",", "."))} format={(v) => `${v}%`}
+                <HapticDial label={words.share(words.allocations[type])} value={Number(fields[type].replace(",", "."))} format={(v) => words.percent(v)}
                   disabled={busy || mustReload} onChange={(v) => change(String(v))} />
               </View>
             );
           })}
-          {!percentages ? <Text variant="caption">Use up to two decimal places and make the total 100%.</Text> : null}
+          {!percentages ? <Text variant="caption">{words.totalHint}</Text> : null}
           {preview ? (
             <View style={{ gap: space[1] }}>
-              <Text variant="bodyStrong">New monthly targets</Text>
+              <Text variant="bodyStrong">{words.newTargets}</Text>
               {preview.allocations.map((a) => (
-                <Text key={a.type}>{LABELS[a.type]} · {fullPrivacy ? "Amount hidden" : formatAmount(a.target_minor, preview.currency, false)}</Text>
+                <Text key={a.type}>{words.allocations[a.type]} · {fullPrivacy ? m.planning.amountHidden : amountText(a.target_minor, preview.currency)}</Text>
               ))}
             </View>
           ) : null}
           {mustReload
-            ? <Button label="Load latest allocations" variant="secondary" loading={busy} onPress={load} />
+            ? <Button label={words.loadLatest} variant="secondary" loading={busy} onPress={load} />
             : preview
-              ? <Button label="Save allocations" loading={busy} onPress={() => submit(true)} />
-              : <Button label="Preview targets" disabled={!percentages} loading={busy} onPress={() => submit(false)} />}
-          <Button label="Cancel" variant="ghost" disabled={busy} onPress={() => { setFields(null); setSnapshot(null); setPreview(null); setMustReload(false); setMessage(null); }} />
+              ? <Button label={words.saveAllocations} loading={busy} onPress={() => submit(true)} />
+              : <Button label={words.previewTargets} disabled={!percentages} loading={busy} onPress={() => submit(false)} />}
+          <Button label={m.common.cancel} variant="ghost" disabled={busy} onPress={() => { setFields(null); setSnapshot(null); setPreview(null); setMustReload(false); setMessage(null); }} />
         </>
       )}
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}

@@ -1,3 +1,5 @@
+import { getMessages } from "@/i18n/messages";
+
 // Local balance honesty. Three different things, never blended silently:
 //
 //   confirmedRwf   the provider's own figure: balance_after on the newest
@@ -124,12 +126,13 @@ export function describeFreshness(input: {
   nowMs: number;
   staleAfterMs?: number;
 }): Freshness {
+  const words = getMessages().account.freshness;
   const stale = input.staleAfterMs ?? 24 * 60 * 60_000;
-  if (!input.lastSyncedAtIso) return { label: "Not yet synced on this device", caveat: "never_synced" };
+  if (!input.lastSyncedAtIso) return { label: words.never, caveat: "never_synced" };
   const age = input.nowMs - Date.parse(input.lastSyncedAtIso);
   if (input.unsyncedCount > 0) {
-    return { label: `Includes ${input.unsyncedCount} change${input.unsyncedCount === 1 ? "" : "s"} not yet synced`, caveat: "includes_unsynced" };
+    return { label: words.includes(input.unsyncedCount), caveat: "includes_unsynced" };
   }
-  if (!Number.isFinite(age) || !Number.isFinite(stale) || stale < 0 || age < 0 || age > stale) return { label: "Last synced a while ago; newer activity may be missing", caveat: "may_be_stale" };
-  return { label: "Up to date", caveat: "none" };
+  if (!Number.isFinite(age) || !Number.isFinite(stale) || stale < 0 || age < 0 || age > stale) return { label: words.stale, caveat: "may_be_stale" };
+  return { label: words.upToDate, caveat: "none" };
 }

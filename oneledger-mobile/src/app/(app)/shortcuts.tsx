@@ -37,6 +37,7 @@ import {
   type PendingCheck,
 } from "@/features/ios-shortcuts/store";
 import { AccountPicker } from "@/features/pairing/AccountPicker";
+import { marked } from "@/features/pairing/marked";
 import {
   getDeviceStatus,
   getPairingSessionStatus,
@@ -46,6 +47,7 @@ import {
   type PairableAccount,
   type ShortcutDeliveryStatus,
 } from "@/features/pairing/pairing";
+import { getMessages, useMessages } from "@/i18n/messages";
 import { config } from "@/lib/config";
 import { formatDateTime } from "@/lib/kigali-time";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -106,6 +108,7 @@ type Step = IosGuideStep | "done";
 // Automatic Tracking on iPhone (ADR 0019 §9) in three steps: add the
 // shortcut, check it (which also connects this iPhone), turn it on.
 export default function AutomaticTracking() {
+  const m = useMessages();
   const [step, setStep] = useState<Step>("add");
   const [credentialId, setCredentialId] = useState<string | null>(null);
   const [pendingCheck, setPendingCheck] = useState<PendingCheck | null>(null);
@@ -170,9 +173,9 @@ export default function AutomaticTracking() {
   }
 
   if (restoring || restoreError) return <Screen>
-    <Text variant="heading">Automatic Tracking</Text>
-    <Text accessibilityRole={restoreError ? "alert" : undefined}>{restoreError ? "Couldn't check your saved tracking setup. Please try again." : "Checking your saved setup…"}</Text>
-    {restoreError ? <Button label="Try again" onPress={() => { setRestoreError(false); setRestoring(true); setRestoreAttempt((attempt) => attempt + 1); }} /> : null}
+    <Text variant="heading">{m.connect.tracking.title}</Text>
+    <Text accessibilityRole={restoreError ? "alert" : undefined}>{restoreError ? m.connect.iphone.loadFailed : m.connect.iphone.loadingSetup}</Text>
+    {restoreError ? <Button label={m.common.tryAgain} onPress={() => { setRestoreError(false); setRestoring(true); setRestoreAttempt((attempt) => attempt + 1); }} /> : null}
   </Screen>;
 
   if (step === "add") return <AddStep onNext={() => setStep("check")} />;
@@ -193,9 +196,10 @@ export default function AutomaticTracking() {
 }
 
 function StepFrame({ step, footer, children }: { step: IosGuideStep; footer: ReactNode; children: ReactNode }) {
+  const m = useMessages();
   return (
     <Screen footer={footer}>
-      {PREVIEW_ONLY ? <Badge variant="attention">Walkthrough only: this isn&apos;t an iPhone</Badge> : null}
+      {PREVIEW_ONLY ? <Badge variant="attention">{m.connect.iphone.walkthrough}</Badge> : null}
       <GuideAnchor id="recording-page">
         <StepWizard
           current={iosGuideStepNumber(step)}
@@ -217,6 +221,7 @@ function Problem({ children }: { children: ReactNode }) {
 }
 
 function AddStep({ onNext }: { onNext: () => void }) {
+  const words = useMessages().connect.iphone;
   const [opened, setOpened] = useState(false);
   const [failed, setFailed] = useState(false);
   const url = config.combinedShortcutUrl;
@@ -230,20 +235,20 @@ function AddStep({ onNext }: { onNext: () => void }) {
   let footer: ReactNode;
   if (!url) {
     footer = (
-      <Button label="Set up on the web" size="pinned" fullWidth onPress={() => void open(`${config.apiBaseUrl}/integrations/connections/pair`)} />
+      <Button label={words.setUpOnWeb} size="pinned" fullWidth onPress={() => void open(`${config.apiBaseUrl}/integrations/connections/pair`)} />
     );
   } else if (opened) {
     footer = (
       <>
-        <Button label="Open Shortcuts again" variant="secondary" size="pinned" fullWidth onPress={() => void add()} />
-        <Button label="I’ve added the shortcut" size="pinned" fullWidth onPress={onNext} />
+        <Button label={words.openShortcutsAgain} variant="secondary" size="pinned" fullWidth onPress={() => void add()} />
+        <Button label={words.added} size="pinned" fullWidth onPress={onNext} />
       </>
     );
   } else {
     footer = (
       <>
-        <Button label="I already have it" variant="secondary" size="pinned" fullWidth onPress={onNext} />
-        <Button label="Add the shortcut" size="pinned" fullWidth onPress={() => void add()} />
+        <Button label={words.alreadyHave} variant="secondary" size="pinned" fullWidth onPress={onNext} />
+        <Button label={words.addShortcut} size="pinned" fullWidth onPress={() => void add()} />
       </>
     );
   }
@@ -251,11 +256,11 @@ function AddStep({ onNext }: { onNext: () => void }) {
   return (
     <StepFrame step="add" footer={footer}>
       <Text color="textSecondary">
-        {hasBuiltInAutomation() ? "Delete any older OneLedger Capture first. " : ""}
-        In Shortcuts, tap <Text variant="bodyStrong">Add Shortcut</Text>, then come back here.
+        {hasBuiltInAutomation() ? words.deleteOld : ""}
+        {marked(words.tapAdd)}
       </Text>
       <ShortcutTile />
-      {failed ? <Problem>Couldn’t open the shortcut. Check your internet and try again.</Problem> : null}
+      {failed ? <Problem>{words.openFailed}</Problem> : null}
     </StepFrame>
   );
 }
@@ -263,15 +268,6 @@ function AddStep({ onNext }: { onNext: () => void }) {
 type Attempt =
   | { kind: "pairing"; pairing: PendingCheck; startedAt: number }
   | { kind: "testing"; credentialId: string; startedAt: number };
-
-/** Why a check stopped, in words that say what to do next. */
-const FAILURE_TEXT = {
-  open: "Shortcuts didn’t open. Make sure the Shortcuts app is on this iPhone, then try again.",
-  expired: "The check took too long and ran out. Try again.",
-  rejected: "The check was turned away. Add the shortcut again to get the latest one.",
-  cancelled: "The shortcut was stopped before it finished. Try again, and choose Allow if Shortcuts asks.",
-  failed: "Shortcuts couldn’t run OneLedger Capture. Make sure it’s added, then try again and choose Allow if it asks.",
-} as const;
 
 function CheckStep({
   pairedId,
@@ -288,6 +284,8 @@ function CheckStep({
   onPassed: () => void;
   onAddAgain: () => void;
 }) {
+  const m = useMessages();
+  const words = m.connect.iphone;
   const [accounts, setAccounts] = useState<PairableAccount[] | null>(null);
   const [accountsError, setAccountsError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -295,7 +293,7 @@ function CheckStep({
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   /** Why the running attempt cannot pass as it stands. */
-  const [failure, setFailure] = useState<keyof typeof FAILURE_TEXT | null>(null);
+  const [failure, setFailure] = useState<"open" | "expired" | "rejected" | "cancelled" | "failed" | null>(null);
   const [now, setNow] = useState(() => Date.now());
   /** When the person last came back: time spent in Shortcuts is not a stall. */
   const [returnedAt, setReturnedAt] = useState(0);
@@ -319,7 +317,7 @@ function CheckStep({
       })
       .catch(() => {
         if (!active) return;
-        setAccountsError("Couldn’t load your accounts. Check your connection and try again.");
+        setAccountsError(getMessages().connect.iphone.accountsFailed);
         setAccounts([]);
       });
     return () => {
@@ -407,13 +405,13 @@ function CheckStep({
     if (!account || starting) return;
     setStartError(null);
     if (PREVIEW_ONLY) {
-      setStartError("Open OneLedger on your iPhone to check the shortcut.");
+      setStartError(words.openOnIphone);
       return;
     }
     setStarting(true);
     const started = await startPairingSession(account).catch(() => ({
       ok: false as const,
-      message: "Couldn’t start the check. Check your internet and try again.",
+      message: words.startFailed,
     }));
     setStarting(false);
     if (!started.ok) {
@@ -438,7 +436,7 @@ function CheckStep({
       step="check"
       footer={
         <Button
-          label={failed ? "Try again" : "Verify shortcut"}
+          label={failed ? m.common.tryAgain : words.verify}
           size="pinned"
           fullWidth
           loading={starting || checking}
@@ -448,58 +446,47 @@ function CheckStep({
       }
     >
       <Text color="textSecondary">
-        If Shortcuts asks, tap <Text variant="bodyStrong">Always Allow</Text> when you see it, otherwise{" "}
-        <Text variant="bodyStrong">OK</Text> or <Text variant="bodyStrong">Allow</Text>.
+        {marked(words.permissions)}
       </Text>
       <PermissionPreview />
       {checking ? (
         <Text variant="label" color="textSecondary" accessibilityLiveRegion="polite">
-          {attempt.kind === "pairing" ? "Connecting this iPhone…" : "Connected. Checking that messages get through…"}
+          {attempt.kind === "pairing" ? words.connecting : words.checkingMessages}
         </Text>
       ) : pairedId && !attempt ? (
-        <Text variant="label" color="textSecondary">This iPhone is connected. One last check that messages get through.</Text>
+        <Text variant="label" color="textSecondary">{words.lastCheck}</Text>
       ) : null}
       {accounts && accounts.length > 1 && !attempt ? (
         <Card style={{ gap: space[3] }}>
-          <Text variant="label" color="textSecondary">Which account are these messages for?</Text>
+          <Text variant="label" color="textSecondary">{m.connect.account.whichAccount}</Text>
           <AccountPicker accounts={accounts} selectedId={selectedId} onSelect={setSelectedId} />
         </Card>
       ) : null}
       {noAccount ? (
-        <Problem>{accountsError ?? "Add your MTN MoMo account in OneLedger first, then come back here."}</Problem>
+        <Problem>{accountsError ?? words.addAccountFirst}</Problem>
       ) : null}
       {startError ? <Problem>{startError}</Problem> : null}
       {failed ? (
         <Card style={{ gap: space[2] }}>
-          <Text variant="bodyStrong" accessibilityRole="alert">OneLedger couldn’t check the shortcut</Text>
+          <Text variant="bodyStrong" accessibilityRole="alert">{words.couldNotCheck}</Text>
           <Text variant="label" color="textSecondary">
-            {failure ? FAILURE_TEXT[failure] : "OneLedger heard nothing from it. Make sure it’s added in Shortcuts, then try again."}
+            {failure ? words.failures[failure] : words.heardNothing}
           </Text>
-          <Button label="Add the shortcut again" variant="ghost" onPress={onAddAgain} />
+          <Button label={words.addAgain} variant="ghost" onPress={onAddAgain} />
         </Card>
       ) : null}
     </StepFrame>
   );
 }
 
-/** Bold only the exact controls a person needs to find in Apple’s screen. */
-function Instruction({ value }: { value: string }) {
-  return (
-    <Text>
-      {value.split(/(\*\*.*?\*\*)/g).map((part, i) =>
-        part.startsWith("**") ? <Text key={i} variant="bodyStrong">{part.slice(2, -2)}</Text> : part,
-      )}
-    </Text>
-  );
-}
-
 function ManualSteps() {
+  const m = useMessages();
   return (
     <View style={{ gap: space[3] }}>
       {automationSteps(Number.parseInt(String(Platform.Version), 10) || 0).map((value, i) => (
         <View key={value} style={{ flexDirection: "row", gap: space[2] }}>
           <Text variant="bodyStrong" color="accent">{i + 1}.</Text>
-          <View style={{ flex: 1 }}><Instruction value={value} /></View>
+          <View style={{ flex: 1 }}><Text>{marked(value)}</Text></View>
         </View>
       ))}
     </View>
@@ -507,6 +494,7 @@ function ManualSteps() {
 }
 
 function TurnOnStep({ onDone }: { onDone: () => void }) {
+  const words = useMessages().connect.iphone;
   const bundled = hasBuiltInAutomation();
   const [opened, setOpened] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -526,14 +514,14 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
       footer={
         opened ? (
           <>
-            <Button label={bundled ? "Open the shortcut again" : "Open Shortcuts again"} variant="secondary" size="pinned" fullWidth onPress={() => void openShortcuts()} />
-            <Button label="I’ve turned it on" size="pinned" fullWidth onPress={onDone} />
+            <Button label={bundled ? words.openShortcutAgain : words.openShortcutsAgain} variant="secondary" size="pinned" fullWidth onPress={() => void openShortcuts()} />
+            <Button label={words.turnedOn} size="pinned" fullWidth onPress={onDone} />
           </>
         ) : (
           <>
             {/* A new automation arrives switched off: don't invite a skip. */}
-            {bundled ? null : <Button label="It’s already on" variant="secondary" size="pinned" fullWidth onPress={onDone} />}
-            <Button label={bundled ? "Open the shortcut" : "Open Shortcuts"} size="pinned" fullWidth onPress={() => void openShortcuts()} />
+            {bundled ? null : <Button label={words.alreadyOn} variant="secondary" size="pinned" fullWidth onPress={onDone} />}
+            <Button label={bundled ? words.openShortcut : words.openShortcuts} size="pinned" fullWidth onPress={() => void openShortcuts()} />
           </>
         )
       }
@@ -541,12 +529,10 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
       {bundled ? (
         <>
           <Text color="textSecondary">
-            It starts <Text variant="bodyStrong">off</Text>. Open the shortcut, tap the arrow next to{" "}
-            <Text variant="bodyStrong">where</Text>, and turn <Text variant="bodyStrong">Automation</Text> on. Keep{" "}
-            <Text variant="bodyStrong">Confirm Before Run</Text> off.
+            {marked(words.startsOff)}
           </Text>
           <AutomationPreview />
-          <Button label={showManual ? "Hide steps" : "No automation there?"} variant="ghost" onPress={() => setShowManual((v) => !v)} />
+          <Button label={showManual ? words.hideSteps : words.noAutomation} variant="ghost" onPress={() => setShowManual((v) => !v)} />
           {showManual ? <ManualSteps /> : null}
         </>
       ) : (
@@ -555,7 +541,7 @@ function TurnOnStep({ onDone }: { onDone: () => void }) {
           <AutomationPreview />
         </>
       )}
-      {failed ? <Problem>Couldn’t open Shortcuts. Open it from your Home Screen.</Problem> : null}
+      {failed ? <Problem>{words.openShortcutsFailed}</Problem> : null}
     </StepFrame>
   );
 }
@@ -570,6 +556,8 @@ function AllSet({
   onReview: () => void;
 }) {
   const { colors } = useTheme();
+  const m = useMessages();
+  const words = m.connect.iphone;
   const [device, setDevice] = useState<IosDeviceStatus | null>(null);
   const [delivery, setDelivery] = useState<ShortcutDeliveryStatus | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -618,38 +606,38 @@ function AllSet({
     <Screen
       footer={
         <>
-          {disconnected ? null : <Button label="Restart" variant="secondary" size="pinned" fullWidth onPress={onRestart} />}
-          <Button label={disconnected ? "Set up again" : "Done"} size="pinned" fullWidth onPress={disconnected ? onRestart : () => router.back()} />
+          {disconnected ? null : <Button label={words.restart} variant="secondary" size="pinned" fullWidth onPress={onRestart} />}
+          <Button label={disconnected ? m.connect.tracking.setUpAgain : m.common.done} size="pinned" fullWidth onPress={disconnected ? onRestart : () => router.back()} />
         </>
       }
     >
       <GuideAnchor id="recording-page">
         <View style={{ gap: space[3], paddingTop: space[6] }}>
           <Feather name={checking ? "clock" : disconnected || statusError || rejected ? "alert-circle" : "check-circle"} size={64} color={checking ? colors.textMuted : disconnected || statusError || rejected ? colors.attention : colors.moneyPositive} />
-          <Text variant="title" accessibilityRole="header">{checking ? "Checking tracking status" : disconnected ? "Tracking is off" : rejected ? "Tracking needs attention" : statusError ? "Setup complete" : "You’re all set"}</Text>
+          <Text variant="title" accessibilityRole="header">{checking ? words.checkingTracking : disconnected ? words.trackingOff : rejected ? words.trackingAttention : statusError ? words.setupComplete : words.allSet}</Text>
           <Text color="textSecondary">
-            {disconnected && health ? health.detail : "Setup is complete. A real mobile money message will confirm tracking."}
+            {disconnected && health ? health.detail : words.completeDetail}
           </Text>
         </View>
       </GuideAnchor>
       {statusError ? <Card style={{ gap: space[3] }}>
-        <Text accessibilityRole="alert">Couldn&apos;t check tracking status. Your saved setup is unchanged.</Text>
-        <Button label="Check again" variant="secondary" onPress={() => setCheckAttempt((attempt) => attempt + 1)} />
+        <Text accessibilityRole="alert">{words.statusFailed}</Text>
+        <Button label={words.checkAgain} variant="secondary" onPress={() => setCheckAttempt((attempt) => attempt + 1)} />
       </Card> : null}
       {rejected ? <Card style={{ gap: space[3] }}>
-        <Text accessibilityRole="alert">A recent message couldn&apos;t be added. Review the forwarding steps, then try a test.</Text>
-        <Button label="Review forwarding steps" variant="secondary" onPress={onReview} />
+        <Text accessibilityRole="alert">{words.rejected}</Text>
+        <Button label={words.reviewForwarding} variant="secondary" onPress={onReview} />
       </Card> : null}
       {disconnected ? null : (
         <Card>
           <Text variant="label" color="textSecondary">
             {delivery?.captureAt
-              ? `Last message received ${formatDateTime(delivery.captureAt)}.`
-              : "Your next mobile money message will confirm it. Find it in Transactions."}
+              ? words.lastReceived(formatDateTime(delivery.captureAt))
+              : words.nextWillConfirm}
           </Text>
         </Card>
       )}
-      <Button label={showHelp ? "Hide help" : "Not working?"} variant="ghost" onPress={() => setShowHelp((v) => !v)} />
+      <Button label={showHelp ? words.hideHelp : words.notWorking} variant="ghost" onPress={() => setShowHelp((v) => !v)} />
       {showHelp ? (
         <Card style={{ gap: space[3] }}>
           {IOS_TROUBLESHOOTING.map((item) => (
@@ -658,7 +646,7 @@ function AllSet({
               <Text variant="label" color="textSecondary">{item.fix}</Text>
             </View>
           ))}
-          <Button label="Review the last step" variant="secondary" fullWidth onPress={onReview} />
+          <Button label={words.reviewLast} variant="secondary" fullWidth onPress={onReview} />
         </Card>
       ) : null}
     </Screen>

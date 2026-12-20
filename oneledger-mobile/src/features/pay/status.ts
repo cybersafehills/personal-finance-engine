@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 // The live result of a payment you handed off, mirroring the web's payment page
 // (web/components/pay/PaymentResultStatus.tsx): a spinner while we wait for the
 // provider's own message, then a result mark. Honest by construction: a mark of
@@ -25,32 +26,26 @@ export function payPhase(state: string): PayPhase | null {
 
 export type PhaseCopy = { title: string; body: string };
 
-// A reversal means money moved and came back, and an expiry means nobody knows:
-// neither may say "no money was sent" or invite an unchecked second payment.
-const FAILURE_BODY: Record<string, string> = {
-  reversed: "This payment was reversed. Check your provider balance before paying again.",
-  expired:
-    "No confirmation arrived in time. No money has been recorded as sent. If money left your account, don't pay again until you've checked your provider messages.",
-};
-
 export function phaseCopy(
   phase: PayPhase,
   intent: { state: string; verified: boolean },
   amountLabel: string,
   recipient: string | null,
 ): PhaseCopy {
-  const who = recipient ? ` to ${recipient}` : "";
+  const words = getMessages().pay.status;
   if (phase === "waiting") {
-    return { title: "Waiting for confirmation", body: "Usually a few seconds. This updates by itself." };
+    return { title: words.waitingTitle, body: words.waitingBody };
   }
   if (phase === "success") {
     return intent.verified
-      ? { title: "Money sent", body: `${amountLabel}${who} - confirmed by your provider.` }
-      : { title: "Marked as sent", body: `${amountLabel}${who} - you confirmed this payment.` };
+      ? { title: words.sentTitle, body: words.sentBody(amountLabel, recipient) }
+      : { title: words.markedTitle, body: words.markedBody(amountLabel, recipient) };
   }
+  // A reversal means money moved and came back, and an expiry means nobody knows:
+  // neither may say "no money was sent" or invite an unchecked second payment.
   return {
-    title: intent.state === "reversed" ? "Payment reversed" : "Payment didn't go through",
-    body: FAILURE_BODY[intent.state] ?? "No money was sent. You can try again.",
+    title: intent.state === "reversed" ? words.reversedTitle : words.failedTitle,
+    body: intent.state === "reversed" ? words.reversedBody : intent.state === "expired" ? words.expiredBody : words.failedBody,
   };
 }
 

@@ -1,3 +1,4 @@
+import { getMessages, useMessages } from "@/i18n/messages";
 import { Switch, View } from "react-native";
 
 import { Card, Text } from "@/components/ds";
@@ -11,15 +12,16 @@ export const SHARE_PHOTO_EFFECT = "The recipient will see your profile photo on 
 /** The choice on the payer's review screen. Off unless they turn it on, for this payment only. */
 export function PhotoShareControl({ value, onChange, disabled }: { value: boolean; onChange(next: boolean): void; disabled?: boolean }) {
   const { colors } = useTheme();
+  const t = useMessages().activity.photos;
   return (
     <Card style={{ gap: space[2] }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] }}>
         <Text variant="bodyStrong" style={{ flex: 1 }}>
-          {SHARE_PHOTO_LABEL}
+          {t.shareLabel}
         </Text>
         <Switch
-          accessibilityLabel={SHARE_PHOTO_LABEL}
-          accessibilityHint={SHARE_PHOTO_EFFECT}
+          accessibilityLabel={t.shareLabel}
+          accessibilityHint={t.shareEffect}
           value={value}
           onValueChange={onChange}
           disabled={disabled}
@@ -27,11 +29,10 @@ export function PhotoShareControl({ value, onChange, disabled }: { value: boolea
         />
       </View>
       <Text variant="label" color="textSecondary">
-        {SHARE_PHOTO_EFFECT}
+        {t.shareEffect}
       </Text>
       <Text variant="caption" color="textMuted">
-        It appears with your profile name, only after your provider&apos;s message confirms this payment and they link it to
-        their request. You choose when you open the dialer or share the code.
+        {t.shareDetail}
       </Text>
     </Card>
   );
@@ -40,8 +41,7 @@ export function PhotoShareControl({ value, onChange, disabled }: { value: boolea
 /** What was recorded, once the payment has been handed off. */
 export function photoShareStatus(share: PhotoShare | null): string | null {
   if (!share || share.shared === null) return null;
-  if (share.revoked) return "You stopped sharing your photo on this payment.";
-  return share.shared
-    ? "You chose to share your profile photo on this payment."
-    : "Your profile photo isn't shared on this payment.";
+  const t = getMessages().activity.photos;
+  if (share.revoked) return t.revoked;
+  return share.shared ? t.shared : t.notShared;
 }

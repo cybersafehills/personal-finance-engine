@@ -8,6 +8,7 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import { payeeImage } from "./payee-images";
 import type { QuickContact } from "./quick-contacts";
+import { useMessages } from "@/i18n/messages";
 
 const TINTS = Object.values(AVATAR_COLORS);
 
@@ -37,6 +38,7 @@ export function QuickRow({ contacts, selectedKey, onSelect, first, shortcut, app
   const styles = useStyles();
   const { colors } = useTheme();
   const chips = appearance === "chips";
+  const m = useMessages().pay;
   const firstTile = (
     <Pressable accessibilityRole="button" accessibilityLabel={first.accessibilityLabel} accessibilityState={{ selected: !!first.selected }} disabled={disabled} onPress={first.onPress} style={[styles.tile, chips && styles.chipTile, chips && first.selected && styles.chipSelected]}>
       <View style={[styles.circle, styles.dashed, chips && styles.chipCircle]}><Feather name="plus" size={22} color={colors.textPrimary} /></View>
@@ -57,7 +59,7 @@ export function QuickRow({ contacts, selectedKey, onSelect, first, shortcut, app
         const t = tint(c.key);
         const selected = selectedKey === c.key;
         return (
-          <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={c.trusted ? `${c.name} (trusted)` : c.name} accessibilityState={{ selected }} disabled={disabled} onPress={() => onSelect(c)} style={[styles.tile, chips && styles.chipTile, chips && selected && styles.chipSelected]}>
+          <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={c.trusted ? m.quick.trusted(c.name) : c.name} accessibilityState={{ selected }} disabled={disabled} onPress={() => onSelect(c)} style={[styles.tile, chips && styles.chipTile, chips && selected && styles.chipSelected]}>
             <View style={[styles.circle, { backgroundColor: t.bg }, selected && !chips && styles.ringed, chips && styles.chipCircle]}>
               {c.isCode ? (
                 <Text variant={chips ? "caption" : "bodyStrong"} style={{ color: t.ink }}>{initialsOf(c.name)}</Text>

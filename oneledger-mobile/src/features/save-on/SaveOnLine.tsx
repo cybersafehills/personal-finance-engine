@@ -4,10 +4,10 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Button, Text } from "@/components/ds";
 import { DynamicSheet } from "@/components/motion/DynamicSheet";
+import { useMessages } from "@/i18n/messages";
 import { useTheme } from "@/theme/ThemeProvider";
 
 import { rwf } from "./format";
-import { SAVE_ON } from "./messages";
 import type { SaveOnOffer } from "./types";
 
 /**
@@ -25,12 +25,15 @@ export function SaveOnLine({ offer, status, amount, disabled, onOpen, onSettings
   onRetry(): void;
 }) {
   const { colors } = useTheme();
+  const words = useMessages().planning;
+  const SAVE_ON = words.saveOn;
+  const t = words.saveOnMinimal;
   const [why, setWhy] = useState(false);
   if (!offer && !status) return null;
   const capacity = offer?.kind === "capacity";
-  const lead = offer ? (capacity ? `Send as ${offer.parts.length} transfers` : `Save ${rwf(offer.savingsMinor ?? "0")} in fees`)
-    : status === "checking" ? "Checking fees…" : status === "unavailable" ? "Fees unavailable" : status === "off" ? "Save On is off" : "No fee saving for this amount";
-  const action = offer ? "See how" : status === "unavailable" ? "Retry" : status === "off" ? "Turn on" : status === "none" ? "Why" : null;
+  const lead = offer ? (capacity ? t.sendAs(offer.parts.length) : t.saveInFees(rwf(offer.savingsMinor ?? "0")))
+    : status === "checking" ? t.checking : status === "unavailable" ? t.unavailable : status === "off" ? t.off : t.none;
+  const action = offer ? t.seeHow : status === "unavailable" ? t.retry : status === "off" ? t.turnOn : status === "none" ? t.why : null;
   const press = offer ? onOpen : status === "unavailable" ? onRetry : status === "off" ? onSettings : status === "none" ? () => setWhy(true) : undefined;
   return (
     <>
@@ -42,11 +45,11 @@ export function SaveOnLine({ offer, status, amount, disabled, onOpen, onSettings
         {action ? <Text variant="caption" color={offer ? "textPrimary" : "textMuted"} style={offer ? styles.link : undefined}>{action}</Text> : null}
       </Pressable>
       <DynamicSheet visible={why} onClose={() => setWhy(false)} maxWidth={480}>
-        <Text variant="heading" accessibilityRole="header">No fee saving</Text>
-        <Text>Sending {amount} in parts would not cost less.</Text>
-        <Text variant="caption" color="textSecondary">Save On suggests parts only when the provider&apos;s fee table shows a saving. It also depends on your paying account and the receiver.</Text>
-        <Button label="Check again" disabled={disabled} onPress={() => { setWhy(false); onRetry(); }} />
-        <Button label="Save On settings" variant="ghost" onPress={() => { setWhy(false); onSettings(); }} />
+        <Text variant="heading" accessibilityRole="header">{t.noSavingTitle}</Text>
+        <Text>{t.noSavingBody(amount)}</Text>
+        <Text variant="caption" color="textSecondary">{t.noSavingExplain}</Text>
+        <Button label={SAVE_ON.status.again} disabled={disabled} onPress={() => { setWhy(false); onRetry(); }} />
+        <Button label={SAVE_ON.status.settings} variant="ghost" onPress={() => { setWhy(false); onSettings(); }} />
       </DynamicSheet>
     </>
   );

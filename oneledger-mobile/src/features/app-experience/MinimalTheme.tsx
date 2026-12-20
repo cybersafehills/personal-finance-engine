@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
+import { useMessages } from "@/i18n/messages";
 import { MinimalPaletteScope } from "@/theme/ThemeProvider";
 
-import { APP_EXPERIENCE_COPY } from "../../../../web/shared/app-experience";
 import { useAppExperience } from "./ExperienceLaunch";
 
 /**
@@ -21,17 +21,17 @@ export function MinimalThemeScope({ children }: { children: ReactNode }) {
 }
 
 /**
- * The phone's wording for the two experiences. On the phone Express is shown as
- * Minimal mode, with its own layout; the web keeps the shared wording.
+ * The phone's wording for the two experiences, in the chosen language. On the phone Express
+ * is shown as Minimal mode, with its own layout; the web keeps the shared wording.
  */
-export const MOBILE_EXPERIENCE_COPY = {
-  ...APP_EXPERIENCE_COPY,
-  options: {
-    ...APP_EXPERIENCE_COPY.options,
-    express: {
-      ...APP_EXPERIENCE_COPY.options.express,
-      label: "Minimal",
-      description: "Three tabs: Pay, Activity and More. A calm, simple layout; everything else stays under More.",
+export function useMobileExperienceCopy() {
+  const words = useMessages().insights;
+  const copy = words.experience;
+  return {
+    ...copy,
+    options: {
+      ...copy.options,
+      express: { ...copy.options.express, label: words.appStyle.minimal, description: words.appStyle.minimalDescription },
     },
-  },
-} as const;
+  };
+}

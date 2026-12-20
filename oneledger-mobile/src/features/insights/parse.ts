@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
 import type { SupportedCurrency } from "@/lib/money";
 
@@ -133,20 +134,17 @@ export type InsightsResult =
   | { ok: true; workspaceId: string; overview: InsightsOverview }
   | ({ ok: false } & BearerFailure);
 
-const TOO_BIG: BearerFailure = {
-  reason: "error",
-  message: "That period has too many transactions to summarise. Try a shorter period.",
-};
+const tooBig = (): BearerFailure => ({ reason: "error", message: getMessages().insights.errors.tooManyPeriod });
 
 export function parseInsightsResponse(status: number, body: unknown): InsightsResult {
-  if (status === 422) return { ok: false, ...TOO_BIG };
+  if (status === 422) return { ok: false, ...tooBig() };
   if (status !== 200 || !isRecord(body) || body.ok !== true) {
-    return { ok: false, ...failureForStatus(status, "Insights", body) };
+    return { ok: false, ...failureForStatus(status, getMessages().insights.errors.whatInsights, body) };
   }
   const ov = isRecord(body.overview) ? body.overview : null;
   const period = ov && isRecord(ov.period) ? ov.period : null;
   if (!ov || !period || !str(period.from) || !str(period.to) || !str(body.workspace_id) || !Array.isArray(ov.currencies)) {
-    return { ok: false, ...failureForStatus(500, "Insights") };
+    return { ok: false, ...failureForStatus(500, getMessages().insights.errors.whatInsights) };
   }
   const currencies: CurrencyOverview[] = [];
   let skipped = 0;
@@ -154,7 +152,7 @@ export function parseInsightsResponse(status: number, body: unknown): InsightsRe
     const c = currencyOverview(raw);
     if (c === "skip") skipped += 1;
     else if (c) currencies.push(c);
-    else return { ok: false, ...failureForStatus(500, "Insights") }; // a malformed currency block is never half-shown
+    else return { ok: false, ...failureForStatus(500, getMessages().insights.errors.whatInsights) }; // a malformed currency block is never half-shown
   }
   const fresh = isRecord(ov.freshness) && typeof ov.freshness.latest_txn_at === "string" ? ov.freshness.latest_txn_at : null;
   return {
@@ -191,12 +189,12 @@ export function parseTransaction(raw: unknown): DrilldownTransaction | null {
 }
 
 export function parseDrilldownResponse(status: number, body: unknown): DrilldownResult {
-  if (status === 422) return { ok: false, ...TOO_BIG };
+  if (status === 422) return { ok: false, ...tooBig() };
   if (status !== 200 || !isRecord(body) || body.ok !== true || !Array.isArray(body.transactions)) {
-    return { ok: false, ...failureForStatus(status, "These transactions") };
+    return { ok: false, ...failureForStatus(status, getMessages().insights.errors.whatTransactions) };
   }
   const total = count(body.total);
-  if (total === null) return { ok: false, ...failureForStatus(500, "These transactions") };
+  if (total === null) return { ok: false, ...failureForStatus(500, getMessages().insights.errors.whatTransactions) };
   return {
     ok: true,
     total,

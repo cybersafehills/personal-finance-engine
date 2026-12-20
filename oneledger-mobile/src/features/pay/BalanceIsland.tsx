@@ -8,6 +8,8 @@ import { Text } from "@/components/ds";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import type { Wallet } from "@/features/wallets/types";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n/messages";
+import { localizeAmount } from "@/lib/money";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 
@@ -28,6 +30,7 @@ const SETTLE = LinearTransition.duration(260);
 export function BalanceIsland({ accountId = null, testID = "balance-island", fallback = null, stacked = false }: { accountId?: string | null; testID?: string; /** Home's crowded top row: "Balance" small, over the figure. */ stacked?: boolean; /** Drawn instead while there is no balance to show (e.g. the page title). */ fallback?: ReactNode }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const words = useMessages().pay.island;
   const load = useCallback(() => fetchWallets(), []);
   // Read again now and then, so a payment that lands shows here without leaving the screen.
   const { data } = useQuery(load, { refreshIntervalMs: 30000 });
@@ -40,35 +43,35 @@ export function BalanceIsland({ accountId = null, testID = "balance-island", fal
   if (!wallet) return <>{fallback}</>;
   if (hidden) {
     return (
-      <Animated.View entering={ZoomIn.duration(220)} style={styles.island} testID={testID} accessible accessibilityLabel="Balance hidden">
+      <Animated.View entering={ZoomIn.duration(220)} style={styles.island} testID={testID} accessible accessibilityLabel={words.hiddenLabel}>
         <Feather name="eye-off" size={13} color={colors.background} />
-        <Text style={styles.value}>Hidden</Text>
+        <Text style={styles.value}>{words.hidden}</Text>
       </Animated.View>
     );
   }
   const line = payingBalance(wallet, false);
   if (known === null || !line) return <>{fallback}</>;
   const sure = wallet.balance.status === "confirmed";
-  const value = formatAmount(known, wallet.currency, false);
+  const value = localizeAmount(formatAmount(known, wallet.currency, false));
   return (
     <Animated.View entering={ZoomIn.duration(220)} layout={SETTLE} style={styles.island} testID={testID} accessible accessibilityRole="text" accessibilityLabel={line.accessibilityLabel}>
       {/* Solid for a confirmed balance, hollow for an estimate (also written as ≈). */}
       <View style={[styles.dot, sure ? { backgroundColor: colors.background } : styles.hollow]} />
       {stacked ? (
         <View style={styles.stack}>
-          <Text style={styles.stackLabel}>Balance</Text>
+          <Text style={styles.stackLabel}>{words.balance}</Text>
           <Text style={styles.stackValue} numberOfLines={1} adjustsFontSizeToFit>{sure ? value : `≈ ${value}`}</Text>
         </View>
       ) : (
         <>
-          <Text style={styles.label}>Balance</Text>
+          <Text style={styles.label}>{words.balance}</Text>
           <Text style={styles.value} numberOfLines={1}>{sure ? value : `≈ ${value}`}</Text>
         </>
       )}
       {change ? (
-        <Animated.View key={change.key} entering={FadeIn.duration(180)} exiting={FadeOut.duration(160)} style={styles.change} accessibilityLiveRegion="polite" accessibilityLabel={`Balance ${change.up ? "up" : "down"} ${formatAmount(change.by, wallet.currency, false)}`}>
+        <Animated.View key={change.key} entering={FadeIn.duration(180)} exiting={FadeOut.duration(160)} style={styles.change} accessibilityLiveRegion="polite" accessibilityLabel={words.change(change.up, localizeAmount(formatAmount(change.by, wallet.currency, false)))}>
           <Feather name={change.up ? "arrow-down-left" : "arrow-up-right"} size={12} color={colors.background} />
-          <Text style={styles.changeText}>{`${change.up ? "+" : "−"}${formatAmount(change.by, wallet.currency, false)}`}</Text>
+          <Text style={styles.changeText}>{`${change.up ? "+" : "−"}${localizeAmount(formatAmount(change.by, wallet.currency, false))}`}</Text>
         </Animated.View>
       ) : null}
     </Animated.View>

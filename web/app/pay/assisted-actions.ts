@@ -541,6 +541,37 @@ export async function deleteTrustedRecipient(id: string): Promise<PayResult> {
   }
 }
 
+/** Save an electricity meter for this Space, optionally as its main one. */
+export async function saveMeter(input: {
+  meterNumber: string;
+  name?: string;
+  makeDefault: boolean;
+}): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  try {
+    const { supabase, userId, workspaceId } = await ctx();
+    if (!userId) return { ok: false, error: "Sign in first." };
+    assertAssistedPayEnabled(workspaceId);
+    const { data, error } = await supabase.rpc("save_meter", {
+      p_workspace: workspaceId,
+      p_meter: input.meterNumber.replace(/\s/g, ""),
+      p_name: input.name?.trim() || null,
+      p_make_default: input.makeDefault,
+    });
+    if (error) {
+      return {
+        ok: false,
+        error: /invalid_meter/i.test(error.message)
+          ? "A meter number is 6 to 20 digits."
+          : "Could not save the meter.",
+      };
+    }
+    revalidatePath("/pay/new/buy_electricity");
+    return { ok: true, id: data as string };
+  } catch (err) {
+    return mapErr(err);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Payment templates
 // ---------------------------------------------------------------------------

@@ -9,6 +9,7 @@ import { HEADER_CONTROL } from "@/components/shell/HeaderButton";
 import { useMotionReduced } from "@/motion/preferences";
 import { withAlpha } from "@/theme/alpha";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 import { useTrackingDevice } from "./IosStatusCard";
 
@@ -31,13 +32,14 @@ function Ring() {
   const { data, loading, error } = useTrackingDevice();
   const { colors } = useTheme();
   const reduced = useMotionReduced();
+  const m = useMessages();
   if (loading || error || !data || (data.device?.status === "active" && data.finished)) return null;
   return (
     <PressableScale
       testID="tracking-ring"
       accessibilityRole="button"
-      accessibilityLabel="Set up Automatic Tracking"
-      accessibilityHint="Adds your mobile money transactions for you"
+      accessibilityLabel={m.connect.tracking.ringLabel}
+      accessibilityHint={m.connect.tracking.ringHint}
       onPress={() => router.push("/shortcuts")}
       style={[styles.button, { backgroundColor: withAlpha(colors.brandAmber, 0.12) }]}
     >

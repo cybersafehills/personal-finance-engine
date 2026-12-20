@@ -11,6 +11,7 @@ import {
 } from "react";
 import { AppState, Platform } from "react-native";
 
+import { getMessages } from "@/i18n/messages";
 import { deviceStore } from "@/lib/device-store";
 import { withTimeout } from "@/lib/with-timeout";
 
@@ -109,7 +110,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         // Unknown preferences must not silently disable a previously enabled lock.
         setLocked(true);
-        setStartupError("Your app lock settings couldn't be restored. Please try again.");
+        setStartupError(getMessages().account.lockScreen.restoreFailed);
       } finally {
         if (active) setLoading(false);
       }
@@ -147,7 +148,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const unlock = useCallback(async () => {
-    const ok = await prompt("Unlock OneLedger");
+    const ok = await prompt(getMessages().account.lockScreen.promptUnlock);
     if (ok) setLocked(false);
     return ok;
   }, []);
@@ -157,11 +158,11 @@ export function LockProvider({ children }: { children: ReactNode }) {
   const setEnabled = useCallback(async (next: boolean) => {
     if (next) {
       if (!(await detectAvailable())) return false;
-      if (!(await prompt("Turn on app lock"))) return false;
+      if (!(await prompt(getMessages().account.lockScreen.promptTurnOn))) return false;
       await deviceStore.set(PREF_KEY, "1");
     } else {
       // Turning the lock off is itself protected.
-      if (!(await prompt("Turn off app lock"))) return false;
+      if (!(await prompt(getMessages().account.lockScreen.promptTurnOff))) return false;
       await deviceStore.remove(PREF_KEY);
     }
     enabledRef.current = next;

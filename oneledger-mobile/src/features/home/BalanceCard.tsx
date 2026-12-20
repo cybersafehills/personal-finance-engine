@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import Feather from "@expo/vector-icons/Feather";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -24,13 +25,14 @@ export function BalanceCard({
   const styles = useStyles();
   const { colors } = useTheme();
   const { amountsHidden, toggleAmountsHidden } = usePrivacy();
-  const label = amountsHidden ? "Show current balance" : "Hide current balance";
+  const t = useMessages().activity.home;
+  const label = amountsHidden ? t.showCurrentBalance : t.hideCurrentBalance;
 
   return (
     <View style={styles.card}>
       <View style={styles.top}>
         <Text variant="label" color="onSolid" style={styles.dim}>
-          Current balance
+          {t.currentBalance}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -56,20 +58,20 @@ export function BalanceCard({
         </Text>
         {balance ? (
           <Text variant="caption" color="onSolid" style={styles.faint}>
-            {`Updated ${dateGroupLabel(balance.asOfIso, nowIso)}, ${formatTime(balance.asOfIso)}`}
+            {t.updated(dateGroupLabel(balance.asOfIso, nowIso), formatTime(balance.asOfIso))}
           </Text>
         ) : null}
       </View>
       {balance && balance.pendingCount ? (
         <Text variant="caption" color="onSolid" style={styles.faint}>
           {amountsHidden
-            ? `Includes ${balance.pendingCount} unsynced change${balance.pendingCount === 1 ? "" : "s"}`
-            : `Provider balance. ${balance.pendingCount} change${balance.pendingCount === 1 ? "" : "s"} saved on this phone not yet confirmed (${formatRwf(balance.pendingEffectRwf ?? 0)}); estimate ${formatRwf(balance.amountRwf + (balance.pendingEffectRwf ?? 0))}.`}
+            ? t.includesUnsynced(balance.pendingCount)
+            : t.providerBalance(balance.pendingCount, formatRwf(balance.pendingEffectRwf ?? 0), formatRwf(balance.amountRwf + (balance.pendingEffectRwf ?? 0)))}
         </Text>
       ) : null}
       {!balance ? (
         <Text variant="caption" color="onSolid" style={styles.faint}>
-          No balance yet. It appears after your first recorded MoMo message.
+          {t.noBalanceFirstMessage}
         </Text>
       ) : null}
     </View>

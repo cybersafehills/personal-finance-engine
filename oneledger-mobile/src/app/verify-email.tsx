@@ -6,6 +6,7 @@ import { SIGNUP_CODE_LENGTH } from "@/features/auth/registration";
 import { useVerifyEmail } from "@/features/auth/useVerifyEmail";
 import { journeyFlow } from "@/features/journey/enabled";
 import { JourneyVerifyEmail } from "@/features/journey/JourneyVerifyEmail";
+import { useMessages } from "@/i18n/messages";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
@@ -19,22 +20,24 @@ export default function VerifyEmail() {
 function PlainVerifyEmail() {
   const styles = useStyles();
   const { saved, typed, setTyped, email, code, enterCode, problem, note, busy, resending, wait, verify, resend } = useVerifyEmail();
+  const all = useMessages();
+  const m = all.growth.plain;
 
   return (
     <Screen edges={["top", "left", "right", "bottom"]} contentStyle={styles.content}>
       <View style={styles.header}>
-        <Text variant="title" accessibilityRole="header" style={styles.heading}>Check your email</Text>
+        <Text variant="title" accessibilityRole="header" style={styles.heading}>{m.checkEmail}</Text>
         <Text color="textSecondary">
-          {saved ? `We sent an ${SIGNUP_CODE_LENGTH}-digit code to ${saved}.` : "Enter the code from the email we sent you."}
+          {saved ? all.verify.sentTo(SIGNUP_CODE_LENGTH, saved) : all.verify.fromEmail}
         </Text>
       </View>
 
       {!saved ? (
-        <TextField label="Email" value={typed} onChangeText={setTyped} placeholder="Enter your email" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" />
+        <TextField label={all.common.email} value={typed} onChangeText={setTyped} placeholder={all.common.emailPlaceholder} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" />
       ) : null}
 
       <TextField
-        label="Verification code"
+        label={all.verify.codeLabel}
         editable={!busy && !resending}
         value={code}
         onChangeText={enterCode}
@@ -49,13 +52,13 @@ function PlainVerifyEmail() {
       />
       {note ? <Text variant="label" color="textSecondary" accessibilityLiveRegion="polite">{note}</Text> : null}
 
-      <Button label="Verify and continue" fullWidth loading={busy} disabled={resending || code.length !== SIGNUP_CODE_LENGTH || !email} onPress={verify} />
-      <Button label={wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"} variant="secondary" fullWidth loading={resending} disabled={!email || wait > 0 || busy} onPress={resend} />
+      <Button label={m.verifyContinue} fullWidth loading={busy} disabled={resending || code.length !== SIGNUP_CODE_LENGTH || !email} onPress={verify} />
+      <Button label={wait > 0 ? all.verify.resendIn(wait) : all.verify.resend} variant="secondary" fullWidth loading={resending} disabled={!email || wait > 0 || busy} onPress={resend} />
 
       <View style={styles.grow} />
 
-      <Text variant="caption" color="textMuted" style={styles.center}>Opened the link in the email instead?</Text>
-      <Button label="I used the link: sign in" variant="ghost" fullWidth onPress={() => router.dismissTo("/sign-in")} />
+      <Text variant="caption" color="textMuted" style={styles.center}>{m.openedLink}</Text>
+      <Button label={all.verify.usedLink} variant="ghost" fullWidth onPress={() => router.dismissTo("/sign-in")} />
     </Screen>
   );
 }

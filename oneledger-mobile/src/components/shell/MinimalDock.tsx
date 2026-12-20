@@ -15,6 +15,7 @@ import { DOCK_BODY, dockBottomGap } from "./dockClearance";
 import { useNavigationChrome } from "./NavigationChromeContext";
 import { DOCK_SLOTS, classicCentre, dockSide, minimalCentre, popIn, slideFrom, surfaceIn } from "./dockMorph";
 import { useMotionReduced } from "@/motion/preferences";
+import { useMessages } from "@/i18n/messages";
 
 type IconName = React.ComponentProps<typeof Feather>["name"];
 
@@ -23,10 +24,11 @@ type IconName = React.ComponentProps<typeof Feather>["name"];
  * button (NavigationChrome's GlobalPayButton), which is not part of the bar.
  * The first tab is Home for now: the start screen with search, Scan to pay and recent people.
  */
-export const MINIMAL_TABS: readonly { path: "/" | "/transactions" | "/more"; label: string; icon: IconName; route: "index" | "transactions" | "more" }[] = [
-  { path: "/", label: "Home", icon: "home", route: "index" },
-  { path: "/transactions", label: "Activity", icon: "list", route: "transactions" },
-  { path: "/more", label: "More", icon: "more-horizontal", route: "more" },
+// `id` names the tab in tests and picks its words from the catalog (insights.shell).
+export const MINIMAL_TABS: readonly { path: "/" | "/transactions" | "/more"; id: "home" | "activity" | "more"; icon: IconName; route: "index" | "transactions" | "more" }[] = [
+  { path: "/", id: "home", icon: "home", route: "index" },
+  { path: "/transactions", id: "activity", icon: "list", route: "transactions" },
+  { path: "/more", id: "more", icon: "more-horizontal", route: "more" },
 ];
 
 /** Room the shrunk bar leaves on its right for the Pay button (48) and a gap. */
@@ -47,6 +49,7 @@ export function MinimalDock({ arriving = false }: { arriving?: boolean }) {
   const reduced = useMotionReduced();
   const path = usePathname();
   const { compactProgress } = useNavigationChrome();
+  const t = useMessages().insights.shell;
   const barWidth = width - dockSide(insets) * 2;
   // Scrolling down: the bar shrinks toward the left, leaving room on its right for Pay
   // (NavigationChrome moves it there in the same motion). Driven by the same progress, so
@@ -82,10 +85,10 @@ export function MinimalDock({ arriving = false }: { arriving?: boolean }) {
             animationDuration: 300, animationTimingFunction: cubicBezier(0.23, 1, 0.32, 1), animationFillMode: "forwards",
           }]}>
           <Feather name="target" size={22} color={colors.textMuted} />
-          <Text variant="caption" style={[styles.label, { color: colors.textMuted }]}>Plan</Text>
+          <Text variant="caption" style={[styles.label, { color: colors.textMuted }]}>{t.plan}</Text>
         </Animated.View>
       ) : null}
-      <View accessibilityRole="tablist" accessibilityLabel="Main navigation" style={styles.bar}>
+      <View accessibilityRole="tablist" accessibilityLabel={t.mainNavigation} style={styles.bar}>
       {MINIMAL_TABS.map((tab, slot) => {
         const selected = isSelected(tab.path, path);
         const ink = selected ? colors.textPrimary : colors.textMuted;
@@ -93,9 +96,9 @@ export function MinimalDock({ arriving = false }: { arriving?: boolean }) {
         return (
           <Animated.View key={tab.path} style={styles.slot} entering={arriving ? (Math.abs(dx) < 1 ? popIn(0, reduced) : slideFrom(dx, slot * 30, reduced)) : undefined}>
           <PressableScale
-            testID={`minimal-tab-${tab.label.toLowerCase()}`}
+            testID={`minimal-tab-${tab.id}`}
             accessibilityRole="tab"
-            accessibilityLabel={tab.label}
+            accessibilityLabel={t[tab.id]}
             accessibilityState={{ selected }}
             aria-selected={selected}
             onPress={() => {
@@ -110,7 +113,7 @@ export function MinimalDock({ arriving = false }: { arriving?: boolean }) {
             </Animated.View>
             {/* Shrunk while scrolling: the words go, the icons stay (the label is still read out). */}
             <Animated.View style={[styles.under, labelFade]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-              <Text variant="caption" style={[styles.label, { color: ink }]}>{tab.label}</Text>
+              <Text variant="caption" style={[styles.label, { color: ink }]}>{t[tab.id]}</Text>
               <View style={[styles.dot, { backgroundColor: selected ? colors.accent : "transparent" }]} />
             </Animated.View>
           </PressableScale>

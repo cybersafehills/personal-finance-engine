@@ -13,6 +13,7 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { CategoryChips } from "./CategoryChips";
 import { phaseCopy } from "./status";
+import { useMessages } from "@/i18n/messages";
 
 // A confirmation is felt once per payment, however often its screen returns.
 const felt = new Set<string>();
@@ -35,6 +36,7 @@ export function SuccessSheet({ intent, amount, recipient, number, onDone, childr
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useContext(SafeAreaInsetsContext);
+  const m = useMessages().pay;
   const copy = phaseCopy("success", intent, amount, recipient);
   const [pop] = useState(() => new Animated.Value(0));
   const [halo] = useState(() => new Animated.Value(0));
@@ -72,15 +74,15 @@ export function SuccessSheet({ intent, amount, recipient, number, onDone, childr
     onDone();
   };
   const rows: [string, string][] = [
-    ["Status", intent.verified ? "Confirmed by your provider" : "Marked as sent by you"],
-    ["Date", formatDateTime(intent.updatedAt)],
-    ...(recipient ? ([["To", recipient]] as [string, string][]) : []),
-    ...(number ? ([["Number", number]] as [string, string][]) : []),
+    [m.success.status, intent.verified ? m.success.confirmed : m.success.marked],
+    [m.success.date, formatDateTime(intent.updatedAt)],
+    ...(recipient ? ([[m.success.to, recipient]] as [string, string][]) : []),
+    ...(number ? ([[m.success.number, number]] as [string, string][]) : []),
   ];
 
   async function share() {
     // A summary in the payer's words, not a provider receipt.
-    const lines = [`${copy.title}: ${amount}`, ...rows.map(([k, v]) => `${k}: ${v}`), "Shared from OneLedger (not a provider receipt)."];
+    const lines = [m.success.row(copy.title, amount), ...rows.map(([k, v]) => m.success.row(k, v)), m.success.sharedFrom];
     await Share.share({ message: lines.join("\n") }).catch(() => undefined);
   }
 
@@ -112,8 +114,8 @@ export function SuccessSheet({ intent, amount, recipient, number, onDone, childr
             {children}
           </ScrollView>
           <View style={styles.buttons}>
-            <View style={{ flex: 1 }}><Button label="Share" variant="secondary" fullWidth onPress={() => void share()} /></View>
-            <View style={{ flex: 1 }}><Button label="Done" fullWidth onPress={done} /></View>
+            <View style={{ flex: 1 }}><Button label={m.success.share} variant="secondary" fullWidth onPress={() => void share()} /></View>
+            <View style={{ flex: 1 }}><Button label={m.common.done} fullWidth onPress={done} /></View>
           </View>
         </View>
       </View>

@@ -15,15 +15,16 @@ import { PressableScale } from "@/components/ds/PressableScale";
 import { useTheme } from "@/theme/ThemeProvider";
 import { DOCK_BODY, dockBottomGap } from "./dockClearance";
 import { useNavigationChrome } from "./NavigationChromeContext";
+import { useMessages } from "@/i18n/messages";
 
 type TabProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 /** Narrowest comfortable dock: ~60pt per slot plus a little padding, never wider than the full dock. */
 export const tightDockWidth = (full: number, payOn: boolean) => Math.min(full, (payOn ? 5 : 4) * 60 + 20);
 const routes = [
-  { name: "index", label: "Home", icon: "home", home: 0 },
-  { name: "transactions", label: "Transactions", icon: "list", home: 1 },
-  { name: "plan", label: "Plan", icon: "target", home: 3 },
-  { name: "more", label: "More", icon: "grid", home: 4 },
+  { name: "index", key: "home", icon: "home", home: 0 },
+  { name: "transactions", key: "transactions", icon: "list", home: 1 },
+  { name: "plan", key: "plan", icon: "target", home: 3 },
+  { name: "more", key: "more", icon: "grid", home: 4 },
 ] as const;
 
 /** A floating dock. Only the pill is solid: the page shows around it, with no band behind. */
@@ -54,7 +55,7 @@ export function MotionTabBar({ arriving = false, ...props }: Partial<TabProps> &
     return { height: 64 - 8 * c, width: w, left: horizontal + (dockWidth - w) / 2 };
   });
   return (
-    <Animated.View pointerEvents={keyboardHeight > 0 ? "none" : "box-none"} accessibilityLabel="Main navigation" style={frameStyle}>
+    <Animated.View pointerEvents={keyboardHeight > 0 ? "none" : "box-none"} accessibilityLabel={useMessages().insights.shell.mainNavigation} style={frameStyle}>
       <Animated.View entering={arriving ? surfaceIn(reduced) : undefined} style={[styles.dock, {
         // Solid: content passing behind must not read through as clutter.
         backgroundColor: colors.surface,
@@ -79,6 +80,8 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation, arriving
   const path = usePathname();
   const reduced = useMotionReduced();
   const route = navigation?.state.routes.find(r => r.name === item.name);
+  const t = useMessages().insights.shell;
+  const itemLabel = t[item.key];
   const focused = navigation ? navigation.state.routes[navigation.state.index]?.name === item.name : path === (item.name === "index" ? "/" : `/${item.name}`);
   const width = dockWidth / (payOn ? 5 : 4);
   const positionStyle = useAnimatedStyle(() => {
@@ -107,7 +110,7 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation, arriving
       <GuideAnchor persistent id={`nav-${item.name}`}>
         <PressableScale
           accessibilityRole="tab"
-          accessibilityLabel={item.label}
+          accessibilityLabel={itemLabel}
           accessibilityState={{ selected: focused }}
           aria-selected={focused}
           onPress={() => {
@@ -130,7 +133,7 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation, arriving
             <BrandNavIcon name={item.icon} selected={focused} />
           </Animated.View>
           <Animated.View style={labelStyle} accessibilityElementsHidden={compact}>
-            <Text variant="caption" style={{ fontSize: 11, lineHeight: 14 }} color={focused ? "navSelectedInk" : "textPrimary"}>{item.name === "transactions" && width < 70 ? "Activity" : item.label}</Text>
+            <Text variant="caption" style={{ fontSize: 11, lineHeight: 14 }} color={focused ? "navSelectedInk" : "textPrimary"}>{item.name === "transactions" && width < 70 ? t.activity : itemLabel}</Text>
           </Animated.View>
         </PressableScale>
       </GuideAnchor>
