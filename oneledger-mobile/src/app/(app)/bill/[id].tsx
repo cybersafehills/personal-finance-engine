@@ -7,6 +7,7 @@ import { fetchBill, fetchBillOriginal } from "@/api/mobile-api";
 import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
 import type { BillDetail } from "@/features/bills/types";
 import { useQuery } from "@/hooks/useQuery";
+import { config } from "@/lib/config";
 import { space } from "@/theme/tokens";
 
 // One invoice or receipt. Read-only: fields, checks and history are rendered by
@@ -74,6 +75,7 @@ function BillBody({ bill }: { bill: BillDetail }) {
   return (
     <Screen>
       <ScreenHeader title={bill.filename} subtitle="Extracted details are the document's claims, not verified data." />
+      <Button label="Review or match on web" variant="secondary" onPress={() => void Linking.openURL(`${config.apiBaseUrl}/bills/${encodeURIComponent(bill.id)}`).catch(() => setMessage("Couldn’t open the document in your browser."))} />
       <View style={{ flexDirection: "row" }}>
         <Badge variant={bill.tone}>{bill.statusLabel}</Badge>
       </View>

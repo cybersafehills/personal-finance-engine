@@ -1,3 +1,5 @@
+import { getWorkspacePlanState } from "../../../lib/entitlements/gate";
+import { getActiveWorkspaceId } from "../../../lib/queries";
 import { FoldFigure } from "../../../components/brand/FoldFigure";
 import Link from "next/link";
 import { getGoals } from "../../../lib/queries";
@@ -8,6 +10,8 @@ import { GoalItem } from "../../../components/GoalItem";
 export const dynamic = "force-dynamic";
 
 export default async function GoalsPage() {
+  const plan = await getWorkspacePlanState(await getActiveWorkspaceId());
+  const upgradeRequired = plan.fourPlanEnabled && plan.plan === "free";
   const goals = await getGoals();
 
   return (
@@ -17,10 +21,10 @@ export default async function GoalsPage() {
         subtitle="Emergency funds, investing, planned purchases, and debt payoff"
         action={
           <Link
-            href="/budgets/goals/new"
+            href={upgradeRequired ? "/settings/billing" : "/budgets/goals/new"}
             className="min-h-11 rounded-control bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground"
           >
-            New goal
+            {upgradeRequired ? "Upgrade to Personal" : "New goal"}
           </Link>
         }
       />

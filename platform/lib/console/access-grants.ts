@@ -2,7 +2,7 @@
 // decides who may do this and what is in force; this file holds labels and the date choices.
 
 /** Stored tier -> the name customers see. */
-export const GRANT_PLANS = { household: "VIP", personal_plus: "Personal", business: "Business" } as const;
+export const GRANT_PLANS = { household: "Personal Plus", personal_plus: "Personal", business: "Business" } as const;
 export const grantPlanLabel = (plan: string | null): string => (plan ? GRANT_PLANS[plan as keyof typeof GRANT_PLANS] ?? "Free" : "Free");
 
 export const PERIODS = [

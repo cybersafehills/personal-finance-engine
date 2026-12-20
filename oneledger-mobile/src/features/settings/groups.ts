@@ -43,7 +43,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     { label: "Balances & data", icon: "eye-off", description: "Hide amounts on screen. Export or delete your data.", showDescription: true, route: "/privacy" },
   ] },
   { title: "Plan", description: "Your subscription.", rows: [
-    { label: "Plan & billing", icon: "file-text", description: "Your plan and what it includes.", route: "/plan-billing", needsBilling: true },
+    { label: "Plan & billing", icon: "file-text", description: "Your plan and what it includes.", route: "/plan-billing" },
   ] },
   { title: "Legal", description: "How we handle your data, and the agreement.", rows: [
     { label: "Privacy Policy", icon: "file-text", description: "What we collect and why, and your privacy choices.", showDescription: true, route: "/privacy-policy" },

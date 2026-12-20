@@ -30,6 +30,7 @@ export type StatementErrorKind =
   | "no_transactions"
   | "too_large"
   | "query_failed"
+  | "credits_exhausted"
   | "persist_failed"
   | "not_found";
 
