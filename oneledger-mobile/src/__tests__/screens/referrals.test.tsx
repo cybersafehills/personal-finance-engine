@@ -25,10 +25,10 @@ beforeEach(() => { resetRouterMock(); clearQueryCache(); mockLoad.mockReset(); m
 it("leads with the offer, the code and a ready-made message", async () => {
   const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
   await show({});
-  expect(await screen.findByText("Get 30 free days of Personal Plus and give 14 days")).toBeTruthy();
+  expect(await screen.findByText("Get 30 free days while your friend gets 14 free days")).toBeTruthy();
   // The giveaway banner leads; the code card below it does not repeat the offer.
   expect(screen.getByTestId("giveaway-banner")).toBeTruthy();
-  expect(screen.getAllByText("Get 30 free days of Personal Plus and give 14 days")).toHaveLength(1);
+  expect(screen.getAllByText("Get 30 free days while your friend gets 14 free days")).toHaveLength(1);
   expect(screen.getByText("Your invitation")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
   expect(screen.getByText("K7MP 2QXR")).toBeTruthy();

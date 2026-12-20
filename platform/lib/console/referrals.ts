@@ -173,9 +173,9 @@ const free = (n: number): string => `${n} free ${n === 1 ? "day" : "days"}`;
 
 export function offerTitle(v: Values): string {
   if (v.headline.trim()) return v.headline.trim();
-  const plan = planName(v.reward), get = n0(v.referrer_days), give = n0(v.friend_days);
-  if (get && give) return get === give ? `${free(get)} of ${plan} for you both` : `Get ${free(get)} of ${plan} and give ${days(give)}`;
-  return get ? `Get ${free(get)} of ${plan}${n0(v.max_rewards_per_referrer) === 1 ? "" : " per friend"}` : `Give friends ${free(give)} of ${plan}`;
+  const get = n0(v.referrer_days), give = n0(v.friend_days);
+  if (get && give) return get === give ? `Get ${free(get)}, and so does your friend` : `Get ${free(get)} while your friend gets ${free(give)}`;
+  return get ? `Get ${free(get)}${n0(v.max_rewards_per_referrer) === 1 ? "" : " per friend"}` : `Your friends get ${free(give)}`;
 }
 export function qualifyText(v: Values): string {
   const t = n0(v.qualify_transactions), d = n0(v.qualify_active_days);

@@ -43,10 +43,10 @@ Deno.test("malformed parts of a summary are dropped, not shown", () => {
 
 Deno.test("the offer reads the same everywhere", () => {
   const offer = parseOffer(TERMS)!;
-  assertEquals(offerTitle(offer), "Get 30 free days of Personal Plus and give 14 days");
-  assertEquals(offerTitle({ ...offer, friendDays: 30 }), "30 free days of Personal Plus for you both");
-  assertEquals(offerTitle({ ...offer, friendDays: 0 }), "Get 30 free days of Personal Plus per friend");
-  assertEquals(offerTitle({ ...offer, referrerDays: 0, plan: "personal_plus" }), "Give friends 14 free days of Personal");
+  assertEquals(offerTitle(offer), "Get 30 free days while your friend gets 14 free days");
+  assertEquals(offerTitle({ ...offer, friendDays: 30 }), "Get 30 free days, and so does your friend");
+  assertEquals(offerTitle({ ...offer, friendDays: 0 }), "Get 30 free days per friend");
+  assertEquals(offerTitle({ ...offer, referrerDays: 0, plan: "personal_plus" }), "Your friends get 14 free days");
   assertEquals(offerTitle({ ...offer, headline: "Bring a friend" }), "Bring a friend");
   assertEquals(qualifyText(offer), "record 5 transactions on 3 different days within 30 days of joining");
   assertEquals(qualifyText({ ...offer, qualifyTransactions: 1, qualifyActiveDays: 1, qualifyWithinDays: 1 }), "record 1 transaction within 1 day of joining");
