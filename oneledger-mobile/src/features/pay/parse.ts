@@ -1,5 +1,4 @@
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
-import { getMessages } from "@/i18n";
 
 import type { PayConfig, PayInstruction, PayIntent, PhotoShare } from "./types";
 
@@ -84,6 +83,7 @@ export type PayIntentResult =
   | { ok: true; intent: PayIntent; existed: boolean; photoShare?: PhotoShare }
   | { ok: false; reason: "not_found" | "unavailable" | "unauthorized" | "mfa_required" | "error"; message: string };
 
+const NOT_FOUND = "That payment couldn't be found.";
 
 /**
  * One parser for the create, read and handoff responses (all `{ ok, intent }`).
@@ -94,17 +94,17 @@ export function parseIntentResponse(status: number, body: unknown): PayIntentRes
   if (status === 200 && isRecord(body) && body.ok === true) {
     if (body.intent === null) {
       const gone = body.reason === "unavailable";
-      return { ok: false, reason: gone ? "unavailable" : "not_found", message: gone ? getMessages().payStatus.unavailable : getMessages().payStatus.notFound };
+      return { ok: false, reason: gone ? "unavailable" : "not_found", message: gone ? "Payments aren't available yet." : NOT_FOUND };
     }
     const intent = parseIntent(body.intent);
     if (intent) {
       const photoShare = parsePhotoShare(body.photoShare);
       return { ok: true, intent, existed: body.existed === true, ...(photoShare ? { photoShare } : {}) };
     }
-    return { ok: false, reason: "error", message: getMessages().payStatus.notUnderstood };
+    return { ok: false, reason: "error", message: "The payment response wasn't understood." };
   }
   if (status === 404 && isRecord(body) && body.error === "not_found") {
-    return { ok: false, reason: "not_found", message: getMessages().payStatus.notFound };
+    return { ok: false, reason: "not_found", message: NOT_FOUND };
   }
   if ((status === 403 || status === 409 || status === 422) && isRecord(body) && body.ok === false && str(body.message)) {
     return { ok: false, reason: "error", message: body.message };

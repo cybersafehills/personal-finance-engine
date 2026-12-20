@@ -7,7 +7,6 @@ import { getCategoryOptions } from "@/features/categories/queries";
 import { correctCategory, ReviewActionError } from "@/features/review/actions";
 import { getTransactionById } from "@/features/transactions/queries";
 import { useQuery } from "@/hooks/useQuery";
-import { useMessages } from "@/i18n";
 import { space } from "@/theme/tokens";
 
 import { getLinkedTransactionId } from "./linked";
@@ -27,7 +26,6 @@ export function CategoryChips({ intentId, onLeave }: { intentId: string; /** Cal
     return transaction ? { transaction, options } : null;
   }, [intentId]);
   const { data, loading } = useQuery(load, { refreshIntervalMs: 15000 });
-  const m = useMessages().payExtra;
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -35,7 +33,7 @@ export function CategoryChips({ intentId, onLeave }: { intentId: string; /** Cal
   if (!data) {
     return loading ? null : (
       <Text variant="caption" color="textMuted">
-        {m.categoryLater}
+        You can choose a category once this payment appears in Transactions.
       </Text>
     );
   }
@@ -51,7 +49,7 @@ export function CategoryChips({ intentId, onLeave }: { intentId: string; /** Cal
       await correctCategory(data.transaction.id, name, null, false);
       setSaved(name);
     } catch (e) {
-      setProblem(e instanceof ReviewActionError ? e.message : m.categorySaveFailed);
+      setProblem(e instanceof ReviewActionError ? e.message : "Couldn't save that. Try again.");
     } finally {
       setBusy(false);
     }
@@ -59,12 +57,12 @@ export function CategoryChips({ intentId, onLeave }: { intentId: string; /** Cal
 
   return (
     <View style={{ gap: space[2] }}>
-      <Text variant="bodyStrong">{m.categoryTitle}</Text>
+      <Text variant="bodyStrong">Add to expense category</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
         {names.map((name) => (
           <Chip key={name} label={name} selected={current === name} onPress={() => void pick(name)} />
         ))}
-        <Chip label={m.categoryMore} selected={false} onPress={() => { onLeave?.(); router.push({ pathname: "/category/[id]", params: { id: data.transaction.id } }); }} />
+        <Chip label="More" selected={false} onPress={() => { onLeave?.(); router.push({ pathname: "/category/[id]", params: { id: data.transaction.id } }); }} />
       </View>
       {problem ? (
         <Text variant="caption" color="attention" accessibilityRole="alert">

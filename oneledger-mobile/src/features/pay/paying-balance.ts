@@ -1,4 +1,3 @@
-import { getMessages } from "@/i18n";
 import { formatDateTime } from "@/lib/kigali-time";
 import { formatAmount } from "../../../../web/shared/financial";
 
@@ -14,28 +13,27 @@ export type PayingBalance = { text: string; accessibilityLabel: string };
 
 export function payingBalance(wallet: Wallet | null | undefined, hidden = false): PayingBalance | null {
   if (!wallet) return null;
-  const m = getMessages().paySend;
-  if (hidden) return { text: m.balanceHidden, accessibilityLabel: m.balanceHidden };
+  if (hidden) return { text: "Balance hidden", accessibilityLabel: "Balance hidden" };
   const { status, amountMinor, asOf } = wallet.balance;
   if (status === "unavailable" || amountMinor === null) {
-    return { text: m.balanceUnknown, accessibilityLabel: m.balanceUnknownLabel(wallet.name) };
+    return { text: "Balance: not known yet", accessibilityLabel: `Balance of ${wallet.name}: not known yet` };
   }
   const amount = formatAmount(amountMinor, wallet.currency, false);
   const when = asOf ? formatDateTime(asOf) : null;
   if (status === "confirmed") {
     return {
-      text: m.balance(amount, when),
-      accessibilityLabel: m.balanceLabel(wallet.name, amount, when),
+      text: when ? `Balance ${amount} · ${when}` : `Balance ${amount}`,
+      accessibilityLabel: `Balance of ${wallet.name}: ${amount}${when ? `, as of ${when}` : ""}`,
     };
   }
   if (status === "estimated") {
     return {
-      text: m.balanceEstimated(amount),
-      accessibilityLabel: m.balanceEstimatedLabel(wallet.name, amount),
+      text: `Balance about ${amount} · estimated`,
+      accessibilityLabel: `Estimated balance of ${wallet.name}: about ${amount}`,
     };
   }
   return {
-    text: m.balanceLast(amount, when),
-    accessibilityLabel: m.balanceLastLabel(wallet.name, amount, when),
+    text: when ? `Last known balance ${amount} · ${when}` : `Last known balance ${amount}`,
+    accessibilityLabel: `Last known balance of ${wallet.name}: ${amount}${when ? `, as of ${when}` : ""}. It may no longer be right.`,
   };
 }

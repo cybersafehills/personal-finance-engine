@@ -1,4 +1,3 @@
-import { getMessages } from "@/i18n";
 import { deviceStore } from "@/lib/device-store";
 
 // Dial codes the person made and saved (airtime, data bundles, a bill code…). They live on
@@ -50,17 +49,17 @@ export async function loadSavedCodes(): Promise<SavedCode[]> {
 export async function saveCode(name: string, code: string): Promise<{ ok: true; codes: SavedCode[] } | { ok: false; message: string }> {
   const clean = code.replace(/\s/g, "");
   const label = name.trim();
-  if (!label) return { ok: false, message: getMessages().paySend.codeNeedsName };
-  if (!isCompleteCode(clean)) return { ok: false, message: getMessages().paySend.codeShape };
+  if (!label) return { ok: false, message: "Give this code a name, like “Airtime for me”." };
+  if (!isCompleteCode(clean)) return { ok: false, message: "A code starts with * and ends with #." };
   const existing = await loadSavedCodes();
   const others = existing.filter((c) => c.code !== clean);
-  if (others.length >= MAX_SAVED) return { ok: false, message: getMessages().paySend.codeTooMany };
+  if (others.length >= MAX_SAVED) return { ok: false, message: "You can keep up to 30 codes. Remove one first." };
   const kept = existing.find((c) => c.code === clean);
   const next = [{ id: kept?.id ?? `code-${Date.now().toString(36)}`, name: label.slice(0, 40), code: clean }, ...others];
   try {
     await deviceStore.set(KEY, JSON.stringify(next));
   } catch {
-    return { ok: false, message: getMessages().paySend.codeNotSaved };
+    return { ok: false, message: "Couldn't save the code on this phone." };
   }
   return { ok: true, codes: next };
 }

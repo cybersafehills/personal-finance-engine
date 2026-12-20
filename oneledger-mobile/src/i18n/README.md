@@ -18,11 +18,10 @@ English (`en`) and French (`fr`) are live; Kinyarwanda (`rw`) is prepared but no
 
 The onboarding journey (welcome, questions, sign-up, email code, setup, camp, plans),
 sign-in and its two-step code screen, mobile number verification and management,
-buying airtime and electricity, and the Pay screens: Send money / Pay merchant, the Pay &
-Services menu, the payment status screen, Pay again, and the messages they show. The rest of the app is still English and moves over
+buying airtime and electricity, and the messages they show. The rest of the app is still English and moves over
 section by section: add a section to `en.ts`, translate it in `fr.ts`, switch the screens.
 
-Not yet translated: the keyboard's "Done" bar, dates and amounts (still written the English way, e.g. "Dec 20" and "10,000"), the Express suggestion card, Save On, eKash, the USSD directory, My Banks, text that comes from the server (for example the plan recommendation
+Not yet translated: text that comes from the server (for example the plan recommendation
 reason and server error sentences we don't recognise), plan names, the company line, the
 sign-up email, and the plain fallback screens used only when the journey flags are off
 (`get-started.tsx`, the plain `sign-up.tsx` and `verify-email.tsx`, `WelcomePages`).

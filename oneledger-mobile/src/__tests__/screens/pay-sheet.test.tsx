@@ -2,7 +2,6 @@ import * as Linking from "expo-linking";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { PayLauncher } from "@/components/shell/PayLauncher";
-import { setLocale } from "@/i18n";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
@@ -182,10 +181,3 @@ describe("Pay launcher", () => {
   });
 });
 
-it("shows Pay & Services in French when French is chosen", async () => {
-  setLocale("fr", { persist: false });
-  await render(<PayLauncher onClose={onClose} config={ON} />);
-  expect(screen.getByText("Paiements et services")).toBeTruthy();
-  await fireEvent.press(screen.getByRole("button", { name: "Payer une personne" }));
-  expect(router.push).toHaveBeenCalledWith({ pathname: "/pay-new", params: { type: "pay_person" } });
-});

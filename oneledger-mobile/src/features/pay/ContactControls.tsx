@@ -3,7 +3,6 @@ import { useRef } from "react";
 import { Keyboard, Pressable, StyleSheet } from "react-native";
 
 import { Text } from "@/components/ds/Text";
-import { useMessages } from "@/i18n";
 import { pickPhoneContact, type PickedContact } from "./phone-contacts";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
@@ -11,13 +10,12 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 export function SaveContactToggle({ value, onChange }: { value: boolean; onChange: (next: boolean) => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const m = useMessages().paySend;
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityLabel={m.saveAsContact}
+      accessibilityLabel="Save as contact"
       accessibilityState={{ checked: value }}
-      accessibilityHint={m.saveAsContactHint}
+      accessibilityHint="Keeps this receiver in your OneLedger contacts, ready for next time."
       onPress={() => onChange(!value)}
       hitSlop={8}
       style={[styles.round, value && { backgroundColor: colors.accentSolid }]}
@@ -50,11 +48,10 @@ export function ContactPickButton({
   const styles = useStyles();
   const { colors } = useTheme();
   const busy = useRef(false);
-  const m = useMessages().paySend;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={m.chooseContact}
+      accessibilityLabel="Choose from my phone's contacts"
       disabled={disabled}
       onPress={async () => {
         if (busy.current) return;
@@ -70,7 +67,7 @@ export function ContactPickButton({
       style={[styles.contacts, small && styles.contactsSmall, inverse && styles.contactsInverse]}
     >
       <Feather name="users" size={small ? 14 : 18} color={colors.onSolid} />
-      <Text variant={small ? "caption" : "label"} color="onSolid">{m.contacts}</Text>
+      <Text variant={small ? "caption" : "label"} color="onSolid">Contacts</Text>
     </Pressable>
   );
 }

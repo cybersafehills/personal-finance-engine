@@ -1,5 +1,4 @@
 import type { DirectoryCategory } from "@/features/ussd/types";
-import { getMessages } from "@/i18n";
 
 import type { PayConfig } from "./types";
 
@@ -9,7 +8,7 @@ import type { PayConfig } from "./types";
 // (config.utilityPayments). Otherwise, and for government services, a tile opens
 // the in-app USSD directory on the matching category: the verified codes the app
 // can show (and fill in) natively.
-// One tap never executes a payment. Labels are read from the language catalog on use.
+// One tap never executes a payment.
 
 export type LauncherAction =
   | { id: "pay_person" | "pay_merchant"; label: string; kind: "native" }
@@ -25,17 +24,17 @@ export type LauncherAction =
     };
 
 export const LAUNCHER_ACTIONS: readonly LauncherAction[] = [
-  { id: "pay_person", get label() { return getMessages().payServices.actions.pay_person; }, kind: "native" },
-  { id: "pay_merchant", get label() { return getMessages().payServices.actions.pay_merchant; }, kind: "native" },
-  { id: "buy_electricity", get label() { return getMessages().payServices.actions.buy_electricity; }, kind: "directory", category: "utilities", webPath: "/pay/new/buy_electricity" },
-  { id: "buy_airtime", get label() { return getMessages().payServices.actions.buy_airtime; }, kind: "directory", category: "airtime_data", webPath: "/pay/new/buy_airtime" },
-  { id: "government", get label() { return getMessages().payServices.actions.government; }, kind: "directory", category: "government", webPath: "/pay/new/government" },
+  { id: "pay_person", label: "Pay a person", kind: "native" },
+  { id: "pay_merchant", label: "Pay a merchant", kind: "native" },
+  { id: "buy_electricity", label: "Buy electricity", kind: "directory", category: "utilities", webPath: "/pay/new/buy_electricity" },
+  { id: "buy_airtime", label: "Buy airtime or data", kind: "directory", category: "airtime_data", webPath: "/pay/new/buy_airtime" },
+  { id: "government", label: "Government services", kind: "directory", category: "government", webPath: "/pay/new/government" },
   // The eKash transfer (*182*1*2*<receiver>*<amount>#): built in the app and opened in the dialer, like the directory codes.
-  { id: "ekash", get label() { return getMessages().payServices.actions.ekash; }, kind: "ekash" },
+  { id: "ekash", label: "Use eKash", kind: "ekash" },
 ];
 
 export const LAUNCHER_LINKS = {
-  ussd: { get label() { return getMessages().payServices.directory; }, path: "/pay/ussd" },
+  ussd: { label: "Open USSD directory", path: "/pay/ussd" },
 } as const;
 
 /** The centre button is shown only where Pay is on. Any doubt hides it: never a button that does nothing. */

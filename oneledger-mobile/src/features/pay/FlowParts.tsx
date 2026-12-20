@@ -3,7 +3,6 @@ import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Card, Text } from "@/components/ds";
-import { useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 import { MAX_FONT_SCALE } from "@/theme/typography";
@@ -12,13 +11,14 @@ import { MAX_FONT_SCALE } from "@/theme/typography";
 // read as one flow. None of them carries Fold or a success tick: these sit where
 // money is being checked.
 
+const STEPS = ["Review", "Dial", "Confirm"] as const;
+
 /** Where you are in a payment. Numbers only: reaching a step proves nothing about the money. */
 export function StepTrail({ current }: { current: 1 | 2 | 3 }) {
   const styles = useStyles();
-  const m = useMessages().payStatus;
   return (
-    <View style={styles.trail} accessible accessibilityLabel={m.stepOf(current, m.steps[current - 1])}>
-      {m.steps.map((label, i) => {
+    <View style={styles.trail} accessible accessibilityLabel={`Step ${current} of 3: ${STEPS[current - 1]}`}>
+      {STEPS.map((label, i) => {
         const here = i + 1 === current;
         const reached = i + 1 <= current;
         return (
@@ -72,11 +72,10 @@ export function DialCode({ code }: { code: string }) {
   const styles = useStyles();
   const { width, fontScale } = useWindowDimensions();
   const size = dialCodeSize(code, width, fontScale);
-  const m = useMessages().payStatus;
   return (
     <View style={styles.code}>
-      <Text variant="caption" color="textMuted">{m.codeToDial}</Text>
-      <Text variant="title" tabular selectable adjustsFontSizeToFit minimumFontScale={0.5} numberOfLines={1} style={[styles.code1, { fontSize: size, lineHeight: Math.round(size * 1.4) }]} accessibilityLabel={m.codeToDialLabel(code)}>
+      <Text variant="caption" color="textMuted">Code to dial</Text>
+      <Text variant="title" tabular selectable adjustsFontSizeToFit minimumFontScale={0.5} numberOfLines={1} style={[styles.code1, { fontSize: size, lineHeight: Math.round(size * 1.4) }]} accessibilityLabel={`Code to dial: ${code}`}>
         {code}
       </Text>
     </View>

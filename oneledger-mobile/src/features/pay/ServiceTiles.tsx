@@ -7,7 +7,6 @@ import { Text } from "@/components/ds";
 import { getPayConfigCache } from "@/features/pay/config-cache";
 import { launchPayAction } from "@/features/pay/launch-action";
 import { LAUNCHER_ACTIONS, LAUNCHER_LINKS, opensInApp, type LauncherAction } from "@/features/pay/launcher";
-import { useMessages } from "@/i18n";
 import { config as appConfig } from "@/lib/config";
 import { radii } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -19,11 +18,10 @@ export function ServiceTiles() {
   const styles = useStyles();
   const { colors } = useTheme();
   const config = getPayConfigCache() ?? {};
-  const m = useMessages().payServices;
   const open = (action: LauncherAction) => void launchPayAction(action, config);
   const rows = [
     ...LAUNCHER_ACTIONS.filter((a) => a.kind !== "native").map((a) => ({ label: a.label, icon: ICONS[a.id] ?? ("grid" as const), press: () => open(a) })),
-    { label: m.allCodes, icon: "grid" as const, press: () => (opensInApp(config) ? router.push("/ussd") : void Linking.openURL(`${appConfig.apiBaseUrl}${LAUNCHER_LINKS.ussd.path}`)) },
+    { label: "All service codes", icon: "grid" as const, press: () => (opensInApp(config) ? router.push("/ussd") : void Linking.openURL(`${appConfig.apiBaseUrl}${LAUNCHER_LINKS.ussd.path}`)) },
   ];
   return (
     <View style={{ gap: 10 }}>

@@ -43,7 +43,6 @@ import {
   recipientsFor,
 } from "@/features/pay/recipients";
 import { useQuery } from "@/hooks/useQuery";
-import { useMessages } from "@/i18n";
 import { space } from "@/theme/tokens";
 import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
@@ -70,6 +69,8 @@ function parseAmountRwf(text: string): number | null {
 export const amountWidth = (text: string, fontScale: number) =>
   Math.ceil(Math.max(1, text.length) * 30 * Math.min(Math.max(fontScale, 1), MAX_FONT_SCALE)) + 12;
 
+const CHECK_RECEIVER = "Check the receiver.";
+
 export default function PayNew() {
   const { fontScale, width } = useWindowDimensions();
   const params = useLocalSearchParams<{ type?: string; contact?: string; saved?: string; template?: string; to?: string; name?: string; merchantCode?: string; merchantName?: string }>();
@@ -78,7 +79,6 @@ export default function PayNew() {
   const supported = params.type === undefined || params.type === "pay_person" || params.type === "pay_merchant";
   const [services, setServices] = useState(false);
   const styles = useStyles();
-  const m = useMessages().paySend;
   const payPrompt = usePayPrompt();
   // The Express pop-up sits just below this box.
   const receiverBox = useRef<ViewInstance>(null);
@@ -283,7 +283,7 @@ export default function PayNew() {
   if (!supported) {
     return (
       <Screen>
-        <EmptyState title={m.nothingTitle} description={m.nothingSub} />
+        <EmptyState title="Nothing to pay here" description="Open Pay and enter who you are paying." />
       </Screen>
     );
   }
@@ -344,14 +344,14 @@ export default function PayNew() {
       kind: kind === "pay_person" ? "phone" : "merchant",
       number: recipient.msisdn ? `0${recipient.msisdn.slice(3)}` : (recipient.merchantCode ?? ""),
       trusted: false,
-    })).catch(() => m.contactNotSaved);
+    })).catch(() => "The contact couldn't be saved.");
   }
 
   /** The server-draft receiver: an own-network number or a merchant code. */
   function readyRecipient(): { ok: true; msisdn?: string; merchantCode?: string } | { ok: false; message: string } {
     if (receiver.kind === "momo") return { ok: true, msisdn: receiver.msisdn };
     if (receiver.kind === "merchant") return { ok: true, merchantCode: receiver.code };
-    return { ok: false, message: receiverProblem(receiver) ?? m.checkNumber };
+    return { ok: false, message: receiverProblem(receiver) ?? "Check the number." };
   }
 
   async function submit() {
@@ -360,20 +360,20 @@ export default function PayNew() {
     const recipient = readyRecipient();
     if (!recipient.ok) return setMessage(recipient.message);
     const amount = parseAmountRwf(amountText);
-    if (amount === null) return setMessage(m.badAmount);
-    if (!chosenId) return setMessage(m.chooseAccount);
-    if (saveContact && !name.trim()) return setMessage(m.nameToSave);
+    if (amount === null) return setMessage("Enter an amount greater than zero, in whole RWF.");
+    if (!chosenId) return setMessage("Choose the account to pay from.");
+    if (saveContact && !name.trim()) return setMessage("Add a name to save this contact, or turn saving off.");
     // Starts like a phone number but is short: paid as a merchant code only on a second tap.
     if (receiver.kind === "merchant" && receiver.missing && checkedShort !== `${receiver.code}|${amount}`) {
       setCheckedShort(`${receiver.code}|${amount}`);
-      return setMessage(`${m.checkReceiver} ${m.payMerchantAgain(receiver.code)}`);
+      return setMessage(`${CHECK_RECEIVER} Tap Pay again to pay merchant code ${receiver.code}.`);
     }
 
     inFlight.current = true;
     setSubmitting(true);
     try {
       if (await offerAppears(amount, recipient.msisdn)) return;
-      if (offer?.kind === "capacity") return setMessage(m.useSplit);
+      if (offer?.kind === "capacity") return setMessage("Use the split option above for this amount.");
       const key = tracker.keyFor([kind, recipient.msisdn ?? recipient.merchantCode, chosenId, amount].join("|"));
       await draft.persist(tracker.snapshot());
       const result = await createPayIntent({
@@ -391,7 +391,7 @@ export default function PayNew() {
       const contactNote = await keepContact(recipient);
       router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(unrecorded ? { dialed: "1" } : {}), ...(contactNote ? { contactNote } : {}) } });
     } catch {
-      setMessage(m.failed);
+      setMessage("Couldn't prepare this payment. Try again.");
     } finally {
       inFlight.current = false;
       setSubmitting(false);
@@ -411,18 +411,18 @@ export default function PayNew() {
     setMessage(null);
     const to = receiver.kind === "ekash_wallet" ? receiver.local : receiver.kind === "ekash_account" ? receiver.account : null;
     const typed = parseAmountRwf(amountText);
-    if (!to) return setMessage(receiverProblem(receiver) ?? m.checkNumber);
-    if (overLimit) return setMessage(m.ekashLimit);
-    if (typed === null) return setMessage(m.badAmount);
-    if (saveContact && !name.trim()) return setMessage(m.nameToSave);
+    if (!to) return setMessage(receiverProblem(receiver) ?? "Check the number.");
+    if (overLimit) return setMessage("eKash sends up to 10,000,000 RWF at a time. Enter a smaller amount.");
+    if (typed === null) return setMessage("Enter an amount greater than zero, in whole RWF.");
+    if (saveContact && !name.trim()) return setMessage("Add a name to save this contact, or turn saving off.");
     inFlight.current = true;
     if (saveContact) void createTrustedRecipient({ name, kind: receiver.kind === "ekash_wallet" ? "phone" : "account", number: to, trusted: false });
-    const steps = m.airtelSteps(to, formatRwf(typed));
+    const steps = `In the Airtel Money menu, choose the bank or eKash option, then enter ${to} and ${formatRwf(typed)}.`;
     try {
       await Linking.openURL("tel:*500%23");
       setMessage(steps);
     } catch {
-      setMessage(m.airtelNoDialer(steps));
+      setMessage(`We couldn't open your phone's dialer. Dial *500#. ${steps}`);
     } finally {
       inFlight.current = false;
     }
@@ -431,14 +431,14 @@ export default function PayNew() {
   async function sendOverEkash(fromAnotherSource: boolean) {
     if (inFlight.current) return;
     setMessage(null);
-    if (!ekashReceiver) return setMessage(receiverProblem(receiver) ?? m.checkNumber);
-    if (overLimit) return setMessage(m.ekashLimit);
-    if (!ekashCode) return setMessage(m.badAmount);
+    if (!ekashReceiver) return setMessage(receiverProblem(receiver) ?? "Check the number.");
+    if (overLimit) return setMessage("eKash sends up to 10,000,000 RWF at a time. Enter a smaller amount.");
+    if (!ekashCode) return setMessage("Enter an amount greater than zero, in whole RWF.");
     if (!ekashCode.ok) return setMessage(ekashCode.error);
-    if (saveContact && !name.trim()) return setMessage(m.nameToSave);
+    if (saveContact && !name.trim()) return setMessage("Add a name to save this contact, or turn saving off.");
     if (fromAnotherSource && seenCode !== ekashCode.display) {
       setSeenCode(ekashCode.display);
-      return setMessage(m.checkCode(ekashCode.display));
+      return setMessage(`Check this code, then tap Send again: ${ekashCode.display}`);
     }
     inFlight.current = true;
     setSubmitting(true);
@@ -452,10 +452,10 @@ export default function PayNew() {
       setAmountText("");
       setSeenCode(null);
       setActive("amount");
-      setMessage(m.ekashOpening);
+      setMessage("Opening your dialer. If nothing happens, share or copy the code. Check your messages before sending again, so you don't pay twice.");
     } catch {
       setDialled({ code: ekashCode.display, receiver: recipientText });
-      setMessage(m.ekashNoDialer);
+      setMessage("We couldn't open your phone's dialer. Share or copy the code and dial it yourself.");
     } finally {
       inFlight.current = false;
       setSubmitting(false);
@@ -464,13 +464,13 @@ export default function PayNew() {
 
   async function dialCode() {
     if (!ussd) return;
-    if (!ussd.complete) return setMessage(m.endWithHash);
+    if (!ussd.complete) return setMessage("End the code with # to dial it.");
     setMessage(null);
     try {
       await Linking.openURL(telHrefForCode(ussd.code));
-      setMessage(m.dialOpening);
+      setMessage("Opening your dialer. Finish on your phone's own screen.");
     } catch {
-      setMessage(m.dialNoDialer);
+      setMessage("We couldn't open your phone's dialer. Dial the code yourself.");
     }
   }
 
@@ -481,7 +481,7 @@ export default function PayNew() {
     setCodes(result.codes);
     const saved = result.codes.find((c) => c.code === ussd.code);
     if (saved) setPicked(`code:${saved.id}`);
-    setMessage(m.codeSaved);
+    setMessage("Saved. It's the first tile in the row at the top.");
   }
 
   function send() {
@@ -508,9 +508,9 @@ export default function PayNew() {
     const recipient = readyRecipient();
     if (!recipient.ok) return setMessage(recipient.message);
     const amount = parseAmountRwf(amountText);
-    if (amount === null) return setMessage(m.badAmount);
-    if (!chosenId) return setMessage(m.chooseAccount);
-    if (saveContact && !name.trim()) return setMessage(m.nameToSave);
+    if (amount === null) return setMessage("Enter an amount greater than zero, in whole RWF.");
+    if (!chosenId) return setMessage("Choose the account to pay from.");
+    if (saveContact && !name.trim()) return setMessage("Add a name to save this contact, or turn saving off.");
     inFlight.current = true;
     setSaveOnBusy(true);
     try {
@@ -530,7 +530,7 @@ export default function PayNew() {
       const contactNote = await keepContact(recipient);
       router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id, ...(contactNote ? { contactNote } : {}) } });
     } catch {
-      setMessage(m.failed);
+      setMessage("Couldn't prepare this payment. Try again.");
     } finally {
       inFlight.current = false;
       setSaveOnBusy(false);
@@ -551,9 +551,9 @@ export default function PayNew() {
   const other = (receiver.kind === "merchant" || receiver.kind === "ekash_account") ? receiver.canBe[0] : undefined;
   const note = ussd ? null
     : receiver.kind === "needs_mtn" || receiver.kind === "invalid" && recipientText.trim().length >= 8 && !message ? receiverProblem(receiver)
-    : airtelMenu ? m.airtelNote
+    : airtelMenu ? "Continue in Airtel’s menu."
     : null;
-  const receiverMessage = message && (message.startsWith(m.checkReceiver) || message === receiverProblem(receiver)) ? message : null;
+  const receiverMessage = message && (message.startsWith(CHECK_RECEIVER) || message === receiverProblem(receiver)) ? message : null;
   const saveOnStatus: "checking" | "unavailable" | "off" | "none" | null = offerKey === null || offer ? null
     : offerFor?.key !== offerKey ? "checking"
     : offerFor.problem ? "unavailable"
@@ -562,8 +562,8 @@ export default function PayNew() {
   if (services) {
     return (
       <Screen>
-        <ScreenHeader title={m.payService} />
-        <Button label={m.backToSend} variant="secondary" fullWidth onPress={() => setServices(false)} />
+        <ScreenHeader title="Pay a service" />
+        <Button label="Send money or pay a merchant" variant="secondary" fullWidth onPress={() => setServices(false)} />
         <ServiceTiles />
       </Screen>
     );
@@ -580,10 +580,10 @@ export default function PayNew() {
   // Which account pays, under the receiver box rather than inside it: shown only when there
   // is a choice to make or something to fix, so the box itself keeps one size.
   const payerControl = ussd || loading ? null : error ? (
-    <Text variant="caption" color="attention" accessibilityRole="alert">{m.accountsFailed}</Text>
+    <Text variant="caption" color="attention" accessibilityRole="alert">Couldn&apos;t load your accounts. Go back and try again.</Text>
   ) : accounts && accounts.length === 0 ? (
     <Text variant="caption" color="attention">
-      {person ? m.noMomo : m.noMtn}
+      {person ? "You need a mobile-money account in OneLedger to prepare a payment." : "Merchant payments need an MTN MoMo account in OneLedger."}
     </Text>
   ) : accounts && accounts.length > 1 ? (
     <AccountPicker accounts={accounts} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} />
@@ -591,11 +591,11 @@ export default function PayNew() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right", "bottom"]}>
-      <ScreenHeader title={person ? m.titleSend : m.titlePayMerchant} />
-      <Stack.Screen options={{ headerRight: () => <Pressable accessibilityRole="button" accessibilityLabel={m.moreWays} disabled={submitting} onPress={() => router.push("/pay-sheet")} style={styles.headerMore}><Feather name="more-horizontal" size={22} color={colors.textPrimary}/></Pressable> }} />
+      <ScreenHeader title={person ? "Send money" : "Pay merchant"} />
+      <Stack.Screen options={{ headerRight: () => <Pressable accessibilityRole="button" accessibilityLabel="More ways to pay" disabled={submitting} onPress={() => router.push("/pay-sheet")} style={styles.headerMore}><Feather name="more-horizontal" size={22} color={colors.textPrimary}/></Pressable> }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={96}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {missingDraftAccount ? <Text color="attention" accessibilityRole="alert">{m.draftAccountGone}</Text> : null}
+          {missingDraftAccount ? <Text color="attention" accessibilityRole="alert">The saved paying account is no longer available. Choose an account before continuing.</Text> : null}
           {/* The Express suggestion, only on an untouched form, as a pop-up just below the receiver box;
               one card at a time, so a partner offer waits. */}
           {!submitting && !recipientText && !amountText ? <PayPromptCard config={getPayConfigCache() ?? {}} anchor={receiverBox} /> : null}
@@ -608,14 +608,14 @@ export default function PayNew() {
             selectedKey={picked}
             onSelect={(c) => (!submitting ? choose(c) : undefined)}
             first={{
-              label: m.newTile,
-              accessibilityLabel: m.newTileLabel,
+              label: "New",
+              accessibilityLabel: "Pay a new receiver",
               selected: manual,
               // Tapped again while typing a new number, it must not wipe what was typed.
               onPress: () => (chosenContact ? startAgain() : setActive("number")),
             }}
             // Paying from a bank's own USSD menu instead; what was typed here stays.
-            shortcut={getPayConfigCache()?.ussdDirectory ? { label: m.myBanks, icon: "credit-card", onPress: () => router.push("/my-banks") } : undefined}
+            shortcut={getPayConfigCache()?.ussdDirectory ? { label: "My Banks", icon: "credit-card", onPress: () => router.push("/my-banks") } : undefined}
           />
 
 
@@ -624,7 +624,7 @@ export default function PayNew() {
           <View ref={receiverBox} collapsable={false}>
           <ReceiverField
               appearance="spotlight"
-              label={m.receiver}
+              label="Receiver"
               value={recipientText}
               onChangeText={(t) => {
                 setRecipientText(t);
@@ -636,7 +636,7 @@ export default function PayNew() {
               onPressIn={() => setActive("number")}
               active={active === "number"}
               error={contactProblem ?? undefined}
-              placeholder={m.receiverPlaceholder}
+              placeholder="Number, account or code"
               keyboardType="phone-pad"
               showSoftInputOnFocus={false}
               autoCapitalize="none"
@@ -644,12 +644,12 @@ export default function PayNew() {
               editable={!submitting}
               detected={receiverLabel(receiver)}
               hint={missingDigitsNote(receiver) ?? undefined}
-              changeLabel={other === "account" ? m.isAccount : other === "merchant" ? m.isMerchant : undefined}
+              changeLabel={other === "account" ? "It's a bank account" : other === "merchant" ? "It's a merchant code" : undefined}
               onChange={other ? () => { setReceiverChoice({ text: recipientText, choice: other }); setMessage(null); } : undefined}
               accessory={ussd ? undefined :
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={m.addName}
+                  accessibilityLabel="Add a name or save this contact"
                   accessibilityState={{ expanded: showName }}
                   disabled={submitting}
                   hitSlop={6}
@@ -699,38 +699,38 @@ export default function PayNew() {
           ) : null}
           {receiver.kind === "ambiguous" ? (
             <View style={{ gap: space[2], alignItems: "center" }}>
-              <Text variant="label" color="textSecondary" style={styles.center}>{m.phoneOrAccount}</Text>
+              <Text variant="label" color="textSecondary" style={styles.center}>Is this a phone number or a bank account?</Text>
               <View style={{ flexDirection: "row", gap: space[2], alignSelf: "stretch" }}>
-                {receiver.msisdn ? <View style={{ flex: 1 }}><Button label={m.phoneNumber} variant="secondary" fullWidth onPress={() => { setReceiverChoice({ text: recipientText, choice: "phone" }); setMessage(null); }} /></View> : null}
-                <View style={{ flex: 1 }}><Button label={m.bankAccount} variant="secondary" fullWidth onPress={() => { setReceiverChoice({ text: recipientText, choice: "account" }); setMessage(null); }} /></View>
+                {receiver.msisdn ? <View style={{ flex: 1 }}><Button label="Phone number" variant="secondary" fullWidth onPress={() => { setReceiverChoice({ text: recipientText, choice: "phone" }); setMessage(null); }} /></View> : null}
+                <View style={{ flex: 1 }}><Button label="Bank account" variant="secondary" fullWidth onPress={() => { setReceiverChoice({ text: recipientText, choice: "account" }); setMessage(null); }} /></View>
               </View>
             </View>
           ) : null}
           {overLimit ? (
             <Text variant="label" color="attention" style={styles.center} accessibilityRole="alert">
-              {m.ekashLimit}
+              eKash sends up to 10,000,000 RWF at a time. Enter a smaller amount.
             </Text>
           ) : null}
 
           {showName ? (
             <TextField
               compact
-              label={m.nameOptional}
+              label="Name (optional)"
               value={name}
               onChangeText={setName}
               onFocus={() => setActive(null)}
               // Done with the name: the amount and the dial pad come back.
               onBlur={() => setActive((current) => current ?? "amount")}
               autoFocus={moreName && !name}
-              placeholder={m.nameOptional}
+              placeholder="Name (optional)"
               editable={!submitting}
               trailing={<SaveContactToggle value={saveContact} onChange={setSaveContact} />}
-              help={saveContact ? m.willSave : undefined}
+              help={saveContact ? "This contact will be saved under People and merchants." : undefined}
             />
           ) : null}
           {showName && (receiver.kind === "momo" || receiver.kind === "ekash_wallet") ? (
             <Button
-              label={m.addToPhone}
+              label="Add to phone contacts"
               variant="ghost"
               size="sm"
               loading={contactBusy}
@@ -747,22 +747,22 @@ export default function PayNew() {
             <View style={styles.codeCard}>
               <TextField
                 compact
-                label={m.nameCode}
+                label="Name this code"
                 value={name}
                 onChangeText={setName}
                 onFocus={() => setActive(null)}
                 onBlur={() => setActive((current) => current ?? "number")}
-                placeholder={m.nameCodePlaceholder}
+                placeholder="e.g. Airtime for me"
               />
               <View style={styles.codeActions}>
-                <Button label={pickedCode ? m.updateCode : m.saveCode} size="sm" onPress={() => void onSaveCode()} />
+                <Button label={pickedCode ? "Update saved code" : "Save code"} size="sm" onPress={() => void onSaveCode()} />
                 <Button
-                  label={m.addToPhone}
+                  label="Add to phone contacts"
                   variant="ghost"
                   size="sm"
                   loading={contactBusy}
                   onPress={async () => {
-                    if (!name.trim()) return setMessage(m.nameCodeFirst);
+                    if (!name.trim()) return setMessage("Give this code a name first.");
                     setContactBusy(true);
                     const added = await saveCodeAsPhoneContact(name, ussd.code);
                     setContactBusy(false);
@@ -773,7 +773,7 @@ export default function PayNew() {
             </View>
           ) : null}
           {pickedCode ? (
-            <Button label={m.removeCode} variant="ghost" size="sm" onPress={async () => { setCodes(await removeCode(pickedCode.id)); startAgain(); }} />
+            <Button label="Remove this saved code" variant="ghost" size="sm" onPress={async () => { setCodes(await removeCode(pickedCode.id)); startAgain(); }} />
           ) : null}
 
 
@@ -790,16 +790,16 @@ export default function PayNew() {
               aside only while the phone's own keyboard is up for the name. */}
           {active ? (
             <>
-            {ussd ? <View style={styles.captionRow}><Text variant="caption" color="textMuted" style={styles.center}>{m.dialAny}</Text><View style={styles.clearAbs}>{clearButton}</View></View> : null}
+            {ussd ? <View style={styles.captionRow}><Text variant="caption" color="textMuted" style={styles.center}>Dial any code: airtime, data or a bill.</Text><View style={styles.clearAbs}>{clearButton}</View></View> : null}
             {ussd ? null : <Pressable onPress={() => setActive("amount")} accessible={false} style={styles.amountBlock}>
               <View style={styles.captionRow}>
-                <Text variant="caption" color="textMuted">{m.enterAmount}</Text>
+                <Text variant="caption" color="textMuted">Enter amount</Text>
                 <View style={styles.clearAbs}>{clearButton}</View>
               </View>
               <View style={styles.amountLine}>
                 <Text variant="heading" color={amountText ? "textPrimary" : "textMuted"}>RWF</Text>
                 <TextInput
-                  accessibilityLabel={m.amountLabel}
+                  accessibilityLabel="Amount (RWF)"
                   showSoftInputOnFocus={false}
                   maxFontSizeMultiplier={MAX_FONT_SCALE}
                   value={amountText}
@@ -817,7 +817,7 @@ export default function PayNew() {
 
               {active === "amount" && !ussd ? <View style={styles.presets}>
                 {PRESETS.map((value) => (
-                  <Pressable key={value} accessibilityRole="button" accessibilityLabel={m.setAmount(formatRwf(value))} disabled={submitting} onPress={() => { setAmountText(String(value)); setMessage(null); setActive("amount"); }} style={({ pressed }) => [styles.preset, pressed && { backgroundColor: colors.accentBg }]}>
+                  <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Set amount to ${formatRwf(value)}`} disabled={submitting} onPress={() => { setAmountText(String(value)); setMessage(null); setActive("amount"); }} style={({ pressed }) => [styles.preset, pressed && { backgroundColor: colors.accentBg }]}>
                     <Text variant="label">{value.toLocaleString("en-US")}</Text>
                   </Pressable>
                 ))}
@@ -832,14 +832,14 @@ export default function PayNew() {
             </Text>
           ) : null}
           {shareableCode ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={m.shareCode} onPress={() => void Share.share({ message: ekashShareText(shareableCode, "") }).catch(() => undefined)} style={styles.share}>
-              <Text variant="label" color="accent">{m.shareCode}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Share or copy code" onPress={() => void Share.share({ message: ekashShareText(shareableCode, "") }).catch(() => undefined)} style={styles.share}>
+              <Text variant="label" color="accent">Share or copy code</Text>
             </Pressable>
           ) : null}
           <View style={styles.actions}>
             <View style={{ flex: 1 }}>
               <Button
-                label={ussd ? m.dialCode : airtelMenu ? m.openAirtel : `${person ? m.send : m.pay}${amount !== null ? ` ${formatRwf(amount)}` : ""}`}
+                label={ussd ? "Dial code" : airtelMenu ? "Open Airtel menu" : `${person ? "Send" : "Pay"}${amount !== null ? ` ${formatRwf(amount)}` : ""}`}
                 fullWidth
                 loading={submitting}
                 disabled={saveOnBusy || (ussd ? !ussd.complete : !overEkash && (!accounts || accounts.length === 0))}
@@ -848,7 +848,7 @@ export default function PayNew() {
             </View>
             {/* A shortcut to the scanner, where it is switched on. It never sends the form. */}
             {getPayConfigCache()?.scanToPay ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={m.scan} disabled={submitting} onPress={() => router.push("/scan")} style={({ pressed }) => [styles.scan, pressed && { opacity: 0.7 }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Scan to pay" disabled={submitting} onPress={() => router.push("/scan")} style={({ pressed }) => [styles.scan, pressed && { opacity: 0.7 }]}>
                 <MaterialCommunityIcons name="qrcode-scan" size={24} color={colors.accent} />
               </Pressable>
             ) : null}

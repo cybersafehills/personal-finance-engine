@@ -15,7 +15,6 @@ import { PhotoShareControl, photoShareStatus } from "@/features/transfer-photos/
 import { isStale, payPhase, POLL_MS, STALE_AFTER_MS } from "@/features/pay/status";
 import type { PayIntent, PhotoShare } from "@/features/pay/types";
 import { useQuery } from "@/hooks/useQuery";
-import { useMessages } from "@/i18n";
 import { formatMoney, formatRwf } from "@/lib/money";
 import { space } from "@/theme/tokens";
 
@@ -41,7 +40,6 @@ export default function PayReview() {
   const { id, dialed, contactNote, meterNote } = useLocalSearchParams<{ id: string; dialed?: string; contactNote?: string; meterNote?: string }>();
   const load = useCallback(() => fetchPayIntent(id), [id]);
   const { data, loading, refresh } = useQuery(load);
-  const m = useMessages().payStatus;
 
   const [latest, setLatest] = useState<PayIntent | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,7 +68,7 @@ export default function PayReview() {
         const result = await fetchPayIntent(id);
         if (active && result.ok) setLatest(result.intent);
       } catch {
-        if (active) setNote(m.refreshFailed);
+        if (active) setNote("Couldn't refresh payment status. Check your provider's messages before trying again.");
       }
     };
     const timer = setInterval(tick, POLL_MS);
@@ -78,21 +76,21 @@ export default function PayReview() {
       active = false;
       clearInterval(timer);
     };
-  }, [phase, id, m]);
+  }, [phase, id]);
 
   if (!intent) {
     return (
       <Screen>
         {loading && !data ? (
           <Text variant="label" color="textMuted">
-            {m.loading}
+            Loading…
           </Text>
         ) : (
           <EmptyState
-            title={data && !data.ok ? data.message : m.notFound}
+            title={data && !data.ok ? data.message : "That payment couldn't be found."}
             action={
               data && !data.ok && data.reason === "not_found" ? undefined : (
-                <Button label={m.tryAgain} variant="secondary" onPress={refresh} />
+                <Button label="Try again" variant="secondary" onPress={refresh} />
               )
             }
           />
@@ -102,7 +100,7 @@ export default function PayReview() {
   }
 
   const instruction = intent.instruction;
-  const recipient = intent.recipientName ?? (intent.merchantCode ? m.merchantRecipient(intent.merchantCode) : intent.meterNumber ? m.meterRecipient(intent.meterNumber) : null);
+  const recipient = intent.recipientName ?? (intent.merchantCode ? `merchant ${intent.merchantCode}` : intent.meterNumber ? `meter ${intent.meterNumber}` : null);
 
   const offerShare = photoShare?.canShare === true;
   const sharing = offerShare && shareFor === intent.id;
@@ -117,7 +115,7 @@ export default function PayReview() {
       // A failure the user must see (the dialer didn't open) outranks the generic line.
       setNote(keepNote ?? null);
     } else {
-      setNote(m.recordFailed);
+      setNote("Couldn't record that. Your payment isn't affected.");
     }
   }
 
@@ -133,7 +131,7 @@ export default function PayReview() {
       // ever "awaiting verification", never a claim that anything was paid.
       if (result.action === Share.sharedAction) await report({ method: "copy", outcome: "copied" });
     } catch {
-      setNote(m.shareFailed);
+      setNote("Couldn't open the share sheet. Select the code above and copy it.");
     } finally {
       setBusy(false);
     }
@@ -152,7 +150,7 @@ export default function PayReview() {
       setOpenedFor(intent!.id);
       await report({ method: "dialer", outcome: "dialer_opened" });
     } catch {
-      if (opened) setNote(m.dialerNotRecorded);
+      if (opened) setNote("Your dialer opened, but its status couldn't be recorded. Payment is not confirmed. Check your provider before trying again.");
       else {
         try { await report({ method: "dialer", outcome: "dialer_unsupported" }, PAY_COPY.dialerFailed); }
         catch { setNote(PAY_COPY.dialerFailed); }
@@ -171,7 +169,7 @@ export default function PayReview() {
       if (result.ok) setLatest(result.intent);
       else setSettleError(result.message);
     } catch {
-      setSettleError(m.settleFailed);
+      setSettleError("Couldn't save that update. Check your provider's messages and try again.");
     } finally { setBusy(false); }
   }
 
@@ -182,8 +180,8 @@ export default function PayReview() {
 
   // Who and how much, in one card: the two things worth checking.
   const merchant = !!intent.merchantCode;
-  const number = [recipientNumber(intent), intent.merchantCode ? m.codeDetail(intent.merchantCode) : null, intent.meterNumber ? m.meterDetail(intent.meterNumber) : null].filter(Boolean).join(" · ");
-  const fallbackName = merchant ? m.fallbackMerchant : intent.paymentType === "buy_airtime" ? m.fallbackAirtime : intent.paymentType === "buy_electricity" ? m.fallbackElectricity : m.fallbackRecipient;
+  const number = [recipientNumber(intent), intent.merchantCode ? `code ${intent.merchantCode}` : null, intent.meterNumber ? `meter ${intent.meterNumber}` : null].filter(Boolean).join(" · ");
+  const fallbackName = merchant ? "Merchant" : intent.paymentType === "buy_airtime" ? "Airtime" : intent.paymentType === "buy_electricity" ? "Electricity" : "Recipient";
   const summary = (
     <Card style={{ gap: space[3], paddingVertical: space[4] }}>
       <Payee name={intent.recipientName ?? fallbackName} detail={number} merchant={merchant} />
@@ -194,7 +192,7 @@ export default function PayReview() {
       <Badge variant="neutral">{stateLabel(intent.state, { verified: intent.verified, manuallyConfirmed: !intent.verified })}</Badge>
       {photoShare ? (
         <Text variant="caption" color="textMuted">
-          {m.requestFrom(photoShare.requestedBy)}
+          {`Paying a request from "${photoShare.requestedBy}", a name OneLedger hasn't verified. Check the number.`}
         </Text>
       ) : null}
       {photoShareStatus(photoShare) ? (
@@ -211,7 +209,7 @@ export default function PayReview() {
   if (phase === "success") {
     return (
       <Screen>
-        <ScreenHeader title={m.statusTitle} />
+        <ScreenHeader title="Payment status" />
         {summary}
         <SuccessSheet intent={intent} amount={amountText(intent)} recipient={recipient} number={recipientNumber(intent) ?? null} onDone={() => router.back()}>
           {panel}
@@ -226,7 +224,7 @@ export default function PayReview() {
   if (!phase && intent.state !== "draft") {
     return (
       <Screen>
-        <ScreenHeader title={m.statusTitle} />
+        <ScreenHeader title="Payment status" />
         {summary}
         {panel}
         <Card style={{ gap: space[2] }}>
@@ -234,7 +232,7 @@ export default function PayReview() {
             {closedNotice(intent.state)}
           </Text>
         </Card>
-        <Button label={m.done} fullWidth onPress={() => router.back()} />
+        <Button label="Done" fullWidth onPress={() => router.back()} />
       </Screen>
     );
   }
@@ -244,7 +242,7 @@ export default function PayReview() {
     const stale = phase === "waiting" && isStale(intent.updatedAt, now);
     return (
       <Screen>
-        <ScreenHeader title={m.statusTitle} />
+        <ScreenHeader title="Payment status" />
         {phase === "waiting" ? <StepTrail current={3} /> : null}
         {summary}
         {panel}
@@ -256,12 +254,13 @@ export default function PayReview() {
           <>
             {stale ? (
               <Card style={{ gap: space[2] }}>
-                <Text variant="bodyStrong">{m.stillWaiting}</Text>
+                <Text variant="bodyStrong">Still waiting?</Text>
                 <Text variant="label" color="textSecondary">
-                  {m.stillWaitingBody}
+                  No message from your provider yet. If you finished the payment on your phone, tell us. We still
+                  update this by ourselves when the provider&apos;s message arrives.
                 </Text>
-                <Button label={m.iSent} fullWidth loading={busy} onPress={() => settle("sent")} />
-                <Button label={m.didntGo} variant="secondary" fullWidth disabled={busy} onPress={() => settle("failed")} />
+                <Button label="I sent it" fullWidth loading={busy} onPress={() => settle("sent")} />
+                <Button label="It didn't go through" variant="secondary" fullWidth disabled={busy} onPress={() => settle("failed")} />
                 {settleError ? (
                   <Text variant="caption" color="attention" accessibilityRole="alert">
                     {settleError}
@@ -270,22 +269,22 @@ export default function PayReview() {
               </Card>
             ) : (
               <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>
-                {m.waitHint(Math.round(STALE_AFTER_MS / 1000))}
+                {`If nothing changes within ${Math.round(STALE_AFTER_MS / 1000)} seconds you can tell us what happened.`}
               </Text>
             )}
             {instruction?.ok ? (
               <>
                 {codeBox(instruction.display)}
-                <Button label={m.openAgain} variant="secondary" fullWidth disabled={busy} onPress={onDial} />
-                <Button label={m.shareCode} variant="ghost" fullWidth disabled={busy} onPress={onShare} />
+                <Button label="Open the dialer again" variant="secondary" fullWidth disabled={busy} onPress={onDial} />
+                <Button label="Share or copy code" variant="ghost" fullWidth disabled={busy} onPress={onShare} />
               </>
             ) : null}
           </>
         ) : (
           <View style={{ gap: space[2] }}>
-            <Button label={m.done} fullWidth onPress={() => router.back()} />
+            <Button label="Done" fullWidth onPress={() => router.back()} />
             {phase === "failure" ? (
-              <Button label={m.tryAgain} variant="secondary" fullWidth onPress={() => router.replace("/pay-sheet")} />
+              <Button label="Try again" variant="secondary" fullWidth onPress={() => router.replace("/pay-sheet")} />
             ) : null}
           </View>
         )}
@@ -304,17 +303,17 @@ export default function PayReview() {
       {instruction?.ok ? <StepTrail current={1} /> : null}
       {summary}
       {meterNote ? <Text variant="label" color="attention" accessibilityRole="alert">{meterNote}</Text> : null}
-      {contactNote ? <Text variant="label" color="attention" accessibilityRole="alert">{m.contactNotSaved(contactNote)}</Text> : null}
+      {contactNote ? <Text variant="label" color="attention" accessibilityRole="alert">Contact not saved: {contactNote}</Text> : null}
       {panel}
       {offerShare && instruction?.ok ? (
         <PhotoShareControl value={sharing} onChange={(on) => setShareFor(on ? intent.id : null)} disabled={busy} />
       ) : null}
 
       {instruction === null ? (
-        <EmptyState title={m.noRouteTitle} description={PAY_COPY.noRoute} />
+        <EmptyState title="No verified route yet" description={PAY_COPY.noRoute} />
       ) : !instruction.ok ? (
         <Card style={{ gap: space[2] }}>
-          <Text variant="bodyStrong">{m.cantBuild}</Text>
+          <Text variant="bodyStrong">We can&apos;t build the code</Text>
           <Text variant="label" color="attention">
             {instruction.error}
           </Text>
@@ -323,13 +322,13 @@ export default function PayReview() {
         <View style={{ gap: space[3] }}>
           {dialed === "1" ? (
             <Text variant="bodyStrong" color="attention" accessibilityRole="alert" style={{ textAlign: "center" }}>
-              {m.alreadyDialled}
+              Your dialer was already opened for this payment, but we couldn&apos;t record it. Check your messages before dialing again, so you don&apos;t pay twice.
             </Text>
           ) : null}
           {codeBox(instruction.display)}
-          <Button label={m.openDialer} fullWidth loading={busy} disabled={openedFor === intent.id || dialed === "1"} onPress={onDial} />
-          {openedFor === intent.id || dialed === "1" ? <Button label={m.refresh} variant="secondary" onPress={refresh} /> : null}
-          <Button label={m.shareCode} variant="secondary" fullWidth disabled={busy} onPress={onShare} />
+          <Button label="Open phone dialer" fullWidth loading={busy} disabled={openedFor === intent.id || dialed === "1"} onPress={onDial} />
+          {openedFor === intent.id || dialed === "1" ? <Button label="Refresh payment status" variant="secondary" onPress={refresh} /> : null}
+          <Button label="Share or copy code" variant="secondary" fullWidth disabled={busy} onPress={onShare} />
           <SafetyNote>{PAY_COPY.handoffNotice}</SafetyNote>
         </View>
       )}
