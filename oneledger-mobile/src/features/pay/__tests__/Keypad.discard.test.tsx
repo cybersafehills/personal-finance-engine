@@ -24,8 +24,10 @@ it("deletes normally and discards on hold, and does neither while submitting", a
   expect(discard).toHaveBeenCalledTimes(1);
 });
 
-it("offers neither * nor # while the pad types an amount", async () => {
-  await render(<Keypad symbols symbolsDisabled onDigit={noop} onDelete={noop} onClear={noop} />);
-  await fireEvent.press(screen.getByRole("button", { name: "Star or hash" }));
-  expect(screen.queryByRole("button", { name: "Star" })).toBeNull();
+it("gives delete's corner to # when asked", async () => {
+  const typed = jest.fn();
+  await render(<Keypad symbols hashKey onDigit={typed} onDelete={noop} onClear={noop} />);
+  expect(screen.queryByRole("button", { name: "Delete last digit" })).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Hash" }));
+  expect(typed).toHaveBeenCalledWith("#");
 });

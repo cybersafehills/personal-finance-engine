@@ -25,15 +25,13 @@ function tint(key: string) {
 }
 
 /** A sideways row of people to pay, led by one extra tile. Home and Pay share it. */
-export function QuickRow({ contacts, selectedKey, onSelect, first, shortcut, appearance = "default", disabled = false }: {
+export function QuickRow({ contacts, selectedKey, onSelect, first, appearance = "default", disabled = false }: {
   appearance?: "default" | "chips";
   disabled?: boolean;
   contacts: readonly QuickContact[];
   selectedKey?: string | null;
   onSelect(contact: QuickContact): void;
   first: { label: string; accessibilityLabel: string; selected?: boolean; onPress(): void; wrap?: (tile: React.ReactElement) => React.ReactElement };
-  /** A small chip pinned at the far end that opens another screen; people scroll between it and the first tile. */
-  shortcut?: { label: string; icon: React.ComponentProps<typeof Feather>["name"]; onPress(): void };
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -47,8 +45,7 @@ export function QuickRow({ contacts, selectedKey, onSelect, first, shortcut, app
     </Pressable>
   );
   return (
-    <View style={styles.bar}>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.row}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.row}>
       {first.wrap ? first.wrap(firstTile) : firstTile}
       {contacts.map((c) => {
         const t = tint(c.key);
@@ -70,13 +67,6 @@ export function QuickRow({ contacts, selectedKey, onSelect, first, shortcut, app
         );
       })}
     </ScrollView>
-      {shortcut ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={shortcut.label} disabled={disabled} onPress={shortcut.onPress} hitSlop={6} style={styles.shortcut}>
-          <Feather name={shortcut.icon} size={14} color={colors.textPrimary} />
-          <Text variant="caption" numberOfLines={1}>{shortcut.label}</Text>
-        </Pressable>
-      ) : null}
-    </View>
   );
 }
 
@@ -85,9 +75,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   chipSelected: { borderColor: colors.accent, backgroundColor: colors.accentBg },
   chipCircle: { width: 28, height: 28 },
   row: { gap: 10, paddingHorizontal: 2 },
-  bar: { flexDirection: "row", alignItems: "center", gap: 8 },
-  scroll: { flex: 1 },
-  shortcut: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 34, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.borderSubtle, borderRadius: 999, backgroundColor: colors.surface },
   tile: { width: 62, alignItems: "center", gap: 4 },
   circle: { width: 52, height: 52, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },
   picture: { width: "100%", height: "100%", borderRadius: radii.pill },

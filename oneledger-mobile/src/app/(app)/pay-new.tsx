@@ -1,3 +1,4 @@
+import Animated, { FlipInEasyY, ReduceMotion } from "react-native-reanimated";
 import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
 import { PayPromptCard } from "@/features/app-experience/PayPromptCard";
 import { usePayPrompt } from "@/features/app-experience/payPrompt";
@@ -11,6 +12,7 @@ import { useNavigationChrome } from "@/components/shell/NavigationChromeContext"
 import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, startSaveOn } from "@/api/mobile-api";
 import { ReceiverField } from "@/features/pay/ReceiverField";
 import { Keypad } from "@/features/pay/Keypad";
+import { PaymentClearButton } from "@/features/pay/PaymentClearButton";
 import { QuickRow } from "@/features/pay/QuickRow";
 import { loadQuickContacts, type QuickContact } from "@/features/pay/quick-contacts";
 import Feather from "@expo/vector-icons/Feather";
@@ -559,6 +561,16 @@ export default function PayNew() {
 
   /** Clears the box the pad is typing into (amount or receiver): tap for one digit, hold for all. */
 
+  // While a code is being typed (a * and no closing # yet), # takes delete's corner on the pad
+  // and delete flips up beside the caption above it.
+  const typed = recipientText.replace(/\s/g, "");
+  const hashKey = (active !== "amount" || !!ussd) && typed.includes("*") && !typed.endsWith("#");
+  const topDelete = hashKey ? (
+    <Animated.View entering={FlipInEasyY.duration(260).reduceMotion(ReduceMotion.System)} style={styles.clearAbs}>
+      <PaymentClearButton restored={draft.restored} disabled={submitting || saveOnBusy} onDelete={() => erase(false)} onDiscard={startAgain} />
+    </Animated.View>
+  ) : null;
+
   const shareableCode = overEkash && dialled && dialled.receiver === recipientText ? dialled.code : null;
 
   // Start the split: the plan and part 1 (an ordinary draft). Nothing is charged or sent.
@@ -914,8 +926,6 @@ export default function PayNew() {
               // Tapped again while typing a new number, it must not wipe what was typed.
               onPress: () => (chosenContact ? startAgain() : setActive("number")),
             }}
-            // Paying from a bank's own USSD menu instead; what was typed here stays.
-            shortcut={getPayConfigCache()?.ussdDirectory ? { label: m.newPayment.myBanks, icon: "credit-card", onPress: () => router.push("/my-banks") } : undefined}
           />
           {payerControl}
 
@@ -1022,9 +1032,12 @@ export default function PayNew() {
               aside only while the phone's own keyboard is up for the name. */}
           {active ? (
             <>
-            {ussd ? <Text variant="caption" color="textMuted" style={styles.center}>{m.newPayment.dialAny}</Text> : null}
+            {ussd ? <View style={styles.captionRow}><Text variant="caption" color="textMuted" style={styles.center}>{m.newPayment.dialAny}</Text>{topDelete}</View> : null}
             {ussd ? null : <Pressable onPress={() => setActive("amount")} accessible={false} style={styles.amountBlock}>
-              <Text variant="caption" color="textMuted">{m.newPayment.enterAmount}</Text>
+              <View style={styles.captionRow}>
+                <Text variant="caption" color="textMuted">{m.newPayment.enterAmount}</Text>
+                {topDelete}
+              </View>
               <View style={styles.amountLine}>
                 <Text variant="heading" color={amountText ? "textPrimary" : "textMuted"}>RWF</Text>
                 <TextInput
@@ -1051,7 +1064,7 @@ export default function PayNew() {
                   </Pressable>
                 ))}
               </View> : null}
-              <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting || saveOnBusy} symbols symbolsDisabled={active === "amount" && !ussd} restored={draft.restored} onDiscard={startAgain} />
+              <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting || saveOnBusy} symbols symbolsDisabled={active === "amount" && !ussd} hashKey={hashKey} restored={draft.restored} onDiscard={startAgain} />
             </>
           ) : null}
           {draft.notice ? <Text variant="caption" color="attention" accessibilityRole="alert">{draft.notice}</Text> : null}
@@ -1118,6 +1131,8 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   codeCard: { gap: 8, padding: 12, borderRadius: 16, backgroundColor: colors.background },
   codeActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   scan: { width: 52, height: 52, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.accentBg },
+  captionRow: { width: "100%", minHeight: 44, alignItems: "center", justifyContent: "center" },
+  clearAbs: { position: "absolute", right: 0, top: 0 },
   amountBlock: { alignItems: "center" },
   amountLine: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   amountInput: { padding: 0, flexShrink: 1, height: 64, textAlign: "left", fontSize: 42, fontFamily: fonts.semibold, color: colors.textPrimary },

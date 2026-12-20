@@ -516,18 +516,8 @@ describe("layout around the dial pad", () => {
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
-  it("opens My Banks from the row, keeping what was typed and preparing nothing", async () => {
+  it("has no My Banks chip in the people row; it lives under More", async () => {
     setPayConfigCache({ ussdDirectory: true });
-    await render(<PayNew />);
-    await fill("0781234567", "5000");
-    await fireEvent.press(screen.getByRole("button", { name: "My Banks" }));
-    expect(router.push).toHaveBeenLastCalledWith("/my-banks");
-    expect(screen.getByLabelText("Receiver").props.value).toBe("0781234567");
-    expect(mockCreate).not.toHaveBeenCalled();
-  });
-
-  it("has no My Banks chip where the USSD directory is off", async () => {
-    setPayConfigCache({ ussdDirectory: false });
     await render(<PayNew />);
     await screen.findByTestId("pay-keypad");
     expect(screen.queryByRole("button", { name: "My Banks" })).toBeNull();
@@ -738,26 +728,29 @@ describe("sent over eKash because of who is being paid", () => {
 
 describe("dialling a code of your own", () => {
   const CODE = "*182*7*1*0788123456#";
-  it("keeps * and # behind one key, with delete on the pad", async () => {
+  it("starts with * and delete on the pad, and no #", async () => {
     await render(<PayNew />);
-    const symbols = await screen.findByRole("button", { name: "Star or hash" });
-    expect(screen.queryByRole("button", { name: "Star" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Star" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Hash" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Delete last digit" })).toBeTruthy();
-    await fireEvent.press(symbols);
-    expect(screen.getByRole("button", { name: "Star" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Hash" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Delete last digit" })).toHaveLength(1);
   });
 
-  it("types * and # into the number box", async () => {
+  it("flips # into delete's corner after a *, and back once the code is closed", async () => {
     await render(<PayNew />);
-    await fireEvent.press(await screen.findByRole("button", { name: "Star or hash" }));
+    const box = () => screen.getByLabelText("Receiver").props.value;
+    await fireEvent.press(await screen.findByRole("button", { name: "Star" }));
+    // Delete is still there, now above the pad.
+    await fireEvent.press(screen.getByRole("button", { name: "Delete last digit" }));
+    expect(box()).toBe("");
+    expect(screen.queryByRole("button", { name: "Hash" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Star" }));
     await fireEvent.press(screen.getByRole("button", { name: "1" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Star or hash" }));
     await fireEvent.press(screen.getByRole("button", { name: "Hash" }));
-    expect(screen.queryByRole("button", { name: "Star" })).toBeNull();
-    expect(screen.getByLabelText("Receiver").props.value).toBe("*1#");
+    expect(box()).toBe("*1#");
+    expect(screen.queryByRole("button", { name: "Hash" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Delete last digit" }));
+    expect(box()).toBe("*1");
+    expect(screen.getByRole("button", { name: "Hash" })).toBeTruthy();
   });
 
   it("dials the code as typed, with no draft and no amount", async () => {
