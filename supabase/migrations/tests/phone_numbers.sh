@@ -10,7 +10,7 @@ pn_refused() { if pn_as "$2" "$3" >/dev/null; then fail "Phone numbers: $1 was a
 pn_reserve() { pn_service "select public.reserve_phone_sms('$1','$2','$3',repeat('a',64),'$2','$3','test-network')->>'status';"; }
 pn_ready() { pn_service "select public.claim_phone_sms('$1'); select public.finish_phone_sms('$1','accepted','sms-$1',10);" >/dev/null; }
 pn_confirm() { pn_service "select public.confirm_phone_sms('$1','$2',$3,$4,'$1','$5','test-network')->>'status';"; }
-pn_age() { pn_q "update public.phone_sms_operations set created_at=created_at-interval '61 seconds';" >/dev/null; }
+pn_age() { pn_q "update public.phone_sms_operations set created_at=created_at-interval '61 seconds', dispatched_at=dispatched_at-interval '61 seconds';" >/dev/null; }
 pn_id() { pn_q 'select gen_random_uuid();'; }
 PN_ID="$(pn_id)"
 pn_check 'default control is off' "$(pn_reserve "$PN_ID" "$PN_A" 250781234567)" disabled
@@ -101,19 +101,40 @@ pn_service 'select public.set_phone_utility_release(false);' >/dev/null
 
 # Dispatch-day accounting and controlled recovery under the real service role.
 pn_q "update public.phone_sms_control set enabled=true,daily_cap_minor=1000,consecutive_failures=0 where singleton;" >/dev/null
-PN_RESUME_USER="$(pn_user pn-resume@example.com)"; PN_RESUME_ID="$(pn_id)"
+PN_RESUME_USER="$(pn_user pn-resume@example.com)"; PN_RESUME_ID="$(pn_id)"; PN_ALIAS_ID="$(pn_id)"
 pn_service "select public.reserve_phone_sms('$PN_RESUME_ID','$PN_RESUME_USER','250785555555',repeat('a',64),'resume-user','resume-number','resume-network');" >/dev/null
 # Artificially age the reservation into yesterday; claim must account for today.
 pn_q "update public.phone_sms_operations set created_at=now()-interval '24 hours' where id='$PN_RESUME_ID';" >/dev/null
 pn_check 'dispatch claims an outstanding yesterday reservation' "$(pn_service "select public.claim_phone_sms('$PN_RESUME_ID');")" t
 pn_check 'dispatch moves daily accounting to submission day' "$(pn_q "select (created_at>=date_trunc('day',now() at time zone 'Africa/Kigali') at time zone 'Africa/Kigali' and dispatched_at is not null)::text from public.phone_sms_operations where id='$PN_RESUME_ID';")" true
-pn_check 'a lost response recovers its live challenge' "$(pn_service "select public.resume_phone_sms('$PN_RESUME_USER','250785555555')->>'id';")" "$PN_RESUME_ID"
+pn_check 'a lost response recovers its live challenge' "$(pn_service "select public.resume_phone_sms('$PN_RESUME_USER','250785555555','$PN_RESUME_ID','resume-user','resume-number')->>'id';")" "$PN_RESUME_ID"
+pn_check 'a fresh key can recover and bind to the live challenge' "$(pn_service "select public.resume_phone_sms('$PN_RESUME_USER','250785555555','$PN_ALIAS_ID','resume-user','resume-number')->>'id';")" "$PN_RESUME_ID"
+pn_check 'reusing a recovery key for a different payload is refused' "$(pn_service "select public.resume_phone_sms('$PN_RESUME_USER','250785555556','$PN_ALIAS_ID','resume-user','another-number')->>'status';")" invalid
+pn_check 'a recovery key cannot reserve a different payload' "$(pn_service "select public.reserve_phone_sms('$PN_ALIAS_ID','$PN_RESUME_USER','250785555556',repeat('a',64),'resume-user','another-number','resume-network')->>'status';")" invalid
 pn_check 'active dispatch cannot be manually released prematurely' "$(pn_service "select public.reconcile_phone_sms('$PN_RESUME_ID','execution_ended',null,null);")" f
 pn_q "update public.phone_sms_operations set dispatched_at=now()-interval '31 seconds' where id='$PN_RESUME_ID';" >/dev/null
 pn_check 'terminated dispatch becomes unknown after audited reconciliation' "$(pn_service "select public.reconcile_phone_sms('$PN_RESUME_ID','execution_ended',null,null);")" t
+pn_check 'terminated dispatch increments circuit breaker' "$(pn_q "select consecutive_failures from public.phone_sms_control where singleton;")" 1
 pn_check 'unknown retains maximum exposure' "$(pn_q "select state||':'||coalesce(actual_charge,maximum_charge) from public.phone_sms_operations where id='$PN_RESUME_ID';")" unknown:10
 pn_check 'provider noncharge reconciliation releases exposure' "$(pn_service "select public.reconcile_phone_sms('$PN_RESUME_ID','provider_noncharge',null,0);")" t
-pn_check 'released unknown challenge is unusable' "$(pn_service "select public.resume_phone_sms('$PN_RESUME_USER','250785555555')->>'id';")" ''
+pn_check 'released unknown challenge is unusable' "$(pn_service "select public.resume_phone_sms('$PN_RESUME_USER','250785555555','$PN_RESUME_ID','resume-user','resume-number')->>'id';")" ''
 pn_service "select public.record_phone_sms_receipt('sms-first','UNDELIV',now()+interval '1 minute'); select public.record_phone_sms_receipt('sms-first','ACCEPTED',now()+interval '2 minutes');" >/dev/null
 pn_check 'terminal delivered receipt cannot regress' "$(pn_q "select delivery from public.phone_sms_operations where provider_id='sms-first';")" DELIVRD
 pn_q "update public.phone_sms_control set enabled=false where singleton;" >/dev/null
+
+pn_check 'operator health exposes aggregated delivery only' "$(pn_service "select (public.phone_sms_health() ? 'delivered') and not (public.phone_sms_health() ? 'provider_id');")" t
+pn_refused 'phone health unavailable to direct authenticated clients' "$PN_B" 'select public.phone_sms_health();'
+pn_q "update public.phone_sms_control set consecutive_failures=3;" >/dev/null
+pn_check 'circuit breaker state raises operator critical health' "$(pn_service "select public.phone_sms_health()->>'severity';")" critical
+
+# Two outstanding reservations, created over a minute apart, must not dispatch
+# seconds apart even when the second reservation succeeded before the first claim.
+pn_q "update public.phone_sms_control set enabled=true,daily_cap_minor=1000,consecutive_failures=0 where singleton;" >/dev/null
+PN_DELAY_USER="$(pn_user pn-delay@example.com)"; PN_DELAY_A="$(pn_id)"; PN_DELAY_B="$(pn_id)"
+pn_service "select public.reserve_phone_sms('$PN_DELAY_A','$PN_DELAY_USER','250786666666',repeat('a',64),'delay-user','delay-number-a','delay-network');" >/dev/null
+pn_q "update public.phone_sms_operations set created_at=now()-interval '61 seconds' where id='$PN_DELAY_A';" >/dev/null
+pn_check 'a later reservation is initially allowed' "$(pn_service "select public.reserve_phone_sms('$PN_DELAY_B','$PN_DELAY_USER','250787777777',repeat('a',64),'delay-user','delay-number-b','delay-network')->>'status';")" reserved_new
+pn_check 'delayed first claim succeeds' "$(pn_service "select public.claim_phone_sms('$PN_DELAY_A');")" t
+pn_check 'second delayed claim rechecks cooldown' "$(pn_service "select public.claim_phone_sms('$PN_DELAY_B');")" f
+pn_check 'blocked dispatch releases its reserved charge' "$(pn_q "select coalesce(actual_charge,-1) from public.phone_sms_operations where id='$PN_DELAY_B';")" 0
+pn_q "update public.phone_sms_control set enabled=false;" >/dev/null

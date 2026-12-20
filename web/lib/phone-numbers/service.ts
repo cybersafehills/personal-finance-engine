@@ -44,9 +44,19 @@ export async function startVerification(actor: PhoneActor, input: string, locale
     if (count === 0) return failure("reauth", words.reauth);
   }
   if (!resend) {
-    const { data: active, error: resumeError } = await admin.rpc("resume_phone_sms", { p_user: actor.id, p_msisdn: normalized });
+    const { data: active, error: resumeError } = await admin.rpc("resume_phone_sms", { p_user: actor.id, p_msisdn: normalized, p_id: id, p_user_key: quotaKey("user", actor.id), p_number_key: quotaKey("number", normalized) });
     if (resumeError) return failure("send_failed", words.sendFailed);
-    if (active?.id) return { ok: true, challengeId: active.id, display: formatLocalMsisdn(normalized), pending: active.status !== "accepted", retryAfter: active.retry_after ?? 0 };
+    if (active) {
+      switch (active.status) {
+        case "accepted": case "dispatching": case "unknown":
+          return { ok: true, challengeId: active.id, display: formatLocalMsisdn(normalized), pending: active.status !== "accepted", retryAfter: active.retry_after ?? 0 };
+        case "already_verified": return { ...failure("already_verified", words.alreadyVerified), alreadyVerified: true };
+        case "reserved": return failure("wait", words.wait(60), 60);
+        case "expired": return failure("expired", words.expired);
+        case "limit": return failure("limited", words.limited);
+        default: return failure("send_failed", words.sendFailed);
+      }
+    }
   }
   const code = generateCode();
   const { data, error } = await admin.rpc("reserve_phone_sms", {
@@ -55,8 +65,8 @@ export async function startVerification(actor: PhoneActor, input: string, locale
     ...keys(actor, normalized),
   });
   if (error || !data) return failure("send_failed", words.sendFailed);
-  const result = data as { status: string; retry_after?: number };
-  const success = (pending: boolean): StartResult => ({ ok: true, challengeId: id, display: formatLocalMsisdn(normalized), pending, retryAfter: 60 });
+  const result = data as { status: string; id?: string; retry_after?: number };
+  const success = (pending: boolean): StartResult => ({ ok: true, challengeId: result.id ?? id, display: formatLocalMsisdn(normalized), pending, retryAfter: 60 });
   switch (result.status) {
     case "reserved_new": break;
     case "accepted": return success(false);
