@@ -23,6 +23,12 @@ async function authenticatedClient() {
   return user ? supabase : null;
 }
 
+/** Account emails are written in the language on the account's metadata. A failure only
+ * leaves them in the previous language, so it never fails the save. */
+async function rememberEmailLanguage(supabase: Awaited<ReturnType<typeof supabaseSession>>, locale: string) {
+  await supabase.auth.updateUser({ data: { locale } }).catch(() => {});
+}
+
 export async function saveProfileOnboarding(input: {
   firstName: string;
   lastName: string;
@@ -61,6 +67,7 @@ export async function saveProfileOnboarding(input: {
     return { ok: false, error: "Could not save your profile. Try again." };
   }
 
+  await rememberEmailLanguage(supabase, locale);
   trackOnboardingEvent("profile_completed");
   revalidatePath("/", "layout");
   return { ok: true };
@@ -95,6 +102,8 @@ export async function saveFinancialPreferences(input: {
     console.error("saveFinancialPreferences failed:", error.message);
     return { ok: false, error: "Could not save your preferences. Try again." };
   }
+
+  await rememberEmailLanguage(supabase, locale);
 
   trackOnboardingEvent("preferences_completed");
   revalidatePath("/", "layout");

@@ -1,4 +1,5 @@
 import type { CaptureHealth } from "@/features/capture/capture";
+import { getMessages } from "@/i18n/messages";
 
 // The connect flow has no stored "current step". The step is derived from
 // the engine's real state every time, so the flow is resumable: leaving to
@@ -7,11 +8,15 @@ import type { CaptureHealth } from "@/features/capture/capture";
 
 export type ConnectStep = "disclosure" | "connect" | "allow_access" | "done";
 
-export const CONNECT_STEPS: { key: ConnectStep; title: string }[] = [
-  { key: "disclosure", title: "What OneLedger reads" },
-  { key: "connect", title: "Connect this phone" },
-  { key: "allow_access", title: "Turn it on" },
-];
+/** The title is read when drawn, so it follows the chosen language. */
+const step = (key: "disclosure" | "connect" | "allow_access") => ({
+  key,
+  get title() {
+    return getMessages().connect.connectPhone.steps[key];
+  },
+});
+
+export const CONNECT_STEPS: { key: ConnectStep; title: string }[] = [step("disclosure"), step("connect"), step("allow_access")];
 
 export function currentConnectStep(
   health: Pick<CaptureHealth, "paired" | "notificationAccessGranted" | "state">,

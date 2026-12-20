@@ -1,3 +1,11 @@
+import activity from "../areas/activity";
+import insights from "../areas/insights";
+import pay from "../areas/pay";
+import planning from "../areas/planning";
+import connect from "../areas/connect";
+import account from "../areas/account";
+import spaces from "../areas/spaces";
+import growth from "../areas/growth";
 import { COMPANY_NAME } from "../../../../web/shared/company";
 import type { Messages } from "./en";
 
@@ -9,6 +17,14 @@ import type { Messages } from "./en";
 // notifications, qui exigent translation_reviewed).
 
 const fr: Messages = {
+  activity: activity.fr,
+  insights: insights.fr,
+  pay: pay.fr,
+  planning: planning.fr,
+  connect: connect.fr,
+  account: account.fr,
+  spaces: spaces.fr,
+  growth: growth.fr,
   common: {
     companyLine: `OneLedger est un produit de ${COMPANY_NAME}.`,
     back: "Retour",
@@ -25,6 +41,18 @@ const fr: Messages = {
     showPassword: "Afficher le mot de passe",
     hidePassword: "Masquer le mot de passe",
     done: "OK",
+    save: "Enregistrer",
+    cancel: "Annuler",
+    tryAgain: "Réessayer",
+    retry: "Réessayer",
+    delete: "Supprimer",
+    edit: "Modifier",
+    add: "Ajouter",
+    remove: "Retirer",
+    confirm: "Confirmer",
+    search: "Rechercher",
+    loading: "Chargement…",
+    somethingWrong: "Une erreur s'est produite.",
   },
 
   steps: {
@@ -244,8 +272,8 @@ const fr: Messages = {
     },
     benefits: {
       personal: ["Jusqu'à 5 portefeuilles", "5 budgets · 3 objectifs d'épargne", "Historique illimité des transactions", "12 rapports · 5 relevés par mois"],
-      vip: ["Portefeuilles, budgets et objectifs illimités", "Partage avec jusqu'à 5 personnes", "12 analyses IA · 10 scans de factures par mois", "31 rapports · 20 relevés par mois"],
-      business: ["Approbations et rapprochement pour l'entreprise", "93 rapports · 50 relevés par mois", "Jusqu'à 3 personnes, vous compris", "20 scans de factures par mois"],
+      vip: ["Portefeuilles, budgets et objectifs illimités", "Partage avec jusqu'à 5 personnes", "12 analyses IA · 10 factures scannées par mois", "31 rapports · 20 relevés par mois"],
+      business: ["Validations et rapprochement pour l'entreprise", "93 rapports · 50 relevés par mois", "Jusqu'à 3 personnes, vous compris", "20 factures scannées par mois"],
     },
   },
 
@@ -280,7 +308,7 @@ const fr: Messages = {
   phone: {
     setup: {
       codeTitle: "Saisissez votre code",
-      codeSub: (number) => `Nous avons envoyé un code à 6 chiffres au ${number}.`,
+      codeSub: (number) => `Nous avons envoyé un code à 6 chiffres au ${number.replace(/ /g, "\u00a0")}.`,
       verify: "Vérifier",
       changeNumber: "Changer de numéro",
       codeLabel: "Code",

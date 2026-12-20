@@ -1,10 +1,12 @@
+import { getMessages } from "@/i18n/messages";
 import type { ReportTone } from "./types";
 
 /** "+20%", "−5%", "0%" (a real minus sign, and no sign at all for zero). */
 export function signedPercent(percent: number): string {
   const rounded = Math.round(percent);
-  if (rounded === 0) return "0%";
-  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)}%`;
+  const t = getMessages().activity.reports;
+  if (rounded === 0) return t.signed("", 0);
+  return t.signed(rounded > 0 ? "+" : "−", Math.abs(rounded));
 }
 
 /** Spending/fees up read as unfavourable (amber), income up as favourable (green), counts stay plain. */
@@ -16,7 +18,8 @@ export function toneColor(tone: ReportTone): "moneyPositive" | "attention" | "te
 export function toneWord(tone: ReportTone, changePercent: number | null): string {
   if (changePercent === null || changePercent === 0 || tone === "neutral") return "";
   const rising = changePercent > 0;
-  return tone === "positive" ? (rising ? "up, good" : "down, good") : rising ? "up, worth a look" : "down, worth a look";
+  const t = getMessages().activity.reports.tone;
+  return tone === "positive" ? (rising ? t.upGood : t.downGood) : rising ? t.upLook : t.downLook;
 }
 
 /** Bar fill 0-1 from a 0-100 share, with the web's 2% floor so a small category never reads as empty. */
@@ -25,8 +28,7 @@ export function shareFraction(percentOfSpending: number): number {
   return Math.min(1, Math.max(percentOfSpending / 100, 0.02));
 }
 
-export const countLabel = (count: number): string =>
-  `${count} ${count === 1 ? "transaction" : "transactions"}`;
+export const countLabel = (count: number): string => getMessages().activity.transactionCount(count);
 
 /** Two-up rows for the activity tiles. */
 export function inRows<T>(items: readonly T[], size = 2): T[][] {

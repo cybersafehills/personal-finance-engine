@@ -1,12 +1,12 @@
 import { router } from "expo-router";
 
 import { AuthButton, AuthCompanyLine, AuthField, AuthLink, AuthNotice, AuthScene } from "@/features/auth/AuthScene";
-import { PASSWORD_REQUIREMENT_HINT } from "@/features/auth/registration";
+import { passwordRequirementHint } from "@/features/auth/registration";
 import { useSignUp } from "@/features/auth/useSignUp";
 import { journeyFlow } from "@/features/journey/enabled";
 import { JourneySignUp } from "@/features/journey/JourneySignUp";
+import { useMessages } from "@/i18n/messages";
 import { isConfigured } from "@/lib/config";
-import { COMPANY_LINE } from "../../../web/shared/company";
 
 // Creating an account without leaving the app. The server emails an 8-digit code (and a
 // link); the next screen takes the code. The account's questions follow once it is confirmed.
@@ -16,17 +16,19 @@ export default function SignUp() {
 
 function PlainSignUp() {
   const { email, setEmail, password, setPassword, emailError, passwordError, problem, busy, submit } = useSignUp();
+  const all = useMessages();
+  const m = all.growth.plain;
 
   return (
     <AuthScene
-      title="Create your account"
-      subtitle="Start in a minute. We'll email you a code to confirm your address."
-      footer={<AuthCompanyLine>{COMPANY_LINE}</AuthCompanyLine>}
+      title={m.signUpTitle}
+      subtitle={m.signUpSub}
+      footer={<AuthCompanyLine>{all.common.companyLine}</AuthCompanyLine>}
     >
-      {!isConfigured ? <AuthNotice title="Not connected" message="This build isn't connected to OneLedger yet." tone="attention" /> : null}
+      {!isConfigured ? <AuthNotice title={m.notConnected} message={all.common.notConnected} tone="attention" /> : null}
 
       <AuthField
-        label="Email"
+        label={all.common.email}
         value={email}
         onChangeText={setEmail}
         placeholder="you@example.com"
@@ -39,25 +41,25 @@ function PlainSignUp() {
         error={emailError}
       />
       <AuthField
-        label="Password"
+        label={all.common.password}
         value={password}
         onChangeText={setPassword}
-        placeholder="Choose a password"
+        placeholder={all.signUp.passwordPlaceholder}
         secret
         autoCapitalize="none"
         autoComplete="new-password"
         textContentType="newPassword"
         returnKeyType="go"
         onSubmitEditing={submit}
-        help={PASSWORD_REQUIREMENT_HINT}
+        help={passwordRequirementHint()}
         error={passwordError}
       />
 
-      {problem ? <AuthNotice title="Couldn't create your account" message={problem} tone="attention" /> : null}
+      {problem ? <AuthNotice title={m.createFailed} message={problem} tone="attention" /> : null}
 
-      <AuthButton label="Create account" loading={busy} onPress={submit} />
-      <AuthLink lead="Already have an account?" label="Sign in" onPress={() => router.dismissTo("/sign-in")} />
-      <AuthLink label="Read our Privacy Policy" onPress={() => router.push("/privacy-policy")} />
+      <AuthButton label={m.createAccount} loading={busy} onPress={submit} />
+      <AuthLink lead={m.alreadyHave} label={m.signIn} onPress={() => router.dismissTo("/sign-in")} />
+      <AuthLink label={all.common.privacyPolicy} onPress={() => router.push("/privacy-policy")} />
     </AuthScene>
   );
 }

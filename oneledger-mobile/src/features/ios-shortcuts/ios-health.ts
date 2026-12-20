@@ -4,6 +4,8 @@
 // honest signal (the Android engine has real on-device health; see
 // features/capture/health-display.ts).
 
+import { getMessages } from "@/i18n/messages";
+
 export type IosHealthState =
   /** Heard from it recently. */
   | "working"
@@ -42,12 +44,12 @@ export function iosHealthState(device: IosDeviceStatus, nowMs: number): IosHealt
 export function lastHeardLabel(lastUsedAtIso: string, nowMs: number): string {
   const ms = Math.max(0, nowMs - new Date(lastUsedAtIso).getTime());
   const minutes = Math.floor(ms / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  const words = getMessages().connect.iphone;
+  if (minutes < 1) return words.justNow;
+  if (minutes < 60) return words.minutesAgo(minutes);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-  const days = Math.floor(hours / 24);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
+  if (hours < 24) return words.hoursAgo(hours);
+  return words.daysAgo(Math.floor(hours / 24));
 }
 
 export type IosHealthDisplay = {
@@ -60,32 +62,33 @@ export function iosHealthDisplay(
   device: IosDeviceStatus,
   nowMs: number,
 ): IosHealthDisplay {
+  const words = getMessages().connect.iphone.health;
   switch (iosHealthState(device, nowMs)) {
     case "working":
       return {
         variant: "positive",
-        label: "Previous activity received",
-        detail: `Last heard from this iPhone ${lastHeardLabel(device.lastUsedAtIso!, nowMs)}.`,
+        label: words.workingLabel,
+        detail: words.workingDetail(lastHeardLabel(device.lastUsedAtIso!, nowMs)),
       };
     case "waiting":
       return {
         variant: "neutral",
-        label: "Waiting for the first message",
-        detail: "Your next MoMo message will confirm it.",
+        label: words.waitingLabel,
+        detail: words.waitingDetail,
       };
     case "disconnected":
       return {
         variant: "attention",
-        label: "Disconnected",
-        detail: "This iPhone was disconnected from OneLedger. Connect it again to resume.",
+        label: words.disconnectedLabel,
+        detail: words.disconnectedDetail,
       };
     case "quiet":
       return {
         variant: "attention",
-        label: "Nothing received lately",
+        label: words.quietLabel,
         detail: device.lastUsedAtIso
-          ? `Last heard ${lastHeardLabel(device.lastUsedAtIso, nowMs)}. That is normal if you haven't used MoMo; otherwise check the forwarding steps.`
-          : "Nothing has arrived from this iPhone yet. Check the forwarding steps.",
+          ? words.quietHeard(lastHeardLabel(device.lastUsedAtIso, nowMs))
+          : words.quietNever,
       };
   }
 }
@@ -94,25 +97,20 @@ export type Troubleshooting = { problem: string; fix: string };
 
 // The failures people actually hit with Shortcuts + Messages automations.
 // Wording mirrors the setup steps in shortcuts.ts so the names match.
+/** Read when drawn, so it follows the chosen language. */
+const trouble = (id: "notFound" | "sender" | "confirm" | "nothingRecorded" | "reinstalled"): Troubleshooting => ({
+  get problem() {
+    return getMessages().connect.iphone.troubleshooting[id].problem;
+  },
+  get fix() {
+    return getMessages().connect.iphone.troubleshooting[id].fix;
+  },
+});
+
 export const IOS_TROUBLESHOOTING: Troubleshooting[] = [
-  {
-    problem: "The check says the shortcut can't be found",
-    fix: "It must be named “OneLedger Capture”. Tap Restart and add it again.",
-  },
-  {
-    problem: "Shortcuts shows “Configure Sender”",
-    fix: "Change the Sender label to Message, contains RWF, and remove the extra row. If you can't, pick the sender of a real MoMo message.",
-  },
-  {
-    problem: "It asks me to confirm every time",
-    fix: "On iOS 27, turn Confirm Before Run off. On iOS 17–26, choose Run Immediately.",
-  },
-  {
-    problem: "A message came in but nothing was recorded",
-    fix: "Check the automation is on and passes the received message as Input to OneLedger Capture. Don't use Ask Each Time or typed text. Allow any Shortcuts prompts.",
-  },
-  {
-    problem: "I have a new iPhone or reinstalled the shortcut",
-    fix: "Tap Restart and go through the three steps again.",
-  },
+  trouble("notFound"),
+  trouble("sender"),
+  trouble("confirm"),
+  trouble("nothingRecorded"),
+  trouble("reinstalled"),
 ];

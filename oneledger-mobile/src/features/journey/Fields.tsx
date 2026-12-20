@@ -29,7 +29,8 @@ export function Problem({ children }: { children: string | null }) {
   return <Text variant="label" accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.problem}>{children}</Text>;
 }
 
-type Option = { value: string; label: string; help?: string };
+/** `mark` is a small drawing beside the label (a flag); it is never read aloud. */
+type Option = { value: string; label: string; help?: string; mark?: string };
 
 /** A few choices side by side. */
 export function Chips({ label, options, value, onChange }: { label: string; options: readonly Option[]; value: string; onChange(value: string): void }) {
@@ -42,6 +43,7 @@ export function Chips({ label, options, value, onChange }: { label: string; opti
           const on = o.value === value;
           return (
             <PressableScale key={o.value} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }} onPress={() => onChange(o.value)} style={[styles.chip, on && styles.chipOn]}>
+              {o.mark ? <Text variant="bodyStrong" accessibilityElementsHidden importantForAccessibility="no">{o.mark}</Text> : null}
               <Text variant="bodyStrong" style={{ color: on ? c.onAmber : c.paperInk }}>{o.label}</Text>
             </PressableScale>
           );

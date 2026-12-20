@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import type { StoreOffer } from "./billing";
 import { INTERVALS, PLANS, type PlanSelection } from "./catalog";
 
@@ -8,15 +9,13 @@ export const SUBSCRIPTIONS_PAGE = "https://apps.apple.com/account/subscriptions"
 
 export function subscriptionDisclosure(selection: PlanSelection, offer: StoreOffer): { headline: string; details: string[] } {
   const plan = PLANS.find(p => p.id === selection.plan)!;
-  const { unit, label } = INTERVALS[selection.interval];
-  const price = `${offer.price} per ${unit}`;
+  const all = getMessages();
+  const m = all.growth.plan.disclosure;
+  const unit = all.plans.units[selection.interval] ?? INTERVALS[selection.interval].unit;
+  const label = all.plans.intervals[selection.interval] ?? INTERVALS[selection.interval].label;
+  const price = m.price(offer.price, unit);
   return {
-    headline: offer.trialDays ? `${offer.trialDays} days free, then ${price}. Renews until you cancel.` : `${price}. Renews until you cancel.`,
-    details: [
-      `OneLedger ${plan.name}, ${label.toLowerCase()} subscription for this Space.`,
-      "Payment is charged to your Apple Account when you confirm.",
-      `It renews by itself every ${unit} unless you cancel at least 24 hours before the current period ends.`,
-      "Manage or cancel any time in Settings > your name > Subscriptions.",
-    ],
+    headline: offer.trialDays ? m.trialHeadline(offer.trialDays, price) : m.headline(price),
+    details: [m.what(plan.name, label), m.charged, m.renews(unit), m.manage],
   };
 }

@@ -1,6 +1,7 @@
 import type { DirectoryCategory } from "@/features/ussd/types";
 
 import type { PayConfig } from "./types";
+import { getMessages } from "@/i18n/messages";
 
 // What the Pay sheet offers, mirroring the web's launcher
 // (web/components/pay/PayLauncher.tsx). Person and merchant payments are
@@ -23,18 +24,28 @@ export type LauncherAction =
       webPath: string;
     };
 
+/** The label is read when drawn, so it follows the chosen language. */
+function named<T extends object>(id: LauncherAction["id"], rest: T): T & { label: string } {
+  return Object.defineProperty(rest, "label", { enumerable: true, get: () => getMessages().pay.launcher[id] }) as T & { label: string };
+}
+
 export const LAUNCHER_ACTIONS: readonly LauncherAction[] = [
-  { id: "pay_person", label: "Pay a person", kind: "native" },
-  { id: "pay_merchant", label: "Pay a merchant", kind: "native" },
-  { id: "buy_electricity", label: "Buy electricity", kind: "directory", category: "utilities", webPath: "/pay/new/buy_electricity" },
-  { id: "buy_airtime", label: "Buy airtime or data", kind: "directory", category: "airtime_data", webPath: "/pay/new/buy_airtime" },
-  { id: "government", label: "Government services", kind: "directory", category: "government", webPath: "/pay/new/government" },
+  named("pay_person", { id: "pay_person" as const, kind: "native" as const }),
+  named("pay_merchant", { id: "pay_merchant" as const, kind: "native" as const }),
+  named("buy_electricity", { id: "buy_electricity" as const, kind: "directory" as const, category: "utilities" as const, webPath: "/pay/new/buy_electricity" }),
+  named("buy_airtime", { id: "buy_airtime" as const, kind: "directory" as const, category: "airtime_data" as const, webPath: "/pay/new/buy_airtime" }),
+  named("government", { id: "government" as const, kind: "directory" as const, category: "government" as const, webPath: "/pay/new/government" }),
   // The eKash transfer (*182*1*2*<receiver>*<amount>#): built in the app and opened in the dialer, like the directory codes.
-  { id: "ekash", label: "Use eKash", kind: "ekash" },
+  named("ekash", { id: "ekash" as const, kind: "ekash" as const }),
 ];
 
 export const LAUNCHER_LINKS = {
-  ussd: { label: "Open USSD directory", path: "/pay/ussd" },
+  ussd: {
+    get label() {
+      return getMessages().pay.launcher.ussd;
+    },
+    path: "/pay/ussd",
+  },
 } as const;
 
 /** The centre button is shown only where Pay is on. Any doubt hides it: never a button that does nothing. */

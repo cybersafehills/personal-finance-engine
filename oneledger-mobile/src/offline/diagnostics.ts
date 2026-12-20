@@ -1,3 +1,5 @@
+import { getMessages } from "@/i18n/messages";
+
 import { LOCAL_SCHEMA_VERSION } from "./migrations";
 import { getCursor } from "./local-store";
 import type { SqlDb } from "./sql";
@@ -8,21 +10,16 @@ import { TX_STREAM } from "./sync-engine";
 
 export type UnavailableReason = "no_encryption" | "key_lost" | "open_failed";
 
-/** Stable short code a tester can read out, plus the sentence the user sees. */
+/** Stable short code a tester can read out, plus the sentence the user sees (in the chosen language). */
 export function describeUnavailable(reason: UnavailableReason | null): { code: string; detail: string } {
+  const details = getMessages().connect.sync.details;
   switch (reason) {
     case "no_encryption":
-      return { code: "no_encryption", detail: "This build has no encrypted offline storage. Stay connected to save changes." };
+      return { code: "no_encryption", detail: details.noEncryption };
     case "key_lost":
-      return {
-        code: "key_lost",
-        detail: "Offline storage couldn't be unlocked. Existing local data has been preserved. Restart the app to try again; stay online meanwhile.",
-      };
+      return { code: "key_lost", detail: details.keyLost };
     default:
-      return {
-        code: "open_failed",
-        detail: "Offline storage couldn't be opened. Existing local data has been preserved. Restart the app to try again; stay online meanwhile.",
-      };
+      return { code: "open_failed", detail: details.openFailed };
   }
 }
 

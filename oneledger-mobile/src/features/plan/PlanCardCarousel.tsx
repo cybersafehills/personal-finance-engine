@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 
 import { Text } from "@/components/ds";
+import { useMessages } from "@/i18n/messages";
 import { isBrandMotionEnabled, useFoldEnabled } from "@/components/brand/flags";
 import { useMotionReduced } from "@/motion/preferences";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -17,7 +18,6 @@ export const ART = [
   { source: require("../../../assets/paywall/fold-garden.jpg"), focus: 0.5 },
   { source: require("../../../assets/paywall/fold-workspace.jpg"), focus: 0.55 },
 ];
-const ACTIVITIES = ["A little clarity, every day.", "More room for your goals.", "Give your business a clear view."];
 const GAP = 16;
 
 /** Swipeable mascot boxes, one per plan, with the neighbouring plans peeking in. */
@@ -25,6 +25,7 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
   selected: PlanId; onSelect(id: PlanId): void; width: number; tileSize: number;
 }) {
   const { colors } = useTheme();
+  const m = useMessages().growth.plan;
   const styles = useStyles();
   const enabled = useFoldEnabled();
   const reduced = useMotionReduced();
@@ -64,8 +65,8 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
             accessible={false} onError={() => setFailed(old => ({ ...old, [i]: true }))} accessibilityIgnoresInvertColors />
         </Pressable>
           : <View style={styles.fallback}><Feather name={i === 0 ? "book-open" : i === 1 ? "target" : "briefcase"} size={30} color={colors.insightInk}/>
-            <Text variant="caption" color="insightInk" style={styles.center}>{ACTIVITIES[i]}</Text>
-            {enabled ? <Pressable accessibilityRole="button" accessibilityLabel={`Retry ${plan.name} illustration`} style={styles.retry} onPress={() => setFailed(old => ({ ...old, [i]: false }))}><Feather name="refresh-cw" size={16} color={colors.textPrimary}/><Text variant="caption">Reload image</Text></Pressable> : null}
+            <Text variant="caption" color="insightInk" style={styles.center}>{m.activities[i]}</Text>
+            {enabled ? <Pressable accessibilityRole="button" accessibilityLabel={m.retryArt(plan.name)} style={styles.retry} onPress={() => setFailed(old => ({ ...old, [i]: false }))}><Feather name="refresh-cw" size={16} color={colors.textPrimary}/><Text variant="caption">{m.reloadImage}</Text></Pressable> : null}
           </View>}
       </View>)}
     </ScrollView>
@@ -73,7 +74,7 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
       <Text style={styles.wordmark}>OneLedger</Text>
       <View style={[styles.tag, { backgroundColor: colors[ink] }]}><Text variant="label" color={room}>{PLANS[index].name}</Text></View>
     </View>
-    <View style={styles.dots}>{PLANS.map((plan, i) => <Pressable key={plan.id} accessibilityRole="button" accessibilityLabel={`Show ${plan.name}`} accessibilityState={{ selected: index === i }} onPress={() => onSelect(plan.id)} style={styles.dotTarget}>
+    <View style={styles.dots}>{PLANS.map((plan, i) => <Pressable key={plan.id} accessibilityRole="button" accessibilityLabel={m.showPlan(plan.name)} accessibilityState={{ selected: index === i }} onPress={() => onSelect(plan.id)} style={styles.dotTarget}>
       <View style={[styles.dot, index === i ? styles.dotOn : null]} />
     </Pressable>)}</View>
   </View>;

@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { supabase } from "@/api/supabase";
 import type { SupportedCurrency } from "@/lib/money";
 import { changeBps, homePeriods } from "./live-data";
@@ -33,7 +34,7 @@ export async function loadRecordedBalanceTrend(input:BalanceTrendInput):Promise<
     .eq("settlement_state","settled").neq("dedupe_state","merged")
     .not("balance_after_rwf","is",null).gte("occurred_at",window.from).lte("occurred_at",window.to)
     .order("occurred_at",{ascending:false}).order("created_at",{ascending:false}).limit(20);
-  if (error) throw new Error("Balance comparison unavailable");
+  if (error) throw new Error(getMessages().activity.home.balanceComparisonUnavailable);
   for (const row of data ?? []) {
     const previousMinor=integer(row.balance_after_rwf),principal=integer(row.principal_effect_rwf);
     const previousAsOf=typeof row.occurred_at==="string" ? row.occurred_at : "";

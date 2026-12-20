@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { Card, Text } from "@/components/ds";
+import { useMessages } from "@/i18n/messages";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
@@ -10,11 +11,12 @@ import { radii, space } from "@/theme/tokens";
 
 export function AccessSwitchPreview() {
   const styles = useStyles();
+  const m = useMessages();
   return (
     <Card style={styles.row}>
       <View style={{ flex: 1 }}>
         <Text variant="bodyStrong">OneLedger</Text>
-        <Text variant="caption" color="textMuted">Notification access</Text>
+        <Text variant="caption" color="textMuted">{m.connect.capture.notificationAccess}</Text>
       </View>
       <View style={styles.switchTrack}><View style={styles.switchThumb} /></View>
     </Card>
@@ -23,12 +25,13 @@ export function AccessSwitchPreview() {
 
 export function AccessConfirmPreview() {
   const styles = useStyles();
+  const m = useMessages();
   return (
     <Card style={{ gap: space[3] }}>
-      <Text variant="bodyStrong" style={styles.centered}>Allow notification access?</Text>
+      <Text variant="bodyStrong" style={styles.centered}>{m.connect.capture.allowAccessQuestion}</Text>
       <View style={styles.choices}>
-        <View style={styles.choice}><Text variant="bodyStrong">Deny</Text></View>
-        <View style={[styles.choice, styles.confirm]}><Text variant="bodyStrong" color="onSolid">Allow</Text></View>
+        <View style={styles.choice}><Text variant="bodyStrong">{m.connect.capture.deny}</Text></View>
+        <View style={[styles.choice, styles.confirm]}><Text variant="bodyStrong" color="onSolid">{m.connect.capture.allow}</Text></View>
       </View>
     </Card>
   );

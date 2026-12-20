@@ -7,6 +7,7 @@ import { space } from "@/theme/tokens";
 
 import { phaseCopy, type PayPhase } from "./status";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 const SIZE = 72;
 
@@ -28,6 +29,7 @@ export function PaymentStatus({
   recipient: string | null;
 }) {
   const styles = useStyles();
+  useMessages(); // phaseCopy reads the current language
   const copy = phaseCopy(phase, intent, amountLabel, recipient);
   return (
     <View accessibilityRole="summary" accessibilityLiveRegion="polite" style={styles.wrap}>

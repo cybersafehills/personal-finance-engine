@@ -1,10 +1,11 @@
 // The app's wording for the shared "your plan is full" error (web/shared/plan-limits.ts).
 // The plan overview is available independently of the purchase provider.
-import { parsePlanLimitError, planLimitMessage, type PlanLimitError } from "../../../../web/shared/plan-limits";
+import { getMessages } from "@/i18n/messages";
+import { parsePlanLimitError, type PlanLimitError } from "../../../../web/shared/plan-limits";
 
 export type PlanLimitOutcome = { kind: "plan_limit"; error: PlanLimitError };
 
-export const planLimitText = (error: PlanLimitError): string => planLimitMessage(error, { plansVisible: true });
+export const planLimitText = (error: PlanLimitError): string => getMessages().growth.plan.limit(error);
 
 /** A plan-limit outcome when `error` is the database's refusal, otherwise null. Never retried: the refusal is final until the plan or the count changes. */
 export function planLimitOutcome(error: { message?: unknown; hint?: unknown } | null | undefined): PlanLimitOutcome | null {

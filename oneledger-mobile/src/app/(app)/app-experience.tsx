@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -11,7 +12,7 @@ import { MenuGroup, MenuRow, MenuScreen } from "@/features/settings/MenuUI";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
-import { APP_EXPERIENCE_COPY as COPY, APP_EXPERIENCES, type AppExperience } from "../../../../web/shared/app-experience";
+import { APP_EXPERIENCES, type AppExperience } from "../../../../web/shared/app-experience";
 
 // Settings → Appearance → App Experience: where OneLedger opens. Classic opens
 // on Home, Express opens on Pay. Changing it never changes records, plan or
@@ -19,6 +20,9 @@ import { APP_EXPERIENCE_COPY as COPY, APP_EXPERIENCES, type AppExperience } from
 // "Only this phone" switch keeps a different choice on this phone alone.
 export default function AppExperienceSettings() {
   const styles = useStyles();
+  const msg = useMessages();
+  const COPY = msg.insights.experience;
+  const t = msg.insights.experienceScreen;
   const { session } = useSession();
   const userId = session?.user.id ?? null;
   const snap = useExperienceSnapshot();
@@ -52,14 +56,14 @@ export default function AppExperienceSettings() {
   if (!resolved.featureEnabled) {
     return (
       <MenuScreen title={COPY.settingTitle}>
-        <Text color="textSecondary">App Experience isn&apos;t available yet. OneLedger opens on Home.</Text>
+        <Text color="textSecondary">{t.unavailable}</Text>
       </MenuScreen>
     );
   }
 
   return (
     <MenuScreen title={COPY.settingTitle} subtitle={COPY.settingIntro}>
-      <MenuGroup title="Open OneLedger on" footer={COPY.noChange}>
+      <MenuGroup title={t.openOn} footer={COPY.noChange}>
         {APP_EXPERIENCES.map((id) => {
           const option = COPY.options[id];
           const selected = resolved.selected === id;
@@ -71,14 +75,14 @@ export default function AppExperienceSettings() {
               icon={id === "express" ? "zap" : "home"}
               label={option.label}
               hint={`${option.description} ${option.opensOn}.`}
-              a11yLabel={`${option.label}. ${option.description} ${option.opensOn}.${selected ? " Selected." : ""}`}
+              a11yLabel={`${option.label}. ${option.description} ${option.opensOn}.${selected ? t.selected : ""}`}
               onPress={() => void choose(id)}
             />
           );
         })}
       </MenuGroup>
 
-      <View style={styles.previews} accessibilityLabel="Previews">
+      <View style={styles.previews} accessibilityLabel={t.previews}>
         {APP_EXPERIENCES.map((id) => (
           <ExperiencePreview key={id} id={id} />
         ))}
@@ -87,15 +91,15 @@ export default function AppExperienceSettings() {
       {saved ? (
         <Card style={styles.confirm} accessibilityLiveRegion="polite" accessibilityRole="alert">
           <Text variant="bodyStrong">
-            Saved. OneLedger will open on {saved.value === "express" ? "Pay" : "Home"} {saved.device ? "on this phone" : "on all your devices"} next time.
+            {t.saved(saved.value === "express" ? "Pay" : "Home", saved.device)}
           </Text>
           <View style={styles.actions}>
             <Button
-              label={saved.value === "express" ? "Open Pay now" : "Open Home now"}
+              label={saved.value === "express" ? t.openPayNow : t.openHomeNow}
               size="sm"
               onPress={() => router.navigate(saved.value === "express" ? "/pay" : "/")}
             />
-            <Button label="Undo" size="sm" variant="secondary" onPress={() => void undo()} />
+            <Button label={t.undo} size="sm" variant="secondary" onPress={() => void undo()} />
           </View>
         </Card>
       ) : null}
@@ -109,19 +113,19 @@ export default function AppExperienceSettings() {
       {resolved.fallbackReason ? <Text color="textSecondary">{COPY.fallback[resolved.fallbackReason]}</Text> : null}
 
       <MenuGroup
-        title="This phone"
+        title={t.thisPhone}
         footer={
           deviceOnly
-            ? "Your choice above applies only to this phone. Your other devices keep your account setting."
-            : "Your choice above applies wherever you sign in to OneLedger."
+            ? t.deviceFooter
+            : t.accountFooter
         }
       >
-        <MenuRow icon="smartphone" label="Use a different choice on this phone" toggle={deviceOnly} onToggle={(v) => void setDeviceOnly(v)} />
+        <MenuRow icon="smartphone" label={t.useDifferent} toggle={deviceOnly} onToggle={(v) => void setDeviceOnly(v)} />
       </MenuGroup>
 
-      <MenuGroup title="Good to know">
-        <MenuRow icon="info" label="Pay never sends money by itself" hint={COPY.handoff} />
-        <MenuRow role="link" icon="help-circle" label="Guides & help" onPress={() => router.push("/guides")} />
+      <MenuGroup title={t.goodToKnow}>
+        <MenuRow icon="info" label={t.neverSends} hint={COPY.handoff} />
+        <MenuRow role="link" icon="help-circle" label={t.guides} onPress={() => router.push("/guides")} />
       </MenuGroup>
     </MenuScreen>
   );
@@ -131,10 +135,11 @@ export default function AppExperienceSettings() {
 function ExperiencePreview({ id }: { id: AppExperience }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const option = COPY.options[id];
+  const words = useMessages().insights;
+  const option = words.experience.options[id];
   const block = (w: `${number}%`, h: number, color = colors.borderSubtle) => <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: color }} />;
   return (
-    <View style={styles.preview} accessible accessibilityLabel={`${option.label} preview: ${option.opensOn}`}>
+    <View style={styles.preview} accessible accessibilityLabel={words.experienceScreen.previewA11y(option.label, option.opensOn)}>
       <View style={styles.phone}>
         {id === "classic" ? (
           <>

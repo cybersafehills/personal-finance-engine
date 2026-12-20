@@ -22,12 +22,15 @@ import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { getGoals } from "@/features/goals/queries";
 import type { Goal } from "@/features/goals/types";
 import { useQuery } from "@/hooks/useQuery";
-import { formatAmount } from "../../../../web/shared/financial";
 import { space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
+import { amountText } from "@/features/bills/server-words";
 
 // Your savings goals and how each is going. Progress and the pace lines come
 // from the database's goal_progress().
 export default function Goals() {
+  const m = useMessages();
+  const words = m.planning.goals;
   const { active } = useActiveSpace();
   const { session } = useSession();
   const canContribute = active?.role === "owner" || active?.role === "admin" || active?.role === "member";
@@ -40,24 +43,24 @@ export default function Goals() {
 
   return (
     <Screen>
-      <ScreenHeader title="Goals" subtitle="Emergency funds, investing, purchases and debt" />
+      <ScreenHeader title={words.title} subtitle={words.subtitle} />
       {scope && canManage ? (
         <NewGoalControl key={`${scope.userId}:${scope.workspaceId}`} scope={scope} onSaved={refresh} />
       ) : null}
 
       {loading && !data ? (
-        <SkeletonRows count={5} label="Loading…" />
+        <SkeletonRows count={5} label={m.common.loading} />
       ) : error && !data ? (
         <EmptyState
-          title="Couldn't load your goals. Check your connection and try again."
-          action={<Button label="Try again" variant="secondary" onPress={refresh} />}
+          title={words.loadFailedRetry}
+          action={<Button label={m.common.tryAgain} variant="secondary" onPress={refresh} />}
         />
       ) : data && data.length === 0 ? (
         <EmptyState
           variant="setup"
           illustration={<FoldFigure pose="seated" height={88} />}
-          title="No goals yet"
-          description={canManage ? "Create a goal to start tracking your progress." : undefined}
+          title={words.emptyTitle}
+          description={canManage ? words.emptyDescription : undefined}
         />
       ) : data ? (
         data.map((goal) => (
@@ -79,12 +82,14 @@ export default function Goals() {
 function GoalCard({ goal, children }: { goal: Goal; children?: ReactNode }) {
   // The same rule as this goal's contributions: full privacy hides amounts here.
   const { fullPrivacy } = usePrivacy();
-  const money = (minor: number) => Number.isSafeInteger(minor) ? formatAmount(minor, goal.currency, false) : "Amount unavailable";
+  const m = useMessages();
+  const words = m.planning.goals;
+  const money = (minor: number) => Number.isSafeInteger(minor) ? amountText(minor, goal.currency) : m.planning.amountUnavailable;
   const percent = percentComplete(goal);
   const reached = goal.status === "completed" || isReached(goal);
   const notes = paceNotes(goal, money);
   const burst = useGoalCelebration(goal.id, reached && goal.status !== "archived");
-  const ofTarget = <Text variant="label" color="textMuted">{` of ${money(goal.targetMinor)}`}</Text>;
+  const ofTarget = <Text variant="label" color="textMuted">{words.ofTarget(money(goal.targetMinor))}</Text>;
 
   return (
     <Card style={{ gap: space[3] }}>
@@ -98,13 +103,13 @@ function GoalCard({ goal, children }: { goal: Goal; children?: ReactNode }) {
       {reached || goal.status === "archived" ? (
         <View style={{ flexDirection: "row" }}>
           {goal.status === "archived" ? (
-            <Badge variant="attention">Archived</Badge>
+            <Badge variant="attention">{words.archived}</Badge>
           ) : (
-            <Badge variant="positive">{goal.status === "completed" ? "Completed" : "Target reached"}</Badge>
+            <Badge variant="positive">{goal.status === "completed" ? words.completed : words.reached}</Badge>
           )}
         </View>
       ) : null}
-      {fullPrivacy ? <Text variant="label" color="textMuted">Amounts hidden</Text> : <>
+      {fullPrivacy ? <Text variant="label" color="textMuted">{m.planning.amountsHidden}</Text> : <>
         {/* A long pair of figures can wrap, and a wrapped line cannot roll without jumping: it simply changes. */}
         <AnimatedAmount value={money(goal.currentMinor)} identity={goal.id} enabled={money(goal.currentMinor).length + money(goal.targetMinor).length <= 22} variant="title" trail={ofTarget}>
           <Text variant="title" tabular>
@@ -115,10 +120,10 @@ function GoalCard({ goal, children }: { goal: Goal; children?: ReactNode }) {
         <ProgressBar
           fraction={percent / 100}
           tone={reached ? "positive" : "goal"}
-          label={`${goal.name} progress`}
+          label={words.progressLabel(goal.name)}
         />
         <Text variant="label" color="textSecondary" tabular>
-          {Math.round(percent)}% there
+          {words.percentThere(Math.round(percent))}
         </Text>
         {notes.map((note) => (
           <Text key={note} variant="caption" color="textMuted">

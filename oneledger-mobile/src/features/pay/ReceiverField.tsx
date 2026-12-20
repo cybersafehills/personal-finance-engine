@@ -5,6 +5,7 @@ import { Text } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii } from "@/theme/tokens";
 import { fonts, MAX_FONT_SCALE } from "@/theme/typography";
+import { useMessages } from "@/i18n/messages";
 
 /**
  * The one box for who is being paid. The number sits on the top line beside "To", with
@@ -49,6 +50,7 @@ export function ReceiverField({
   const styles = useStyles();
   const { colors } = useTheme();
   const spotlight = appearance === "spotlight";
+  const m = useMessages().pay;
   // The spotlight box keeps one height while typing; it grows only with the phone's text size.
   const scale = Math.min(useWindowDimensions().fontScale, MAX_FONT_SCALE);
   const field = useRef<TextInputInstance>(null);
@@ -60,9 +62,9 @@ export function ReceiverField({
   return (
     <View style={{ gap: 4 }}>
       <View style={[styles.box, active && styles.active, spotlight && styles.spotlight, spotlight && active && styles.spotlightActive, !!error && styles.invalid]}>
-        {spotlight ? <Text variant="caption" color="onSolid">Send to</Text> : null}
+        {spotlight ? <Text variant="caption" color="onSolid">{m.receiver.sendTo}</Text> : null}
         <View style={styles.line}>
-          {!spotlight ? <Text variant="label" color="textMuted">To</Text> : null}
+          {!spotlight ? <Text variant="label" color="textMuted">{m.receiver.to}</Text> : null}
           <TextInput
             ref={field}
             accessibilityLabel={label}

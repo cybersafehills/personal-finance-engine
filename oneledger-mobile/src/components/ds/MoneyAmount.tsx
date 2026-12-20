@@ -1,10 +1,11 @@
 import { formatAmount, isCurrency } from "../../../../web/shared/financial";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
-import { formatRwf, formatSignedRwf } from "@/lib/money";
+import { formatRwf, formatSignedRwf, localizeAmount } from "@/lib/money";
 import type { ColorToken } from "@/theme/tokens";
 import type { TextVariant } from "@/theme/typography";
 
 import { Text } from "./Text";
+import { useMessages } from "@/i18n/messages";
 
 const SIZES = {
   sm: "label",
@@ -36,6 +37,7 @@ export function MoneyAmount({
   unsigned?: boolean;
 }) {
   const { amountsHidden, fullPrivacy } = usePrivacy();
+  const t = useMessages().insights.ds;
   const hidden = fullPrivacy || (masked ?? amountsHidden);
 
   if (hidden) {
@@ -43,14 +45,14 @@ export function MoneyAmount({
       <Text
         variant={SIZES[size]}
         color="textMuted"
-        accessibilityLabel="Amount hidden"
+        accessibilityLabel={t.amountHidden}
       >
         ••••••
       </Text>
     );
   }
 
-  if (!Number.isSafeInteger(amountRwf) || (currency && !isCurrency(currency))) return <Text>Amount unavailable</Text>;
+  if (!Number.isSafeInteger(amountRwf) || (currency && !isCurrency(currency))) return <Text>{t.amountUnavailable}</Text>;
 
   const color: ColorToken = unsigned
     ? "textMuted"
@@ -63,7 +65,7 @@ export function MoneyAmount({
   return (
     <Text variant={SIZES[size]} color={color} tabular>
       {currency && currency !== "RWF"
-        ? formatAmount(unsigned ? Math.abs(amountRwf) : amountRwf, currency, !unsigned)
+        ? localizeAmount(formatAmount(unsigned ? Math.abs(amountRwf) : amountRwf, currency, !unsigned))
         : unsigned
           ? formatRwf(amountRwf)
           : formatSignedRwf(amountRwf)}

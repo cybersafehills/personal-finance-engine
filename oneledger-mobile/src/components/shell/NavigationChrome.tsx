@@ -17,6 +17,7 @@ import { isHomePath,isTabPath } from "./useChromeScroll";
 import { Text } from "@/components/ds/Text";
 import { MotionTabBar } from "./MotionTabBar";
 import { PayTabButton } from "./PayTabButton";
+import { useMessages } from "@/i18n/messages";
 
 /**
  * The pages where Pay stays away. Everywhere else it floats, because someone reading a report or a guide
@@ -58,6 +59,7 @@ export function NavigationChromeProvider({children}:{children:ReactNode}){
 function GlobalPayButton({config}:{config:Awaited<ReturnType<typeof fetchPayConfig>>|null}){
  const path=usePathname();const {width}=useWindowDimensions();const insets=useSafeAreaInsets();
  const {payOn,onTabs,keyboardHeight,compactProgress}=useNavigationChrome();
+ const t=useMessages().insights.shell;
  const belongs=payBelongs(path);
  const prefs=useHoldPrefs();const ready=config?.ok?config:null;const target=resolveHoldTarget(prefs,ready);
  const keyboard=useSharedValue(0);
@@ -69,7 +71,7 @@ function GlobalPayButton({config}:{config:Awaited<ReturnType<typeof fetchPayConf
  const animated=useAnimatedStyle(()=>{const away=corner.get(),c=compactProgress?.get()??0;return {opacity:shown.get(),display:shown.get()<=0?"none":"flex",left:(width-PAY_SIZE)/2+(width-insets.right-PAY_EDGE-PAY_SIZE-(width-PAY_SIZE)/2)*away,bottom:Math.max(keyboard.get()+18,payBottom(insets.bottom,c)),transform:[{scale:(1+(PAY_CENTRE_SCALE-1)*(1-away))*(1-0.06*c)}]};});
  const labelStyle=useAnimatedStyle(()=>({opacity:(1-(compactProgress?.get()??0))*(1-corner.get())}));
  if(!payOn||chromeHidden(path,keyboardHeight))return null;
- return <View pointerEvents={belongs?"box-none":"none"} accessibilityElementsHidden={!belongs} importantForAccessibility={belongs?"auto":"no-hide-descendants"} style={StyleSheet.absoluteFill}><Animated.View testID="global-pay-position" style={[styles.floating,animated]}><GuideAnchor persistent id="pay-launcher"><PayTabButton floating onPress={()=>{Keyboard.dismiss();router.push(ready?.assistedPay?"/pay-new":"/pay-sheet");}} onHold={target?()=>{Keyboard.dismiss();router.push(target);}:undefined} holdMs={prefs.durationMs} hint={holdHint(prefs,ready)}/></GuideAnchor>{onTabs?<Animated.View accessibilityElementsHidden style={[{position:"absolute",top:54,width:48,alignItems:"center"},labelStyle]}><Text variant="caption" color="textPrimary" style={{fontSize:11,lineHeight:14}}>Pay</Text></Animated.View>:null}</Animated.View></View>;
+ return <View pointerEvents={belongs?"box-none":"none"} accessibilityElementsHidden={!belongs} importantForAccessibility={belongs?"auto":"no-hide-descendants"} style={StyleSheet.absoluteFill}><Animated.View testID="global-pay-position" style={[styles.floating,animated]}><GuideAnchor persistent id="pay-launcher"><PayTabButton floating onPress={()=>{Keyboard.dismiss();router.push(ready?.assistedPay?"/pay-new":"/pay-sheet");}} onHold={target?()=>{Keyboard.dismiss();router.push(target);}:undefined} holdMs={prefs.durationMs} hint={holdHint(prefs,ready)}/></GuideAnchor>{onTabs?<Animated.View accessibilityElementsHidden style={[{position:"absolute",top:54,width:48,alignItems:"center"},labelStyle]}><Text variant="caption" color="textPrimary" style={{fontSize:11,lineHeight:14}}>{t.pay}</Text></Animated.View>:null}</Animated.View></View>;
 }
 const styles=StyleSheet.create({floating:{position:"absolute",width:48,height:48,zIndex:100,elevation:20}});
 

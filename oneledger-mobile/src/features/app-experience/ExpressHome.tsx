@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { useCallback } from "react";
@@ -20,7 +21,6 @@ import { formatDateTime } from "@/lib/kigali-time";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { CONTROL_HEIGHT, radii, space } from "@/theme/tokens";
 
-import { APP_EXPERIENCE_COPY } from "../../../../web/shared/app-experience";
 import { useFavorites } from "./favorites";
 
 const RECENT_ACTIVITY = 5;
@@ -41,6 +41,8 @@ export function ExpressHome() {
   const { session } = useSession();
   const favorites = useFavorites();
   const { amountsHidden } = usePrivacy();
+  const msg = useMessages();
+  const t = msg.insights.express;
 
   const loadContacts = useCallback(async () => ({ spaceId: activeId, contacts: await loadQuickContacts() }), [activeId]);
   const contacts = useQuery(loadContacts, { refreshIntervalMs: 60000 });
@@ -52,13 +54,13 @@ export function ExpressHome() {
       <Screen edges={["left", "right"]}>
         {!configLoaded ? (
           <Text variant="label" color="textMuted" accessibilityRole="alert">
-            Loading…
+            {msg.common.loading}
           </Text>
         ) : (
           <EmptyState
-            title="Pay isn't available right now"
-            description="Your dashboard and everything else work as usual."
-            action={<Button label="Go to Home" variant="secondary" onPress={() => router.navigate("/")} />}
+            title={t.unavailableTitle}
+            description={t.unavailableBody}
+            action={<Button label={t.goHome} variant="secondary" onPress={() => router.navigate("/")} />}
           />
         )}
       </Screen>
@@ -75,22 +77,22 @@ export function ExpressHome() {
   return (
     <Screen edges={["left", "right"]}>
       {/* The tabs' shared top bar names the page. */}
-      <Text color="textSecondary">Prepare a payment or find a USSD code.</Text>
+      <Text color="textSecondary">{t.intro}</Text>
 
       <View style={styles.section}>
         <View style={styles.sectionHead}>
           <Text variant="heading" accessibilityRole="header">
-            Favourites
+            {t.favourites}
           </Text>
           {session ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Edit favourite services"
+              accessibilityLabel={t.editFavourites}
               onPress={() => router.push("/express-favorites")}
               style={styles.headLink}
             >
               <Text variant="label" color="accent">
-                {favoriteActions.length ? "Edit" : "Add"}
+                {favoriteActions.length ? msg.common.edit : msg.common.add}
               </Text>
             </Pressable>
           ) : null}
@@ -114,7 +116,7 @@ export function ExpressHome() {
           </View>
         ) : (
           <Text variant="caption" color="textMuted">
-            Pin up to four services you use most, so they are first here.
+            {t.pin}
           </Text>
         )}
       </View>
@@ -124,28 +126,28 @@ export function ExpressHome() {
       {assistedOn ? (
         <View style={styles.section}>
           <Text variant="heading" accessibilityRole="header">
-            People you pay
+            {t.people}
           </Text>
           <QuickRow
             contacts={people}
             onSelect={(c) => router.push({ pathname: "/pay-new", params: { type: c.kind, contact: c.key } })}
             first={{
-              label: "New",
-              accessibilityLabel: "Pay someone new",
+              label: t.newPerson,
+              accessibilityLabel: t.newPersonA11y,
               onPress: () => router.push({ pathname: "/pay-new", params: { type: "pay_person" } }),
             }}
           />
           <Text variant="caption" color="textMuted">
-            Tapping a person opens the payment form with them filled in. You choose the amount and confirm.
+            {t.tapNote}
           </Text>
         </View>
       ) : null}
 
-      <ListGroup title="Recent payments">
+      <ListGroup title={t.recent}>
         {rows === null ? (
-          <ListRow label={activity.error ? "Couldn't load recent payments" : "Loading…"} onPress={activity.error ? activity.refresh : undefined} />
+          <ListRow label={activity.error ? t.recentFailed : msg.common.loading} onPress={activity.error ? activity.refresh : undefined} />
         ) : rows.length === 0 ? (
-          <ListRow label="No payments yet" hint="Payments you prepare from Pay show up here." />
+          <ListRow label={t.nonePayments} hint={t.nonePaymentsHint} />
         ) : (
           rows.map((p) => (
             <ListRow
@@ -159,14 +161,14 @@ export function ExpressHome() {
             />
           ))
         )}
-        {rows && rows.length ? <ListRow role="link" icon="list" label="All payment activity" onPress={() => router.push("/payment-activity")} /> : null}
+        {rows && rows.length ? <ListRow role="link" icon="list" label={t.allActivity} onPress={() => router.push("/payment-activity")} /> : null}
       </ListGroup>
 
       <Text variant="caption" color="textMuted">
-        {APP_EXPERIENCE_COPY.handoff}
+        {msg.insights.experience.handoff}
       </Text>
 
-      <Button label="Go to your dashboard" variant="secondary" fullWidth onPress={() => router.navigate("/")} />
+      <Button label={t.dashboard} variant="secondary" fullWidth onPress={() => router.navigate("/")} />
     </Screen>
   );
 }

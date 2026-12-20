@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import * as Device from "expo-device";
@@ -102,13 +103,13 @@ async function register(token: string, secret: string): Promise<boolean> {
 /** Asks for permission, gets this install's token and registers it. */
 export async function enablePush(): Promise<ActionResult> {
   if (!pushSupported) {
-    return { ok: false, message: "Notifications need a real phone." };
+    return { ok: false, message: getMessages().insights.push.needsPhone };
   }
   const id = projectId();
   if (!id) {
     return {
       ok: false,
-      message: "Notifications aren't set up in this version of the app yet.",
+      message: getMessages().insights.push.notInVersion,
     };
   }
 
@@ -117,7 +118,7 @@ export async function enablePush(): Promise<ActionResult> {
       // Android shows nothing without a channel; this is also the name the
       // user sees in system settings.
       await Notifications.setNotificationChannelAsync("default", {
-        name: "OneLedger updates",
+        name: getMessages().insights.push.channel,
         // Exported through an `export *` the lint resolver can't follow;
         // TypeScript resolves and type-checks it.
         // eslint-disable-next-line import/namespace
@@ -132,8 +133,7 @@ export async function enablePush(): Promise<ActionResult> {
     if (status !== "granted") {
       return {
         ok: false,
-        message:
-          "Notifications are blocked for OneLedger. Allow them in your phone's settings, then try again.",
+        message: getMessages().insights.push.blocked,
       };
     }
 
@@ -141,7 +141,7 @@ export async function enablePush(): Promise<ActionResult> {
       projectId: id,
     });
     if (!isExpoPushToken(token) || !(await register(token, newSecret()))) {
-      return { ok: false, message: "Couldn't turn notifications on. Try again." };
+      return { ok: false, message: getMessages().insights.push.generic };
     }
     return { ok: true };
   } catch (error) {

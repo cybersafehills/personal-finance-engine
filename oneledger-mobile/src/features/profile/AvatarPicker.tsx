@@ -11,9 +11,10 @@ import { swatchRow, withSkinTone } from "./picker-layout";
 import { SelectedBadge } from "./SelectedBadge";
 import { StickerPager } from "./StickerPager";
 import { LEGACY_STICKERS, stickerById, type StickerCategory } from "./stickers";
+import { getMessages, useMessages } from "@/i18n/messages";
 
-const KINDS = [{ value: "initials", label: "Initials" }, { value: "sticker", label: "Sticker" }, { value: "photo", label: "Photo" }] as const;
-const CATEGORIES = [...STICKER_CATEGORIES, { id: "classic", label: "Classic" }] as const;
+const KINDS = ["initials", "sticker", "photo"] as const;
+const CATEGORIES = [...STICKER_CATEGORIES.map((c) => c.id), "classic"] as const;
 type Category = StickerCategory | "classic";
 
 /** Initials, a sticker or a photo: one choice at a time, with only that choice's controls. */
@@ -31,6 +32,7 @@ export function AvatarPicker({ avatar, onChange, savedPath, hasPhoto, picking, b
   /** The surrounding surface's side padding: scrolling rows run to its edge. */
   bleed: number;
 }) {
+  const t = useMessages().account.profile;
   const current = stickerById(avatar.sticker) as { category?: StickerCategory; tone?: number } | undefined;
   const [category, setCategory] = useState<Category>(() => current?.category ?? (avatar.sticker ? "classic" : "people"));
   const [tone, setTone] = useState<number>(current?.tone ?? 0);
@@ -59,7 +61,7 @@ export function AvatarPicker({ avatar, onChange, savedPath, hasPhoto, picking, b
 
   return (
     <>
-      <SegmentedControl label="Avatar type" options={KINDS} value={avatar.kind} onChange={changeKind} />
+      <SegmentedControl label={t.avatarType} options={KINDS.map((value) => ({ value, label: t.kinds[value] }))} value={avatar.kind} onChange={changeKind} />
 
       {avatar.kind === "sticker" ? (
         <>
@@ -75,11 +77,11 @@ export function AvatarPicker({ avatar, onChange, savedPath, hasPhoto, picking, b
             />
           </View>
           {category !== "classic" ? (
-            <SwatchRow label="Skin tone" width={width}>
+            <SwatchRow label={t.skinTone} width={width}>
               {/* No font family on the hands: iOS draws emoji wrongly with one. */}
-              {SKIN_TONES.map((t) => (
-                <Swatch key={t.index} label={`${t.label} skin tone`} selected={tone === t.index} onPress={() => changeTone(t.index)} width={width}>
-                  {(size) => <Text allowFontScaling={false} style={{ fontSize: Math.round(size * 0.5), lineHeight: Math.round(size * 0.68), textAlign: "center", fontFamily: undefined }}>{`🖐${t.modifier}`}</Text>}
+              {SKIN_TONES.map((s) => (
+                <Swatch key={s.index} label={t.toneLabel(t.tones[s.index] ?? s.label)} selected={tone === s.index} onPress={() => changeTone(s.index)} width={width}>
+                  {(size) => <Text allowFontScaling={false} style={{ fontSize: Math.round(size * 0.5), lineHeight: Math.round(size * 0.68), textAlign: "center", fontFamily: undefined }}>{`🖐${s.modifier}`}</Text>}
                 </Swatch>
               ))}
             </SwatchRow>
@@ -89,13 +91,13 @@ export function AvatarPicker({ avatar, onChange, savedPath, hasPhoto, picking, b
 
       {avatar.kind === "photo" ? (
         <View style={layout.photo}>
-          <Button label={hasPhoto ? "Choose another photo" : "Choose a photo"} variant="secondary" fullWidth loading={picking} disabled={busy} onPress={onChoosePhoto} />
-          <Text variant="caption" color="menuMuted">Choose and crop one image. It uploads privately when you save.</Text>
+          <Button label={hasPhoto ? t.chooseAnother : t.choosePhoto} variant="secondary" fullWidth loading={picking} disabled={busy} onPress={onChoosePhoto} />
+          <Text variant="caption" color="menuMuted">{t.photoNote}</Text>
         </View>
       ) : (
-        <SwatchRow label="Background" width={width}>
+        <SwatchRow label={t.background} width={width}>
           {(Object.keys(AVATAR_COLORS) as Avatar["color"][]).map((key) => (
-            <Swatch key={key} label={`${key} background`} selected={avatar.color === key} onPress={() => onChange({ ...avatar, color: key })} width={width} fill={AVATAR_COLORS[key].bg} />
+            <Swatch key={key} label={t.colorLabel(t.colors[key])} selected={avatar.color === key} onPress={() => onChange({ ...avatar, color: key })} width={width} fill={AVATAR_COLORS[key].bg} />
           ))}
         </SwatchRow>
       )}
@@ -108,9 +110,10 @@ function CategoryTabs({ value, onChange, bleed }: { value: Category; onChange: (
   const scroll = useRef<ScrollViewInstance>(null);
   const opened = useRef(false);
   const reduced = useMotionReduced();
+  const t = useMessages().account.profile;
   /** Keep the chosen category, and its neighbours, in view on a narrow phone. */
   function reveal(id: Category, animated: boolean) {
-    const index = CATEGORIES.findIndex((c) => c.id === id);
+    const index = CATEGORIES.indexOf(id);
     if (index >= CATEGORIES.length - 2) scroll.current?.scrollToEnd({ animated });
     else if (index <= 1) scroll.current?.scrollTo({ x: 0, animated });
   }
@@ -120,13 +123,13 @@ function CategoryTabs({ value, onChange, bleed }: { value: Category; onChange: (
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      accessibilityLabel="Sticker categories"
+      accessibilityLabel={t.stickerCategories}
       onContentSizeChange={() => { if (!opened.current) { opened.current = true; reveal(value, false); } }}
       style={{ marginHorizontal: -bleed }}
       contentContainerStyle={[layout.tabs, { paddingHorizontal: bleed }]}
     >
       {CATEGORIES.map((c) => (
-        <Chip key={c.id} label={c.label} selected={value === c.id} onPress={() => { onChange(c.id); reveal(c.id, !reduced); }} />
+        <Chip key={c} label={t.categories[c]} selected={value === c} onPress={() => { onChange(c); reveal(c, !reduced); }} />
       ))}
     </ScrollView>
   );
@@ -159,8 +162,15 @@ function Swatch({ label, selected, onPress, width, fill, children }: { label: st
 
 /** What the preview shows, for people who hear the page. */
 export function describeAvatar(avatar: Avatar, hasPhoto: boolean): string {
-  if (avatar.kind === "sticker") return `Avatar preview: ${stickerById(avatar.sticker)?.label ?? "sticker"}`;
-  return avatar.kind === "photo" && hasPhoto ? "Avatar preview: your photo" : "Avatar preview: your initials";
+  const t = getMessages().account.profile;
+  if (avatar.kind === "sticker") return t.preview(stickerName(avatar.sticker) ?? t.stickerWord);
+  return t.preview(avatar.kind === "photo" && hasPhoto ? t.yourPhoto : t.yourInitials);
+}
+
+/** A sticker's name in the chosen language where the catalog has it; people stickers keep their English names. */
+export function stickerName(id: string | null | undefined): string | undefined {
+  const sticker = stickerById(id);
+  return sticker && (getMessages().account.profile.legacy[sticker.id] ?? sticker.label);
 }
 
 const layout = StyleSheet.create({

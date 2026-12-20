@@ -13,7 +13,7 @@ import {
   CLASS_LABELS,
   describeScan,
   dialFromTel,
-  FALLBACK_REASON,
+  fallbackReason,
   parseUserAmount,
   REASON_MESSAGES,
 } from "@/features/scan/review";
@@ -25,9 +25,7 @@ import { config } from "@/lib/config";
 import type { ClassifyResult, ScanModel } from "@/features/scan/types";
 import { radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
-
-const HANDOFF =
-  "OneLedger will open this instruction on your device. You review and authorize the payment with your mobile network or provider — OneLedger never sees your PIN and can't send money for you.";
+import { useMessages } from "@/i18n/messages";
 
 type Phase =
   | { step: "scanning" }
@@ -47,6 +45,7 @@ type Phase =
 // payment settled. Poster photos are processed on-device and deleted after OCR.
 export default function Scan() {
   const { colors } = useTheme();
+  const m = useMessages().pay;
   const [permission, requestPermission] = useCameraPermissions();
   const [phase, setPhase] = useState<Phase>({ step: "scanning" });
   const [torch, setTorch] = useState(false);
@@ -80,10 +79,10 @@ export default function Scan() {
       const poster = parseMerchantPoster(text);
       setPhase(poster ? { step: "posterReview", poster } : {
         step: "notice",
-        message: "Couldn't read one clear MTN merchant code. Include the full *182*8*1*code# line, move closer and avoid glare. You can also enter the code yourself.",
+        message: m.scan.unclearPoster,
       });
     } catch {
-      if (mounted.current) setPhase({ step: "notice", message: "Couldn't read the poster. Hold steady and try again, or enter the merchant code yourself." });
+      if (mounted.current) setPhase({ step: "notice", message: m.scan.posterFailed });
     }
   }
 
@@ -101,14 +100,14 @@ export default function Scan() {
     if (!res.ok) {
       setPhase(
         res.disabled
-          ? { step: "notice", message: "Scan to pay isn't available on your account right now.", disabled: true }
-          : { step: "notice", message: "OneLedger couldn't check this code. Check your connection and try again." },
+          ? { step: "notice", message: m.scan.disabled, disabled: true }
+          : { step: "notice", message: m.scan.checkFailed },
       );
       return;
     }
     const result: ClassifyResult = res.result;
     if (!result.ok) {
-      setPhase({ step: "notice", message: REASON_MESSAGES[result.reason] ?? FALLBACK_REASON });
+      setPhase({ step: "notice", message: REASON_MESSAGES[result.reason] ?? fallbackReason() });
       return;
     }
     setPhase({ step: "review", raw, model: result.model });
@@ -118,7 +117,7 @@ export default function Scan() {
     return (
       <Screen>
         <Text variant="label" color="textMuted">
-          Checking camera access…
+          {m.scan.cameraChecking}
         </Text>
       </Screen>
     );
@@ -127,17 +126,17 @@ export default function Scan() {
   if (!permission.granted) {
     return (
       <Screen>
-        <ScreenHeader title="Scan to pay" subtitle="Scan a payment QR code or an MTN merchant poster." />
+        <ScreenHeader title={m.scan.title} subtitle={m.scan.permissionSubtitle} />
         <EmptyState
           variant="setup"
           illustration={<FoldFigure pose="guide" height={120} />}
-          title="OneLedger needs the camera to read a payment code"
-          description="QR codes are read directly. Poster photos are read on your phone and deleted after reading. You can still enter a merchant code yourself."
+          title={m.scan.permissionTitle}
+          description={m.scan.permissionBody}
           action={
             permission.canAskAgain ? (
-              <Button label="Allow camera" onPress={requestPermission} />
+              <Button label={m.scan.allowCamera} onPress={requestPermission} />
             ) : (
-              <Button label="Open settings" variant="secondary" onPress={() => Linking.openSettings()} />
+              <Button label={m.scan.openSettings} variant="secondary" onPress={() => Linking.openSettings()} />
             )
           }
         />
@@ -148,15 +147,15 @@ export default function Scan() {
   if (phase.step === "scanning" || phase.step === "checking" || phase.step === "readingPoster") {
     return (
       <Screen>
-        <ScreenHeader title="Scan to pay" subtitle={mode === "qr" ? "Point your camera at the merchant’s payment QR code." : "Fit the merchant name and full *182*8*1*code# line inside the frame."} />
+        <ScreenHeader title={m.scan.title} subtitle={mode === "qr" ? m.scan.qrSubtitle : m.scan.posterSubtitle} />
         <View style={{ flexDirection: "row", gap: space[2] }}>
-          <View style={{ flex: 1 }}><Button label="QR code" fullWidth variant={mode === "qr" ? "primary" : "secondary"} disabled={phase.step !== "scanning"} onPress={() => setMode("qr")} /></View>
-          <View style={{ flex: 1 }}><Button label="Merchant poster" fullWidth variant={mode === "poster" ? "primary" : "secondary"} disabled={phase.step !== "scanning"} onPress={() => setMode("poster")} /></View>
+          <View style={{ flex: 1 }}><Button label={m.scan.qrTab} fullWidth variant={mode === "qr" ? "primary" : "secondary"} disabled={phase.step !== "scanning"} onPress={() => setMode("qr")} /></View>
+          <View style={{ flex: 1 }}><Button label={m.scan.posterTab} fullWidth variant={mode === "poster" ? "primary" : "secondary"} disabled={phase.step !== "scanning"} onPress={() => setMode("poster")} /></View>
         </View>
         <View
           style={{ height: 320, borderRadius: radii.card, overflow: "hidden", backgroundColor: colors.surface }}
           accessible
-          accessibilityLabel="Camera viewfinder"
+          accessibilityLabel={m.scan.viewfinder}
         >
           <CameraView
             ref={camera}
@@ -176,17 +175,17 @@ export default function Scan() {
           </View>
         </View>
         <Text variant="label" color="textSecondary" accessibilityRole="alert">
-          {phase.step === "readingPoster" ? "Reading the poster…" : phase.step === "checking" ? "Checking the code…" : mode === "poster" ? "Hold steady, then tap Read merchant poster." : "Camera is on. Position the QR code inside the frame."}
+          {phase.step === "readingPoster" ? m.scan.readingPoster : phase.step === "checking" ? m.scan.checking : mode === "poster" ? m.scan.holdSteady : m.scan.cameraOn}
         </Text>
         {mode === "poster" ? <>
-          <Text variant="caption" color="textMuted">The photo is read on your phone and deleted after reading. Check handwritten digits carefully.</Text>
-          {canReadPoster ? <Button label="Read merchant poster" accessibilityLabel="Read merchant poster" loading={phase.step === "readingPoster"} disabled={!cameraReady || phase.step !== "scanning"} onPress={() => void readPoster()} /> :
-            <Text accessibilityRole="alert">Poster reading is unavailable in this build. Enter the merchant code below.</Text>}
-          <Button label="Enter merchant code" variant="secondary" disabled={phase.step !== "scanning"} onPress={() => router.replace({ pathname: "/pay-new", params: { type: "pay_merchant" } })} />
+          <Text variant="caption" color="textMuted">{m.scan.photoNote}</Text>
+          {canReadPoster ? <Button label={m.scan.readPoster} accessibilityLabel={m.scan.readPoster} loading={phase.step === "readingPoster"} disabled={!cameraReady || phase.step !== "scanning"} onPress={() => void readPoster()} /> :
+            <Text accessibilityRole="alert">{m.scan.posterUnavailable}</Text>}
+          <Button label={m.scan.enterCode} variant="secondary" disabled={phase.step !== "scanning"} onPress={() => router.replace({ pathname: "/pay-new", params: { type: "pay_merchant" } })} />
         </> : null}
         <Button
           disabled={phase.step !== "scanning"}
-          label={torch ? "Turn off flashlight" : "Turn on flashlight"}
+          label={torch ? m.scan.torchOff : m.scan.torchOn}
           variant="secondary"
           onPress={() => setTorch((t) => !t)}
         />
@@ -197,11 +196,11 @@ export default function Scan() {
   if (phase.step === "notice") {
     return (
       <Screen>
-        <ScreenHeader title="Scan to pay" />
+        <ScreenHeader title={m.scan.title} />
         <Card style={{ gap: space[3] }}>
           <Text accessibilityRole="alert">{phase.message}</Text>
-          {phase.disabled ? null : <Button label="Scan again" onPress={scanAgain} />}
-          {mode === "poster" && !phase.disabled ? <Button label="Enter merchant code" variant="secondary" onPress={() => router.replace({ pathname: "/pay-new", params: { type: "pay_merchant" } })} /> : null}
+          {phase.disabled ? null : <Button label={m.scan.again} onPress={scanAgain} />}
+          {mode === "poster" && !phase.disabled ? <Button label={m.scan.enterCode} variant="secondary" onPress={() => router.replace({ pathname: "/pay-new", params: { type: "pay_merchant" } })} /> : null}
         </Card>
       </Screen>
     );
@@ -210,14 +209,13 @@ export default function Scan() {
   if (phase.step === "awaiting") {
     return (
       <Screen>
-        <ScreenHeader title="Awaiting confirmation" />
+        <ScreenHeader title={m.scan.awaitingTitle} />
         <Card style={{ gap: space[3] }}>
           <Text color="textSecondary">
-            OneLedger opened the instruction on your device. Authorize it with your provider. OneLedger marks a payment confirmed
-            only when it sees matching evidence — opening the dialer is not proof of payment.
+            {m.scan.awaitingBody}
           </Text>
-          <Button label="Scan again" onPress={scanAgain} />
-          <Button label="Done" variant="ghost" onPress={() => router.back()} />
+          <Button label={m.scan.again} onPress={scanAgain} />
+          <Button label={m.common.done} variant="ghost" onPress={() => router.back()} />
         </Card>
       </Screen>
     );
@@ -238,6 +236,7 @@ function ReviewStep({
   onScanAgain: () => void;
 }) {
   const { raw, model } = phase;
+  const m = useMessages().pay;
   const review = describeScan(model);
   const [amountText, setAmountText] = useState("");
   const [amountError, setAmountError] = useState<string | null>(null);
@@ -246,7 +245,7 @@ function ReviewStep({
 
   const again = (
     <View style={{ gap: space[2] }}>
-      <Button label="Scan again" variant="secondary" onPress={onScanAgain} />
+      <Button label={m.scan.again} variant="secondary" onPress={onScanAgain} />
     </View>
   );
 
@@ -267,7 +266,7 @@ function ReviewStep({
     const res = await prepareScan(raw, amountMinor);
     inFlight.current = false;
     if (!res.ok) {
-      setPhase({ step: "notice", message: "OneLedger couldn't prepare this payment. Try again." });
+      setPhase({ step: "notice", message: m.scan.prepareFailed });
       return;
     }
     const o = res.outcome;
@@ -277,16 +276,16 @@ function ReviewStep({
       setAmountError(AMOUNT_ERRORS.required);
       setPhase({ step: "review", raw, model });
     } else if (o.status === "currency_unsupported") {
-      setPhase({ step: "notice", message: "OneLedger can only continue a scanned payment in RWF right now." });
+      setPhase({ step: "notice", message: m.scan.rwfOnly });
     } else if (o.status === "unsupported") {
       setPhase({
         step: "notice",
-        message: "OneLedger can't continue this code from a scan. It has no verified USSD path for this provider yet.",
+        message: m.scan.unsupported,
       });
     } else if (o.status === "feature_disabled") {
-      setPhase({ step: "notice", message: "Scan to pay isn't available on your account right now.", disabled: true });
+      setPhase({ step: "notice", message: m.scan.disabled, disabled: true });
     } else {
-      setPhase({ step: "notice", message: "OneLedger couldn't prepare this payment. Try again." });
+      setPhase({ step: "notice", message: m.scan.prepareFailed });
     }
   }
 
@@ -302,7 +301,7 @@ function ReviewStep({
   const fields = (
     <Card style={{ gap: space[2] }}>
       <Text variant="caption" color="textMuted">
-        What was scanned
+        {m.scan.scanned}
       </Text>
       {review.rows.map((row) => (
         <View key={row.label} style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
@@ -325,13 +324,11 @@ function ReviewStep({
   if (!review.isActionable) {
     return (
       <Screen>
-        <ScreenHeader title="Review this payment" />
+        <ScreenHeader title={m.scan.reviewTitle} />
         {fields}
         {notices}
         <Text variant="label" color="textSecondary">
-          {review.blocked === "currency"
-            ? "OneLedger can only continue a scanned payment in RWF right now."
-            : "OneLedger can't continue this code from a scan. It has no verified USSD path for this provider yet."}
+          {review.blocked === "currency" ? m.scan.rwfOnly : m.scan.unsupported}
         </Text>
         {again}
       </Screen>
@@ -342,13 +339,13 @@ function ReviewStep({
     const dial = dialFromTel(phase.telHref);
     return (
       <Screen>
-        <ScreenHeader title="Review this payment" />
+        <ScreenHeader title={m.scan.reviewTitle} />
         {fields}
         {notices}
-        <SafetyNote>{HANDOFF}</SafetyNote>
+        <SafetyNote>{m.scan.handoff}</SafetyNote>
         <DialCode code={dial} />
         <Button
-          label="Share or copy code"
+          label={m.common.shareOrCopyCode}
           variant="secondary"
           fullWidth
           onPress={async () => {
@@ -356,13 +353,13 @@ function ReviewStep({
               const r = await Share.share({ message: dial });
               if (r.action === Share.sharedAction) await record(phase.intentId, "copy", "copied");
             } catch {
-              setNote("Couldn't open the share sheet. Select the code above and copy it.");
+              setNote(m.review.shareFailed);
             }
           }}
         />
         {Platform.OS === "android" ? (
           <Button
-            label={review.isMenu ? "Open USSD menu" : "Open phone dialer"}
+            label={review.isMenu ? m.scan.openMenu : m.scan.openDialer}
             fullWidth
             onPress={async () => {
               try {
@@ -370,13 +367,13 @@ function ReviewStep({
                 await record(phase.intentId, "dialer", "dialer_opened");
                 setPhase({ step: "awaiting", intentId: phase.intentId });
               } catch {
-                setNote("Couldn't open the dialer. Share or copy the code and dial it yourself.");
+                setNote(m.notices.dialerFailed);
               }
             }}
           />
         ) : (
           <Text variant="caption" color="textMuted">
-            On iPhone, copy the code and dial it in the Phone app.
+            {m.scan.iphone}
           </Text>
         )}
         {note ? (
@@ -391,14 +388,14 @@ function ReviewStep({
 
   return (
     <Screen>
-      <ScreenHeader title="Review this payment" subtitle={CLASS_LABELS[model.class]} />
+      <ScreenHeader title={m.scan.reviewTitle} subtitle={CLASS_LABELS[model.class]} />
       {fields}
       {notices}
-      <SafetyNote>{HANDOFF}</SafetyNote>
+      <SafetyNote>{m.scan.handoff}</SafetyNote>
       {review.needsAmount ? (
         <TextField
-          label="Amount to pay (RWF)"
-          help="This code didn't include an amount — enter it, then check it against the merchant."
+          label={m.scan.amountToPay}
+          help={m.scan.amountHelp}
           value={amountText}
           onChangeText={(t) => {
             setAmountText(t);
@@ -411,11 +408,11 @@ function ReviewStep({
       ) : null}
       {phase.step === "preparing" ? (
         <Text variant="label" color="textMuted" accessibilityRole="alert">
-          Preparing…
+          {m.scan.preparing}
         </Text>
       ) : (
         <Button
-          label={review.isMenu ? "Open USSD menu" : "Prepare payment"}
+          label={review.isMenu ? m.scan.openMenu : m.scan.prepare}
           fullWidth
           disabled={review.needsAmount && amountText.trim() === ""}
           onPress={prepare}
@@ -427,20 +424,21 @@ function ReviewStep({
 }
 
 function PosterReview({ poster, onScanAgain }: { poster: MerchantPoster; onScanAgain: () => void }) {
+  const m = useMessages().pay;
   const [code, setCode] = useState(poster.merchantCode);
   const [name, setName] = useState(poster.name);
   const recipient = parseRecipient("pay_merchant", code);
   return (
     <Screen>
-      <ScreenHeader title="Check merchant details" subtitle="MTN MoMoPay poster" />
-      <Text>Compare every digit with the poster, including any leading zero. The name was read from the poster and has not been verified by MTN.</Text>
-      <TextField label="Merchant code" value={code} onChangeText={setCode} keyboardType="number-pad" error={recipient.ok ? undefined : recipient.message} />
-      <TextField label="Merchant name (optional)" value={name} onChangeText={setName} maxLength={100} />
-      <Button label="Continue to merchant payment" disabled={!recipient.ok} onPress={() => {
+      <ScreenHeader title={m.scan.checkMerchant} subtitle={m.scan.posterKind} />
+      <Text>{m.scan.compare}</Text>
+      <TextField label={m.common.merchantCode} value={code} onChangeText={setCode} keyboardType="number-pad" error={recipient.ok ? undefined : recipient.message} />
+      <TextField label={m.scan.merchantName} value={name} onChangeText={setName} maxLength={100} />
+      <Button label={m.scan.toMerchant} disabled={!recipient.ok} onPress={() => {
         if (!recipient.ok) return;
         router.replace({ pathname: "/pay-new", params: { type: "pay_merchant", merchantCode: recipient.merchantCode, merchantName: name.trim() } });
       }} />
-      <Button label="Scan again" variant="secondary" onPress={onScanAgain} />
+      <Button label={m.scan.again} variant="secondary" onPress={onScanAgain} />
     </Screen>
   );
 }

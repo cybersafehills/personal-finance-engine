@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { bearerGet, failureForOutcome, failureForStatus, type BearerFailure } from "@/api/bearer";
 import { minor } from "./parse";
 
@@ -71,19 +72,19 @@ function parseWallet(value: unknown, days: ForecastDays): WalletForecast | null 
 
 export function parseForecast(status: number, body: unknown, scope: ForecastScope): ForecastResult {
   if (status === 422) {
-    return { ok: false, reason: "error", message: "There’s too much activity or an amount couldn’t be verified for this forecast. Try a single wallet." };
+    return { ok: false, reason: "error", message: getMessages().insights.errors.tooMuchForecast };
   }
-  if (status !== 200) return { ok: false, ...failureForStatus(status, "Your cash-flow forecast", body) };
+  if (status !== 200) return { ok: false, ...failureForStatus(status, getMessages().insights.errors.whatForecast, body) };
   if (!object(body) || body.ok !== true || body.workspace_id !== scope.workspaceId ||
     body.account_id !== scope.accountId || body.horizon_days !== scope.days ||
     !instant(body.computed_at) || !Array.isArray(body.forecasts)) {
-    return { ok: false, reason: "error", message: "Couldn’t verify the forecast for this Space and date range." };
+    return { ok: false, reason: "error", message: getMessages().insights.errors.unverifiedForecast };
   }
   const wallets: WalletForecast[] = [];
   for (const raw of body.forecasts) {
     const wallet = parseWallet(raw, scope.days);
     if (!wallet || (scope.accountId && wallet.id !== scope.accountId) || wallets.some((entry) => entry.id === wallet.id)) {
-      return { ok: false, reason: "error", message: "Couldn’t verify the wallet forecast." };
+      return { ok: false, reason: "error", message: getMessages().insights.errors.unverifiedWalletForecast };
     }
     wallets.push(wallet);
   }
@@ -96,5 +97,5 @@ export async function fetchForecast(scope: ForecastScope): Promise<ForecastResul
   const result = await bearerGet(`/api/mobile/insights/forecast?${query}`);
   return result.kind === "response"
     ? parseForecast(result.status, result.body, scope)
-    : { ok: false, ...failureForOutcome(result, "Your cash-flow forecast") };
+    : { ok: false, ...failureForOutcome(result, getMessages().insights.errors.whatForecast) };
 }

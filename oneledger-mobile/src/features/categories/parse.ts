@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
 
 import type { CategoriesData, CategoryTotal } from "./types";
@@ -29,7 +30,7 @@ export function parseCategoriesResponse(status: number, body: unknown): Categori
     };
   }
   if (status === 200) {
-    return { ok: false, reason: "error", message: "The categories response wasn't understood." };
+    return { ok: false, reason: "error", message: getMessages().activity.categories.badResponse };
   }
   return { ok: false, ...failureForStatus(status, "Your categories") };
 }

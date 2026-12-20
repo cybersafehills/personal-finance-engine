@@ -5,6 +5,7 @@
 
 import { accountNetwork, normalizeRwandaMsisdn } from "./target";
 import type { PayerAccount } from "./accounts";
+import { getMessages } from "@/i18n/messages";
 
 export type PayKind = "pay_person" | "pay_merchant";
 
@@ -21,12 +22,12 @@ export function parseRecipient(kind: PayKind, input: string): Recipient {
     const msisdn = normalizeRwandaMsisdn(text);
     return msisdn
       ? { ok: true, msisdn }
-      : { ok: false, message: "Enter a Rwandan mobile number, like 078 123 4567." };
+      : { ok: false, message: getMessages().pay.newForm.personHint };
   }
   const code = text.replace(/\s/g, "");
   return MERCHANT_CODE.test(code)
     ? { ok: true, merchantCode: code }
-    : { ok: false, message: "Enter the merchant code: 3 to 12 digits." };
+    : { ok: false, message: getMessages().pay.common.merchantCodeDigits };
 }
 
 /**

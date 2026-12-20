@@ -15,20 +15,19 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { CenteredMark } from "@/components/brand/CenteredMark";
 import { Button, Text } from "@/components/ds";
+import { useMessages } from "@/i18n/messages";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
-const PAGES = [
-  { title: "All your money, one clear ledger", text: "See your balances and every transaction in one place." },
-  { title: "Less typing for MoMo", text: "Connect your phone, and supported messages can be added without typing." },
-  { title: "Know where you stand", text: "Set a budget and see how your month is going." },
-] as const;
+/** How many pages there are; the words are in the catalog (growth.welcome.pages). */
+const PAGE_COUNT = 3;
 
 // The pictures are made-up examples, so screen readers skip them: the title and
 // sentence under each one carry the message.
 function Art({ index, height }: { index: number; height: number }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const m = useMessages().growth.welcome;
   const fold = Math.round(Math.min(200, height * 0.52));
   return (
     <View style={[styles.stage, { height }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -41,11 +40,11 @@ function Art({ index, height }: { index: number; height: number }) {
           <View style={styles.pair}>
             <View style={styles.samples}>
               <View style={styles.sample}>
-                <Text variant="caption" color="textMuted">Groceries</Text>
+                <Text variant="caption" color="textMuted">{m.groceries}</Text>
                 <Text variant="bodyStrong">−18,500</Text>
               </View>
               <View style={styles.sample}>
-                <Text variant="caption" color="textMuted">Received</Text>
+                <Text variant="caption" color="textMuted">{m.received}</Text>
                 <Text variant="bodyStrong" color="moneyPositive">+120,000</Text>
               </View>
             </View>
@@ -55,7 +54,7 @@ function Art({ index, height }: { index: number; height: number }) {
       ) : index === 1 ? (
         <>
           <View style={styles.message}>
-            <Text variant="caption" color="textMuted">MoMo message</Text>
+            <Text variant="caption" color="textMuted">{m.momoMessage}</Text>
             <View style={[styles.line, { width: "92%" }]} />
             <View style={[styles.line, { width: "62%" }]} />
           </View>
@@ -66,7 +65,7 @@ function Art({ index, height }: { index: number; height: number }) {
             <Feather name="check" size={18} color={colors.accent} />
             <View style={styles.recordedText}>
               <Text variant="bodyStrong">Aline Uwase</Text>
-              <Text variant="caption" color="textMuted">In your ledger</Text>
+              <Text variant="caption" color="textMuted">{m.inLedger}</Text>
             </View>
             <Text variant="bodyStrong" color="moneyPositive">+120,000</Text>
           </View>
@@ -75,11 +74,11 @@ function Art({ index, height }: { index: number; height: number }) {
         <>
           <View style={styles.budget}>
             <View style={styles.budgetHead}>
-              <Text variant="bodyStrong">Monthly budget</Text>
-              <Text variant="bodyStrong">67% used</Text>
+              <Text variant="bodyStrong">{m.monthlyBudget}</Text>
+              <Text variant="bodyStrong">{m.used}</Text>
             </View>
             <View style={styles.track}><View style={styles.used} /></View>
-            <Text variant="caption" color="textMuted">RWF 106,000 left</Text>
+            <Text variant="caption" color="textMuted">{m.left}</Text>
           </View>
           <View style={styles.centre}>
             <FoldFigure pose="spending-review" height={fold} />
@@ -100,6 +99,9 @@ export function WelcomePages({
   onCreateAccount?: () => void;
 }) {
   const styles = useStyles();
+  const all = useMessages();
+  const m = all.growth.welcome;
+  const PAGES = m.pages.slice(0, PAGE_COUNT);
   const window = useWindowDimensions();
   const width = Math.min(window.width, 480);
   const stageHeight = Math.round(Math.max(300, Math.min(400, window.height * 0.46)));
@@ -121,7 +123,7 @@ export function WelcomePages({
           <CenteredMark width={52} style={styles.mark} />
           {last ? null : (
             <Pressable accessibilityRole="button" onPress={onSignIn} hitSlop={8} style={styles.skip}>
-              <Text variant="bodyStrong" color="accent">Skip</Text>
+              <Text variant="bodyStrong" color="accent">{all.common.skip}</Text>
             </Pressable>
           )}
         </View>
@@ -150,18 +152,18 @@ export function WelcomePages({
           </ScrollView>
         </ScrollView>
         <View style={styles.bottom}>
-          <View style={styles.dots} accessible accessibilityLabel={`Page ${index + 1} of ${PAGES.length}`}>
+          <View style={styles.dots} accessible accessibilityLabel={m.page(index + 1, PAGES.length)}>
             {PAGES.map((page, i) => <View key={page.title} style={[styles.dot, i === index && styles.dotOn]} />)}
           </View>
           {!last ? (
-            <Button label="Next" fullWidth onPress={() => go(index + 1)} />
+            <Button label={m.next} fullWidth onPress={() => go(index + 1)} />
           ) : onCreateAccount ? (
             <>
-              <Button label="Create account" fullWidth onPress={onCreateAccount} />
-              <Button label="I already have an account" variant="secondary" fullWidth onPress={onSignIn} />
+              <Button label={m.createAccount} fullWidth onPress={onCreateAccount} />
+              <Button label={m.haveAccount} variant="secondary" fullWidth onPress={onSignIn} />
             </>
           ) : (
-            <Button label="I already have an account" fullWidth onPress={onSignIn} />
+            <Button label={m.haveAccount} fullWidth onPress={onSignIn} />
           )}
         </View>
       </View>

@@ -9,14 +9,19 @@ import { filterDirectory } from "@/features/ussd/directory";
 import { pinFeatured } from "@/features/ussd/featured";
 import { UssdRow } from "@/features/ussd/UssdRow";
 import { getFavouriteIds, getFavourites, getDirectorySnapshot, getUsedServices, toggleFavourite } from "@/features/ussd/queries";
-import { CATEGORY_LABELS, DIRECTORY_CATEGORIES, type DirectoryCategory, type ServiceCodeListItem } from "@/features/ussd/types";
+import { categoryLabel, DIRECTORY_CATEGORIES, type DirectoryCategory, type ServiceCodeListItem } from "@/features/ussd/types";
 import { useQuery } from "@/hooks/useQuery";
+import { INTL_TAG } from "@/i18n/locales";
+import { useMessages } from "@/i18n/messages";
+import { getLocale } from "@/i18n/store";
 import { space } from "@/theme/tokens";
 
 // The USSD directory, as on the web's /pay/ussd: codes for Mobile
 // Money, banking and government services, searchable, with starred favourites.
 // Nothing here dials or pays anything; a code opens its own page.
 export default function UssdDirectory() {
+  const m = useMessages();
+  const words = m.connect.ussd;
   // The Pay sheet opens this on a category ("Buy airtime or data" -> airtime_data).
   const params = useLocalSearchParams<{ category?: string; title?: string }>();
   const initial = (DIRECTORY_CATEGORIES as readonly string[]).includes(params.category ?? "")
@@ -62,24 +67,24 @@ export default function UssdDirectory() {
   const chosen = providersOf(data?.codes ?? []).find((p) => p.slug === providerSlug);
   // Only providers with something to show in the chosen category.
   const providers = providersOf(filterDirectory(data?.codes ?? [], { category: category ?? undefined }));
-  const categoryOptions = DIRECTORY_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }));
+  const categoryOptions = DIRECTORY_CATEGORIES.map((c) => ({ value: c, label: categoryLabel(c)! }));
   const activeFilters = (category !== null ? 1 : 0) + (providerSlug !== null ? 1 : 0);
   function reset() { setQuery(""); setCategory(null); setProviderSlug(null); }
   const offline = data?.cachedAt != null;
 
   return (
     <Screen>
-      <ScreenHeader guideId="ussd-page" title={params.title || "USSD directory"} subtitle="USSD codes for Mobile Money, banking and government services in Rwanda." />
+      <ScreenHeader guideId="ussd-page" title={params.title || words.directoryTitle} subtitle={words.directorySubtitle} />
 
       <Card style={styles.filters}>
-        <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Name, service or code" autoCapitalize="none" returnKeyType="search" />
-        <SelectField label="Category" allLabel="All categories" options={categoryOptions} value={category} onChange={(v) => setCategory(v as DirectoryCategory | null)} />
+        <TextField label={m.common.search} value={query} onChangeText={setQuery} placeholder={words.searchPlaceholder} autoCapitalize="none" returnKeyType="search" />
+        <SelectField label={words.category} allLabel={words.allCategories} options={categoryOptions} value={category} onChange={(v) => setCategory(v as DirectoryCategory | null)} />
         {filtered ? (
           <View style={styles.resetRow}>
             <Text variant="caption" color="textSecondary" accessibilityLiveRegion="polite">
-              {activeFilters > 0 ? `${activeFilters} ${activeFilters === 1 ? "filter" : "filters"} on` : "Searching"}
+              {activeFilters > 0 ? words.filtersOn(activeFilters) : words.searching}
             </Text>
-            <Button label="Reset" size="sm" variant="ghost" onPress={reset} />
+            <Button label={words.reset} size="sm" variant="ghost" onPress={reset} />
           </View>
         ) : null}
       </Card>
@@ -88,25 +93,25 @@ export default function UssdDirectory() {
         ? <ChosenProvider provider={chosen} count={codes.length} onClear={() => setProviderSlug(null)} />
         : <ProviderPicker providers={providers} onPick={setProviderSlug} />}
 
-      {offline ? <Card><Text accessibilityRole="alert">{data?.codes.length ? `Offline directory · saved ${new Date(data.cachedAt!).toLocaleTimeString()}. Connect to recheck availability and open a service. This copy expires after 15 minutes.` : "No unexpired offline directory is saved on this device. Reconnect to load services."}</Text><Button label="Reconnect" variant="secondary" onPress={refresh} /></Card> : null}
+      {offline ? <Card><Text accessibilityRole="alert">{data?.codes.length ? words.offlineSaved(new Date(data.cachedAt!).toLocaleTimeString(INTL_TAG[getLocale()])) : words.offlineEmpty}</Text><Button label={words.reconnect} variant="secondary" onPress={refresh} /></Card> : null}
       {!offline && !filtered ? <DirectoryPreferences part="arrange" favourites={data?.favourites ?? []} refresh={refresh} /> : null}
 
       {loading && !data ? (
-        <SkeletonRows count={6} rowHeight={68} label="Loading services" />
+        <SkeletonRows count={6} rowHeight={68} label={words.loadingServices} />
       ) : error && !data ? (
-        <EmptyState title={error} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
+        <EmptyState title={words.loadFailed} action={<Button label={m.common.tryAgain} variant="secondary" onPress={refresh} />} />
       ) : data ? (
         <>
-          {!filtered && quick.length > 0 ? <Section title="Quick access" codes={quick} favouriteIds={favouriteIds} onStar={star} /> : null}
+          {!filtered && quick.length > 0 ? <Section title={words.quickAccess} codes={quick} favouriteIds={favouriteIds} onStar={star} /> : null}
           {codes.length === 0 ? (
             <EmptyState
-              title={filtered ? "No matching services" : offline ? "Connect to load services" : "The directory is empty"}
-              description={filtered ? "Try a different search term, or clear the filters." : "No published services yet. Check back soon."}
-              action={filtered ? <Button label="Clear filters" variant="secondary" onPress={reset} /> : undefined}
+              title={filtered ? words.noMatch : offline ? words.connectToLoad : words.empty}
+              description={filtered ? words.noMatchHint : words.emptyHint}
+              action={filtered ? <Button label={words.clearFilters} variant="secondary" onPress={reset} /> : undefined}
             />
           ) : (
             <Section
-              title={!filtered && quick.length > 0 ? "All services" : `${codes.length} ${codes.length === 1 ? "service" : "services"}`}
+              title={!filtered && quick.length > 0 ? words.allServices : words.services(codes.length)}
               codes={pinFeatured(codes)}
               readOnly={offline}
               favouriteIds={favouriteIds}
