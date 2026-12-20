@@ -74,13 +74,13 @@ export default function Settings() {
         </MenuGroup>
       ))}
       {Platform.OS === "ios" && Constants.expoConfig?.extra?.iosSystemActions === true && (
-        <MenuGroup title="Widgets & quick actions">
-          <MenuRow icon="smartphone" label="App shortcuts" hint="Hold the OneLedger icon or find OneLedger in Shortcuts. On supported phones, assign a shortcut in Settings › Action Button." />
+        <MenuGroup title={t.settings.systemActions.title}>
+          <MenuRow icon="smartphone" label={t.settings.systemActions.shortcuts.label} hint={t.settings.systemActions.shortcuts.hint} />
           {Number.parseInt(String(Platform.Version), 10) >= 17 && (
-            <MenuRow icon="grid" label="Home and Lock Screens" hint="Edit your Home Screen or customise the Lock Screen. Add a OneLedger widget and edit it to choose a primary action. No amounts are shown." />
+            <MenuRow icon="grid" label={t.settings.systemActions.screens.label} hint={t.settings.systemActions.screens.hint} />
           )}
           {Number.parseInt(String(Platform.Version), 10) >= 18 && (
-            <MenuRow icon="plus-circle" label="Controls" hint="In Control Center, touch and hold, then choose Add a Control and search for OneLedger. You can also replace a Lock Screen control when customising it." />
+            <MenuRow icon="plus-circle" label={t.settings.systemActions.controls.label} hint={t.settings.systemActions.controls.hint} />
           )}
         </MenuGroup>
       )}

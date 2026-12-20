@@ -30,6 +30,10 @@ def install_ledger_actions(root, host_name, identifier)
   intents = host.source_build_phase.files_references.find { |f| f.path&.end_with?('OneLedgerAppIntents.swift') }
   raise 'Missing shared App Intents' unless intents
   [widget, intents].each { |file| ext.source_build_phase.add_file_reference(file, true) }
+  # French for the widget, control and intent text (written by with-native-actions.cjs).
+  strings = group.files.find { |f| f.path == 'Localizable.xcstrings' } || group.new_file('Localizable.xcstrings')
+  ext.resources_build_phase.add_file_reference(strings, true)
+  project.root_object.known_regions |= ['fr']
   host_info = Xcodeproj::Plist.read_from_path(File.join(root, host_name, 'Info.plist'))
   ext.build_configurations.each do |cfg|
     base = host.build_configurations.find { |c| c.name == cfg.name }.build_settings

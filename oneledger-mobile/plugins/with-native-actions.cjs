@@ -31,6 +31,17 @@ function withNativeActions(config, { iosAppIntents = false, iosWidgets = false }
       const filename = 'OneLedgerAppIntents.swift';
       await fs.writeFile(path.join(mod.modRequest.platformProjectRoot, projectName, filename), require('./ios-native-actions.cjs').swiftSource());
       IOSConfig.XcodeUtils.addBuildSourceFileToGroup({ filepath: `${projectName}/${filename}`, groupName: projectName, project: mod.modResults });
+      // French for the intent titles and the Siri and Shortcuts phrases (ios-actions-strings.cjs).
+      const strings = require('./ios-actions-strings.cjs');
+      const catalogs = { 'Localizable.xcstrings': strings.localizable(), 'AppShortcuts.xcstrings': strings.appShortcuts() };
+      if (iosWidgets) catalogs['InfoPlist.xcstrings'] = strings.infoPlist(require('./ios-widgets.cjs').main.map(([, , title]) => title));
+      for (const [name, contents] of Object.entries(catalogs)) {
+        await fs.writeFile(path.join(mod.modRequest.platformProjectRoot, projectName, name), contents);
+        if (!mod.modResults.hasFile(`${projectName}/${name}`)) {
+          IOSConfig.XcodeUtils.addResourceFileToGroup({ filepath: `${projectName}/${name}`, groupName: projectName, project: mod.modResults, isBuildFile: true });
+        }
+      }
+      if (!mod.modResults.pbxProjectSection()[mod.modResults.getFirstProject().uuid].knownRegions.includes('fr')) mod.modResults.addKnownRegion('fr');
       return mod;
     });
   }
@@ -57,6 +68,7 @@ function withNativeActions(config, { iosAppIntents = false, iosWidgets = false }
       const dir = path.join(root, 'OneLedgerActions');
       await fs.mkdir(dir, { recursive: true });
       await fs.writeFile(path.join(dir, 'Actions.swift'), widgets());
+      await fs.writeFile(path.join(dir, 'Localizable.xcstrings'), require('./ios-actions-strings.cjs').localizable());
       await fs.copyFile(path.join(__dirname, 'actions-target.rb'), path.join(dir, 'install.rb'));
       const marker = "require_relative 'OneLedgerActions/install'";
       if (!mod.modResults.contents.includes(marker)) {
