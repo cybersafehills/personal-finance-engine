@@ -31,7 +31,10 @@ export const HOUSE_LABEL = "From OneLedger";
 /** Black + lime, the OneLedger brand: the same in light and dark mode. The lime is the theme's brand token. */
 const INK = { ink: "rgb(17,17,17)", inkAlt: "rgb(31,42,18)", onInk: "rgb(255,255,255)", onInkMuted: "rgba(255,255,255,0.74)", onLime: "rgb(17,17,17)" } as const;
 function useHouseLook() {
-  return { ...INK, lime: useTheme().colors.brandLime };
+  const { colors, isDark } = useTheme();
+  // In dark mode the black card would melt into the page, so it gets a faint lime outline.
+  const edge = isDark ? { borderWidth: 1, borderColor: withAlpha(colors.brandLime, 0.3) } : null;
+  return { ...INK, lime: colors.brandLime, edge };
 }
 
 /** The Invite friends promotion, only while a referral offer with a reward is running. */
@@ -95,7 +98,7 @@ const open = (promo: HousePromo) => router.push(promo.route);
 export function HouseBanner({ promo }: { promo: HousePromo }) {
   const look = useHouseLook();
   return <Pressable testID={`house-banner-${promo.id}`} accessibilityRole="button" accessibilityLabel={`${promo.title}. ${promo.cta}`} accessibilityHint={HOUSE_LABEL}
-    onPress={() => open(promo)} style={({ pressed }) => [styles.wide, { opacity: pressed ? 0.92 : 1 }]}>
+    onPress={() => open(promo)} style={({ pressed }) => [styles.wide, look.edge, { opacity: pressed ? 0.92 : 1 }]}>
     <Backdrop/>
     <View pointerEvents="none" style={styles.wideArt}><GiftArt size={104}/></View>
     <View style={styles.wideCopy}>
@@ -110,7 +113,7 @@ export function HouseBanner({ promo }: { promo: HousePromo }) {
 export function HouseBar({ promo }: { promo: HousePromo }) {
   const look = useHouseLook();
   return <Pressable testID={`house-bar-${promo.id}`} accessibilityRole="button" accessibilityLabel={`${promo.title}. ${promo.cta}`} accessibilityHint={HOUSE_LABEL}
-    onPress={() => open(promo)} style={({ pressed }) => [styles.bar, { opacity: pressed ? 0.92 : 1 }]}>
+    onPress={() => open(promo)} style={({ pressed }) => [styles.bar, look.edge, { opacity: pressed ? 0.92 : 1 }]}>
     <Backdrop/>
     <View style={[styles.barIcon, { backgroundColor: look.lime }]}><Feather name="gift" size={18} color={look.onLime}/></View>
     <View style={{ flex: 1, gap: 1 }}>
@@ -136,7 +139,7 @@ export function GiveawayBanner({ summary }: { summary: ReferralSummary | null | 
   const endsText = ends && !Number.isNaN(ends.getTime()) ? ends.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : null;
   return <View testID="giveaway-banner" accessible accessibilityRole="summary"
     accessibilityLabel={`Giveaway. ${offerTitle(offer)}.${offer.referrerDays ? ` You get ${daysOf(offer.referrerDays)} of ${plan} ${offer.maxRewards === 1 ? "for your first friend" : "per friend"}.` : ""}${offer.friendDays ? ` Your friend gets ${daysOf(offer.friendDays)} of ${plan}.` : ""}${bonus ? ` Bonus: ${daysOf(bonus.days)} more for ${bonus.friends} friends.` : ""}${endsText ? ` Ends ${endsText}.` : ""}`}
-    style={styles.giveaway}>
+    style={[styles.giveaway, look.edge]}>
     <Backdrop/>
     <View pointerEvents="none" style={styles.giveawayArt}><GiftArt size={132}/></View>
     <View style={[styles.badge, { backgroundColor: look.lime }]}><Feather name="zap" size={12} color={look.onLime}/><Text variant="caption" style={styles.badgeText}>Giveaway{endsText ? ` · ends ${endsText}` : ""}</Text></View>
