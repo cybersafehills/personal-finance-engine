@@ -3,12 +3,12 @@ import Animated, { cubicBezier } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
 import { Text } from "@/components/ds";
-import { radii, space } from "@/theme/tokens";
+import { HINT_INK, HINT_LIGHT, radii, space } from "@/theme/tokens";
 
 const EASE = cubicBezier(0.23, 1, 0.32, 1);
 // The hand sits on top of screenshots of both themes, so it keeps one white-on-black look.
-const HAND = "#FFFFFF";
-const INK = "#111111";
+const HAND = HINT_LIGHT;
+const INK = HINT_INK;
 
 // One loop of each gesture: arrive, press, (stay,) lift.
 const MOVES = {
