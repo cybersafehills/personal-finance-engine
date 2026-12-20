@@ -137,8 +137,17 @@ export function stickersFor(category: StickerCategory, tone: number): StickerEnt
   return STICKER_ROLES.filter((r) => r.category === category).map((r) => build(r, r.toned ? tone : 0));
 }
 
-/** Stickers handed out automatically: real people, never the playful ones. */
-const ASSIGNABLE = PEOPLE_STICKERS.filter((s) => s.category !== 'fun' && s.tone !== 0);
+/**
+ * Roles handed out automatically. Only gender-neutral people: a name carries no
+ * reliable gender, so man/woman/boy/girl roles (and job or activity poses, which read
+ * as objects) are never assigned automatically. They stay in the picker for the user.
+ */
+const NEUTRAL_PEOPLE = new Set(["person", "child", "older-person", "blond", "curly-hair", "white-hair", "red-hair"]);
+
+/** Automatic stickers: neutral people in the five skin tones (never the default yellow). */
+const ASSIGNABLE: readonly StickerEntry[] = STICKER_ROLES
+  .filter((r) => r.toned && NEUTRAL_PEOPLE.has(r.slug))
+  .flatMap((r) => SKIN_TONES.slice(1).map((t) => build(r, t.index)));
 
 /** FNV-1a: tiny, stable across devices and JS engines. */
 export function hashKey(key: string): number {
