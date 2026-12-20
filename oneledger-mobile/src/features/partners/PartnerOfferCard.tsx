@@ -1,5 +1,6 @@
 import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useState } from "react";
+import { useIsFocused } from "expo-router";
 import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { Text } from "@/components/ds";
 import { getMessages, useMessages } from "@/i18n/messages";
@@ -7,6 +8,9 @@ import { useMotionReduced } from "@/motion/preferences";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { useGuides } from "@/features/guides/context";
 import { usePartnerPreview } from "./PartnerPreviewProvider";
+import { OfferSurfaceContext, useOfferSurface } from "./context";
+import { offerCounts } from "./offer-counts";
+import type { CountSurface } from "./counts";
 import { PartnerArtwork } from "./PartnerArtwork";
 import { BrandBackdrop, BrandImage, BrandMark, SponsoredChip, useOfferLook } from "./OfferVisuals";
 import { nextIndex, placementOffers, placementReason, sponsorLabel, type PartnerOffer, type PlacementId, type PlacementPosition } from "./model";
@@ -27,6 +31,7 @@ export function PartnerOfferCard({ offer, compact = false, variant = "banner", o
   const look = useOfferLook(offer);
   const { openOffer } = usePartnerPreview();
   const m = useMessages().growth.partners;
+  const surface = useOfferSurface();
   const styles = useStyles();
   const tile = variant === "tile";
   const { width, fontScale } = useWindowDimensions();
@@ -49,12 +54,12 @@ export function PartnerOfferCard({ offer, compact = false, variant = "banner", o
     <CtaPill look={look}/>
   </>;
   if (offer.assets?.tall && !tile) {
-    return <Pressable testID="partner-banner" accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.tallImage, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
+    return <Pressable testID="partner-banner" accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer, surface)} style={({ pressed }) => [styles.tallImage, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
       <BrandImage uri={offer.assets.tall} label={`${offer.brand}: ${offer.title}`} fallback={<View style={[StyleSheet.absoluteFill, styles.card]}>{generated}</View>}/>
       <View style={{ position: "absolute", left: 12, top: 12 }}><SponsoredChip offer={offer}/></View>
     </Pressable>;
   }
-  return <Pressable testID={`partner-${variant}`} accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.card, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
+  return <Pressable testID={`partner-${variant}`} accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer, surface)} style={({ pressed }) => [styles.card, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
     {generated}
   </Pressable>;
 }
@@ -64,6 +69,7 @@ export function PartnerWideCard({ offer, onDismiss }: { offer: PartnerOffer; onD
   const look = useOfferLook(offer);
   const { openOffer } = usePartnerPreview();
   const m = useMessages().growth.partners;
+  const surface = useOfferSurface();
   const styles = useStyles();
   const generated = <>
     <BrandBackdrop look={look}/>
@@ -76,7 +82,7 @@ export function PartnerWideCard({ offer, onDismiss }: { offer: PartnerOffer; onD
       <CtaPill look={look} small/>
     </View>
   </>;
-  return <Pressable testID="partner-wide" accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.wide, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
+  return <Pressable testID="partner-wide" accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer, surface)} style={({ pressed }) => [styles.wide, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
     {offer.assets?.wide ? <><BrandImage uri={offer.assets.wide} label={`${offer.brand}: ${offer.title}`} fallback={generated}/><View style={{ position: "absolute", left: 12, bottom: 12 }}><SponsoredChip offer={offer}/></View></> : generated}
     {onDismiss ? <Pressable accessibilityRole="button" accessibilityLabel={m.dismissHome} onPress={onDismiss} hitSlop={6} style={({ pressed }) => [styles.wideClose, { opacity: pressed ? 0.6 : 1 }]}><Feather name="x" size={16} color="rgb(255,255,255)"/></Pressable> : null}
   </Pressable>;
@@ -87,6 +93,7 @@ export function PartnerSquareCard({ offer }: { offer: PartnerOffer }) {
   const look = useOfferLook(offer);
   const { openOffer } = usePartnerPreview();
   const m = useMessages().growth.partners;
+  const surface = useOfferSurface();
   const styles = useStyles();
   const generated = <>
     <BrandBackdrop look={look} rings={false}/>
@@ -98,7 +105,7 @@ export function PartnerSquareCard({ offer }: { offer: PartnerOffer }) {
     <Text variant="label" numberOfLines={3} style={[styles.squareHeadline, { color: look.fg }]}>{offer.title}</Text>
     <Text variant="caption" numberOfLines={1} style={[styles.disclosure, { color: look.fgMuted }]}>{offer.brand}</Text>
   </>;
-  return <Pressable testID="partner-square" accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.square, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
+  return <Pressable testID="partner-square" accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer, surface)} style={({ pressed }) => [styles.square, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
     {offer.assets?.square ? <><BrandImage uri={offer.assets.square} label={`${offer.brand}: ${offer.title}`} fallback={generated}/><View style={{ position: "absolute", left: 8, bottom: 8, right: 8 }}><SponsoredChip offer={offer} compact/></View></> : generated}
   </Pressable>;
 }
@@ -108,6 +115,7 @@ export function PartnerOfferBar({ offer }: { offer: PartnerOffer }) {
   const look = useOfferLook(offer);
   const { openOffer } = usePartnerPreview();
   const m = useMessages().growth.partners;
+  const surface = useOfferSurface();
   const styles = useStyles();
   const generated = <>
     <BrandBackdrop look={look} rings={false}/>
@@ -116,7 +124,7 @@ export function PartnerOfferBar({ offer }: { offer: PartnerOffer }) {
     <Feather name="arrow-up-right" size={18} color={look.fg}/>
   </>;
   const image = offer.assets?.bar;
-  return <Pressable testID="partner-bar" accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.bar, image && styles.barImage, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
+  return <Pressable testID="partner-bar" accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer, surface)} style={({ pressed }) => [styles.bar, image && styles.barImage, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
     {image ? <><BrandImage uri={image} label={`${offer.brand}: ${offer.title}`} fallback={generated}/><View style={{ position: "absolute", right: 8, bottom: 6 }}><SponsoredChip offer={offer} compact/></View></> : generated}
   </Pressable>;
 }
@@ -149,6 +157,11 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
     }, config.intervalSec * 1000);
     return () => clearTimeout(timer);
   }, [rotates, current, count, config.loop, config.intervalSec, fade]);
+  const shownIds = mode === "live" && count ? [offers[current]?.id, config.format === "square" && count > 1 ? offers[(current + 1) % count]?.id : undefined].filter((x): x is string => !!x).join(",") : "";
+  // Counted only while this screen is in front and the placement really shows here (slot matches, nothing blocks it).
+  const focused = useIsFocused();
+  const visible = focused && !!shownIds && !(slot && config.position !== slot) && !guides?.active && ready;
+  useEffect(() => { if (visible) for (const offerId of shownIds.split(",")) offerCounts.view(offerId, id); }, [visible, shownIds, id]);
   // A screen with a top and a bottom slot shows the placement only where the platform put it.
   if (slot && config.position !== slot) return null;
   // Customers get a live placement only from the platform; the "why is nothing here" notes are for design review only.
@@ -163,7 +176,7 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
   const pair = format === "square" && count > 1;
   const single = format === "half" || (format === "square" && count <= 1);
   const dots = config.mode === "carousel" && count > 1 ? <View style={styles.dots} accessibilityLabel={m.offerOf(current + 1, count)}>{offers.map((offer, i) => <Pressable key={offer.id} accessibilityRole="button" accessibilityLabel={m.showOffer(i + 1, count)} hitSlop={10} onPress={() => setIndex(i)} style={[styles.dot, { backgroundColor: i === current ? colors.accent : colors.borderStrong, width: i === current ? 18 : 6 }]}/>)}</View> : null;
-  return <View testID={id === "home" ? "partner-home-placement" : `partner-${id}-placement`} style={{ gap: 6 }}>
+  return <OfferSurfaceContext.Provider value={id}><View testID={id === "home" ? "partner-home-placement" : `partner-${id}-placement`} style={{ gap: 6 }}>
     {format === "bar" ? null : <PartnerPreviewNotice/>}
     <Animated.View style={{ opacity: fade }}>
       {format === "bar" ? <PartnerOfferBar offer={first}/>
@@ -173,7 +186,15 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
         : <PartnerWideCard offer={first} onDismiss={id === "home" ? dismissHome : undefined}/>}
     </Animated.View>
     {dots}
-  </View>;
+  </View></OfferSurfaceContext.Provider>;
+}
+/** Counts the listed offers as shown on a screen that is not a placement (the Offers list). Renders nothing. */
+export function OfferViewCounter({ offerIds, surface = "offers" }: { offerIds: string[]; surface?: CountSurface }) {
+  const { mode } = usePartnerPreview();
+  const focused = useIsFocused();
+  const key = mode === "live" && focused ? offerIds.join(",") : "";
+  useEffect(() => { if (key) for (const offerId of key.split(",")) offerCounts.view(offerId, surface); }, [key, surface]);
+  return null;
 }
 export function PartnerHomePlacement({ ready, blockedBy }: { ready: boolean; blockedBy?: string | null }) { return <PartnerPlacement id="home" ready={ready} blockedBy={blockedBy}/>; }
 const useStyles = makeStyles(colors => StyleSheet.create({

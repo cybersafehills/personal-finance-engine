@@ -778,7 +778,9 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Recurring payments (20270320000000): recurring_payments (RLS on, Space members): 211.
 # Four-plan pricing (20270319000000) adds two tables: 210.
 # Phone numbers (20270328000000): user_phone_numbers, phone_verification_codes: 212.
-if [ "$TABLE_COUNT" = "213" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Partner offer counts (20270330000000): partner_measurement and partner_offer_counts
+# (RLS on, service_role read only). 210 + 2 = 212.
+if [ "$TABLE_COUNT" = "215" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1220,10 +1222,12 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Recurring auto-match (20270323000000): undo_recurring_match (security invoker, under the table's RLS) = 302.
 # Four-plan pricing (20270319000000) adds two functions = 297.
 # Phone numbers (20270328000000): set_primary_phone_number, remove_phone_number, save_meter = 300.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "305" ]; then
-  pass "authenticated holds EXECUTE on exactly the 305 functions expected, no more"
+# Partner offer counts (20270330000000): partner_count, console_partner_measurement_set,
+# console_partner_offer_stats. 297 + 3 = 300.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "308" ]; then
+  pass "authenticated holds EXECUTE on exactly the 308 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 305 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 308 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10581,6 +10585,35 @@ check_console "the feed carries the live banner path" "$BRAND_FEED" "wide-000000
 check_console "the feed carries the brand website" "$BRAND_FEED" '"website": "https://acme.example"'
 check_console_ok "an offer's banner can be cleared once paused" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_offer_decide('$PO1', 'pause'); select public.console_partner_asset_clear('$PO1', 'wide');")"
 if psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events where action in ('partners.brand_updated','partners.creative_set','partners.creative_cleared');" | grep -qv '^0$'; then pass "Console: brand and creative changes are audited"; else fail "Console: brand/creative changes were not audited"; fi
+# Anonymous offer counts (20270330000000). PO1 is paused and PO2 (Banking) is live here.
+check_console "the feed says not to count by default" "$(console_call "$USER_A" aal1 "select public.partner_feed();")" '"measure": false'
+check_console "counting is a no-op while measurement is off" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"home\",\"views\":1}]'::jsonb);")" "} 0 $"
+check_console "support cannot switch counting on" "$(console_call "$CON_SUPPORT" aal2 "select public.console_partner_measurement_set(true);")" "not_authorized"
+check_console "an admin cannot switch counting on" "$(console_call "$CON_ADMIN" aal2 "select public.console_partner_measurement_set(true);")" "not_authorized"
+check_console "owner switches counting on" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_measurement_set(true);")" "t"
+check_console "the feed now says to count" "$(console_call "$USER_A" aal1 "select public.partner_feed();")" '"measure": true'
+check_console "a live offer is counted" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"home\",\"views\":3,\"opens\":1}]'::jsonb);")" "} 1 $"
+check_console "counts from another user add to the same total" "$(console_call "$USER_B" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"home\",\"views\":2,\"visits\":1},{\"offer\":\"$PO2\",\"placement\":\"offers\",\"opens\":1}]'::jsonb);")" "} 2 $"
+check_console "a paused offer is skipped, not counted" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO1\",\"placement\":\"home\",\"views\":1}]'::jsonb);")" "} 0 $"
+check_console "too many views in one call are refused" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"home\",\"views\":21}]'::jsonb);")" "invalid_counts"
+check_console "an unknown placement is refused" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"lockscreen\",\"views\":1}]'::jsonb);")" "invalid_counts"
+check_console "a negative count is refused" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"home\",\"opens\":-1}]'::jsonb);")" "invalid_counts"
+check_console "a batch over 30 rows is refused" "$(console_call "$USER_A" aal1 "select public.partner_count((select jsonb_agg(jsonb_build_object('offer','$PO2','placement','home','views',1)) from generate_series(1,31)));")" "invalid_counts"
+PC_ROW="$(psql -d pfe_rls -t -A -c "select views || '/' || opens || '/' || visits from public.partner_offer_counts where offer_id = '$PO2' and placement = 'home';")"
+if [ "$PC_ROW" = "5/1/1" ]; then pass "Console: counts add up per offer, placement and day"; else fail "Console: expected 5/1/1 for PO2 home, got '$PC_ROW'"; fi
+PC_COLS="$(psql -d pfe_rls -t -A -c "select string_agg(column_name, ',' order by column_name) from information_schema.columns where table_schema = 'public' and table_name = 'partner_offer_counts';")"
+if [ "$PC_COLS" = "day,offer_id,opens,placement,updated_at,views,visits" ]; then pass "Console: offer counts hold no user, device or session column"; else fail "Console: partner_offer_counts columns changed: $PC_COLS"; fi
+check_console "a user cannot read counts directly" "$(console_call "$USER_A" aal1 "select count(*) from public.partner_offer_counts;")" "permission denied"
+check_console "a user cannot write counts directly" "$(console_call "$USER_A" aal1 "insert into public.partner_offer_counts (day, offer_id, placement, views) values (current_date, '$PO2', 'home', 999);")" "permission denied"
+check_console "a user cannot read offer results" "$(console_call "$USER_A" aal2 "select public.console_partner_offer_stats('$PO2');")" "not_authorized"
+PC_STATS="$(console_call "$CON_OWNER" aal2 "select public.console_partner_offer_stats('$PO2', 30);")"
+check_console "offer results carry the 30-day totals" "$PC_STATS" '"totals": {"opens": 2, "views": 5, "visits": 1}'
+check_console "offer results split by placement" "$PC_STATS" '"placement": "offers"'
+check_console "the overview reports the counting switch" "$(console_call "$CON_OWNER" aal2 "select public.console_partners_overview();")" '"measurement_enabled": true'
+if psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events where action = 'partners.measurement_enabled';" | grep -qv '^0$'; then pass "Console: switching counting on is audited"; else fail "Console: no audit row for the counting switch"; fi
+check_console "owner switches counting off" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_measurement_set(false);")" "f"
+check_console "nothing is counted once switched off" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"home\",\"views\":1}]'::jsonb);")" "} 0 $"
+
 # ===========================================================================
 # Provider tariffs (20270107000000_provider_tariffs). Clients see verified
 # tariffs only; verification needs tiers; verified tariffs are frozen; tiers
