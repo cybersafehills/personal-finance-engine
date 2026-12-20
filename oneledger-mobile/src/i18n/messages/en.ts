@@ -614,6 +614,8 @@ const en = {
       priceA11y: (label: string, price: string | null, free: string | null) => `${label}, ${price ?? "not available right now"}${free ? `, ${free}` : ""}`,
       per: (price: string, unit: string) => `${price} per ${unit}`,
       perUnit: (unit: string) => `per ${unit}`,
+      toBusiness: "For a business? See Business",
+      toPersonal: "See the personal plans",
       recommended: "Recommended",
       compare: "Compare all features",
       restore: "Restore purchases",

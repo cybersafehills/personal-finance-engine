@@ -30,7 +30,7 @@ it("persists a deliberate plan change without granting access and rejects arbitr
   setParams({context:"onboarding",activation:"https://evil.test"});
   await render(<PlanAndBilling/>);
   await waitFor(()=>expect(screen.getByRole("radio",{name:"Monthly, $2.69 per month"}).props.accessibilityState.checked).toBe(true));
-  await fireEvent.press(screen.getByRole("button",{name:"Show Business"}));
+  await fireEvent.press(screen.getByRole("button",{name:"For a business? See Business"}));
   expect(screen.getByRole("radio",{name:"Monthly, $9.99 per month"})).toBeChecked();
   await fireEvent.press(screen.getByRole("button",{name:"Continue with Free"}));
   await waitFor(()=>expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({selection:{plan:"business",interval:"monthly"},source:"explicit"})));

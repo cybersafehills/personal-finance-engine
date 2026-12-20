@@ -43,6 +43,7 @@ jest.mock("expo-router", () => {
     router: { push: (p: unknown) => mockPush(p), replace: jest.fn(), back: jest.fn(), canGoBack: () => true, dismissTo: jest.fn() },
     Stack: { Screen: () => null },
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+    useIsFocused: () => true,
     useLocalSearchParams: () => ({ email: "me@example.com" }),
   };
 });
@@ -52,7 +53,8 @@ jest.mock("@/lib/config", () => {
 });
 jest.mock("react-native-safe-area-context", () => {
   const { View } = jest.requireActual("react-native");
-  return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
+  const { createContext } = jest.requireActual("react");
+  return { SafeAreaView: View, SafeAreaInsetsContext: createContext(null), useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
 const mockStore = new Map<string, string>();
 jest.mock("@/lib/device-store", () => ({
@@ -62,11 +64,11 @@ jest.mock("@/lib/device-store", () => ({
     remove: async (k: string) => { mockStore.delete(k); },
   },
 }));
-jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ signUp: (e: string, p: string) => mockSignUp(e, p), verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: jest.fn(), signOut: () => mockSignOut() }) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ signUp: (e: string, p: string) => mockSignUp(e, p), verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: jest.fn(), signOut: () => mockSignOut() }) }));
 jest.mock("@/features/auth/pending-signup", () => ({ loadPendingSignupDetails: async () => null, savePendingSignup: async () => {} }));
 jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ ...mockLock, setEnabled: (v: boolean) => mockSetLock(v), releaseAfterSignIn: jest.fn() }) }));
 jest.mock("@/features/capture/capture", () => ({ captureSupported: true }));
-jest.mock("@/features/onboarding/SetupGate", () => ({ useSetupGate: () => ({ loading: false, state: mockSaved, refresh: async () => {} }) }));
+jest.mock("@/features/onboarding/SetupGate", () => ({ useSetupGate: () => ({ loading: false, state: mockSaved, refresh: async () => {} }), useOnboardingIntent: () => mockSaved.intent }));
 jest.mock("@/features/onboarding/service", () => ({
   saveProfile: (x: unknown) => mockProfile(x),
   saveContactPhone: (x: unknown) => mockPhone(x),
@@ -78,8 +80,8 @@ jest.mock("@/features/onboarding/service", () => ({
 }));
 jest.mock("@/features/onboarding/phone-verification", () => ({ sendPhoneCode: async () => ({ kind: "unavailable" }), checkPhoneCode: jest.fn(), makePhonePrimary: jest.fn() }));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "space-1" }) }));
-jest.mock("@/features/growth/profile", () => ({ loadGrowthProfile: async () => mockGrowth, saveGrowthProfile: (x: unknown) => mockSaveGrowth(x), markPaywallSeen: () => mockMarkSeen() }));
-jest.mock("@/features/plan/queries", () => ({ loadPlan: async () => ({ plan: mockPlan }) }));
+jest.mock("@/features/growth/profile", () => ({ loadGrowthProfile: async () => mockGrowth, loadGrowthPresentation: async () => null, saveGrowthProfile: (x: unknown) => mockSaveGrowth(x), markPaywallSeen: () => mockMarkSeen() }));
+jest.mock("@/features/plan/queries", () => ({ loadPlan: async () => ({ plan: mockPlan }), loadCredits: async () => null }));
 let mockPlansVisible = true;
 jest.mock("@/features/plan/visibility", () => ({ plansVisible: () => mockPlansVisible }));
 
@@ -91,7 +93,7 @@ beforeEach(() => {
   mockVerify.mockReset().mockResolvedValue({ ok: true });
   mockHasAccount.mockReset().mockResolvedValue(true);
   mockSetLock.mockReset().mockResolvedValue(true);
-  mockGrowth = null;
+  mockGrowth = { ...offered(), paywallSeen: true };
   mockPlan = "free";
   mockPlansVisible = true;
   mockLock = { available: false, enabled: false };
@@ -358,30 +360,39 @@ test("offers the app lock when the phone has one, and it can be skipped", async 
   await header("You've reached camp");
 });
 
-test("shows plans before finishing, keeps a changed choice and marks them seen first", async () => {
+test("shows the plans screen before finishing, keeps a changed choice and marks them seen first", async () => {
   mockSaved.step = "setup";
   mockGrowth = offered();
   await render(<Setup />);
   await press(COPY.ready.cta);
-  await header(COPY.plans.title);
+  await header("OneLedger Personal Plus");
   expect(mockComplete).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole("radio", { name: /Business/ }));
-  await press(COPY.plans.cta);
+  await press("For a business? See Business");
+  await press("Continue with Free");
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(calls).toEqual(["choice", "seen", "complete"]);
   expect(mockSaveGrowth).toHaveBeenCalledWith(expect.objectContaining({ selection: { plan: "business", interval: "yearly" }, source: "explicit" }));
 });
 
-test("never shows plans while they cannot be bought", async () => {
+test("opens the Business screen when the account is for a business", async () => {
+  mockSaved.step = "setup";
+  mockSaved.intent = "business";
+  mockGrowth = null;
+  await render(<Setup />);
+  await press(COPY.ready.cta);
+  await header("OneLedger Business");
+  expect(screen.getByRole("button", { name: "See the personal plans" })).toBeTruthy();
+});
+
+test("shows the plans screen in setup before the store can sell, with a way on for free", async () => {
   mockPlansVisible = false;
   mockSaved.step = "setup";
-  mockGrowth = offered();
+  mockGrowth = null;
   await render(<Setup />);
-  await header("You've reached camp");
-  await press("Continue to my finances");
+  await press(COPY.ready.cta);
+  await header("OneLedger Personal Plus");
+  await press("Continue with Free");
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
-  expect(screen.queryByRole("header", { name: COPY.plans.title })).toBeNull();
-  expect(mockMarkSeen).not.toHaveBeenCalled();
 });
 
 test("never shows plans to a paid Space", async () => {

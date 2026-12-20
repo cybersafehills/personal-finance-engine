@@ -86,7 +86,7 @@ describe("Free trial screens", () => {
   it("never offer Business a trial", async () => {
     await render(<PlanAndBilling />);
     await waitFor(() => expect(mockLoad).toHaveBeenCalled());
-    await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
+    await fireEvent.press(screen.getByRole("button", { name: "For a business? See Business" }));
     expect(screen.queryByRole("button", { name: "Try Business for free" })).toBeNull();
     expect(screen.getByRole("button", { name: "Continue with Business" })).toBeTruthy();
   });

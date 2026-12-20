@@ -7,6 +7,7 @@ import { Alert, Platform, type TextInputInstance } from "react-native";
 import { useSession } from "@/features/auth/SessionProvider";
 import { captureSupported } from "@/features/capture/capture";
 import { useLock } from "@/features/lock/LockProvider";
+import { Paywall } from "@/features/plan/Paywall";
 import { FIRST_BALANCE_ROUTE, setAfterSetupRoute } from "@/features/onboarding/after-setup";
 import { CURRENCIES, LOCALES, countryOptions, currencyForCountry, intentOptions, timezoneForCountry, timezoneOptions } from "@/features/onboarding/options";
 import { getMessages, setLocale, useLocale, useMessages } from "@/i18n";
@@ -16,7 +17,6 @@ import { useSetupGate } from "@/features/onboarding/SetupGate";
 
 import { Chips, Choices, JourneyField, Paper, PaperLine, Picked, Problem } from "./Fields";
 import { JourneyFrame, type JourneyFrameProps } from "./JourneyFrame";
-import { JourneyPlans } from "./JourneyPlans";
 import { JOURNEY_STEPS, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
 import { usePhoneStep } from "./usePhoneStep";
@@ -102,7 +102,6 @@ export function JourneySetup() {
   async function onward(to: string | null): Promise<SaveResult> {
     setRoute(to);
     if (!plans.offer) return complete(to);
-    plans.viewed();
     go("plans");
     return { ok: true };
   }
@@ -208,7 +207,7 @@ export function JourneySetup() {
     screen = {
       title: name ? t.readyTitle(name) : copy.title,
       subtitle: copy.sub,
-      primary: { label: plans.offer === null ? t.continueToFinances : copy.cta, loading: busy || plans.checking, onPress: () => void run(() => onward(null), () => {}) },
+      primary: { label: plans.offer === false ? t.continueToFinances : copy.cta, loading: busy || plans.checking, onPress: () => void run(() => onward(null), () => {}) },
       secondary: hasTracking && !plans.checking ? { label: t.setUpRecording, onPress: () => void startTracking() } : undefined,
       children: (
         <Paper>
@@ -244,12 +243,13 @@ export function JourneySetup() {
       children: accountCreated ? null : <JourneyField label={t.accountName} value={accountName} onChangeText={setAccountName} editable={!busy} autoCapitalize="words" maxLength={60} help={t.accountHelp} />,
     };
   } else {
-    screen = {
-      title: copy.title,
-      subtitle: copy.sub,
-      primary: { label: copy.cta, loading: busy, onPress: () => void run(async () => { await plans.close(); return complete(route); }, () => {}) },
-      children: <JourneyPlans plan={plans.plan} interval={plans.interval} reason={plans.offer?.reason ?? ""} onPlan={plans.choosePlan} onInterval={plans.chooseInterval} />,
-    };
+    return (
+      <Paywall setup={{
+        intent: intentKnown ? intent : null,
+        onBack: () => go("ready"),
+        onDone: async () => { const result = await complete(route); return result.ok ? null : result.message; },
+      }} />
+    );
   }
 
   return (

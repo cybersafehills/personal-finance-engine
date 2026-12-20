@@ -9,6 +9,7 @@ import { lookup, useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { PLANS, type PlanId } from "./catalog";
+import { familyOf } from "./family";
 import { PLAN_ROOM } from "./rooms";
 
 // The scenes are 4:3. Each fills a square box; `focus` says which part of the
@@ -23,7 +24,7 @@ const ICONS = ["book-open", "target", "briefcase"] as const;
 const artIndex = (id: PlanId) => PLANS.findIndex(p => p.id === id);
 const GAP = 16;
 
-/** Swipeable mascot boxes, one per plan, with the neighbouring plans peeking in. */
+/** Swipeable mascot boxes, one per plan of the same family, with the neighbour peeking in. */
 export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
   selected: PlanId; onSelect(id: PlanId): void; width: number; tileSize: number;
 }) {
@@ -34,7 +35,9 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
   const dragging = useRef(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [failed, setFailed] = useState<Record<number, boolean>>({});
-  const index = PLANS.findIndex(p => p.id === selected);
+  const plans = familyOf(selected);
+  const shown = PLANS.filter(p => plans.includes(p.id));
+  const index = shown.findIndex(p => p.id === selected);
   const stride = tileSize + GAP;
   const { room, ink } = PLAN_ROOM[selected];
   const w = useMessages().paid.carousel;
@@ -48,8 +51,8 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
   function settled(event: NativeSyntheticEvent<NativeScrollEvent>) {
     if (!dragging.current) return;
     dragging.current = false;
-    const next = Math.max(0, Math.min(PLANS.length - 1, Math.round(event.nativeEvent.contentOffset.x / stride)));
-    if (next !== index) onSelect(PLANS[next].id);
+    const next = Math.max(0, Math.min(shown.length - 1, Math.round(event.nativeEvent.contentOffset.x / stride)));
+    if (next !== index) onSelect(shown[next].id);
   }
   return <View>
     <ScrollView testID="paywall-plan-carousel" ref={scroll} horizontal showsHorizontalScrollIndicator={false}
@@ -59,28 +62,28 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
       onScrollBeginDrag={() => { dragging.current = true; }} onMomentumScrollEnd={settled}
       onScrollEndDrag={event => { if (Math.abs(event.nativeEvent.velocity?.x ?? 1) < 0.01) settled(event); }}
       contentContainerStyle={[styles.deck, { paddingHorizontal: Math.max(0, (width - tileSize) / 2) }]}>
-      {PLANS.map((plan, i) => <View key={plan.id} testID={`paywall-card-${plan.id}`}
+      {shown.map((plan, i) => { const art = artIndex(plan.id); return <View key={plan.id} testID={`paywall-card-${plan.id}`}
         style={[styles.tile, { width: tileSize, height: tileSize, borderRadius: tileSize * 0.16 }, i !== index && styles.aside]}
         accessibilityElementsHidden={i !== index} importantForAccessibility={i !== index ? "no-hide-descendants" : "auto"}>
-        {enabled && !failed[i] ? <Pressable accessible={false} onPress={() => onSelect(plan.id)}>
-          <Image testID={`paywall-art-${plan.id}`} source={ART[artIndex(plan.id)].source} resizeMode="cover"
+        {enabled && !failed[art] ? <Pressable accessible={false} onPress={() => onSelect(plan.id)}>
+          <Image testID={`paywall-art-${plan.id}`} source={ART[art].source} resizeMode="cover"
             // Both dimensions must be set, or a bundled image keeps its own 1448×1086.
-            style={{ width: tileSize * 4 / 3, height: tileSize, marginLeft: -(tileSize / 3) * ART[artIndex(plan.id)].focus }}
-            accessible={false} onError={() => setFailed(old => ({ ...old, [i]: true }))} accessibilityIgnoresInvertColors />
+            style={{ width: tileSize * 4 / 3, height: tileSize, marginLeft: -(tileSize / 3) * ART[art].focus }}
+            accessible={false} onError={() => setFailed(old => ({ ...old, [art]: true }))} accessibilityIgnoresInvertColors />
         </Pressable>
-          : <View style={styles.fallback}><Feather name={ICONS[artIndex(plan.id)]} size={30} color={colors.insightInk}/>
+          : <View style={styles.fallback}><Feather name={ICONS[art]} size={30} color={colors.insightInk}/>
             <Text variant="caption" color="insightInk" style={styles.center}>{activity(plan.id)}</Text>
-            {enabled ? <Pressable accessibilityRole="button" accessibilityLabel={w.retry(plan.name)} style={styles.retry} onPress={() => setFailed(old => ({ ...old, [i]: false }))}><Feather name="refresh-cw" size={16} color={colors.textPrimary}/><Text variant="caption">{w.reload}</Text></Pressable> : null}
+            {enabled ? <Pressable accessibilityRole="button" accessibilityLabel={w.retry(plan.name)} style={styles.retry} onPress={() => setFailed(old => ({ ...old, [art]: false }))}><Feather name="refresh-cw" size={16} color={colors.textPrimary}/><Text variant="caption">{w.reload}</Text></Pressable> : null}
           </View>}
-      </View>)}
+      </View>; })}
     </ScrollView>
-    <View style={styles.name} accessible accessibilityRole="header" accessibilityLabel={`OneLedger ${PLANS[index].name}`}>
+    <View style={styles.name} accessible accessibilityRole="header" accessibilityLabel={`OneLedger ${shown[index].name}`}>
       <Text style={styles.wordmark}>OneLedger</Text>
-      <View style={[styles.tag, { backgroundColor: colors[ink] }]}><Text variant="label" color={room}>{PLANS[index].name}</Text></View>
+      <View style={[styles.tag, { backgroundColor: colors[ink] }]}><Text variant="label" color={room}>{shown[index].name}</Text></View>
     </View>
-    <View style={styles.dots}>{PLANS.map((plan, i) => <Pressable key={plan.id} accessibilityRole="button" accessibilityLabel={w.show(plan.name)} accessibilityState={{ selected: index === i }} onPress={() => onSelect(plan.id)} style={styles.dotTarget}>
+    {shown.length > 1 ? <View style={styles.dots}>{shown.map((plan, i) => <Pressable key={plan.id} accessibilityRole="button" accessibilityLabel={w.show(plan.name)} accessibilityState={{ selected: index === i }} onPress={() => onSelect(plan.id)} style={styles.dotTarget}>
       <View style={[styles.dot, index === i ? styles.dotOn : null]} />
-    </Pressable>)}</View>
+    </Pressable>)}</View> : null}
   </View>;
 }
 const useStyles = makeStyles(c => StyleSheet.create({

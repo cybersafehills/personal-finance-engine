@@ -590,6 +590,8 @@ const fr: Messages = {
       priceA11y: (label, price, free) => `${label}, ${price ?? "indisponible pour le moment"}${free ? `, ${free}` : ""}`,
       per: (price, unit) => `${price} par ${unit}`,
       perUnit: (unit) => `par ${unit}`,
+      toBusiness: "Pour une entreprise ? Voir Business",
+      toPersonal: "Voir les formules personnelles",
       recommended: "Recommandé",
       compare: "Comparer les fonctionnalités",
       restore: "Restaurer les achats",
