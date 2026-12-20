@@ -3,6 +3,8 @@ import type { SupportedCurrency } from "@/lib/money";
 
 import { isShareableLink } from "./input";
 import type { MatchCandidate, PaymentRequest, RequestStatus } from "./types";
+import { serverText } from "@/features/pay/server-text";
+import { getMessages } from "@/i18n/messages";
 
 const STATUSES: readonly RequestStatus[] = ["open", "expired", "cancelled", "marked_paid_by_owner", "matched"];
 const CURRENCIES: readonly SupportedCurrency[] = ["RWF", "EUR", "USD"];
@@ -56,12 +58,12 @@ export function parseCreateResponse(status: number, body: unknown): CreateResult
     if (body.url === null) return { ok: true, id: body.id, url: null };
     // Only a link of exactly the expected shape is ever offered for sharing.
     if (isShareableLink(body.url)) return { ok: true, id: body.id, url: body.url };
-    return { ok: false, message: "Something went wrong. Please try again." };
+    return { ok: false, message: getMessages().pay.requests.generic };
   }
   if (status === 422 && isRecord(body) && typeof body.message === "string" && body.message.length <= 300) {
-    return { ok: false, message: body.message };
+    return { ok: false, message: serverText(body.message) };
   }
-  if (status === 400) return { ok: false, message: "Check the details and try again." };
+  if (status === 400) return { ok: false, message: getMessages().pay.requests.checkDetails };
   const f = failureForStatus(status, "Payment requests");
-  return { ok: false, message: f.message, reason: f.reason };
+  return { ok: false, message: getMessages().pay.failure(f.reason, f.message, "requests"), reason: f.reason };
 }

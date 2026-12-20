@@ -7,7 +7,7 @@ export const GRID_GAP = space[2];
 export const MAX_COLUMNS = 6;
 const MIN_COLUMNS = 3;
 /** Rows of stickers shown at once. A longer category continues on the next page. */
-export const ROWS_PER_PAGE = 3;
+export const ROWS_PER_PAGE = 2;
 
 /** Equal square cells that fill `width` exactly and are never smaller than a touch target. */
 export function stickerGrid(width: number) {

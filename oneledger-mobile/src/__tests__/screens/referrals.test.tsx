@@ -15,7 +15,7 @@ const mockFlags = jest.fn(), mockRemembered = jest.fn();
 jest.mock("@/api/mobile-api", () => ({ fetchMoreFlags: () => mockFlags() }));
 jest.mock("@/features/more/flags-cache", () => ({ useMoreFlags: () => mockRemembered() }));
 
-const offer = { headline: null, message: null, plan: "household", referrerDays: 30, friendDays: 14, milestones: [{ friends: 3, days: 30 }], qualifyTransactions: 5, qualifyActiveDays: 3, qualifyWithinDays: 30, claimWindowDays: 14, maxRewards: 10, reviewed: false, endsAt: null, creditsPerFriend: 0, creditValidMonths: 6 };
+const offer = { headline: null, message: null, plan: "household", referrerDays: 30, friendDays: 14, milestones: [{ friends: 3, days: 30 }], qualifyTransactions: 5, qualifyActiveDays: 3, qualifyWithinDays: 30, claimWindowDays: 14, maxRewards: 10, reviewed: false, endsAt: null, creditsPerFriend: 0, creditValidMonths: 6, credits: 0, creditDays: null };
 const live = { available: true, campaign: "Launch", code: "K7MP2QXR", url: "https://oneledger.me/join/K7MP2QXR", offer, canApply: false, joined: 2, waiting: 1, counted: 1, rewards: [], credits: { remaining: 0, earned: 0, nextExpiry: null }, invitation: null };
 const reward = { id: "r1", kind: "referrer", friends: null, plan: "household", days: 30, status: "running", startsAt: "2026-12-01T00:00:00Z", endsAt: "2026-12-31T00:00:00Z", earnedAt: "2026-12-01T00:00:00Z" };
 const show = async (summary: object) => { mockLoad.mockResolvedValue({ ...live, ...summary }); await render(<Referrals />); };
@@ -35,12 +35,12 @@ it("leads with the offer, the code and a ready-made message", async () => {
   expect(screen.getByLabelText("Joined: 2")).toBeTruthy();
   expect(screen.getByLabelText("Bonus: 30 days more at 3 friends, 1 of 3")).toBeTruthy();
   expect(screen.queryByText("Did someone invite you?")).toBeNull();
-  await fireEvent.press(screen.getByRole("button", { name: "Share invite link" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Share invitation" }));
   // iOS gets the link on its own, so the share sheet shows it as a card; Android gets it in the text.
   const sent = share.mock.calls[0][0] as { message: string; url?: string };
   expect(sent.url ?? sent.message).toContain("https://oneledger.me/join/K7MP2QXR");
   expect(sent.message).toContain("K7MP2QXR");
-  await fireEvent.press(screen.getByRole("button", { name: "Show QR code" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Show a QR code" }));
   expect(screen.getByLabelText("QR code for your OneLedger invitation")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "The rules" }));
   expect(screen.getByText(/They count once they record 5 transactions on 3 different days/)).toBeTruthy();

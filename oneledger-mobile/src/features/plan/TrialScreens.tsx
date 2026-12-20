@@ -3,13 +3,14 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
-import { formatDayMonth } from "@/lib/kigali-time";
+import { useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import type { StoreOffer } from "./billing";
-import { INTERVALS, PLANS, type PlanSelection } from "./catalog";
+import { PLANS, type PlanSelection } from "./catalog";
 import { PlanArt } from "./PlanArt";
 import { PLAN_ROOM } from "./rooms";
 import { firstPaymentDate } from "./trial";
+import { dayMonth as formatDayMonth, everyInterval, intervalLabel, intervalUnit } from "./words";
 
 function Action({ label, busy, onPress }: { label: string; busy?: boolean; onPress(): void }) {
   const styles = useStyles();
@@ -25,36 +26,39 @@ export function TrialTimeline({ selection, offer, now, tileSize, busy, error, on
   const { colors } = useTheme();
   const styles = useStyles();
   const plan = PLANS.find(p => p.id === selection.plan)!;
-  const { label, unit } = INTERVALS[selection.interval];
+  const p = useMessages().paid;
+  const t = p.trial;
+  const label = intervalLabel(selection.interval);
+  const unit = intervalUnit(selection.interval);
   const { price } = offer;
   const days = offer.trialDays ?? 0;
   const { room, ink } = PLAN_ROOM[selection.plan];
   const firstPaymentOn = firstPaymentDate(now, days);
   const steps = [
-    { icon: "unlock", when: "Today", what: `${plan.name} opens in full. You pay nothing.` },
-    { icon: "clock", when: "During your trial", what: "Home shows how many days you have left." },
-    { icon: "credit-card", when: formatDayMonth(firstPaymentOn), what: `First payment of ${price}, then every ${unit} until you cancel.` },
+    { icon: "unlock", when: t.today, what: t.opensInFull(plan.name) },
+    { icon: "clock", when: t.during, what: t.homeShows },
+    { icon: "credit-card", when: formatDayMonth(firstPaymentOn), what: t.firstPayment(price, everyInterval(selection.interval)) },
   ] as const;
   return <>
     <ScrollView testID="trial-timeline" style={styles.scroll} contentContainerStyle={styles.body}>
       <PlanArt plan={selection.plan} size={tileSize}/>
       <View style={styles.heading}>
-        <Text variant="title" accessibilityRole="header" style={styles.center}>How your free trial works</Text>
+        <Text variant="title" accessibilityRole="header" style={styles.center}>{t.howItWorks}</Text>
         <Text color="textSecondary" style={styles.center}>OneLedger {plan.name} · {label}</Text>
       </View>
       <View style={styles.steps}>{steps.map(step => <View key={step.icon} accessible style={styles.step}>
         <View style={[styles.icon, { backgroundColor: colors[room] }]}><Feather name={step.icon} size={16} color={colors[ink]}/></View>
         <View style={styles.grow}><Text variant="bodyStrong">{step.when}</Text><Text variant="caption" color="textSecondary">{step.what}</Text></View>
       </View>)}</View>
-      <Text variant="caption" color="textSecondary" style={styles.center}>To pay nothing, cancel in your App Store subscriptions at least 24 hours before {formatDayMonth(firstPaymentOn)}.</Text>
+      <Text variant="caption" color="textSecondary" style={styles.center}>{t.cancelBefore(formatDayMonth(firstPaymentOn))}</Text>
     </ScrollView>
     <View style={styles.footer}>
       {error ? <Text variant="caption" color="danger" accessibilityRole="alert" style={styles.center}>{error}</Text> : null}
-      <Action label={`Start my ${days}-day free trial`} busy={busy} onPress={onStart}/>
-      <Text variant="caption" style={styles.center}>No payment today · Then {price}/{unit} · Renews until you cancel</Text>
+      <Action label={t.start(days)} busy={busy} onPress={onStart}/>
+      <Text variant="caption" style={styles.center}>{t.noPaymentToday(price, unit)}</Text>
       <View style={styles.links}>
-        <Pressable accessibilityRole="link" accessibilityLabel="Terms of Use" onPress={onTerms} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>Terms</Text></Pressable>
-        <Pressable accessibilityRole="link" accessibilityLabel="Privacy notice" onPress={onPrivacy} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>Privacy</Text></Pressable>
+        <Pressable accessibilityRole="link" accessibilityLabel={p.common.termsOfUse} onPress={onTerms} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>{p.common.terms}</Text></Pressable>
+        <Pressable accessibilityRole="link" accessibilityLabel={p.common.privacyNotice} onPress={onPrivacy} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>{p.common.privacy}</Text></Pressable>
       </View>
     </View>
   </>;
@@ -66,16 +70,16 @@ export function TrialStarted({ selection, price, endsAt, tileSize, onDone }: {
 }) {
   const styles = useStyles();
   const plan = PLANS.find(p => p.id === selection.plan)!;
-  const { unit } = INTERVALS[selection.interval];
+  const t = useMessages().paid.trial;
   return <>
     <ScrollView testID="trial-started" style={styles.scroll} contentContainerStyle={[styles.body, styles.middle]}>
       <PlanArt plan={selection.plan} size={Math.round(tileSize * 1.3)}/>
       <View style={styles.heading}>
-        <Text variant="title" accessibilityRole="header" style={styles.center}>Your {plan.name} trial has started</Text>
-        <Text color="textSecondary" style={styles.center}>Free until {formatDayMonth(endsAt)}. {price ? `Then ${price} every ${unit} until you cancel.` : "Then it renews until you cancel."}</Text>
+        <Text variant="title" accessibilityRole="header" style={styles.center}>{t.started(plan.name)}</Text>
+        <Text color="textSecondary" style={styles.center}>{t.freeUntil(formatDayMonth(endsAt))} {price ? t.thenPrice(price, everyInterval(selection.interval)) : t.thenRenews}</Text>
       </View>
     </ScrollView>
-    <View style={styles.footer}><Action label="Explore OneLedger" onPress={onDone}/></View>
+    <View style={styles.footer}><Action label={t.explore} onPress={onDone}/></View>
   </>;
 }
 const useStyles = makeStyles(c => StyleSheet.create({

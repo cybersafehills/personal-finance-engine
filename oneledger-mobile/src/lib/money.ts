@@ -5,6 +5,8 @@
 // web formatMoney: negatives use the true minus sign "−", like the RWF
 // formatters, instead of Intl's hyphen.
 
+import { getLocale } from "@/i18n/store";
+
 export type SupportedCurrency = "RWF" | "EUR" | "USD";
 
 const CURRENCY_DECIMALS: Record<SupportedCurrency, number> = {
@@ -45,8 +47,23 @@ export function toMinorUnits(
   return sign === "-" ? -magnitude : magnitude;
 }
 
+const french = () => getLocale() === "fr";
+
 function groupThousands(digits: string): string {
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, french() ? "\u00a0" : ",");
+}
+
+/** For amounts formatted elsewhere in English style ("1,250.50"): the chosen language's separators. */
+export function localizeAmount(english: string): string {
+  return french() ? english.replace(/,/g, "\u00a0").replace(/\./g, ",") : english;
+}
+
+/** A typed amount with its grouping removed. In French a comma followed by one or two
+ * digits is the decimal mark ("12,50"), not a thousands separator. */
+export function cleanAmountText(text: string): string {
+  const spaced = text.replace(/\s/g, "");
+  if (french() && /^\d+,\d{1,2}$/.test(spaced)) return spaced.replace(",", ".");
+  return spaced.replace(/,/g, "");
 }
 
 /** Formats a whole-RWF integer as "1,234 RWF" (no sign). */
@@ -77,6 +94,8 @@ export function formatMoney(
     .toString()
     .padStart(decimals + 1, "0");
   const whole = digits.slice(0, digits.length - decimals);
-  const fraction = decimals > 0 ? `.${digits.slice(-decimals)}` : "";
+  const fraction = decimals > 0 ? `${french() ? "," : "."}${digits.slice(-decimals)}` : "";
+  // French puts the currency after the figure: "1 250,00 €", "500 000 RWF".
+  if (french()) return `${negative ? "−" : ""}${groupThousands(whole)}${fraction}\u00a0${CURRENCY_PREFIX[currency].trim()}`;
   return `${negative ? "−" : ""}${CURRENCY_PREFIX[currency]}${groupThousands(whole)}${fraction}`;
 }

@@ -1,8 +1,10 @@
 import { failureForStatus } from "@/api/bearer";
+import { bearerText, knownText, thingName, type Thing } from "@/features/bills/server-words";
+import { getMessages } from "@/i18n/messages";
 import { parseIntent } from "@/features/pay/parse";
 import type { PayIntent } from "@/features/pay/types";
 
-import type { SaveOnLevels, SaveOnNext, SaveOnOffer, SaveOnPlan, SaveOnPrefs, SaveOnThreshold } from "./types";
+import type { SaveOnLevels, SaveOnNext, SaveOnOffer, SaveOnPlan, SaveOnPrefs, SaveOnThreshold, SingleTransferFee } from "./types";
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 const digits = (v: unknown): v is string => typeof v === "string" && /^\d{1,15}$/.test(v);
@@ -19,13 +21,13 @@ export type SaveOnFailure = {
 export type SaveOnResult<T> = ({ ok: true } & T) | SaveOnFailure;
 
 /** A 4xx with a user-safe `message` is passed through; anything else gets a generic line. */
-export function failureOf(status: number, body: unknown, what = "Save On"): SaveOnFailure {
+export function failureOf(status: number, body: unknown, what: Thing = "saveOn"): SaveOnFailure {
   if ((status === 403 || status === 404 || status === 409 || status === 422) && isRecord(body) && body.ok === false && typeof body.message === "string" && body.message) {
     const feature = status === 403 && body.error === "feature_disabled";
-    return { ok: false, reason: feature ? "unavailable" : "error", code: typeof body.error === "string" ? body.error : null, message: body.message };
+    return { ok: false, reason: feature ? "unavailable" : "error", code: typeof body.error === "string" ? body.error : null, message: knownText((p) => p.saveOnServer, body.message) };
   }
-  const f = failureForStatus(status, what);
-  return { ok: false, reason: f.reason, code: null, message: f.message };
+  const f = failureForStatus(status, thingName(what));
+  return { ok: false, reason: f.reason, code: null, message: bearerText(f.message, what) };
 }
 
 function parseOffer(raw: unknown): SaveOnOffer | null {
@@ -54,13 +56,21 @@ function parseOffer(raw: unknown): SaveOnOffer | null {
   };
 }
 
+/** The fee for sending the amount as one transfer; null when the server doesn't know it (or is older). */
+function parseSingleFee(raw: unknown): SingleTransferFee | null {
+  if (!isRecord(raw) || !digits(raw.feeMinor)) return null;
+  const src = isRecord(raw.source) && typeof raw.source.label === "string" ? raw.source.label : null;
+  return { feeMinor: raw.feeMinor, sourceLabel: src };
+}
+
 /** `offer: null` is a normal answer: this payment goes as one transfer. */
-export function parseOfferResponse(status: number, body: unknown): SaveOnResult<{ offer: SaveOnOffer | null }> {
+export function parseOfferResponse(status: number, body: unknown): SaveOnResult<{ offer: SaveOnOffer | null; fee: SingleTransferFee | null }> {
   if (status === 200 && isRecord(body) && body.ok === true) {
-    if (body.offer === null || body.offer === undefined) return { ok: true, offer: null };
+    const fee = parseSingleFee(body.fee);
+    if (body.offer === null || body.offer === undefined) return { ok: true, offer: null, fee };
     const offer = parseOffer(body.offer);
     // An unreadable offer is a failed check, not evidence that splitting costs more.
-    return offer ? { ok: true, offer } : { ok: false, reason: "error", code: "invalid_offer", message: "Save On couldn't read the fee offer. Try again." };
+    return offer ? { ok: true, offer, fee } : { ok: false, reason: "error", code: "invalid_offer", message: getMessages().planning.saveOn.offerUnreadable };
   }
   return failureOf(status, body);
 }
@@ -102,9 +112,9 @@ export function parsePlanResponse(status: number, body: unknown): SaveOnResult<{
   if (status === 200 && isRecord(body) && body.ok === true) {
     const plan = parsePlan(body.plan);
     if (plan) return { ok: true, plan };
-    return { ok: false, reason: "error", code: null, message: "The split wasn't understood." };
+    return { ok: false, reason: "error", code: null, message: getMessages().planning.saveOn.splitUnreadable };
   }
-  return failureOf(status, body, "That split");
+  return failureOf(status, body, "split");
 }
 
 /** Start and next both answer with the part's payment; both are `{ planId, intent }`. */
@@ -112,14 +122,14 @@ export function parsePartResponse(status: number, body: unknown): SaveOnResult<{
   if (status === 200 && isRecord(body) && body.ok === true && typeof body.planId === "string") {
     const intent = parseIntent(body.intent);
     if (intent) return { ok: true, planId: body.planId, intent, index: typeof body.index === "number" ? body.index : null };
-    return { ok: false, reason: "error", code: null, message: "The payment response wasn't understood." };
+    return { ok: false, reason: "error", code: null, message: getMessages().planning.saveOn.paymentUnreadable };
   }
-  return failureOf(status, body, "That payment");
+  return failureOf(status, body, "payment");
 }
 
 export function parseStopResponse(status: number, body: unknown): SaveOnResult<Record<never, never>> {
   if (status === 200 && isRecord(body) && body.ok === true && body.stopped === true) return { ok: true };
-  return failureOf(status, body, "That split");
+  return failureOf(status, body, "split");
 }
 
 export function parsePrefsResponse(status: number, body: unknown): SaveOnResult<{ preferences: SaveOnPrefs; levels: SaveOnLevels }> {

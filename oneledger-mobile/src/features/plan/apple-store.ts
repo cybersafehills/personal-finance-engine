@@ -2,6 +2,7 @@ import { requireOptionalNativeModule } from "expo";
 import { Platform } from "react-native";
 
 import { bearerGet, bearerPost, type BearerResponse } from "@/api/bearer";
+import { getMessages } from "@/i18n";
 import { appleProductPurchasable, PRODUCTS, productByKey, type BillingProduct } from "../../../../web/shared/billing/products";
 import { TIER_BY_COMMERCIAL_PLAN } from "../../../../web/shared/billing/tiers";
 import { planHasTrial } from "../../../../web/shared/billing/trials";
@@ -45,10 +46,8 @@ const messageOf = (r: BearerResponse): string | null => {
 const field = (r: BearerResponse, key: string): unknown =>
   r.kind === "response" && typeof r.body === "object" && r.body !== null ? (r.body as Record<string, unknown>)[key] : undefined;
 
-const PROCESSING = "Your payment went through. We're still updating your plan. It will appear here shortly, and you won't be charged again.";
-const HELD = "Your payment is recorded, but we couldn't add it to this Space. Contact support and we'll sort it out. Please don't buy again.";
-const OTHER_ACCOUNT = "This Apple subscription belongs to a different OneLedger account. Sign in to that account to use it.";
-const NO_ANSWER = "Couldn't reach OneLedger, so nothing was started or charged. Check your connection and try again.";
+// Read when a message is built, so it is in the language chosen at that moment.
+const storeWords = () => getMessages().paid.store;
 
 export type AppleStore = BillingProvider & {
   /** Asks the server whether it sells, then loads products. Safe to call again. */
@@ -116,7 +115,7 @@ export function createAppleStore(native: NativeStore, opts: {
       const plan = await loadPlan(spaceId).catch(() => null);
       if (plan?.storedPlan === expected) return { status: "confirmed", trialEndsAt: plan.onTrial ? plan.trialEndsAt : null };
     }
-    return { status: "processing", message: PROCESSING };
+    return { status: "processing", message: storeWords().processing };
   }
 
   const store: AppleStore = {
@@ -136,7 +135,7 @@ export function createAppleStore(native: NativeStore, opts: {
 
     async purchase(selection, spaceId) {
       const product = find(selection);
-      if (!product) return { status: "failed", message: "That plan isn't available in the App Store right now. Nothing was charged." };
+      if (!product) return { status: "failed", message: storeWords().notInStore };
       if (buying) return { status: "cancelled" };
       buying = true;
       try {
@@ -148,20 +147,20 @@ export function createAppleStore(native: NativeStore, opts: {
         const token = field(intent, "appAccountToken");
         if (intent.kind !== "response" || intent.status !== 200 || typeof token !== "string") {
           const owesCode = field(intent, "error") === "mfa_required";
-          return { status: "failed", message: owesCode ? "Finish two-step verification first. Nothing was charged." : messageOf(intent) ?? NO_ANSWER };
+          return { status: "failed", message: owesCode ? storeWords().twoStep : messageOf(intent) ?? storeWords().noAnswer };
         }
         let result: Awaited<ReturnType<NativeStore["purchase"]>>;
         try { result = await native.purchase(product.id, token); }
         catch {
           // Apple may still have taken the payment; if so it comes back through processUnfinished.
-          return { status: "failed", message: "The App Store couldn't complete this purchase. If you were charged, your plan will update by itself." };
+          return { status: "failed", message: storeWords().storeFailed };
         }
         if (result.status !== "purchased") return { status: result.status };
         const sent = await submit(result.transaction);
         // Apple answers a downgrade with the subscription that is still running.
         if (result.transaction.productId !== product.id) return { status: "scheduled" };
         if (sent.kind === "confirmed") return await confirmed(spaceId, selection);
-        return { status: "processing", message: sent.kind === "held" ? HELD : sent.kind === "other_account" ? OTHER_ACCOUNT : PROCESSING };
+        return { status: "processing", message: sent.kind === "held" ? storeWords().held : sent.kind === "other_account" ? storeWords().otherAccount : storeWords().processing };
       } finally {
         buying = false;
         // The trial may just have been used.
@@ -171,14 +170,14 @@ export function createAppleStore(native: NativeStore, opts: {
 
     async restore() {
       try { await native.sync(); }
-      catch { return { restored: false, message: "Couldn't check your purchases with the App Store. Please try again." }; }
+      catch { return { restored: false, message: storeWords().restoreCheckFailed }; }
       const owned = (await native.entitlements()).filter(t => ids.includes(t.productId));
-      if (!owned.length) return { restored: false, message: "We found no active subscription for this Apple Account." };
+      if (!owned.length) return { restored: false, message: storeWords().noneFound };
       const results = await Promise.all(owned.map(submit));
-      if (results.some(r => r.kind === "confirmed")) return { restored: true, message: "Your subscription is active in the Space it was bought for." };
-      if (results.some(r => r.kind === "other_account")) return { restored: false, message: OTHER_ACCOUNT };
-      if (results.some(r => r.kind === "held")) return { restored: false, message: HELD };
-      return { restored: false, message: "We found your subscription but couldn't reach OneLedger. Please try again." };
+      if (results.some(r => r.kind === "confirmed")) return { restored: true, message: storeWords().restored };
+      if (results.some(r => r.kind === "other_account")) return { restored: false, message: storeWords().otherAccount };
+      if (results.some(r => r.kind === "held")) return { restored: false, message: storeWords().held };
+      return { restored: false, message: storeWords().restoreNoAnswer };
     },
 
     manage: () => native.manage(),

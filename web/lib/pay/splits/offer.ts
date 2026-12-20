@@ -205,3 +205,50 @@ export async function getSplitOffer(args: {
     threshold: prefs.threshold,
   };
 }
+
+/**
+ * The fee for sending the whole amount as ONE transfer, for the "left after sending"
+ * figure in the app. Only from a verified provider tariff, and only where the route is
+ * known: a person transfer to a number on the payer's own network. Anything else
+ * (merchants, eKash, other networks, no verified tariff) is null, meaning "not known",
+ * never zero. Independent of the person's Save On setting.
+ */
+export type SingleTransferFee = {
+  feeMinor: string;
+  source: { label: string; url: string | null; asOf: string | null };
+};
+
+export async function getSingleTransferFee(args: {
+  supabase: Session;
+  input: SplitOfferInput;
+  now?: Date;
+}): Promise<SingleTransferFee | null> {
+  const { supabase, input } = args;
+  const now = args.now ?? new Date();
+  if (input.currency !== "RWF") return null;
+  if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) return null;
+  // eKash (to a bank account or another wallet): MTN publishes its charge for exactly this
+  // route ("to another wallet or bank via eKash"). Other payers' bank tariffs aren't said to
+  // be the eKash route, so they stay unknown, as in the capacity offer above.
+  if (input.networkSlug === EKASH_SLUG) {
+    if (input.paymentType !== "pay_person" && input.paymentType !== "pay_merchant") return null;
+    if (providerNetworkForAccount(input.accountProvider) !== "mtn") return null;
+    const loaded = await loadProviderTariffs(supabase, PROVIDER_SLUG.mtn, "bank_transfer");
+    const bands = loaded ? tariffToBands(loaded.tariffs, "RWF", now) : null;
+    if (!bands || bands.status !== "ok") return null;
+    const fee = feeForAmount(bands.bands, BigInt(input.amountMinor));
+    return fee === null ? null : { feeMinor: s(fee), source: { label: bands.sourceLabel, url: bands.sourceUrl, asOf: bands.verifiedAt } };
+  }
+  if (input.networkSlug || input.paymentType !== "pay_person") return null;
+  const norm = input.recipientMsisdn ? normalizeRwandaMsisdn(input.recipientMsisdn) : null;
+  const recipientProvider = norm?.normalized ? guessProvider(norm.normalized) : null;
+  const payerProvider = providerNetworkForAccount(input.accountProvider);
+  if (!payerProvider || payerProvider !== recipientProvider) return null;
+  const loaded = await loadProviderTariffs(supabase, PROVIDER_SLUG[payerProvider], "send_money");
+  if (!loaded) return null;
+  const bands = tariffToBands(loaded.tariffs, "RWF", now);
+  if (bands.status !== "ok") return null;
+  const fee = feeForAmount(bands.bands, BigInt(input.amountMinor));
+  if (fee === null) return null;
+  return { feeMinor: s(fee), source: { label: bands.sourceLabel, url: bands.sourceUrl, asOf: bands.verifiedAt } };
+}

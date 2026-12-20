@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
 import { parseWriteFailure, type WriteFailure } from "@/features/spaces/members-parse";
 
@@ -29,7 +30,7 @@ export function parseRulesResponse(status: number, body: unknown): RulesResult {
   if (status === 200 && isRecord(body) && body.ok === true && Array.isArray(body.rules)) {
     return { ok: true, rules: body.rules.map(parseRule).filter((r): r is Rule => r !== null) };
   }
-  if (status === 200) return { ok: false, reason: "error", message: "The rules response wasn't understood." };
+  if (status === 200) return { ok: false, reason: "error", message: getMessages().activity.rules.badResponse };
   return { ok: false, ...failureForStatus(status, "Your rules") };
 }
 
@@ -40,7 +41,7 @@ export function parseSetActiveResponse(status: number, body: unknown): SetActive
   if (status === 200 && isRecord(body) && body.ok === true) {
     const rule = parseRule(body.rule);
     if (rule) return { ok: true, rule };
-    return { ok: false, reason: "error", message: "That change wasn't confirmed. Check the list and try again." };
+    return { ok: false, reason: "error", message: getMessages().activity.rules.notConfirmed };
   }
   return parseWriteFailure(status, body);
 }

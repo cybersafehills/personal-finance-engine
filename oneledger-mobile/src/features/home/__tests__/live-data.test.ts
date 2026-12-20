@@ -1,4 +1,5 @@
 import { changeBps, compactMoney, fillTrend, homePeriods, retainedPercent, walletTotal } from "../live-data";
+import { setLocale } from "@/i18n";
 import type { Wallet } from "@/features/wallets/types";
 
 const wallet = (over: Partial<Wallet> = {}): Wallet => ({ id: "a", name: "MoMo", provider: "mtn_momo", currency: "RWF", isPrimary: true, latestTxnAt: null, balance: { status: "confirmed", amountMinor: 14416n, asOf: "2026-11-19T06:47:00Z", basis: "provider_reported", reasons: [] }, ...over });
@@ -23,6 +24,14 @@ describe("live Home accounting", () => {
     expect(retainedPercent(100n, 125n)).toBe(-25);
     expect(compactMoney(1850000n, "RWF")).toBe("RWF 1.85M");
     expect(compactMoney(12345n, "USD")).toBe("$123.45");
+  });
+});
+describe("short amounts in French", () => {
+  afterEach(() => setLocale("en"));
+  it("puts the figure before the currency", () => {
+    setLocale("fr");
+    expect(compactMoney(30000n, "RWF")).toBe("30\u00a0k\u00a0RWF");
+    expect(compactMoney(1850000n, "RWF")).toBe("1,85\u00a0M\u00a0RWF");
   });
 });
 describe("time boundaries", () => {

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import SignUp from "@/app/sign-up";
+import { setLocale } from "@/i18n";
+import fr from "@/i18n/messages/fr";
 import { router } from "@/test/router-mock";
 
 const mockSignUp = jest.fn();
@@ -15,6 +17,7 @@ beforeEach(() => { mockSignUp.mockReset(); mockRelease.mockReset(); router.push.
 const fill = async (email: string, password: string) => {
   await fireEvent.changeText(screen.getByLabelText("Email"), email);
   await fireEvent.changeText(screen.getByLabelText("Password"), password);
+  await fireEvent.changeText(screen.getByLabelText("Confirm password"), password);
 };
 
 describe("Create account screen", () => {
@@ -54,6 +57,20 @@ describe("Create account screen", () => {
     expect(mockSignUp).not.toHaveBeenCalled();
   });
 
+  it("keeps Create account off until the password is typed the same twice", async () => {
+    await render(<SignUp />);
+    expect(screen.getByRole("button", { name: "Create account" }).props.accessibilityState.disabled).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText("Email"), "me@example.com");
+    await fireEvent.changeText(screen.getByLabelText("Password"), "abcd1234");
+    await fireEvent.changeText(screen.getByLabelText("Confirm password"), "abcd1235");
+    expect(screen.getByText("Passwords don't match.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create account" }).props.accessibilityState.disabled).toBe(true);
+    await fireEvent(screen.getByLabelText("Confirm password"), "submitEditing");
+    expect(mockSignUp).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Show confirm password" }));
+    expect(screen.getByLabelText("Confirm password").props.secureTextEntry).toBe(false);
+  });
+
   it("shows the server's refusal and stays here", async () => {
     mockSignUp.mockResolvedValue({ ok: false, message: "That address already has an account. Sign in instead." });
     await render(<SignUp />);
@@ -70,4 +87,12 @@ it("returns to sign-in even when growth questions precede registration", async (
   await render(<SignUp />);
   await fireEvent.press(screen.getByRole("button", { name: "Already have an account? Sign in" }));
   expect(router.dismissTo).toHaveBeenCalledWith("/sign-in");
+});
+
+it("is in French when French is chosen", async () => {
+  setLocale("fr", { persist: false });
+  await render(<SignUp />);
+  expect(screen.getByText(fr.plainSignUp.sub)).toBeTruthy();
+  expect(screen.getByLabelText(fr.common.confirmPassword)).toBeTruthy();
+  expect(screen.getByRole("button", { name: fr.plainSignUp.submit })).toBeTruthy();
 });

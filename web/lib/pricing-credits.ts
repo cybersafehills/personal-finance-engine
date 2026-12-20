@@ -8,9 +8,15 @@ export async function getPricingCredits(workspaceId: string): Promise<CreditStat
   if (error || !data || typeof data !== "object") return null;
   return data as CreditStatus;
 }
-export async function reserveCredit(db: SupabaseClient, workspaceId: string, kind: CreditKind, key: string, cost = 1): Promise<"acquired" | "disabled" | "exhausted" | "reserved" | "committed"> {
+/**
+ * Holds the credits of one use. `units` is 1, or 2 for a detailed or multi-account statement; the
+ * database turns that into credits (credit_costs). `userId` is who is spending: once the Space's
+ * plan credits run out, only that person's own bought or reward credits can pay, and only when
+ * `boughtOk` (false for unattended work).
+ */
+export async function reserveCredit(db: SupabaseClient, workspaceId: string, kind: CreditKind, key: string, units = 1, boughtOk = true, userId: string | null = null): Promise<"acquired" | "disabled" | "exhausted" | "reserved" | "committed"> {
   const { data, error } = await db.rpc("pricing_reserve_credit", {
-    p_workspace: workspaceId, p_kind: kind, p_key: key, p_cost: cost,
+    p_workspace: workspaceId, p_kind: kind, p_key: key, p_units: units, p_bought_ok: boughtOk, p_user: userId,
   });
   if (error || !["acquired", "disabled", "exhausted", "reserved", "committed"].includes(data)) throw new Error("Could not reserve plan credits.");
   return data;
@@ -21,5 +27,5 @@ export async function finishCredit(db: SupabaseClient, workspaceId: string, kind
 }
 export function creditError(error: { message?: string } | null | undefined): string | null {
   const kind = error?.message?.match(/credits_exhausted:([a-z_]+)/)?.[1];
-  return kind ? "Your monthly credits for this feature, and any credits from inviting friends, are used. See Plan & billing for your allowance and reset date." : null;
+  return kind ? "You don't have enough credits for this. See Plan & billing for your balance and reset date." : null;
 }

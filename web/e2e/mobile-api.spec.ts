@@ -360,19 +360,24 @@ test.describe("mobile API", () => {
       expect(body.ok).toBe(true);
       const keys = Object.keys(body.config).sort();
       expect(keys).toEqual([
+        "aiAssessment",
         "appExperience",
         "assistedPay",
         "bills",
         "businessSurfaces",
+        "credits",
         "developer",
         "fold",
         "insights",
         "insightsCenter",
         "integrations",
+        "lenderSummary",
         "pay",
         "paySplits",
         "paymentRequests",
         "people",
+        "phoneVerification",
+        "recurring",
         "referrals",
         "scanToPay",
         "spaces",
@@ -381,6 +386,7 @@ test.describe("mobile API", () => {
         "support",
         "trustedRecipients",
         "ussdDirectory",
+        "utilityPayments",
         "wallets",
       ]);
       for (const k of keys) expect(typeof body.config[k]).toBe("boolean");

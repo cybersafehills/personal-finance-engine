@@ -166,6 +166,9 @@ export function ProfileSettingsForm({
             </option>
           ))}
         </select>
+        <span className="text-xs text-text-secondary">
+          The mobile app uses this language. This website is in English for now.
+        </span>
       </label>
 
       {error && (

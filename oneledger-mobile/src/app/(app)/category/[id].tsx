@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Switch, View } from "react-native";
@@ -25,6 +26,8 @@ const MAX_SHOWN = 40;
 export default function CategoryPicker() {
   const styles = useStyles();
   const { colors } = useTheme();
+  const msg = useMessages();
+  const t = msg.activity.categories;
   const { id } = useLocalSearchParams<{ id: string }>();
   const loadTransaction = useCallback(() => getTransactionById(id), [id]);
   const loadOptions = useCallback(() => getCategoryOptions(), []);
@@ -46,13 +49,13 @@ export default function CategoryPicker() {
         {loading ? (
           <View testID="category-skeleton" style={{ gap: space[3] }}>
             <SkeletonBlock height={96} radius={radii.card} />
-            <SkeletonRows count={6} rowHeight={52} label="Loading" />
+            <SkeletonRows count={6} rowHeight={52} label={msg.activity.loadingPlain} />
           </View>
         ) : (
           <EmptyState
             variant="setup"
-            title={error ?? "This transaction isn't available"}
-            action={error ? <Button label="Try again" variant="secondary" onPress={refresh} /> : undefined}
+            title={error ?? msg.activity.detail.notAvailable}
+            action={error ? <Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} /> : undefined}
           />
         )}
       </Screen>
@@ -85,7 +88,7 @@ export default function CategoryPicker() {
         router.back();
       }
     } catch (e) {
-      setSaveError(e instanceof ReviewActionError ? e.message : "Couldn't save that. Try again.");
+      setSaveError(e instanceof ReviewActionError ? e.message : msg.activity.inbox.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -95,11 +98,11 @@ export default function CategoryPicker() {
     return (
       <Screen>
         <EmptyState
-          title={`Category set to ${selected}`}
+          title={t.setTo(msg.activity.categoryName(selected ?? ""))}
           description={offline
-            ? "You're offline. The category is saved on this phone and will sync later. The rule for future payments wasn't saved; add it when you're back online."
-            : "The category is saved, but the rule for future payments couldn't be. You can add it on the web."}
-          action={<Button label="Done" onPress={() => router.back()} />}
+            ? t.offlineRule
+            : t.ruleFailed}
+          action={<Button label={msg.common.done} onPress={() => router.back()} />}
         />
       </Screen>
     );
@@ -108,15 +111,15 @@ export default function CategoryPicker() {
   return (
     <Screen>
       <View style={{ gap: space[1] }}>
-        <Text variant="heading">Choose a category</Text>
+        <Text variant="heading">{t.choose}</Text>
         <Text variant="label" color="textMuted" numberOfLines={1}>
           {displayName(transaction)}
-          {transaction.category ? ` · now ${transaction.category}` : " · uncategorized"}
+          {transaction.category ? t.now(msg.activity.categoryName(transaction.category)) : t.uncategorizedNow}
         </Text>
       </View>
 
       <TextField
-        label="Search or type a new category"
+        label={t.searchLabel}
         value={query}
         onChangeText={setQuery}
         autoCapitalize="sentences"
@@ -127,7 +130,7 @@ export default function CategoryPicker() {
       <Card style={{ padding: 0, overflow: "hidden" }}>
         {candidate ? (
           <Option
-            label={`Create “${candidate}”`}
+            label={t.create(candidate)}
             selected={selected === candidate}
             onPress={() => setSelected(candidate)}
           />
@@ -135,14 +138,14 @@ export default function CategoryPicker() {
         {shown.map((name) => (
           <Option
             key={name}
-            label={name}
+            label={msg.activity.categoryName(name)}
             selected={selected === name}
             onPress={() => setSelected(name)}
           />
         ))}
         {!candidate && shown.length === 0 ? (
           <Text variant="label" color="textMuted" style={{ padding: space[3] }}>
-            {options ? "No matching categories." : "Loading…"}
+            {options ? t.noMatch : msg.common.loading}
           </Text>
         ) : null}
       </Card>
@@ -150,16 +153,16 @@ export default function CategoryPicker() {
       {counterparty ? (
         <View style={styles.ruleRow}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="bodyStrong">Remember for {counterparty}</Text>
+            <Text variant="bodyStrong">{t.remember(counterparty)}</Text>
             <Text variant="caption" color="textMuted">
-              File future payments to this merchant under the same category.
+              {t.rememberHelp}
             </Text>
           </View>
           <Switch
             value={saveAsRule}
             onValueChange={setSaveAsRule}
             trackColor={{ true: colors.accentSolid }}
-            accessibilityLabel={`Remember this category for ${counterparty}`}
+            accessibilityLabel={t.rememberLabel(counterparty)}
           />
         </View>
       ) : null}
@@ -171,7 +174,7 @@ export default function CategoryPicker() {
       ) : null}
 
       <Button
-        label={selected ? `Save as ${normalizeCategoryName(selected)}` : "Choose a category"}
+        label={selected ? t.saveAs(msg.activity.categoryName(normalizeCategoryName(selected))) : t.choose}
         fullWidth
         disabled={!selected}
         loading={saving}

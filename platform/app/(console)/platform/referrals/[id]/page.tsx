@@ -58,7 +58,8 @@ export default async function CampaignPage({ params, searchParams }: { params: P
   const rows = result.data.referrals.slice(0, PAGE);
   const more = result.data.referrals.length > PAGE;
   const manage = can(session.access, "manage_referrals"), launch = can(session.access, "launch_referrals"), people = can(session.access, "view_customer_metadata");
-  const rewards = c.reward_mode === "premium_days";
+  const credits = c.reward_mode === "credits";
+  const rewards = c.reward_mode !== "disabled";
   const v = toValues(c);
   const href = (s: string, p = 0) => `/platform/referrals/${c.id}${s !== "all" || p ? `?${new URLSearchParams({ ...(s !== "all" ? { s } : {}), ...(p ? { p: String(p) } : {}) })}` : ""}`;
   const open = c.state === "live" || c.state === "scheduled" || c.state === "paused";
@@ -75,7 +76,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
         {launch && c.state === "paused" ? <Confirm id={c.id} action="resume" label="Resume" primary>People can see it and join again.</Confirm> : null}
         {launch && c.state === "draft" ? <Confirm id={c.id} action="launch" label="Start campaign" primary>
           <p>Everyone with Invite friends in their app will see this offer. Its reward and rules are fixed from then on.</p>
-          {rewards ? <p className="mt-2">A reward gives the {planName(c.reward_plan)} plan. It opens extra features only while plan limits are enforced.</p> : null}
+          {credits ? <p className="mt-2">Each friend who counts gives the inviter the referral reward set under Credits. That amount is fixed for this campaign from the first start.</p> : rewards ? <p className="mt-2">A reward gives the {planName(c.reward_plan)} plan. It opens extra features only while plan limits are enforced.</p> : null}
         </Confirm> : null}
       </>} />
     <Flash ok={sp.ok} err={sp.err} />
@@ -86,8 +87,10 @@ export default async function CampaignPage({ params, searchParams }: { params: P
       <KpiCard label="Friends joined" value={n(c.stats.joined)} hint={`of ${n(c.max_referrals)} places, from ${n(c.stats.inviters)} ${c.stats.inviters === 1 ? "person" : "people"}`} />
       <KpiCard label="Counted" value={n(c.stats.qualified)} hint={c.stats.joined ? `${Math.round(c.stats.qualified / c.stats.joined * 100)}% of those who joined` : "Nobody has joined yet"} />
       <KpiCard label="Needs review" value={n(c.stats.review)} tone={c.stats.review ? "attention" : undefined} href={href("review")} />
-      <KpiCard label="Free days given" value={n(c.stats.days)} hint={`${n(c.stats.rewards)} rewards${c.stats.days_saved ? `, ${n(c.stats.days_saved)} days saved for later` : ""}`} help="Days saved for later belong to people who already have this plan or a higher one." />
-      {c.stats.credits || c.stats.credits_spent ? <KpiCard label="Credits given" value={n(c.stats.credits ?? 0)} hint={`${n(c.stats.credits_spent ?? 0)} spent`} help="Credits go to inviters for each friend past the free-days limit. Taken-back credits are not counted." /> : null}
+      {credits ? <KpiCard label="Credits given" value={n(c.stats.credits ?? 0)} hint="To inviters, not counting taken back" /> : <>
+        <KpiCard label="Free days given" value={n(c.stats.days)} hint={`${n(c.stats.rewards)} rewards${c.stats.days_saved ? `, ${n(c.stats.days_saved)} days saved for later` : ""}`} help="Days saved for later belong to people who already have this plan or a higher one." />
+        {c.stats.credits ? <KpiCard label="Credits given" value={n(c.stats.credits)} hint="To inviters, for friends past the free-days limit" help="Taken-back credits are not counted." /> : null}
+      </>}
     </div>
 
     <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">

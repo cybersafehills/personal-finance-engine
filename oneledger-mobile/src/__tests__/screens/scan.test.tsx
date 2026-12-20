@@ -13,6 +13,11 @@ jest.mock("@/features/scan/poster-recognition", () => ({
   recognizePoster: (uri: string) => mockRecognize(uri),
 }));
 
+const mockPhoto = jest.fn();
+jest.mock("@/features/scan/poster-photo", () => ({
+  preparePosterPhoto: (...a: unknown[]) => mockPhoto(...a),
+}));
+
 const mockClassify = jest.fn();
 const mockPrepare = jest.fn();
 const mockHandoff = jest.fn();
@@ -61,6 +66,7 @@ beforeEach(() => {
   resetRouterMock();
   mockPoster.available = true;
   mockRecognize.mockReset().mockResolvedValue("Izina ry’Umucuruzi:\nAIMEE\nKanda\n*182*8*1* 0 2 5 4 0 6 #");
+  mockPhoto.mockReset().mockResolvedValue({ readUri: "file:///cache/cropped.jpg", photo: { uri: "data:image/jpeg;base64,AA", width: 4, height: 3 } });
   mockTakePicture.mockReset().mockResolvedValue({ uri: "file:///cache/poster.jpg" });
   [mockClassify, mockPrepare, mockHandoff, mockCamera.request, Linking.openURL as jest.Mock].forEach((m) => m.mockReset());
   mockCamera.permission = { granted: true, canAskAgain: true };
@@ -202,7 +208,7 @@ describe("merchant posters", () => {
     await capture();
     expect(await screen.findByLabelText("Merchant code")).toHaveProp("value", "025406");
     expect(screen.getByLabelText("Merchant name (optional)")).toHaveProp("value", "AIMEE");
-    expect(mockRecognize).toHaveBeenCalledWith("file:///cache/poster.jpg");
+    expect(mockRecognize).toHaveBeenCalledWith("file:///cache/cropped.jpg");
     expect(mockClassify).not.toHaveBeenCalled();
     expect(mockPrepare).not.toHaveBeenCalled();
     expect(Linking.openURL).not.toHaveBeenCalled();
@@ -215,9 +221,36 @@ describe("merchant posters", () => {
   it("rejects unreadable or unsupported codes and offers retry or manual entry", async () => {
     mockRecognize.mockResolvedValue("*182*1*1*0781234567#");
     await capture();
-    expect(await screen.findByText(/Couldn't read one clear MTN/)).toBeTruthy();
+    expect(await screen.findByText(/Couldn't find an MTN MoMoPay merchant code/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Enter merchant code" })).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("shows the photo and asks for a count when the code came from handwritten boxes", async () => {
+    mockRecognize.mockResolvedValue("Kanda *182*3# kode\nMoMoPay\n000 08\nNta yandi mafaranga wishyuzwa");
+    await capture();
+    expect(await screen.findByLabelText("Merchant code")).toHaveProp("value", "00008");
+    expect(screen.getByLabelText("Your photo of the poster")).toBeTruthy();
+    expect(screen.getByText(/Count the digits on the poster/)).toBeTruthy();
+    expect(screen.getByText("5 digits")).toBeTruthy();
+  });
+
+  it("lets the person type the code beside the photo when the boxes were not read", async () => {
+    mockRecognize.mockResolvedValue("Kanda *182*3# kode\nMoMo Pay\nNta yandi mafaranga wishyuzwa");
+    await capture();
+    expect(await screen.findByLabelText("Merchant code")).toHaveProp("value", "");
+    expect(screen.getByLabelText("Your photo of the poster")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Continue to merchant payment" })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText("Merchant code"), "000081");
+    await fireEvent.press(screen.getByRole("button", { name: "Continue to merchant payment" }));
+    expect(router.replace).toHaveBeenCalledWith({ pathname: "/pay-new", params: { type: "pay_merchant", merchantCode: "000081", merchantName: "" } });
+  });
+
+  it("explains a Ugandan poster instead of offering its code", async () => {
+    mockRecognize.mockResolvedValue("Pay with\nMoMoPay\n*165*3#\nMERCHANT CODE\n149707\nMTN MoMo");
+    await capture();
+    expect(await screen.findByText(/MTN Uganda poster/)).toBeTruthy();
+    expect(screen.queryByLabelText("Merchant code")).toBeNull();
   });
 
   it("recovers from a camera or recognizer failure", async () => {

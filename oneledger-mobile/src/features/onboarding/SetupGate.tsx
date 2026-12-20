@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { AppState } from "react-native";
 
 import { applyDraftAfterSignIn } from "@/features/growth/apply";
+import { setLocale } from "@/i18n";
 import { withTimeout } from "@/lib/with-timeout";
 import { loadSetupState, needsSetup, type SetupState } from "./service";
 
@@ -66,6 +67,8 @@ export function SetupGateProvider({ userId, children }: { userId: string | null;
       await applyDraftAfterSignIn(read, userId);
       // Saving the answers can move setup on. If this read fails, the first answer still holds.
       const next = read && read.step !== "completed" && active ? (await readOnce(userId)) ?? read : read;
+      // The account's language wins once it was saved (every profile starts at 'en', so not before).
+      if (active && next && next.step !== "profile" && next.locale) setLocale(next.locale);
       if (active) { setState(next); setLoading(false); }
     }
 
@@ -110,4 +113,9 @@ export function useSetupGate(): Gate {
   const value = useContext(SetupGateContext);
   if (!value) throw new Error("useSetupGate must be used inside SetupGateProvider");
   return value;
+}
+
+/** What the person said the account is for, when setup has been read. Null anywhere else. */
+export function useOnboardingIntent(): string | null {
+  return useContext(SetupGateContext)?.state?.intent ?? null;
 }

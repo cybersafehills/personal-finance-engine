@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { supabase } from "@/api/supabase";
 
 // Free-form transaction tags, ported from web/lib/transaction-tags.ts. The web
@@ -28,20 +29,21 @@ export function isValidTag(tag: string): boolean {
 }
 
 export const TAG_RULE_MESSAGE = "A tag is 1-40 letters, numbers, spaces, hyphens or underscores.";
+// The constant is the English sentence; what a person reads is looked up at the time.
 
 function client() {
-  if (!supabase) throw new TagError("This build isn't connected to OneLedger yet.");
+  if (!supabase) throw new TagError(getMessages().common.notConnected);
   return supabase;
 }
 
 /** Adds a tag; adding one that is already there is a success, as on the web. */
 export async function addTag(transactionId: string, workspaceId: string, rawTag: string): Promise<string> {
   const tag = normalizeTag(rawTag);
-  if (!isValidTag(tag)) throw new TagError(TAG_RULE_MESSAGE);
+  if (!isValidTag(tag)) throw new TagError(getMessages().activity.detail.tagRule);
 
   const db = client();
   const { data } = await db.auth.getUser();
-  if (!data.user) throw new TagError("You are not signed in.");
+  if (!data.user) throw new TagError(getMessages().activity.detail.notSignedIn);
 
   const { error } = await db.from("transaction_tags").insert({
     transaction_id: transactionId,
@@ -53,8 +55,8 @@ export async function addTag(transactionId: string, workspaceId: string, rawTag:
     // 23505 = unique violation: already tagged. 42501 = RLS: not allowed here.
     throw new TagError(
       error.code === "42501"
-        ? "You can't change tags on this transaction."
-        : "Couldn't add that tag. Try again.",
+        ? getMessages().activity.detail.cannotChangeTags
+        : getMessages().activity.detail.addTagFailed,
     );
   }
   return tag;
@@ -73,7 +75,7 @@ export async function removeTag(transactionId: string, rawTag: string): Promise<
     .eq("transaction_id", transactionId)
     .eq("tag", tag)
     .select("tag");
-  if (error) throw new TagError("Couldn't remove that tag. Try again.");
+  if (error) throw new TagError(getMessages().activity.detail.removeTagFailed);
   if ((data ?? []).length > 0) return;
 
   // Nothing was deleted. Either it was already gone (removed elsewhere: fine) or
@@ -83,8 +85,8 @@ export async function removeTag(transactionId: string, rawTag: string): Promise<
     .select("tag")
     .eq("transaction_id", transactionId)
     .eq("tag", tag);
-  if (readError) throw new TagError("Couldn't remove that tag. Try again.");
-  if ((still ?? []).length > 0) throw new TagError("You can't change tags on this transaction.");
+  if (readError) throw new TagError(getMessages().activity.detail.removeTagFailed);
+  if ((still ?? []).length > 0) throw new TagError(getMessages().activity.detail.cannotChangeTags);
 }
 
 /** Distinct tags used in a Space, to suggest. */

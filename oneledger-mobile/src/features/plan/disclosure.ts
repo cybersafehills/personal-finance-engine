@@ -1,5 +1,8 @@
 import type { StoreOffer } from "./billing";
-import { INTERVALS, PLANS, type PlanSelection } from "./catalog";
+import { getMessages } from "@/i18n";
+
+import { PLANS, type PlanSelection } from "./catalog";
+import { everyInterval, intervalLabel, intervalUnit } from "./words";
 
 // What App Review guideline 3.1.2 asks to be said before a purchase: what is bought, for how long,
 // the store's own price, that it renews by itself, and how to stop it. Facts only, no new terms.
@@ -8,15 +11,15 @@ export const SUBSCRIPTIONS_PAGE = "https://apps.apple.com/account/subscriptions"
 
 export function subscriptionDisclosure(selection: PlanSelection, offer: StoreOffer): { headline: string; details: string[] } {
   const plan = PLANS.find(p => p.id === selection.plan)!;
-  const { unit, label } = INTERVALS[selection.interval];
-  const price = `${offer.price} per ${unit}`;
+  const w = getMessages().paid;
+  const price = w.paywall.per(offer.price, intervalUnit(selection.interval));
   return {
-    headline: offer.trialDays ? `${offer.trialDays} days free, then ${price}. Renews until you cancel.` : `${price}. Renews until you cancel.`,
+    headline: offer.trialDays ? w.disclosure.headlineTrial(offer.trialDays, price) : w.disclosure.headline(price),
     details: [
-      `OneLedger ${plan.name}, ${label.toLowerCase()} subscription for this Space.`,
-      "Payment is charged to your Apple Account when you confirm.",
-      `It renews by itself every ${unit} unless you cancel at least 24 hours before the current period ends.`,
-      "Manage or cancel any time in Settings > your name > Subscriptions.",
+      w.disclosure.what(plan.name, intervalLabel(selection.interval).toLowerCase()),
+      w.disclosure.charged,
+      w.disclosure.renews(everyInterval(selection.interval)),
+      w.disclosure.manage,
     ],
   };
 }

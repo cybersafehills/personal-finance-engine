@@ -17,14 +17,16 @@ import { useQuery } from "@/hooks/useQuery";
 import { formatFullDateTime } from "@/lib/kigali-time";
 import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 export default function SignInSecurity() {
   const { colors } = useTheme();
+  const t = useMessages().account.twoStep;
   const load = useCallback(() => loadSecurity(), []);
   const { data, error, refresh } = useQuery(load);
   // Held here, not in the query: switching to the authenticator app and back must not lose it.
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
-  const [name, setName] = useState("Authenticator app");
+  const [name, setName] = useState(t.defaultName);
   const [code, setCode] = useState("");
   const [message, setMessage] = useState<{ text: string; problem: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,12 +54,12 @@ export default function SignInSecurity() {
   const verify = () => once(async () => {
     if (!enrollment) return;
     const digits = code.replace(/\D/g, "");
-    if (digits.length !== 6) return problem("Enter the 6-digit code from your authenticator app.");
+    if (digits.length !== 6) return problem(t.enterCode);
     const result = await finishEnrollment(enrollment.factorId, digits);
     if (!result.ok) { setCode(""); return problem(result.message); }
     setEnrollment(null);
     setCode("");
-    done("Two-step verification is on. You'll be asked for a code when you sign in.");
+    done(t.turnedOn);
     refresh();
   });
 
@@ -72,21 +74,21 @@ export default function SignInSecurity() {
   const openAuthenticator = async () => {
     if (!enrollment) return;
     try { await Linking.openURL(enrollment.uri); }
-    catch { problem("No authenticator app opened. Copy the setup key into one instead."); }
+    catch { problem(t.noApp); }
   };
 
   const confirmRemove = (factor: Authenticator, last: boolean) =>
     Alert.alert(
-      last ? "Turn off two-step verification?" : `Remove ${factor.name}?`,
+      last ? t.turnOffTitle : t.removeTitle(factor.name),
       last
-        ? "This is your only authenticator. Signing in will need just your email and password."
-        : "Codes from this authenticator will stop working. Your others keep working.",
+        ? t.turnOffBody
+        : t.removeBody,
       [
-        { text: "Keep it", style: "cancel" },
-        { text: "Remove", style: "destructive", onPress: () => void once(async () => {
+        { text: t.keepIt, style: "cancel" },
+        { text: t.remove, style: "destructive", onPress: () => void once(async () => {
           const result = await removeAuthenticator(factor.id);
           if (!result.ok) return problem(result.message);
-          done(last ? "Two-step verification is off." : "Authenticator removed.");
+          done(last ? t.turnedOff : t.removed);
           refresh();
         }) },
       ],
@@ -94,14 +96,14 @@ export default function SignInSecurity() {
 
   const confirmSignOutOthers = () =>
     Alert.alert(
-      "Sign out other devices?",
-      "Every other phone and browser will need to sign in again. This phone stays signed in.",
+      t.signOutOthersTitle,
+      t.signOutOthersBody,
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Sign them out", style: "destructive", onPress: () => void once(async () => {
+        { text: t.cancel, style: "cancel" },
+        { text: t.signThemOut, style: "destructive", onPress: () => void once(async () => {
           const result = await signOutOtherDevices();
           if (!result.ok) return problem(result.message);
-          done("Your other devices are being signed out. It can take up to an hour to take effect everywhere.");
+          done(t.signingOut);
         }) },
       ],
     );
@@ -110,64 +112,64 @@ export default function SignInSecurity() {
 
   return (
     <Screen contentStyle={styles.content}>
-      <Stack.Screen options={{ title: "Sign-in & security", headerTitle: "", headerStyle: { backgroundColor: colors.background } }} />
+      <Stack.Screen options={{ title: t.title, headerTitle: "", headerStyle: { backgroundColor: colors.background } }} />
       <View style={styles.gapSmall}>
-        <Text variant="display" accessibilityRole="header">Sign-in &amp; security</Text>
-        <Text color="textMuted">Two-step verification and where you&apos;re signed in.</Text>
+        <Text variant="display" accessibilityRole="header">{t.title}</Text>
+        <Text color="textMuted">{t.subtitle}</Text>
       </View>
       {message ? <Text color={message.problem ? "attention" : "moneyPositive"} accessibilityRole="alert">{message.text}</Text> : null}
-      {data && error ? <Text variant="label" color="attention">Couldn&apos;t refresh. Showing the last details.</Text> : null}
+      {data && error ? <Text variant="label" color="attention">{t.refreshFailed}</Text> : null}
 
       {!data ? (
         error
-          ? <EmptyState title={error} action={<Button label="Try again" onPress={refresh} />} />
-          : <ActivityIndicator accessibilityLabel="Loading your security settings" color={colors.accent} />
+          ? <EmptyState title={error} action={<Button label={t.tryAgain} onPress={refresh} />} />
+          : <ActivityIndicator accessibilityLabel={t.loading} color={colors.accent} />
       ) : (
         <>
           <Card style={styles.gap}>
-            <Text variant="title" accessibilityRole="header">Two-step verification</Text>
+            <Text variant="title" accessibilityRole="header">{t.heading}</Text>
             <Text color="textSecondary">
-              {factors.length ? "On. Signing in needs a code from your authenticator app." : "Off. Add an authenticator app, such as Google Authenticator or 1Password, to ask for a code when you sign in."}
+              {factors.length ? t.on : t.off}
             </Text>
             {factors.map((factor) => (
               <View key={factor.id} style={styles.gapSmall}>
                 <Text variant="bodyStrong">{factor.name}</Text>
-                <Text variant="caption" color="textMuted">Added {formatFullDateTime(factor.addedAt)}</Text>
-                <Button label="Remove" accessibilityLabel={`Remove ${factor.name}`} variant="destructive" size="sm" disabled={busy} onPress={() => confirmRemove(factor, factors.length === 1)} />
+                <Text variant="caption" color="textMuted">{t.added(formatFullDateTime(factor.addedAt))}</Text>
+                <Button label={t.remove} accessibilityLabel={t.removeNamed(factor.name)} variant="destructive" size="sm" disabled={busy} onPress={() => confirmRemove(factor, factors.length === 1)} />
               </View>
             ))}
             {enrollment ? (
               <View style={styles.gap}>
-                <Text color="textSecondary">Add OneLedger to your authenticator app, then enter the 6-digit code it shows.</Text>
-                <Button label="Open my authenticator app" variant="secondary" fullWidth onPress={() => void openAuthenticator()} />
-                <Text variant="label" color="textMuted">Or scan this with another device:</Text>
-                <QrCode value={enrollment.uri} size={200} label="Authenticator setup code. The setup key is written below." />
-                <Text variant="label" color="textMuted">Or type this setup key (press and hold to copy):</Text>
+                <Text color="textSecondary">{t.addToApp}</Text>
+                <Button label={t.openApp} variant="secondary" fullWidth onPress={() => void openAuthenticator()} />
+                <Text variant="label" color="textMuted">{t.scan}</Text>
+                <QrCode value={enrollment.uri} size={200} label={t.qrLabel} />
+                <Text variant="label" color="textMuted">{t.typeKey}</Text>
                 <Text variant="bodyStrong" selectable>{enrollment.secret}</Text>
-                <TextField label="6-digit code" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} />
-                <Button label="Verify and turn on" fullWidth loading={busy} onPress={() => void verify()} />
-                <Button label="Cancel setup" variant="ghost" fullWidth disabled={busy} onPress={() => void cancelSetup()} />
+                <TextField label={t.codeLabel} value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} />
+                <Button label={t.verify} fullWidth loading={busy} onPress={() => void verify()} />
+                <Button label={t.cancelSetup} variant="ghost" fullWidth disabled={busy} onPress={() => void cancelSetup()} />
               </View>
             ) : (
               <View style={styles.gapSmall}>
-                <TextField label="Name for this authenticator" value={name} onChangeText={setName} maxLength={64} autoCorrect={false} />
-                <Button label={factors.length ? "Add another authenticator" : "Add authenticator"} fullWidth loading={busy} onPress={() => void begin()} />
+                <TextField label={t.nameLabel} value={name} onChangeText={setName} maxLength={64} autoCorrect={false} />
+                <Button label={factors.length ? t.addAnother : t.add} fullWidth loading={busy} onPress={() => void begin()} />
               </View>
             )}
-            <Text variant="caption" color="textMuted">There are no recovery codes. Add a second authenticator before you replace your phone. If you lose them all, you&apos;ll need support to get back in.</Text>
+            <Text variant="caption" color="textMuted">{t.noRecovery}</Text>
           </Card>
 
           <Card style={styles.gapSmall}>
-            <Text variant="title" accessibilityRole="header">Your sign-in</Text>
-            <Detail label="Email" value={data.email ?? "Not available"} />
-            <Detail label="Account created" value={data.createdAt ? formatFullDateTime(data.createdAt) : "Not available"} />
-            <Detail label="Last sign-in" value={data.lastSignInAt ? formatFullDateTime(data.lastSignInAt) : "Not available"} />
+            <Text variant="title" accessibilityRole="header">{t.yourSignIn}</Text>
+            <Detail label={t.email} value={data.email ?? t.notAvailable} />
+            <Detail label={t.created} value={data.createdAt ? formatFullDateTime(data.createdAt) : t.notAvailable} />
+            <Detail label={t.lastSignIn} value={data.lastSignInAt ? formatFullDateTime(data.lastSignInAt) : t.notAvailable} />
           </Card>
 
           <Card style={styles.gapSmall}>
-            <Text variant="title" accessibilityRole="header">Other devices</Text>
-            <Text color="textSecondary">Signed in somewhere you don&apos;t recognise? Sign out everywhere else.</Text>
-            <Button label="Sign out other devices" variant="secondary" fullWidth disabled={busy} onPress={confirmSignOutOthers} />
+            <Text variant="title" accessibilityRole="header">{t.otherDevices}</Text>
+            <Text color="textSecondary">{t.otherDevicesBody}</Text>
+            <Button label={t.signOutOthers} variant="secondary" fullWidth disabled={busy} onPress={confirmSignOutOthers} />
           </Card>
         </>
       )}

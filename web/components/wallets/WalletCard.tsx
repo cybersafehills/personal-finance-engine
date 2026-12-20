@@ -30,7 +30,10 @@ export function WalletCard({
   entered,
   insightsEnabled,
   onOwnPage = false,
+  recordOpen = false,
 }: {
+  /** Open "I checked my balance" straight away (no balance yet, or arriving from Home's button). */
+  recordOpen?: boolean;
   w: WalletRow;
   tz: string;
   entered: EnteredBalance[];
@@ -104,6 +107,8 @@ export function WalletCard({
       <RecordBalanceForm
         accountId={w.id}
         walletName={w.name}
+        defaultOpen={recordOpen}
+        checkCode={w.provider === "mtn_momo" ? "*182*6*1#" : null}
         currency={w.currency}
         wholeUnitsOnly={!isSupportedCurrency(w.currency) ||
           minorUnitsPerMajor(w.currency) === 1}

@@ -1,5 +1,8 @@
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
 
+import { getMessages } from "@/i18n/messages";
+import { bearerText, thingName } from "@/features/bills/server-words";
+
 import type { AllocationStatus, Budget, BudgetAlert, BudgetAllocation } from "./types";
 
 const STATUSES: readonly AllocationStatus[] = [
@@ -83,7 +86,8 @@ export function parseBudgetsResponse(status: number, body: unknown): BudgetsResu
     };
   }
   if (status === 200) {
-    return { ok: false, reason: "error", message: "The budgets response wasn't understood." };
+    return { ok: false, reason: "error", message: getMessages().planning.budgets.responseUnreadable };
   }
-  return { ok: false, ...failureForStatus(status, "Your budget") };
+  const failure = failureForStatus(status, thingName("budget"));
+  return { ok: false, ...failure, message: bearerText(failure.message, "budget") };
 }

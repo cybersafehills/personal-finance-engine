@@ -6,7 +6,9 @@ import Svg, { Circle, Defs, LinearGradient, Rect, Stop, G } from "react-native-s
 import { Text } from "@/components/ds";
 import { withAlpha } from "@/theme/alpha";
 import { useTheme } from "@/theme/ThemeProvider";
-import { creditsLine, creditsOf, daysOf, freeDays, nextMilestone, offerTitle, rewardPlanLabel, type ReferralSummary } from "../../../../web/shared/referrals";
+import { getMessages, useMessages } from "@/i18n/messages";
+import { formatDayMonth } from "@/lib/kigali-time";
+import { nextMilestone, type ReferralSummary } from "../../../../web/shared/referrals";
 import type { PartnerOffer } from "./model";
 
 /**
@@ -26,7 +28,8 @@ export type HousePromo = {
 };
 export const HOUSE_PREFIX = "house-";
 export const isHouseId = (id: string) => id.startsWith(HOUSE_PREFIX);
-export const HOUSE_LABEL = "From OneLedger";
+/** "From OneLedger", in the app's language. */
+export const houseLabel = () => getMessages().growth.referrals.house.label;
 
 /** Black + lime, the OneLedger brand: the same in light and dark mode. The lime is the theme's brand token. */
 const INK = { ink: "rgb(17,17,17)", inkAlt: "rgb(31,42,18)", onInk: "rgb(255,255,255)", onInkMuted: "rgba(255,255,255,0.74)", onLime: "rgb(17,17,17)" } as const;
@@ -41,13 +44,8 @@ function useHouseLook() {
 export function invitePromo(summary: ReferralSummary | null | undefined): HousePromo | null {
   const offer = summary?.available ? summary.offer : null;
   if (!offer || !(offer.referrerDays || offer.friendDays)) return null;
-  const plan = rewardPlanLabel(offer.plan);
-  const who = offer.maxRewards === 1 ? "Your first friend who gets going" : "Every friend who gets going";
-  const body = offer.friendDays && offer.referrerDays
-    ? `${who} earns you ${freeDays(offer.referrerDays)} of ${plan}. Every friend you invite gets ${daysOf(offer.friendDays)}.`
-    : offer.referrerDays ? `${who} earns you ${freeDays(offer.referrerDays)} of ${plan}.` : `Your friends get ${freeDays(offer.friendDays)} of ${plan} once they get going.`;
-  const credits = creditsLine(offer);
-  return { id: `${HOUSE_PREFIX}invite`, kicker: "Invite & earn", title: offerTitle(offer), body: credits ? `${body} ${credits}` : body, cta: "Start inviting", route: "/referrals" };
+  const m = getMessages().growth.referrals;
+  return { id: `${HOUSE_PREFIX}invite`, kicker: m.house.kicker, title: m.offerTitle(offer), body: m.house.body(offer), cta: m.house.cta, route: "/referrals" };
 }
 
 /** A house promotion carried through the placement carousel as an offer-shaped slide. */
@@ -98,12 +96,12 @@ const open = (promo: HousePromo) => router.push(promo.route);
 /** The wide banner, the same proportions as a partner's wide banner. */
 export function HouseBanner({ promo }: { promo: HousePromo }) {
   const look = useHouseLook();
-  return <Pressable testID={`house-banner-${promo.id}`} accessibilityRole="button" accessibilityLabel={`${promo.title}. ${promo.cta}`} accessibilityHint={HOUSE_LABEL}
+  return <Pressable testID={`house-banner-${promo.id}`} accessibilityRole="button" accessibilityLabel={`${promo.title}. ${promo.cta}`} accessibilityHint={houseLabel()}
     onPress={() => open(promo)} style={({ pressed }) => [styles.wide, look.edge, { opacity: pressed ? 0.92 : 1 }]}>
     <Backdrop/>
     <View pointerEvents="none" style={styles.wideArt}><GiftArt size={104}/></View>
     <View style={styles.wideCopy}>
-      <Text variant="caption" numberOfLines={1} style={[styles.kicker, { color: look.lime }]}>{HOUSE_LABEL} · {promo.kicker}</Text>
+      <Text variant="caption" numberOfLines={1} style={[styles.kicker, { color: look.lime }]}>{houseLabel()} · {promo.kicker}</Text>
       <Text variant="heading" numberOfLines={3} style={styles.wideTitle}>{promo.title}</Text>
       <View style={[styles.pill, { backgroundColor: look.lime }]}><Text variant="label" style={styles.pillText}>{promo.cta}</Text><Feather name="arrow-right" size={14} color={look.onLime}/></View>
     </View>
@@ -113,12 +111,12 @@ export function HouseBanner({ promo }: { promo: HousePromo }) {
 /** The slim strip, for placements set to the bar format. */
 export function HouseBar({ promo }: { promo: HousePromo }) {
   const look = useHouseLook();
-  return <Pressable testID={`house-bar-${promo.id}`} accessibilityRole="button" accessibilityLabel={`${promo.title}. ${promo.cta}`} accessibilityHint={HOUSE_LABEL}
+  return <Pressable testID={`house-bar-${promo.id}`} accessibilityRole="button" accessibilityLabel={`${promo.title}. ${promo.cta}`} accessibilityHint={houseLabel()}
     onPress={() => open(promo)} style={({ pressed }) => [styles.bar, look.edge, { opacity: pressed ? 0.92 : 1 }]}>
     <Backdrop/>
     <View style={[styles.barIcon, { backgroundColor: look.lime }]}><Feather name="gift" size={18} color={look.onLime}/></View>
     <View style={{ flex: 1, gap: 1 }}>
-      <Text variant="caption" numberOfLines={1} style={[styles.kicker, { color: look.lime }]}>{HOUSE_LABEL}</Text>
+      <Text variant="caption" numberOfLines={1} style={[styles.kicker, { color: look.lime }]}>{houseLabel()}</Text>
       <Text variant="label" numberOfLines={1} style={{ color: look.onInk, fontWeight: "600" }}>{promo.title}</Text>
     </View>
     <Feather name="arrow-right" size={18} color={look.lime}/>
@@ -131,25 +129,24 @@ export function HouseBar({ promo }: { promo: HousePromo }) {
  */
 export function GiveawayBanner({ summary }: { summary: ReferralSummary | null | undefined }) {
   const look = useHouseLook();
+  const m = useMessages().growth.referrals, h = m.house;
   const offer = summary?.available ? summary.offer : null;
   if (!offer || !(offer.referrerDays || offer.friendDays)) return null;
-  const plan = rewardPlanLabel(offer.plan);
   // The next bonus this person can still reach, as Rules and the progress card describe it.
   const bonus = nextMilestone(offer, summary?.counted ?? 0);
-  const ends = offer.endsAt ? new Date(Date.parse(offer.endsAt) + 7_200_000) : null;
-  const endsText = ends && !Number.isNaN(ends.getTime()) ? ends.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : null;
+  const endsText = offer.endsAt && !Number.isNaN(Date.parse(offer.endsAt)) ? formatDayMonth(offer.endsAt) : null;
   return <View testID="giveaway-banner" accessible accessibilityRole="summary"
-    accessibilityLabel={`Giveaway. ${offerTitle(offer)}.${offer.referrerDays ? ` You get ${daysOf(offer.referrerDays)} of ${plan} ${offer.maxRewards === 1 ? "for your first friend" : "per friend"}.` : ""}${offer.friendDays ? ` Your friend gets ${daysOf(offer.friendDays)} of ${plan}.` : ""}${offer.creditsPerFriend ? ` ${creditsLine(offer)}` : ""}${bonus ? ` Bonus: ${daysOf(bonus.days)} more for ${bonus.friends} friends.` : ""}${endsText ? ` Ends ${endsText}.` : ""}`}
+    accessibilityLabel={h.a11y(offer, bonus, endsText)}
     style={[styles.giveaway, look.edge]}>
     <Backdrop/>
     <View pointerEvents="none" style={styles.giveawayArt}><GiftArt size={132}/></View>
-    <View style={[styles.badge, { backgroundColor: look.lime }]}><Feather name="zap" size={12} color={look.onLime}/><Text variant="caption" style={styles.badgeText}>Giveaway{endsText ? ` · ends ${endsText}` : ""}</Text></View>
-    <Text variant="title" style={styles.giveawayTitle}>{offerTitle(offer)}</Text>
+    <View style={[styles.badge, { backgroundColor: look.lime }]}><Feather name="zap" size={12} color={look.onLime}/><Text variant="caption" style={styles.badgeText}>{h.giveaway}{endsText ? h.ends(endsText) : ""}</Text></View>
+    <Text variant="title" style={styles.giveawayTitle}>{m.offerTitle(offer)}</Text>
     <View style={styles.tiles}>
-      {offer.referrerDays ? <Tile value={daysOf(offer.referrerDays)} label={offer.maxRewards === 1 ? "free for you, for your first friend" : "free for you, for each friend"}/> : null}
-      {offer.friendDays ? <Tile value={daysOf(offer.friendDays)} label={`free for your friend`}/> : null}
-      {offer.creditsPerFriend ? <Tile value={`+${creditsOf(offer.creditsPerFriend)}`} label={offer.referrerDays ? "for you, for each friend after that" : "for you, for each friend"}/> : null}
-      {bonus ? <Tile value={`+${daysOf(bonus.days)}`} label={`bonus for ${bonus.friends} friends`}/> : null}
+      {offer.referrerDays ? <Tile value={m.daysOf(offer.referrerDays)} label={offer.maxRewards === 1 ? h.forYouFirst : h.forYouEach}/> : null}
+      {offer.friendDays ? <Tile value={m.daysOf(offer.friendDays)} label={h.forFriend}/> : null}
+      {offer.creditsPerFriend ? <Tile value={h.credits(offer.creditsPerFriend)} label={offer.referrerDays ? h.creditsAfter : h.creditsEach}/> : null}
+      {bonus ? <Tile value={`+${m.daysOf(bonus.days)}`} label={h.bonus(bonus.friends)}/> : null}
     </View>
   </View>;
 }

@@ -10,8 +10,9 @@ import { fillUssdTemplate, type ParamSpec } from "@/features/ussd/capability";
 import { openDialer } from "@/features/ussd/dial";
 import { getFavouriteIds, getServiceCodeBySlug, reportServiceCode, REPORT_TYPES, toggleFavourite, type ReportType } from "@/features/ussd/queries";
 import { firstSentence, friendlyTemplate, spokenTemplate } from "@/features/ussd/text";
-import { CATEGORY_LABELS } from "@/features/ussd/types";
+import { categoryLabel } from "@/features/ussd/types";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n/messages";
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -23,6 +24,8 @@ import { serviceLogo } from "../../../../../web/shared/institutions";
 // It never dials by itself: only your tap opens the dialer, and you approve the
 // request with your provider on your own phone.
 export default function UssdCode() {
+  const m = useMessages();
+  const words = m.connect.ussd;
   const { colors } = useTheme();
   const { slug } = useLocalSearchParams<{ slug?: string }>();
   const load = useCallback(async () => {
@@ -50,18 +53,18 @@ export default function UssdCode() {
   );
 
   // The native header just says what this is; the code's own name is the heading below.
-  const header = <ScreenHeader title="USSD code" />;
+  const header = <ScreenHeader title={words.codeTitle} />;
 
   if (!data) {
     return (
       <Screen>
         {header}
         {loading ? (
-          <SkeletonRows count={3} rowHeight={72} label="Loading code" />
+          <SkeletonRows count={3} rowHeight={72} label={words.loadingCode} />
         ) : (
           <EmptyState
-            title={error ?? "We couldn't find that service"}
-            action={error ? <Button label="Try again" variant="secondary" onPress={refresh} /> : undefined}
+            title={error ? words.loadFailed : words.notFound}
+            action={error ? <Button label={m.common.tryAgain} variant="secondary" onPress={refresh} /> : undefined}
           />
         )}
       </Screen>
@@ -84,7 +87,7 @@ export default function UssdCode() {
     if (!dialString) return;
     setNote(null);
     if (!(await openDialer(dialString, code.id))) {
-      setNote("Couldn't open the dialer. Share or copy the code and dial it yourself.");
+      setNote(words.dialerFailed);
     }
   }
 
@@ -94,7 +97,7 @@ export default function UssdCode() {
     try {
       await Share.share({ message: dialString });
     } catch {
-      setNote("Couldn't open the share sheet. Select the code and copy it.");
+      setNote(words.shareFailed);
     }
   }
 
@@ -102,7 +105,7 @@ export default function UssdCode() {
     try {
       await toggleFavourite(code.id, favourite);
     } catch {
-      setNote("Could not update your favourites.");
+      setNote(words.favouriteFailed);
     }
     refresh();
   }
@@ -119,12 +122,12 @@ export default function UssdCode() {
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>
             {code.provider ? <Text variant="label" color="textSecondary" numberOfLines={1} style={{ flexShrink: 1 }}>{code.provider}</Text> : null}
-            {CATEGORY_LABELS[code.category] ? <Badge>{CATEGORY_LABELS[code.category]}</Badge> : null}
+            {categoryLabel(code.category) ? <Badge>{categoryLabel(code.category) ?? ""}</Badge> : null}
           </View>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={favourite ? "Remove from favourites" : "Add to favourites"}
+          accessibilityLabel={favourite ? words.removeFavourite : words.addFavourite}
           accessibilityState={{ selected: favourite }}
           onPress={onStar}
           style={{ width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: "center", justifyContent: "center" }}
@@ -137,29 +140,29 @@ export default function UssdCode() {
 
       {deprecated ? (
         <Notice tone="attention">
-          This code is deprecated and may no longer work.
-          {code.replacementSlug ? " Use the current one instead." : ""}
+          {words.deprecated}
+          {code.replacementSlug ? words.useCurrentHint : ""}
         </Notice>
       ) : null}
       {deprecated && code.replacementSlug ? (
         <Button
-          label="Use the current code instead"
+          label={words.useCurrent}
           variant="secondary"
           onPress={() => router.replace({ pathname: "/ussd/[slug]", params: { slug: code.replacementSlug! } })}
         />
       ) : null}
-      {unavailable ? <Notice tone="attention">This service is temporarily unavailable.</Notice> : null}
+      {unavailable ? <Notice tone="attention">{words.unavailable}</Notice> : null}
       {code.riskText ? <Notice tone="attention">{code.riskText}</Notice> : null}
 
       {needsDetails ? (
         <View style={{ gap: space[2] }}>
           <Text variant="bodyStrong" accessibilityRole="header">
-            Your details
+            {words.yourDetails}
           </Text>
           {code.parameters.map((p) => (
             <TextField
               key={p.key}
-              label={p.required ? p.label : `${p.label} (optional)`}
+              label={p.required ? p.label : words.optional(p.label)}
               help={p.formatHint ?? undefined}
               value={values[p.key] ?? ""}
               onChangeText={(text) => setValues((v) => ({ ...v, [p.key]: text }))}
@@ -173,34 +176,34 @@ export default function UssdCode() {
 
       <Card style={{ gap: space[3] }}>
         <Text variant="caption" color="textMuted">
-          {dialString ? "Your code" : "The code"}
+          {dialString ? words.yourCode : words.theCode}
         </Text>
         <Text
           variant="display"
           tabular
           selectable
           color={dialString ? "textPrimary" : "textMuted"}
-          accessibilityLabel={dialString ? `Code to dial: ${dialString}` : `Code template: ${spokenTemplate(code.template)}`}
+          accessibilityLabel={dialString ? words.codeToDial(dialString) : words.codeTemplate(spokenTemplate(code.template))}
           style={{ fontSize: 22, lineHeight: 28 }}
         >
           {dialString ?? friendlyTemplate(code.template)}
         </Text>
         {!dialString ? (
           <Text variant="label" color={touched && !filled.ok ? "attention" : "textMuted"} accessibilityLiveRegion="polite">
-            {touched && !filled.ok ? filled.error : "Fill in your details above to get your code."}
+            {touched && !filled.ok ? filled.error : words.fillIn}
           </Text>
         ) : null}
 
         <Text variant="caption" color="textSecondary">
-          {needsDetails ? "Fill in your details, then your phone's dialer opens with the finished code. You approve it there." : "Your phone's dialer opens with this code. You approve it there; OneLedger never dials for you."}
+          {needsDetails ? words.fillThenDial : words.dialerNote}
         </Text>
         <Button
-          label="Dial this code"
+          label={words.dial}
           fullWidth
           disabled={!dialString || blocked}
           onPress={onDial}
         />
-        <Button label="Share or copy code" variant="secondary" fullWidth disabled={!dialString} onPress={onShare} />
+        <Button label={words.shareCode} variant="secondary" fullWidth disabled={!dialString} onPress={onShare} />
         {note ? (
           <Text variant="caption" color="textSecondary" accessibilityRole="alert">
             {note}
@@ -211,7 +214,7 @@ export default function UssdCode() {
       <View style={{ borderWidth: 1, borderColor: colors.borderSubtle, borderRadius: radii.control, overflow: "hidden", backgroundColor: colors.surface }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="About this code"
+          accessibilityLabel={words.about}
           accessibilityState={{ expanded: aboutOpen }}
           onPress={() => setAboutOpen((open) => !open)}
           style={({ pressed }) => [
@@ -219,7 +222,7 @@ export default function UssdCode() {
             pressed && { backgroundColor: colors.background },
           ]}
         >
-          <Text variant="bodyStrong">About this code</Text>
+          <Text variant="bodyStrong">{words.about}</Text>
           <Feather name={aboutOpen ? "chevron-up" : "chevron-down"} size={18} color={colors.textMuted} />
         </Pressable>
         {aboutOpen ? (
@@ -228,19 +231,19 @@ export default function UssdCode() {
             {code.cautionText ? <Notice>{code.cautionText}</Notice> : null}
             {code.steps.length > 0 ? (
               <View style={{ gap: space[1] }}>
-                <Text variant="bodyStrong">How to use it</Text>
+                <Text variant="bodyStrong">{words.howToUse}</Text>
                 {code.steps.map((step, i) => (
                   <Text key={i} color="textSecondary">{`${i + 1}. ${step}`}</Text>
                 ))}
               </View>
             ) : null}
             <View style={{ gap: space[1] }}>
-              <Text variant="bodyStrong">Source</Text>
+              <Text variant="bodyStrong">{words.source}</Text>
               <Text variant="label" color="textMuted">
-                {code.sourceLabel ?? "Not recorded"}
+                {code.sourceLabel ?? words.notRecorded}
               </Text>
               {code.sourceUrl ? (
-                <Button label="Open the source" size="sm" variant="ghost" onPress={() => Linking.openURL(code.sourceUrl!)} />
+                <Button label={words.openSource} size="sm" variant="ghost" onPress={() => Linking.openURL(code.sourceUrl!)} />
               ) : null}
             </View>
           </View>
@@ -263,6 +266,8 @@ function Notice({ children, tone }: { children: React.ReactNode; tone?: "attenti
 }
 
 function ReportForm({ serviceCodeId }: { serviceCodeId: string }) {
+  const m = useMessages();
+  const words = m.connect.ussd;
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<ReportType>("incorrect_code");
   const [details, setDetails] = useState("");
@@ -272,11 +277,11 @@ function ReportForm({ serviceCodeId }: { serviceCodeId: string }) {
   if (status === "done") {
     return (
       <Text color="moneyPositive" accessibilityRole="alert">
-        Thanks - we&apos;ll review this.
+        {words.thanks}
       </Text>
     );
   }
-  if (!open) return <Button label="Report incorrect information" variant="ghost" onPress={() => setOpen(true)} />;
+  if (!open) return <Button label={words.reportLink} variant="ghost" onPress={() => setOpen(true)} />;
 
   async function send() {
     setStatus("sending");
@@ -290,20 +295,20 @@ function ReportForm({ serviceCodeId }: { serviceCodeId: string }) {
 
   return (
     <Card style={{ gap: space[2] }}>
-      <Text variant="bodyStrong">Report this code</Text>
+      <Text variant="bodyStrong">{words.reportTitle}</Text>
       <View style={{ gap: space[1] }}>
-        {(Object.keys(REPORT_TYPES) as ReportType[]).map((key) => (
-          <Button key={key} label={REPORT_TYPES[key]} variant={type === key ? "primary" : "secondary"} onPress={() => setType(key)} />
+        {REPORT_TYPES.map((key) => (
+          <Button key={key} label={words.reportTypes[key]} variant={type === key ? "primary" : "secondary"} onPress={() => setType(key)} />
         ))}
       </View>
-      <TextField label="Details (optional)" value={details} onChangeText={setDetails} multiline maxLength={2000} />
+      <TextField label={words.reportDetails} value={details} onChangeText={setDetails} multiline maxLength={2000} />
       {error ? (
         <Text variant="caption" color="attention" accessibilityRole="alert">
           {error}
         </Text>
       ) : null}
-      <Button label="Send report" fullWidth loading={status === "sending"} onPress={send} />
-      <Button label="Cancel" variant="ghost" onPress={() => setOpen(false)} />
+      <Button label={words.sendReport} fullWidth loading={status === "sending"} onPress={send} />
+      <Button label={m.common.cancel} variant="ghost" onPress={() => setOpen(false)} />
     </Card>
   );
 }

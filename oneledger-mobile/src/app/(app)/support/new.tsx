@@ -9,8 +9,8 @@ import { createSupportRequest } from "@/features/support/api";
 import {
   BODY_MAX,
   SUBJECT_MAX,
-  SUPPORT_CATEGORIES,
-  SUPPORT_WARNING,
+  supportCategories,
+  supportWarning,
   describeContext,
   draftFingerprint,
   draftProblem,
@@ -18,11 +18,13 @@ import {
   type SupportContext,
 } from "@/features/support/model";
 import { space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
 
 // Opening a request. Nothing about the person, their money or their device is
 // attached unless they tick the box, and the box shows exactly what is sent.
 
 export default function NewSupportRequest() {
+  const t = useMessages().account.support;
   const [category, setCategory] = useState<SupportCategory | null>(null);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -58,20 +60,20 @@ export default function NewSupportRequest() {
 
   return (
     <Screen>
-      <ScreenHeader title="New request" subtitle="Tell us what you need help with." />
-      <Card><Text variant="body">{SUPPORT_WARNING}</Text></Card>
-      <Text variant="label" accessibilityRole="header">What is this about?</Text>
+      <ScreenHeader title={t.newRequest} subtitle={t.newSubtitle} />
+      <Card><Text variant="body">{supportWarning()}</Text></Card>
+      <Text variant="label" accessibilityRole="header">{t.about}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-        {SUPPORT_CATEGORIES.map((c) => (
+        {supportCategories().map((c) => (
           <Chip key={c.value} label={c.label} selected={category === c.value} onPress={() => setCategory(c.value)} />
         ))}
       </View>
-      <TextField label="Subject" value={subject} onChangeText={setSubject} maxLength={SUBJECT_MAX} autoCapitalize="sentences" />
-      <TextField label="Message" value={body} onChangeText={setBody} maxLength={BODY_MAX} multiline />
-      <Chip label={attach ? "App details will be shared" : "Share app details (optional)"} selected={attach} onPress={() => setAttach(!attach)} />
-      {attach ? <Text variant="caption" color="textMuted">Attached: {describeContext(context)}. Nothing else about you or your device is sent.</Text> : null}
+      <TextField label={t.subject} value={subject} onChangeText={setSubject} maxLength={SUBJECT_MAX} autoCapitalize="sentences" />
+      <TextField label={t.message} value={body} onChangeText={setBody} maxLength={BODY_MAX} multiline />
+      <Chip label={attach ? t.shared : t.share} selected={attach} onPress={() => setAttach(!attach)} />
+      {attach ? <Text variant="caption" color="textMuted">{t.attached(describeContext(context))}</Text> : null}
       {error ? <Text variant="label" color="attention" accessibilityRole="alert" accessibilityLiveRegion="assertive">{error}</Text> : null}
-      <Button label={busy ? "Sending…" : "Send request"} disabled={busy} onPress={submit} />
+      <Button label={busy ? t.sending : t.send} disabled={busy} onPress={submit} />
     </Screen>
   );
 }

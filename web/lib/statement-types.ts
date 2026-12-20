@@ -62,6 +62,8 @@ export type StatementPreviewRow = {
 export type StatementPreview = {
   statementType: StatementType;
   scope: StatementScope;
+  /** Cost to the plan's monthly statement allowance (statementPlanUnits). */
+  planUnits: 1 | 2;
   period: {
     label: string;
     startDateKey: string;
@@ -98,7 +100,14 @@ export type PreviewOutcome =
   | { ok: false; kind: StatementErrorKind; message: string };
 
 export type GenerateOutcome =
-  | { ok: true; id: string; statementId: string; deduped: boolean }
+  | {
+    ok: true;
+    id: string;
+    statementId: string;
+    deduped: boolean;
+    /** Queued for the statement-jobs worker rather than built now; delivered later or failed. */
+    queued?: boolean;
+  }
   | { ok: false; kind: StatementErrorKind; message: string };
 
 export type DeleteOutcome =

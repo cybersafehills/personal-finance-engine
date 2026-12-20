@@ -1,5 +1,6 @@
 import { supabase } from "@/api/supabase";
 import { planLimitOutcome, planLimitText } from "@/features/plan/limit-message";
+import { getMessages } from "@/i18n";
 import { activeWorkspace } from "@/features/pay/payment-accounts";
 
 // The account questions, saved with the same database functions the web's setup uses
@@ -19,7 +20,7 @@ export type SetupState = {
 };
 
 export type SaveResult = { ok: true } | { ok: false; message: string };
-const NOT_CONNECTED: SaveResult = { ok: false, message: "This build isn't connected to OneLedger yet." };
+const notConnected = (): SaveResult => ({ ok: false, message: getMessages().common.notConnected });
 
 /** Where this person is in the questions; null when it can't be read, which never means "finished". */
 export async function loadSetupState(userId: string): Promise<SetupState | null> {
@@ -48,23 +49,37 @@ export async function loadSetupState(userId: string): Promise<SetupState | null>
 export const needsSetup = (state: SetupState | null): boolean => !!state && state.step !== "completed";
 
 async function call(fn: string, args: Record<string, unknown>, failure: string): Promise<SaveResult> {
-  if (!supabase) return NOT_CONNECTED;
+  if (!supabase) return notConnected();
   const { error } = await supabase.rpc(fn, args);
   return error ? { ok: false, message: failure } : { ok: true };
+}
+
+/** Account emails are written in the language on the account's metadata, so keep it current.
+ * A failure only leaves the emails in the previous language, so it never fails the save. */
+async function saveThenRememberEmailLanguage(saving: Promise<SaveResult>, locale: string): Promise<SaveResult> {
+  const result = await saving;
+  if (result.ok) {
+    try {
+      await supabase?.auth.updateUser({ data: { locale: locale.toLowerCase() } });
+    } catch {
+      // Offline straight after saving: the next save tries again.
+    }
+  }
+  return result;
 }
 
 export function saveProfile(input: { firstName: string; lastName: string; countryCode: string; locale: string }): Promise<SaveResult> {
   const firstName = input.firstName.trim();
   const lastName = input.lastName.trim();
-  if (!firstName || firstName.length > 80) return Promise.resolve({ ok: false, message: "Enter a first name of 80 characters or fewer." });
-  if (lastName.length > 80) return Promise.resolve({ ok: false, message: "Last name must be 80 characters or fewer." });
-  return call("save_onboarding_profile", { p_first_name: firstName, p_last_name: lastName || null, p_country_code: input.countryCode.toUpperCase(), p_locale: input.locale.toLowerCase() }, "Could not save your profile. Try again.");
+  if (!firstName || firstName.length > 80) return Promise.resolve({ ok: false, message: getMessages().saving.firstName });
+  if (lastName.length > 80) return Promise.resolve({ ok: false, message: getMessages().saving.lastName });
+  return saveThenRememberEmailLanguage(call("save_onboarding_profile", { p_first_name: firstName, p_last_name: lastName || null, p_country_code: input.countryCode.toUpperCase(), p_locale: input.locale.toLowerCase() }, getMessages().saving.profile), input.locale);
 }
 
 /** The optional contact number. The person can only write their own profile row. */
 export async function saveContactPhone(phone: string): Promise<SaveResult> {
-  const failed: SaveResult = { ok: false, message: "Could not save your number. Try again, or add it later." };
-  if (!supabase) return NOT_CONNECTED;
+  const failed: SaveResult = { ok: false, message: getMessages().saving.number };
+  if (!supabase) return notConnected();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return failed;
   const { data, error } = await supabase.from("profiles").update({ contact_phone: phone }).eq("id", user.id).select("id");
@@ -72,11 +87,11 @@ export async function saveContactPhone(phone: string): Promise<SaveResult> {
 }
 
 export const savePreferences = (input: { currency: string; timezone: string; locale: string }): Promise<SaveResult> =>
-  call("save_onboarding_preferences", { p_preferred_currency: input.currency.toUpperCase(), p_timezone: input.timezone, p_locale: input.locale.toLowerCase() }, "Could not save your preferences. Try again.");
+  saveThenRememberEmailLanguage(call("save_onboarding_preferences", { p_preferred_currency: input.currency.toUpperCase(), p_timezone: input.timezone, p_locale: input.locale.toLowerCase() }, getMessages().saving.preferences), input.locale);
 
-export const saveIntent = (intent: string): Promise<SaveResult> => call("set_onboarding_intent", { p_intent: intent }, "Could not save your choice. Try again.");
+export const saveIntent = (intent: string): Promise<SaveResult> => call("set_onboarding_intent", { p_intent: intent }, getMessages().saving.intent);
 
-export const completeSetup = (): Promise<SaveResult> => call("complete_profile_onboarding", {}, "Could not finish setup. Try again.");
+export const completeSetup = (): Promise<SaveResult> => call("complete_profile_onboarding", {}, getMessages().saving.finish);
 
 /** The kinds of account the web's setup offers (the database accepts these). */
 export const ACCOUNT_PROVIDERS = [
@@ -100,17 +115,17 @@ export async function hasAccount(): Promise<boolean | null> {
 
 /** Adds the first account, the same insert the web's setup makes. */
 export async function createFirstAccount(input: { name: string; provider: string; currency: string }): Promise<SaveResult> {
-  if (!supabase) return NOT_CONNECTED;
+  if (!supabase) return notConnected();
   const name = input.name.trim();
   const currency = input.currency.trim().toUpperCase();
-  if (!name) return { ok: false, message: "Give the account a name." };
-  if (!ACCOUNT_PROVIDERS.some((p) => p.value === input.provider)) return { ok: false, message: "Choose the kind of account." };
-  if (currency.length !== 3) return { ok: false, message: "Choose a currency." };
+  if (!name) return { ok: false, message: getMessages().saving.accountName };
+  if (!ACCOUNT_PROVIDERS.some((p) => p.value === input.provider)) return { ok: false, message: getMessages().saving.accountKind };
+  if (currency.length !== 3) return { ok: false, message: getMessages().saving.currency };
   try {
     const { workspaceId } = await activeWorkspace();
     const { error } = await supabase.from("accounts").insert({ workspace_id: workspaceId, name, provider: input.provider, currency });
-    return error ? { ok: false, message: planLimitOutcome(error) ? planLimitText(planLimitOutcome(error)!.error) : "Could not create the account. Try again." } : { ok: true };
+    return error ? { ok: false, message: planLimitOutcome(error) ? planLimitText(planLimitOutcome(error)!.error) : getMessages().saving.account } : { ok: true };
   } catch {
-    return { ok: false, message: "Could not create the account. Try again." };
+    return { ok: false, message: getMessages().saving.account };
   }
 }

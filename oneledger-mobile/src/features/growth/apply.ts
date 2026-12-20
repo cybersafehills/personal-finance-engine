@@ -21,7 +21,8 @@ export async function applyDraftAfterSignIn(state: SetupState | null, userId?: s
     const decision = reconcileWithAccount(draft, state ? { setupCompleted: state.step === "completed" } : null);
     if (decision === "discard") return await clearDraft();
     if (decision !== "apply" || !draft || !supabase) return;
-    if (Object.keys(draft.answers).length === 0 && Object.keys(draft.attribution).length === 0) return await clearDraft();
+    // Someone who skipped every question may still have agreed to measurement on the account step.
+    if (Object.keys(draft.answers).length === 0 && Object.keys(draft.attribution).length === 0 && draft.analyticsConsent !== true) return await clearDraft();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user || user.id !== userId) return;
     await saveDraft({ ...draft, userId });

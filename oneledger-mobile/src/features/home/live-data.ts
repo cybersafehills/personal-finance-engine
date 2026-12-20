@@ -1,6 +1,8 @@
+import { getLocale } from "@/i18n";
+import { getMessages } from "@/i18n/messages";
 import { fetchInsights } from "@/api/mobile-api";
 import { kigaliDateKey } from "@/lib/kigali-time";
-import { formatMoney, type SupportedCurrency } from "@/lib/money";
+import { formatMoney, localizeAmount, type SupportedCurrency } from "@/lib/money";
 import type { InsightsResult } from "@/features/insights/parse";
 import type { CurrencyOverview } from "@/features/insights/types";
 import type { Wallet } from "@/features/wallets/types";
@@ -16,7 +18,7 @@ export function homePeriods(now: Date) {
 export async function loadHomeInsights(now: Date) {
   const p = homePeriods(now);
   const safe = async (request: ReturnType<typeof fetchInsights>): Promise<InsightsResult> => {
-    try { return await request; } catch { return { ok: false, reason: "error", message: "Couldn't load this summary. Check your connection and try again." }; }
+    try { return await request; } catch { return { ok: false, reason: "error", message: getMessages().activity.home.loadFailed }; }
   };
   const todayFrom = new Date(Date.parse(kigaliDateKey(now.toISOString()) + "T00:00:00+02:00")).toISOString();
   const [current, previous, today] = await Promise.all([
@@ -49,13 +51,13 @@ export function changeBps(current: bigint, previous: bigint | null): number | nu
 export function retainedPercent(income: bigint, expense: bigint): number | null {
   return income <= 0n ? null : Number((income - expense) * 10000n / income) / 100;
 }
-export function percentText(bps: number | null) { return bps === null ? "No comparison yet" : `${bps > 0 ? "+" : ""}${(bps / 100).toFixed(1)}%`; }
+export function percentText(bps: number | null) { return bps === null ? getMessages().activity.home.noComparison : `${bps > 0 ? "+" : ""}${localizeAmount((bps / 100).toFixed(1))}%`; }
 export function compactMoney(amount: bigint, currency: SupportedCurrency) {
   const decimals = currency === "RWF" ? 1n : 100n;
   const units = amount / decimals;
   const abs = units < 0n ? -units : units;
   for (const [factor, suffix] of [[1000000000n, "B"], [1000000n, "M"], [1000n, "K"]] as const) {
-    if (abs >= factor) { const scaled = Number(units * 100n / factor) / 100; return `${currency} ${scaled.toFixed(2).replace(/\.?0+$/, "")}${suffix}`; }
+    if (abs >= factor) { const scaled = Number(units * 100n / factor) / 100; const figure = localizeAmount(scaled.toFixed(2).replace(/\.?0+$/, "")); return getLocale() === "fr" ? `${figure}\u00a0${suffix === "B" ? "Md" : suffix === "K" ? "k" : "M"}\u00a0${currency}` : `${currency} ${figure}${suffix}`; }
   }
   return formatMoney(amount, currency);
 }

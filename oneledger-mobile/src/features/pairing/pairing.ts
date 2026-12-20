@@ -2,6 +2,7 @@ import { bearerGet } from "@/api/bearer";
 import * as Crypto from "expo-crypto";
 
 import { supabase } from "@/api/supabase";
+import { getMessages } from "@/i18n/messages";
 import { captureIsDemo, pairDevice } from "@/features/capture/capture";
 import type { IosDeviceStatus } from "@/features/ios-shortcuts/ios-health";
 
@@ -27,13 +28,13 @@ export type PairableAccount = {
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
-const NOT_CONFIGURED = "This build isn't connected to OneLedger yet.";
+const notConfigured = () => getMessages().common.notConnected;
 
 /** Active RWF MTN MoMo accounts the signed-in user can see (RLS-scoped). */
 export async function listPairableAccounts(): Promise<
   { ok: true; accounts: PairableAccount[] } | { ok: false; message: string }
 > {
-  if (!supabase) return { ok: false, message: NOT_CONFIGURED };
+  if (!supabase) return { ok: false, message: notConfigured() };
   const { data, error } = await supabase
     .from("accounts")
     .select("id, name, provider, workspace_id, is_primary, created_at")
@@ -46,7 +47,7 @@ export async function listPairableAccounts(): Promise<
     .order("created_at", { ascending: true });
 
   if (error) {
-    return { ok: false, message: "Couldn't load your accounts. Try again." };
+    return { ok: false, message: getMessages().connect.account.loadFailed };
   }
   return {
     ok: true,
@@ -74,7 +75,7 @@ export type StartedPairing = {
 export async function startPairingSession(
   account: PairableAccount,
 ): Promise<({ ok: true } & StartedPairing) | { ok: false; message: string }> {
-  if (!supabase) return { ok: false, message: NOT_CONFIGURED };
+  if (!supabase) return { ok: false, message: notConfigured() };
 
   const { token, prefix } = generatePairingToken((n) =>
     Crypto.getRandomBytes(n),
@@ -174,7 +175,7 @@ export async function getDeviceStatus(
 export async function connectThisPhone(
   account: PairableAccount,
 ): Promise<ActionResult> {
-  if (!supabase) return { ok: false, message: NOT_CONFIGURED };
+  if (!supabase) return { ok: false, message: notConfigured() };
 
   // The browser preview's demo engine must not create a real pairing
   // session on the server for a phone that does not exist.

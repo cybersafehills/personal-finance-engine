@@ -10,7 +10,10 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "me.oneledger.app",
-      "buildNumber": "2",
+      "buildNumber": "3",
+      "infoPlist": {
+        "CFBundleLocalizations": ["en", "fr"]
+      },
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -121,7 +124,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "allowBackup": false,
-      "versionCode": 11,
+      "versionCode": 12,
       "icon": "./assets/branding/android-legacy-icon-1024.png",
       "blockedPermissions": [
         "android.permission.WRITE_CONTACTS"
@@ -178,10 +181,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/branding/splash-logo-1024.png",
+          "image": "./assets/branding/splash-logo-dark-1024.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#0d0e11",
           "dark": {
             "image": "./assets/branding/splash-logo-dark-1024.png",
             "backgroundColor": "#0d0e11"

@@ -27,6 +27,11 @@ function hrefFor(n: NotificationRow): string | null {
       return n.resourceId ? `/budgets/goals/${n.resourceId}` : "/budgets/goals";
     case "transaction":
       return n.resourceId ? `/transactions/${n.resourceId}` : "/transactions";
+    case "recurring_payment":
+      // "Rent is due tomorrow": the Recurring page, where it can be paid or marked paid.
+      return n.resourceId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(n.resourceId)
+        ? `/recurring#recurring-${n.resourceId}`
+        : "/recurring";
     case "campaign":
       return webPathForDestination(n.destination);
     default:

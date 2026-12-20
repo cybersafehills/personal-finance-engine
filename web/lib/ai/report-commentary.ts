@@ -65,6 +65,32 @@ async function callOpenAi(system: string, user: string, model: string): Promise<
   return response.choices[0]?.message?.content ?? null;
 }
 
+export type AiTextResponse = {
+  rawText: string | null;
+  provider: AiProviderName;
+  model: string;
+};
+
+/**
+ * One request to the configured provider/model (AI_PROVIDER, AI_MODEL and
+ * the provider's API key), returning the raw text unvalidated. Shared by the
+ * daily-report commentary below and the on-demand assessment
+ * (lib/ai/assessment-server.ts), which validates it with the same
+ * parseAndValidateCommentaryResponse. rawText is null when no key is
+ * configured or the provider returned no text; a provider error throws, and
+ * each caller decides what that means for it.
+ */
+export async function requestAiText(prompt: { system: string; user: string }): Promise<AiTextResponse> {
+  const provider = resolveProviderName();
+  const model = provider === "anthropic"
+    ? (process.env.AI_MODEL || DEFAULT_ANTHROPIC_MODEL)
+    : (process.env.AI_MODEL || DEFAULT_OPENAI_MODEL);
+  const rawText = provider === "anthropic"
+    ? await callAnthropic(prompt.system, prompt.user, model)
+    : await callOpenAi(prompt.system, prompt.user, model);
+  return { rawText, provider, model };
+}
+
 /**
  * Generates report commentary for one already-generated report, or
  * returns null if AI enrichment is unavailable/disabled/fails/returns an
@@ -77,18 +103,14 @@ export async function generateReportCommentary(
   alertSummaries: string[],
 ): Promise<AiCommentaryPayload | null> {
   const provider = resolveProviderName();
-  const model = provider === "anthropic"
-    ? (process.env.AI_MODEL || DEFAULT_ANTHROPIC_MODEL)
-    : (process.env.AI_MODEL || DEFAULT_OPENAI_MODEL);
 
   const facts = buildSanitizedReportFacts(payload, formatDateKeyLabel(payload.dateKey), alertSummaries);
   const { system, user } = buildCommentaryPrompt(facts);
   const factsJson = JSON.stringify(facts);
 
   try {
-    const rawText = provider === "anthropic"
-      ? await callAnthropic(system, user, model)
-      : await callOpenAi(system, user, model);
+    const response = await requestAiText({ system, user });
+    const { rawText, model } = response;
 
     if (!rawText) return null;
 

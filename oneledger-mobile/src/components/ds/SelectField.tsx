@@ -10,6 +10,7 @@ import { Button } from "./Button";
 import { PressableScale } from "./PressableScale";
 import { Text } from "./Text";
 import { TextField } from "./TextField";
+import { useMessages } from "@/i18n/messages";
 
 export type SelectOption = { value: string; label: string; hint?: string };
 
@@ -29,7 +30,7 @@ export function SelectField({
   value,
   onChange,
   allLabel,
-  placeholder = "Choose",
+  placeholder: placeholderProp,
   searchable,
   disabled = false,
   renderLeading,
@@ -47,6 +48,9 @@ export function SelectField({
   renderLeading?: (option: SelectOption) => React.ReactNode;
 }) {
   const styles = useStyles();
+  const msg = useMessages();
+  const t = msg.insights.ds;
+  const placeholder = placeholderProp ?? t.choose;
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -67,7 +71,7 @@ export function SelectField({
     <>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${summary}${active ? ", filter on" : ""}. Change`}
+        accessibilityLabel={t.selectA11y(label, summary, active)}
         accessibilityState={{ expanded: open, disabled }}
         disabled={disabled}
         onPress={() => setOpen(true)}
@@ -81,19 +85,19 @@ export function SelectField({
         <Feather name="chevron-down" size={18} color={colors.textMuted} />
       </PressableScale>
       <Modal visible={open} animationType="slide" transparent onRequestClose={close} accessibilityViewIsModal>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} style={styles.scrim} />
+        <Pressable accessibilityRole="button" accessibilityLabel={msg.common.close} onPress={close} style={styles.scrim} />
         <SafeAreaView edges={["bottom"]} style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <Text variant="heading" accessibilityRole="header" style={styles.grow}>{label}</Text>
-            {active ? <Button label="Reset" size="sm" variant="ghost" onPress={() => choose(null)} /> : null}
-            <Button label="Done" size="sm" variant="ghost" onPress={close} />
+            {active ? <Button label={t.reset} size="sm" variant="ghost" onPress={() => choose(null)} /> : null}
+            <Button label={msg.common.done} size="sm" variant="ghost" onPress={close} />
           </View>
-          {showSearch ? <View style={styles.search}><TextField label="Search" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search" /></View> : null}
+          {showSearch ? <View style={styles.search}><TextField label={msg.common.search} value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search" /></View> : null}
           <FlatList
             data={rows}
             keyExtractor={(o) => o.value || "__all"}
             keyboardShouldPersistTaps="handled"
-            ListEmptyComponent={<Text color="textMuted" style={styles.empty}>No matches</Text>}
+            ListEmptyComponent={<Text color="textMuted" style={styles.empty}>{t.noMatches}</Text>}
             renderItem={({ item }) => {
               const isAll = item.value === "";
               const isSelected = isAll ? value === null : item.value === value;

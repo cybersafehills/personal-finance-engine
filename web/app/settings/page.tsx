@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "../../components/PageHeader";
 import { getActiveWorkspaceId, getUserWorkspaces } from "../../lib/queries";
 import { isSpacesEnabled } from "../../lib/spaces/gate";
+import { isPhoneVerificationEnabled } from "../../lib/phone-numbers/gate";
 import { isSurfaceVisible } from "../../lib/experience-mode";
 import {
   isBusinessSurfacesEnabled,
@@ -31,6 +32,7 @@ export default async function SettingsPage() {
 
   const groups = visibleSettingsGroups({
     spacesEnabled: isSpacesEnabled(activeWorkspaceId),
+    phoneVerificationEnabled: isPhoneVerificationEnabled(),
     surfaceVisible: (surface) =>
       isSurfaceVisible(experienceMode, surface, { businessEnabled }),
   });
@@ -45,6 +47,9 @@ export default async function SettingsPage() {
       {showExperienceGuide ? <ExperienceDiscoveryCard surface="settings" /> : null}
       {process.env.SUPPORT_ENABLED === "true" ? (
         <Link href="/settings/support" className="mb-2 block min-h-11 text-accent underline">Help &amp; support</Link>
+      ) : null}
+      {process.env.CREDITS_ENABLED === "true" ? (
+        <Link href="/settings/credits" className="mb-2 block min-h-11 text-accent underline">Credits</Link>
       ) : null}
       {process.env.REFERRALS_ENABLED === "true" ? (
         <Link href="/settings/referrals" className="mb-5 block min-h-11 text-accent underline">Invite friends</Link>

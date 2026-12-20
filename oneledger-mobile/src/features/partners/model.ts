@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 export const PARTNER_CATEGORIES = ["Connectivity", "Learning", "Banking"] as const;
 export type PartnerCategory = typeof PARTNER_CATEGORIES[number];
 export type PartnerOffer = {
@@ -62,12 +63,13 @@ export function eligiblePreviewOffers(state: PartnerPreviewState, today: string,
   return catalog.filter(offer => offer.endsOn >= today && offer.language === state.language && !state.hiddenBrands.includes(offer.brandId));
 }
 export function previewHomeReason(state: PartnerPreviewState, today: string): string | null {
-  if (!state.enabled) return "Sponsored content is off.";
-  if (!state.homeEnabled) return "Home promotions are off. Offers & partners remains available.";
-  if (state.scenario === "first-visit") return "No Home promotion during the first three sessions.";
-  if (state.scenario === "daily-cap") return "Daily limit reached: no additional Home promotion today.";
-  if (state.scenario === "weekly-cap") return "Weekly limit reached: three Home exposures this week.";
-  if (state.dismissedUntil && state.dismissedUntil > today) return `Home promotions paused until ${state.dismissedUntil}.`;
+  const m = getMessages().growth.partners;
+  if (!state.enabled) return m.off;
+  if (!state.homeEnabled) return m.homeOff;
+  if (state.scenario === "first-visit") return m.homeFirstVisit;
+  if (state.scenario === "daily-cap") return m.homeDailyCap;
+  if (state.scenario === "weekly-cap") return m.homeWeeklyCap;
+  if (state.dismissedUntil && state.dismissedUntil > today) return m.homePaused(state.dismissedUntil);
   return null;
 }
 export function previewHomeOffer(state: PartnerPreviewState, today: string, catalog: readonly PartnerOffer[] = PREVIEW_OFFERS) {
@@ -82,12 +84,13 @@ export function sevenDaysAfter(day: string): string {
 
 /** Why a placement shows nothing right now, or null when it may show. Delivery states apply to every placement. */
 export function placementReason(state: PartnerPreviewState, id: PlacementId, today: string): string | null {
-  if (!state.enabled) return "Sponsored content is off.";
-  if (!state.placements[id].enabled) return `${PLACEMENT_LABELS[id].label} placement is switched off by the platform.`;
+  const m = getMessages().growth.partners;
+  if (!state.enabled) return m.off;
+  if (!state.placements[id].enabled) return m.placementOff(m.placements[id] ?? PLACEMENT_LABELS[id].label);
   if (id === "home") return previewHomeReason(state, today);
-  if (state.scenario === "first-visit") return "No promotions during the first three sessions.";
-  if (state.scenario === "daily-cap") return "Daily limit reached: no additional promotion today.";
-  if (state.scenario === "weekly-cap") return "Weekly limit reached: three exposures this week.";
+  if (state.scenario === "first-visit") return m.firstVisit;
+  if (state.scenario === "daily-cap") return m.dailyCap;
+  if (state.scenario === "weekly-cap") return m.weeklyCap;
   return null;
 }
 /** Offers a placement rotates through, in the owner's chosen order. Home keeps its featured-only rule. */
@@ -107,7 +110,7 @@ export function nextIndex(current: number, count: number, loop: boolean): number
 
 /** Fictional design-review offers carry an example- id and are labelled as examples; real approved offers are not. */
 export const isExampleOffer = (offer: PartnerOffer) => offer.id.startsWith("example-");
-export const sponsorLabel = (offer: PartnerOffer) => (isExampleOffer(offer) ? "Sponsored · example" : "Sponsored");
+export const sponsorLabel = (offer: PartnerOffer) => (isExampleOffer(offer) ? getMessages().growth.partners.sponsoredExample : getMessages().growth.partners.sponsored);
 
 /** `measure`: the owner has switched on anonymous offer counts (shown, opened, tapped through; never who). */
 export type PartnerFeed = { enabled: boolean; measure: boolean; placements: Record<PlacementId, PlacementConfig>; offers: PartnerOffer[] };
