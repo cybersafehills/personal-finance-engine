@@ -95,10 +95,6 @@ const en = {
     allWallets: "All wallets",
     manage: "Manage",
     noWallets: "No wallets yet. Add your wallet and its balance to start.",
-    addWallet: "Add your wallet",
-    balancePrompt: { add: "Add your balance", update: "Update your balance" },
-    balancePromptFor: (label: string, name: string) => `${label} for ${name}`,
-    balancePromptHint: "Type what your wallet shows; Home shows it straight away",
 
     // Budget ring, status card and forecast
     budgetStatus: {
@@ -853,10 +849,6 @@ const fr: typeof en = {
     allWallets: "Tous les portefeuilles",
     manage: "Gérer",
     noWallets: "Aucun portefeuille. Ajoutez votre portefeuille et son solde pour commencer.",
-    addWallet: "Ajouter votre portefeuille",
-    balancePrompt: { add: "Ajouter votre solde", update: "Actualiser votre solde" },
-    balancePromptFor: (label, name) => `${label} pour ${name}`,
-    balancePromptHint: "Saisissez ce qu’affiche votre portefeuille ; l’Accueil le montre aussitôt",
 
     budgetStatus: {
       healthy: "En bonne voie",

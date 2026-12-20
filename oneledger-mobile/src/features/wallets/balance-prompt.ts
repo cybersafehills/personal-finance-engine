@@ -1,3 +1,5 @@
+import { getMessages } from "@/i18n/messages";
+
 import type { Wallet } from "./types";
 
 // When Home should ask for a balance, and which wallet the "Add your balance"
@@ -16,8 +18,8 @@ export type BalancePrompt =
  * up - a newer balance from the person resets both). Nothing for a current one.
  */
 export function balancePrompt(wallet: Wallet | null | undefined): BalancePrompt {
-  if (!wallet || wallet.balance.status === "unavailable") return { kind: "add", label: "Add your balance" };
-  if (wallet.balance.status === "stale") return { kind: "update", label: "Update your balance" };
+  if (!wallet || wallet.balance.status === "unavailable") return { kind: "add", label: getMessages().balance.add };
+  if (wallet.balance.status === "stale") return { kind: "update", label: getMessages().balance.update };
   return null;
 }
 

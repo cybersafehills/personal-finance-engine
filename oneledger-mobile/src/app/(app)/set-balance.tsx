@@ -12,6 +12,7 @@ import { balanceCheckCode, pickBalanceTarget } from "@/features/wallets/balance-
 import { balanceText, PROVIDER_LABEL, parseBalanceInput } from "@/features/wallets/display";
 import { recordBalance } from "@/features/wallets/record";
 import { useQuery } from "@/hooks/useQuery";
+import { getMessages, useMessages } from "@/i18n/messages";
 import { radii, space } from "@/theme/tokens";
 
 // "What's your balance right now?" - one short screen that gets a new person
@@ -20,17 +21,14 @@ import { radii, space } from "@/theme/tokens";
 // wallet yet, adds one first. Opened from Home's balance card, from a new
 // account, and once after setup for anyone who skipped Automatic Tracking.
 
-const NEW_WALLET_KINDS = [
-  { value: "mtn_momo", label: "MTN MoMo" },
-  { value: "airtel_money", label: "Airtel Money" },
-  { value: "bank", label: "Bank" },
-  { value: "cash", label: "Cash" },
-] as const;
+/** Labels: the catalog's balance.kinds, read when drawn. */
+const NEW_WALLET_KINDS = [{ value: "mtn_momo" }, { value: "airtel_money" }, { value: "bank" }, { value: "cash" }] as const;
 
 export default function SetBalance() {
   const params = useLocalSearchParams<{ accountId?: string; first?: string }>();
   const accountId = typeof params.accountId === "string" && params.accountId ? params.accountId : null;
   const firstRun = params.first === "1";
+  const w = useMessages().balance;
   const load = useCallback(() => fetchWallets(), []);
   // No cached list: an old "no wallets" answer would offer to add a second one.
   const wallets = useQuery(load);
@@ -60,25 +58,25 @@ export default function SetBalance() {
 
   async function dial(c: string) {
     try { await Linking.openURL(buildTelHref(c)); }
-    catch { setError(`Couldn't open the dialer. Dial ${c} yourself, then type the balance here.`); }
+    catch { setError(getMessages().balance.dialFailed(c)); }
   }
 
   async function save() {
     const minor = parseBalanceInput(text, decimals);
     if (minor === null) {
-      setError(decimals === 0 ? "Enter a whole number, like 78,900." : "Enter an amount, like 78,900.50.");
+      setError(decimals === 0 ? w.wholeNumber : w.amountCents);
       return;
     }
     setBusy(true);
     setError(null);
     try {
       let id = target?.id ?? createdId;
-      if (!id && !creating) { setError("That wallet couldn't be found."); return; }
+      if (!id && !creating) { setError(w.walletMissing); return; }
       if (!id) {
-        const label = PROVIDER_LABEL[kind] ?? "My wallet";
+        const label = PROVIDER_LABEL[kind] ?? w.myWallet;
         const made = await addWallet({ name: label, provider: kind, currency: "RWF" });
         if (!made.ok || !("id" in made) || !made.id) {
-          setError(("message" in made && made.message) || "Couldn't add your wallet. Try again.");
+          setError(("message" in made && made.message) || w.addFailed);
           return;
         }
         id = made.id;
@@ -88,7 +86,7 @@ export default function SetBalance() {
       if (!res.ok) { setError(res.message); return; }
       done();
     } catch {
-      setError("Couldn't save your balance. Check your connection and try again.");
+      setError(w.saveFailed);
     } finally {
       setBusy(false);
     }
@@ -98,32 +96,32 @@ export default function SetBalance() {
   return (
     <Screen>
       <ScreenHeader
-        title="What's your balance right now?"
-        subtitle={firstRun ? "One last thing: your balance shows on Home straight away." : "Type what your wallet shows, and Home shows it straight away."}
+        title={w.title}
+        subtitle={firstRun ? w.subtitleFirst : w.subtitle}
       />
       {failed ? (
         <Card style={{ gap: space[2] }}>
-          <Text color="attention">{wallets.error ?? (wallets.data && !wallets.data.ok ? wallets.data.message : "Your wallets are unavailable.")}</Text>
-          <Button label="Try again" variant="secondary" onPress={wallets.refresh} />
+          <Text color="attention">{wallets.error ?? (wallets.data && !wallets.data.ok ? wallets.data.message : w.unavailable)}</Text>
+          <Button label={w.tryAgain} variant="secondary" onPress={wallets.refresh} />
         </Card>
       ) : !list ? (
         <SkeletonBlock height={220} radius={radii.card} />
       ) : missing ? (
         <Card style={{ gap: space[2] }}>
-          <Text>That wallet isn&apos;t in this Space any more.</Text>
-          <Button label="Back" variant="secondary" onPress={done} />
+          <Text>{w.gone}</Text>
+          <Button label={w.back} variant="secondary" onPress={done} />
         </Card>
       ) : (
         <View style={{ gap: space[4] }}>
           {creating ? (
             <View style={{ gap: space[2] }}>
-              <Text variant="label" color="textSecondary">Which wallet is it?</Text>
-              <SegmentedControl label="Kind of wallet" value={kind} onChange={(v) => setKind(v)} options={NEW_WALLET_KINDS.map((k) => ({ value: k.value, label: k.label }))} />
-              <Text variant="caption" color="textMuted">We&apos;ll add it as your wallet. You can rename it or add others later.</Text>
+              <Text variant="label" color="textSecondary">{w.whichWallet}</Text>
+              <SegmentedControl label={w.kindOfWallet} value={kind} onChange={(v) => setKind(v)} options={NEW_WALLET_KINDS.map((k) => ({ value: k.value, label: w.kinds[k.value] }))} />
+              <Text variant="caption" color="textMuted">{w.addedAsWallet}</Text>
             </View>
           ) : list.length > 1 && !accountId ? (
             <View style={{ gap: space[2] }}>
-              <Text variant="label" color="textSecondary">Wallet</Text>
+              <Text variant="label" color="textSecondary">{w.wallet}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
                 {list.map((w) => <Chip key={w.id} label={w.name} selected={target?.id === w.id} onPress={() => { setChosenId(w.id); setError(null); }} />)}
               </View>
@@ -133,32 +131,32 @@ export default function SetBalance() {
               <WalletLogo provider={target.provider} name={target.name} size={36} />
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong">{target.name}</Text>
-                {target.balance.amountMinor !== null ? <Text variant="caption" color="textMuted">Last known: {balanceText(target)}</Text> : null}
+                {target.balance.amountMinor !== null ? <Text variant="caption" color="textMuted">{w.lastKnown(balanceText(target))}</Text> : null}
               </View>
             </View>
           ) : null}
 
           {code ? (
             <Card style={{ gap: space[2] }}>
-              <Text variant="bodyStrong">Not sure? Check it in a few seconds</Text>
-              <Text color="textSecondary">Dial {code} and follow the steps. Your PIN stays with MTN; we never see it.</Text>
-              <Button label={`Dial ${code}`} variant="secondary" onPress={() => void dial(code)} accessibilityHint="Opens your phone's dialer" />
+              <Text variant="bodyStrong">{w.checkTitle}</Text>
+              <Text color="textSecondary">{w.checkBody(code)}</Text>
+              <Button label={w.dial(code)} variant="secondary" onPress={() => void dial(code)} accessibilityHint={w.dialHint} />
             </Card>
           ) : null}
 
           <TextField
-            label={`Your balance now (${currency})`}
+            label={w.field(currency)}
             value={text}
             onChangeText={(v) => { setText(v); if (error) setError(null); }}
             keyboardType={decimals === 0 ? "number-pad" : "decimal-pad"}
             autoComplete="off"
-            placeholder={decimals === 0 ? "e.g. 78,900" : "e.g. 78,900.50"}
+            placeholder={decimals === 0 ? w.placeholderWhole : w.placeholderCents}
             autoFocus={!code}
             error={error ?? undefined}
-            help="We'll keep it up to date from your transactions and MoMo messages."
+            help={w.help}
           />
-          <Button label="Save my balance" fullWidth loading={busy} disabled={!text.trim()} onPress={() => void save()} />
-          <Button label={firstRun ? "Skip for now" : "Not now"} variant="ghost" fullWidth disabled={busy} onPress={done} />
+          <Button label={w.save} fullWidth loading={busy} disabled={!text.trim()} onPress={() => void save()} />
+          <Button label={firstRun ? w.skip : w.notNow} variant="ghost" fullWidth disabled={busy} onPress={done} />
         </View>
       )}
     </Screen>

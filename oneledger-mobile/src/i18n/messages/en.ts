@@ -7,6 +7,7 @@ import account from "../areas/account";
 import spaces from "../areas/spaces";
 import growth from "../areas/growth";
 import recurring from "../areas/recurring";
+import balance from "../areas/balance";
 import { COMPANY_LINE } from "../../../../web/shared/company";
 
 // The English words: the source every other language is checked against. A French or
@@ -27,6 +28,7 @@ const en = {
   spaces: spaces.en,
   growth: growth.en,
   recurring: recurring.en,
+  balance: balance.en,
   common: {
     companyLine: COMPANY_LINE,
     back: "Back",
