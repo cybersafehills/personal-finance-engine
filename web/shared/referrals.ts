@@ -132,7 +132,7 @@ export const rewardPlanLabel = (plan: RewardPlan): string => (plan === "househol
 export const daysOf = (n: number): string => `${n} ${n === 1 ? "day" : "days"}`;
 const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-type Days = Pick<ReferralOffer, "plan" | "referrerDays" | "friendDays">;
+type Days = Pick<ReferralOffer, "plan" | "referrerDays" | "friendDays"> & { maxRewards?: number };
 /** "14 free days" */
 export const freeDays = (n: number): string => `${n} free ${n === 1 ? "day" : "days"}`;
 /** "Get 14 free days of Personal and give 7 days": what you get comes first. */
@@ -142,7 +142,7 @@ export function offerTitle(o: Days & { headline?: string | null }): string {
   if (o.referrerDays && o.friendDays) {
     return o.referrerDays === o.friendDays ? `${freeDays(o.referrerDays)} of ${plan} for you both` : `Get ${freeDays(o.referrerDays)} of ${plan} and give ${daysOf(o.friendDays)}`;
   }
-  return o.referrerDays ? `Get ${freeDays(o.referrerDays)} of ${plan} per friend` : `Give friends ${freeDays(o.friendDays)} of ${plan}`;
+  return o.referrerDays ? `Get ${freeDays(o.referrerDays)} of ${plan}${o.maxRewards === 1 ? "" : " per friend"}` : `Give friends ${freeDays(o.friendDays)} of ${plan}`;
 }
 
 /** What a friend has to do, in one sentence fragment: "record 5 transactions on 3 different days within 30 days of joining". */

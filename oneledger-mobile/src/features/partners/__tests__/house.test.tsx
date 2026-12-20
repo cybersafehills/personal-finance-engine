@@ -26,7 +26,9 @@ describe("invitePromo", () => {
     expect(promo.id).toBe("house-invite");
     expect(promo.route).toBe("/referrals");
     expect(promo.title).toBe("Get 30 free days of Personal Plus and give 14 days");
-    expect(promo.body).toBe("Every friend who gets going earns you 30 free days of Personal Plus, and gives them 14 days.");
+    expect(promo.body).toBe("Every friend who gets going earns you 30 free days of Personal Plus. Every friend you invite gets 14 days.");
+    // Capped at one friend: only the first earns the inviter days, and the words say so.
+    expect(invitePromo({ ...summary, offer: { ...offer, maxRewards: 1 } })!.body).toBe("Your first friend who gets going earns you 30 free days of Personal Plus. Every friend you invite gets 14 days.");
     expect(invitePromo({ ...summary, offer: { ...offer, friendDays: 0 } })!.body).toBe("Every friend who gets going earns you 30 free days of Personal Plus.");
   });
 });

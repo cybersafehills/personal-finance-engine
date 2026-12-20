@@ -39,9 +39,10 @@ export function invitePromo(summary: ReferralSummary | null | undefined): HouseP
   const offer = summary?.available ? summary.offer : null;
   if (!offer || !(offer.referrerDays || offer.friendDays)) return null;
   const plan = rewardPlanLabel(offer.plan);
+  const who = offer.maxRewards === 1 ? "Your first friend who gets going" : "Every friend who gets going";
   const body = offer.friendDays && offer.referrerDays
-    ? `Every friend who gets going earns you ${freeDays(offer.referrerDays)} of ${plan}, and gives them ${daysOf(offer.friendDays)}.`
-    : offer.referrerDays ? `Every friend who gets going earns you ${freeDays(offer.referrerDays)} of ${plan}.` : `Your friends get ${freeDays(offer.friendDays)} of ${plan} once they get going.`;
+    ? `${who} earns you ${freeDays(offer.referrerDays)} of ${plan}. Every friend you invite gets ${daysOf(offer.friendDays)}.`
+    : offer.referrerDays ? `${who} earns you ${freeDays(offer.referrerDays)} of ${plan}.` : `Your friends get ${freeDays(offer.friendDays)} of ${plan} once they get going.`;
   return { id: `${HOUSE_PREFIX}invite`, kicker: "Invite & earn", title: offerTitle(offer), body, cta: "Start inviting", route: "/referrals" };
 }
 
@@ -134,14 +135,14 @@ export function GiveawayBanner({ summary }: { summary: ReferralSummary | null | 
   const ends = offer.endsAt ? new Date(Date.parse(offer.endsAt) + 7_200_000) : null;
   const endsText = ends && !Number.isNaN(ends.getTime()) ? ends.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : null;
   return <View testID="giveaway-banner" accessible accessibilityRole="summary"
-    accessibilityLabel={`Giveaway. ${offerTitle(offer)}.${offer.referrerDays ? ` You get ${daysOf(offer.referrerDays)} of ${plan} per friend.` : ""}${offer.friendDays ? ` Your friend gets ${daysOf(offer.friendDays)} of ${plan}.` : ""}${bonus ? ` Bonus: ${daysOf(bonus.days)} more for ${bonus.friends} friends.` : ""}${endsText ? ` Ends ${endsText}.` : ""}`}
+    accessibilityLabel={`Giveaway. ${offerTitle(offer)}.${offer.referrerDays ? ` You get ${daysOf(offer.referrerDays)} of ${plan} ${offer.maxRewards === 1 ? "for your first friend" : "per friend"}.` : ""}${offer.friendDays ? ` Your friend gets ${daysOf(offer.friendDays)} of ${plan}.` : ""}${bonus ? ` Bonus: ${daysOf(bonus.days)} more for ${bonus.friends} friends.` : ""}${endsText ? ` Ends ${endsText}.` : ""}`}
     style={styles.giveaway}>
     <Backdrop/>
     <View pointerEvents="none" style={styles.giveawayArt}><GiftArt size={132}/></View>
     <View style={[styles.badge, { backgroundColor: look.lime }]}><Feather name="zap" size={12} color={look.onLime}/><Text variant="caption" style={styles.badgeText}>Giveaway{endsText ? ` · ends ${endsText}` : ""}</Text></View>
     <Text variant="title" style={styles.giveawayTitle}>{offerTitle(offer)}</Text>
     <View style={styles.tiles}>
-      {offer.referrerDays ? <Tile value={daysOf(offer.referrerDays)} label={`free for you, for each friend`}/> : null}
+      {offer.referrerDays ? <Tile value={daysOf(offer.referrerDays)} label={offer.maxRewards === 1 ? "free for you, for your first friend" : "free for you, for each friend"}/> : null}
       {offer.friendDays ? <Tile value={daysOf(offer.friendDays)} label={`free for your friend`}/> : null}
       {bonus ? <Tile value={`+${daysOf(bonus.days)}`} label={`bonus for ${bonus.friends} friends`}/> : null}
     </View>

@@ -43,7 +43,7 @@ export function CampaignForm({ id, initial, started }: { id?: string; initial: V
             <Field label="What people earn"><select className={field} value={v.reward} onChange={(e) => set({ reward: e.target.value as Values["reward"] })}>
               <option value="household">Days of Personal Plus</option><option value="personal_plus">Days of Personal</option><option value="none">Nothing, only record invitations</option>
             </select></Field>
-            {rewards ? <>{number("referrer_days", "Days for the inviter", "For each friend who counts", 365, 0)}{number("friend_days", "Days for the friend", "Once, when they count", 365, 0)}</> : null}
+            {rewards ? <>{number("referrer_days", "Days for the inviter", "For each friend who counts, up to the limit below", 365, 0)}{number("friend_days", "Days for the friend", "Once, when they count", 365, 0)}</> : null}
           </div>
           {rewards ? <div className="mt-4">
             <p className="text-sm font-medium">Bonuses</p>
@@ -78,7 +78,7 @@ export function CampaignForm({ id, initial, started }: { id?: string; initial: V
           {started ? null : <Field label="Start date (optional)" hint="Empty: when it is started"><input className={field} type="date" value={v.starts} onChange={(e) => set({ starts: e.target.value })} /></Field>}
           <Field label="Last day (optional)" hint="Empty: until you end it"><input className={field} type="date" value={v.ends} onChange={(e) => set({ ends: e.target.value })} /></Field>
           {number("max_referrals", "Friends in total", "Nobody can join after this", 1_000_000)}
-          {rewards ? number("max_rewards_per_referrer", "Friends per inviter", "Who earn them days", 1000) : null}
+          {rewards ? number("max_rewards_per_referrer", "Friends per inviter", "Who earn them days. 1 keeps free time to the first friend", 1000) : null}
         </div>
       </Card>
     </div>

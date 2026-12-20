@@ -51,13 +51,12 @@ export type Values = {
 const BASE: Values = {
   name: "", headline: "", message: "", reward: "household", referrer_days: "14", friend_days: "7", milestones: [],
   qualify_transactions: "5", qualify_active_days: "3", qualify_within_days: "30", claim_window_days: "14",
-  max_rewards_per_referrer: "10", max_referrals: "1000", review_mode: "automatic", starts: "", ends: "",
+  max_rewards_per_referrer: "1", max_referrals: "1000", review_mode: "automatic", starts: "", ends: "",
 };
 /** Starting points, not recommendations of cost: every number stays editable until the campaign starts. */
 export const PRESETS: { key: string; label: string; hint: string; values: Values }[] = [
-  { key: "both", label: "Both win", hint: "The inviter gets two weeks, the friend one", values: { ...BASE, name: "Give and get" } },
-  { key: "champions", label: "Champions", hint: "Bonuses for people who bring several friends", values: { ...BASE, name: "Champions", referrer_days: "14", friend_days: "14", milestones: [{ friends: "3", days: "30" }, { friends: "5", days: "60" }, { friends: "10", days: "90" }] } },
-  { key: "careful", label: "Careful start", hint: "Small, and staff check every friend", values: { ...BASE, name: "Pilot", referrer_days: "7", friend_days: "7", max_referrals: "100", max_rewards_per_referrer: "3", review_mode: "manual" } },
+  { key: "both", label: "Both win", hint: "Two weeks for the inviter's first friend, one week for every friend", values: { ...BASE, name: "Give and get" } },
+  { key: "careful", label: "Careful start", hint: "Small, and staff check every friend", values: { ...BASE, name: "Pilot", referrer_days: "7", friend_days: "7", max_referrals: "100", review_mode: "manual" } },
   { key: "thanks", label: "No reward", hint: "Only records who invited whom", values: { ...BASE, name: "Invitations", reward: "none" } },
 ];
 
@@ -176,7 +175,7 @@ export function offerTitle(v: Values): string {
   if (v.headline.trim()) return v.headline.trim();
   const plan = planName(v.reward), get = n0(v.referrer_days), give = n0(v.friend_days);
   if (get && give) return get === give ? `${free(get)} of ${plan} for you both` : `Get ${free(get)} of ${plan} and give ${days(give)}`;
-  return get ? `Get ${free(get)} of ${plan} per friend` : `Give friends ${free(give)} of ${plan}`;
+  return get ? `Get ${free(get)} of ${plan}${n0(v.max_rewards_per_referrer) === 1 ? "" : " per friend"}` : `Give friends ${free(give)} of ${plan}`;
 }
 export function qualifyText(v: Values): string {
   const t = n0(v.qualify_transactions), d = n0(v.qualify_active_days);

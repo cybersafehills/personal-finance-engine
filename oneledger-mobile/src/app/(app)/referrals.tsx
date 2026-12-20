@@ -137,8 +137,9 @@ function Invite({ summary }: { summary: ReferralSummary }) {
 function HowItWorks({ offer }: { offer: ReferralOffer }) {
   const styles = useStyles();
   const plan = rewardPlanLabel(offer.plan);
-  const reward = offer.referrerDays && offer.friendDays ? `You get ${daysOf(offer.referrerDays)} of ${plan} and they get ${daysOf(offer.friendDays)}.`
-    : offer.referrerDays ? `You get ${daysOf(offer.referrerDays)} of ${plan}.` : `They get ${daysOf(offer.friendDays)} of ${plan}.`;
+  const first = offer.maxRewards === 1 ? " for your first friend" : "";
+  const reward = offer.referrerDays && offer.friendDays ? `You get ${daysOf(offer.referrerDays)} of ${plan}${first}, and every friend gets ${daysOf(offer.friendDays)}.`
+    : offer.referrerDays ? `You get ${daysOf(offer.referrerDays)} of ${plan}${first}.` : `They get ${daysOf(offer.friendDays)} of ${plan}.`;
   const steps: [string, string][] = [
     ["Share your code", "Send it to someone who is new to OneLedger."],
     ["They join and use it", `Your friend adds your code, then they ${qualifyText(offer)}.`],
