@@ -45,7 +45,7 @@ export default function ChooseStyleScreen() {
   // Which theme the preview shows. It starts as the app's and changes only the preview.
   const [look, setLook] = useState<"light" | "dark">(isDark ? "dark" : "light");
   const { height } = useWindowDimensions();
-  const previewHeight = Math.max(320, Math.round(height * 0.5));
+  const previewHeight = Math.max(300, Math.round(height * 0.43));
   const name = choice === "express" ? "Minimal" : "Classic";
 
   const close = () => {
@@ -94,7 +94,7 @@ export default function ChooseStyleScreen() {
       </ScrollView>
       <View style={styles.footer}>
         {failed && error ? <Text variant="label" color="danger" accessibilityRole="alert">{error}</Text> : null}
-        <Button label={`Start with ${name}`} onPress={() => void start()} loading={saving} />
+        <Button label={`Start with ${name}`} onPress={() => void start()} loading={saving} fullWidth />
         {failed ? <Button label="Continue for now" variant="ghost" onPress={close} /> : null}
       </View>
     </SafeAreaView>
