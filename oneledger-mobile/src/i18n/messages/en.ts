@@ -505,6 +505,13 @@ const en = {
         adjust: "Adjusted by OneLedger",
         other: "Changed",
       },
+      welcome: {
+        claim: "Claim welcome credits",
+        not_offered: "Welcome credits aren't on offer right now.",
+        unverified: "Confirm your email or phone first, then try again.",
+        error: "We couldn't add them. Please try again.",
+      },
+      rewardNames: { welcome: "Welcome credits", setup: "Setup complete reward", referral: "Referral reward", feedback: "Feedback reward", other: "Reward" },
       someService: "a OneLedger service",
       byOneLedger: "by OneLedger",
       /** By service code; the server's own label is used for a code not listed here. */

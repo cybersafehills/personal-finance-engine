@@ -17,6 +17,24 @@ export const entryName = (entryType: string): string => {
   return lookup(e, entryType) ?? e.other;
 };
 
+type RewardName = "welcome" | "setup" | "referral" | "feedback" | "other";
+const REWARD_NOTES: Record<string, RewardName> = {
+  "Welcome credits": "welcome",
+  "Setup complete reward": "setup",
+  "Referral reward": "referral",
+  "Feedback reward": "feedback",
+  Reward: "other",
+};
+
+/** A ledger note: the server's fixed reward names are translated, a note written by staff is kept. */
+export const noteName = (note: string): string => {
+  const code = lookup(REWARD_NOTES, note) as RewardName | undefined;
+  return code ? getMessages().paid.credits.rewardNames[code] : note;
+};
+
+/** Has the joining reward already been added? */
+export const hasWelcome = (notes: (string | null)[]): boolean => notes.includes("Welcome credits");
+
 /** A service's name by its code; the server's label only for a code the catalog doesn't know. */
 export const serviceName = (code: string, fallback?: string): string =>
   lookup(getMessages().paid.credits.services, code) ?? fallback ?? getMessages().paid.credits.someService;

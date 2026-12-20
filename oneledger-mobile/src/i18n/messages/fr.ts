@@ -486,6 +486,13 @@ const fr: Messages = {
         adjust: "Ajustés par OneLedger",
         other: "Modifiés",
       },
+      welcome: {
+        claim: "Obtenir mes crédits de bienvenue",
+        not_offered: "Les crédits de bienvenue ne sont pas proposés pour le moment.",
+        unverified: "Confirmez d'abord votre e-mail ou votre téléphone, puis réessayez.",
+        error: "Impossible de les ajouter. Veuillez réessayer.",
+      },
+      rewardNames: { welcome: "Crédits de bienvenue", setup: "Récompense de fin de configuration", referral: "Récompense de parrainage", feedback: "Récompense pour votre avis", other: "Récompense" },
       someService: "un service OneLedger",
       byOneLedger: "par OneLedger",
       services: {

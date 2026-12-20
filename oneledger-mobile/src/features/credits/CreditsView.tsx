@@ -7,7 +7,8 @@ import { useQuery } from "@/hooks/useQuery";
 import { useMessages } from "@/i18n";
 
 import { activityLabel, plural, signedAmount, type CreditSummary } from "./summary";
-import { longDate as formatDate, originName, serviceName } from "./words";
+import { WelcomeCredits } from "./WelcomeCredits";
+import { hasWelcome, longDate as formatDate, noteName, originName, serviceName } from "./words";
 
 // OneLedger Credits for the signed-in person: balance, purchased (never expire) apart from rewards
 // (which may expire), what each service costs, and the ledger. Read-only; the server is the only
@@ -29,10 +30,10 @@ export function CreditsView({ buy }: { buy?: (onBought: () => void) => ReactNode
     );
   }
   if (!q.data) return <EmptyState title={q.error ?? m.credits.cantShow} action={<Button label={m.common.tryAgain} variant="secondary" onPress={q.refresh} />} />;
-  return <Summary summary={q.data.summary} buy={buy?.(q.refresh)} />;
+  return <Summary summary={q.data.summary} buy={buy?.(q.refresh)} onClaimed={q.refresh} />;
 }
 
-function Summary({ summary: s, buy }: { summary: CreditSummary; buy: ReactNode }) {
+function Summary({ summary: s, buy, onClaimed }: { summary: CreditSummary; buy: ReactNode; onClaimed: () => void }) {
   // Read for the redraw on a language change; the helpers below read the same catalog.
   const w = useMessages().paid.credits;
   return (
@@ -59,6 +60,8 @@ function Summary({ summary: s, buy }: { summary: CreditSummary; buy: ReactNode }
         <Text variant="caption" color="textMuted">{w.rewardsFirst}</Text>
       </Card>
 
+      {s.enabled && !hasWelcome(s.activity.map((a) => a.note)) ? <WelcomeCredits onClaimed={onClaimed} /> : null}
+
       {buy}
 
       <Card style={{ gap: 8, padding: 16 }}>
@@ -80,7 +83,7 @@ function Summary({ summary: s, buy }: { summary: CreditSummary; buy: ReactNode }
             <View key={a.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }} testID={`credit-activity-${a.id}`}>
               <View style={{ flex: 1 }}>
                 <Text variant="label">{activityLabel(a, s.services)}</Text>
-                <Text variant="caption" color="textMuted">{formatDate(a.createdAt)}{a.note ? ` · ${a.note}` : ""}</Text>
+                <Text variant="caption" color="textMuted">{formatDate(a.createdAt)}{a.note ? ` · ${noteName(a.note)}` : ""}</Text>
               </View>
               <Text variant="label">{signedAmount(a.amount)}</Text>
             </View>
