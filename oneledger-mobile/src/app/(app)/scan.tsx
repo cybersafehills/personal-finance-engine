@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Platform, Share, StyleSheet, View } from "react-native";
+import { Image, Platform, Share, StyleSheet, View } from "react-native";
 
 import { classifyScan, prepareScan, recordPayHandoff } from "@/api/mobile-api";
 import { FoldFigure } from "@/components/brand/FoldFigure";
@@ -18,7 +18,8 @@ import {
   REASON_MESSAGES,
 } from "@/features/scan/review";
 import { canReadPoster, recognizePoster } from "@/features/scan/poster-recognition";
-import { parseMerchantPoster, type MerchantPoster } from "@/features/scan/poster";
+import { preparePosterPhoto, type PosterPhoto } from "@/features/scan/poster-photo";
+import { readMerchantPoster, type MerchantPoster } from "@/features/scan/poster";
 import { parseRecipient } from "@/features/pay/new-form";
 import { requestTokenFromLink } from "@/features/transfer-photos/link";
 import { config } from "@/lib/config";
@@ -33,7 +34,7 @@ type Phase =
   | { step: "scanning" }
   | { step: "checking" }
   | { step: "readingPoster" }
-  | { step: "posterReview"; poster: MerchantPoster }
+  | { step: "posterReview"; poster: MerchantPoster; source: "printed" | "boxes" | "typed"; photo: PosterPhoto | null }
   | { step: "notice"; message: string; disabled?: boolean }
   | { step: "review"; raw: string; model: ScanModel }
   | { step: "preparing"; raw: string; model: ScanModel }
@@ -53,6 +54,7 @@ export default function Scan() {
   const [mode, setMode] = useState<"qr" | "poster">("qr");
   const [cameraReady, setCameraReady] = useState(false);
   const camera = useRef<CameraView>(null);
+  const viewfinder = useRef({ width: 0, height: 0 });
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -74,14 +76,23 @@ export default function Scan() {
     try {
       const photo = await camera.current.takePictureAsync({ quality: 1, exif: false });
       if (!photo?.uri) throw new Error("No photo");
+      const { readUri, photo: shown } = await preparePosterPhoto(photo.uri, viewfinder.current);
       // Finish recognition even after leaving, so the native module deletes the photo.
-      const text = await recognizePoster(photo.uri);
+      const text = await recognizePoster(readUri);
       if (!mounted.current) return;
-      const poster = parseMerchantPoster(text);
-      setPhase(poster ? { step: "posterReview", poster } : {
-        step: "notice",
-        message: "Couldn't read one clear MTN merchant code. Include the full *182*8*1*code# line, move closer and avoid glare. You can also enter the code yourself.",
-      });
+      const reading = readMerchantPoster(text);
+      if (reading.status === "found") {
+        setPhase({ step: "posterReview", poster: reading.poster, source: reading.source, photo: shown });
+      } else if (reading.status === "unreadable" && shown) {
+        setPhase({ step: "posterReview", poster: { merchantCode: "", name: reading.name }, source: "typed", photo: shown });
+      } else {
+        setPhase({
+          step: "notice",
+          message: reading.status === "foreign"
+            ? "This is an MTN Uganda poster (*165*3#). OneLedger pays MTN Rwanda merchants, and the same code in Rwanda could belong to someone else."
+            : "Couldn't find an MTN MoMoPay merchant code. Fit the whole poster in the frame, move closer and avoid glare. You can also enter the code yourself.",
+        });
+      }
     } catch {
       if (mounted.current) setPhase({ step: "notice", message: "Couldn't read the poster. Hold steady and try again, or enter the merchant code yourself." });
     }
@@ -148,7 +159,7 @@ export default function Scan() {
   if (phase.step === "scanning" || phase.step === "checking" || phase.step === "readingPoster") {
     return (
       <Screen>
-        <ScreenHeader title="Scan to pay" subtitle={mode === "qr" ? "Point your camera at the merchant’s payment QR code." : "Fit the merchant name and full *182*8*1*code# line inside the frame."} />
+        <ScreenHeader title="Scan to pay" subtitle={mode === "qr" ? "Point your camera at the merchant’s payment QR code." : "Fit the whole MTN MoMoPay poster inside the frame, with the merchant code clear to read."} />
         <View style={{ flexDirection: "row", gap: space[2] }}>
           <View style={{ flex: 1 }}><Button label="QR code" fullWidth variant={mode === "qr" ? "primary" : "secondary"} disabled={phase.step !== "scanning"} onPress={() => setMode("qr")} /></View>
           <View style={{ flex: 1 }}><Button label="Merchant poster" fullWidth variant={mode === "poster" ? "primary" : "secondary"} disabled={phase.step !== "scanning"} onPress={() => setMode("poster")} /></View>
@@ -157,6 +168,7 @@ export default function Scan() {
           style={{ height: 320, borderRadius: radii.card, overflow: "hidden", backgroundColor: colors.surface }}
           accessible
           accessibilityLabel="Camera viewfinder"
+          onLayout={(e) => { viewfinder.current = { width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height }; }}
         >
           <CameraView
             ref={camera}
@@ -179,7 +191,7 @@ export default function Scan() {
           {phase.step === "readingPoster" ? "Reading the poster…" : phase.step === "checking" ? "Checking the code…" : mode === "poster" ? "Hold steady, then tap Read merchant poster." : "Camera is on. Position the QR code inside the frame."}
         </Text>
         {mode === "poster" ? <>
-          <Text variant="caption" color="textMuted">The photo is read on your phone and deleted after reading. Check handwritten digits carefully.</Text>
+          <Text variant="caption" color="textMuted">The photo is read on your phone and is gone once you have checked the code.</Text>
           {canReadPoster ? <Button label="Read merchant poster" accessibilityLabel="Read merchant poster" loading={phase.step === "readingPoster"} disabled={!cameraReady || phase.step !== "scanning"} onPress={() => void readPoster()} /> :
             <Text accessibilityRole="alert">Poster reading is unavailable in this build. Enter the merchant code below.</Text>}
           <Button label="Enter merchant code" variant="secondary" disabled={phase.step !== "scanning"} onPress={() => router.replace({ pathname: "/pay-new", params: { type: "pay_merchant" } })} />
@@ -223,7 +235,7 @@ export default function Scan() {
     );
   }
 
-  if (phase.step === "posterReview") return <PosterReview poster={phase.poster} onScanAgain={scanAgain} />;
+  if (phase.step === "posterReview") return <PosterReview poster={phase.poster} source={phase.source} photo={phase.photo} onScanAgain={scanAgain} />;
 
   return <ReviewStep phase={phase} setPhase={setPhase} onScanAgain={scanAgain} />;
 }
@@ -426,16 +438,40 @@ function ReviewStep({
   );
 }
 
-function PosterReview({ poster, onScanAgain }: { poster: MerchantPoster; onScanAgain: () => void }) {
+const POSTER_CHECK = {
+  printed: "Compare every digit with the poster, including any leading zero.",
+  boxes: "Count the digits on the poster and compare each one. A handwritten digit can be missed or misread.",
+  typed: "The code on this poster couldn’t be read. Type every digit you see, including any leading zero.",
+};
+
+function PosterReview({ poster, source, photo, onScanAgain }: Pick<Extract<Phase, { step: "posterReview" }>, "poster" | "source" | "photo"> & { onScanAgain: () => void }) {
+  const { colors } = useTheme();
   const [code, setCode] = useState(poster.merchantCode);
   const [name, setName] = useState(poster.name);
   const recipient = parseRecipient("pay_merchant", code);
+  const count = code.replace(/\D/g, "").length;
   return (
     <Screen>
       <ScreenHeader title="Check merchant details" subtitle="MTN MoMoPay poster" />
-      <Text>Compare every digit with the poster, including any leading zero. The name was read from the poster and has not been verified by MTN.</Text>
-      <TextField label="Merchant code" value={code} onChangeText={setCode} keyboardType="number-pad" error={recipient.ok ? undefined : recipient.message} />
+      {photo ? (
+        <Image
+          source={{ uri: photo.uri }}
+          accessibilityLabel="Your photo of the poster"
+          resizeMode="contain"
+          style={{ width: "100%", aspectRatio: photo.width / photo.height, borderRadius: radii.card, backgroundColor: colors.surface }}
+        />
+      ) : null}
+      <Text>{POSTER_CHECK[source]}</Text>
+      <TextField
+        label="Merchant code"
+        help={count ? `${count} ${count === 1 ? "digit" : "digits"}` : undefined}
+        value={code}
+        onChangeText={setCode}
+        keyboardType="number-pad"
+        error={recipient.ok || !code ? undefined : recipient.message}
+      />
       <TextField label="Merchant name (optional)" value={name} onChangeText={setName} maxLength={100} />
+      {name ? <Text variant="caption" color="textMuted">MTN has not verified this name.</Text> : null}
       <Button label="Continue to merchant payment" disabled={!recipient.ok} onPress={() => {
         if (!recipient.ok) return;
         router.replace({ pathname: "/pay-new", params: { type: "pay_merchant", merchantCode: recipient.merchantCode, merchantName: name.trim() } });
