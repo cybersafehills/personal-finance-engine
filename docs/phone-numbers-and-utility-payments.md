@@ -2,6 +2,8 @@
 
 ## Verified phone numbers (`20270328000000`)
 
+Production-readiness follow-ups `20270401000000` through `20270401000005` add a protected runtime switch, quotas, delivery state, exclusive ownership, recent authentication and separate fixed-utility release control. See [the runbook](sms-verification-runbook.md) for configuration and the [readiness report](sms-verification-readiness-results.md) for local evidence. The descriptions below refer to the original feature; the runbook is authoritative for launch.
+
 A person proves a Rwandan mobile number with a texted 6-digit code. Up to three
 numbers; one is primary (the phone they transact from). Codes are stored as an
 HMAC, expire after 10 minutes, allow 5 tries, and sending is capped per person
@@ -19,14 +21,12 @@ app's airtime and electricity screen (`/api/mobile/phones`, `/api/mobile/meters`
 | `PHONE_VERIFICATION_ENABLED` | `true` |
 | `PHONE_OTP_SECRET` | a long random string, server only |
 | `PINDO_API_TOKEN` | from the Pindo dashboard |
-| `PINDO_SENDER_ID` | approved sender name (default `OneLedger`) |
+| `PINDO_SENDER_ID` | approved exact sender name |
 
 Then verify one real number end to end before telling testers: no SMS has been
 sent through Pindo yet.
 
-For local development, `PHONE_SMS_TRANSPORT=log` prints the code instead of
-sending it (ignored in production). `PINDO_BASE_URL` points the browser tests at
-a stand-in; leave it unset.
+For local development, `PHONE_SMS_TRANSPORT=stand-in` with dummy credentials and a loopback `PINDO_BASE_URL` supports local tests without printing codes or sending real SMS. See `docs/sms-verification-runbook.md` for the new runtime controls.
 
 ## Utility codes
 

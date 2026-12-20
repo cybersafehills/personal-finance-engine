@@ -16,7 +16,6 @@ import {
   isTrustedRecipientsEnabled,
   isUssdDirectoryEnabled,
 } from "./pay/gate";
-import { isPhoneVerificationEnabled } from "./phone-numbers/gate";
 import { isSpacesEnabled } from "./spaces/gate";
 import { isAppExperienceEnabled } from "./app-experience/gate";
 import { isPaymentRequestsEnabledForWorkspace } from "./payment-requests/owner";
@@ -74,7 +73,7 @@ export type MobileConfig = {
   credits: boolean;
 };
 
-export function mobileConfig(workspaceId: string | null): MobileConfig {
+export function mobileConfig(workspaceId: string | null, phoneVerification = false): MobileConfig {
   return {
     fold: process.env.MOBILE_FOLD_ENABLED !== "false",
     wallets: isOneLedger3FlagEnabled(process.env, "BALANCE_PROVENANCE", workspaceId),
@@ -83,8 +82,8 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
     pay: isPayServicesEnabled(workspaceId),
     assistedPay: isAssistedPayEnabled(workspaceId),
     ussdDirectory: isUssdDirectoryEnabled(workspaceId),
-    utilityPayments: isAssistedPayEnabled(workspaceId),
-    phoneVerification: isPhoneVerificationEnabled(),
+    utilityPayments: process.env.UTILITY_FIXED_CODES_ENABLED === "true" && isAssistedPayEnabled(workspaceId),
+    phoneVerification,
     scanToPay: isScanToPayEnabled(workspaceId),
     paySplits: isPaySplitsEnabled(workspaceId),
     trustedRecipients: isTrustedRecipientsEnabled(workspaceId),

@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
-import { generateCode, hashCode } from "./otp.ts";
+import { equalHash, generateCode, hashCode } from "./otp.ts";
 import { PHONE_SERVER_WORDS, smsLocale } from "./words.ts";
 
 Deno.test("a code is six digits, and varies", () => {
@@ -28,4 +28,13 @@ Deno.test("the message carries the code and fits one SMS in each language", () =
 Deno.test("only a language the app offers is used", () => {
   assertEquals(smsLocale("fr"), "fr");
   for (const other of ["en", "rw", "FR", "", undefined, 1]) assertEquals(smsLocale(other), "en");
+});
+
+Deno.test("challenge-specific hashes use fixed-length comparison", async () => {
+  const a = await hashCode("secret", "user", "250781234567", "123456", "challenge-1");
+  const b = await hashCode("secret", "user", "250781234567", "123456", "challenge-2");
+  assert(equalHash(a, a));
+  assert(!equalHash(a, b));
+  assert(!equalHash(a, ""));
+  assert(!equalHash(a, "z".repeat(64)));
 });

@@ -786,7 +786,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # AI assessments (20270325000100): 2 tables. Credit packs and purchases (20270325000200): 3 tables,
 # service_role only: 222 in all on this branch.
 # Combined: 215 + the credits work's 12 = 227.
-if [ "$TABLE_COUNT" = "227" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# SMS readiness (#502, 20270401000000) adds four server-only tables: 227 + 4 = 231.
+if [ "$TABLE_COUNT" = "231" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1241,10 +1242,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # (console_assert-gated); trim_growth_answers and validate_growth_answers stay revoked = 296.
 # Skip funnel (same file): console_onboarding_skip_funnel, console_assert-gated like the insights = 297.
 # Combined with the onboarding insights: 320 + 2 = 322.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "322" ]; then
-  pass "authenticated holds EXECUTE on exactly the 322 functions expected, no more"
+# SMS readiness (#502) takes EXECUTE away from authenticated on two functions (main: 300 -> 298): 322 - 2 = 320.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "320" ]; then
+  pass "authenticated holds EXECUTE on exactly the 320 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 322 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 320 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"

@@ -119,7 +119,7 @@ export async function prepareDraftForDial(
     const { data: row } = await supabase
       .from("payment_intents")
       .select(
-        "state, service_code_id, currency, amount_minor, recipient_msisdn_normalized, merchant_code, meter_number, billing_reference, government_reference",
+        "state, service_code_id, payment_type, currency, amount_minor, recipient_msisdn_normalized, merchant_code, meter_number, billing_reference, government_reference",
       )
       .eq("id", res.id)
       .maybeSingle();

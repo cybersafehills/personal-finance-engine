@@ -41,19 +41,19 @@ const pay = () => fireEvent.press(screen.getByRole("button", { name: /^Pay/ }));
 describe("Buy airtime", () => {
   beforeEach(() => setParams({ type: "buy_airtime" }));
 
-  it("buys for the primary number and opens the dialer with the server's code", async () => {
+  it("buys for the dialing SIM and opens the dialer with the server's code", async () => {
     await render(<PayUtility />);
-    expect(await screen.findByText("For 078 800 0111, your number.")).toBeTruthy();
+    expect(await screen.findByText("For the phone you dial from.")).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "500");
     await pay();
     await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith("tel:*182%23"));
-    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ paymentType: "buy_airtime", amountMinor: 500, recipientMsisdn: "250788000111", sourceAccountId: "acct-1" }));
+    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ paymentType: "buy_airtime", amountMinor: 500, recipientMsisdn: undefined, sourceAccountId: "acct-1" }));
     expect(router.replace).toHaveBeenCalledWith({ pathname: "/pay/[id]", params: { id: "intent-1" } });
   });
 
   it("needs a real number for someone else, and sends that one", async () => {
     await render(<PayUtility />);
-    await fireEvent.press(await screen.findByRole("radio", { name: "Someone else" }));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Another number" }));
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "500");
     await pay();
     expect(await screen.findByText("Enter a Rwandan mobile number, like 078 812 3456.")).toBeTruthy();

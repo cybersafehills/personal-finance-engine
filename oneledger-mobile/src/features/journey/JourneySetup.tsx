@@ -30,6 +30,7 @@ const asOptions = (values: readonly string[]) => values.map((v) => ({ value: v, 
 
 export function JourneySetup() {
   const gate = useSetupGate();
+  const { signOut } = useSession();
   const saved = gate.state;
   const lock = useLock();
   const plans = usePlanStep();
@@ -145,7 +146,7 @@ export function JourneySetup() {
   useHardwareBack(back);
 
   // A hook, so it is called on every screen and keeps what was typed when going back.
-  const phoneScreen = usePhoneStep({ country, copy: m.steps.phone, busy, run, onSaved: setSavedPhone, onDone: () => go("preferences") });
+  const phoneScreen = usePhoneStep({ country, copy: m.steps.phone, busy, run, onSaved: setSavedPhone, onDone: () => go("preferences"), onReauth: () => void signOut() });
 
   const id = PLACE[step];
   const place = JOURNEY_STEPS.indexOf(id);

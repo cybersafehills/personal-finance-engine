@@ -1,12 +1,14 @@
 import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { View } from "react-native";
 
 import { fetchPayConfig } from "@/api/mobile-api";
 import { PayLauncher } from "@/components/shell/PayLauncher";
-import { Text } from "@/components/ds";
-import { getPayConfigCache, setPayConfigCache } from "@/features/pay/config-cache";
-import type { PayConfig } from "@/features/pay/types";
+import { Button, Text } from "@/components/ds";
+import { getPayConfigCache, payConfigGeneration, rememberPayConfig } from "@/features/pay/config-cache";
+import { useQuery } from "@/hooks/useQuery";
+import { useSessionUserId } from "@/features/auth/SessionProvider";
+import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useMessages } from "@/i18n/messages";
 
@@ -17,22 +19,12 @@ import { useMessages } from "@/i18n/messages";
 export default function PaySheet() {
   const { colors } = useTheme();
   const m = useMessages().pay;
-  const [config, setConfig] = useState<Partial<PayConfig> | null>(getPayConfigCache);
-
-  useEffect(() => {
-    if (config) return;
-    let active = true;
-    fetchPayConfig()
-      .then((result) => {
-        const next = result.ok ? result : {};
-        setPayConfigCache(next);
-        if (active) setConfig(next);
-      })
-      .catch(() => active && setConfig({}));
-    return () => {
-      active = false;
-    };
-  }, [config]);
+  const userId = useSessionUserId();
+  const { activeId } = useActiveSpace();
+  const generation = payConfigGeneration();
+  const load = useCallback(async () => rememberPayConfig(await fetchPayConfig(), generation), [generation]);
+  const { loading, refresh } = useQuery(load, { cacheKey: `pay-sheet-${userId}:${activeId}:${generation}`, refreshIntervalMs: 60_000 });
+  const config = getPayConfigCache();
 
   const close = useCallback(() => router.back(), []);
 
@@ -40,8 +32,9 @@ export default function PaySheet() {
     return (
       <View style={{ backgroundColor: colors.surface, padding: 16 }}>
         <Text variant="label" color="textMuted" accessibilityRole="alert">
-          {m.common.loading}
+          {loading ? m.common.loading : m.failure("error", "Could not load payments. Check your connection and try again.", "payments")}
         </Text>
+        {!loading && <Button label={m.common.tryAgain} onPress={refresh} />}
       </View>
     );
   }
