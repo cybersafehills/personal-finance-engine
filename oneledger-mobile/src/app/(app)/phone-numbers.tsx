@@ -63,7 +63,7 @@ export default function PhoneNumbers() {
     const number = normalizeRwandaMsisdn(phone);
     if (!number) return setProblem(words.badNumber);
     operation.current ??= Crypto.randomUUID();
-    void run(() => sendPhoneCode(number, operation.current), (body) => {
+    void run(() => sendPhoneCode(number, operation.current, !!challenge), (body) => {
       operation.current = undefined;
       wait(typeof body.retryAfter === "number" ? body.retryAfter : 0);
       if (body.alreadyVerified === true) return setNotice(words.alreadyVerified);
@@ -74,8 +74,8 @@ export default function PhoneNumbers() {
 
   const change = (action: () => Promise<PhoneResult>) => void run(action, () => { setAskPrimary(null); refresh(); });
 
-  function confirmRemove(id: string, number: string) {
-    Alert.alert(words.removeTitle, words.removeBody(number), [
+  function confirmRemove(id: string, number: string, primary: boolean) {
+    Alert.alert(words.removeTitle, primary ? `${words.removeBody(number)} ${words.removePrimary}` : words.removeBody(number), [
       { text: words.cancel, style: "cancel" },
       { text: words.remove, style: "destructive", onPress: () => change(() => removePhone(id)) },
     ]);
@@ -104,7 +104,7 @@ export default function PhoneNumbers() {
               </View>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
                 {!p.isPrimary ? <Button label={words.makePrimary} variant="secondary" disabled={busy} onPress={() => change(() => makePhonePrimary(p.id))} /> : null}
-                <Button label={words.remove} variant="ghost" disabled={busy} onPress={() => confirmRemove(p.id, p.display)} />
+                <Button label={words.remove} variant="ghost" disabled={busy} onPress={() => confirmRemove(p.id, p.display, p.isPrimary)} />
               </View>
             </Card>
           ))}

@@ -16,9 +16,9 @@ function refresh() {
   revalidatePath("/pay", "layout");
 }
 
-export async function requestPhoneCode(phone: string, operation?: string, language?: string) {
+export async function requestPhoneCode(phone: string, operation?: string, language?: string, resend = false) {
   const actor = await phoneActor(await headers());
-  return actor ? startVerification(actor, phone, smsLocale(language), operation) : signedOut(language);
+  return actor ? startVerification(actor, phone, smsLocale(language), operation, resend) : signedOut(language);
 }
 
 export async function confirmPhoneCode(challengeId: string, code: string, language?: string) {

@@ -27,7 +27,7 @@ export default async function OnboardingPreferencesPage() {
       />
       <FinancialPreferencesOnboardingForm
         initial={profile}
-        nextHref={await phoneVerificationForSession() ? "/onboarding/phone" : "/onboarding"}
+        nextHref={await phoneVerificationForSession().catch(() => false) ? "/onboarding/phone" : "/onboarding"}
       />
     </StepWizard>
   );

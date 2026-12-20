@@ -28,6 +28,7 @@ export function usePhoneStep(options: {
   run: (work: () => Promise<SaveResult>, then: () => void) => Promise<void>;
   onSaved: (number: string) => void;
   onDone: () => void;
+  onReauth?: () => void;
 }): Screen {
   const { country, copy, busy, run, onSaved, onDone } = options;
   const words = useMessages().phone.setup;
@@ -38,6 +39,7 @@ export function usePhoneStep(options: {
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
   const remaining = Math.max(0, Math.ceil((deadline - now) / 1000));
   const wait = (seconds: number) => { setDeadline(now + seconds * 1000); };
+  const [reauth, setReauth] = useState(false);
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   /** The primary number, once one is verified: a second one asks whether to replace it. */
@@ -46,8 +48,9 @@ export function usePhoneStep(options: {
 
   async function send(number: string): Promise<SaveResult> {
     operation.current ??= Crypto.randomUUID();
-    const sent = await sendPhoneCode(number, operation.current);
+    const sent = await sendPhoneCode(number, operation.current, state.at === "code");
     if (sent.kind === "error") {
+      setReauth(sent.status === "reauth");
       if (sent.retryAfter) wait(sent.retryAfter);
       if (sent.status && sent.status !== "wait") operation.current = undefined;
       return { ok: false, message: sent.message };
@@ -88,7 +91,7 @@ export function usePhoneStep(options: {
         disabled: code.trim().length < 6,
         onPress: () => void run(async () => {
           const res = await checkPhoneCode(state.challengeId, code);
-          if (res.kind === "error") return { ok: false, message: res.message };
+          if (res.kind === "error") { setReauth(res.status === "reauth"); return { ok: false, message: res.message }; }
           if (res.kind === "unavailable") onDone();
           else {
             const isPrimary = res.body.isPrimary === true;
@@ -102,6 +105,7 @@ export function usePhoneStep(options: {
       children: <>
         <JourneyField label={words.codeLabel} autoFocus value={code} onChangeText={setCode} editable={!busy} keyboardType="number-pad" autoComplete="sms-otp" textContentType="oneTimeCode" maxLength={6} />
         <Button label={remaining ? words.countdown(remaining) : words.resend} disabled={busy || remaining > 0} variant="secondary" onPress={() => void run(() => send(state.number), () => {})} />
+        {reauth && options.onReauth ? <Button label={words.signIn} onPress={options.onReauth} variant="secondary" /> : null}
         <Button label={words.skip} disabled={busy} variant="ghost" onPress={onDone} />
       </>,
     };
@@ -143,6 +147,6 @@ export function usePhoneStep(options: {
     subtitle: copy.sub,
     primary: { label: remaining ? words.countdown(remaining) : copy.cta, loading: busy, disabled: !phone.trim() || remaining > 0, onPress: () => void run(submitNumber, () => {}) },
     secondary: skip,
-    children: <JourneyField label={words.numberLabel} value={phone} onChangeText={(value) => { setPhone(value); operation.current = undefined; }} editable={!busy} placeholder={`${dialCode(country)} 788 123 456`} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={24} help={words.numberHelp} />,
+    children: <><JourneyField label={words.numberLabel} value={phone} onChangeText={(value) => { setPhone(value); operation.current = undefined; }} editable={!busy} placeholder={`${dialCode(country)} 788 123 456`} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={24} help={words.numberHelp} />{reauth && options.onReauth ? <Button label={words.signIn} onPress={options.onReauth} variant="secondary" /> : null}</>,
   };
 }

@@ -11,7 +11,7 @@ export type PhoneResult =
   | { kind: "error"; message: string; status?: string; retryAfter?: number };
 
 async function call(body: Record<string, unknown>): Promise<PhoneResult> {
-  const res = await bearerPost("/api/mobile/phones", { ...body, locale: getLocale() });
+  const res = await bearerPost("/api/mobile/phones", { ...body, locale: getLocale(), contractVersion: 2 });
   if (res.kind === "unconfigured") return { kind: "unavailable" };
   if (res.kind !== "response") return { kind: "error", message: getMessages().phone.manage.unreachable };
   const json = (typeof res.body === "object" && res.body !== null ? res.body : {}) as Record<string, unknown>;
@@ -20,7 +20,7 @@ async function call(body: Record<string, unknown>): Promise<PhoneResult> {
   return { kind: "error", status: typeof json.error === "string" ? json.error : undefined, retryAfter: typeof json.retryAfter === "number" ? json.retryAfter : undefined, message: typeof json.message === "string" ? json.message : getMessages().phone.manage.verifyFailed };
 }
 
-export const sendPhoneCode = (phone: string, operationId?: string) => call({ action: "start", phone, operationId });
+export const sendPhoneCode = (phone: string, operationId?: string, resend = false) => call({ action: "start", phone, operationId, resend });
 export const checkPhoneCode = (challengeId: string, code: string) => call({ action: "confirm", challengeId, code });
 export const makePhonePrimary = (phoneId: string) => call({ action: "primary", phoneId });
 export const removePhone = (phoneId: string) => call({ action: "remove", phoneId });

@@ -10,7 +10,7 @@ jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ signO
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/phone/api", () => ({ fetchPhones: () => mockPhones() }));
 jest.mock("@/features/onboarding/phone-verification", () => ({
-  sendPhoneCode: (n: string) => mockSend(n),
+  sendPhoneCode: (...args: unknown[]) => mockSend(...args),
   checkPhoneCode: (...a: unknown[]) => mockCheck(...a),
   makePhonePrimary: jest.fn(),
   removePhone: jest.fn(),
@@ -31,7 +31,7 @@ describe("Mobile numbers screen", () => {
     expect(screen.getByText("Primary")).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "0789 123 456");
     await fireEvent.press(screen.getByRole("button", { name: "Send code" }));
-    await waitFor(() => expect(mockSend).toHaveBeenCalledWith("250789123456"));
+    await waitFor(() => expect(mockSend).toHaveBeenCalledWith("250789123456", expect.any(String), false));
     await fireEvent.changeText(await screen.findByLabelText("Code"), "123456");
     await fireEvent.press(screen.getByRole("button", { name: "Verify" }));
     await waitFor(() => expect(mockCheck).toHaveBeenCalledWith("c1", "123456"));
@@ -44,4 +44,34 @@ describe("Mobile numbers screen", () => {
     expect(await screen.findByText("Number verification isn't available yet.")).toBeTruthy();
     expect(screen.queryByLabelText("Mobile number")).toBeNull();
   });
+});
+
+
+it("shows pending delivery and disables resend during the server cooldown", async () => {
+  mockSend.mockResolvedValue({ kind: "ok", body: { challengeId: "c1", pending: true, retryAfter: 60 } });
+  await render(<PhoneNumbers />);
+  await fireEvent.changeText(await screen.findByLabelText("Mobile number"), "0789 123 456");
+  await fireEvent.press(screen.getByRole("button", { name: "Send code" }));
+  expect(await screen.findByText("The message may still be on its way.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Send again in/ })).toBeDisabled();
+  expect(mockSend).toHaveBeenCalledTimes(1);
+});
+
+it("reuses the operation key after a lost response", async () => {
+  mockSend.mockResolvedValueOnce({ kind: "error", message: "Offline" });
+  await render(<PhoneNumbers />);
+  await fireEvent.changeText(await screen.findByLabelText("Mobile number"), "0789 123 456");
+  await fireEvent.press(screen.getByRole("button", { name: "Send code" }));
+  expect(await screen.findByText("Offline")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Send code" }));
+  await waitFor(() => expect(mockSend).toHaveBeenCalledTimes(2));
+  expect(mockSend.mock.calls[0]?.[1]).toBe(mockSend.mock.calls[1]?.[1]);
+});
+
+it("gives a return path when recent authentication is required", async () => {
+  mockSend.mockResolvedValue({ kind: "error", status: "reauth", message: "Sign in again." });
+  await render(<PhoneNumbers />);
+  await fireEvent.changeText(await screen.findByLabelText("Mobile number"), "0789 123 456");
+  await fireEvent.press(screen.getByRole("button", { name: "Send code" }));
+  expect(await screen.findByRole("button", { name: "Sign out to sign in again" })).toBeTruthy();
 });

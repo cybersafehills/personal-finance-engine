@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "../../components/PageHeader";
-import { getActiveWorkspaceId, getUserWorkspaces } from "../../lib/queries";
+import { getActiveWorkspaceId, getProfileOnboarding, getUserWorkspaces } from "../../lib/queries";
 import { isSpacesEnabled } from "../../lib/spaces/gate";
 import { phoneVerificationForSession } from "../../lib/phone-numbers/gate";
 import { isSurfaceVisible } from "../../lib/experience-mode";
@@ -25,6 +25,7 @@ export default async function SettingsPage() {
     getActiveWorkspaceId(),
     getUserWorkspaces(),
   ]);
+  const french = (await getProfileOnboarding())?.locale === "fr";
   const experienceMode = resolveExperienceMode(activeWorkspaceId, workspaces);
   const businessEnabled = isBusinessSurfacesEnabled(activeWorkspaceId);
   const experience = await getAppExperienceState();
@@ -32,7 +33,7 @@ export default async function SettingsPage() {
 
   const groups = visibleSettingsGroups({
     spacesEnabled: isSpacesEnabled(activeWorkspaceId),
-    phoneVerificationEnabled: await phoneVerificationForSession(),
+    phoneVerificationEnabled: await phoneVerificationForSession().catch(() => false),
     surfaceVisible: (surface) =>
       isSurfaceVisible(experienceMode, surface, { businessEnabled }),
   });
@@ -68,10 +69,10 @@ export default async function SettingsPage() {
                     className="flex flex-col gap-0.5 rounded-card border border-border-subtle bg-surface p-4 transition-colors hover:bg-background focus-visible:bg-background"
                   >
                     <span className="text-sm font-medium text-text-primary">
-                      {row.label}
+                      {french && row.href === "/settings/phone-numbers" ? "Numéros de mobile" : row.label}
                     </span>
                     <span className="text-sm text-text-muted">
-                      {row.description}
+                      {french && row.href === "/settings/phone-numbers" ? "Les numéros vérifiés avec lesquels vous effectuez vos transactions." : row.description}
                     </span>
                   </Link>
                 </li>

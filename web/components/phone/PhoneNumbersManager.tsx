@@ -44,9 +44,9 @@ export function PhoneNumbersManager({ phones, locale = "en" }: { phones: Phone[]
   const wait = (seconds: number) => { setNow(Date.now()); setDeadline(Date.now() + seconds * 1000); };
   const send = () => run(async () => {
     operation.current ??= crypto.randomUUID();
-    const res = await requestPhoneCode(phone, operation.current, locale);
+    const res = await requestPhoneCode(phone, operation.current, locale, !!challenge);
     if (!res.ok) {
-      setError(res.error);
+      setError(res.error); setReauth(res.status === "reauth");
       if ("retryAfter" in res && res.retryAfter) wait(res.retryAfter);
       if (res.status !== "wait") operation.current = undefined;
       if (res.status === "already_verified") { setAdding(false); setChallenge(null); router.refresh(); }
