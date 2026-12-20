@@ -35,6 +35,8 @@ export function AvatarPicker({ avatar, onChange, savedPath, hasPhoto, picking, b
   const t = useMessages().account.profile;
   const current = stickerById(avatar.sticker) as { category?: StickerCategory; tone?: number } | undefined;
   const [category, setCategory] = useState<Category>(() => current?.category ?? (avatar.sticker ? "classic" : "people"));
+  // Skin tone and background share one row: only one is on screen at a time.
+  const [styling, setStyling] = useState<"tone" | "background">("tone");
   const [tone, setTone] = useState<number>(current?.tone ?? 0);
   // Looking at Initials or Photo and coming back keeps the sticker they had chosen.
   const [lastSticker, setLastSticker] = useState<string | null>(avatar.sticker);
@@ -59,6 +61,9 @@ export function AvatarPicker({ avatar, onChange, savedPath, hasPhoto, picking, b
     if (retoned && retoned !== avatar.sticker) changeSticker(retoned);
   }
 
+  // Only people stickers come in skin tones.
+  const tones = avatar.kind === "sticker" && category !== "classic";
+
   return (
     <>
       <SegmentedControl label={t.avatarType} options={KINDS.map((value) => ({ value, label: t.kinds[value] }))} value={avatar.kind} onChange={changeKind} />
@@ -76,16 +81,6 @@ export function AvatarPicker({ avatar, onChange, savedPath, hasPhoto, picking, b
               onSelect={changeSticker}
             />
           </View>
-          {category !== "classic" ? (
-            <SwatchRow label={t.skinTone} width={width}>
-              {/* No font family on the hands: iOS draws emoji wrongly with one. */}
-              {SKIN_TONES.map((s) => (
-                <Swatch key={s.index} label={t.toneLabel(t.tones[s.index] ?? s.label)} selected={tone === s.index} onPress={() => changeTone(s.index)} width={width}>
-                  {(size) => <Text allowFontScaling={false} style={{ fontSize: Math.round(size * 0.5), lineHeight: Math.round(size * 0.68), textAlign: "center", fontFamily: undefined }}>{`🖐${s.modifier}`}</Text>}
-                </Swatch>
-              ))}
-            </SwatchRow>
-          ) : null}
         </>
       ) : null}
 
@@ -95,11 +90,30 @@ export function AvatarPicker({ avatar, onChange, savedPath, hasPhoto, picking, b
           <Text variant="caption" color="menuMuted">{t.photoNote}</Text>
         </View>
       ) : (
-        <SwatchRow label={t.background} width={width}>
-          {(Object.keys(AVATAR_COLORS) as Avatar["color"][]).map((key) => (
-            <Swatch key={key} label={t.colorLabel(t.colors[key])} selected={avatar.color === key} onPress={() => onChange({ ...avatar, color: key })} width={width} fill={AVATAR_COLORS[key].bg} />
-          ))}
-        </SwatchRow>
+        <View style={layout.field}>
+          {tones ? (
+            <View style={layout.styling}>
+              <Chip label={t.skinTone} selected={styling === "tone"} onPress={() => setStyling("tone")} />
+              <Chip label={t.background} selected={styling === "background"} onPress={() => setStyling("background")} />
+            </View>
+          ) : <Text variant="label" color="textSecondary">{t.background}</Text>}
+          {tones && styling === "tone" ? (
+            <SwatchRow label={t.skinTone} width={width}>
+              {/* No font family on the hands: iOS draws emoji wrongly with one. */}
+              {SKIN_TONES.map((s) => (
+                <Swatch key={s.index} label={t.toneLabel(t.tones[s.index] ?? s.label)} selected={tone === s.index} onPress={() => changeTone(s.index)} width={width}>
+                  {(size) => <Text allowFontScaling={false} style={{ fontSize: Math.round(size * 0.5), lineHeight: Math.round(size * 0.68), textAlign: "center", fontFamily: undefined }}>{`🖐${s.modifier}`}</Text>}
+                </Swatch>
+              ))}
+            </SwatchRow>
+          ) : (
+            <SwatchRow label={t.background} width={width}>
+              {(Object.keys(AVATAR_COLORS) as Avatar["color"][]).map((key) => (
+                <Swatch key={key} label={t.colorLabel(t.colors[key])} selected={avatar.color === key} onPress={() => onChange({ ...avatar, color: key })} width={width} fill={AVATAR_COLORS[key].bg} />
+              ))}
+            </SwatchRow>
+          )}
+        </View>
       )}
     </>
   );
@@ -137,12 +151,7 @@ function CategoryTabs({ value, onChange, bleed }: { value: Category; onChange: (
 
 function SwatchRow({ label, width, children }: { label: string; width: number; children: ReactNode }) {
   const { gap, inset } = swatchRow(width);
-  return (
-    <View style={layout.field}>
-      <Text variant="label" color="textSecondary">{label}</Text>
-      <View accessibilityLabel={label} style={[layout.swatches, { gap, marginHorizontal: inset }]}>{children}</View>
-    </View>
-  );
+  return <View accessibilityLabel={label} style={[layout.swatches, { gap, marginHorizontal: inset }]}>{children}</View>;
 }
 
 /** A round option. It fills its slot under the sticker columns, or sits inside a 44pt one where slots touch. */
@@ -177,7 +186,8 @@ const layout = StyleSheet.create({
   stickers: { gap: space[1] },
   // With the 32pt chip this is a 44pt band, so the whole touch area is inside the scroller.
   tabs: { gap: space[2], paddingVertical: 6, alignItems: "center" },
-  field: { gap: space[1] },
+  field: { gap: space[2] },
+  styling: { flexDirection: "row", gap: space[2] },
   swatches: { flexDirection: "row" },
   photo: { gap: space[3] },
 });

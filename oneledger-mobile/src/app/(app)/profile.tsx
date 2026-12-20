@@ -1,11 +1,13 @@
+import Feather from "@expo/vector-icons/Feather";
 import { router, Stack } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 
-import { Button, Screen, Text, TextField } from "@/components/ds";
+import { Button, PressableScale, Screen, Text, TextField } from "@/components/ds";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { Avatar } from "@/features/profile/Avatar";
 import { AvatarPicker, describeAvatar } from "@/features/profile/AvatarPicker";
+import { LanguageSwitch } from "@/features/profile/LanguageSwitch";
 import type { Avatar as AvatarValue, Profile } from "@/features/profile/model";
 import { pickProfilePhoto } from "@/features/profile/photo-picker";
 import { useProfile } from "@/features/profile/ProfileProvider";
@@ -13,7 +15,7 @@ import { SAVED_MESSAGE_MS, SaveFooter } from "@/features/profile/SaveFooter";
 import { saveProfile } from "@/features/profile/service";
 import { MenuGroup, MenuRow, SignOutRow } from "@/features/settings/MenuUI";
 import { StopSharingCard } from "@/features/transfer-photos/StopSharingCard";
-import { radii, space } from "@/theme/tokens";
+import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { useMessages } from "@/i18n/messages";
 
@@ -43,6 +45,7 @@ const sameAvatar = (a: AvatarValue, b: AvatarValue) => a.kind === b.kind && a.co
 
 export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(): Promise<void> }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const t = useMessages().account.profile;
   const window = useWindowDimensions();
   const [first, setFirst] = useState(profile.firstName || (profile.name.includes("@") ? "" : profile.name.split(" ")[0]));
@@ -55,6 +58,8 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
   // A success is kept as a flag, so its sentence follows the chosen language.
   const [outcome, setMessage] = useState<"saved" | string | null>(null);
   const message = outcome === "saved" ? t.saved : outcome;
+  // The choices stay folded away until asked for, so the page opens short.
+  const [editingAvatar, setEditingAvatar] = useState(false);
   const [measured, setMeasured] = useState<number | null>(null);
   const saving = useRef(false);
 
@@ -128,11 +133,17 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
         </View>
       </GuideAnchor>
 
+      <LanguageSwitch profile={profile} refresh={refresh} />
+
       <MenuGroup
         title={t.makeItYours}
-        footer={`${t.avatarFooter}${avatar.kind === "photo" || profile.avatar.kind === "photo" ? t.photoFooter : ""}`}
+        footer={editingAvatar ? `${t.avatarFooter}${avatar.kind === "photo" || profile.avatar.kind === "photo" ? t.photoFooter : ""}` : undefined}
       >
-        <GroupBody onWidth={setMeasured}>
+        <PressableScale accessibilityRole="button" accessibilityState={{ expanded: editingAvatar }} onPress={() => setEditingAvatar((open) => !open)} style={styles.disclosure}>
+          <Text variant="bodyStrong" color="menuText">{editingAvatar ? t.doneAvatar : t.changeAvatar}</Text>
+          <Feather name={editingAvatar ? "chevron-up" : "chevron-down"} size={20} color={colors.menuMuted} />
+        </PressableScale>
+        {editingAvatar ? <GroupBody onWidth={setMeasured}>
           <AvatarPicker
             avatar={avatar}
             onChange={(next) => { setAvatar(next); setMessage(null); }}
@@ -144,7 +155,7 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
             width={width}
             bleed={INSET}
           />
-        </GroupBody>
+        </GroupBody> : null}
       </MenuGroup>
 
       <MenuGroup title={t.personal}>
@@ -204,6 +215,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   ring: { padding: space[1], borderRadius: radii.pill, backgroundColor: colors.surface },
   identity: { alignSelf: "stretch", gap: space[1] },
   centered: { textAlign: "center" },
+  disclosure: { minHeight: MIN_TOUCH_TARGET + space[2], flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: INSET },
   body: { paddingHorizontal: INSET, paddingTop: space[3], paddingBottom: INSET },
   fields: { gap: space[4] },
   signOut: { marginTop: space[2] },
