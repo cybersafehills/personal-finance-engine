@@ -1,3 +1,4 @@
+import Animated, { FlipInEasyY, ReduceMotion } from "react-native-reanimated";
 import { PartnerPlacement } from "@/features/partners/PartnerOfferCard";
 import { PayPromptCard } from "@/features/app-experience/PayPromptCard";
 import { usePayPrompt } from "@/features/app-experience/payPrompt";
@@ -11,6 +12,8 @@ import { useNavigationChrome } from "@/components/shell/NavigationChromeContext"
 import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, startSaveOn } from "@/api/mobile-api";
 import { ReceiverField } from "@/features/pay/ReceiverField";
 import { Keypad } from "@/features/pay/Keypad";
+import { BlinkingCursor } from "@/features/pay/BlinkingCursor";
+import { PaymentClearButton } from "@/features/pay/PaymentClearButton";
 import { QuickRow } from "@/features/pay/QuickRow";
 import { loadQuickContacts, type QuickContact } from "@/features/pay/quick-contacts";
 import Feather from "@expo/vector-icons/Feather";
@@ -56,7 +59,6 @@ import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { usePaymentDraft } from "@/features/pay/usePaymentDraft";
 import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { PressableScale } from "@/components/ds/PressableScale";
-import { PaymentClearButton } from "@/features/pay/PaymentClearButton";
 import { useMessages } from "@/i18n/messages";
 import { serverText } from "@/features/pay/server-text";
 
@@ -94,6 +96,7 @@ export default function PayNew() {
   const receiverBox = useRef<ViewInstance>(null);
   // Minimal's who-to-pay field: focused whenever the page shows, so the keypad is always up.
   const whoField = useRef<TextInputInstance>(null);
+  const amountBox = useRef<TextInputInstance>(null);
   const { colors } = useTheme();
 
   // Every mobile-money account: a merchant code additionally needs the chosen one to be MTN.
@@ -119,6 +122,9 @@ export default function PayNew() {
   const [recipientText, setRecipientText] = useState(() => posterPrefill(params).merchantCode);
   const [name, setName] = useState(() => posterPrefill(params).name);
   const [amountText, setAmountText] = useState("");
+  // What was last typed, key by key. A box holding anything else was filled in one go.
+  const [typedNumber, setTypedNumber] = useState("");
+  const [typedAmountDigits, setTypedAmountText] = useState("");
   const [accountId, setAccountId] = useState<string | null>(null);
   // "Save as contact": the number/code is kept under Saved contacts (People and merchants) after the draft is prepared.
   const [saveContact, setSaveContact] = useState(false);
@@ -324,6 +330,13 @@ export default function PayNew() {
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const [passedFor, setPassedFor] = useState<string | null>(null);
 
+  // The cursor follows the pad: the number box focuses itself, and the amount box is focused here.
+  const typesAmount = active === "amount" && !ussd;
+  useEffect(() => {
+    if (typesAmount && !submitting) amountBox.current?.focus();
+    else amountBox.current?.blur();
+  }, [typesAmount, submitting, amountText]);
+
   // Minimal: coming back to who to pay (from the amount, Scan or a menu) brings the keypad back.
   useFocusEffect(useCallback(() => {
     if (!minimal || step !== "receiver") return;
@@ -371,20 +384,29 @@ export default function PayNew() {
   function type(digit: string) {
     setMessage(null);
     if ((active === "amount" || (minimal && step === "amount")) && !ussd) {
-      setAmountText((t) => (t === "" && digit === "0" ? t : (t.replace(/\D/g, "") + digit).slice(0, 9)));
+      const amountNext = amountText === "" && digit === "0" ? "" : (amountText.replace(/\D/g, "") + digit).slice(0, 9);
+      setAmountText(amountNext);
+      setTypedAmountText(amountNext);
       return;
     }
     setContactProblem(null);
     setPicked(null);
     const next = (recipientText.replace(/\s/g, "") + digit).slice(0, 64);
     setRecipientText(next);
+    setTypedNumber(next);
     // A complete local mobile number moves the pad on to the amount.
     if (/^07[2389]\d{7}$/.test(next)) setActive("amount");
   }
   const erase = (all: boolean) => {
     const cut = (t: string) => (all ? "" : t.trimEnd().slice(0, -1).trimEnd());
-    if (active === "amount" || (minimal && step === "amount")) setAmountText(cut);
-    else { setPicked(null); setRecipientText(cut); }
+    if (active === "amount" || (minimal && step === "amount")) {
+      setAmountText(cut(amountText));
+      setTypedAmountText(cut(amountText));
+    } else {
+      setPicked(null);
+      setRecipientText(cut(recipientText));
+      setTypedNumber(cut(recipientText));
+    }
   };
 
   // Asked again on the tap itself, so an offer still on its way isn't missed. True means
@@ -559,7 +581,24 @@ export default function PayNew() {
   }
 
   /** Clears the box the pad is typing into (amount or receiver): tap for one digit, hold for all. */
-  const clearButton = <PaymentClearButton restored={draft.restored} disabled={submitting || saveOnBusy} onDelete={() => erase(false)} onDiscard={startAgain} />;
+
+  // While a code is being typed (a * and no closing # yet), # takes delete's corner on the pad
+  // and delete flips up beside the caption above it.
+  const typed = recipientText.replace(/\s/g, "");
+  const hashKey = (active !== "amount" || !!ussd) && typed.includes("*") && !typed.endsWith("#");
+  // Delete is a bin for whatever arrived in one go (a saved person, Contacts, a quick amount, a
+  // link, a recovered draft) and a backspace for what was typed, so no filled value is cut short.
+  const filledAmount = active === "amount" && amountText !== "" && amountText !== typedAmountDigits;
+  const filledNumber = recipientText !== "" && recipientText !== typedNumber && (active !== "amount" || !amountText);
+  const bin = draft.restored || filledAmount || filledNumber;
+  const binLabel = draft.restored ? undefined : filledAmount ? m.keypad.clearAmount : m.keypad.clearPayment;
+  const onBin = draft.restored || !filledAmount ? startAgain : () => setAmountText("");
+
+  const topDelete = hashKey ? (
+    <Animated.View entering={FlipInEasyY.duration(260).reduceMotion(ReduceMotion.System)} style={styles.clearAbs}>
+      <PaymentClearButton restored={bin} binLabel={binLabel} onBin={onBin} disabled={submitting || saveOnBusy} onDelete={() => erase(false)} onDiscard={startAgain} />
+    </Animated.View>
+  ) : null;
 
   const shareableCode = overEkash && dialled && dialled.receiver === recipientText ? dialled.code : null;
 
@@ -794,6 +833,7 @@ export default function PayNew() {
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} adjustsFontSizeToFit numberOfLines={1} style={[styles.bigAmount, !amountText && { color: colors.placeholder }]}>
                 {amount !== null ? localizeAmount(amount.toLocaleString("en-US")) : "0"}
               </Text>
+              <BlinkingCursor height={40} />
             </View>
             {loading ? <Text variant="caption" color="textMuted">{m.minimal.loadingAccounts}</Text>
               : accounts && accounts.length === 0 ? <Text variant="caption" color="attention" style={styles.center}>{person ? m.newPayment.needMobileMoney : m.newPayment.needMtn}</Text>
@@ -835,22 +875,6 @@ export default function PayNew() {
           {!submitting && !recipientText && !amountText ? <PayPromptCard config={getPayConfigCache() ?? {}} anchor={receiverBox} /> : null}
           <PartnerPlacement slot="top" id={person ? "pay-person" : "pay-merchant"} paused={submitting || recipientText.length > 0 || amountText.length > 0} blockedBy={payPrompt.decision === "shown" ? "app_experience_pay_prompt" : null} />
 
-          <QuickRow
-            appearance="chips"
-            disabled={submitting}
-            contacts={rowContacts}
-            selectedKey={picked}
-            onSelect={(c) => (!submitting ? choose(c) : undefined)}
-            first={{
-              label: m.newPayment.newTile,
-              accessibilityLabel: m.newPayment.newLabel,
-              selected: manual,
-              // Tapped again while typing a new number, it must not wipe what was typed.
-              onPress: () => (chosenContact ? startAgain() : setActive("number")),
-            }}
-            // Paying from a bank's own USSD menu instead; what was typed here stays.
-            shortcut={getPayConfigCache()?.ussdDirectory ? { label: m.newPayment.myBanks, icon: "credit-card", onPress: () => router.push("/my-banks") } : undefined}
-          />
 
 
           {/* Express: the recorded balance of the paying account, one small line above the receiver box. */}
@@ -862,6 +886,7 @@ export default function PayNew() {
               value={recipientText}
               onChangeText={(t) => {
                 setRecipientText(t);
+                setTypedNumber(t);
                 setPicked(null);
                 setContactProblem(null);
                 setMessage(null);
@@ -919,6 +944,20 @@ export default function PayNew() {
               }
             />
           </View>
+          <QuickRow
+            appearance="chips"
+            disabled={submitting}
+            contacts={rowContacts}
+            selectedKey={picked}
+            onSelect={(c) => (!submitting ? choose(c) : undefined)}
+            first={{
+              label: m.newPayment.newTile,
+              accessibilityLabel: m.newPayment.newLabel,
+              selected: manual,
+              // Tapped again while typing a new number, it must not wipe what was typed.
+              onPress: () => (chosenContact ? startAgain() : setActive("number")),
+            }}
+          />
           {payerControl}
 
           {receiverMessage ? (
@@ -1024,20 +1063,25 @@ export default function PayNew() {
               aside only while the phone's own keyboard is up for the name. */}
           {active ? (
             <>
-            {ussd ? <View style={styles.captionRow}><Text variant="caption" color="textMuted" style={styles.center}>{m.newPayment.dialAny}</Text><View style={styles.clearAbs}>{clearButton}</View></View> : null}
+            {ussd ? <View style={styles.captionRow}><Text variant="caption" color="textMuted" style={styles.center}>{m.newPayment.dialAny}</Text>{topDelete}</View> : null}
             {ussd ? null : <Pressable onPress={() => setActive("amount")} accessible={false} style={styles.amountBlock}>
               <View style={styles.captionRow}>
                 <Text variant="caption" color="textMuted">{m.newPayment.enterAmount}</Text>
-                <View style={styles.clearAbs}>{clearButton}</View>
+                {topDelete}
               </View>
               <View style={styles.amountLine}>
                 <Text variant="heading" color={amountText ? "textPrimary" : "textMuted"}>RWF</Text>
                 <TextInput
+                  ref={amountBox}
                   accessibilityLabel={m.common.amountRwf}
                   showSoftInputOnFocus={false}
+                  caretHidden={false}
+                  cursorColor={colors.accent}
+                  selectionColor={colors.accent}
+                  selection={typesAmount ? { start: amountText.length, end: amountText.length } : undefined}
                   maxFontSizeMultiplier={MAX_FONT_SCALE}
                   value={amountText}
-                  onChangeText={setAmountText}
+                  onChangeText={(t) => { setAmountText(t); setTypedAmountText(t); }}
                   onFocus={() => setActive("amount")}
                   onPressIn={() => setActive("amount")}
                   placeholder="0"
@@ -1056,7 +1100,7 @@ export default function PayNew() {
                   </Pressable>
                 ))}
               </View> : null}
-              <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting} symbols symbolsDisabled={active === "amount" && !ussd} />
+              <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting || saveOnBusy} symbols symbolsDisabled={active === "amount" && !ussd} hashKey={hashKey} restored={bin} binLabel={binLabel} onBin={onBin} onDiscard={startAgain} />
             </>
           ) : null}
           {draft.notice ? <Text variant="caption" color="attention" accessibilityRole="alert">{draft.notice}</Text> : null}
@@ -1123,10 +1167,10 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   codeCard: { gap: 8, padding: 12, borderRadius: 16, backgroundColor: colors.background },
   codeActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   scan: { width: 52, height: 52, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.accentBg },
-  amountBlock: { alignItems: "center" },
-  amountLine: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   captionRow: { width: "100%", minHeight: 44, alignItems: "center", justifyContent: "center" },
   clearAbs: { position: "absolute", right: 0, top: 0 },
+  amountBlock: { alignItems: "center" },
+  amountLine: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   amountInput: { padding: 0, flexShrink: 1, height: 64, textAlign: "left", fontSize: 42, fontFamily: fonts.semibold, color: colors.textPrimary },
   // Minimal mode's steps.
   whoContent: { gap: 16, paddingTop: 4 },

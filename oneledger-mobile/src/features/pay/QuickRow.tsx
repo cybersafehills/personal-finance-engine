@@ -25,15 +25,13 @@ function tint(key: string) {
 }
 
 /** A sideways row of people to pay, led by one extra tile. Home and Pay share it. */
-export function QuickRow({ contacts, selectedKey, onSelect, first, shortcut, appearance = "default", disabled = false }: {
+export function QuickRow({ contacts, selectedKey, onSelect, first, appearance = "default", disabled = false }: {
   appearance?: "default" | "chips";
   disabled?: boolean;
   contacts: readonly QuickContact[];
   selectedKey?: string | null;
   onSelect(contact: QuickContact): void;
   first: { label: string; accessibilityLabel: string; selected?: boolean; onPress(): void; wrap?: (tile: React.ReactElement) => React.ReactElement };
-  /** A chip straight after the first tile that opens another screen, so it stays in view however many people follow. */
-  shortcut?: { label: string; icon: React.ComponentProps<typeof Feather>["name"]; onPress(): void };
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -49,12 +47,6 @@ export function QuickRow({ contacts, selectedKey, onSelect, first, shortcut, app
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.row}>
       {first.wrap ? first.wrap(firstTile) : firstTile}
-      {shortcut ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={shortcut.label} disabled={disabled} onPress={shortcut.onPress} style={[styles.tile, chips && styles.chipTile]}>
-          <View style={[styles.circle, chips && styles.chipCircle]}><Feather name={shortcut.icon} size={20} color={colors.textPrimary} /></View>
-          <Text variant="caption" numberOfLines={1}>{shortcut.label}</Text>
-        </Pressable>
-      ) : null}
       {contacts.map((c) => {
         const t = tint(c.key);
         const selected = selectedKey === c.key;
