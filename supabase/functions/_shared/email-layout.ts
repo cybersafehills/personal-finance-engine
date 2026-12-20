@@ -220,7 +220,9 @@ export function renderEmail(o: EmailOptions): string {
       ${o.reason}<br>
       <a href="${
     esc(home)
-  }" style="color:${BRAND.ink};text-decoration:underline;">OneLedger</a> &middot; ${TAGLINE[o.lang ?? "en"]}
+  }" style="color:${BRAND.ink};text-decoration:underline;">OneLedger</a> &middot; ${
+    TAGLINE[o.lang ?? "en"]
+  }
     </td></tr>
   </table>
 </td></tr></table>
