@@ -9,6 +9,7 @@ import { LAUNCHER_ACTIONS, LAUNCHER_LINKS, opensInApp, type LauncherAction } fro
 import { config as appConfig } from "@/lib/config";
 import { radii } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 const ICONS: Partial<Record<LauncherAction["id"], "zap" | "smartphone" | "flag" | "repeat">> = { buy_electricity: "zap", buy_airtime: "smartphone", government: "flag", ekash: "repeat" };
 
@@ -17,6 +18,7 @@ export function ServiceTiles() {
   const styles = useStyles();
   const { colors } = useTheme();
   const config = getPayConfigCache() ?? {};
+  const m = useMessages().pay;
   const open = (action: LauncherAction) => {
     if (action.kind === "ekash") router.push("/ekash");
     else if (action.kind === "directory") {
@@ -26,7 +28,7 @@ export function ServiceTiles() {
   };
   const rows = [
     ...LAUNCHER_ACTIONS.filter((a) => a.kind !== "native").map((a) => ({ label: a.label, icon: ICONS[a.id] ?? ("grid" as const), press: () => open(a) })),
-    { label: "All service codes", icon: "grid" as const, press: () => (opensInApp(config) ? router.push("/ussd") : void Linking.openURL(`${appConfig.apiBaseUrl}${LAUNCHER_LINKS.ussd.path}`)) },
+    { label: m.tiles.allCodes, icon: "grid" as const, press: () => (opensInApp(config) ? router.push("/ussd") : void Linking.openURL(`${appConfig.apiBaseUrl}${LAUNCHER_LINKS.ussd.path}`)) },
   ];
   return (
     <View style={{ gap: 10 }}>

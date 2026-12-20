@@ -2,6 +2,8 @@ import { formatDateTime } from "@/lib/kigali-time";
 import { formatAmount } from "../../../../web/shared/financial";
 
 import type { Wallet } from "@/features/wallets/types";
+import { getMessages } from "@/i18n/messages";
+import { localizeAmount } from "@/lib/money";
 
 /**
  * The one small line Express people see above the receiver box: the balance
@@ -13,27 +15,28 @@ export type PayingBalance = { text: string; accessibilityLabel: string };
 
 export function payingBalance(wallet: Wallet | null | undefined, hidden = false): PayingBalance | null {
   if (!wallet) return null;
-  if (hidden) return { text: "Balance hidden", accessibilityLabel: "Balance hidden" };
+  const words = getMessages().pay.balance;
+  if (hidden) return { text: words.hidden, accessibilityLabel: words.hidden };
   const { status, amountMinor, asOf } = wallet.balance;
   if (status === "unavailable" || amountMinor === null) {
-    return { text: "Balance: not known yet", accessibilityLabel: `Balance of ${wallet.name}: not known yet` };
+    return { text: words.unknown, accessibilityLabel: words.unknownOf(wallet.name) };
   }
-  const amount = formatAmount(amountMinor, wallet.currency, false);
+  const amount = localizeAmount(formatAmount(amountMinor, wallet.currency, false));
   const when = asOf ? formatDateTime(asOf) : null;
   if (status === "confirmed") {
     return {
-      text: when ? `Balance ${amount} · ${when}` : `Balance ${amount}`,
-      accessibilityLabel: `Balance of ${wallet.name}: ${amount}${when ? `, as of ${when}` : ""}`,
+      text: words.confirmed(amount, when),
+      accessibilityLabel: words.confirmedLabel(wallet.name, amount, when),
     };
   }
   if (status === "estimated") {
     return {
-      text: `Balance about ${amount} · estimated`,
-      accessibilityLabel: `Estimated balance of ${wallet.name}: about ${amount}`,
+      text: words.estimated(amount),
+      accessibilityLabel: words.estimatedLabel(wallet.name, amount),
     };
   }
   return {
-    text: when ? `Last known balance ${amount} · ${when}` : `Last known balance ${amount}`,
-    accessibilityLabel: `Last known balance of ${wallet.name}: ${amount}${when ? `, as of ${when}` : ""}. It may no longer be right.`,
+    text: words.lastKnown(amount, when),
+    accessibilityLabel: words.lastKnownLabel(wallet.name, amount, when),
   };
 }

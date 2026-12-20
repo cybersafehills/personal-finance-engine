@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { bearerPost, failureForOutcome } from "@/api/bearer";
 import { supabase } from "@/api/supabase";
 
@@ -56,13 +57,13 @@ export function parseRevealResponse(status: number, body: unknown): RevealResult
   if (status === 200 && isRecord(body) && body.ok === true && typeof body.token === "string" && /^\d{4}(-\d{4}){4}$/.test(body.token)) {
     return { ok: true, token: body.token };
   }
-  if (status === 403) return { ok: false, message: "Finish two-step verification to view the token." };
-  if (status === 404) return { ok: false, message: "This token isn't available to you." };
-  if (status === 401) return { ok: false, message: "Please sign in again." };
+  if (status === 403) return { ok: false, message: getMessages().activity.receipts.mfa };
+  if (status === 404) return { ok: false, message: getMessages().activity.receipts.notYours };
+  if (status === 401) return { ok: false, message: getMessages().activity.receipts.signInAgain };
   if (status === 422 && isRecord(body) && typeof body.message === "string" && body.message.length <= 200) {
     return { ok: false, message: body.message };
   }
-  return { ok: false, message: "Couldn't show the token. Check your connection and try again." };
+  return { ok: false, message: getMessages().activity.receipts.showFailed };
 }
 
 export async function revealToken(transactionId: string): Promise<RevealResult> {

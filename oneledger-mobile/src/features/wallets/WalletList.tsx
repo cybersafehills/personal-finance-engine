@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { WalletLogo } from "@/components/brand/ProviderLogo";
 import { Badge, Text } from "@/components/ds";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
+import { useMessages } from "@/i18n/messages";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { asOfText, balanceText, PROVIDER_LABEL, STATUS_LABEL, STATUS_VARIANT } from "./display";
@@ -19,17 +20,18 @@ export function WalletList({ wallets }: { wallets: Wallet[] }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { amountsHidden } = usePrivacy();
+  const m = useMessages().spaces.wallets;
   return <View style={styles.list}>
     <View style={styles.group}>
       {wallets.map((w, i) => {
         const balance = amountsHidden ? "••••••" : balanceText(w);
-        const kind = `${PROVIDER_LABEL[w.provider] ?? "Wallet"}${w.isPrimary ? " · Main wallet" : ""}`;
+        const kind = `${PROVIDER_LABEL[w.provider] ?? m.wallet}${w.isPrimary ? ` · ${m.mainWallet}` : ""}`;
         const asOf = asOfText(w);
         return <Pressable
           key={w.id}
           accessibilityRole="button"
-          accessibilityLabel={[w.name, kind, amountsHidden ? "balance hidden" : balance, STATUS_LABEL[w.balance.status], asOf].filter(Boolean).join(", ")}
-          accessibilityHint="Opens this wallet"
+          accessibilityLabel={[w.name, kind, amountsHidden ? m.list.balanceHidden : balance, STATUS_LABEL[w.balance.status], asOf].filter(Boolean).join(", ")}
+          accessibilityHint={m.list.opens}
           onPress={() => router.push({ pathname: "/wallet/[id]", params: { id: w.id } })}
           style={({ pressed }) => [styles.row, i > 0 && styles.divided, pressed && styles.pressed]}
         >
@@ -47,7 +49,7 @@ export function WalletList({ wallets }: { wallets: Wallet[] }) {
         </Pressable>;
       })}
     </View>
-    <Text variant="caption" color="textMuted">OneLedger tracks these balances. It doesn’t hold your money.</Text>
+    <Text variant="caption" color="textMuted">{m.list.disclaimer}</Text>
   </View>;
 }
 

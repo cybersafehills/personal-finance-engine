@@ -1,5 +1,6 @@
 import { AVATAR_COLORS } from "@/theme/tokens";
 import { LEGACY_STICKERS, PEOPLE_STICKERS, hashKey, isStickerId, stickerForKey } from "./stickers";
+import { getMessages } from "@/i18n/messages";
 export { AVATAR_COLORS } from "@/theme/tokens";
 export { SKIN_TONES, STICKER_CATEGORIES, stickerById, stickerForKey, stickersFor } from "./stickers";
 /** Every valid sticker: the original eight plus the people catalogue. */
@@ -35,6 +36,6 @@ export function resolveAvatar(avatar: Avatar, userId: string): Avatar {
 }
 export function profilePatch(first: string, last: string, avatar: Avatar, userId: string) {
   const firstName=first.trim(),lastName=last.trim();
-  if (!firstName || firstName.length>80 || lastName.length>80 || /[\u0000-\u001f\u007f]/.test(firstName+lastName)) throw new Error('Enter your first name and keep each name under 80 characters.');
+  if (!firstName || firstName.length>80 || lastName.length>80 || /[\u0000-\u001f\u007f]/.test(firstName+lastName)) throw new Error(getMessages().account.profile.nameRule);
   return { first_name:firstName,last_name:lastName || null,display_name:[firstName,lastName].filter(Boolean).join(' '),profile_avatar:parseAvatar(avatar,userId) };
 }

@@ -11,7 +11,7 @@ import { lightColors } from "@/theme/colors";
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "s1", active: { name: "Personal", kind: "personal" } }) }));
 const mockLoad = jest.fn();
-jest.mock("@/features/plan/queries", () => ({ loadPlan: (id: string) => mockLoad(id) }));
+jest.mock("@/features/plan/queries", () => ({ loadPlan: (id: string) => mockLoad(id), loadCredits: async () => null }));
 const mockOpen = jest.fn();
 jest.mock("expo-linking", () => ({ openURL: (url: string) => mockOpen(url) }));
 
@@ -32,10 +32,10 @@ describe("Native plan paywall", () => {
   it("shows the store's prices and says what is bought before anything is charged", async () => {
     await render(<PlanAndBilling />);
     await waitFor(() => expect(mockLoad).toHaveBeenCalledWith("s1"));
-    for (const plan of ["Personal", "VIP", "Business"]) expect(screen.getByRole("button", { name: `Show ${plan}` })).toBeTruthy();
+    for (const plan of ["Personal", "Personal Plus", "Business"]) expect(screen.getByRole("button", { name: `Show ${plan}` })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Monthly, $3.99 per month" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("radio", { name: "Yearly, $39.99 per year" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Continue with VIP" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continue with Personal Plus" }));
     expect(screen.getByText("$39.99 / year")).toBeTruthy();
     expect(screen.getByText("Payment is charged to your Apple Account when you confirm.")).toBeTruthy();
     expect(screen.getByText(/renews by itself every year unless you cancel at least 24 hours before/)).toBeTruthy();
@@ -43,7 +43,7 @@ describe("Native plan paywall", () => {
     expect(store.purchase).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole("button", { name: "Back to plans" }));
     await fireEvent.press(screen.getByRole("button", { name: "View your current plan" }));
-    expect(screen.getByText("Existing access")).toBeTruthy();
+    expect(screen.getByText("Free")).toBeTruthy();
     expect(mockOpen).not.toHaveBeenCalled();
     expect(screen.queryByText(/RWF/)).toBeNull();
   });
@@ -58,7 +58,7 @@ describe("Native plan paywall", () => {
     expect(screen.getByRole("radio", { name: "Yearly, $99.99 per year" })).toBeTruthy();
     expect(screen.queryByText("Limited rollout")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Compare all plan features" }));
-    expect(screen.getByText("Business management")).toBeTruthy();
+    expect(screen.getByText("Bills and business management")).toBeTruthy();
     for (const label of ["Available", "Limited rollout", "Planned"]) expect(screen.queryByText(label)).toBeNull();
   });
 
@@ -75,7 +75,7 @@ describe("Native plan paywall", () => {
     await render(<PlanAndBilling />);
     await fireEvent.press(screen.getByRole("button", { name: "View your current plan" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Existing access")).toBeTruthy();
+    expect(await screen.findByText("Free")).toBeTruthy();
   });
 
   it("can be dismissed and opens the Terms and the privacy notice", async () => {
@@ -100,8 +100,8 @@ describe("Native plan paywall", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Continue with Business" }));
     expect(screen.getByText("$99.99 / year")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Back to plans" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Show VIP" }));
-    expect(screen.getByRole("header", { name: "OneLedger VIP" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Show Personal Plus" }));
+    expect(screen.getByRole("header", { name: "OneLedger Personal Plus" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Yearly, $39.99 per year" })).toBeChecked();
   });
 
@@ -112,8 +112,8 @@ it("pins the price choices and continuation outside the scroller without native 
     const scroll = screen.getByTestId("paywall-details-scroll");
     expect(scroll.props.scrollEnabled).toBe(true);
     expect(scroll.props.nestedScrollEnabled).toBe(true);
-    expect(within(scroll).queryByRole("button", { name: "Continue with VIP" })).toBeNull();
-    expect(within(screen.getByTestId("paywall-action-bar")).getByRole("button", { name: "Continue with VIP" })).toBeTruthy();
+    expect(within(scroll).queryByRole("button", { name: "Continue with Personal Plus" })).toBeNull();
+    expect(within(screen.getByTestId("paywall-action-bar")).getByRole("button", { name: "Continue with Personal Plus" })).toBeTruthy();
     const bar = within(screen.getByTestId("paywall-action-bar"));
     expect(bar.getByRole("radio", { name: "Monthly, $3.99 per month" })).toBeTruthy();
     expect(bar.getByRole("link", { name: "Privacy notice" })).toBeTruthy();
@@ -139,7 +139,7 @@ it.each([
   const scroll = within(screen.getByTestId("paywall-details-scroll"));
   expect(scroll.getByRole("radio", { name: "Monthly, $3.99 per month" })).toBeTruthy();
   expect(scroll.getByRole("link", { name: "Privacy notice" })).toBeTruthy();
-  expect(within(screen.getByTestId("paywall-action-bar")).getByRole("button", { name: "Continue with VIP" })).toBeTruthy();
+  expect(within(screen.getByTestId("paywall-action-bar")).getByRole("button", { name: "Continue with Personal Plus" })).toBeTruthy();
 });
 
 it("sizes the mascot box from the space left between the notch and the home bar", async () => {
@@ -155,35 +155,26 @@ it("gives the mascot box more room on a taller phone, up to its full share", asy
   expect(screen.getByTestId("paywall-card-vip")).toHaveStyle({ width: 224, height: 224 });
 });
 
-it("offers weekly billing on Personal and VIP, with monthly selected first", async () => {
+it("offers monthly and yearly plans and retains the interval when switching paid tiers", async () => {
   await render(<PlanAndBilling />);
   expect(screen.getByRole("radio", { name: "Monthly, $3.99 per month" })).toBeChecked();
-  await fireEvent.press(screen.getByRole("radio", { name: "Weekly, $0.99 per week" }));
-  await fireEvent.press(screen.getByRole("button", { name: "Show Personal" }));
-  expect(screen.getByRole("radio", { name: "Weekly, $0.69 per week" })).toBeChecked();
-  await fireEvent.press(screen.getByRole("button", { name: "Continue with Personal" }));
-  expect(screen.getByText("$0.69 / week")).toBeTruthy();
-});
-
-it("does not sell Business weekly, and moves a weekly choice to monthly", async () => {
-  await render(<PlanAndBilling />);
-  await fireEvent.press(screen.getByRole("radio", { name: "Weekly, $0.99 per week" }));
-  await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
   expect(screen.queryByRole("radio", { name: /^Weekly/ })).toBeNull();
-  expect(screen.getByRole("radio", { name: "Monthly, $9.99 per month" })).toBeChecked();
-  await fireEvent.press(screen.getByRole("button", { name: "Show VIP" }));
-  expect(screen.getByRole("radio", { name: "Monthly, $3.99 per month" })).toBeChecked();
+  await fireEvent.press(screen.getByRole("radio", { name: "Yearly, $39.99 per year" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Show Personal" }));
+  expect(screen.getByRole("radio", { name: "Yearly, $26.99 per year" })).toBeChecked();
+  await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
+  expect(screen.getByRole("radio", { name: "Yearly, $99.99 per year" })).toBeChecked();
 });
 
 const subscribe = async () => {
-  await fireEvent.press(screen.getByRole("button", { name: "Continue with VIP" }));
-  await fireEvent.press(screen.getByRole("button", { name: "Subscribe to VIP" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Continue with Personal Plus" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Subscribe to Personal Plus" }));
 };
 
 it.each([
-  ["confirmed", { status: "confirmed", trialEndsAt: null }, /You're on OneLedger VIP/],
+  ["confirmed", { status: "confirmed", trialEndsAt: null }, /You're on OneLedger Personal Plus/],
   ["waiting for approval", { status: "pending" }, /Waiting for approval.*Nothing is charged before that/],
-  ["a change at the next renewal", { status: "scheduled" }, /stays until it renews, then changes to VIP/],
+  ["a change at the next renewal", { status: "scheduled" }, /stays until it renews, then changes to Personal Plus/],
   ["paid but not confirmed yet", { status: "processing", message: "Your payment went through." }, /Your payment went through/],
   ["refused", { status: "failed", message: "Only the owner of this Space can subscribe for it." }, /Only the owner/],
 ] as const)("tells the person when a purchase is %s", async (_name, result, text) => {
@@ -199,7 +190,7 @@ it("says nothing and changes nothing when Apple's sheet is cancelled", async () 
   await render(<PlanAndBilling />);
   await subscribe();
   await waitFor(() => expect(store.purchase).toHaveBeenCalled());
-  expect(screen.getByRole("button", { name: "Subscribe to VIP" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Subscribe to Personal Plus" })).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
@@ -216,6 +207,6 @@ it("shows no price and no working button for a product the App Store did not ret
   connectFakeStore({ missing: ["vip_monthly"] });
   await render(<PlanAndBilling />);
   expect(screen.getByRole("radio", { name: "Monthly, not available right now" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Continue with VIP" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Continue with Personal Plus" })).toBeDisabled();
   expect(screen.queryByText(/RWF/)).toBeNull();
 });

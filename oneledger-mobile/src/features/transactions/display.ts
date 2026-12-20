@@ -1,5 +1,6 @@
+import { getMessages, lookup } from "@/i18n/messages";
 import { dateGroupLabel } from "@/lib/kigali-time";
-import { formatRwf } from "@/lib/money";
+import { formatRwf, localizeAmount } from "@/lib/money";
 
 import { formatAmount, isCurrency } from "../../../../web/shared/financial";
 
@@ -15,7 +16,7 @@ export function displayName(
 ): string {
   const raw = transaction.counterparty_name;
   if (!raw) {
-    return transaction.transaction_type === "airtime" ? "MTN Airtime" : "Unknown";
+    return transaction.transaction_type === "airtime" ? "MTN Airtime" : getMessages().activity.unknownName;
   }
   // MTN's airtime SMS sometimes renders the counterparty as "Airtime with
   // token and ET Id: ..."; show one consistent label instead. Airtel's keeps its own name.
@@ -81,28 +82,30 @@ export function reviewPrompt(
   >,
 ): ReviewPrompt {
   const status = transaction.category_decision_status;
+  const { activity } = getMessages();
+  const t = activity.txn;
   if (status === "suggested" && transaction.suggested_category) {
     return {
-      message: `Suggested category: ${transaction.suggested_category}`,
-      confirmLabel: "Use it",
-      dismissLabel: "Not right",
+      message: t.suggested(activity.categoryName(transaction.suggested_category)),
+      confirmLabel: t.useIt,
+      dismissLabel: t.notRight,
     };
   }
   if (status === "provisional" && transaction.category) {
     return {
-      message: `Filed under ${transaction.category} automatically`,
-      confirmLabel: "Looks right",
-      dismissLabel: "Not right",
+      message: t.filedUnder(activity.categoryName(transaction.category)),
+      confirmLabel: t.looksRight,
+      dismissLabel: t.notRight,
     };
   }
   if (status === "conflict") {
     return {
-      message: "Your rules disagree about this one",
+      message: t.conflict,
       confirmLabel: null,
-      dismissLabel: "Clear",
+      dismissLabel: t.clear,
     };
   }
-  return { message: "Needs a category", confirmLabel: null, dismissLabel: "Clear" };
+  return { message: t.needsCategory, confirmLabel: null, dismissLabel: t.clear };
 }
 
 /**
@@ -111,8 +114,8 @@ export function reviewPrompt(
  */
 export function formatRowAmount(value: number, currency: string): string {
   const code = currency.trim();
-  if (!Number.isSafeInteger(value) || !isCurrency(code)) return "Amount unavailable";
-  return code === "RWF" ? formatRwf(value) : formatAmount(value, code, false);
+  if (!Number.isSafeInteger(value) || !isCurrency(code)) return getMessages().activity.txn.amountUnavailable;
+  return code === "RWF" ? formatRwf(value) : localizeAmount(formatAmount(value, code, false));
 }
 
 /** What happened to a row that moved no money or hasn't settled; null once settled. */
@@ -120,12 +123,13 @@ export function settlementLabel(
   transaction: Pick<TransactionRow, "status" | "settlement_state">,
 ): string | null {
   const state = transaction.settlement_state ?? transaction.status;
+  const t = getMessages().activity.txn;
   if (isFailed(transaction)) {
-    if (state === "reversed") return "Reversed";
-    return state === "cancelled" ? "Cancelled" : "Failed: no money moved";
+    if (state === "reversed") return t.reversed;
+    return state === "cancelled" ? t.cancelled : t.failedNoMoney;
   }
   if (!isPending(transaction)) return null;
-  return state === "unknown" || transaction.status === "unknown" ? "Unconfirmed" : "Pending";
+  return state === "unknown" || transaction.status === "unknown" ? t.unconfirmed : t.pending;
 }
 
 /** Signed effect (not for showing a row's amount on its own): + in, − out, 0 for neutral or unsettled. */
@@ -138,22 +142,13 @@ export function signedAmountRwf(
   return 0;
 }
 
-const TYPE_LABELS: Record<string, string> = {
-  airtime: "Airtime",
-  merchant_payment: "Payment to a business",
-  transfer_out: "Money sent",
-  transfer_in: "Money received",
-  cash_out: "Cash withdrawal",
-  cash_in: "Cash deposit",
-  bill_payment: "Bill payment",
-  bank_transfer: "Bank transfer",
-};
-
 /** "merchant_payment" -> "Payment to a business"; unknown types are tidied. */
 export function transactionTypeLabel(type: string): string {
-  if (TYPE_LABELS[type]) return TYPE_LABELS[type];
+  const t = getMessages().activity.txn;
+  const known = lookup(t.types, type);
+  if (known) return known;
   const words = type.replace(/_/g, " ").trim();
-  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Transaction";
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : t.typeFallback;
 }
 
 export type TransactionSection<T> = { title: string; data: T[] };

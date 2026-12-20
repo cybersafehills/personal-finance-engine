@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import * as Linking from "expo-linking";
 
 import SetBalance from "@/app/(app)/set-balance";
+import { resetLocaleForTests } from "@/i18n";
 import { resetRouterMock, router, setParams } from "@/test/router-mock";
 
 const mockWallets = jest.fn(), mockRecord = jest.fn(), mockAdd = jest.fn();
@@ -102,4 +103,35 @@ it("never adds a wallet when the named one isn't there", async () => {
   expect(await screen.findByText("That wallet isn't in this Space any more.")).toBeTruthy();
   expect(screen.queryByLabelText("Your balance now (RWF)")).toBeNull();
   expect(mockAdd).not.toHaveBeenCalled();
+});
+
+describe("in French", () => {
+  beforeEach(() => resetLocaleForTests("fr"));
+  afterEach(() => resetLocaleForTests("en"));
+
+  it("asks in French and reads 78 900 as francs", async () => {
+    await render(<SetBalance />);
+    expect(await screen.findByText("Quel est votre solde en ce moment ?")).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("Votre solde actuel (RWF)"), "78 900");
+    await fireEvent.press(screen.getByRole("button", { name: "Enregistrer mon solde" }));
+    await waitFor(() => expect(mockRecord).toHaveBeenCalledWith({ accountId: "w1", amountMinor: 78900n }));
+  });
+
+  it("refuses 12,50 for francs instead of reading it as 1 250", async () => {
+    await render(<SetBalance />);
+    await screen.findByText("My MoMo");
+    await fireEvent.changeText(screen.getByLabelText("Votre solde actuel (RWF)"), "12,50");
+    await fireEvent.press(screen.getByRole("button", { name: "Enregistrer mon solde" }));
+    expect(await screen.findByText("Saisissez un nombre entier, comme 78 900.")).toBeTruthy();
+    expect(mockRecord).not.toHaveBeenCalled();
+  });
+
+  it("reads 12,50 as cents for a dollar wallet", async () => {
+    setParams({ accountId: "w2" });
+    mockWallets.mockResolvedValue({ ok: true, workspaceId: "space-1", wallets: [momo, bank] });
+    await render(<SetBalance />);
+    await fireEvent.changeText(await screen.findByLabelText("Votre solde actuel (USD)"), "12,50");
+    await fireEvent.press(screen.getByRole("button", { name: "Enregistrer mon solde" }));
+    await waitFor(() => expect(mockRecord).toHaveBeenCalledWith({ accountId: "w2", amountMinor: 1250n }));
+  });
 });

@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { useEffect } from "react";
@@ -8,7 +9,7 @@ import { useSession } from "@/features/auth/SessionProvider";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { hitSlopFor, CONTROL_HEIGHT, space } from "@/theme/tokens";
 
-import { APP_EXPERIENCE_COPY as COPY, discoveryEligible, type DiscoverySurface } from "../../../../web/shared/app-experience";
+import { discoveryEligible, type DiscoverySurface } from "../../../../web/shared/app-experience";
 import { decideDiscovery, hideDiscovery, recordDiscovery, useDiscovery } from "./discovery";
 import { useAppExperience } from "./ExperienceLaunch";
 import { useExperienceSnapshot } from "./store";
@@ -23,6 +24,8 @@ import { useExperienceSnapshot } from "./store";
 export function ExperienceDiscoveryCard({ surface }: { surface: DiscoverySurface }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const words = useMessages().insights;
+  const COPY = words.experience;
   const { session } = useSession();
   const userId = session?.user.id ?? null;
   const discovery = useDiscovery();
@@ -62,7 +65,7 @@ export function ExperienceDiscoveryCard({ surface }: { surface: DiscoverySurface
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Dismiss"
+          accessibilityLabel={words.experienceScreen.dismiss}
           hitSlop={hitSlopFor(CONTROL_HEIGHT.sm)}
           onPress={() => {
             hideDiscovery(surface);

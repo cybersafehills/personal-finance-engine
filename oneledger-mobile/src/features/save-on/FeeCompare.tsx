@@ -1,13 +1,11 @@
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
+import { useMessages } from "@/i18n/messages";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
 import { rwf } from "./format";
-import { SAVE_ON } from "./messages";
-
-const C = SAVE_ON.compare;
 
 /** A bar's share of the one-transfer fee, as a whole percent (0 to 100). */
 export function feeShare(partMinor: string, wholeMinor: string): number {
@@ -41,6 +39,7 @@ export function FeeCompare({
   hidden?: boolean;
 }) {
   const styles = useStyles();
+  const C = useMessages().planning.saveOn.compare;
   const show = (v: string) => (hidden ? "••••" : rwf(v));
   const rows = [
     { label: C.one, fee: oneFeeMinor, width: 100, tone: styles.barOne },
@@ -50,7 +49,7 @@ export function FeeCompare({
     <View
       style={styles.wrap}
       accessible
-      accessibilityLabel={hidden ? "Fee comparison, amounts hidden" : C.spoken(rwf(oneFeeMinor), parts, rwf(partsFeeMinor), rwf(keepMinor))}
+      accessibilityLabel={hidden ? C.spokenHidden : C.spoken(rwf(oneFeeMinor), parts, rwf(partsFeeMinor), rwf(keepMinor))}
     >
       {rows.map((row) => (
         <View key={row.label} style={styles.row}>

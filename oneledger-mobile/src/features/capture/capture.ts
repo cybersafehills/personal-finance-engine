@@ -7,6 +7,7 @@ import OneLedgerCapture, {
 import { Platform } from "react-native";
 
 import { demoEngine } from "./demo-engine";
+import { getMessages, messagesFor } from "@/i18n/messages";
 
 // App-facing wrapper around the native capture engine. Everything degrades
 // to a safe value where the engine does not exist (iOS, or a build made
@@ -42,12 +43,17 @@ export async function getCaptureHealth(): Promise<CaptureHealth | null> {
 
 export async function pairDevice(input: string): Promise<PairResult> {
   if (!engine) {
-    return {
-      ok: false,
-      message: "Recording money messages isn't available on this device.",
-    };
+    return { ok: false, message: getMessages().connect.capture.pair.unavailable };
   }
-  return engine.pair(input);
+  const result = await engine.pair(input);
+  return result.ok ? result : { ok: false, message: pairMessage(result.message) };
+}
+
+/** The engine says why in English; known sentences are said in the chosen language. */
+function pairMessage(message: string): string {
+  const english = messagesFor("en").connect.capture.pair;
+  const key = (Object.keys(english) as (keyof typeof english)[]).find((k) => english[k] === message);
+  return key ? getMessages().connect.capture.pair[key] : message;
 }
 
 export async function sendCaptureTest(): Promise<TestSendResult | null> {

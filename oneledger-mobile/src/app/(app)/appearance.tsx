@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
@@ -8,7 +9,6 @@ import { THEME_PREFERENCES } from "@/theme/preference";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 import { useAppExperience } from "@/features/app-experience/ExperienceLaunch";
-import { APP_EXPERIENCE_COPY } from "../../../../web/shared/app-experience";
 
 // Appearance: Automatic (follows the phone, including its automatic switch at
 // night), Light or Dark. Kept on this phone. A small preview shows what is drawn now.
@@ -17,40 +17,43 @@ export default function Appearance() {
   const styles = useStyles();
   const motion = useMotionPreferences();
   const experience = useAppExperience();
+  const words = useMessages().insights;
+  const t = words.appearance;
+  const copy = words.experience;
   return (
-    <MenuScreen title="Appearance" subtitle="Choose how OneLedger looks on this phone.">
+    <MenuScreen title={t.title} anchor="Appearance" subtitle={t.subtitle}>
       {/* Separate from the theme: changing one never changes the other. */}
       {experience.featureEnabled && experience.payAvailable ? (
-        <MenuGroup title={APP_EXPERIENCE_COPY.settingTitle} footer={APP_EXPERIENCE_COPY.settingIntro}>
+        <MenuGroup title={copy.settingTitle} footer={copy.settingIntro}>
           <MenuRow
             role="link"
             icon={experience.selected === "express" ? "zap" : "home"}
-            label="Where OneLedger opens"
-            value={`${APP_EXPERIENCE_COPY.options[experience.selected].label}${experience.source === "device" ? " (this phone)" : ""}`}
+            label={t.opensWhere}
+            value={`${copy.options[experience.selected].label}${experience.source === "device" ? t.thisPhone : ""}`}
             valueBelow
             onPress={() => router.push("/app-experience")}
           />
         </MenuGroup>
       ) : null}
-      <MenuGroup title="Theme" footer="Automatic follows your phone's own Light / Dark setting, including when it switches at night.">
+      <MenuGroup title={t.theme} footer={t.themeFooter}>
         {THEME_PREFERENCES.map((option) => (
           <MenuRow
             key={option.id}
-            label={option.label}
+            label={t.themes[option.id]}
             icon={option.id === "system" ? "monitor" : option.id === "dark" ? "moon" : "sun"}
             role="radio"
             selected={preference === option.id}
-            a11yLabel={`${option.label}${preference === option.id ? ", selected" : ""}`}
+            a11yLabel={preference === option.id ? t.themeSelected(t.themes[option.id]) : t.themes[option.id]}
             onPress={() => setPreference(option.id)}
           />
         ))}
       </MenuGroup>
 
-      <Card style={styles.preview} accessibilityLabel={`Preview, showing the ${scheme} appearance`}>
+      <Card style={styles.preview} accessibilityLabel={t.previewA11y(scheme)}>
         <Text variant="caption" color="textMuted">
-          Now showing
+          {t.nowShowing}
         </Text>
-        <Text variant="heading">{scheme === "dark" ? "Dark" : "Light"}</Text>
+        <Text variant="heading">{scheme === "dark" ? t.themes.dark : t.themes.light}</Text>
         <View style={styles.swatches}>
           <View style={[styles.swatch, { backgroundColor: colors.accentSolid }]} />
           <View style={[styles.swatch, { backgroundColor: colors.moneyPositiveSolid }]} />
@@ -59,14 +62,14 @@ export default function Appearance() {
         </View>
       </Card>
 
-      <MenuGroup title="Motion and feedback" footer="Your phone's own reduce motion and haptics settings always apply. Reduce motion covers the app's own animations; a few navigation and payment-launcher transitions follow only your phone's setting.">
-        <MenuRow label="Reduce motion" icon="wind" toggle={motion.reduceMotion} onToggle={(v) => setMotionPreference("reduceMotion", v)} />
-        <MenuRow label="Haptic feedback" icon="smartphone" toggle={motion.haptics} onToggle={(v) => setMotionPreference("haptics", v)} />
-        <MenuRow label="Celebrations" icon="award" toggle={motion.celebrations} onToggle={(v) => setMotionPreference("celebrations", v)} />
+      <MenuGroup title={t.motion} footer={t.motionFooter}>
+        <MenuRow label={t.reduceMotion} icon="wind" toggle={motion.reduceMotion} onToggle={(v) => setMotionPreference("reduceMotion", v)} />
+        <MenuRow label={t.haptics} icon="smartphone" toggle={motion.haptics} onToggle={(v) => setMotionPreference("haptics", v)} />
+        <MenuRow label={t.celebrations} icon="award" toggle={motion.celebrations} onToggle={(v) => setMotionPreference("celebrations", v)} />
       </MenuGroup>
       {__DEV__ ? (
-        <MenuGroup title="Development">
-          <MenuRow label="Motion Lab" icon="activity" onPress={() => router.push("/motion-lab")} />
+        <MenuGroup title={t.development}>
+          <MenuRow label={t.motionLab} icon="activity" onPress={() => router.push("/motion-lab")} />
         </MenuGroup>
       ) : null}
     </MenuScreen>

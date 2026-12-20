@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -40,6 +41,8 @@ export function AttributionPanel({
   onSaved?: () => void;
 }) {
   const { colors } = useTheme();
+  const msg = useMessages();
+  const t = msg.activity.detail;
   // What was saved here, remembered together with the `current` it was saved
   // against. It only wins while that `current` is still the screen's data: once
   // fresh data arrives (a reload after the save, or a change made elsewhere, by
@@ -91,7 +94,7 @@ export function AttributionPanel({
       setEditing(false);
       onSaved?.();
     } catch (e) {
-      setError(e instanceof AttributionError ? e.message : "Something went wrong. Try again.");
+      setError(e instanceof AttributionError ? e.message : t.tryAgainError);
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -101,29 +104,29 @@ export function AttributionPanel({
   return (
     <Card style={{ gap: space[2] }}>
       <Text variant="caption" color="textMuted" accessibilityRole="header">
-        WHOSE SPENDING
+        {t.whoseSpending}
       </Text>
       <Text variant="caption" color="textMuted">
-        Household reports split spending by member. This doesn&apos;t move any money. It only changes how this expense is counted.
+        {t.attributionHelp}
       </Text>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], flexWrap: "wrap" }}>
         <Text variant="bodyStrong">{attributionSummary(shown, members, selfUserId)}</Text>
-        {needsAttribution(shown) ? <Badge variant="attention">Needs attribution</Badge> : null}
+        {needsAttribution(shown) ? <Badge variant="attention">{t.needsAttribution}</Badge> : null}
       </View>
 
-      {!editing ? <Button label="Change" variant="secondary" fullWidth onPress={open} /> : null}
+      {!editing ? <Button label={msg.common.change} variant="secondary" fullWidth onPress={open} /> : null}
 
       {editing ? (
         <View style={{ gap: space[3], padding: space[3], borderRadius: radii.control, backgroundColor: colors.background }}>
           <Text variant="label" color="textSecondary">
-            Whose spending is this?
+            {t.whoseSpendingQuestion}
           </Text>
           {options.map((option) => (
             <Pressable
               key={option.value}
               accessibilityRole="radio"
-              accessibilityLabel={option.label}
+              accessibilityLabel={t.attributionOptions[option.value]}
               accessibilityState={{ selected: type === option.value }}
               onPress={() => setType(option.value)}
               style={{ flexDirection: "row", alignItems: "center", gap: space[2], minHeight: MIN_TOUCH_TARGET }}
@@ -131,14 +134,14 @@ export function AttributionPanel({
               <Text variant="label" color={type === option.value ? "accent" : "textMuted"}>
                 {type === option.value ? "●" : "○"}
               </Text>
-              <Text variant="label">{option.label}</Text>
+              <Text variant="label">{t.attributionOptions[option.value]}</Text>
             </Pressable>
           ))}
 
           {type === "member" ? (
             <View style={{ gap: space[1] }}>
               <Text variant="caption" color="textMuted">
-                Member
+                {t.member}
               </Text>
               {members.map((m) => (
                 <Pressable
@@ -163,12 +166,12 @@ export function AttributionPanel({
               {rows.map((row, index) => (
                 <TextField
                   key={row.userId}
-                  label={`${memberDisplayName(members, row.userId, selfUserId)}'s share`}
+                  label={t.membersShare(memberDisplayName(members, row.userId, selfUserId))}
                   value={row.percentText}
                   onChangeText={(text) => setRows((prev) => prev.map((r, i) => (i === index ? { ...r, percentText: text } : r)))}
                   placeholder="0"
                   keyboardType="decimal-pad"
-                  help="% (leave empty to leave them out)"
+                  help={t.shareHelp}
                   editable={!busy}
                 />
               ))}
@@ -184,8 +187,8 @@ export function AttributionPanel({
           ) : null}
 
           <View style={{ gap: space[2] }}>
-            <Button label="Save" fullWidth loading={busy} disabled={!canSave} onPress={save} />
-            <Button label="Cancel" variant="ghost" fullWidth disabled={busy} onPress={() => { setEditing(false); setError(null); }} />
+            <Button label={msg.common.save} fullWidth loading={busy} disabled={!canSave} onPress={save} />
+            <Button label={msg.common.cancel} variant="ghost" fullWidth disabled={busy} onPress={() => { setEditing(false); setError(null); }} />
           </View>
         </View>
       ) : null}

@@ -1,3 +1,4 @@
+import { PRICING_POLICY, PUBLIC_PLAN_IDS, formatUsd, CREDIT_LABELS, COUNT_LABELS } from "../../../../../web/shared/pricing-policy";
 import { Card, DataTable, EmptyState, ErrorState, PageHeader, StatusPill, type Tone } from "../../../../components/ui/primitives";
 import { consoleRpc, requireSession } from "../../../../lib/console/access";
 import { currentVersion, formatRwf, previousVersion, productName, type PriceState, type Product } from "../../../../lib/console/pricing";
@@ -19,13 +20,27 @@ export default async function PricingPage() {
   const res = await consoleRpc<Product[]>(session, "console_pricing_catalogue");
   if (!res.ok) return (<><PageHeader title="Pricing" /><ErrorState message={res.reason === "denied" ? "Your role does not include the price catalogue." : "The price catalogue could not be loaded."} /></>);
   const products = res.data;
+  const usage = await consoleRpc<{ enforced: boolean; usage: {kind:string; status:string; credits:number; spaces:number}[] }>(session,"console_pricing_usage");
   return (
     <>
-      <PageHeader title="Pricing" subtitle="List prices for OneLedger subscriptions, in RWF. Read-only. No payments are collected, and these products are not the plans assigned to workspaces." />
+      <PageHeader title="Pricing" subtitle="Four-plan USD policy and current provider catalogue history." />
+      <Card title="Plan policy" subtitle="Monthly credit allocations and USD list prices. Provider prices must be configured separately." padded={false}>
+        <DataTable caption="Current plan policy" columns={["Allowance", ...PUBLIC_PLAN_IDS.map(id => PRICING_POLICY[id].name)]}>
+          <tr><td className={cell}>Monthly</td>{PUBLIC_PLAN_IDS.map(id => <td key={id} className={cell}>{formatUsd(PRICING_POLICY[id].monthlyCents)}</td>)}</tr>
+          <tr><td className={cell}>Annual</td>{PUBLIC_PLAN_IDS.map(id => <td key={id} className={cell}>{formatUsd(PRICING_POLICY[id].yearlyCents)}</td>)}</tr>
+          {(Object.keys(COUNT_LABELS) as (keyof typeof COUNT_LABELS)[]).map(kind => <tr key={kind}><td className={cell}>{COUNT_LABELS[kind]}</td>{PUBLIC_PLAN_IDS.map(id => <td key={id} className={cell}>{PRICING_POLICY[id].counts[kind] ?? "Unlimited"}</td>)}</tr>)}
+          {(Object.keys(CREDIT_LABELS) as (keyof typeof CREDIT_LABELS)[]).map(kind => <tr key={kind}><td className={cell}>{CREDIT_LABELS[kind]} / month</td>{PUBLIC_PLAN_IDS.map(id => <td key={id} className={cell}>{PRICING_POLICY[id].credits[kind]}</td>)}</tr>)}
+        </DataTable>
+      </Card>
+      {usage.ok && <Card title="Active credit cycles" subtitle={usage.data.enforced ? "Server enforcement is active." : "Server enforcement is awaiting activation."} padded={false}>
+        <DataTable caption="Workspace credit utilization" columns={["Feature", "Status", "Credits", "Spaces"]}>
+          {usage.data.usage.map(row => <tr key={`${row.kind}:${row.status}`}><td className={cell}>{CREDIT_LABELS[row.kind as keyof typeof CREDIT_LABELS] ?? row.kind}</td><td className={cell}>{row.status}</td><td className={cell}>{row.credits}</td><td className={cell}>{row.spaces}</td></tr>)}
+        </DataTable>
+      </Card>}
       {products.length === 0 ? <EmptyState message="No products in the catalogue." /> : (
         <div className="flex flex-col gap-4">
-          <Card title="Current prices" padded={false}>
-            <div className="p-1"><DataTable caption="Current price of each product" columns={["Product", "Price", "Since", "Previous price"]}>
+          <Card title="Legacy RWF provider catalogue" padded={false}>
+            <div className="p-1"><DataTable caption="Legacy RWF price of each product" columns={["Product", "Price", "Since", "Previous price"]}>
               {products.map((p) => {
                 const now = currentVersion(p);
                 const before = previousVersion(p);

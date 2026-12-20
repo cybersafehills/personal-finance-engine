@@ -5,11 +5,13 @@ import { StyleSheet, View } from "react-native";
 import { fetchSaveOnPlan, nextSaveOnPart, stopSaveOn } from "@/api/mobile-api";
 import { Button, Card, Text } from "@/components/ds";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n/messages";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
+import { bearerText } from "@/features/bills/server-words";
+
 import { rwf } from "./format";
-import { SAVE_ON } from "./messages";
 
 /**
  * The parts of a Save On plan, shown on the payment screen of any one part. Every part
@@ -27,6 +29,7 @@ export function SaveOnPlanPanel({
   refreshKey: string;
 }) {
   const styles = useStyles();
+  const words = useMessages().planning.saveOn;
   const load = useCallback(() => fetchSaveOnPlan(planId), [planId, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const { data, refresh } = useQuery(load);
   const [busy, setBusy] = useState(false);
@@ -35,7 +38,7 @@ export function SaveOnPlanPanel({
   // A plan that can't be read is simply not shown: the payment itself still works.
   if (!data || !data.ok) return null;
   const { plan } = data;
-  const t = SAVE_ON.plan;
+  const t = words.plan;
   const total = plan.plannedPartsMinor.length;
   const next = plan.next;
 
@@ -46,7 +49,7 @@ export function SaveOnPlanPanel({
     const res = await nextSaveOnPart(planId);
     setBusy(false);
     if (!res.ok) {
-      setProblem(res.message);
+      setProblem(bearerText(res.message, "saveOn"));
       refresh();
       return;
     }
@@ -59,14 +62,14 @@ export function SaveOnPlanPanel({
     setProblem(null);
     const res = await stopSaveOn(planId);
     setBusy(false);
-    if (!res.ok) setProblem(res.message);
+    if (!res.ok) setProblem(bearerText(res.message, "saveOn"));
     refresh();
   }
 
   return (
     <Card style={{ gap: space[2] }} accessibilityLabel={t.title(total)}>
       <Text variant="caption" color="accent">
-        {SAVE_ON.name.toUpperCase()}
+        {words.name.toUpperCase()}
       </Text>
       <Text variant="bodyStrong">{t.title(total)}</Text>
       <Text variant="label" color="textSecondary">
@@ -84,7 +87,7 @@ export function SaveOnPlanPanel({
                 <Text variant="caption" color={prepared ? "onSolid" : "textSecondary"}>{String(i + 1)}</Text>
               </View>
               <Text variant={here ? "bodyStrong" : "label"} tabular style={styles.stepText}>
-                {SAVE_ON.partRow(i + 1, rwf(amount))}
+                {words.partRow(i + 1, rwf(amount))}
                 {here ? `  ·  ${t.thisPayment}` : ""}
               </Text>
             </View>

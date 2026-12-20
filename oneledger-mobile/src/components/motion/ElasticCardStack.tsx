@@ -9,6 +9,7 @@ import { useMotionReduced } from "@/motion/preferences";
 import { spring } from "@/motion/tokens";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
 
 const PEEK = 12;
 const BEHIND = 2;
@@ -20,13 +21,15 @@ export type StackItem = { id: string; label: string; content: ReactNode };
  * Expanded it is an ordinary list in the data's own order: choosing a card
  * never reorders anything. Everything works with taps; there is no hidden swipe.
  */
-export function ElasticCardStack({ items, selectedId, onSelect, noun = "cards" }: {
+export function ElasticCardStack({ items, selectedId, onSelect, noun: nounProp }: {
   items: readonly StackItem[];
   selectedId?: string | null;
   onSelect?: (id: string) => void;
   noun?: string;
 }) {
   const reduced = useMotionReduced();
+  const t = useMessages().insights.ds;
+  const noun = nounProp ?? t.cards;
   const [expanded, setExpanded] = useState(false);
   const [ownId, setOwnId] = useState<string | null>(null);
   const chosen = items.find((i) => i.id === (selectedId ?? ownId)) ?? items[0];
@@ -56,13 +59,13 @@ export function ElasticCardStack({ items, selectedId, onSelect, noun = "cards" }
           {Array.from({ length: behind }, (_, i) => behind - i).map((depth) => (
             <Layer key={depth} depth={depth} behind={behind} reduced={reduced} />
           ))}
-          <PressableScale accessibilityRole="button" accessibilityLabel={chosen.label} accessibilityHint={`Shows all ${items.length} ${noun}`} onPress={() => setExpanded(true)}>
+          <PressableScale accessibilityRole="button" accessibilityLabel={chosen.label} accessibilityHint={t.showsAll(items.length, noun)} onPress={() => setExpanded(true)}>
             {chosen.content}
           </PressableScale>
         </View>
       )}
       {items.length > 1 ? (
-        <Button label={expanded ? `Collapse ${noun}` : `Show all ${items.length} ${noun}`} variant="ghost" size="sm" accessibilityState={{ expanded }} onPress={() => setExpanded((v) => !v)} />
+        <Button label={expanded ? t.collapse(noun) : t.showAll(items.length, noun)} variant="ghost" size="sm" accessibilityState={{ expanded }} onPress={() => setExpanded((v) => !v)} />
       ) : null}
     </View>
   );

@@ -1,17 +1,17 @@
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
+import { useMessages } from "@/i18n/messages";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
 import { rwf } from "./format";
-import { SAVE_ON } from "./messages";
-
-const C = SAVE_ON.compare;
 
 /** The same figures as the bars, as three lines: both fees, then the saving, once. */
 export function FeeSummary({ oneFeeMinor, partsFeeMinor, keepMinor, parts }: { oneFeeMinor: string; partsFeeMinor: string; keepMinor: string; parts: number }) {
   const styles = useStyles();
+  const words = useMessages().planning.saveOn;
+  const C = words.compare;
   return (
     <View style={styles.table} accessible accessibilityLabel={C.spoken(rwf(oneFeeMinor), parts, rwf(partsFeeMinor), rwf(keepMinor))}>
       {[
@@ -24,7 +24,7 @@ export function FeeSummary({ oneFeeMinor, partsFeeMinor, keepMinor, parts }: { o
         </View>
       ))}
       <View style={[styles.row, styles.total]}>
-        <Text variant="bodyStrong" color="moneyPositive" style={styles.label}>{SAVE_ON.youSave}</Text>
+        <Text variant="bodyStrong" color="moneyPositive" style={styles.label}>{words.youSave}</Text>
         <Text variant="title" color="moneyPositive" tabular>{rwf(keepMinor)}</Text>
       </View>
     </View>

@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -25,6 +26,7 @@ const LENGTH = 2 * Math.PI * R;
 export function BudgetRing({ result, currency, now, error }: { result: BudgetsResult | null; currency: SupportedCurrency; now: Date; error: string | null }) {
   const { amountsHidden } = usePrivacy();
   const { colors } = useTheme();
+  const t = useMessages().activity.home;
   const day = kigaliDateKey(now.toISOString());
   const budgets = result?.ok ? result.budgets.filter((b) => b.currency === currency && b.periodStart <= day && b.periodEnd >= day).sort((a, b) => b.periodStart.localeCompare(a.periodStart) || a.id.localeCompare(b.id)) : [];
   const budget = budgets[0];
@@ -35,20 +37,20 @@ export function BudgetRing({ result, currency, now, error }: { result: BudgetsRe
   const over = worst === "exceeded" || (percent !== null && percent > 100);
   const arc = over ? colors.budgetRingOver : worst === "watch" || worst === "at_risk" ? colors.budgetRingWatch : colors.budgetRingOk;
   const fraction = percent === null ? 0 : Math.max(0, Math.min(1, percent / 100));
-  const money = (n: number) => (Number.isSafeInteger(n) ? compactMoney(BigInt(n), currency) : "unavailable");
+  const money = (n: number) => (Number.isSafeInteger(n) ? compactMoney(BigInt(n), currency) : t.unavailableLower);
   const projected = budget?.allocations.length && budget.allocations.every((a) => a.projectedMinor !== null) ? budget.allocations.reduce((s, a) => s + a.projectedMinor!, 0) : null;
   const label = budget && sum && status
     ? [
-        `Budget, ${budget.name}`,
-        percent === null ? null : `${percent}% used`,
+        t.budgetNamed(budget.name),
+        percent === null ? null : t.percentUsed(percent),
         status.label,
         daysLeftLabel(daysRemaining(budget.periodEnd, now.toISOString())),
-        amountsHidden ? "Amounts hidden" : `Remaining ${money(sum.remainingMinor)}`,
-        amountsHidden || projected === null ? null : `Projected at period end ${money(projected)}`,
-        budget.uncategorizedCount + budget.unmappedCount > 0 ? "Some transactions still need a budget category" : null,
-        "View plan",
+        amountsHidden ? t.amountsHidden : t.remainingAmount(money(sum.remainingMinor)),
+        amountsHidden || projected === null ? null : t.projectedAmount(money(projected)),
+        budget.uncategorizedCount + budget.unmappedCount > 0 ? t.needsBudgetCategory : null,
+        t.viewPlan,
       ].filter(Boolean).join(". ")
-    : `${error ? "Budget unavailable" : result && !result.ok ? result.message : result ? `No active ${currency} budget` : "Loading your budget"}. View plan`;
+    : t.ringLabel(error ? t.budgetUnavailable : result && !result.ok ? result.message : result ? t.noActiveBudget(currency) : t.loadingBudget);
   return (
     <Pressable testID="budget-ring" accessibilityRole="button" accessibilityLabel={label} onPress={() => router.navigate("/plan")} style={styles.button}>
       <Svg width={52} height={52} viewBox="0 0 52 52" style={StyleSheet.absoluteFill} accessible={false}>

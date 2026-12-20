@@ -775,7 +775,7 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Access grants (20270316000000): platform_access_grants (RLS on, service_role read only): 206.
 # App Experience (20270309000000) adds user_feature_discovery (RLS on, own rows): 207.
 # Referral rewards (20270317000000): referral_rewards (RLS on, own rows readable): 208.
-if [ "$TABLE_COUNT" = "208" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+if [ "$TABLE_COUNT" = "210" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1208,10 +1208,10 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Referral rewards (20270317000000): console_set_referral_campaign goes; campaign, save, action, check and
 # referral_public_offer arrive = 294.
 # Import into the first account (20270318000000): prepare_personal_import_accounts = 295.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "295" ]; then
-  pass "authenticated holds EXECUTE on exactly the 295 functions expected, no more"
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "297" ]; then
+  pass "authenticated holds EXECUTE on exactly the 297 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 295 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 297 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11899,6 +11899,7 @@ source "$SCRIPT_DIR/ingestion_tenant_scope.sh"
 source "$SCRIPT_DIR/push_revocation.sh"
 source "$SCRIPT_DIR/mfa_database_enforcement.sh"
 source "$SCRIPT_DIR/app_experience.sh"
+source "$SCRIPT_DIR/four_plan_pricing.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

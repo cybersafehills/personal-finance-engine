@@ -1,3 +1,4 @@
+import { getMessages, useMessages } from "@/i18n/messages";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 
@@ -17,9 +18,11 @@ export default function CashFlowScreen() {
   const params = useLocalSearchParams<{ currency?: string }>();
   const currency: SupportedCurrency = params.currency === "USD" || params.currency === "EUR" ? params.currency : "RWF";
   const { activeId } = useActiveSpace();
+  const msg = useMessages();
+  const t = msg.activity.cashFlow;
   const [openedAt] = useState(() => new Date());
   const load = useCallback(() => {
-    if (!activeId) throw new Error("Space is loading");
+    if (!activeId) throw new Error(getMessages().activity.home.spaceLoading);
     return loadHomeInsights(openedAt);
   }, [activeId, openedAt]);
   const { data, loading, error, refresh } = useQuery(load);
@@ -27,7 +30,7 @@ export default function CashFlowScreen() {
   const outlook = useOutlookData(currency === "RWF");
   // The server's own six monthly buckets (the same request the trends section makes).
   const loadMonths = useCallback(async () => {
-    if (!activeId) throw new Error("Space is loading");
+    if (!activeId) throw new Error(getMessages().activity.home.spaceLoading);
     const window = trendWindow({ kind: "months", months: 6 }, openedAt);
     return { space: activeId, window, result: await fetchInsights(window) };
   }, [activeId, openedAt]);
@@ -37,15 +40,15 @@ export default function CashFlowScreen() {
   const monthlyBlock = currencyBlock(monthly?.result, currency);
   const monthlyPoints = monthly?.result.ok && monthlyBlock?.trend ? fillTrendWindow(monthlyBlock.trend, monthly.window) : null;
   const current = data?.current;
-  const message = current && !current.ok ? current.message : error ?? (loading ? "Loading your monthly activity…" : "No summary is available.");
+  const message = current && !current.ok ? current.message : error ?? (loading ? msg.activity.home.loadingMonthly : msg.activity.home.noSummary);
   return (
     <Screen>
-      <ScreenHeader title="Cash flow" subtitle={`Money in and out · ${currency}`} />
+      <ScreenHeader title={t.title} subtitle={t.subtitle(currency)} />
       <TodayStats currency={currency} today={currencyBlock(data?.today, currency)} available={data?.today.ok === true} />
       <CashFlow currency={currency} pace={currency === "RWF" ? (outlook.data?.facts?.baseline ?? null) : null} current={currencyBlock(current, currency)} available={current?.ok === true} message={message}
-        chart={<MonthlyBars key={`months.${activeId}.${currency}`} points={monthlyPoints} currency={currency} message={months.loading ? "Loading the last 6 months…" : "The monthly chart is unavailable."} />} />
-      {error || (current && !current.ok) ? <Button label="Try again" variant="secondary" fullWidth onPress={refresh} /> : null}
-      {!current && !error ? <Text variant="caption" color="textMuted">Fetching the latest figures…</Text> : null}
+        chart={<MonthlyBars key={`months.${activeId}.${currency}`} points={monthlyPoints} currency={currency} message={months.loading ? t.loadingMonths : t.monthsUnavailable} />} />
+      {error || (current && !current.ok) ? <Button label={msg.common.tryAgain} variant="secondary" fullWidth onPress={refresh} /> : null}
+      {!current && !error ? <Text variant="caption" color="textMuted">{t.fetching}</Text> : null}
     </Screen>
   );
 }

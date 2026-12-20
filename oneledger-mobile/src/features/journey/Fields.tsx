@@ -9,6 +9,7 @@ import { PressableScale } from "@/components/ds/PressableScale";
 import { journey as c } from "@/theme/journey-art";
 import { fonts } from "@/theme/typography";
 
+import { useMessages } from "@/i18n";
 import { useJourneyInk } from "./look";
 
 export function JourneyField({ label, help, error, style, ...input }: TextInputProps & { label: string; help?: string; error?: string | null }) {
@@ -28,7 +29,8 @@ export function Problem({ children }: { children: string | null }) {
   return <Text variant="label" accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.problem}>{children}</Text>;
 }
 
-type Option = { value: string; label: string; help?: string };
+/** `mark` is a small drawing beside the label (a flag); it is never read aloud. */
+type Option = { value: string; label: string; help?: string; mark?: string };
 
 /** A few choices side by side. */
 export function Chips({ label, options, value, onChange }: { label: string; options: readonly Option[]; value: string; onChange(value: string): void }) {
@@ -41,6 +43,7 @@ export function Chips({ label, options, value, onChange }: { label: string; opti
           const on = o.value === value;
           return (
             <PressableScale key={o.value} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }} onPress={() => onChange(o.value)} style={[styles.chip, on && styles.chipOn]}>
+              {o.mark ? <Text variant="bodyStrong" accessibilityElementsHidden importantForAccessibility="no">{o.mark}</Text> : null}
               <Text variant="bodyStrong" style={{ color: on ? c.onAmber : c.paperInk }}>{o.label}</Text>
             </PressableScale>
           );
@@ -74,13 +77,14 @@ export function Choices({ label, options, value, onChange }: { label: string; op
 export function Picked({ label, options, value, onChange }: { label: string; options: readonly Option[]; value: string; onChange(value: string): void }) {
   const sky = { color: useJourneyInk().ink };
   const [open, setOpen] = useState(false);
+  const m = useMessages();
   const current = options.find((o) => o.value === value)?.label ?? value;
   return (
     <View style={styles.field}>
       <Text variant="label" style={[styles.label, sky]}>{label}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Change ${label.toLowerCase()}, now ${current}`} accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} style={styles.row}>
+      <Pressable accessibilityRole="button" accessibilityLabel={m.fields.changeLabel(label, current)} accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} style={styles.row}>
         <Text variant="bodyStrong" style={[styles.ink, styles.fill]}>{current}</Text>
-        <Text variant="label" style={styles.change}>{open ? "Close" : "Change"}</Text>
+        <Text variant="label" style={styles.change}>{open ? m.common.close : m.common.change}</Text>
       </Pressable>
       {open ? <Choices label={label} options={options} value={value} onChange={(v) => { onChange(v); setOpen(false); }} /> : null}
     </View>

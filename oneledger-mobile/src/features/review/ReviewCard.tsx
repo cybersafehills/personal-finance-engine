@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
@@ -26,6 +27,7 @@ export function ReviewCard({
   onDismiss(): void;
 }) {
   const styles = useStyles();
+  const t = useMessages().activity.inbox;
   const prompt = reviewPrompt(transaction);
   return (
     <View style={styles.card}>
@@ -45,7 +47,7 @@ export function ReviewCard({
           ) : null}
           <Button label={prompt.dismissLabel} variant="secondary" disabled={busy} onPress={onDismiss} />
           <Button
-            label="Pick another"
+            label={t.pickAnother}
             variant="ghost"
             disabled={busy}
             onPress={() =>

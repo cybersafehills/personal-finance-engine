@@ -8,6 +8,7 @@ import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useQuery } from "@/hooks/useQuery";
 
 import { payingBalance } from "./paying-balance";
+import { useMessages } from "@/i18n/messages";
 
 /**
  * Express only: a small line with the recorded balance of the paying account.
@@ -25,6 +26,7 @@ function Line({ accountId }: { accountId: string | null }) {
   const load = useCallback(() => fetchWallets(), []);
   const { data } = useQuery(load);
   const { amountsHidden, fullPrivacy } = usePrivacy();
+  useMessages(); // payingBalance reads the current language
   const wallet = data?.ok ? data.wallets.find((w) => w.id === accountId) : null;
   const line = payingBalance(wallet, amountsHidden || fullPrivacy);
   if (!line) {

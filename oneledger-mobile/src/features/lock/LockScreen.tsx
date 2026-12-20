@@ -5,6 +5,7 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { useSession } from "@/features/auth/SessionProvider";
+import { useMessages } from "@/i18n/messages";
 import { space } from "@/theme/tokens";
 
 import { useLock } from "./LockProvider";
@@ -23,12 +24,14 @@ export function LockScreen({ mode }: { mode: "locked" | "cover" }) {
   const { unlock, available } = useLock();
   const { signOut } = useSession();
   const [failed, setFailed] = useState(false);
+  const t = useMessages().account.lockScreen;
+  const common = useMessages().common;
 
   // Sign out sits under Unlock, where a stray thumb lands, so it is small and asks first.
   const confirmSignOut = () =>
-    Alert.alert("Sign out of OneLedger?", "You'll need your email and password to sign back in.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Sign out", style: "destructive", onPress: () => void signOut() },
+    Alert.alert(t.signOutTitle, t.signOutBody, [
+      { text: common.cancel, style: "cancel" },
+      { text: t.signOut, style: "destructive", onPress: () => void signOut() },
     ]);
   const prompted = useRef(false);
 
@@ -48,14 +51,14 @@ export function LockScreen({ mode }: { mode: "locked" | "cover" }) {
         {mode === "locked" ? (
           <>
             <Text variant="title" color="textPrimary" accessibilityRole="header" style={styles.title}>
-              OneLedger is locked
+              {t.title}
             </Text>
             <Text color="textSecondary" style={styles.hint} accessibilityRole={failed ? "alert" : undefined}>
               {!available
-                ? "This phone has no passcode, so it can't unlock OneLedger. Set one in your phone's settings, or sign out and sign in with your password."
+                ? t.noPasscode
                 : failed
-                ? "Couldn't confirm it's you. Try again."
-                : "Locked to keep your money private."}
+                ? t.failed
+                : t.private}
             </Text>
           </>
         ) : null}
@@ -67,16 +70,16 @@ export function LockScreen({ mode }: { mode: "locked" | "cover" }) {
             onPress={() => unlock().then((ok) => setFailed(!ok))}
             style={() => [styles.unlock]}
           >
-            <Text variant="bodyStrong" style={styles.unlockLabel}>Unlock</Text>
+            <Text variant="bodyStrong" style={styles.unlockLabel}>{t.unlock}</Text>
           </PressableScale>
           <PressableScale
             accessibilityRole="button"
-            accessibilityLabel="Sign out"
+            accessibilityLabel={t.signOut}
             onPress={confirmSignOut}
             hitSlop={4}
             style={() => [styles.signOut]}
           >
-            <Text variant="caption" color="textMuted" style={styles.signOutLabel}>Sign out</Text>
+            <Text variant="caption" color="textMuted" style={styles.signOutLabel}>{t.signOut}</Text>
           </PressableScale>
         </View>
       ) : null}

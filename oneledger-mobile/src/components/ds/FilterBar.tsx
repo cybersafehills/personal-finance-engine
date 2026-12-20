@@ -5,6 +5,7 @@ import { space } from "@/theme/tokens";
 import { Chip } from "./Chip";
 import { SelectField, type SelectOption } from "./SelectField";
 import { Text } from "./Text";
+import { useMessages } from "@/i18n/messages";
 
 /** More options than this stop fitting one tidy row: they move into a picker sheet. */
 export const MAX_INLINE_FILTER_OPTIONS = 6;
@@ -20,7 +21,7 @@ export function FilterBar({
   options,
   value,
   onChange,
-  allLabel = "All",
+  allLabel: allLabelProp,
   maxInline = MAX_INLINE_FILTER_OPTIONS,
   showLabel = true,
 }: {
@@ -33,6 +34,8 @@ export function FilterBar({
   maxInline?: number;
   showLabel?: boolean;
 }) {
+  const t = useMessages().insights.ds;
+  const allLabel = allLabelProp === undefined ? t.all : allLabelProp;
   if (options.length > maxInline) {
     return <SelectField label={label} options={options} value={value} onChange={onChange} allLabel={allLabel ?? undefined} />;
   }
@@ -42,7 +45,7 @@ export function FilterBar({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        accessibilityLabel={`${label} filter`}
+        accessibilityLabel={t.filterA11y(label)}
         contentContainerStyle={styles.row}
         keyboardShouldPersistTaps="handled"
       >

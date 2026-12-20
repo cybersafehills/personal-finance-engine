@@ -33,5 +33,5 @@ test("an existing store subscription is called out", () => {
   const space: AccessSpace = { id: "1", ref: "1", name: "Home", kind: "personal", stored_plan: "free", effective_plan: "free", subscription: null };
   assert.equal(chargeWarning(space), null);
   assert.match(chargeWarning({ ...space, subscription: { provider: "apple", status: "past_due", period_end: null } })!, /subscription through Apple \(past due\)/);
-  assert.equal(grantPlanLabel("household"), "VIP");
+  assert.equal(grantPlanLabel("household"), "Personal Plus");
 });

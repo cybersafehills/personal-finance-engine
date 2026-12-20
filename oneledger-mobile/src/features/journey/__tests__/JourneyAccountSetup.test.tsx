@@ -6,6 +6,8 @@ import SignUp from "@/app/sign-up";
 import VerifyEmail from "@/app/verify-email";
 import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
 
+import fr from "@/i18n/messages/fr";
+
 import { COPY } from "../steps";
 
 const calls: string[] = [];
@@ -205,4 +207,16 @@ test("offers the number again after closing the app, and it can be left for late
   await press(COPY.phone.skip!);
   await header(COPY.preferences.title);
   expect(mockPhone).not.toHaveBeenCalled();
+});
+
+test("switches setup to French the moment Français is chosen, and saves that language", async () => {
+  await render(<Setup />);
+  await header(COPY.name.title);
+  await fireEvent.press(screen.getByRole("radio", { name: "Français" }));
+  await header(fr.steps.name.title);
+  await fireEvent.changeText(screen.getByLabelText(fr.setup.firstName), "Aline");
+  await press(fr.steps.name.cta);
+  await waitFor(() => expect(mockProfile).toHaveBeenCalledWith(expect.objectContaining({ firstName: "Aline", locale: "fr" })));
+  await header(fr.steps.phone.title);
+  expect(screen.getByRole("button", { name: fr.steps.phone.skip! })).toBeTruthy();
 });

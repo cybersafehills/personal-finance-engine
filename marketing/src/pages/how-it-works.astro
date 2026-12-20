@@ -4,7 +4,7 @@ import PageIntro from "../components/PageIntro.astro";
 import PageClosing from "../components/PageClosing.astro";
 import FoldMascot from "../components/FoldMascot.astro";
 import Device from "../components/Device.astro";
-import { SIGNUP_URL } from "../config";
+import { START_URL, START_LABEL, START_ACCOUNT_LABEL } from "../config";
 const steps = [
   { title: "Make a place for your money.", text: "Create your account with an email and a password, then confirm your email. Password managers and paste are supported. Add the wallets you use every day to start a record you can return to.", extra: "Sign-up and email check screens from the OneLedger web app, with fictional sample details." },
   { title: "Build a record that makes sense.", text: "Add income and expenses manually, give them useful categories and review the details. Supported capture options depend on your device and provider.", extra: "Real OneLedger screens with made-up people and amounts." },
@@ -12,10 +12,10 @@ const steps = [
 ];
 ---
 <Base title="How OneLedger works — From records to a clearer plan" description="Get started with OneLedger: create your space, organise wallets and transactions, then use budgets and reports to understand your money.">
-  <PageIntro eyebrow="How it works" title="Start simple. See more clearly." description="Start with the money you use every day. Bring your wallets together, find the story behind your spending and keep your next plan in view."><div class="page-actions"><a href={SIGNUP_URL} class="btn btn-primary">Create your account</a><a href="/#demo" class="text-link">Explore the sample demo</a></div></PageIntro>
+  <PageIntro eyebrow="How it works" title="Start simple. See more clearly." description="Start with the money you use every day. Bring your wallets together, find the story behind your spending and keep your next plan in view."><div class="page-actions"><a href={START_URL} class="btn btn-primary">{START_ACCOUNT_LABEL}</a><a href="/#demo" class="text-link">Explore the sample demo</a></div></PageIntro>
   <div class="container-x how-steps">
     <section class="how-step" aria-labelledby="how-step-1">
-      <div class="how-copy"><span class="step-number">01</span><h2 id="how-step-1">{steps[0].title}</h2><p>{steps[0].text}</p><div class="how-actions"><a href={SIGNUP_URL} class="btn btn-primary">Get started</a><a class="text-link" href="/use-cases/personal">Explore personal money</a></div></div>
+      <div class="how-copy"><span class="step-number">01</span><h2 id="how-step-1">{steps[0].title}</h2><p>{steps[0].text}</p><div class="how-actions"><a href={START_URL} class="btn btn-primary">{START_LABEL}</a><a class="text-link" href="/use-cases/personal">Explore personal money</a></div></div>
       <figure class="shot-stage how-stage"><div class="account-pair">
         <a href="/product/create-account.webp" aria-label="View the full sign-up screen"><img src="/product/create-account.webp" alt="OneLedger web sign-up screen with email and password fields and the Fold guide mascot" width="408" height="844" loading="lazy" decoding="async" /></a>
         <a href="/product/verify-email.webp" aria-label="View the full email verification screen"><img src="/product/verify-email.webp" alt="OneLedger web email verification screen with an 8-digit code field" width="408" height="760" loading="lazy" decoding="async" /></a>

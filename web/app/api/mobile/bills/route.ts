@@ -6,7 +6,7 @@ import {
   MOBILE_BILLS_PAGE,
   parseBillStatusFilter,
 } from "../../../../lib/bills/mobile-queries";
-import { MobileApiError, mobileGet, mobileOptions } from "../../../../lib/mobile-request";
+import { MobileApiError, mobileGet, mobilePost, mobilePostOptions } from "../../../../lib/mobile-request";
 import { toMobileBillListItem } from "../../../../lib/mobile-bills";
 import { getActiveWorkspaceId } from "../../../../lib/queries";
 
@@ -17,7 +17,7 @@ import { getActiveWorkspaceId } from "../../../../lib/queries";
 // the active Space explicitly (see lib/bills/mobile-queries.ts), newest 50 with
 // `hasMore` when there are older ones.
 
-export const OPTIONS = mobileOptions;
+export const OPTIONS = mobilePostOptions;
 
 export function GET(request: NextRequest) {
   return mobileGet(request, "bills", async () => {
@@ -32,4 +32,19 @@ export function GET(request: NextRequest) {
     const { rows, hasMore } = await getMobileBillList(workspaceId, status);
     return { bills: rows.map(toMobileBillListItem), hasMore, pageSize: MOBILE_BILLS_PAGE };
   });
+}
+
+// Small documents go through the same validation, membership checks, duplicate detection and storage flow as web uploads.
+const MAX_MOBILE_UPLOAD = 2 * 1024 * 1024;
+export function POST(request: NextRequest) {
+  return mobilePost(request, "bill-upload", async (body) => {
+    const value = body as { filename?: unknown; base64?: unknown } | null;
+    if (!value || typeof value.filename !== "string" || value.filename.length > 200 || typeof value.base64 !== "string" || !/^[A-Za-z0-9+/]*={0,2}$/.test(value.base64)) throw new MobileApiError(400, "invalid_upload", "Choose a PDF or image document.");
+    const bytes = Uint8Array.from(Buffer.from(value.base64, "base64"));
+    if (!bytes.length || bytes.length > MAX_MOBILE_UPLOAD) throw new MobileApiError(413, "too_large", "Use a file of 2 MB or less on mobile, or upload it on the website.");
+    const form = new FormData();
+    form.append("file", new File([bytes], value.filename));
+    const { uploadBillDocument } = await import("../../../bills/actions");
+    return { result: await uploadBillDocument(form) };
+  }, 3 * 1024 * 1024);
 }

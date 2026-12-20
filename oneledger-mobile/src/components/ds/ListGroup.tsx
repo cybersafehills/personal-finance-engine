@@ -15,6 +15,7 @@ import { SoftIconTile } from "./BrandIcon";
 import { fonts } from "@/theme/typography";
 import { withAlpha } from "@/theme/alpha";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { getMessages } from "@/i18n/messages";
 
 type FeatherName = React.ComponentProps<typeof Feather>["name"];
 
@@ -159,7 +160,7 @@ export function ListRow({
       <Pressable
         accessibilityRole={role}
         accessibilityLabel={a11yLabel ?? label}
-        accessibilityHint={menu && external ? "Opens in your browser" : hint}
+        accessibilityHint={menu && external ? getMessages().insights.ds.opensInBrowser : hint}
         accessibilityValue={typeof value === "string" ? { text: value } : undefined}
         accessibilityState={selected !== undefined ? { selected, checked: selected } : expanded !== undefined ? { expanded } : undefined}
         onPress={onPress}

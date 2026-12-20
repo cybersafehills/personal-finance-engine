@@ -6,11 +6,14 @@ import { Badge, Button, Card, Text, TextField } from "@/components/ds";
 import { asOfText, balanceText, PROVIDER_LABEL, parseBalanceInput, reasonText, STATUS_LABEL, STATUS_MEANING, STATUS_VARIANT } from "@/features/wallets/display";
 import { recordBalance } from "@/features/wallets/record";
 import type { Wallet } from "@/features/wallets/types";
+import { useMessages } from "@/i18n/messages";
 import { space } from "@/theme/tokens";
 
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 export function WalletCard({ wallet: w, onSaved }: { wallet: Wallet; onSaved: () => void }) {
   const { amountsHidden } = usePrivacy();
+  const m = useMessages().spaces.wallets;
+  const t = m.card;
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,14 +24,14 @@ export function WalletCard({ wallet: w, onSaved }: { wallet: Wallet; onSaved: ()
   async function save() {
     const minor = parseBalanceInput(text, decimals);
     if (minor === null) {
-      setError(decimals === 0 ? "Enter a whole number, like 78,900." : "Enter an amount, like 78,900.50.");
+      setError(decimals === 0 ? t.wholeNumber : t.amountExample);
       return;
     }
     setBusy(true);
     setError(null);
     let res;
     try { res = await recordBalance({ accountId: w.id, amountMinor: minor }); }
-    catch { setError("Couldn’t save your balance. Check your connection and try again."); return; }
+    catch { setError(t.saveFailed); return; }
     finally { setBusy(false); }
     if (!res.ok) {
       setError(res.message);
@@ -49,10 +52,10 @@ export function WalletCard({ wallet: w, onSaved }: { wallet: Wallet; onSaved: ()
         <Badge variant={STATUS_VARIANT[w.balance.status]}>{STATUS_LABEL[w.balance.status]}</Badge>
       </View>
       <Text variant="caption" color="textMuted">
-        {PROVIDER_LABEL[w.provider] ?? "Wallet"}
-        {w.isPrimary ? " · Main wallet" : ""}
+        {PROVIDER_LABEL[w.provider] ?? m.wallet}
+        {w.isPrimary ? ` · ${m.mainWallet}` : ""}
       </Text>
-      <Text variant="title" tabular accessibilityLabel={amountsHidden ? "Balance hidden" : `${amountsHidden ? "••••••" : balanceText(w)}, ${STATUS_LABEL[w.balance.status]}`}>
+      <Text variant="title" tabular accessibilityLabel={amountsHidden ? t.balanceHidden : `${amountsHidden ? "••••••" : balanceText(w)}, ${STATUS_LABEL[w.balance.status]}`}>
         {amountsHidden ? "••••••" : balanceText(w)}
       </Text>
       {asOf ? (
@@ -72,19 +75,19 @@ export function WalletCard({ wallet: w, onSaved }: { wallet: Wallet; onSaved: ()
       {editing ? (
         <View style={{ gap: space[2], marginTop: space[2] }}>
           <TextField
-            label={`Your balance now (${w.currency})`}
-            help="Check your provider's app or dial its USSD code, then type what it shows."
+            label={t.yourBalance(w.currency)}
+            help={t.help}
             value={text}
             onChangeText={setText}
             keyboardType="decimal-pad"
             autoComplete="off"
             error={error ?? undefined}
           />
-          <Button label="Save my balance" loading={busy} onPress={save} fullWidth />
-          <Button label="Cancel" variant="ghost" onPress={() => { setEditing(false); setError(null); }} />
+          <Button label={t.save} loading={busy} onPress={save} fullWidth />
+          <Button label={t.cancel} variant="ghost" onPress={() => { setEditing(false); setError(null); }} />
         </View>
       ) : (
-        <Button label="I checked my balance" variant="secondary" onPress={() => setEditing(true)} />
+        <Button label={t.checked} variant="secondary" onPress={() => setEditing(true)} />
       )}
     </Card>
   );

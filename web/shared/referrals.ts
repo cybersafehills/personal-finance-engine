@@ -128,12 +128,12 @@ export function parseReferralSummary(raw: Raw, url: string | null): ReferralSumm
 // ---------------------------------------------------------------------------
 // Words. One place, so the web, the phone and the console preview say the same thing.
 // ---------------------------------------------------------------------------
-export const rewardPlanLabel = (plan: RewardPlan): string => (plan === "household" ? "VIP" : "Personal");
+export const rewardPlanLabel = (plan: RewardPlan): string => (plan === "household" ? "Personal Plus" : "Personal");
 export const daysOf = (n: number): string => `${n} ${n === 1 ? "day" : "days"}`;
 const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 type Days = Pick<ReferralOffer, "plan" | "referrerDays" | "friendDays">;
-/** "Give 14 days, get 30 days of VIP" */
+/** "Give 14 days, get 30 days of Personal Plus" */
 export function offerTitle(o: Days & { headline?: string | null }): string {
   if (o.headline) return o.headline;
   const plan = rewardPlanLabel(o.plan);
