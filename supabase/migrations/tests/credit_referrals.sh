@@ -9,7 +9,9 @@ cr_att() { rr_q "select id from public.referral_attributions where invitee_id = 
 rr_q "update public.referral_campaigns set enabled = false;" >/dev/null
 rr_q "update public.credit_controls set enabled = false;" >/dev/null
 
-cr_expect "no earlier campaign paid credits" "$(rr_q "select count(*) from public.credit_lots where origin = 'referral';")" "^0$"
+# Free-days campaigns may pay credits for friends past their limit (20270331000000); the one in
+# referral_rewards.sh was taken back, so nothing earlier is left to spend.
+cr_expect "no earlier campaign left credits to spend" "$(rr_q "select count(*) from public.credit_lots where origin = 'referral' and remaining > 0;")" "^0$"
 CR_C="$(rr_save null '{"name":"Credits friends","reward_mode":"credits","reward_plan":"household","referrer_days":30,"qualify_transactions":4,"qualify_active_days":2,"qualify_within_days":30,"max_rewards_per_referrer":1000,"max_referrals":100}')"
 cr_expect "a credits campaign can be prepared" "$CR_C" "^[0-9a-f-]\{36\}$"
 cr_expect "it gives no premium days and is capped at ten friends" \

@@ -25,7 +25,7 @@ describe("growth screens in French", () => {
   it("shows Invite friends, with the offer's words written in French", async () => {
     mockLoad.mockResolvedValue(live);
     await render(<Referrals />);
-    expect(await screen.findByText("Offrez 14\u00a0jours, recevez 30\u00a0jours de Personal Plus")).toBeTruthy();
+    expect(await screen.findByText("Recevez 30\u00a0jours gratuits, et votre ami 14\u00a0jours gratuits")).toBeTruthy();
     expect(screen.getByText("Inviter des amis")).toBeTruthy();
     expect(screen.getByLabelText("Inscrits\u00a0: 2")).toBeTruthy();
     expect(screen.getByText("Comment ça marche")).toBeTruthy();

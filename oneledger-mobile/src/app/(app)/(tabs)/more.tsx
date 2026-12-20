@@ -4,12 +4,13 @@ import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import Feather from "@expo/vector-icons/Feather";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useMoreFlagsState } from "@/features/more/flags-cache";
 import { SkeletonMenu, Text, TextField } from "@/components/ds";
 import { TrackingConsole } from "@/features/tracking/TrackingConsole";
 import { InviteRow } from "@/features/referrals/InviteRow";
+import { MorePromo } from "@/features/referrals/MorePromo";
 import { HELP_GROUP, INVITE_GROUP, visibleGroups, type MoreLink } from "@/features/more/groups";
 import { MORE_ICONS } from "@/features/more/icons";
 import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
@@ -65,7 +66,11 @@ export default function More() {
       <GuideSuggestion id="documents" enabled={flags?.statements === true && !query} />
       {!ready ? <SkeletonMenu testID="more-skeleton" groups={[6, 2, 3, 2]} /> : null}
       {ready && invite ? <MenuGroup><GuideAnchor id="tool-/referrals"><InviteRow label={invite.label} hint={invite.hint} onPress={() => router.push(invite.route as "/referrals")} /></GuideAnchor></MenuGroup> : null}
-      {ready ? tools.map((group) => <MenuGroup key={group.key} title={group.title}>{group.links.map(row)}</MenuGroup>) : null}
+      {/* A banner a little way down, after the first section: partner offers and OneLedger's own promotions. */}
+      {ready ? tools.map((group, i) => <Fragment key={group.key}>
+        <MenuGroup title={group.title}>{group.links.map(row)}</MenuGroup>
+        {i === 0 && !query ? <MorePromo referrals={flags?.referrals === true} /> : null}
+      </Fragment>) : null}
       {help.length || showContact ? <MenuGroup title={t.more.groups.help}>
         {help.map(row)}
         {showContact ? <MenuRow role="link" icon="mail" label={t.more.contactUs} hint={CONTACT_EMAIL} external onPress={() => void open(`mailto:${CONTACT_EMAIL}`, t.more.noMailApp(CONTACT_EMAIL))} /> : null}

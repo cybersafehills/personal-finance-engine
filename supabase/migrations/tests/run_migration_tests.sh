@@ -10575,7 +10575,10 @@ if [ "$PARTNER_AUDIT" -ge 6 ]; then pass "Console: partner changes are audited";
 # Transactions placement (20270127000000)
 check_console_ok "owner can configure the Transactions placement" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_placement_set('transactions', true, 'bar', 'carousel', 5, true);")"
 PLACEMENT_COUNT="$(psql -d pfe_rls -t -A -c "select count(*) from public.partner_placements;")"
-if [ "$PLACEMENT_COUNT" = "5" ]; then pass "Console: five placements are seeded"; else fail "Console: expected 5 placements, got $PLACEMENT_COUNT"; fi
+# The More tab (20270330000000) makes it six.
+if [ "$PLACEMENT_COUNT" = "6" ]; then pass "Console: six placements are seeded"; else fail "Console: expected 6 placements, got $PLACEMENT_COUNT"; fi
+check_console_ok "owner can configure the More placement" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_placement_set('more', true, 'wide', 'carousel', 5, true);")"
+check_console "the feed lists the More placement" "$(console_call "$USER_A" aal1 "select public.partner_feed();")" '"id": "more"'
 check_console "an unknown placement id is still rejected" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_placement_set('nowhere', true, 'bar', 'carousel', 5, true);")" "not_found"
 check_console "the feed lists the Transactions placement" "$(console_call "$USER_A" aal1 "select public.partner_feed();")" '"id": "transactions"'
 
@@ -10613,6 +10616,7 @@ check_console "a live offer is counted" "$(console_call "$USER_A" aal1 "select p
 check_console "counts from another user add to the same total" "$(console_call "$USER_B" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"home\",\"views\":2,\"visits\":1},{\"offer\":\"$PO2\",\"placement\":\"offers\",\"opens\":1}]'::jsonb);")" "} 2 $"
 check_console "a paused offer is skipped, not counted" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO1\",\"placement\":\"home\",\"views\":1}]'::jsonb);")" "} 0 $"
 check_console "too many views in one call are refused" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"home\",\"views\":21}]'::jsonb);")" "invalid_counts"
+check_console "the More placement is counted" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"more\",\"views\":1}]'::jsonb);")" "} 1 $"
 check_console "an unknown placement is refused" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"lockscreen\",\"views\":1}]'::jsonb);")" "invalid_counts"
 check_console "a negative count is refused" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"home\",\"opens\":-1}]'::jsonb);")" "invalid_counts"
 check_console "a batch over 30 rows is refused" "$(console_call "$USER_A" aal1 "select public.partner_count((select jsonb_agg(jsonb_build_object('offer','$PO2','placement','home','views',1)) from generate_series(1,31)));")" "invalid_counts"
@@ -10624,7 +10628,8 @@ check_console "a user cannot read counts directly" "$(console_call "$USER_A" aal
 check_console "a user cannot write counts directly" "$(console_call "$USER_A" aal1 "insert into public.partner_offer_counts (day, offer_id, placement, views) values (current_date, '$PO2', 'home', 999);")" "permission denied"
 check_console "a user cannot read offer results" "$(console_call "$USER_A" aal2 "select public.console_partner_offer_stats('$PO2');")" "not_authorized"
 PC_STATS="$(console_call "$CON_OWNER" aal2 "select public.console_partner_offer_stats('$PO2', 30);")"
-check_console "offer results carry the 30-day totals" "$PC_STATS" '"totals": {"opens": 2, "views": 5, "visits": 1}'
+# Five views on Home plus the one on More.
+check_console "offer results carry the 30-day totals" "$PC_STATS" '"totals": {"opens": 2, "views": 6, "visits": 1}'
 check_console "offer results split by placement" "$PC_STATS" '"placement": "offers"'
 check_console "the overview reports the counting switch" "$(console_call "$CON_OWNER" aal2 "select public.console_partners_overview();")" '"measurement_enabled": true'
 if psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events where action = 'partners.measurement_enabled';" | grep -qv '^0$'; then pass "Console: switching counting on is audited"; else fail "Console: no audit row for the counting switch"; fi

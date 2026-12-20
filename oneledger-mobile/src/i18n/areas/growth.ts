@@ -3,7 +3,7 @@
 // Words that come from shared lists (web/shared, marketing) are looked up by id: English tables
 // repeat the shared list's own words, French translates them.
 import {
-  creditSteps, daysOf, invitationText, offerBlurb, offerRules, offerTitle, qualifyText, rewardPlanLabel, rewardState, rewardTitle, shareMessage,
+  creditsLine, creditsOf, creditSteps, daysOf, freeDays, shareText, stepReward, invitationText, offerBlurb, offerRules, offerTitle, qualifyText, rewardPlanLabel, rewardState, rewardTitle, shareMessage,
   type ReferralInvitation, type ReferralOffer, type ReferralReward, type ReferralSummary, type RewardPlan,
 } from "../../../../web/shared/referrals";
 
@@ -131,6 +131,36 @@ const en = {
     earned: (days: number) => `Free days earned: ${days}`,
     plainShare: (website: string) => `I use OneLedger to keep track of my money. Have a look: ${website}`,
     shareOneLedger: "Share OneLedger",
+    /** The share card's title; the giveaway banner above already carries the offer. */
+    yourInvitation: "Your invitation",
+    /** OneLedger's own banners: the giveaway on Invite friends and the Invite promotion elsewhere. */
+    house: {
+      label: "From OneLedger",
+      kicker: "Invite & earn",
+      cta: "Start inviting",
+      body: (o: ReferralOffer): string => {
+        const plan = rewardPlanLabel(o.plan);
+        const who = o.maxRewards === 1 ? "Your first friend who gets going" : "Every friend who gets going";
+        const body = o.friendDays && o.referrerDays
+          ? `${who} earns you ${freeDays(o.referrerDays)} of ${plan}. Every friend you invite gets ${daysOf(o.friendDays)}.`
+          : o.referrerDays ? `${who} earns you ${freeDays(o.referrerDays)} of ${plan}.` : `Your friends get ${freeDays(o.friendDays)} of ${plan} once they get going.`;
+        const credits = creditsLine(o);
+        return credits ? `${body} ${credits}` : body;
+      },
+      giveaway: "Giveaway",
+      ends: (date: string) => ` · ends ${date}`,
+      forYouFirst: "free for you, for your first friend",
+      forYouEach: "free for you, for each friend",
+      forFriend: "free for your friend",
+      creditsAfter: "for you, for each friend after that",
+      creditsEach: "for you, for each friend",
+      credits: (n: number) => `+${creditsOf(n)}`,
+      bonus: (friends: number) => `bonus for ${friends} friends`,
+      a11y: (o: ReferralOffer, bonus: { days: number; friends: number } | null, ends: string | null): string => {
+        const plan = rewardPlanLabel(o.plan);
+        return `Giveaway. ${offerTitle(o)}.${o.referrerDays ? ` You get ${daysOf(o.referrerDays)} of ${plan} ${o.maxRewards === 1 ? "for your first friend" : "per friend"}.` : ""}${o.friendDays ? ` Your friend gets ${daysOf(o.friendDays)} of ${plan}.` : ""}${o.creditsPerFriend ? ` ${creditsLine(o)}` : ""}${bonus ? ` Bonus: ${daysOf(bonus.days)} more for ${bonus.friends} friends.` : ""}${ends ? ` Ends ${ends}.` : ""}`;
+      },
+    },
     noOffer: "No offer is running right now, but you can still tell someone about OneLedger.",
     yourCodeLabel: (spelled: string) => `Your code: ${spelled}`,
     yourCode: "Your code",
@@ -138,6 +168,7 @@ const en = {
     hideQr: "Hide QR code",
     showQr: "Show a QR code",
     qrLabel: "QR code for your OneLedger invitation",
+    qrCaption: "Your friend points their phone camera here to open your invitation.",
     shareFailed: "Sharing isn’t available right now. Press and hold your code to copy it.",
     youAndThem: (mine: string, plan: string, theirs: string) => `You get ${mine} of ${plan} and they get ${theirs}.`,
     youGet: (days: string, plan: string) => `You get ${days} of ${plan}.`,
@@ -147,7 +178,15 @@ const en = {
     theyJoin: "They join and use it",
     theyJoinDetail: (qualify: string) => `Your friend adds your code, then they ${qualify}.`,
     daysAdded: "The free days are added",
+    daysAndCredits: "Days and credits are added",
     daysAddedDetail: (reward: string) => `${reward} There is nothing to claim.`,
+    /** Step 3 of a free-days offer, with what friends past the limit bring. */
+    stepReward: (o: ReferralOffer): string => stepReward(o),
+    /** "Every friend after your first earns you 5 credits.", or null. */
+    creditsLine: (o: ReferralOffer): string | null => creditsLine(o),
+    creditsToUse: (n: number) => `${creditsOf(n)} to use`,
+    creditsNext: (date: string) => `For statements, reports and more. The next expire on ${date}.`,
+    creditsEarned: (n: number) => `You've earned ${creditsOf(n)} from friends.`,
     howItWorks: "How it works",
     yourFriends: "Your friends",
     joined: "Joined",
@@ -186,6 +225,8 @@ const en = {
     qualifyText: (o: ReferralOffer): string => qualifyText(o),
     offerRules: (o: ReferralOffer, formatDate: (iso: string) => string): string[] => offerRules(o, formatDate),
     shareMessage: (s: Pick<ReferralSummary, "offer" | "code" | "url">): string => shareMessage(s),
+    /** The invitation without its link, for share sheets that carry the link as a card. */
+    shareText: (s: Pick<ReferralSummary, "offer" | "code">): string => shareText(s),
     rewardTitle: (r: ReferralReward): string => rewardTitle(r),
     rewardState: (r: ReferralReward, formatDate: (iso: string) => string): string => rewardState(r, formatDate),
     invitationText: (i: ReferralInvitation): { title: string; detail: string } => invitationText(i),
@@ -407,6 +448,33 @@ const fr: typeof en = {
     earned: (days) => `Jours gratuits gagnés\u00a0: ${days}`,
     plainShare: (website) => `J’utilise OneLedger pour suivre mon argent. Jetez un œil\u00a0: ${website}`,
     shareOneLedger: "Partager OneLedger",
+    yourInvitation: "Votre invitation",
+    house: {
+      label: "De OneLedger",
+      kicker: "Invitez et gagnez",
+      cta: "Commencer à inviter",
+      body: (o) => {
+        const plan = rewardPlanLabel(o.plan);
+        const who = o.maxRewards === 1 ? "Votre premier ami qui se lance" : "Chaque ami qui se lance";
+        const body = o.friendDays && o.referrerDays
+          ? `${who} vous rapporte ${frDays(o.referrerDays)} gratuits de ${plan}. Chaque ami invité reçoit ${frDays(o.friendDays)}.`
+          : o.referrerDays ? `${who} vous rapporte ${frDays(o.referrerDays)} gratuits de ${plan}.` : `Vos amis reçoivent ${frDays(o.friendDays)} gratuits de ${plan} une fois lancés.`;
+        return o.creditsPerFriend ? `${body} ${frCredits(o)}` : body;
+      },
+      giveaway: "Cadeau",
+      ends: (date) => ` · jusqu’au ${date}`,
+      forYouFirst: "offerts pour vous, pour votre premier ami",
+      forYouEach: "offerts pour vous, pour chaque ami",
+      forFriend: "offerts pour votre ami",
+      creditsAfter: "pour vous, pour chaque ami suivant",
+      creditsEach: "pour vous, pour chaque ami",
+      credits: (n) => `+${n}\u00a0${n === 1 ? "crédit" : "crédits"}`,
+      bonus: (friends) => `bonus à ${friends}\u00a0amis`,
+      a11y: (o, bonus, ends) => {
+        const plan = rewardPlanLabel(o.plan);
+        return `Cadeau. ${fr.referrals.offerTitle(o)}.${o.referrerDays ? ` Vous recevez ${frDays(o.referrerDays)} de ${plan} ${o.maxRewards === 1 ? "pour votre premier ami" : "par ami"}.` : ""}${o.friendDays ? ` Votre ami reçoit ${frDays(o.friendDays)} de ${plan}.` : ""}${o.creditsPerFriend ? ` ${frCredits(o)}` : ""}${bonus ? ` Bonus\u00a0: ${frDays(bonus.days)} de plus à ${bonus.friends}\u00a0amis.` : ""}${ends ? ` Jusqu’au ${ends}.` : ""}`;
+      },
+    },
     noOffer: "Aucune offre en cours pour le moment, mais vous pouvez quand même parler de OneLedger autour de vous.",
     yourCodeLabel: (spelled) => `Votre code\u00a0: ${spelled}`,
     yourCode: "Votre code",
@@ -414,6 +482,7 @@ const fr: typeof en = {
     hideQr: "Masquer le QR code",
     showQr: "Afficher un QR code",
     qrLabel: "QR code de votre invitation OneLedger",
+    qrCaption: "Votre ami pointe l’appareil photo de son téléphone ici pour ouvrir votre invitation.",
     shareFailed: "Le partage n’est pas disponible pour le moment. Appuyez longuement sur votre code pour le copier.",
     youAndThem: (mine, plan, theirs) => `Vous recevez ${mine} de ${plan} et votre ami ${theirs}.`,
     youGet: (days, plan) => `Vous recevez ${days} de ${plan}.`,
@@ -423,7 +492,19 @@ const fr: typeof en = {
     theyJoin: "Votre ami s’inscrit et l’utilise",
     theyJoinDetail: (qualify) => `Votre ami ajoute votre code, puis doit ${qualify}.`,
     daysAdded: "Les jours gratuits sont ajoutés",
+    daysAndCredits: "Les jours et les crédits sont ajoutés",
     daysAddedDetail: (reward) => `${reward} Rien à réclamer.`,
+    stepReward: (o) => {
+      const plan = rewardPlanLabel(o.plan);
+      const first = o.maxRewards === 1 ? " pour votre premier ami" : "";
+      const after = o.creditsPerFriend ? ` ${frCredits(o)} Utilisez-les pour des relevés, des rapports et plus encore une fois l’allocation mensuelle de votre formule épuisée.` : "";
+      return o.referrerDays && o.friendDays ? `Vous recevez ${frDays(o.referrerDays)} de ${plan}${first}, et chaque ami reçoit ${frDays(o.friendDays)}.${after}`
+        : o.referrerDays ? `Vous recevez ${frDays(o.referrerDays)} de ${plan}${first}.${after}` : `Votre ami reçoit ${frDays(o.friendDays)} de ${plan}.${after}`;
+    },
+    creditsLine: (o) => (o.creditsPerFriend ? frCredits(o) : null),
+    creditsToUse: (n) => `${n}\u00a0${n === 1 ? "crédit" : "crédits"} à utiliser`,
+    creditsNext: (date) => `Pour des relevés, des rapports et plus encore. Les prochains expirent le ${date}.`,
+    creditsEarned: (n) => `Vous avez gagné ${n}\u00a0${n === 1 ? "crédit" : "crédits"} grâce à vos amis.`,
     howItWorks: "Comment ça marche",
     yourFriends: "Vos amis",
     joined: "Inscrits",
@@ -458,11 +539,10 @@ const fr: typeof en = {
     creditSteps: (o) => creditSteps(o, "fr"),
     offerTitle: (o) => {
       if (o.headline || o.credits) return offerTitle(o, "fr");
-      const plan = rewardPlanLabel(o.plan);
       if (o.referrerDays && o.friendDays) {
-        return o.referrerDays === o.friendDays ? `${frDays(o.referrerDays)} de ${plan} pour vous deux` : `Offrez ${frDays(o.friendDays)}, recevez ${frDays(o.referrerDays)} de ${plan}`;
+        return o.referrerDays === o.friendDays ? `Recevez ${frDays(o.referrerDays)} gratuits, votre ami aussi` : `Recevez ${frDays(o.referrerDays)} gratuits, et votre ami ${frDays(o.friendDays)} gratuits`;
       }
-      return o.referrerDays ? `${frDays(o.referrerDays)} de ${plan} par ami invité` : `Offrez à vos amis ${frDays(o.friendDays)} de ${plan}`;
+      return o.referrerDays ? `Recevez ${frDays(o.referrerDays)} gratuits${o.maxRewards === 1 ? "" : " par ami"}` : `Vos amis reçoivent ${frDays(o.friendDays)} gratuits`;
     },
     qualifyText: (o) => frQualify(o),
     offerRules: (o, formatDate) => {
@@ -473,16 +553,18 @@ const fr: typeof en = {
         `Il compte dès qu’il a pu ${frQualify(o)}.${o.reviewed ? " OneLedger vérifie ensuite chaque invitation." : ""}`,
         `Les jours gratuits sont des jours ${plan} pour l’Espace personnel. Ils démarrent d’eux-mêmes, les uns après les autres, et ne peuvent pas être échangés contre de l’argent.`,
         `Si vous avez déjà ${plan} ou une formule supérieure, vos jours sont mis de côté et démarrent à la fin de cette formule. Ils ne modifient ni ne résilient aucun abonnement.`,
-        `${o.maxRewards === 1 ? "Vous pouvez gagner pour un seul ami" : `Vous pouvez gagner pour ${o.maxRewards}\u00a0amis au plus`} dans cette campagne. OneLedger peut retenir ou reprendre les jours gagnés avec de faux comptes ou des doublons.`,
+        o.creditsPerFriend
+          ? `${o.referrerDays ? `Vous gagnez des jours gratuits pour ${o.maxRewards === 1 ? "votre premier ami" : `vos ${o.maxRewards}\u00a0premiers amis`}. Ensuite, chaque` : "Chaque"} ami qui compte vous rapporte ${o.creditsPerFriend}\u00a0${o.creditsPerFriend === 1 ? "crédit" : "crédits"}. Ils servent une fois l’allocation mensuelle de votre formule épuisée, durent ${o.creditValidMonths}\u00a0mois et ne peuvent pas être échangés contre de l’argent.`
+          : `${o.maxRewards === 1 ? "Vous pouvez gagner pour un seul ami" : `Vous pouvez gagner pour ${o.maxRewards}\u00a0amis au plus`} dans cette campagne.`,
+        "OneLedger peut retenir ou reprendre les jours ou crédits gagnés avec de faux comptes ou des doublons.",
         ...(o.endsAt ? [`L’offre se termine le ${formatDate(o.endsAt)}. Les amis inscrits avant cette date comptent toujours.`] : []),
       ];
     },
     shareMessage: (s) => {
       if (s.offer?.credits) return shareMessage(s, "fr");
-      const gift = s.offer?.friendDays ? ` Vous recevez ${frDays(s.offer.friendDays)} de ${rewardPlanLabel(s.offer.plan)} gratuits une fois bien lancé.` : "";
-      const code = s.code?.length === 8 ? ` Mon code\u00a0: ${s.code}.` : "";
-      return `J’utilise OneLedger pour suivre mon argent. Rejoignez-moi.${gift}${code}${s.url ? ` ${s.url}` : ""}`;
+      return `${frShareText(s)}${s.url ? ` ${s.url}` : ""}`;
     },
+    shareText: (s) => frShareText(s),
     rewardTitle: (r) => {
       const what = `${frDays(r.days)} de ${rewardPlanLabel(r.plan)}`;
       return r.kind === "friend" ? `${what} pour votre inscription` : r.kind === "milestone" ? `${what}, bonus pour ${r.friends}\u00a0amis` : `${what} pour un ami`;
@@ -679,6 +761,19 @@ const fr: typeof en = {
 
 /** "1 jour", "14 jours": 0 and 1 are singular in French. */
 function frDays(n: number): string { return `${n}\u00a0${n <= 1 ? "jour" : "jours"}`; }
+/** "Chaque ami après le premier vous rapporte 5 crédits." */
+function frCredits(o: Pick<ReferralOffer, "referrerDays" | "maxRewards" | "creditsPerFriend">): string {
+  const n = `${o.creditsPerFriend}\u00a0${o.creditsPerFriend === 1 ? "crédit" : "crédits"}`;
+  return o.referrerDays && o.maxRewards
+    ? `Chaque ami après ${o.maxRewards === 1 ? "le premier" : `les ${o.maxRewards}\u00a0premiers`} vous rapporte ${n}.`
+    : `Chaque ami vous rapporte ${n}.`;
+}
+/** The invitation without its link. */
+function frShareText(s: Pick<ReferralSummary, "offer" | "code">): string {
+  const gift = s.offer?.friendDays ? ` Vous recevez ${frDays(s.offer.friendDays)} de ${rewardPlanLabel(s.offer.plan)} gratuits une fois bien lancé.` : "";
+  const code = s.code?.length === 8 ? ` Mon code\u00a0: ${s.code}.` : "";
+  return `J’utilise OneLedger pour suivre mon argent. Rejoignez-moi.${gift}${code}`;
+}
 function frQualify(o: Pick<ReferralOffer, "qualifyTransactions" | "qualifyActiveDays" | "qualifyWithinDays">): string {
   const spread = o.qualifyActiveDays > 1 ? ` sur ${o.qualifyActiveDays}\u00a0jours différents` : "";
   return `enregistrer ${o.qualifyTransactions}\u00a0${o.qualifyTransactions <= 1 ? "transaction" : "transactions"}${spread} dans les ${frDays(o.qualifyWithinDays)} suivant l’inscription`;

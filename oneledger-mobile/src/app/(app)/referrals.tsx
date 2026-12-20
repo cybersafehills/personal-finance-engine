@@ -1,7 +1,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Pressable, Share, StyleSheet, View } from "react-native";
+import { Platform, Pressable, Share, StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { Button, Card, EmptyState, ListGroup, ListRow, ProgressBar, QrCode, Screen, ScreenHeader, SkeletonBlock, Text, TextField } from "@/components/ds";
@@ -9,6 +9,7 @@ import { fetchMoreFlags } from "@/api/mobile-api";
 import { useMoreFlags } from "@/features/more/flags-cache";
 import { applyReferral, loadReferrals, type ApplyResult } from "@/features/referrals/actions";
 import { REFERRALS_KEY } from "@/features/referrals/InviteRow";
+import { GiveawayBanner } from "@/features/partners/house";
 import { useQuery } from "@/hooks/useQuery";
 import { useMessages } from "@/i18n/messages";
 import { formatDayMonth } from "@/lib/kigali-time";
@@ -46,6 +47,8 @@ function InviteFriends() {
         <EmptyState title={m.loadFailed} description={error ?? undefined} action={<Button label={all.common.tryAgain} onPress={refresh} />} />
       ) : <>
         {error ? <Text variant="caption" color="attention" accessibilityRole="alert">{error}</Text> : null}
+        {/* The giveaway at a glance, only while a campaign with a reward is running. */}
+        <GiveawayBanner summary={data} />
         {data.invitation ? <Invitation invitation={data.invitation} /> : null}
         {data.canApply ? <EnterCode offer={data.offer} initial={typeof code === "string" ? code : ""} onDone={refresh} /> : code && !data.invitation ? (
           <Card><Text>{m.codesForNew}</Text></Card>
@@ -90,8 +93,10 @@ function Invite({ summary }: { summary: ReferralSummary }) {
   const { offer, code, url } = summary;
   async function share() {
     setProblem(false);
-    const message = code ? m.shareMessage(summary) : m.plainShare(WEBSITE);
-    try { await Share.share({ message }); } catch { setProblem(true); }
+    // iOS shows a link passed on its own as a card with a picture and title; Android only sends text.
+    const content = !code ? { message: m.plainShare(WEBSITE) }
+      : Platform.OS === "ios" && url ? { message: m.shareText(summary), url } : { message: m.shareMessage(summary) };
+    try { await Share.share(content); } catch { setProblem(true); }
   }
   return (
     <View style={styles.hero}>
@@ -100,21 +105,28 @@ function Invite({ summary }: { summary: ReferralSummary }) {
         <Rect x="0" y="0" width="1" height="1" fill="url(#inviteHero)" />
       </Svg>
       <View style={styles.heroIcon}><Feather name="gift" size={22} color={colors.onSolid} /></View>
-      <Text variant="title" color="onSolid" accessibilityRole="header">{offer ? m.offerTitle(offer) : m.shareOneLedger}</Text>
+      <Text variant="title" color="onSolid" accessibilityRole="header">{!offer ? m.shareOneLedger : offer.referrerDays || offer.friendDays ? m.yourInvitation : m.offerTitle(offer)}</Text>
       <Text style={styles.heroText}>{offer ? offer.message ?? m.offerBlurb(offer) : m.noOffer}</Text>
       {code ? (
         <View accessible accessibilityLabel={m.yourCodeLabel(code.split("").join(" "))} style={styles.code}>
           <Text variant="caption" style={styles.heroText}>{m.yourCode}</Text>
           <Text selectable variant={code.length === 8 ? "display" : "label"} color="onSolid" style={code.length === 8 ? styles.codeText : undefined}>{spacedCode(code)}</Text>
+          <Text variant="caption" style={styles.heroHint}>Press and hold to copy</Text>
         </View>
       ) : null}
       <Button label={code ? m.shareInvitation : m.shareOneLedger} fullWidth onPress={() => void share()} />
       {url ? (
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: qr }} onPress={() => setQr(!qr)} style={styles.qrToggle}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: qr }} onPress={() => { haptic("selection"); setQr(!qr); }} style={styles.qrToggle}>
+          <Feather name="maximize" size={18} color={colors.onSolid} />
           <Text variant="bodyStrong" color="onSolid">{qr ? m.hideQr : m.showQr}</Text>
         </Pressable>
       ) : null}
-      {url && qr ? <View style={styles.qr}><QrCode value={url} size={200} label={m.qrLabel} /></View> : null}
+      {url && qr ? (
+        <View testID="invite-qr" style={styles.qrCard}>
+          <QrCode value={url} size={248} branded label={m.qrLabel} />
+          <Text variant="label" color="textSecondary" style={styles.center}>{m.qrCaption}</Text>
+        </View>
+      ) : null}
       {problem ? <Text color="onSolid" accessibilityRole="alert">{m.shareFailed}</Text> : null}
     </View>
   );
@@ -123,13 +135,12 @@ function Invite({ summary }: { summary: ReferralSummary }) {
 function HowItWorks({ offer }: { offer: ReferralOffer }) {
   const styles = useStyles();
   const m = useMessages().growth.referrals;
-  const plan = m.planLabel(offer.plan);
-  const reward = offer.referrerDays && offer.friendDays ? m.youAndThem(m.daysOf(offer.referrerDays), plan, m.daysOf(offer.friendDays))
-    : offer.referrerDays ? m.youGet(m.daysOf(offer.referrerDays), plan) : m.theyGet(m.daysOf(offer.friendDays), plan);
+  // Say plainly what the friends after the free-days limit bring.
+  const credits = m.creditsLine(offer);
   const steps: [string, string][] = offer.credits ? m.creditSteps(offer) : [
     [m.shareCode, m.shareCodeDetail],
     [m.theyJoin, m.theyJoinDetail(m.qualifyText(offer))],
-    [m.daysAdded, m.daysAddedDetail(reward)],
+    [credits ? m.daysAndCredits : m.daysAdded, m.daysAddedDetail(m.stepReward(offer))],
   ];
   return (
     <Card style={layout.stack}>
@@ -147,6 +158,8 @@ function HowItWorks({ offer }: { offer: ReferralOffer }) {
 function Friends({ summary: s }: { summary: ReferralSummary }) {
   const m = useMessages().growth.referrals;
   const bonus = s.offer ? nextMilestone(s.offer, s.counted) : null;
+  // A summary saved on the phone by an older version has no credits.
+  const credits = s.credits ?? { remaining: 0, earned: 0, nextExpiry: null };
   return (
     <Card style={layout.stack}>
       <Text variant="heading" accessibilityRole="header">{m.yourFriends}</Text>
@@ -158,6 +171,14 @@ function Friends({ summary: s }: { summary: ReferralSummary }) {
         ))}
       </View>
       {bonus ? <Meter label={m.bonus(m.daysOf(bonus.days), bonus.friends)} value={s.counted} of={bonus.friends} /> : null}
+      {credits.earned > 0 ? (
+        <View accessible style={layout.credits}>
+          <Text variant="bodyStrong">{m.creditsToUse(credits.remaining)}</Text>
+          <Text variant="caption" color="textSecondary">
+            {credits.remaining > 0 && credits.nextExpiry ? m.creditsNext(formatDay(credits.nextExpiry)) : m.creditsEarned(credits.earned)}
+          </Text>
+        </View>
+      ) : null}
       <Text variant="caption" color="textMuted">{m.neverTell}</Text>
     </Card>
   );
@@ -236,6 +257,7 @@ const layout = StyleSheet.create({
   grow: { flex: 1 },
   center: { textAlign: "center" },
   regular: { fontFamily: fonts.regular },
+  credits: { gap: 2 },
   stat: { flex: 1, alignItems: "center", gap: 2 },
   step: { flexDirection: "row", gap: space[3] },
   meter: { gap: space[1] },
@@ -249,7 +271,9 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   heroText: { color: withAlpha(colors.onSolid, 0.88) },
   code: { alignItems: "center", gap: 2, paddingVertical: space[3], borderRadius: radii.card, borderCurve: "continuous", borderWidth: 1, borderStyle: "dashed", borderColor: withAlpha(colors.onSolid, 0.45), backgroundColor: withAlpha(colors.onSolid, 0.08) },
   codeText: { letterSpacing: 3 },
-  qrToggle: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  qr: { alignSelf: "center", borderRadius: radii.control, overflow: "hidden" },
+  heroHint: { color: withAlpha(colors.onSolid, 0.64) },
+  qrToggle: { minHeight: 48, flexDirection: "row", gap: space[2], alignItems: "center", justifyContent: "center", borderRadius: radii.pill, borderWidth: 1, borderColor: withAlpha(colors.onSolid, 0.4) },
+  qrCard: { alignItems: "center", gap: space[3], padding: space[4], borderRadius: radii.card, borderCurve: "continuous", backgroundColor: colors.surface },
+  center: { textAlign: "center" },
   number: { width: 28, height: 28, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
 }));

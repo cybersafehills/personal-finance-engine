@@ -59,10 +59,11 @@ test("the most a campaign can give counts every place and every reachable bonus"
 });
 
 test("a saved campaign opens in the form as it was, and bad input never throws", () => {
-  const row = { ...terms({ ends: "2027-01-20" }), id: "x", launched_at: null, starts_at: "2026-12-16T10:00:00Z" } as unknown as Campaign;
+  // The database keeps the later-friend credits as referral_credits and referral_credit_days.
+  const row = { ...terms({ ends: "2027-01-20" }), referral_credits: 5, referral_credit_days: 180, id: "x", launched_at: null, starts_at: "2026-12-16T10:00:00Z" } as unknown as Campaign;
   const v = toValues(row, new Date("2026-12-17T00:00:00Z"));
   assert.deepEqual(v, { ...base, ends: "2027-01-20" });
-  assert.equal(rewardLine(row), "Inviter 30 days, friend 14 days of Personal Plus");
+  assert.equal(rewardLine(row), "Inviter 14 days, friend 7 days of Personal Plus");
   for (const raw of ["", "null", "[]", "{\"milestones\":[null,3]}", "{\"name\":5}"]) assert.equal(toTerms(readValues(raw), false, NOW).ok, false);
 });
 

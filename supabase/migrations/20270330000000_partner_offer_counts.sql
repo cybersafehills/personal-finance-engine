@@ -22,6 +22,59 @@
 --
 -- partner_feed() and console_partners_overview() are re-issued from their latest
 -- bodies (20270215000000 and 20270126000000) with one field added each.
+--
+-- Also adds a sixth placement, 'more': a banner between the sections of the
+-- More tab. console_partner_placement_set() is re-issued from its latest body
+-- (20270127000000) with 'more' added to its allow-list; nothing else changes.
+
+-- ---------------------------------------------------------------------------
+-- The More placement
+-- ---------------------------------------------------------------------------
+alter table public.partner_placements drop constraint if exists partner_placements_id_check;
+alter table public.partner_placements
+  add constraint partner_placements_id_check
+  check (id in ('home', 'pay-person', 'pay-merchant', 'plan', 'transactions', 'more'));
+insert into public.partner_placements (id, format) values ('more', 'wide')
+  on conflict (id) do nothing;
+
+create or replace function public.console_partner_placement_set(
+  p_id text,
+  p_enabled boolean,
+  p_format text,
+  p_mode text,
+  p_interval_sec integer,
+  p_loop boolean,
+  p_offer_ids uuid[] default '{}'
+)
+  returns void
+  language plpgsql
+  security definer
+  set search_path = public
+as $$
+declare
+  v_role text;
+begin
+  v_role := public.console_assert('manage_partners');
+  if p_id not in ('home','pay-person','pay-merchant','plan','transactions','more') then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  if p_format not in ('wide','square','tall','bar') or p_mode not in ('static','carousel')
+     or p_interval_sec is null or p_interval_sec not between 3 and 30 then
+    raise exception 'invalid_setting' using errcode = '22023';
+  end if;
+  if exists (select 1 from unnest(coalesce(p_offer_ids, '{}')) x
+             where not exists (select 1 from public.partner_offers where id = x and status = 'approved')) then
+    raise exception 'offer_not_approved' using errcode = '22023';
+  end if;
+  update public.partner_placements
+     set enabled = coalesce(p_enabled, enabled), format = p_format, mode = p_mode,
+         interval_sec = p_interval_sec, loop = coalesce(p_loop, loop),
+         offer_ids = coalesce(p_offer_ids, '{}'), updated_by = auth.uid(), updated_at = now()
+   where id = p_id;
+  perform public.console_audit_internal(v_role, 'partners.placement_updated', 'partner_placement', p_id, 'success',
+    jsonb_build_object('enabled', p_enabled, 'format', p_format, 'mode', p_mode, 'interval_sec', p_interval_sec));
+end;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Tables
@@ -38,7 +91,7 @@ create table public.partner_offer_counts (
   day date not null,
   offer_id uuid not null references public.partner_offers (id) on delete cascade,
   placement text not null
-    check (placement in ('home', 'pay-person', 'pay-merchant', 'plan', 'transactions', 'offers')),
+    check (placement in ('home', 'pay-person', 'pay-merchant', 'plan', 'transactions', 'more', 'offers')),
   views bigint not null default 0 check (views >= 0),
   opens bigint not null default 0 check (opens >= 0),
   visits bigint not null default 0 check (visits >= 0),
@@ -93,7 +146,7 @@ begin
   for v_item in select value from jsonb_array_elements(p_counts) loop
     if jsonb_typeof(v_item) <> 'object'
        or coalesce(v_item ->> 'offer', '') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-       or coalesce(v_item ->> 'placement', '') not in ('home','pay-person','pay-merchant','plan','transactions','offers') then
+       or coalesce(v_item ->> 'placement', '') not in ('home','pay-person','pay-merchant','plan','transactions','more','offers') then
       raise exception 'invalid_counts' using errcode = '22023';
     end if;
     begin
