@@ -8,6 +8,7 @@ import { THEME_PREFERENCES } from "@/theme/preference";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 import { AppStyleSwitch } from "@/features/app-experience/AppStyleSwitch";
+import { StylePreviewPanel } from "@/features/app-experience/StyleCarousel";
 import { useAppExperience } from "@/features/app-experience/ExperienceLaunch";
 import { APP_EXPERIENCE_COPY } from "../../../../web/shared/app-experience";
 
@@ -24,6 +25,7 @@ export default function Appearance() {
       {/* Classic / Minimal first, with the detailed "where it opens" choice under it. */}
       {experience.featureEnabled ? (
         <AppStyleSwitch footer={APP_EXPERIENCE_COPY.settingIntro}>
+          <StylePreviewPanel start={experience.selected} />
           {experience.payAvailable ? <MenuRow
             role="link"
             icon={experience.selected === "express" ? "zap" : "home"}
