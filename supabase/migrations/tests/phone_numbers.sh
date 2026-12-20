@@ -3,12 +3,13 @@ echo '=== Phone numbers, SMS readiness, and utility codes ==='
 pn_user() { psql -d pfe_rls -t -A -q -c "insert into auth.users (email) values ('$1') returning id;" | head -1; }
 PN_A="$(pn_user pn-a@example.com)"; PN_B="$(pn_user pn-b@example.com)"
 pn_q() { psql -d pfe_rls -v ON_ERROR_STOP=1 -t -A -q -c "$1"; }
+pn_service() { psql -d pfe_rls -v ON_ERROR_STOP=1 -t -A -q -c "set role service_role;" -c "$1"; }
 pn_as() { psql -d pfe_rls -v ON_ERROR_STOP=1 -t -A -q -c "set role authenticated; select set_config('request.jwt.claim.sub', '$1', false); select set_config('request.jwt.claims', '{\"sub\":\"$1\",\"aal\":\"aal1\"}', false);" -c "$2" 2>/dev/null | tail -1; }
 pn_check() { if [ "$2" = "$3" ]; then pass "Phone numbers: $1"; else fail "Phone numbers: $1 (got '$2', expected '$3')"; fi; }
 pn_refused() { if pn_as "$2" "$3" >/dev/null; then fail "Phone numbers: $1 was allowed"; else pass "Phone numbers: $1 is refused"; fi; }
-pn_reserve() { pn_q "select public.reserve_phone_sms('$1','$2','$3',repeat('a',64),'$2','$3','test-network')->>'status';"; }
-pn_ready() { pn_q "select public.claim_phone_sms('$1'); select public.finish_phone_sms('$1','accepted','sms-$1',10);" >/dev/null; }
-pn_confirm() { pn_q "select public.confirm_phone_sms('$1','$2',$3,$4,'$1','$5','test-network')->>'status';"; }
+pn_reserve() { pn_service "select public.reserve_phone_sms('$1','$2','$3',repeat('a',64),'$2','$3','test-network')->>'status';"; }
+pn_ready() { pn_service "select public.claim_phone_sms('$1'); select public.finish_phone_sms('$1','accepted','sms-$1',10);" >/dev/null; }
+pn_confirm() { pn_service "select public.confirm_phone_sms('$1','$2',$3,$4,'$1','$5','test-network')->>'status';"; }
 pn_age() { pn_q "update public.phone_sms_operations set created_at=created_at-interval '61 seconds';" >/dev/null; }
 pn_id() { pn_q 'select gen_random_uuid();'; }
 PN_ID="$(pn_id)"
@@ -16,8 +17,8 @@ pn_check 'default control is off' "$(pn_reserve "$PN_ID" "$PN_A" 250781234567)" 
 pn_q "update public.phone_sms_control set enabled=true,max_charge_minor=10,daily_cap_minor=1000;" >/dev/null
 pn_check 'reserve a code' "$(pn_reserve "$PN_ID" "$PN_A" 250781234567)" reserved_new
 pn_check 'same operation is recovered' "$(pn_reserve "$PN_ID" "$PN_A" 250781234567)" reserved
-pn_check 'claim exactly once' "$(pn_q "select public.claim_phone_sms('$PN_ID');")" t
-pn_check 'cannot claim a second time' "$(pn_q "select public.claim_phone_sms('$PN_ID');")" f
+pn_check 'claim exactly once' "$(pn_service "select public.claim_phone_sms('$PN_ID');")" t
+pn_check 'cannot claim a second time' "$(pn_service "select public.claim_phone_sms('$PN_ID');")" f
 pn_q "select public.finish_phone_sms('$PN_ID','accepted','sms-first',10);" >/dev/null
 pn_check 'wrong code' "$(pn_confirm "$PN_A" "$PN_ID" false true 250781234567)" wrong
 pn_check 'other account cannot confirm' "$(pn_confirm "$PN_B" "$PN_ID" true true 250781234567)" expired
@@ -41,8 +42,8 @@ pn_refused 'direct reserve RPC' "$PN_B" "select public.reserve_phone_sms(gen_ran
 pn_refused 'direct confirm RPC' "$PN_B" "select public.confirm_phone_sms('$PN_B',gen_random_uuid(),true,true,'u','n','ip');"
 pn_refused 'read challenges' "$PN_A" 'select * from public.phone_verification_codes;'
 pn_refused 'legacy primary RPC' "$PN_A" "select public.set_primary_phone_number('$PN_SECOND_ROW');"
-pn_check 'stale sign-in cannot change primary' "$(pn_q "select public.change_verified_phone('$PN_A','$PN_SECOND_ROW','primary',false);")" reauth
-pn_check 'fresh sign-in changes primary' "$(pn_q "select public.change_verified_phone('$PN_A','$PN_SECOND_ROW','primary',true);")" ok
+pn_check 'stale sign-in cannot change primary' "$(pn_service "select public.change_verified_phone('$PN_A','$PN_SECOND_ROW','primary',false);")" reauth
+pn_check 'fresh sign-in changes primary' "$(pn_service "select public.change_verified_phone('$PN_A','$PN_SECOND_ROW','primary',true);")" ok
 pn_age
 PN_RECYCLE="$(pn_id)"; pn_reserve "$PN_RECYCLE" "$PN_B" 250791112222 >/dev/null; pn_ready "$PN_RECYCLE"
 pn_check 'recycled number verifies without conflict' "$(pn_confirm "$PN_B" "$PN_RECYCLE" true true 250791112222)" verified
@@ -89,6 +90,30 @@ PN_C="$(pn_user pn-c@example.com)"
 pn_refused "saving a meter into another person's Space" "$PN_C" "select public.save_meter('$PN_WS', '04333333333', null, true);"
 
 pn_code() { pn_q "select ussd_template from public.service_codes where slug = '$1' and state = 'published';"; }
+pn_check 'legacy airtime menu retained while fixed utility codes are held' "$(pn_code mtn-airtime-self)" '*182*2*1#'
+pn_check 'other airtime held before carrier approval' "$(pn_code mtn-airtime-other)" ''
+pn_service 'select public.set_phone_utility_release(true);' >/dev/null
 pn_check 'airtime for yourself' "$(pn_code mtn-airtime-self)" '*182*2*1*1*1*{amount}#'
 pn_check 'airtime for someone else' "$(pn_code mtn-airtime-other)" '*182*2*1*1*2*{amount}*{phone}#'
 pn_check 'electricity' "$(pn_code mtn-electricity)" '*720*1*{meter}*{amount}#'
+
+pn_service 'select public.set_phone_utility_release(false);' >/dev/null
+
+# Dispatch-day accounting and controlled recovery under the real service role.
+pn_q "update public.phone_sms_control set enabled=true,daily_cap_minor=1000,consecutive_failures=0 where singleton;" >/dev/null
+PN_RESUME_USER="$(pn_user pn-resume@example.com)"; PN_RESUME_ID="$(pn_id)"
+pn_service "select public.reserve_phone_sms('$PN_RESUME_ID','$PN_RESUME_USER','250785555555',repeat('a',64),'resume-user','resume-number','resume-network');" >/dev/null
+# Artificially age the reservation into yesterday; claim must account for today.
+pn_q "update public.phone_sms_operations set created_at=now()-interval '24 hours' where id='$PN_RESUME_ID';" >/dev/null
+pn_check 'dispatch claims an outstanding yesterday reservation' "$(pn_service "select public.claim_phone_sms('$PN_RESUME_ID');")" t
+pn_check 'dispatch moves daily accounting to submission day' "$(pn_q "select (created_at>=date_trunc('day',now() at time zone 'Africa/Kigali') at time zone 'Africa/Kigali' and dispatched_at is not null)::text from public.phone_sms_operations where id='$PN_RESUME_ID';")" true
+pn_check 'a lost response recovers its live challenge' "$(pn_service "select public.resume_phone_sms('$PN_RESUME_USER','250785555555')->>'id';")" "$PN_RESUME_ID"
+pn_check 'active dispatch cannot be manually released prematurely' "$(pn_service "select public.reconcile_phone_sms('$PN_RESUME_ID','execution_ended',null,null);")" f
+pn_q "update public.phone_sms_operations set dispatched_at=now()-interval '31 seconds' where id='$PN_RESUME_ID';" >/dev/null
+pn_check 'terminated dispatch becomes unknown after audited reconciliation' "$(pn_service "select public.reconcile_phone_sms('$PN_RESUME_ID','execution_ended',null,null);")" t
+pn_check 'unknown retains maximum exposure' "$(pn_q "select state||':'||coalesce(actual_charge,maximum_charge) from public.phone_sms_operations where id='$PN_RESUME_ID';")" unknown:10
+pn_check 'provider noncharge reconciliation releases exposure' "$(pn_service "select public.reconcile_phone_sms('$PN_RESUME_ID','provider_noncharge',null,0);")" t
+pn_check 'released unknown challenge is unusable' "$(pn_service "select public.resume_phone_sms('$PN_RESUME_USER','250785555555')->>'id';")" ''
+pn_service "select public.record_phone_sms_receipt('sms-first','UNDELIV',now()+interval '1 minute'); select public.record_phone_sms_receipt('sms-first','ACCEPTED',now()+interval '2 minutes');" >/dev/null
+pn_check 'terminal delivered receipt cannot regress' "$(pn_q "select delivery from public.phone_sms_operations where provider_id='sms-first';")" DELIVRD
+pn_q "update public.phone_sms_control set enabled=false where singleton;" >/dev/null
