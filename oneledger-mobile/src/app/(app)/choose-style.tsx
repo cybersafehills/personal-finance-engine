@@ -110,7 +110,7 @@ export default function ChooseStyleScreen() {
         <View style={styles.styleSwitch}>
           <Text variant="label" style={styles.prompt}>Tap one to choose your experience</Text>
           <SegmentedControl label="App style" options={STYLES} value={choice} onChange={pick} onReselect={pick} disabled={saving} compact />
-          {hint === "tap" ? <HandHint gesture="tap" label="Tap to choose" style={styles.tapHint} /> : null}
+          {hint === "tap" ? <HandHint gesture="tap" label="Tap to choose" onDark={look === "dark"} style={styles.tapHint} /> : null}
         </View>
         <View style={styles.preview}>
           <Pressable
@@ -137,7 +137,7 @@ export default function ChooseStyleScreen() {
               );
             }))}
           </Pressable>
-          {hint === "hold" ? <HandHint gesture="hold" label="Hold to pause" style={[styles.holdHint, { top: previewHeight * 0.52 }]} /> : null}
+          {hint === "hold" ? <HandHint gesture="hold" label="Hold to pause" onDark={look === "dark"} style={[styles.holdHint, { top: previewHeight * 0.52 }]} /> : null}
         </View>
         <View style={styles.themes}>
           <SegmentedControl label="Preview theme" options={THEMES} value={look} onChange={setLook} inverse compact />

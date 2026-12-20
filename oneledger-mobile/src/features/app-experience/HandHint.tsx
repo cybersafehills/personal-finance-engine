@@ -48,7 +48,7 @@ const MOVES = {
 };
 
 /** A small hand that acts out a gesture. Decoration only: touches and screen readers pass it by. */
-export function HandHint({ gesture, label, style }: { gesture: keyof typeof MOVES; label: string; style?: StyleProp<ViewStyle> }) {
+export function HandHint({ gesture, label, onDark, style }: { gesture: keyof typeof MOVES; label: string; /** The preview underneath is the dark one, so the label turns white. */ onDark: boolean; style?: StyleProp<ViewStyle> }) {
   const loop = { animationDuration: 2500, animationIterationCount: "infinite" as const, animationTimingFunction: EASE };
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.root, style]}>
@@ -71,8 +71,8 @@ export function HandHint({ gesture, label, style }: { gesture: keyof typeof MOVE
           </View>
         </Animated.View>
       </View>
-      <View style={styles.bubble}>
-        <Text variant="label" style={styles.label}>{label}</Text>
+      <View style={[styles.bubble, onDark && styles.bubbleOnDark]}>
+        <Text variant="label" style={[styles.label, onDark && styles.labelOnDark]}>{label}</Text>
       </View>
     </View>
   );
@@ -87,5 +87,7 @@ const styles = StyleSheet.create({
   // Turns about the fingertip, so it still lands on the middle of the ring.
   tilt: { transformOrigin: "13px 4px", transform: [{ rotate: "-28deg" }] },
   bubble: { paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radii.pill, backgroundColor: INK, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" },
+  bubbleOnDark: { backgroundColor: HAND, borderColor: "rgba(17,17,17,0.35)" },
   label: { color: HAND },
+  labelOnDark: { color: INK },
 });
