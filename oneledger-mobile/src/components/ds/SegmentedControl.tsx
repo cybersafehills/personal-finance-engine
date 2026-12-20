@@ -17,6 +17,7 @@ export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
+  onReselect,
   label,
   disabled = false,
   inverse = false,
@@ -25,6 +26,8 @@ export function SegmentedControl<T extends string>({
   options: readonly SegmentOption<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** A tap on the already selected segment, for screens where that tap still means something. */
+  onReselect?: (value: T) => void;
   /** Names the group for assistive tech, e.g. "Direction". */
   label: string;
   disabled?: boolean;
@@ -46,7 +49,7 @@ export function SegmentedControl<T extends string>({
             accessibilityLabel={option.label}
             accessibilityState={{ selected, checked: selected, disabled }}
             disabled={disabled}
-            onPress={() => { if (!selected) onChange(option.value); }}
+            onPress={() => { if (selected) onReselect?.(option.value); else onChange(option.value); }}
             style={(pressed) => [styles.segment, compact && styles.compactSegment, selected && styles.selected, selected && inverse && { backgroundColor: colors.textPrimary }, pressed && !selected && styles.pressed]}
           >
             <Text variant={selected && !compact ? "bodyStrong" : "label"} color={selected ? "onSolid" : "textPrimary"} numberOfLines={2} style={[styles.text, selected && inverse && { color: colors.background }]}>

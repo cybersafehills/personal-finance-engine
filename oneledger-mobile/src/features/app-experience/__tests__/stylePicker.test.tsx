@@ -119,6 +119,19 @@ describe("the first-login style question", () => {
     }
   });
 
+  it("acts out holding and tapping until each has been tried", async () => {
+    await render(<ChooseStyleScreen />);
+    const hint = (text: string) => screen.queryByText(text, { includeHiddenElements: true });
+    expect(hint("Hold to pause")).toBeTruthy();
+    await fireEvent(screen.getByTestId("style-preview"), "pressIn");
+    await fireEvent(screen.getByTestId("style-preview"), "pressOut");
+    expect(hint("Hold to pause")).toBeNull();
+    expect(hint("Tap to choose")).toBeTruthy();
+    // Tapping the style already shown is a choice too.
+    await fireEvent.press(screen.getByRole("radio", { name: "Classic" }));
+    expect(hint("Tap to choose")).toBeNull();
+  });
+
   it("saves the choice and does not ask again", async () => {
     await loadExperience("u1");
     await loadDiscovery("u1");

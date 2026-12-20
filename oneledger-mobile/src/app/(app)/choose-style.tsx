@@ -6,6 +6,7 @@ import Animated, { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, SegmentedControl, Text } from "@/components/ds";
+import { HandHint } from "@/features/app-experience/HandHint";
 import { hideDiscovery, recordDiscovery } from "@/features/app-experience/discovery";
 import { saveAccountExperience, useExperienceSnapshot } from "@/features/app-experience/store";
 import { useSessionUserId } from "@/features/auth/SessionProvider";
@@ -50,6 +51,7 @@ export default function ChooseStyleScreen() {
   // Once a style is tapped it stays, so the turns never undo a choice; only the theme alternates.
   const [picked, setPicked] = useState(false);
   const [held, setHeld] = useState(false);
+  const [triedHold, setTriedHold] = useState(false);
   const [screenReader, setScreenReader] = useState(false);
   const reducedMotion = useReducedMotion();
   const automatic = !screenReader && !reducedMotion;
@@ -75,6 +77,9 @@ export default function ChooseStyleScreen() {
     setPicked(true);
     setChoice(value);
   };
+  // The hand acts out what hasn't been tried yet, one gesture per turn.
+  const toShow = [...(triedHold ? [] : ["hold" as const]), ...(picked ? [] : ["tap" as const])];
+  const hint = automatic && !held && !failed ? toShow[choice === "classic" ? 0 : toShow.length - 1] : undefined;
   const { height } = useWindowDimensions();
   const previewHeight = Math.max(280, Math.round(height * 0.418));
   const name = choice === "express" ? "Minimal" : "Classic";
@@ -104,32 +109,36 @@ export default function ChooseStyleScreen() {
         </View>
         <View style={styles.styleSwitch}>
           <Text variant="label" style={styles.prompt}>Tap one to choose your experience</Text>
-          <SegmentedControl label="App style" options={STYLES} value={choice} onChange={pick} disabled={saving} compact />
+          <SegmentedControl label="App style" options={STYLES} value={choice} onChange={pick} onReselect={pick} disabled={saving} compact />
+          {hint === "tap" ? <HandHint gesture="tap" label="Tap to choose" style={styles.tapHint} /> : null}
         </View>
-        <Pressable
-          testID="style-preview"
-          accessible={false}
-          onPressIn={() => setHeld(true)}
-          onPressOut={() => setHeld(false)}
-          style={[styles.frame, { height: previewHeight, width: previewHeight * SCREEN_RATIO }]}
-        >
-          {/* All four are mounted, so a change is a cross-fade with nothing left to load. */}
-          {STYLES.flatMap((style) => THEMES.map((theme) => {
-            const shown = style.value === choice && theme.value === look;
-            return (
-              <Animated.Image
-                key={`${style.value}-${theme.value}`}
-                testID={shown ? `style-preview-${choice}` : undefined}
-                source={SCREENS[style.value][theme.value]}
-                style={[styles.screenshot, { opacity: shown ? 1 : 0, transitionProperty: "opacity", transitionDuration: 300 }]}
-                resizeMode="cover"
-                accessible={shown}
-                accessibilityRole="image"
-                accessibilityLabel={shown ? `Example of the ${name} home screen, ${look} theme` : undefined}
-              />
-            );
-          }))}
-        </Pressable>
+        <View style={styles.preview}>
+          <Pressable
+            testID="style-preview"
+            accessible={false}
+            onPressIn={() => { setHeld(true); setTriedHold(true); }}
+            onPressOut={() => setHeld(false)}
+            style={[styles.frame, { height: previewHeight, width: previewHeight * SCREEN_RATIO }]}
+          >
+            {/* All four are mounted, so a change is a cross-fade with nothing left to load. */}
+            {STYLES.flatMap((style) => THEMES.map((theme) => {
+              const shown = style.value === choice && theme.value === look;
+              return (
+                <Animated.Image
+                  key={`${style.value}-${theme.value}`}
+                  testID={shown ? `style-preview-${choice}` : undefined}
+                  source={SCREENS[style.value][theme.value]}
+                  style={[styles.screenshot, { opacity: shown ? 1 : 0, transitionProperty: "opacity", transitionDuration: 300 }]}
+                  resizeMode="cover"
+                  accessible={shown}
+                  accessibilityRole="image"
+                  accessibilityLabel={shown ? `Example of the ${name} home screen, ${look} theme` : undefined}
+                />
+              );
+            }))}
+          </Pressable>
+          {hint === "hold" ? <HandHint gesture="hold" label="Hold to pause" style={[styles.holdHint, { top: previewHeight * 0.52 }]} /> : null}
+        </View>
         <View style={styles.themes}>
           <SegmentedControl label="Preview theme" options={THEMES} value={look} onChange={setLook} inverse compact />
         </View>
@@ -156,7 +165,10 @@ const useStyles = makeStyles((colors) =>
     flex: { flex: 1, gap: space[1] },
     frame: { alignSelf: "center", borderRadius: 32, borderWidth: 6, borderColor: colors.borderStrong, overflow: "hidden" },
     screenshot: { position: "absolute", width: "100%", height: "100%" },
-    styleSwitch: { alignSelf: "center", width: 260, gap: space[1] },
+    styleSwitch: { alignSelf: "center", width: 260, gap: space[1], zIndex: 1 },
+    tapHint: { top: 40, right: 24 },
+    preview: { alignSelf: "center" },
+    holdHint: { alignSelf: "center" },
     prompt: { textAlign: "center" },
     themes: { alignSelf: "center", width: 150 },
     points: { gap: space[1] },
