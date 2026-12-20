@@ -11,12 +11,14 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { AppleStoreSession } from "@/features/plan/AppleStoreSession";
 import { AppleCreditsSession } from "@/features/credits/AppleCreditsSession";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AppState } from "react-native";
+import { canDispatchAction, clearNativeActions, pendingNativeAction, subscribeNativeActions } from "@/features/native-actions/routes";
 import { useOpenPendingLink } from "@/features/native-actions/useOpenPendingLink";
 
 import { SessionProvider, useSession } from "@/features/auth/SessionProvider";
 import { SessionStartupScreen } from "@/features/auth/SessionStartupScreen";
-import { ActiveSpaceProvider } from "@/features/spaces/ActiveSpaceProvider";
+import { ActiveSpaceProvider, useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { LockProvider, useLock } from "@/features/lock/LockProvider";
 import { LockOverlay } from "@/features/lock/LockOverlay";
 import { useLockOnlyWhenSignedIn } from "@/features/lock/useLockOnlyWhenSignedIn";
@@ -46,9 +48,32 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   useLockOnlyWhenSignedIn(!loading && !startupError && !session);
   const welcome = useWelcomeSeen();
   const setup = useSetupGate();
+  const { activeId } = useActiveSpace();
   const startupFailure = startupError ?? lock.startupError ?? null;
 
-  useOpenPendingLink(fontsReady && !loading && !lock.loading && !startupFailure && !!session && !mfaRequired && !setup.needed && !setup.loading && !lock.locked && !lock.obscured);
+  // A waiting page belongs to the person and Space it arrived for.
+  const userId = session?.user.id;
+  const previousScope = useRef({ userId, activeId });
+  useLayoutEffect(() => {
+    const previous = previousScope.current;
+    if ((previous.userId && previous.userId !== userId) || (previous.activeId && previous.activeId !== activeId)) {
+      clearNativeActions();
+    }
+    previousScope.current = { userId, activeId };
+  }, [userId, activeId]);
+
+  const foreground = useSyncExternalStore(subscribeAppState, isAppForeground, () => false);
+  const pending = useSyncExternalStore(subscribeNativeActions, pendingNativeAction, () => null);
+  useOpenPendingLink(!!session && canDispatchAction({
+    foreground: foreground && isAppForeground(),
+    ready: fontsReady && !loading && !lock.loading && !startupFailure,
+    expiresAt: session.expires_at,
+    mfaRequired,
+    setupPending: setup.needed || setup.loading,
+    locked: lock.locked,
+    obscured: lock.obscured,
+    hasScope: !!activeId || !!pending?.startsWith("/pair?"),
+  }));
 
   // The journey keeps the welcome "unseen" while an account is being made, so it is marked
   // here, the first time someone is signed in.
@@ -126,6 +151,15 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       </AccountScreens.Provider>
     </WelcomeContext.Provider>
   );
+}
+
+function subscribeAppState(onChange: () => void) {
+  const subscription = AppState.addEventListener("change", onChange);
+  return () => subscription.remove();
+}
+
+function isAppForeground() {
+  return AppState.currentState === "active";
 }
 
 function SetupGateFromSession({ children }: { children: React.ReactNode }) {
