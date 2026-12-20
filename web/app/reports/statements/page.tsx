@@ -1,3 +1,4 @@
+import { PricingCreditNotice } from "../../../components/PricingCreditNotice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "../../../components/PageHeader";
@@ -68,6 +69,7 @@ export default async function StatementsPage() {
         action={generateCta}
       />
 
+      <PricingCreditNotice kind="statements" />
       {statements.length === 0
         ? (
           <EmptyState

@@ -21,7 +21,7 @@ import { space } from "@/theme/tokens";
 // creates records, takes payment or grants a plan: the summary shows list prices only.
 const CTX = { signedIn: false } as const;
 const stamp = () => Date.now();
-const PLAN_NAME: Record<PlanId, string> = { personal: "Personal", vip: "VIP", business: "Business" };
+const PLAN_NAME: Record<PlanId, string> = { personal: "Personal", vip: "Personal Plus", business: "Business" };
 
 export default function GetStarted() {
   return journeyFlow() ? <JourneyQuestions entry="create" onLeave={() => router.back()} /> : <Questions />;

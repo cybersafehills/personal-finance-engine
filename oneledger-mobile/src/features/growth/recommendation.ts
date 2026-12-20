@@ -9,9 +9,9 @@ export type Recommendation = { plan: PlanId; reason: string };
 
 /** Why VIP, in the person's terms; only needs the catalogue actually lists for VIP count. */
 const VIP_REASONS = {
-  shared: "VIP includes a Shared Space for a partner or family.",
-  forecast: "VIP includes cash-flow forecasting to prepare for future expenses.",
-  wallets: "VIP adds multi-wallet intelligence and removes the wallet limit.",
+  shared: "Personal Plus includes a Shared Space for a partner or family.",
+  forecast: "Personal Plus includes cash-flow forecasting to prepare for future expenses.",
+  wallets: "Personal Plus adds multi-wallet intelligence and removes the wallet limit.",
 } as const;
 
 export function recommendPlan(answers: Answers): Recommendation {
@@ -55,6 +55,6 @@ export function resolveSelection(input: { explicit: Choice; marketing: Choice; a
     interval,
     source: input.explicit ? "explicit" : "marketing",
     alternative: rec.plan === picked.plan ? null : rec,
-    reason: rec.plan === picked.plan ? rec.reason : `You chose ${picked.plan === "vip" ? "VIP" : picked.plan === "business" ? "Business" : "Personal"}.`,
+    reason: rec.plan === picked.plan ? rec.reason : `You chose ${picked.plan === "vip" ? "Personal Plus" : picked.plan === "business" ? "Business" : "Personal"}.`,
   };
 }

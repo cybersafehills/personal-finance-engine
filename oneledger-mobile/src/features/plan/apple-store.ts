@@ -76,6 +76,7 @@ export function createAppleStore(native: NativeStore, opts: {
   const sending = new Map<string, Promise<Submitted>>();
 
   const find = (s: PlanSelection) => {
+    if (s.interval === "weekly") return null; // historical transactions still restore below
     const product = productByKey(`${s.plan}_${s.interval}`);
     return product ? loaded.get(product.appleProductId) ?? null : null;
   };

@@ -20,7 +20,7 @@ export function PlanPreviewCard() {
       <FoldFigure pose="guide" height={86}/>
     </View>
     <View style={styles.benefits}>
-      {["Personal, VIP & Business", "Wallets, budgets & savings goals", "Weekly, monthly or yearly"].map(label => <View key={label} style={styles.benefit}><View style={styles.check}><Feather name="check" size={15} color={colors.onSolid}/></View><Text color="onSolid" style={styles.benefitText}>{label}</Text></View>)}
+      {["Free, Personal, Personal Plus & Business", "Wallets, budgets & savings goals", "Monthly or yearly"].map(label => <View key={label} style={styles.benefit}><View style={styles.check}><Feather name="check" size={15} color={colors.onSolid}/></View><Text color="onSolid" style={styles.benefitText}>{label}</Text></View>)}
     </View>
     <Pressable accessibilityRole="link" accessibilityLabel="Explore plans" accessibilityHint="View your Space’s current plan and compare features" onPress={() => router.push("/plan-billing")} style={({pressed}) => [styles.action, pressed && styles.actionPressed]}>
       <Text variant="bodyStrong" color="onAmber" style={styles.actionText}>Explore plans</Text><Feather name="arrow-right" size={20} color={colors.onAmber}/>

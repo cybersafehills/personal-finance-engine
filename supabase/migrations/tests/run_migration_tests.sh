@@ -775,8 +775,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Access grants (20270316000000): platform_access_grants (RLS on, service_role read only): 206.
 # App Experience (20270309000000) adds user_feature_discovery (RLS on, own rows): 207.
 # Referral rewards (20270317000000): referral_rewards (RLS on, own rows readable): 208.
-# Recurring payments (20270320000000): recurring_payments (RLS on, Space members): 209.
-if [ "$TABLE_COUNT" = "209" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Recurring payments (20270320000000): recurring_payments (RLS on, Space members): 211.
+if [ "$TABLE_COUNT" = "211" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1212,13 +1212,13 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # referral_public_offer arrive = 294.
 # Import into the first account (20270318000000): prepare_personal_import_accounts = 295.
 # Recurring payments (20270320000000): recurring_occurrence, recurring_next_due and
-# advance_recurring_payment (security invoker, under the table's RLS) = 298.
-# Recurring household privacy (20270322000000): can_view_recurring_payment (row-policy primitive) = 299.
-# Recurring auto-match (20270323000000): undo_recurring_match (security invoker, under the table's RLS) = 300.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "300" ]; then
-  pass "authenticated holds EXECUTE on exactly the 300 functions expected, no more"
+# advance_recurring_payment (security invoker, under the table's RLS) = 300 with four-plan pricing.
+# Recurring household privacy (20270322000000): can_view_recurring_payment (row-policy primitive) = 301.
+# Recurring auto-match (20270323000000): undo_recurring_match (security invoker, under the table's RLS) = 302.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "302" ]; then
+  pass "authenticated holds EXECUTE on exactly the 302 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 300 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 302 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11906,6 +11906,7 @@ source "$SCRIPT_DIR/ingestion_tenant_scope.sh"
 source "$SCRIPT_DIR/push_revocation.sh"
 source "$SCRIPT_DIR/mfa_database_enforcement.sh"
 source "$SCRIPT_DIR/app_experience.sh"
+source "$SCRIPT_DIR/four_plan_pricing.sh"
 source "$SCRIPT_DIR/recurring_payments.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
