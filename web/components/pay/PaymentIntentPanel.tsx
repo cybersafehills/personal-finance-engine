@@ -57,6 +57,7 @@ export type PanelIntent = IntentStatusInput & {
 };
 
 export type PanelServiceCode = {
+  state: string;
   ussd_template: string;
   accepts_parameters: boolean;
   slug: string;

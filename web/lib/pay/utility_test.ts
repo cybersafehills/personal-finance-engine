@@ -27,6 +27,7 @@ Deno.test("a primary number on another network is not the SIM that dials", () =>
 });
 
 const intent = {
+  payment_type: "pay_person",
   currency: "RWF",
   amount_minor: 1500,
   recipient_msisdn_normalized: THEM,
@@ -39,7 +40,7 @@ const param = (key: string, kind: "amount" | "phone" | "meter_number") => ({
   key, kind, required: true, format_regex: null, min_length: null, max_length: null,
 });
 const dial = (ussd_template: string, parameters: ReturnType<typeof param>[]) => {
-  const out = buildUssdInstruction(intent, { ussd_template, accepts_parameters: true, parameters });
+  const out = buildUssdInstruction(intent, { state: "published", ussd_template, accepts_parameters: true, parameters });
   return out?.ok ? out.dial : out;
 };
 
@@ -63,6 +64,10 @@ Deno.test("a meter number is 6 to 20 digits and cannot rewrite the code", () => 
 
 Deno.test("legacy airtime draft with a named recipient cannot dial a self template", () => {
   assertEquals(buildUssdInstruction({ ...intent, payment_type: "buy_airtime" }, {
-    ussd_template: "*182*2*1#", accepts_parameters: false, parameters: [],
+    state: "published", ussd_template: "*182*2*1#", accepts_parameters: false, parameters: [],
   }), null);
+});
+
+Deno.test("held service codes cannot generate dial links even for an administrator", () => {
+  assertEquals(buildUssdInstruction(intent, { state: "temporarily_unavailable", ussd_template: "*182#", accepts_parameters: false, parameters: [] }), null);
 });
