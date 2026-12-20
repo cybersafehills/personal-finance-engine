@@ -1,12 +1,13 @@
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { useEffect } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Button, Card, Text } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
+import { DismissButton } from "@/features/banners/DismissButton";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
-import { hitSlopFor, CONTROL_HEIGHT, space } from "@/theme/tokens";
+import { space } from "@/theme/tokens";
 
 import { APP_EXPERIENCE_COPY as COPY, discoveryEligible, type DiscoverySurface } from "../../../../web/shared/app-experience";
 import { decideDiscovery, hideDiscovery, recordDiscovery, useDiscovery } from "./discovery";
@@ -60,17 +61,14 @@ export function ExperienceDiscoveryCard({ surface }: { surface: DiscoverySurface
         <Text variant="bodyStrong" accessibilityRole="header" style={styles.flex}>
           {copy.title}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss"
-          hitSlop={hitSlopFor(CONTROL_HEIGHT.sm)}
+        <DismissButton
+          label="Dismiss"
+          style={styles.dismiss}
           onPress={() => {
             hideDiscovery(surface);
             void recordDiscovery(userId, "dismissed");
           }}
-        >
-          <Feather name="x" size={18} color={colors.textMuted} />
-        </Pressable>
+        />
       </View>
       <Text color="textSecondary">{copy.body}</Text>
       <View style={styles.actions}>
@@ -86,6 +84,7 @@ const useStyles = makeStyles(() =>
     card: { gap: space[2] },
     head: { flexDirection: "row", alignItems: "center", gap: space[2] },
     flex: { flex: 1 },
+    dismiss: { marginVertical: -10, marginRight: -10 },
     actions: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
   }),
 );

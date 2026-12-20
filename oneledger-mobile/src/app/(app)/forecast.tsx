@@ -18,6 +18,7 @@ import {
   repeatingLine, repeatingMonthlyTotal, repeatingTitle, sectionPlan, TONE_STATUS, walkRows, worstOutlook,
   type SectionId, type SectionPlan,
 } from "@/features/insights/story";
+import { DismissButton } from "@/features/banners/DismissButton";
 import { useFirstVisit } from "@/features/insights/useFirstVisit";
 import { WhyThisInsight } from "@/features/insights/WhyThisInsight";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
@@ -152,7 +153,10 @@ function Intro({ deepLinked }: { deepLinked: boolean }) {
   }
   return (
     <Card style={{ gap: space[2] }}>
-      <Text variant="bodyStrong">What you can do here</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
+        <Text variant="bodyStrong" style={{ flex: 1 }}>What you can do here</Text>
+        <DismissButton label="Dismiss page introduction" onPress={() => { dismiss(); setOpen(false); }} style={{ marginVertical: -10, marginRight: -10 }} />
+      </View>
       <Text color="textSecondary">A quick look at where your money is heading, so nothing surprises you. Check it once a week.</Text>
       {[
         ["calendar", "See if your money will last over the next 7 to 30 days."],

@@ -6,6 +6,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
+import { DismissButton } from "@/features/banners/DismissButton";
+import { useDismissed } from "@/features/banners/useDismissed";
 import { captureSupported, getCaptureHealth } from "@/features/capture/capture";
 import { useTrackingDevice } from "@/features/ios-shortcuts/IosStatusCard";
 import { useQuery } from "@/hooks/useQuery";
@@ -41,9 +43,18 @@ function AndroidStatus({ children }: Draw) {
  * Automatic Tracking in More: one rounded row, set apart by a restrained
  * forest-to-green fill. It is an invitation, so it goes once tracking is set
  * up and comes back only if something needs doing. Settings always has the row.
+ * The first "set it up" invitation can be closed; anything that needs fixing
+ * cannot, and a search (`always`) still finds the row.
  */
 export function TrackingConsole({ always = false }: { always?: boolean }) {
-  return <TrackingStatus>{(model) => (always || model.banner ? <ConsoleCard model={model} /> : null)}</TrackingStatus>;
+  const { hidden, dismiss } = useDismissed("tracking-invite");
+  return <TrackingStatus>{(model) => {
+    if (always) return <ConsoleCard model={model} />;
+    if (!model.banner) return null;
+    const invitation = model.status === "Not set up";
+    if (invitation && hidden) return null;
+    return <ConsoleCard model={model} onDismiss={invitation ? dismiss : undefined} />;
+  }}</TrackingStatus>;
 }
 
 async function loadAndroidHealth() {
@@ -52,17 +63,18 @@ async function loadAndroidHealth() {
   return health;
 }
 
-export function ConsoleCard({ model }: { model: ConsoleModel }) {
+export function ConsoleCard({ model, onDismiss }: { model: ConsoleModel; onDismiss?: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const dot = model.tone === "positive" ? colors.moneyPositive : model.tone === "attention" ? colors.attention : withAlpha(colors.onSolid, 0.6);
   return (
+    <View>
       <PressableScale
         accessibilityRole="link"
         accessibilityLabel="Automatic Tracking"
         accessibilityHint={`${model.status}. ${model.detail}`}
         onPress={() => router.push(model.route)}
-        style={() => [styles.row]}
+        style={() => [styles.row, onDismiss && styles.dismissible]}
       >
         <Svg style={StyleSheet.absoluteFill} viewBox="0 0 1 1" preserveAspectRatio="none" pointerEvents="none">
           <Defs>
@@ -82,8 +94,11 @@ export function ConsoleCard({ model }: { model: ConsoleModel }) {
           {model.cta ? null : <View style={[styles.dot, { backgroundColor: dot }]} />}
           <Text variant="caption" color="onSolid" numberOfLines={1}>{model.cta ? model.action : model.status}</Text>
         </View>
-        <Feather name="chevron-right" size={16} color={withAlpha(colors.onSolid, 0.8)} />
+        {onDismiss ? null : <Feather name="chevron-right" size={16} color={withAlpha(colors.onSolid, 0.8)} />}
       </PressableScale>
+      {/* Beside the link, not inside it, so each is its own button to a screen reader. */}
+      {onDismiss ? <View style={styles.dismiss} pointerEvents="box-none"><DismissButton label="Dismiss Automatic Tracking" onPress={onDismiss} color={colors.onSolid} /></View> : null}
+    </View>
   );
 }
 
@@ -100,6 +115,8 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     overflow: "hidden",
     backgroundColor: colors.accentSolid,
   },
+  dismissible: { paddingRight: 52 },
+  dismiss: { position: "absolute", top: 0, bottom: 0, right: 4, justifyContent: "center" },
   icon: {
     width: 30,
     height: 30,

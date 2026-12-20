@@ -3,8 +3,9 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { View } from "react-native";
 
 import { FoldFigure } from "@/components/brand/FoldFigure";
-import { Button, Card, Text } from "@/components/ds";
+import { Card, Text } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
+import { DismissButton } from "@/features/banners/DismissButton";
 import { useGuides } from "@/features/guides/context";
 import { canOfferWelcome } from "@/features/guides/model";
 import { space } from "@/theme/tokens";
@@ -52,7 +53,7 @@ export function SignInGreeting() {
       <View style={{ flex: 1 }}>
         <Text variant="bodyStrong">Welcome back. Here&apos;s your overview.</Text>
       </View>
-      <Button label="Dismiss" accessibilityLabel="Dismiss welcome" variant="ghost" size="sm" onPress={endGreeting} />
+      <DismissButton label="Dismiss welcome" onPress={endGreeting} />
     </Card>
   );
 }

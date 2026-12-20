@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Button, Card, Text } from "@/components/ds";
+import { DismissButton } from "@/features/banners/DismissButton";
 import { useGuides } from "./context";
 import type { GuideId } from "./model";
 /** One non-blocking invitation per session, only after the real data is ready. */
@@ -14,11 +15,12 @@ export function GuideSuggestion({ id, enabled = true }: { id: GuideId; enabled?:
   if (!guides || !ready || !enabled || !offered || guides.state.progress[id] || guides.state.dismissed.includes(id)) return null;
   const guide = guides.definitions.find(g => g.id === id)!;
   return <Card style={{ padding: 14, gap: 6 }}>
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
       <FoldFigure pose="guide" height={56} enter />
       <View style={{ flex: 1, gap: 4 }}>
         <Text variant="bodyStrong">{guide.title}</Text><Text variant="label" color="textMuted">{guide.description}. Want a quick pointer?</Text>
       </View>
+      <DismissButton label="Dismiss suggestion" onPress={() => guides.dismissSuggestion(id)} style={{ marginTop: -10, marginRight: -10 }} />
     </View>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Button label="Show me" size="sm" onPress={() => guides.start(id)}/><Button label="Not now" size="sm" variant="ghost" onPress={() => guides.dismissSuggestion(id)}/></View>
   </Card>;
