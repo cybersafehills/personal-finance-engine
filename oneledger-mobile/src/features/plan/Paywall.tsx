@@ -8,6 +8,7 @@ import * as Linking from "expo-linking";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import Animated, { FadeIn, FadeInLeft, FadeInRight, FadeOut, ReduceMotion, withTiming, type EntryAnimationsValues, type LayoutAnimation } from "react-native-reanimated";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, Text } from "@/components/ds";
@@ -33,6 +34,8 @@ import { withAlpha } from "@/theme/alpha";
 import { LightPaletteScope, makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { useMessages } from "@/i18n";
+import { useMotionReduced } from "@/motion/preferences";
+import { duration } from "@/motion/tokens";
 import { fullDateTime as formatFullDateTime, intervalLabel, intervalNote, intervalUnit, tierLabel as planLabel } from "@/features/plan/words";
 
 /** Height of everything on the plans screen except the mascot box, at ordinary text size. */
@@ -199,6 +202,15 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
     catch { setLinkError(w.openFailed); }
   }
   const { room, ink } = PLAN_ROOM[selected];
+  // Moving between plans: the room colour blends across, and the new plan's list slides in from the side it came from.
+  const reduced = useMotionReduced();
+  // The plan shown now and the one before it, kept in step during render.
+  const [moves, setMoves] = useState({ now: selected, before: selected, moved: false });
+  if (moves.now !== selected) setMoves({ now: selected, before: moves.now, moved: true });
+  const animate = moves.moved && !reduced;
+  const order = (id: PlanId) => PLANS.findIndex(p => p.id === id);
+  const slideIn = animate ? (order(moves.now) >= order(moves.before) ? FadeInRight : FadeInLeft).duration(duration.moderate).reduceMotion(ReduceMotion.System) : undefined;
+  const blend = (enter: boolean) => reduced ? undefined : (enter ? FadeIn : FadeOut).duration(duration.moderate).reduceMotion(ReduceMotion.System);
   const pill = { backgroundColor: withAlpha(colors.textPrimary, 0.07) };
   // With large text or a very short window the price cards scroll, so the button stays on screen.
   // A store that is connected but lacks a product shows no price; with no store at all, the USD list price.
@@ -231,7 +243,10 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   // When this device can't buy at all, one honest line instead of a banner.
   const terms = disclosure ? disclosure.headline : canBuy ? w.notInStore : words.checkoutSoon;
   const badge = offerTrial ? w.badgeTrial : w.badgeSecure;
-  return <SafeAreaView testID="paywall-room" style={[styles.safe, { backgroundColor: colors[room] }]} edges={["top", "left", "right", "bottom"]}>
+  return <View testID="paywall-room" style={[styles.safe, { backgroundColor: colors[room] }]}>
+  {/* The last plan's colour, laid over the new one and faded away. */}
+  {animate ? <Animated.View key={`${moves.before}-${moves.now}`} entering={fadeAway} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors[PLAN_ROOM[moves.before].room] }]}/> : null}
+  <SafeAreaView style={styles.safe} edges={["top", "left", "right", "bottom"]}>
     <StatusBar style={isDark ? "light" : "dark"} />
     {/* The rooms are always pale, so the status bar is always dark, in setup and in night mode. */}
     <Stack.Screen options={{ headerShown: false, title: w.screenTitle, statusBarStyle: "dark" }} />
@@ -252,10 +267,10 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
         {offerTrial ? <Text variant="caption" color="textSecondary" style={styles.center}>{w.tryFreeFor(offer.trialDays ?? 0)}</Text> : null}
         {growth && (context === "onboarding" || context === "marketing") && resolveSelection({ explicit: growth.selection, marketing: null, answers: growth.answers }).plan === selected ? <View style={styles.pitch}><Text variant="bodyStrong">{presentation?.variant === "value" ? w.nextStepValue : w.nextStep}</Text><Text color="textSecondary">{resolveSelection({ explicit: growth.selection, marketing: null, answers: growth.answers }).reason}</Text></View> : null}
         {policyNotice ? <Text accessibilityLiveRegion="polite" style={styles.center}>{policyNotice}</Text> : null}
-        <PlanIncludes plan={selected}/>
+        <Animated.View key={selected} entering={slideIn}><PlanIncludes plan={selected}/></Animated.View>
         {pinPrices ? null : <View style={styles.scrolled}>{choices}{links}</View>}
       </ScrollView>
-      {pinPrices ? <PageFade color={colors[room]}/> : null}
+      {pinPrices ? <Animated.View key={room} entering={blend(true)} exiting={blend(false)} pointerEvents="none" style={StyleSheet.absoluteFill}><PageFade color={colors[room]}/></Animated.View> : null}
       </View>
       <View testID="paywall-action-bar" style={styles.footer}>
         {pinPrices ? choices : null}
@@ -290,8 +305,15 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
         </>}
         <Button label={w.backToPlans} variant="ghost" fullWidth onPress={() => setSheet(null)}/>
     </DynamicSheet>
-  </SafeAreaView>;
+  </SafeAreaView>
+  </View>;
 }
+
+/** Starts fully shown and fades out: the old room colour giving way to the new one. */
+const fadeAway = (_values: EntryAnimationsValues): LayoutAnimation => {
+  "worklet";
+  return { initialValues: { opacity: 1 }, animations: { opacity: withTiming(0, { duration: duration.moderate }) } };
+};
 
 const useStyles = makeStyles(c => StyleSheet.create({
   safe: { flex: 1 }, frame: { flex: 1, alignSelf: "center", maxWidth: "100%" },
