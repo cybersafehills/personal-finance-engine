@@ -30,7 +30,7 @@ import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useQuery } from "@/hooks/useQuery";
 import { config } from "@/lib/config";
 import { withAlpha } from "@/theme/alpha";
-import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { LightPaletteScope, makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { useMessages } from "@/i18n";
 import { fullDateTime as formatFullDateTime, intervalLabel, intervalNote, intervalUnit, tierLabel as planLabel } from "@/features/plan/words";
@@ -51,7 +51,12 @@ export type InSetup = { intent: string | null; onBack(): void; onDone(): Promise
  * The plans screen. Every price, trial and purchase comes from the store (billing.ts); the server
  * decides access. Nothing here unlocks anything. Personal and Business are shown apart.
  */
+/** The plan rooms are pale in night mode too: the screen always draws in the light palette. */
 export function Paywall({ setup }: { setup?: InSetup }) {
+  return <LightPaletteScope><PlanRooms setup={setup} /></LightPaletteScope>;
+}
+
+function PlanRooms({ setup }: { setup?: InSetup }) {
   const params = useLocalSearchParams();
   const context = setup ? "onboarding" : paywallContext(params.context);
   const savedIntent = useOnboardingIntent();
@@ -228,8 +233,8 @@ export function Paywall({ setup }: { setup?: InSetup }) {
   const badge = offerTrial ? w.badgeTrial : w.badgeSecure;
   return <SafeAreaView testID="paywall-room" style={[styles.safe, { backgroundColor: colors[room] }]} edges={["top", "left", "right", "bottom"]}>
     <StatusBar style={isDark ? "light" : "dark"} />
-    {/* Inside setup the night scene has left iOS a light status bar; give this screen its own. */}
-    <Stack.Screen options={{ headerShown: false, title: w.screenTitle, ...(setup ? { statusBarStyle: isDark ? "light" as const : "dark" as const } : null) }} />
+    {/* The rooms are always pale, so the status bar is always dark, in setup and in night mode. */}
+    <Stack.Screen options={{ headerShown: false, title: w.screenTitle, statusBarStyle: "dark" }} />
     <View style={[styles.frame, { width: frameWidth }]}>
       <View style={styles.header}>
         {onTimeline

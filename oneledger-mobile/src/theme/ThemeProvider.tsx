@@ -114,6 +114,16 @@ export function LaunchPaletteScope({ children }: { children: ReactNode }) {
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
+/**
+ * Draws everything below it in the light palette whatever the person chose: for the
+ * plan screen, whose peach, green and lavender rooms are the design in both modes.
+ */
+export function LightPaletteScope({ children }: { children: ReactNode }) {
+  const parent = useContext(ThemeContext);
+  const value = useMemo<Theme_>(() => ({ ...parent, scheme: "light", isDark: false, colors: lightPalette }), [parent]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
 export function useTheme(): Theme_ {
   return useContext(ThemeContext);
 }
