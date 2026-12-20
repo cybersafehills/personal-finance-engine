@@ -7,7 +7,22 @@
 > “not applied” describes its original checkpoint, not current hosted installation state.
 > No controls or hosted jobs were changed by the Growth V2 continuation.
 
-Everything here ships **dark**. Nothing is deployed, no migration is applied to
+## Go-live (migration 20270320000000)
+
+Owner decision, 2026-12-20: notifications run live, with no second-person step.
+
+- Approval needs an Owner signed in through MFA. The author-vs-approver rule
+  (20270216000000) is removed; the submitter may approve, and every decision is audited.
+- Live on apply: master `engagement` on; the six series (money_moments, fold_says,
+  first_steps, we_miss_you, spending_changes, life_after_182) active with their English
+  templates that pass the content rules.
+- Held: all Kinyarwanda (`rw`) drafts, until a native speaker reviews them. Users fall
+  back to English.
+- Off: `engagement_push` (no FCM/APNs credentials, no real-device test),
+  `subscription_notifications` and `capability.*` (pricing hold; no billing provider).
+- Sends are in-app only and start at the next 30-minute cron tick after merge.
+
+Historical checkpoint below (before go-live). Everything here shipped **dark**. Nothing is deployed, no migration is applied to
 production, and no campaign is active. "Verified" means exercised by the
 migration harness (`supabase/migrations/tests/notification_engagement.sh`),
 typecheck, lint or unit tests in this worktree. Nothing was tested on a real
