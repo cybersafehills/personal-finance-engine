@@ -1,4 +1,4 @@
-// Anonymous offer counts (20270330000000): daily totals per offer and place, reported by the apps.
+// Anonymous offer counts (20270332000000): daily totals per offer and place, reported by the apps.
 // No person, device or session sits behind a number, so there are no "unique users" here.
 
 export type Totals = { views: number; opens: number; visits: number };

@@ -138,6 +138,9 @@ const en = {
       label: "From OneLedger",
       kicker: "Invite & earn",
       cta: "Start inviting",
+      shareKicker: "Invite friends",
+      shareBody: "Know someone who would find OneLedger useful? Send them your invitation.",
+      shareCta: "Invite a friend",
       body: (o: ReferralOffer): string => {
         const plan = rewardPlanLabel(o.plan);
         const who = o.maxRewards === 1 ? "Your first friend who gets going" : "Every friend who gets going";
@@ -453,6 +456,9 @@ const fr: typeof en = {
       label: "De OneLedger",
       kicker: "Invitez et gagnez",
       cta: "Commencer à inviter",
+      shareKicker: "Invitez vos amis",
+      shareBody: "Vous connaissez quelqu’un à qui OneLedger serait utile ? Envoyez-lui votre invitation.",
+      shareCta: "Inviter un ami",
       body: (o) => {
         const plan = rewardPlanLabel(o.plan);
         const who = o.maxRewards === 1 ? "Votre premier ami qui se lance" : "Chaque ami qui se lance";

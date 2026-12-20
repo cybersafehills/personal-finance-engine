@@ -40,12 +40,18 @@ function useHouseLook() {
   return { ...INK, lime: colors.brandLime, edge };
 }
 
-/** The Invite friends promotion, only while a referral offer with a reward is running. */
-export function invitePromo(summary: ReferralSummary | null | undefined): HousePromo | null {
+/**
+ * The Invite friends promotion. It is always there, so More never loses its banner: a running offer
+ * with a reward fills it with that reward, and with none it just asks people to share OneLedger.
+ * Rewards are only ever named from the server's terms.
+ */
+export function invitePromo(summary: ReferralSummary | null | undefined): HousePromo {
   const offer = summary?.available ? summary.offer : null;
-  if (!offer || !(offer.referrerDays || offer.friendDays)) return null;
   const m = getMessages().growth.referrals;
-  return { id: `${HOUSE_PREFIX}invite`, kicker: m.house.kicker, title: m.offerTitle(offer), body: m.house.body(offer), cta: m.house.cta, route: "/referrals" };
+  const id = `${HOUSE_PREFIX}invite`;
+  if (offer && (offer.referrerDays || offer.friendDays)) return { id, kicker: m.house.kicker, title: m.offerTitle(offer), body: m.house.body(offer), cta: m.house.cta, route: "/referrals" };
+  if (offer?.credits) return { id, kicker: m.house.kicker, title: m.offerTitle(offer), body: m.house.shareBody, cta: m.house.cta, route: "/referrals" };
+  return { id, kicker: m.house.shareKicker, title: m.shareOneLedger, body: m.house.shareBody, cta: m.house.shareCta, route: "/referrals" };
 }
 
 /** A house promotion carried through the placement carousel as an offer-shaped slide. */

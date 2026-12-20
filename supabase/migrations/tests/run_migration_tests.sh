@@ -779,7 +779,7 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Recurring payments (20270320000000): recurring_payments (RLS on, Space members): 211.
 # Four-plan pricing (20270319000000) adds two tables: 210.
 # Phone numbers (20270328000000): user_phone_numbers, phone_verification_codes: 212.
-# Partner offer counts (20270330000000): partner_measurement and partner_offer_counts
+# Partner offer counts (20270332000000): partner_measurement and partner_offer_counts
 # (RLS on, service_role read only). 210 + 2 = 212.
 # OneLedger Credits (20270325000000): 7 tables (credit_controls, credit_reward_rules, credit_costs,
 # credit_accounts, credit_lots, credit_ledger, credit_operation_lots), all RLS on. Lender summaries and
@@ -1231,7 +1231,7 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Recurring auto-match (20270323000000): undo_recurring_match (security invoker, under the table's RLS) = 302.
 # Four-plan pricing (20270319000000) adds two functions = 297.
 # Phone numbers (20270328000000): set_primary_phone_number, remove_phone_number, save_meter = 300.
-# Partner offer counts (20270330000000): partner_count, console_partner_measurement_set,
+# Partner offer counts (20270332000000): partner_count, console_partner_measurement_set,
 # console_partner_offer_stats. 297 + 3 = 300.
 # 20270325000000 adds the authenticated credit RPCs (credit_quote, reserve, commit, release,
 # my_credit_summary, claim_welcome_credits, console_credit_*) and 20270325000400 adds
@@ -10575,7 +10575,7 @@ if [ "$PARTNER_AUDIT" -ge 6 ]; then pass "Console: partner changes are audited";
 # Transactions placement (20270127000000)
 check_console_ok "owner can configure the Transactions placement" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_placement_set('transactions', true, 'bar', 'carousel', 5, true);")"
 PLACEMENT_COUNT="$(psql -d pfe_rls -t -A -c "select count(*) from public.partner_placements;")"
-# The More tab (20270330000000) makes it six.
+# The More tab (20270332000000) makes it six.
 if [ "$PLACEMENT_COUNT" = "6" ]; then pass "Console: six placements are seeded"; else fail "Console: expected 6 placements, got $PLACEMENT_COUNT"; fi
 check_console_ok "owner can configure the More placement" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_placement_set('more', true, 'wide', 'carousel', 5, true);")"
 check_console "the feed lists the More placement" "$(console_call "$USER_A" aal1 "select public.partner_feed();")" '"id": "more"'
@@ -10605,7 +10605,7 @@ check_console "the feed carries the live banner path" "$BRAND_FEED" "wide-000000
 check_console "the feed carries the brand website" "$BRAND_FEED" '"website": "https://acme.example"'
 check_console_ok "an offer's banner can be cleared once paused" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_offer_decide('$PO1', 'pause'); select public.console_partner_asset_clear('$PO1', 'wide');")"
 if psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events where action in ('partners.brand_updated','partners.creative_set','partners.creative_cleared');" | grep -qv '^0$'; then pass "Console: brand and creative changes are audited"; else fail "Console: brand/creative changes were not audited"; fi
-# Anonymous offer counts (20270330000000). PO1 is paused and PO2 (Banking) is live here.
+# Anonymous offer counts (20270332000000). PO1 is paused and PO2 (Banking) is live here.
 check_console "the feed says not to count by default" "$(console_call "$USER_A" aal1 "select public.partner_feed();")" '"measure": false'
 check_console "counting is a no-op while measurement is off" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"home\",\"views\":1}]'::jsonb);")" "} 0 $"
 check_console "support cannot switch counting on" "$(console_call "$CON_SUPPORT" aal2 "select public.console_partner_measurement_set(true);")" "not_authorized"
