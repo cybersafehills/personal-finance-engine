@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
-import { makeStyles } from "@/theme/ThemeProvider";
+import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { PressableScale } from "./PressableScale";
 import { Text } from "./Text";
@@ -17,19 +17,29 @@ export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
+  onReselect,
   label,
   disabled = false,
+  inverse = false,
+  compact = false,
 }: {
   options: readonly SegmentOption<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** A tap on the already selected segment, for screens where that tap still means something. */
+  onReselect?: (value: T) => void;
   /** Names the group for assistive tech, e.g. "Direction". */
   label: string;
   disabled?: boolean;
+  /** Selected segment in the text colour (white on dark, black on light), for black-and-white screens. */
+  inverse?: boolean;
+  /** A shorter, tighter switch for screens short on room. */
+  compact?: boolean;
 }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.track}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.track, compact && styles.compactTrack]}>
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -39,10 +49,10 @@ export function SegmentedControl<T extends string>({
             accessibilityLabel={option.label}
             accessibilityState={{ selected, checked: selected, disabled }}
             disabled={disabled}
-            onPress={() => { if (!selected) onChange(option.value); }}
-            style={(pressed) => [styles.segment, selected && styles.selected, pressed && !selected && styles.pressed]}
+            onPress={() => { if (selected) onReselect?.(option.value); else onChange(option.value); }}
+            style={(pressed) => [styles.segment, compact && styles.compactSegment, selected && styles.selected, selected && inverse && { backgroundColor: colors.textPrimary }, pressed && !selected && styles.pressed]}
           >
-            <Text variant={selected ? "bodyStrong" : "label"} color={selected ? "onSolid" : "textPrimary"} numberOfLines={2} style={styles.text}>
+            <Text variant={selected && !compact ? "bodyStrong" : "label"} color={selected ? "onSolid" : "textPrimary"} numberOfLines={2} style={[styles.text, selected && inverse && { color: colors.background }]}>
               {option.label}
             </Text>
           </PressableScale>
@@ -71,6 +81,8 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     paddingVertical: space[1],
     borderRadius: radii.control,
   },
+  compactTrack: { padding: 2, gap: 2 },
+  compactSegment: { minHeight: 34, paddingVertical: 0 },
   selected: { backgroundColor: colors.accentSolid },
   pressed: { backgroundColor: colors.surface },
   text: { textAlign: "center" },

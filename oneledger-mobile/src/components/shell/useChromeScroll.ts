@@ -3,8 +3,9 @@ import type { NativeScrollEvent,NativeSyntheticEvent } from "react-native";
 import { useNavigationChrome } from "./NavigationChromeContext";
 
 export function scrollChromeMode(anchor:number,y:number):boolean|null {
- if(y<24||y-anchor<-12)return false;
- if(y>72&&y-anchor>16)return true;
+ // Short pages (Minimal Home) scroll only a little, so a modest move down is enough to shrink.
+ if(y<16||y-anchor<-12)return false;
+ if(y>32&&y-anchor>12)return true;
  return null;
 }
 export function useChromeScroll(){

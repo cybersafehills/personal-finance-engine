@@ -1,22 +1,43 @@
 import { deviceStore } from "@/lib/device-store";
+import { getMessages } from "@/i18n";
 import { supabase } from "@/api/supabase";
-import { FLOW_VERSION } from "./flow";
+import { FLOW_VERSION, reconcileAnswers, sanitizeAnswers } from "./flow";
 import { parseGrowthProfile, type GrowthProfile } from "../../../../web/shared/growth-profile";
 import { connectGrowthTelemetry } from "./telemetry";
 
-export async function loadGrowthProfile(): Promise<GrowthProfile | null> {
+const LOAD_TIMEOUT_MS = 15_000;
+
+/**
+ * The saved onboarding answers. Pass the signed-in user's id when the caller has it (the
+ * session already knows it): asking the auth server again can wait behind a token refresh
+ * and never return, which left Goals & preferences on "Loading…" forever. Gives up after
+ * 15 seconds with an error the screen can retry.
+ */
+export async function loadGrowthProfile(knownUserId?: string | null): Promise<GrowthProfile | null> {
   if (!supabase) return null;
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-  const { data, error } = await supabase.from("onboarding_personalization").select("*").eq("user_id", user.id).maybeSingle();
-  if (error) throw error;
-  const profile = parseGrowthProfile(data);
-  const locallyDismissed = await deviceStore.get(`growth.paywall.${user.id}`).catch(() => null);
-  if (profile && locallyDismissed === "seen") {
-    profile.paywallSeen = true;
-    void supabase.rpc("complete_growth_paywall", { p_expected_user: user.id }).then(() => {});
-  }
-  return profile;
+  const client = supabase;
+  const load = async () => {
+    const userId = knownUserId ?? (await client.auth.getUser()).data.user?.id;
+    if (!userId) return null;
+    const { data, error } = await client.from("onboarding_personalization").select("*").eq("user_id", userId).maybeSingle();
+    if (error) throw new Error(getMessages().growth.growthPrefs.loadFailed);
+    const profile = parseGrowthProfile(data);
+    const locallyDismissed = await deviceStore.get(`growth.paywall.${userId}`).catch(() => null);
+    if (profile && locallyDismissed === "seen") {
+      profile.paywallSeen = true;
+      void client.rpc("complete_growth_paywall", { p_expected_user: userId }).then(() => {});
+    }
+    return profile;
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(getMessages().growth.growthPrefs.loadFailed)), LOAD_TIMEOUT_MS); });
+  try { return await Promise.race([load(), timeout]); }
+  finally { clearTimeout(timer); }
+}
+
+/** A blank profile for someone who skipped onboarding, so they can still choose and save. */
+export function emptyGrowthProfile(userId: string): GrowthProfile {
+  return { userId, answers: reconcileAnswers(sanitizeAnswers({})), acquisition: {}, selection: null, source: "recommended", analyticsConsent: false, paywallSeen: false };
 }
 
 export async function saveGrowthProfile(profile: GrowthProfile, expectedUserId?: string): Promise<void> {

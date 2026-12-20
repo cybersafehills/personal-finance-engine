@@ -14,7 +14,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { PlanPreviewCard } from "@/features/settings/PlanPreviewCard";
 import { ExperienceDiscoveryCard } from "@/features/app-experience/ExperienceDiscoveryCard";
 import { useAppExperience } from "@/features/app-experience/ExperienceLaunch";
-import { APP_EXPERIENCE_COPY } from "../../../../web/shared/app-experience";
+import { useMobileExperienceCopy } from "@/features/app-experience/MinimalTheme";
 import { COMPANY_LINE } from "../../../../web/shared/company";
 import { messagesFor, useMessages } from "@/i18n/messages";
 import { LOCALE_NAMES } from "@/i18n/locales";
@@ -50,10 +50,11 @@ export default function Settings() {
     }
   }
   const locale = useLocale();
+  const experienceCopy = useMobileExperienceCopy();
   const appLock = loading ? t.settings.checking : !available ? t.settings.unavailable : enabled ? t.settings.on : t.settings.off;
   const theme = t.settings.themes[preference];
   // Where the app opens sits under Appearance, so its row names both once the choice exists.
-  const opens = experience.featureEnabled && experience.payAvailable ? ` · ${APP_EXPERIENCE_COPY.options[experience.selected].label}` : "";
+  const opens = experience.featureEnabled && experience.payAvailable ? ` · ${experienceCopy.options[experience.selected].label}` : "";
   return (
     <MenuScreen title={t.settings.title} anchor="settings">
       <GuideAnchor id="setting-profile"><ProfileSummary subtitle="email" onPress={() => router.push("/profile")} /></GuideAnchor>
