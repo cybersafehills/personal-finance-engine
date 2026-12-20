@@ -7,7 +7,7 @@ import Animated,{FadeOut,ReduceMotion,useAnimatedStyle,useSharedValue,withTiming
 import { dockSide,LEAVE_MS,MORPH_EASE,MORPH_MS } from "./dockMorph";
 import { fetchPayConfig } from "@/api/mobile-api";
 import { useQuery } from "@/hooks/useQuery";
-import { rememberPayConfig,setPayConfigScope } from "@/features/pay/config-cache";
+import { getPayConfigCache,rememberPayConfig,setPayConfigScope } from "@/features/pay/config-cache";
 import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { holdHint,resolveHoldTarget } from "@/features/pay/hold-action";
@@ -57,17 +57,12 @@ export function NavigationChromeProvider({children}:{children:ReactNode}){
  const generation=setPayConfigScope(`${userId??""}:${activeId??""}`);
  const load=useCallback(async()=>rememberPayConfig(await fetchPayConfig(),generation),[generation]);
  useWarmMoreFlags();
- const {data:fresh}=useQuery(load,{refreshIntervalMs:60000});
- // A reload that fails (a dropped connection) keeps the last good config, so Pay and Minimal
- // don't blink off and back on while the person is using the app.
- const [lastGood,setLastGood]=useState<typeof fresh>(null);
- if(fresh?.ok&&fresh!==lastGood)setLastGood(fresh);
- const data=fresh?.ok?fresh:(lastGood??fresh);const payOn=data?showPayButton(data):false;const requestsOn=Boolean(data?.ok&&data.paymentRequests);const assistedOn=Boolean(data?.ok&&data.assistedPay);
- const payConfig=payOn&&data?.ok?data:null;const configLoaded=data!==null&&data!==undefined;const appExperienceOn=Boolean(data?.ok&&data.appExperience);
+ const {data}=useQuery(load,{refreshIntervalMs:60000,cacheKey:`pay-config-${generation}`});const current=getPayConfigCache();const effective=data?.ok&&current?data:null;const payOn=effective?showPayButton(effective):false;const requestsOn=Boolean(effective?.paymentRequests);const assistedOn=Boolean(effective?.assistedPay);
+ const payConfig=payOn?effective:null;const configLoaded=data!==null&&data!==undefined;const appExperienceOn=Boolean(effective?.appExperience);
  const payFloating=payOn&&!onTabs&&payBelongs(path)&&!chromeHidden(path,keyboardHeight);
  const value=useMemo(()=>({payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,keyboardHeight,compactProgress,awayProgress,setCompact}),[payFloating,compact,home,onTabs,payOn,requestsOn,assistedOn,payConfig,configLoaded,appExperienceOn,keyboardHeight,compactProgress,awayProgress,setCompact]);
- // The theme scope sits inside the context: whether Minimal applies depends on the Pay config read here.
- return <NavigationChromeContext.Provider value={value}><MinimalThemeScope>{children}<GlobalNavigation/><GlobalPayButton config={data}/></MinimalThemeScope></NavigationChromeContext.Provider>;
+ // Minimal mode reads the scoped, time-bounded Pay configuration from the context.
+ return <NavigationChromeContext.Provider value={value}><MinimalThemeScope>{children}<GlobalNavigation/><GlobalPayButton config={effective}/></MinimalThemeScope></NavigationChromeContext.Provider>;
 }
 function GlobalPayButton({config}:{config:Awaited<ReturnType<typeof fetchPayConfig>>|null}){
  const path=usePathname();const {width}=useWindowDimensions();const insets=useSafeAreaInsets();

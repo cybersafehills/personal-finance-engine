@@ -70,7 +70,7 @@ export function mobileConfig(workspaceId: string | null, phoneVerification = fal
     pay: isPayServicesEnabled(workspaceId),
     assistedPay: isAssistedPayEnabled(workspaceId),
     ussdDirectory: isUssdDirectoryEnabled(workspaceId),
-    utilityPayments: isAssistedPayEnabled(workspaceId),
+    utilityPayments: process.env.UTILITY_FIXED_CODES_ENABLED === "true" && isAssistedPayEnabled(workspaceId),
     phoneVerification,
     scanToPay: isScanToPayEnabled(workspaceId),
     paySplits: isPaySplitsEnabled(workspaceId),

@@ -215,7 +215,7 @@ export function PaymentDraftForm({
             This phone (the SIM that dials)
           </label>
           <label className="flex min-h-11 items-center gap-2 text-sm text-text-primary">
-            <input type="radio" name="airtime-for" checked={!forSelf} onChange={() => { setForSelf(false); if (!msisdn && primary && !recipientId) setMsisdn(primary.msisdn); }} />
+            <input type="radio" name="airtime-for" checked={!forSelf} onChange={() => setForSelf(false)} />
             Another number
           </label>
           {forSelf && !primary && canVerifyPhone && (
@@ -226,7 +226,7 @@ export function PaymentDraftForm({
           )}
           {!forSelf && (
             <>
-              {(phoneRecipients.length > 0 || phones.some((p) => p.id !== primary?.id)) && (
+              {(phoneRecipients.length > 0 || phones.length > 0) && (
                 <select
                   value={recipientId}
                   onChange={(e) => {
@@ -241,8 +241,8 @@ export function PaymentDraftForm({
                   aria-label="Choose a saved number"
                 >
                   <option value="">A new number…</option>
-                  {phones.filter((p) => p.id !== primary?.id).map((p) => (
-                    <option key={p.id} value={p.id}>My other number · {p.display}</option>
+                  {phones.map((p) => (
+                    <option key={p.id} value={p.id}>{p.isPrimary ? "My primary number" : "My other number"} · {p.display}</option>
                   ))}
                   {phoneRecipients.map((r) => (
                     <option key={r.id} value={r.id}>{r.display_name}</option>

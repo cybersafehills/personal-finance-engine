@@ -143,7 +143,7 @@ export default async function NewPaymentPage({
   const utility = paymentType === "buy_airtime" || paymentType === "buy_electricity";
   const [meters, phones] = await Promise.all([
     paymentType === "buy_electricity" ? getMeters(workspaceId) : Promise.resolve([]),
-    paymentType === "buy_airtime" ? listPhoneNumbers() : Promise.resolve([]),
+    paymentType === "buy_airtime" ? listPhoneNumbers().catch(() => []) : Promise.resolve([]),
   ]);
 
   return (
@@ -171,7 +171,7 @@ export default async function NewPaymentPage({
         recentRecipients={recentRecipients}
         meters={meters}
         phones={phones}
-        canVerifyPhone={await phoneVerificationForSession()}
+        canVerifyPhone={await phoneVerificationForSession().catch(() => false)}
         defaults={{
           accountId: param("account"),
           budgetId: param("budget"),

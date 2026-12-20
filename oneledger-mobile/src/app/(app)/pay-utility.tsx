@@ -46,12 +46,13 @@ function UtilityForm({ kind }: { kind: "buy_airtime" | "buy_electricity" }) {
   const { data: accounts, error } = useQuery(load);
   const loadPrimary = useCallback(async () => {
     if (!airtime) return null;
-    const res = await fetchPhones().catch(() => null);
-    const number = res?.kind === "ok" ? res.phones.find((p) => p.isPrimary)?.msisdn : undefined;
+    const res = await fetchPhones();
+    if (res.kind === "error") throw new Error("primary_lookup_failed");
+    const number = res.kind === "ok" ? res.phones.find((p) => p.isPrimary)?.msisdn : undefined;
     // Only an MTN number can be the SIM that dials.
     return number && /^2507[89]/.test(number) ? number : null;
   }, [airtime]);
-  const { data: primary } = useQuery(loadPrimary);
+  const { data: primary, error: primaryError, refresh: refreshPrimary } = useQuery(loadPrimary);
   const loadMeters = useCallback(() => (airtime ? Promise.resolve([] as Meter[]) : fetchMeters().catch(() => [] as Meter[])), [airtime]);
   const { data: meters } = useQuery(loadMeters);
 
@@ -147,6 +148,7 @@ function UtilityForm({ kind }: { kind: "buy_airtime" | "buy_electricity" }) {
                 <Text color="textSecondary">{words.toThisPhone}</Text>
               ) : (
                 <>
+                  {primaryError ? <Button variant="ghost" label={words.retryPrimary} onPress={refreshPrimary} /> : null}
                   {primary ? <Button variant="ghost" label={words.toPrimary(formatLocalMsisdn(primary))} onPress={() => setReceiver(formatLocalMsisdn(primary))} /> : null}
                   <TextField
                     label={words.receiverNumber}

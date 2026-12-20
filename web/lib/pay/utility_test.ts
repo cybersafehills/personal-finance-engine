@@ -60,3 +60,9 @@ Deno.test("a meter number is 6 to 20 digits and cannot rewrite the code", () => 
   assertEquals(METER_RE.test("04123456789"), true);
   for (const bad of ["12345", "123456*1", "1234567#", "", "1".repeat(21)]) assertEquals(METER_RE.test(bad), false);
 });
+
+Deno.test("legacy airtime draft with a named recipient cannot dial a self template", () => {
+  assertEquals(buildUssdInstruction({ ...intent, payment_type: "buy_airtime" }, {
+    ussd_template: "*182*2*1#", accepts_parameters: false, parameters: [],
+  }), null);
+});
