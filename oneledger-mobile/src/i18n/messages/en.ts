@@ -292,6 +292,16 @@ const en = {
   // Lender summary, the AI assessment and the statement price line. Kept in one block so a merge
   // with other catalog work stays easy. Plan names (Free, Personal, Business) stay as sold.
   paid: {
+    /** A feature the plan doesn't include (LockedFeature). */
+    locked: {
+      includedFrom: (plan: string) => `Included from the ${plan} plan.`,
+      notIncluded: "Not included in any plan at the moment.",
+      seePlans: "See plans",
+      forecast: {
+        description: "See roughly when each wallet could run out, based on your recent pace. Your ledger and everything you have recorded stay exactly as they are.",
+        includes: ["A 30-day outlook for each wallet", "When a wallet could run out at your recent pace", "Your usual income, spending and large payments"],
+      },
+    },
     common: {
       loading: "Loading…",
       tryAgain: "Try again",

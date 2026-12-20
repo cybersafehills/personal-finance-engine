@@ -280,6 +280,16 @@ const fr: Messages = {
   // Bloc à part pour faciliter les fusions. Les noms de formules (Free, Personal, Business)
   // restent tels qu'ils sont vendus.
   paid: {
+    /** Une fonction que la formule ne comprend pas (LockedFeature). */
+    locked: {
+      includedFrom: (plan) => `Comprise dans la formule ${plan}.`,
+      notIncluded: "Pas comprise dans une formule pour l'instant.",
+      seePlans: "Voir les formules",
+      forecast: {
+        description: "Voyez à peu près quand chaque portefeuille pourrait se vider, d'après votre rythme récent. Votre registre et tout ce que vous avez enregistré restent exactement tels quels.",
+        includes: ["Une projection sur 30 jours pour chaque portefeuille", "Quand un portefeuille pourrait se vider à votre rythme récent", "Vos revenus, dépenses et gros paiements habituels"],
+      },
+    },
     common: {
       loading: "Chargement…",
       tryAgain: "Réessayer",

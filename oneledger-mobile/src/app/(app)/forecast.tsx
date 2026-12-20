@@ -25,6 +25,7 @@ import { useFirstVisit } from "@/features/insights/useFirstVisit";
 import { WhyThisInsight } from "@/features/insights/WhyThisInsight";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
+import { useMessages } from "@/i18n";
 import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -45,6 +46,7 @@ export default function Forecast() {
 }
 
 function ForecastForSpace({ workspaceId }: { workspaceId: string }) {
+  const lockedCopy = useMessages().paid.locked;
   const { section } = useLocalSearchParams<{ section?: string }>();
   const [days, setDays] = useState<ForecastDays>(30);
   const [walletId, setWalletId] = useState<string | null>(null);
@@ -116,8 +118,8 @@ function ForecastForSpace({ workspaceId }: { workspaceId: string }) {
         <Text variant="label" color="textMuted" accessibilityLiveRegion="polite">Working out your outlook…</Text>
       ) : locked ? (
         <LockedFeature
-          description="See roughly when each wallet could run out, based on your recent pace. Your ledger and everything you have recorded stay exactly as they are."
-          includes={["A 30-day outlook for each wallet", "When a wallet could run out at your recent pace", "Your usual income, spending and large payments"]}
+          description={lockedCopy.forecast.description}
+          includes={lockedCopy.forecast.includes}
           nextPlan={locked.nextPlan}
         />
       ) : unavailable ? (
