@@ -8,7 +8,7 @@ import * as Linking from "expo-linking";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
-import Animated, { FadeIn, FadeInLeft, FadeInRight, FadeOut, ReduceMotion, withTiming, type EntryAnimationsValues, type LayoutAnimation } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, FadeInLeft, FadeInRight, FadeOut, ReduceMotion, withTiming, type EntryAnimationsValues, type LayoutAnimation } from "react-native-reanimated";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, Text } from "@/components/ds";
@@ -35,7 +35,7 @@ import { LightPaletteScope, makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { useMessages } from "@/i18n";
 import { useMotionReduced } from "@/motion/preferences";
-import { duration } from "@/motion/tokens";
+import { curve, duration } from "@/motion/tokens";
 import { fullDateTime as formatFullDateTime, intervalLabel, intervalNote, intervalUnit, tierLabel as planLabel } from "@/features/plan/words";
 
 /** Height of everything on the plans screen except the mascot box, at ordinary text size. */
@@ -54,6 +54,10 @@ export type InSetup = { intent: string | null; onBack(): void; onDone(): Promise
  * The plans screen. Every price, trial and purchase comes from the store (billing.ts); the server
  * decides access. Nothing here unlocks anything. Personal and Business are shown apart.
  */
+/** Switching plans: slow and soft, so the change reads as one movement. */
+const SWITCH = duration.expressive;
+const SOFT = Easing.bezier(...curve.enter);
+
 /** The plan rooms are pale in night mode too: the screen always draws in the light palette. */
 export function Paywall({ setup }: { setup?: InSetup }) {
   return <LightPaletteScope><PlanRooms setup={setup} /></LightPaletteScope>;
@@ -209,8 +213,8 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   if (moves.now !== selected) setMoves({ now: selected, before: moves.now, moved: true });
   const animate = moves.moved && !reduced;
   const order = (id: PlanId) => PLANS.findIndex(p => p.id === id);
-  const slideIn = animate ? (order(moves.now) >= order(moves.before) ? FadeInRight : FadeInLeft).duration(duration.moderate).reduceMotion(ReduceMotion.System) : undefined;
-  const blend = (enter: boolean) => reduced ? undefined : (enter ? FadeIn : FadeOut).duration(duration.moderate).reduceMotion(ReduceMotion.System);
+  const slideIn = animate ? (order(moves.now) >= order(moves.before) ? FadeInRight : FadeInLeft).duration(SWITCH).easing(SOFT).reduceMotion(ReduceMotion.System) : undefined;
+  const blend = (enter: boolean) => reduced ? undefined : (enter ? FadeIn : FadeOut).duration(SWITCH).easing(SOFT).reduceMotion(ReduceMotion.System);
   const pill = { backgroundColor: withAlpha(colors.textPrimary, 0.07) };
   // With large text or a very short window the price cards scroll, so the button stays on screen.
   // A store that is connected but lacks a product shows no price; with no store at all, the USD list price.
@@ -312,7 +316,7 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
 /** Starts fully shown and fades out: the old room colour giving way to the new one. */
 const fadeAway = (_values: EntryAnimationsValues): LayoutAnimation => {
   "worklet";
-  return { initialValues: { opacity: 1 }, animations: { opacity: withTiming(0, { duration: duration.moderate }) } };
+  return { initialValues: { opacity: 1 }, animations: { opacity: withTiming(0, { duration: SWITCH, easing: SOFT }) } };
 };
 
 const useStyles = makeStyles(c => StyleSheet.create({

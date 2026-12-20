@@ -1,12 +1,12 @@
 import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Image, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
-import Animated, { Extrapolation, FadeIn, interpolate, ReduceMotion, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, Extrapolation, FadeIn, interpolate, ReduceMotion, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 
 import { Text } from "@/components/ds";
 import { isBrandMotionEnabled, useFoldEnabled } from "@/components/brand/flags";
 import { useMotionReduced } from "@/motion/preferences";
-import { duration } from "@/motion/tokens";
+import { curve, duration } from "@/motion/tokens";
 import { lookup, useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
@@ -101,7 +101,7 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
     </Animated.ScrollView>
     <View style={styles.name} accessible accessibilityRole="header" accessibilityLabel={`OneLedger ${shown[index].name}`}>
       <Text style={styles.wordmark}>OneLedger</Text>
-      <Animated.View key={selected} entering={reduced ? undefined : FadeIn.duration(duration.moderate).reduceMotion(ReduceMotion.System)} style={[styles.tag, { backgroundColor: colors[ink] }]}><Text variant="label" color={room}>{shown[index].name}</Text></Animated.View>
+      <Animated.View key={selected} entering={reduced ? undefined : FadeIn.duration(duration.expressive).easing(Easing.bezier(...curve.enter)).reduceMotion(ReduceMotion.System)} style={[styles.tag, { backgroundColor: colors[ink] }]}><Text variant="label" color={room}>{shown[index].name}</Text></Animated.View>
     </View>
     {shown.length > 1 ? <View style={styles.dots}>{shown.map((plan, i) => <Pressable key={plan.id} accessibilityRole="button" accessibilityLabel={w.show(plan.name)} accessibilityState={{ selected: index === i }} onPress={() => onSelect(plan.id)} style={styles.dotTarget}>
       <View style={[styles.dot, index === i ? styles.dotOn : null]} />
