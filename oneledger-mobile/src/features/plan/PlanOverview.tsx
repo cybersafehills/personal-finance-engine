@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Button, Card, Screen, ScreenHeader, Text } from "@/components/ds";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useQuery } from "@/hooks/useQuery";
-import { CREDIT_LABELS, COUNT_LABELS, PRICING_POLICY, PUBLIC_PLAN_IDS, formatUsd, publicPlanForStored } from "../../../../web/shared/pricing-policy";
+import { CREDIT_LABELS, COUNT_LABELS, PRICING_POLICY, PUBLIC_PLAN_IDS, formatUsd, publicPlanForStored, friendCreditsLine } from "../../../../web/shared/pricing-policy";
 import { loadCredits, loadPlan } from "./queries";
 
 /** Available even when the platform has no purchase provider. */
@@ -25,6 +25,7 @@ export function PlanOverview() {
       {(Object.keys(CREDIT_LABELS) as (keyof typeof CREDIT_LABELS)[]).map(kind => <View key={kind} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
         <Text>{CREDIT_LABELS[kind]}</Text><Text>{data.credits?.enforced ? `${data.credits.credits[kind].remaining} / ${data.credits.credits[kind].limit}` : PRICING_POLICY[data.plan].credits[kind]}</Text>
       </View>)}
+      {friendCreditsLine(data.credits) ? <Text color="textMuted">{friendCreditsLine(data.credits)}</Text> : null}
     </Card>}
     <Text color="textMuted">Subscription purchases are unavailable on this device. USD list prices are shown for comparison.</Text>
     {PUBLIC_PLAN_IDS.map(id => {
