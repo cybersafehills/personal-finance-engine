@@ -777,7 +777,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Referral rewards (20270317000000): referral_rewards (RLS on, own rows readable): 208.
 # Four-plan pricing (20270319000000) adds two tables: 210.
 # Phone numbers (20270328000000): user_phone_numbers, phone_verification_codes: 212.
-if [ "$TABLE_COUNT" = "212" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# SMS readiness adds four server-only tables (216).
+if [ "$TABLE_COUNT" = "216" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1213,10 +1214,10 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Import into the first account (20270318000000): prepare_personal_import_accounts = 295.
 # Four-plan pricing (20270319000000) adds two functions = 297.
 # Phone numbers (20270328000000): set_primary_phone_number, remove_phone_number, save_meter = 300.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "300" ]; then
-  pass "authenticated holds EXECUTE on exactly the 300 functions expected, no more"
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "298" ]; then
+  pass "authenticated holds EXECUTE on exactly the 298 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 300 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 298 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"

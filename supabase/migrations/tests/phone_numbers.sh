@@ -1,59 +1,79 @@
 # Sourced by the disposable PG harness; never run against a linked project.
-# Verified phone numbers, the main meter and the utility codes
-# (20270328000000_phone_numbers_and_utility_codes.sql).
-echo '=== Phone numbers and utility codes ==='
-
+echo '=== Phone numbers, SMS readiness, and utility codes ==='
 pn_user() { psql -d pfe_rls -t -A -q -c "insert into auth.users (email) values ('$1') returning id;" | head -1; }
 PN_A="$(pn_user pn-a@example.com)"; PN_B="$(pn_user pn-b@example.com)"
-pn_q() { psql -d pfe_rls -t -A -q -c "$1"; }
+pn_q() { psql -d pfe_rls -v ON_ERROR_STOP=1 -t -A -q -c "$1"; }
 pn_as() { psql -d pfe_rls -v ON_ERROR_STOP=1 -t -A -q -c "set role authenticated; select set_config('request.jwt.claim.sub', '$1', false); select set_config('request.jwt.claims', '{\"sub\":\"$1\",\"aal\":\"aal1\"}', false);" -c "$2" 2>/dev/null | tail -1; }
 pn_check() { if [ "$2" = "$3" ]; then pass "Phone numbers: $1"; else fail "Phone numbers: $1 (got '$2', expected '$3')"; fi; }
 pn_refused() { if pn_as "$2" "$3" >/dev/null; then fail "Phone numbers: $1 was allowed"; else pass "Phone numbers: $1 is refused"; fi; }
-pn_start() { pn_q "select public.start_phone_verification('$1', '$2', '$3')->>'$4';"; }
-pn_verify() { pn_q "select public.check_phone_verification('$1', '$2', '$3')->>'status';"; }
-pn_age() { pn_q "update public.phone_verification_codes set created_at = created_at - interval '2 minutes' where user_id = '$1';" >/dev/null; }
-
-PN_ID="$(pn_start "$PN_A" 250781234567 h1 id)"
-pn_check 'a wrong code is counted' "$(pn_verify "$PN_A" "$PN_ID" nope)" 'wrong'
-pn_check "another person cannot use the challenge" "$(pn_verify "$PN_B" "$PN_ID" h1)" 'expired'
-pn_check 'the right code verifies' "$(pn_verify "$PN_A" "$PN_ID" h1)" 'verified'
-pn_check 'the first number is primary' "$(pn_q "select is_primary from public.user_phone_numbers where user_id = '$PN_A' and msisdn = '250781234567';")" 't'
-pn_check 'a code works once' "$(pn_verify "$PN_A" "$PN_ID" h1)" 'expired'
-pn_check 'a verified number is not texted again' "$(pn_start "$PN_A" 250781234567 h status)" 'already_verified'
-pn_check 'another number can be texted straight after verifying one' "$(pn_start "$PN_A" 250791112222 h status)" 'send'
-pn_check 'sending again within a minute waits' "$(pn_start "$PN_A" 250791112222 h status)" 'wait'
-
-pn_age "$PN_A"
-PN_ID="$(pn_start "$PN_A" 250791112222 h2 id)"
-for _ in 1 2 3 4 5; do pn_verify "$PN_A" "$PN_ID" nope >/dev/null; done
-pn_check 'five wrong tries spend the code' "$(pn_verify "$PN_A" "$PN_ID" h2)" 'locked'
-
-pn_age "$PN_A"
-PN_ID="$(pn_start "$PN_A" 250791112222 h3 id)"
-pn_check 'a second number verifies' "$(pn_verify "$PN_A" "$PN_ID" h3)" 'verified'
-pn_check 'and is not primary' "$(pn_q "select count(*) from public.user_phone_numbers where user_id = '$PN_A' and is_primary and msisdn = '250781234567';")" '1'
-
-pn_age "$PN_A"
-pn_start "$PN_A" 250782223333 h status >/dev/null; pn_age "$PN_A"
-pn_check 'a sixth code within the hour is refused' "$(pn_start "$PN_A" 250782223333 h status)" 'limit'
-
-PN_SECOND="$(pn_q "select id from public.user_phone_numbers where user_id = '$PN_A' and msisdn = '250791112222';")"
-pn_check 'a person reads their own numbers' "$(pn_as "$PN_A" "select count(*) from public.user_phone_numbers;")" '2'
-pn_check "and nobody else's" "$(pn_as "$PN_B" "select count(*) from public.user_phone_numbers;")" '0'
-pn_refused 'marking a number verified directly' "$PN_B" "insert into public.user_phone_numbers (user_id, msisdn) values ('$PN_B', '250780000000');"
-pn_refused 'calling the code check from the data API' "$PN_B" "select public.check_phone_verification('$PN_B', gen_random_uuid(), 'x');"
-pn_refused 'starting a code from the data API' "$PN_B" "select public.start_phone_verification('$PN_B', '250780000000', 'x');"
-pn_refused 'reading the code table' "$PN_A" "select * from public.phone_verification_codes;"
-pn_refused "taking another person's number as primary" "$PN_B" "select public.set_primary_phone_number('$PN_SECOND');"
-
-pn_as "$PN_A" "select public.set_primary_phone_number('$PN_SECOND');" >/dev/null
-pn_check 'the primary number can be switched' "$(pn_q "select msisdn from public.user_phone_numbers where user_id = '$PN_A' and is_primary;")" '250791112222'
-pn_as "$PN_A" "select public.remove_phone_number('$PN_SECOND');" >/dev/null
-pn_check 'removing it hands primary to the other' "$(pn_q "select msisdn from public.user_phone_numbers where user_id = '$PN_A' and is_primary;")" '250781234567'
-
-pn_q "insert into public.account_deletion_requests (user_id, scheduled_for) values ('$PN_A', now());" >/dev/null
-pn_q "select public.execute_account_deletion('$PN_A');" >/dev/null
-pn_check 'erasing the account removes numbers and codes' "$(pn_q "select (select count(*) from public.user_phone_numbers where user_id = '$PN_A') + (select count(*) from public.phone_verification_codes where user_id = '$PN_A');")" '0'
+pn_reserve() { pn_q "select public.reserve_phone_sms('$1','$2','$3',repeat('a',64),'$2','$3','test-network')->>'status';"; }
+pn_ready() { pn_q "select public.claim_phone_sms('$1'); select public.finish_phone_sms('$1','accepted','sms-$1',10);" >/dev/null; }
+pn_confirm() { pn_q "select public.confirm_phone_sms('$1','$2',$3,$4,'$1','$5','test-network')->>'status';"; }
+pn_age() { pn_q "update public.phone_sms_operations set created_at=created_at-interval '61 seconds';" >/dev/null; }
+pn_id() { pn_q 'select gen_random_uuid();'; }
+PN_ID="$(pn_id)"
+pn_check 'default control is off' "$(pn_reserve "$PN_ID" "$PN_A" 250781234567)" disabled
+pn_q "update public.phone_sms_control set enabled=true,max_charge_minor=10,daily_cap_minor=1000;" >/dev/null
+pn_check 'reserve a code' "$(pn_reserve "$PN_ID" "$PN_A" 250781234567)" reserved_new
+pn_check 'same operation is recovered' "$(pn_reserve "$PN_ID" "$PN_A" 250781234567)" reserved
+pn_check 'claim exactly once' "$(pn_q "select public.claim_phone_sms('$PN_ID');")" t
+pn_check 'cannot claim a second time' "$(pn_q "select public.claim_phone_sms('$PN_ID');")" f
+pn_q "select public.finish_phone_sms('$PN_ID','accepted','sms-first',10);" >/dev/null
+pn_check 'wrong code' "$(pn_confirm "$PN_A" "$PN_ID" false true 250781234567)" wrong
+pn_check 'other account cannot confirm' "$(pn_confirm "$PN_B" "$PN_ID" true true 250781234567)" expired
+pn_check 'stale sign-in cannot assign first primary' "$(pn_confirm "$PN_A" "$PN_ID" true false 250781234567)" reauth
+pn_check 'correct code verifies' "$(pn_confirm "$PN_A" "$PN_ID" true true 250781234567)" verified
+pn_check 'code works once' "$(pn_confirm "$PN_A" "$PN_ID" true true 250781234567)" expired
+pn_check 'another request during cooldown waits' "$(pn_reserve "$(pn_id)" "$PN_A" 250791112222)" wait
+pn_age
+PN_OLD="$(pn_id)"; pn_reserve "$PN_OLD" "$PN_A" 250791112222 >/dev/null; pn_ready "$PN_OLD"; pn_age
+PN_NEW="$(pn_id)"; pn_reserve "$PN_NEW" "$PN_A" 250791112222 >/dev/null; pn_ready "$PN_NEW"
+pn_check 'resend invalidates old challenge' "$(pn_confirm "$PN_A" "$PN_OLD" true true 250791112222)" expired
+for _ in 1 2 3 4 5; do pn_confirm "$PN_A" "$PN_NEW" false true 250791112222 >/dev/null; done
+pn_check 'five attempts lock the challenge' "$(pn_confirm "$PN_A" "$PN_NEW" true true 250791112222)" locked
+pn_age
+PN_SECOND="$(pn_id)"; pn_reserve "$PN_SECOND" "$PN_A" 250791112222 >/dev/null; pn_ready "$PN_SECOND"
+pn_check 'second number verifies' "$(pn_confirm "$PN_A" "$PN_SECOND" true true 250791112222)" verified
+PN_SECOND_ROW="$(pn_q "select id from public.user_phone_numbers where user_id='$PN_A' and msisdn='250791112222';")"
+pn_check 'own rows only' "$(pn_as "$PN_B" "select count(*) from public.user_phone_numbers;")" 0
+pn_refused 'direct authenticated insert' "$PN_B" "insert into public.user_phone_numbers(user_id,msisdn) values('$PN_B','250781111111');"
+pn_refused 'direct reserve RPC' "$PN_B" "select public.reserve_phone_sms(gen_random_uuid(),'$PN_B','250781111111',repeat('a',64),'u','n','ip');"
+pn_refused 'direct confirm RPC' "$PN_B" "select public.confirm_phone_sms('$PN_B',gen_random_uuid(),true,true,'u','n','ip');"
+pn_refused 'read challenges' "$PN_A" 'select * from public.phone_verification_codes;'
+pn_refused 'legacy primary RPC' "$PN_A" "select public.set_primary_phone_number('$PN_SECOND_ROW');"
+pn_check 'stale sign-in cannot change primary' "$(pn_q "select public.change_verified_phone('$PN_A','$PN_SECOND_ROW','primary',false);")" reauth
+pn_check 'fresh sign-in changes primary' "$(pn_q "select public.change_verified_phone('$PN_A','$PN_SECOND_ROW','primary',true);")" ok
+pn_age
+PN_RECYCLE="$(pn_id)"; pn_reserve "$PN_RECYCLE" "$PN_B" 250791112222 >/dev/null; pn_ready "$PN_RECYCLE"
+pn_check 'recycled number verifies without conflict' "$(pn_confirm "$PN_B" "$PN_RECYCLE" true true 250791112222)" verified
+pn_check 'previous owner has no primary' "$(pn_q "select count(*) from public.user_phone_numbers where user_id='$PN_A' and is_primary;")" 0
+pn_check 'only current association remains' "$(pn_q "select count(*) from public.user_phone_numbers where msisdn='250791112222';")" 1
+pn_check 'security notice queued' "$(pn_q "select count(*) from public.mfa_security_notices where user_id='$PN_A' and kind='phone_association_changed';")" 1
+pn_age
+PN_FAIL="$(pn_id)"; pn_reserve "$PN_FAIL" "$PN_A" 250782223333 >/dev/null
+pn_q "select public.claim_phone_sms('$PN_FAIL'); select public.finish_phone_sms('$PN_FAIL','not_sent',null,null);" >/dev/null
+pn_check 'definite refusal releases spend' "$(pn_q "select actual_charge from public.phone_sms_operations where id='$PN_FAIL';")" 0
+pn_check 'failed code cannot confirm' "$(pn_confirm "$PN_A" "$PN_FAIL" true true 250782223333)" expired
+pn_q "select public.record_phone_sms_receipt('sms-first','DELIVRD',now());" >/dev/null
+pn_check 'delivery correlates to operation' "$(pn_q "select delivery from public.phone_sms_operations where provider_id='sms-first';")" DELIVRD
+# Real independent database connections race the last budget slot.
+PN_RACE_A="$(pn_user pn-race-a@example.com)"; PN_RACE_B="$(pn_user pn-race-b@example.com)"
+PN_RACE_ID_A="$(pn_id)"; PN_RACE_ID_B="$(pn_id)"
+pn_q "update public.phone_sms_control set daily_cap_minor=(select coalesce(sum(coalesce(actual_charge,maximum_charge)),0)+10 from public.phone_sms_operations);" >/dev/null
+PN_RACE_DIR="$(mktemp -d)"
+pn_reserve "$PN_RACE_ID_A" "$PN_RACE_A" 250783333333 > "$PN_RACE_DIR/a" & PN_PID_A=$!
+pn_reserve "$PN_RACE_ID_B" "$PN_RACE_B" 250784444444 > "$PN_RACE_DIR/b" & PN_PID_B=$!
+wait "$PN_PID_A"; wait "$PN_PID_B"
+pn_check 'only one concurrent reservation wins the last budget slot' "$(cat "$PN_RACE_DIR/a" "$PN_RACE_DIR/b" | sort | paste -sd ',' -)" 'limit,reserved_new'
+rm -r "$PN_RACE_DIR"
+pn_q "update public.phone_sms_control set daily_cap_minor=1;" >/dev/null
+pn_age
+pn_check 'budget blocks another send' "$(pn_reserve "$(pn_id)" "$PN_B" 250783333333)" limit
+pn_q "update public.phone_sms_control set enabled=false;" >/dev/null
+pn_check 'runtime off blocks new work' "$(pn_reserve "$(pn_id)" "$PN_B" 250783333333)" disabled
+pn_q "insert into public.account_deletion_requests(user_id,scheduled_for) values('$PN_A',now()); select public.execute_account_deletion('$PN_A');" >/dev/null
+pn_check 'account deletion erases numbers and challenges' "$(pn_q "select (select count(*) from public.user_phone_numbers where user_id='$PN_A')+(select count(*) from public.phone_verification_codes where user_id='$PN_A');")" 0
+pn_check 'quota survives account deletion' "$(pn_q "select (count(*)>0)::text from public.phone_sms_operations where user_key='$PN_A';")" true
 
 PN_WS="$(pn_q "select workspace_id from public.workspace_memberships where user_id = '$PN_B' limit 1;")"
 pn_meter() { pn_as "$PN_B" "select public.save_meter('$PN_WS', '$1', '$2', $3);"; }
