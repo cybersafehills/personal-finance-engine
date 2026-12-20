@@ -30,7 +30,7 @@ export function useStylePickerStatus(): "pending" | "due" | "done" {
   return due ? "due" : "done";
 }
 
-/** Opens the question once per sign-in, and only from Home, so it never covers a link or setup step. */
+/** Opens the question once per sign-in, and only from Home, so it never covers a link or screen already open. */
 export function StylePickerGate() {
   const status = useStylePickerStatus();
   const userId = useSessionUserId();
