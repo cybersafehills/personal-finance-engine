@@ -687,6 +687,14 @@ const en = {
     confirmStop: "Yes, stop showing my photo",
     stop: "Stop showing my photo on past payments",
   },
+  // Titles of the insights drill-down lists that have no word elsewhere (features/insights/display.ts).
+  drilldown: {
+    cash_out: "Cash withdrawals",
+    refunds: "Refunds",
+    account: "Wallet activity",
+    counterparty_sent: "Sent",
+    counterparty_received: "Received",
+  },
 };
 
 /* ------------------------------------------------------------------ French */
@@ -1442,6 +1450,13 @@ const fr: typeof en = {
     sharedOn: (n) => `Vous avez partagé votre photo sur ${frCount(n, "paiement", "paiements")}. L'arrêt est définitif pour ces paiements. Leur historique ne change pas, et chaque nouveau paiement vous le demandera encore.`,
     confirmStop: "Oui, ne plus afficher ma photo",
     stop: "Retirer ma photo des anciens paiements",
+  },
+  drilldown: {
+    cash_out: "Retraits d'espèces",
+    refunds: "Remboursements",
+    account: "Activité du portefeuille",
+    counterparty_sent: "Envoyé",
+    counterparty_received: "Reçu",
   },
 };
 

@@ -42,7 +42,7 @@ export function TrendChart({ points, currency, granularity="month" }: { points: 
 }
 function ViewlessGrid({ value, y, currency }: { value: number; y: number; currency: SupportedCurrency }) {
   const { colors } = useTheme();
-  const text = compactMoney(BigInt(Math.trunc(value)), currency).replace(`${currency} `, "");
+  const text = compactMoney(BigInt(Math.trunc(value)), currency).replace(`${currency} `, "").replace(`\u00a0${currency}`, "");
   return <><Line x1={38} x2={306} y1={y} y2={y} stroke={colors.borderSubtle} /><SvgText x={0} y={y + 3} fontSize={8} fill={colors.textMuted}>{text}</SvgText></>;
 }
 export function Donut({ slices, total }: { slices: { amount: bigint; color: string }[]; total: React.ReactNode }) {

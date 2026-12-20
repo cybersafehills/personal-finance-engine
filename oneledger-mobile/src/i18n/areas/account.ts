@@ -595,6 +595,35 @@ const en = {
     subscribe: (name: string) => `Subscribe to ${name}`,
     backToPlans: "Back to plans",
   },
+  // The lock screen in front of the app (features/lock) and the device prompts it asks for.
+  lockScreen: {
+    title: "OneLedger is locked",
+    noPasscode:
+      "This phone has no passcode, so it can't unlock OneLedger. Set one in your phone's settings, or sign out and sign in with your password.",
+    failed: "Couldn't confirm it's you. Try again.",
+    private: "Locked to keep your money private.",
+    unlock: "Unlock",
+    signOut: "Sign out",
+    signOutTitle: "Sign out of OneLedger?",
+    signOutBody: "You'll need your email and password to sign back in.",
+    promptUnlock: "Unlock OneLedger",
+    promptTurnOn: "Turn on app lock",
+    promptTurnOff: "Turn off app lock",
+    restoreFailed: "Your app lock settings couldn't be restored. Please try again.",
+  },
+  // "Welcome back" on Home after a sign-in (features/brand/SignInGreeting).
+  greeting: {
+    body: "Welcome back. Here's your overview.",
+    dismiss: "Dismiss",
+    dismissLabel: "Dismiss welcome",
+  },
+  // How fresh a locally computed figure is (offline/balance.ts).
+  freshness: {
+    never: "Not yet synced on this device",
+    includes: (n: number) => `Includes ${n} change${n === 1 ? "" : "s"} not yet synced`,
+    stale: "Last synced a while ago; newer activity may be missing",
+    upToDate: "Up to date",
+  },
 };
 
 const fr: typeof en = {
@@ -1154,6 +1183,32 @@ const fr: typeof en = {
     subscribing: "Abonnement en cours",
     subscribe: (name) => `S'abonner à ${name}`,
     backToPlans: "Retour aux formules",
+  },
+  lockScreen: {
+    title: "OneLedger est verrouillé",
+    noPasscode:
+      "Ce téléphone n'a pas de code, il ne peut donc pas déverrouiller OneLedger. Définissez-en un dans les réglages du téléphone, ou déconnectez-vous puis reconnectez-vous avec votre mot de passe.",
+    failed: "Impossible de confirmer votre identité. Réessayez.",
+    private: "Verrouillé pour garder votre argent privé.",
+    unlock: "Déverrouiller",
+    signOut: "Se déconnecter",
+    signOutTitle: "Se déconnecter de OneLedger\u00a0?",
+    signOutBody: "Il vous faudra votre e-mail et votre mot de passe pour vous reconnecter.",
+    promptUnlock: "Déverrouiller OneLedger",
+    promptTurnOn: "Activer le verrouillage",
+    promptTurnOff: "Désactiver le verrouillage",
+    restoreFailed: "Impossible de rétablir vos réglages de verrouillage. Réessayez.",
+  },
+  greeting: {
+    body: "Bon retour. Voici votre vue d'ensemble.",
+    dismiss: "Fermer",
+    dismissLabel: "Fermer le message de bienvenue",
+  },
+  freshness: {
+    never: "Pas encore synchronisé sur cet appareil",
+    includes: (n) => `Comprend ${n} ${n < 2 ? "modification non synchronisée" : "modifications non synchronisées"}`,
+    stale: "Dernière synchronisation ancienne\u00a0; une activité plus récente peut manquer",
+    upToDate: "À jour",
   },
 };
 
