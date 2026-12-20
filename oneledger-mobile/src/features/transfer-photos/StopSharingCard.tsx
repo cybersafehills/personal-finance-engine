@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { useCallback, useState } from "react";
 
 import { supabase } from "@/api/supabase";
@@ -22,6 +23,8 @@ export function StopSharingCard() {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const msg = useMessages();
+  const t = msg.activity.photos;
   if (!data && !message) return null;
 
   async function stop() {
@@ -32,28 +35,28 @@ export function StopSharingCard() {
     setConfirming(false);
     setMessage(
       error
-        ? "Couldn't stop sharing. Check your connection and try again."
-        : "Stopped. Recipients see your initials the next time their app refreshes.",
+        ? t.stopFailed
+        : t.stopped,
     );
     if (!error) refresh();
   }
 
   return (
     <Card style={{ gap: 12 }}>
-      <Text variant="heading">Photos on payments</Text>
+      <Text variant="heading">{t.cardTitle}</Text>
       {data ? (
         <>
           <Text variant="caption" color="textMuted">
-            {`You have shared your photo on ${data} ${data === 1 ? "payment" : "payments"}. Stopping is permanent for those payments. Their payment history is unchanged, and new payments still ask each time.`}
+            {t.sharedOn(data)}
           </Text>
           <Button
-            label={confirming ? "Yes, stop showing my photo" : "Stop showing my photo on past payments"}
+            label={confirming ? t.confirmStop : t.stop}
             variant="secondary"
             fullWidth
             loading={busy}
             onPress={() => (confirming ? void stop() : setConfirming(true))}
           />
-          {confirming ? <Button label="Cancel" variant="ghost" fullWidth disabled={busy} onPress={() => setConfirming(false)} /> : null}
+          {confirming ? <Button label={msg.common.cancel} variant="ghost" fullWidth disabled={busy} onPress={() => setConfirming(false)} /> : null}
         </>
       ) : null}
       {message ? (

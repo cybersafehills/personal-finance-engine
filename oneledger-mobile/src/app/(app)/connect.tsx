@@ -22,7 +22,7 @@ import {
   sendCaptureTest,
   type CaptureHealth,
 } from "@/features/capture/capture";
-import { healthDisplay } from "@/features/capture/health-display";
+import { healthDetail, healthDisplay } from "@/features/capture/health-display";
 import { AccessConfirmPreview, AccessSwitchPreview } from "@/features/capture/previews";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { AccountPicker } from "@/features/pairing/AccountPicker";
@@ -32,11 +32,13 @@ import {
   currentConnectStep,
   type ConnectStep,
 } from "@/features/pairing/connect-steps";
+import { marked } from "@/features/pairing/marked";
 import {
   connectThisPhone,
   listPairableAccounts,
   type PairableAccount,
 } from "@/features/pairing/pairing";
+import { useMessages } from "@/i18n/messages";
 import { config } from "@/lib/config";
 import { useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
@@ -45,6 +47,7 @@ import { space } from "@/theme/tokens";
 // capture engine's real state (see connect-steps.ts), so the flow resumes
 // correctly after a trip to system settings or an app restart.
 export default function Connect() {
+  const m = useMessages();
   // A code from a deep link (oneledger://pair?c=...) or the web wizard.
   const { code } = useLocalSearchParams<{ code?: string }>();
 
@@ -74,15 +77,15 @@ export default function Connect() {
         <Header />
         <EmptyState
           variant="setup"
-          title={Platform.OS === "ios" ? "iPhone uses a Shortcut" : "Not available on this device"}
+          title={Platform.OS === "ios" ? m.connect.connectPhone.iphoneTitle : m.connect.capture.notOnDevice}
           description={
             Platform.OS === "ios"
-              ? "iPhones don't let apps read notifications, so OneLedger records MoMo messages with an Apple Shortcut instead."
-              : "Automatic Tracking works on Android phones and, with a Shortcut, on iPhone."
+              ? m.connect.connectPhone.iphoneDescription
+              : m.connect.connectPhone.otherDescription
           }
           action={
             Platform.OS === "ios" ? (
-              <Button label="Set up on iPhone" onPress={() => router.replace("/shortcuts")} />
+              <Button label={m.connect.connectPhone.setUpIphone} onPress={() => router.replace("/shortcuts")} />
             ) : undefined
           }
         />
@@ -114,6 +117,7 @@ export default function Connect() {
 }
 
 function Header() {
+  const m = useMessages();
   return (
     <View
       style={{
@@ -123,16 +127,17 @@ function Header() {
       }}
     >
       <Text variant="label" color="textMuted">
-        Automatic Tracking
+        {m.connect.tracking.title}
       </Text>
-      <Button label="Close" variant="ghost" onPress={() => router.back()} />
+      <Button label={m.common.close} variant="ghost" onPress={() => router.back()} />
     </View>
   );
 }
 
 function DemoBadge() {
+  const m = useMessages();
   return captureIsDemo ? (
-    <Badge variant="attention">Preview demo: nothing is really connected</Badge>
+    <Badge variant="attention">{m.connect.connectPhone.demo}</Badge>
   ) : null;
 }
 
@@ -172,32 +177,25 @@ function Problem({ children }: { children: ReactNode }) {
  * read, what leaves the phone, and what does not.
  */
 function Disclosure({ onAccept }: { onAccept: () => void }) {
+  const m = useMessages();
+  const words = m.connect.connectPhone;
   return (
     <StepFrame
       step="disclosure"
       footer={
         <>
-          <Button label="I agree, continue" fullWidth onPress={onAccept} />
-          <Button label="Not now" variant="ghost" fullWidth onPress={() => router.back()} />
+          <Button label={words.agree} fullWidth onPress={onAccept} />
+          <Button label={words.notNow} variant="ghost" fullWidth onPress={() => router.back()} />
         </>
       }
     >
-      <Text color="textSecondary">So your MTN MoMo transactions add themselves.</Text>
+      <Text color="textSecondary">{words.intro}</Text>
       <Card style={{ gap: space[3] }}>
-        <Point
-          title="What it reads"
-          body="The notifications that appear on this phone, to find MoMo transaction messages."
-        />
-        <Point
-          title="What is sent to OneLedger"
-          body="Only messages it recognises as MoMo transactions: the message text and the time it arrived. They are added to your account."
-        />
-        <Point
-          title="What stays on your phone"
-          body="Everything else. Other notifications are ignored straight away: not saved, not sent. OneLedger does not read your SMS inbox."
-        />
+        <Point title={words.readsTitle} body={words.readsBody} />
+        <Point title={words.sentTitle} body={words.sentBody} />
+        <Point title={words.staysTitle} body={words.staysBody} />
         <Text variant="label" color="textMuted">
-          You can turn this off at any time in your phone&apos;s settings or here in the app.
+          {words.turnOff}
         </Text>
       </Card>
     </StepFrame>
@@ -224,6 +222,8 @@ function ConnectPhone({
   reconnecting: boolean;
   onConnected: () => void;
 }) {
+  const m = useMessages();
+  const words = m.connect.connectPhone;
   const [accounts, setAccounts] = useState<PairableAccount[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -263,7 +263,7 @@ function ConnectPhone({
   async function connectWithCode() {
     if (busy) return;
     if (!codeInput.trim()) {
-      setError("Enter the code shown in OneLedger on the web.");
+      setError(words.enterCode);
       return;
     }
     setBusy(true);
@@ -280,12 +280,12 @@ function ConnectPhone({
   let primary: ReactNode;
   if (showCode) {
     primary = (
-      <Button label="Connect with this code" fullWidth loading={busy} onPress={connectWithCode} />
+      <Button label={words.withCode} fullWidth loading={busy} onPress={connectWithCode} />
     );
   } else if (canAddOnWeb) {
     primary = (
       <Button
-        label="Open OneLedger on the web"
+        label={words.openWeb}
         fullWidth
         onPress={() => Linking.openURL(`${config.apiBaseUrl}/settings/accounts`)}
       />
@@ -293,7 +293,7 @@ function ConnectPhone({
   } else {
     primary = (
       <Button
-        label="Connect this phone"
+        label={words.connectThis}
         fullWidth
         loading={busy}
         disabled={!selectedId}
@@ -309,7 +309,7 @@ function ConnectPhone({
         <>
           {primary}
           <Button
-            label={showCode ? "Use my account instead" : "I have a code from the web"}
+            label={showCode ? words.useAccount : words.haveCode}
             variant="ghost"
             fullWidth
             disabled={busy}
@@ -322,37 +322,37 @@ function ConnectPhone({
       }
     >
       {reconnecting ? (
-        <Problem>This phone was disconnected from OneLedger. Connect it again.</Problem>
+        <Problem>{words.wasDisconnected}</Problem>
       ) : null}
 
       {showCode ? (
         <TextField
-          label="Code from OneLedger on the web"
+          label={words.codeLabel}
           value={codeInput}
           onChangeText={setCodeInput}
           onSubmitEditing={connectWithCode}
           autoCapitalize="none"
           autoCorrect={false}
-          help="Starts with olp_. You can also paste the whole link."
+          help={words.codeHelp}
         />
       ) : accounts === null ? null : noAccount ? (
         <EmptyState
           variant="setup"
-          title={loadError ?? "No MTN MoMo account yet"}
+          title={loadError ?? words.noAccount}
           description={
-            loadError ? undefined : "Add it in OneLedger on the web, then come back here."
+            loadError ? undefined : words.addOnWeb
           }
         />
       ) : accounts.length > 1 ? (
         <Card style={{ gap: space[3] }}>
           <Text variant="label" color="textSecondary">
-            Which account are these messages for?
+            {m.connect.account.whichAccount}
           </Text>
           <AccountPicker accounts={accounts} selectedId={selectedId} onSelect={setSelectedId} />
         </Card>
       ) : (
         <Text color="textSecondary">
-          New messages will be added to <Text variant="bodyStrong">{accounts[0].name}</Text>.
+          {marked(words.addedTo(accounts[0].name))}
         </Text>
       )}
 
@@ -362,13 +362,15 @@ function ConnectPhone({
 }
 
 function AllowAccess({ onCheck }: { onCheck: () => void }) {
+  const m = useMessages();
+  const words = m.connect.connectPhone;
   const [showHelp, setShowHelp] = useState(false);
   return (
     <StepFrame
       step="allow_access"
       footer={
         <Button
-          label="Open notification settings"
+          label={words.openNotificationSettings}
           fullWidth
           onPress={() => {
             openNotificationAccessSettings();
@@ -380,17 +382,16 @@ function AllowAccess({ onCheck }: { onCheck: () => void }) {
       }
     >
       <Text color="textSecondary">
-        Switch on <Text variant="bodyStrong">OneLedger</Text>, tap <Text variant="bodyStrong">Allow</Text>, then come
-        back here.
+        {marked(words.switchOn)}
       </Text>
       <AccessSwitchPreview />
       <AccessConfirmPreview />
       <Text variant="label" color="textMuted">
-        OneLedger reads this phone&apos;s notifications to find MoMo messages. Only those are sent.
+        {words.readsNotifications}
       </Text>
 
       <Button
-        label={showHelp ? "Hide help" : "The switch is greyed out"}
+        label={showHelp ? words.hideHelp : words.greyedOut}
         variant="ghost"
         fullWidth
         onPress={() => setShowHelp((shown) => !shown)}
@@ -398,14 +399,11 @@ function AllowAccess({ onCheck }: { onCheck: () => void }) {
       {showHelp ? (
         <Card style={{ gap: space[3] }}>
           <Text variant="label" color="textSecondary">
-            Newer Android versions block this switch for apps not installed from the Play Store.
+            {words.restricted}
           </Text>
-          <Numbered n={1} text="Open the app's settings page with the button below." />
-          <Numbered n={2} text="Tap the three dots in the top-right corner." />
-          <Numbered n={3} text="Tap Allow restricted settings and confirm." />
-          <Numbered n={4} text="Come back here and open notification settings again." />
+          {words.restrictedSteps.map((text, i) => <Numbered key={i} n={i + 1} text={text} />)}
           <Button
-            label="Open app settings"
+            label={words.openAppSettings}
             variant="secondary"
             fullWidth
             onPress={() => Linking.openSettings()}
@@ -422,6 +420,8 @@ function AllowAccess({ onCheck }: { onCheck: () => void }) {
  */
 function Done({ health }: { health: CaptureHealth }) {
   const { colors } = useTheme();
+  const m = useMessages();
+  const words = m.connect.connectPhone;
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showBattery, setShowBattery] = useState(false);
@@ -433,8 +433,8 @@ function Done({ health }: { health: CaptureHealth }) {
     setBusy(false);
     setNotice(
       result === "ok"
-        ? "Test sent. OneLedger received it."
-        : "The test didn't get through. Check your connection and try again.",
+        ? m.connect.capture.test.ok
+        : words.testFailed,
     );
   }
 
@@ -443,8 +443,8 @@ function Done({ health }: { health: CaptureHealth }) {
       edges={["top", "left", "right", "bottom"]}
       footer={
         <>
-          <Button label="Done" fullWidth onPress={() => router.back()} />
-          <Button label="Send a test" variant="ghost" fullWidth loading={busy} onPress={test} />
+          <Button label={m.common.done} fullWidth onPress={() => router.back()} />
+          <Button label={m.connect.capture.sendTest} variant="ghost" fullWidth loading={busy} onPress={test} />
         </>
       }
     >
@@ -458,12 +458,12 @@ function Done({ health }: { health: CaptureHealth }) {
             color={healthy ? colors.moneyPositive : colors.attention}
           />
           <Text variant="title" accessibilityRole="header">
-            {healthy ? "You’re all set" : healthDisplay(health.state).label}
+            {healthy ? words.allSet : healthDisplay(health.state).label}
           </Text>
           <Text color="textSecondary">
             {healthy
-              ? "New MoMo transactions will now be added to OneLedger automatically."
-              : health.detail}
+              ? words.allSetDetail
+              : healthDetail(health.detail)}
           </Text>
         </View>
       </GuideAnchor>
@@ -474,28 +474,25 @@ function Done({ health }: { health: CaptureHealth }) {
       ) : null}
 
       <Card style={{ gap: space[3] }}>
-        <Text variant="bodyStrong">Keep it running</Text>
+        <Text variant="bodyStrong">{words.keepRunning}</Text>
         <Text variant="label" color="textSecondary">
-          Some phones stop apps to save battery, and messages get missed.
+          {words.battery}
         </Text>
         <Button
-          label={showBattery ? "Hide steps" : "Show me how"}
+          label={showBattery ? words.hideSteps : words.showMe}
           variant="secondary"
           fullWidth
           onPress={() => setShowBattery((shown) => !shown)}
         />
         {showBattery ? (
           <>
-            <Numbered n={1} text="Open the app's settings page." />
-            <Numbered n={2} text="Tap Battery (or App battery usage)." />
-            <Numbered n={3} text="Choose Unrestricted (or No restrictions)." />
+            {words.batterySteps.map((text, i) => <Numbered key={i} n={i + 1} text={text} />)}
             <Text variant="label" color="textMuted">
-              On Tecno, Infinix, itel, Xiaomi and similar phones, also turn on Auto-start (or
-              Auto-launch) for OneLedger if you see it.
+              {words.autoStart}
             </Text>
             {Platform.OS !== "web" ? (
               <Button
-                label="Open app settings"
+                label={words.openAppSettings}
                 variant="secondary"
                 fullWidth
                 onPress={() => Linking.openSettings()}

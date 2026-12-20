@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { useCallback, useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
@@ -15,9 +16,7 @@ import { Text } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { hitSlopFor, CONTROL_HEIGHT, radii, space } from "@/theme/tokens";
 
-import { APP_EXPERIENCE_COPY } from "../../../../web/shared/app-experience";
 
-const COPY = APP_EXPERIENCE_COPY.payPrompt;
 const EASE = Easing.bezier(0.45, 0, 0.2, 1);
 const SWAP_MS = 500;
 
@@ -32,6 +31,8 @@ const SWAP_MS = 500;
  */
 export function ExperienceMorph() {
   const reduceMotion = useReduceMotion();
+  const words = useMessages().insights;
+  const COPY = words.experience.payPrompt;
   const styles = useStyles();
   const progress = useSharedValue(0);
 
@@ -90,8 +91,8 @@ export function ExperienceMorph() {
           </Animated.View>
         </View>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Replay the animation" hitSlop={hitSlopFor(CONTROL_HEIGHT.sm)} onPress={play}>
-        <Text variant="caption" color="accent">Replay</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={words.experienceScreen.replayA11y} hitSlop={hitSlopFor(CONTROL_HEIGHT.sm)} onPress={play}>
+        <Text variant="caption" color="accent">{words.experienceScreen.replay}</Text>
       </Pressable>
     </View>
   );

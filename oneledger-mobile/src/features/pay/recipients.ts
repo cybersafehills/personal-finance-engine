@@ -4,6 +4,7 @@ import { supabase } from "@/api/supabase";
 import { activeWorkspace } from "./payment-accounts";
 import { normalizeRwandaMsisdn } from "./target";
 import type { PayKind } from "./new-form";
+import { getMessages } from "@/i18n/messages";
 
 // Trusted recipients and recent payees, read and written under RLS exactly as
 // the web does (web/lib/pay/intents.ts, web/app/pay/assisted-actions.ts). The
@@ -120,13 +121,13 @@ export function validateNewRecipient(
   input: NewRecipient,
 ): { ok: true; row: Record<string, unknown> } | { ok: false; message: string } {
   const name = input.name.trim();
-  if (!name) return { ok: false, message: "Give the recipient a name." };
+  if (!name) return { ok: false, message: getMessages().pay.recipients.needName };
   const number = input.number.trim();
   let normalized: string | null = null;
   let merchantCode: string | null = null;
   if (input.kind === "account") {
     const ref = normalizeAccountReference(number);
-    if (!ref) return { ok: false, message: "Enter a valid account number without * or #." };
+    if (!ref) return { ok: false, message: getMessages().pay.recipients.badAccount };
     return {
       ok: true,
       row: {
@@ -143,10 +144,10 @@ export function validateNewRecipient(
   }
   if (input.kind === "phone") {
     normalized = normalizeRwandaMsisdn(number);
-    if (!normalized) return { ok: false, message: "That doesn't look like a Rwandan mobile number." };
+    if (!normalized) return { ok: false, message: getMessages().pay.recipients.badNumber };
   } else {
     merchantCode = number.replace(/\s/g, "");
-    if (!/^\d{3,12}$/.test(merchantCode)) return { ok: false, message: "Enter the merchant code: 3 to 12 digits." };
+    if (!/^\d{3,12}$/.test(merchantCode)) return { ok: false, message: getMessages().pay.common.merchantCodeDigits };
   }
   return {
     ok: true,
@@ -166,16 +167,16 @@ export function validateNewRecipient(
 export async function createTrustedRecipient(input: NewRecipient): Promise<string | null> {
   const checked = validateNewRecipient(input);
   if (!checked.ok) return checked.message;
-  if (!supabase) return "This build isn't connected to OneLedger yet.";
+  if (!supabase) return getMessages().pay.recipients.notConnected;
   try {
     const { workspaceId, userId } = await activeWorkspace();
     const { error } = await supabase
       .from("trusted_recipients")
       .insert({ ...checked.row, workspace_id: workspaceId, created_by: userId });
     if (!error) return null;
-    return /duplicate|unique/i.test(error.message) ? "You've already saved this recipient." : "Could not save the recipient.";
+    return /duplicate|unique/i.test(error.message) ? getMessages().pay.recipients.duplicate : getMessages().pay.recipients.saveFailed;
   } catch {
-    return "Could not save the recipient.";
+    return getMessages().pay.recipients.saveFailed;
   }
 }
 

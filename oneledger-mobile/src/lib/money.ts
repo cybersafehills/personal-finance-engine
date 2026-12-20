@@ -58,6 +58,14 @@ export function localizeAmount(english: string): string {
   return french() ? english.replace(/,/g, "\u00a0").replace(/\./g, ",") : english;
 }
 
+/** A typed amount with its grouping removed. In French a comma followed by one or two
+ * digits is the decimal mark ("12,50"), not a thousands separator. */
+export function cleanAmountText(text: string): string {
+  const spaced = text.replace(/\s/g, "");
+  if (french() && /^\d+,\d{1,2}$/.test(spaced)) return spaced.replace(",", ".");
+  return spaced.replace(/,/g, "");
+}
+
 /** Formats a whole-RWF integer as "1,234 RWF" (no sign). */
 export function formatRwf(amount: number): string {
   return `${groupThousands(String(Math.abs(Math.trunc(amount))))} RWF`;

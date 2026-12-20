@@ -1,4 +1,5 @@
 import { formatDateTime } from "@/lib/kigali-time";
+import { cleanAmountText } from "@/lib/money";
 import { formatAmount } from "../../../../web/shared/financial";
 
 import type { BalanceReason, BalanceStatus, Wallet } from "./types";
@@ -50,7 +51,7 @@ export const PROVIDER_LABEL: Record<string, string> = {
 
 /** Typed amount -> minor units for recording a balance; null when not a plain non-negative number. */
 export function parseBalanceInput(text: string, decimals: number): bigint | null {
-  const cleaned = text.replace(/[,\s]/g, "");
+  const cleaned = cleanAmountText(text);
   const m = /^(\d+)(?:\.(\d+))?$/.exec(cleaned);
   if (!m) return null;
   const frac = (m[2] ?? "").padEnd(decimals, "0").slice(0, decimals);

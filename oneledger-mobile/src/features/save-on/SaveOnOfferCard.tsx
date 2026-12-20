@@ -2,11 +2,11 @@ import { View } from "react-native";
 
 import { Button, Card, Text } from "@/components/ds";
 import { space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
 
 import { FeeSummary } from "./FeeSummary";
 
 import { rwf } from "./format";
-import { SAVE_ON } from "./messages";
 import type { SaveOnOffer } from "./types";
 
 /**
@@ -28,20 +28,21 @@ export function SaveOnOfferCard({
   onAccept: () => void;
   onLearnMore?: () => void;
 }) {
+  const words = useMessages().planning.saveOn;
   const n = offer.parts.length;
   const capacity = offer.kind === "capacity";
   const exact = offer.feeBasis === "verified_tariff";
   const first = offer.parts[0]?.feeMinor ?? null;
   return (
-    <Card style={{ gap: space[2] }} accessibilityLabel={`${SAVE_ON.name}: ${capacity ? SAVE_ON.capacityTitle : SAVE_ON.savingTitle}`}>
+    <Card style={{ gap: space[2] }} accessibilityLabel={`${words.name}: ${capacity ? words.capacityTitle : words.savingTitle}`}>
       <Text variant="caption" color="accent">
-        {SAVE_ON.name.toUpperCase()}
+        {words.name.toUpperCase()}
       </Text>
-      <Text variant="bodyStrong">{capacity ? SAVE_ON.capacityTitle : SAVE_ON.savingTitle}</Text>
+      <Text variant="bodyStrong">{capacity ? words.capacityTitle : words.savingTitle}</Text>
       <Text variant="label" color="textSecondary">
         {capacity
-          ? SAVE_ON.capacityBody(rwf(offer.capacityMinor ?? "0"), rwf(offer.totalMinor), n)
-          : SAVE_ON.savingBody(rwf(offer.totalMinor), n)}
+          ? words.capacityBody(rwf(offer.capacityMinor ?? "0"), rwf(offer.totalMinor), n)
+          : words.savingBody(rwf(offer.totalMinor), n)}
       </Text>
 
       {!capacity && offer.singleFeeMinor && offer.plannedFeeMinor && offer.savingsMinor ? (
@@ -51,39 +52,39 @@ export function SaveOnOfferCard({
       <View style={{ gap: space[1] }}>
         {offer.parts.map((p) => (
           <Text key={p.index} variant="label" tabular>
-            {SAVE_ON.partRow(p.index, rwf(p.amountMinor))}
-            {p.feeMinor !== null ? `  ·  ${capacity && !exact ? "up to " : "fee "}${rwf(p.feeMinor)}` : ""}
+            {words.partRow(p.index, rwf(p.amountMinor))}
+            {p.feeMinor !== null ? `  ·  ${(capacity && !exact ? words.partFeeUpTo : words.partFee)(rwf(p.feeMinor))}` : ""}
           </Text>
         ))}
       </View>
 
       {!capacity ? (
-        <Text variant="bodyStrong">{SAVE_ON.effort(n)}</Text>
+        <Text variant="bodyStrong">{words.effort(n)}</Text>
       ) : null}
-      <Button label={busy ? SAVE_ON.working : SAVE_ON.accept(n)} fullWidth loading={busy} onPress={onAccept} />
+      <Button label={busy ? words.working : words.accept(n)} fullWidth loading={busy} onPress={onAccept} />
       {!capacity ? (
         <Text variant="caption" color="textMuted">
-          {SAVE_ON.keepOne}
+          {words.keepOne}
         </Text>
       ) : null}
       {capacity && offer.plannedFeeMinor !== null && first !== null ? (
         <Text variant="caption" color="textSecondary">
-          {(exact ? SAVE_ON.capacityFeeExact : SAVE_ON.capacityFee)(rwf(offer.plannedFeeMinor), rwf(first))}
+          {(exact ? words.capacityFeeExact : words.capacityFee)(rwf(offer.plannedFeeMinor), rwf(first))}
         </Text>
       ) : null}
       {capacity ? (
         <Text variant="caption" color="textSecondary">
-          {SAVE_ON.limitsNote}
+          {words.limitsNote}
         </Text>
       ) : null}
       {offer.source ? (
         <Text variant="caption" color="textMuted">
-          {SAVE_ON.source}: {offer.source.label}
-          {offer.source.asOf ? ` · verified ${offer.source.asOf.slice(0, 10)}` : ""}
+          {words.source}: {offer.source.label}
+          {offer.source.asOf ? words.verified(offer.source.asOf.slice(0, 10)) : ""}
         </Text>
       ) : null}
 
-      {onLearnMore ? <Button label={SAVE_ON.learnMore} variant="ghost" fullWidth onPress={onLearnMore} /> : null}
+      {onLearnMore ? <Button label={words.learnMore} variant="ghost" fullWidth onPress={onLearnMore} /> : null}
     </Card>
   );
 }

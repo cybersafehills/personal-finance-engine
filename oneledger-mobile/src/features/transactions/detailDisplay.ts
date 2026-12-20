@@ -34,44 +34,35 @@ export type CategoryHistoryEntry = {
 
 export type Member = { userId: string; displayName: string | null };
 
-const PROVIDER_LABELS: Record<string, string> = {
-  mtn_momo: "MTN MoMo",
-  airtel_money: "Airtel Money",
-  bank: "Bank",
-  card: "Card",
-  cash: "Cash",
-  statement: "Imported statement",
-  other: "Other",
-};
-
 /** Why the category is what it is, in a sentence. */
 export function categoryReason(latestDecisionReason: string | null, source: string | null): string {
   if (latestDecisionReason) return latestDecisionReason;
-  if (source === "manual") return "You corrected this category.";
-  if (source === "rule") return "Matched an existing merchant rule.";
-  if (source === "ai") return "Suggested automatically.";
-  if (source === "system") return "Assigned by the system.";
-  return "Not categorized yet.";
+  if (source === "manual") return getMessages().activity.detail.reasonManual;
+  if (source === "rule") return getMessages().activity.detail.reasonRule;
+  if (source === "ai") return getMessages().activity.detail.reasonAi;
+  if (source === "system") return getMessages().activity.detail.reasonSystem;
+  return getMessages().activity.detail.reasonNone;
 }
 
 export function directionLabel(direction: string): string {
-  return direction === "in" ? "Money in" : direction === "out" ? "Money out" : "Neutral";
+  const t = getMessages().activity.detail;
+  return direction === "in" ? t.moneyIn : direction === "out" ? t.moneyOut : t.neutral;
 }
 
 /** What the user must do about a transaction whose Space or attribution isn't settled, or null. */
 export function attentionMessage(status: AllocationStatus | null | undefined): string | null {
   if (!status || status === "allocated") return null;
-  return status === "needs_attribution"
-    ? "This household transaction needs an attribution. Say whose spending it was below."
-    : "This transaction's Space couldn't be determined automatically.";
+  const t = getMessages().activity.detail;
+  return status === "needs_attribution" ? t.needsAttributionMessage : t.needsSpaceMessage;
 }
 
 /** Same rule as the web: a known name, else "You" for yourself, else "A member"; no id at all is "Someone". */
 export function memberName(userId: string | null, members: readonly Member[], selfUserId: string | null): string {
-  if (!userId) return "Someone";
+  const t = getMessages().activity;
+  if (!userId) return t.someone;
   const named = members.find((m) => m.userId === userId)?.displayName;
   if (named) return named;
-  return userId === selfUserId ? "You" : "A member";
+  return userId === selfUserId ? t.you : t.aMember;
 }
 
 export type WhereRow = { label: string; value: string };
@@ -83,39 +74,42 @@ export function whereFromRows(
   selfUserId: string | null,
 ): WhereRow[] {
   const household = context.workspaceKind === "household";
+  const t = getMessages().activity.detail;
   const rows: WhereRow[] = [];
 
-  if (context.workspaceName) rows.push({ label: "Space", value: context.workspaceName });
+  if (context.workspaceName) rows.push({ label: t.space, value: context.workspaceName });
 
   if (context.sourceName) {
-    let from = PROVIDER_LABELS[context.sourceProvider ?? ""] ?? context.sourceName;
+    let from = lookup(t.providers, context.sourceProvider ?? "") ?? context.sourceName;
     if (context.sourceMaskedIdentifier) from += ` · ${context.sourceMaskedIdentifier}`;
     if (household && context.sourceOwnerUserId && context.sourceOwnerUserId !== selfUserId) {
-      from += ` · ${memberName(context.sourceOwnerUserId, members, selfUserId)}'s account`;
+      from += ` · ${t.membersAccount(memberName(context.sourceOwnerUserId, members, selfUserId))}`;
     }
-    rows.push({ label: "From", value: from });
+    rows.push({ label: t.from, value: from });
   }
 
   if (household && context.performedByUserId) {
-    rows.push({ label: "Paid by", value: memberName(context.performedByUserId, members, selfUserId) });
+    rows.push({ label: t.paidBy, value: memberName(context.performedByUserId, members, selfUserId) });
   }
   if (
     household &&
     context.recordCreatedByUserId &&
     context.recordCreatedByUserId !== context.performedByUserId
   ) {
-    rows.push({ label: "Added by", value: memberName(context.recordCreatedByUserId, members, selfUserId) });
+    rows.push({ label: t.addedBy, value: memberName(context.recordCreatedByUserId, members, selfUserId) });
   }
   if (context.ingestionConnectionLabel) {
-    rows.push({ label: "Imported via", value: context.ingestionConnectionLabel });
+    rows.push({ label: t.importedVia, value: context.ingestionConnectionLabel });
   }
   return rows;
 }
 
 /** "Uncategorized → Food · you". The date is added by the screen. */
 export function historyLine(entry: CategoryHistoryEntry): { change: string; actor: string } {
+  const { activity } = getMessages();
   return {
-    change: `${entry.previous_category ?? "Uncategorized"} → ${entry.new_category ?? "Uncategorized"}`,
-    actor: entry.actor_type === "user" ? "you" : "system",
+    change: `${activity.categoryName(entry.previous_category ?? "Uncategorized")} → ${activity.categoryName(entry.new_category ?? "Uncategorized")}`,
+    actor: entry.actor_type === "user" ? activity.detail.actorYou : activity.detail.actorSystem,
   };
-}
+}import { getMessages, lookup } from "@/i18n/messages";
+

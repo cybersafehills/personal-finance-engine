@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { Pressable, View } from "react-native";
 
 import { Button, Card, Text } from "@/components/ds";
@@ -32,19 +33,20 @@ export function DuplicatesCard({
   onOpen: (transactionId: string) => void;
 }) {
   const { colors } = useTheme();
+  const t = useMessages().activity.detail;
   if (!context || !hasDuplicateTrail(context)) return null;
   const { dedupeState, mergedInto, mergedDuplicates } = context;
 
   return (
     <Card style={{ gap: space[3] }}>
       <Text variant="caption" color="textMuted" accessibilityRole="header">
-        DUPLICATES
+        {t.duplicates}
       </Text>
 
       {dedupeState === "possible_duplicate" ? (
         <View style={{ gap: space[2] }}>
           <Text variant="label" color="textSecondary">
-            This transaction is flagged as a possible duplicate.
+            {t.possibleDuplicate}
           </Text>
           {reviewAction ? (
             <Button label={reviewAction.label} variant="secondary" fullWidth onPress={reviewAction.onPress} />
@@ -55,22 +57,22 @@ export function DuplicatesCard({
       {dedupeState === "merged" && mergedInto ? (
         <View style={{ gap: space[2] }}>
           <Text variant="label" color="textSecondary">
-            {`Merged into another transaction on ${formatDateTime(mergedInto.occurredAt)}. It is kept as a record but no longer counted.`}
+            {t.mergedInto(formatDateTime(mergedInto.occurredAt))}
           </Text>
-          <Button label="Open the kept transaction" variant="secondary" fullWidth onPress={() => onOpen(mergedInto.id)} />
+          <Button label={t.openKept} variant="secondary" fullWidth onPress={() => onOpen(mergedInto.id)} />
         </View>
       ) : null}
 
       {mergedDuplicates.length > 0 ? (
         <View style={{ gap: space[2] }}>
           <Text variant="label" color="textSecondary">
-            {`${mergedCountSentence(mergedDuplicates.length)}. They stay on record but are left out of every total.`}
+            {t.mergedStay(mergedCountSentence(mergedDuplicates.length))}
           </Text>
           {mergedDuplicates.map((dup) => (
             <Pressable
               key={dup.id}
               accessibilityRole="button"
-              accessibilityLabel={`Open ${dup.counterparty ?? "transaction"}`}
+              accessibilityLabel={t.openNamed(dup.counterparty ?? t.transactionLower)}
               onPress={() => onOpen(dup.id)}
               style={{
                 minHeight: MIN_TOUCH_TARGET,
@@ -81,7 +83,7 @@ export function DuplicatesCard({
               }}
             >
               <Text variant="label" color="accent">
-                {dup.counterparty ?? "Transaction"}
+                {dup.counterparty ?? t.transaction}
               </Text>
               <Text variant="caption" color="textMuted">
                 {`${duplicateSourceLabel(dup.source)} · ${formatDateTime(dup.occurredAt)}`}

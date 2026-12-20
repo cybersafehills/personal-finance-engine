@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { supabase } from "@/api/supabase";
 import { readableDb } from "@/offline/runtime";
 import { QueryError } from "@/features/transactions/queries";
@@ -28,7 +29,7 @@ export async function getCategoryOptions(): Promise<string[]> {
     }
     return mergeCategoryOptions(vocab, used.map((r) => r.category));
   }
-  if (!supabase) throw new QueryError("This build isn't connected to OneLedger yet.");
+  if (!supabase) throw new QueryError(getMessages().common.notConnected);
   const [vocab, used] = await Promise.all([
     supabase.from("workspace_categories").select("label").eq("is_archived", false),
     supabase

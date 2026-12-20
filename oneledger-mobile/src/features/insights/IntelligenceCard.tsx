@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -24,6 +25,7 @@ export function IntelligenceCard({ outlook, error }: { outlook: OutlookData | nu
   const hidden = amountsHidden || fullPrivacy;
   const { colors } = useTheme();
   const styles = useStyles();
+  const t = useMessages().insights;
   const data = outlook?.facts ?? null;
   const wallet = outlook?.wallet ?? null;
 
@@ -38,18 +40,18 @@ export function IntelligenceCard({ outlook, error }: { outlook: OutlookData | nu
 
   return (
     <HomeSection
-      title="Your money outlook"
-      subtitle="Will your money last, and what stands out"
-      action={<HomeLink label="See all" onPress={() => open()} />}
+      title={t.outlook.title}
+      subtitle={t.outlook.pageSubtitle}
+      action={<HomeLink label={t.card.seeAll} onPress={() => open()} />}
     >
-      {verdict ? <Pressable accessibilityRole="button" accessibilityHint="Opens your full money outlook" onPress={() => open("outlook")}><OutlookCard outlook={verdict} compact /></Pressable> : null}
+      {verdict ? <Pressable accessibilityRole="button" accessibilityHint={t.card.openHint} onPress={() => open("outlook")}><OutlookCard outlook={verdict} compact /></Pressable> : null}
       <View style={styles.rows}>
         {rows.map((row, i) => (
           <Pressable
             key={row.key}
             accessibilityRole="button"
             accessibilityLabel={`${row.title}. ${row.detail}`}
-            accessibilityHint="Opens this part of your money outlook"
+            accessibilityHint={t.card.partHint}
             onPress={() => open(row.key)}
             style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && styles.pressed]}
           >

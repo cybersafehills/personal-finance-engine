@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { formatMoney, type SupportedCurrency } from "@/lib/money";
 
 import type { Comparison } from "./types";
@@ -6,7 +7,7 @@ import type { Comparison } from "./types";
 export function formatBps(bps: number): string {
   const negative = bps < 0;
   const abs = Math.abs(Math.trunc(bps));
-  return `${negative ? "−" : ""}${Math.floor(abs / 100)}.${Math.floor((abs % 100) / 10)}%`;
+  return `${negative ? "−" : ""}${getMessages().insights.display.percent(Math.floor(abs / 100), Math.floor((abs % 100) / 10))}`;
 }
 
 /** Fraction 0-1 for a bar from basis points. */
@@ -20,14 +21,14 @@ export function bpsFraction(bps: number): number {
  * way; only the caller's colour choice differs).
  */
 export function compareText(c: Comparison, currency: SupportedCurrency): string {
+  const words = getMessages().insights.display;
   if (c.previousMinor === null || c.deltaMinor === null) {
-    return "No earlier period to compare with";
+    return words.noEarlier;
   }
-  const dir = c.deltaMinor === BigInt(0) ? "Same as" : c.deltaMinor > BigInt(0) ? "Up from" : "Down from";
-  if (c.deltaMinor === BigInt(0)) return "Same as the previous period";
-  const pct = c.deltaBps === null ? "" : ` (${formatBps(Math.abs(c.deltaBps))})`;
+  if (c.deltaMinor === BigInt(0)) return words.sameAsPrevious;
+  const pct = c.deltaBps === null ? "" : formatBps(Math.abs(c.deltaBps));
   const amount = formatMoney(c.deltaMinor < BigInt(0) ? -c.deltaMinor : c.deltaMinor, currency);
-  return `${dir} the previous period by ${amount}${pct}`;
+  return words.changed(c.deltaMinor > BigInt(0), amount, pct);
 }
 
 export function netTone(net: bigint): "positive" | "attention" | "neutral" {
@@ -36,14 +37,14 @@ export function netTone(net: bigint): "positive" | "attention" | "neutral" {
 
 /** A one-line, screen-reader friendly description of a category row. */
 export function categorySummary(category: string, amount: bigint, bps: number, count: number, currency: SupportedCurrency): string {
-  return `${category}: ${formatMoney(amount, currency)}, ${formatBps(bps)} of money out, ${count} ${count === 1 ? "transaction" : "transactions"}`;
+  return getMessages().insights.display.categorySummary(category, formatMoney(amount, currency), formatBps(bps), count);
 }
 
 export const DRILLDOWN_TITLES: Record<string, string> = {
-  money_in: "Money in",
-  money_out: "Money out",
-  transfers: "Transfers between your wallets",
-  pending: "Pending",
+  get money_in() { return getMessages().insights.overview.moneyIn; },
+  get money_out() { return getMessages().insights.overview.moneyOut; },
+  get transfers() { return getMessages().insights.overview.transfersTitle; },
+  get pending() { return getMessages().insights.overview.pending; },
   cash_out: "Cash withdrawals",
   refunds: "Refunds",
   account: "Wallet activity",

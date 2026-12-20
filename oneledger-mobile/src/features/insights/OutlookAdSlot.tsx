@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
@@ -15,12 +16,13 @@ import { radii, space } from "@/theme/tokens";
  */
 export function OutlookAdSlot() {
   const styles = useStyles();
+  const t = useMessages().insights.ad;
   if (!__DEV__) return null;
   return (
-    <View style={styles.slot} accessible accessibilityLabel="Advert space. Placeholder for a partner offer.">
-      <View style={styles.tag}><Text variant="caption" color="textMuted" style={{ fontWeight: "700" }}>ADVERT</Text></View>
-      <Text variant="bodyStrong" color="textSecondary">Advert space</Text>
-      <Text variant="caption" color="textMuted">A partner offer can appear here. It is always labelled and kept apart from your own figures.</Text>
+    <View style={styles.slot} accessible accessibilityLabel={t.a11y}>
+      <View style={styles.tag}><Text variant="caption" color="textMuted" style={{ fontWeight: "700" }}>{t.tag}</Text></View>
+      <Text variant="bodyStrong" color="textSecondary">{t.title}</Text>
+      <Text variant="caption" color="textMuted">{t.body}</Text>
     </View>
   );
 }

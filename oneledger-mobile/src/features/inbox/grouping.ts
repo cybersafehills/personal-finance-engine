@@ -4,17 +4,12 @@
 // instead of a wall of near-identical ones (for example dozens of payment
 // reconciliation conflicts). Pure, so it is unit-tested.
 
+import { getMessages } from "@/i18n/messages";
 import type { InboxItem, InboxPriority } from "./types";
 
 export const COLLAPSE_THRESHOLD = 4;
 
 const PRIORITIES: readonly InboxPriority[] = ["critical", "high", "normal"];
-
-const PRIORITY_TITLE: Record<InboxPriority, string> = {
-  critical: "Resolve first",
-  high: "Next up",
-  normal: "When ready",
-};
 
 export type InboxGroup = {
   type: "group";
@@ -78,7 +73,7 @@ export function groupInbox(items: readonly InboxItem[]): InboxSection[] {
         for (const item of run) data.push({ type: "item", item });
       }
     }
-    sections.push({ priority, title: `${PRIORITY_TITLE[priority]} (${inPriority.length})`, data });
+    sections.push({ priority, title: getMessages().activity.inbox.sectionTitle(getMessages().activity.inbox.priority[priority], inPriority.length), data });
   }
   return sections;
 }
