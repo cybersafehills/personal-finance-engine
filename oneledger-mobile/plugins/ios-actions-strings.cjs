@@ -65,13 +65,20 @@ function catalog(entries) {
 /** Localizable.xcstrings: titles, descriptions, widget and control text. */
 const localizable = () => catalog(Object.entries(FR));
 
-/** AppShortcuts.xcstrings: the spoken and typed phrases of the automatic App Shortcuts. */
-function appShortcuts() {
-  return catalog(ACTIONS.map(([, , , phrase]) => {
+/** The spoken and typed phrases of the automatic App Shortcuts, English → French. */
+function phrasePairs() {
+  return ACTIONS.map(([, , , phrase]) => {
     if (!PHRASES_FR[phrase]) throw new Error(`No French for the phrase "${phrase}"`);
     return [`${phrase} \${applicationName}`, `${PHRASES_FR[phrase]} \${applicationName}`];
-  }));
+  });
 }
+
+/**
+ * fr.lproj/AppShortcuts.strings. A String Catalog would be simpler, but Xcode accepts
+ * AppShortcuts.xcstrings only for apps whose minimum is iOS 17, and the app supports 16.4.
+ */
+const quote = text => `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+const appShortcuts = () => phrasePairs().map(([en, fr]) => `${quote(en)} = ${quote(fr)};`).join('\n') + '\n';
 
 /** InfoPlist.xcstrings: icon quick-action titles are looked up by their English title. */
 function infoPlist(titles) {
@@ -81,4 +88,4 @@ function infoPlist(titles) {
   }));
 }
 
-module.exports = { FR, PHRASES_FR, localizable, appShortcuts, infoPlist };
+module.exports = { FR, PHRASES_FR, localizable, appShortcuts, phrasePairs, infoPlist };

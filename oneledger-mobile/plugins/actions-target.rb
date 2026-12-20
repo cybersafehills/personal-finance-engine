@@ -34,6 +34,15 @@ def install_ledger_actions(root, host_name, identifier)
   strings = group.files.find { |f| f.path == 'Localizable.xcstrings' } || group.new_file('Localizable.xcstrings')
   ext.resources_build_phase.add_file_reference(strings, true)
   project.root_object.known_regions |= ['fr']
+  # French Siri and Shortcuts phrases for the app (fr.lproj/AppShortcuts.strings, written by the plugin).
+  host_group = project.main_group.find_subpath(host_name, false)
+  raise 'OneLedger host group missing' unless host_group
+  phrases = host_group.children.find { |c| c.isa == 'PBXVariantGroup' && c.name == 'AppShortcuts.strings' }
+  unless phrases
+    phrases = host_group.new_variant_group('AppShortcuts.strings')
+    phrases.new_reference('fr.lproj/AppShortcuts.strings').name = 'fr'
+  end
+  host.resources_build_phase.add_file_reference(phrases, true)
   host_info = Xcodeproj::Plist.read_from_path(File.join(root, host_name, 'Info.plist'))
   ext.build_configurations.each do |cfg|
     base = host.build_configurations.find { |c| c.name == cfg.name }.build_settings
