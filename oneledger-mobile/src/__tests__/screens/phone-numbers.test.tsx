@@ -6,6 +6,7 @@ const mockPhones = jest.fn();
 const mockSend = jest.fn();
 const mockCheck = jest.fn();
 
+jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ signOut: jest.fn() }), useSessionUserId: () => "user" }));
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/phone/api", () => ({ fetchPhones: () => mockPhones() }));
 jest.mock("@/features/onboarding/phone-verification", () => ({

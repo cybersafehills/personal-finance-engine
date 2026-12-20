@@ -3,7 +3,7 @@ import { PageHeader } from "../../../components/PageHeader";
 import { StepWizard } from "../../../components/ds/StepWizard";
 import { FinancialPreferencesOnboardingForm } from "../../../components/FinancialPreferencesOnboardingForm";
 import { getProfileOnboarding } from "../../../lib/queries";
-import { isPhoneVerificationEnabled } from "../../../lib/phone-numbers/gate";
+import { phoneVerificationForSession } from "../../../lib/phone-numbers/gate";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +27,7 @@ export default async function OnboardingPreferencesPage() {
       />
       <FinancialPreferencesOnboardingForm
         initial={profile}
-        nextHref={isPhoneVerificationEnabled() ? "/onboarding/phone" : "/onboarding"}
+        nextHref={await phoneVerificationForSession() ? "/onboarding/phone" : "/onboarding"}
       />
     </StepWizard>
   );

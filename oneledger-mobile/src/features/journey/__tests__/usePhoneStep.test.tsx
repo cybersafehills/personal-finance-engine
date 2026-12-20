@@ -36,6 +36,7 @@ function Harness() {
 
 beforeEach(() => {
   [mockSend, mockCheck, mockPrimary, mockContact, done].forEach((m) => m.mockClear());
+  mockCheck.mockReset();
   mockSend.mockReset().mockResolvedValue({ kind: "ok", body: { challengeId: "c1" } });
 });
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "../../components/PageHeader";
 import { getActiveWorkspaceId, getUserWorkspaces } from "../../lib/queries";
 import { isSpacesEnabled } from "../../lib/spaces/gate";
-import { isPhoneVerificationEnabled } from "../../lib/phone-numbers/gate";
+import { phoneVerificationForSession } from "../../lib/phone-numbers/gate";
 import { isSurfaceVisible } from "../../lib/experience-mode";
 import {
   isBusinessSurfacesEnabled,
@@ -32,7 +32,7 @@ export default async function SettingsPage() {
 
   const groups = visibleSettingsGroups({
     spacesEnabled: isSpacesEnabled(activeWorkspaceId),
-    phoneVerificationEnabled: isPhoneVerificationEnabled(),
+    phoneVerificationEnabled: await phoneVerificationForSession(),
     surfaceVisible: (surface) =>
       isSurfaceVisible(experienceMode, surface, { businessEnabled }),
   });

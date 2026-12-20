@@ -1,4 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as Crypto from "expo-crypto";
+import { useSession } from "@/features/auth/SessionProvider";
 import { Alert, View } from "react-native";
 
 import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
@@ -17,9 +19,18 @@ export default function PhoneNumbers() {
   const { manage: words, setup } = useMessages().phone;
   const load = useCallback(() => fetchPhones(), []);
   const { data, loading, refresh } = useQuery(load);
+  const { signOut } = useSession();
+  const operation = useRef<string | undefined>(undefined);
+  const [deadline, setDeadline] = useState(0);
+  const [now, setNow] = useState(Date.now);
+  const [reauth, setReauth] = useState(false);
+  const [askPrimary, setAskPrimary] = useState<string | null>(null);
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
+  const remaining = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const wait = (seconds: number) => { setDeadline(now + seconds * 1000); };
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
-  const [challenge, setChallenge] = useState<{ id: string; number: string } | null>(null);
+  const [challenge, setChallenge] = useState<{ id: string; number: string; pending?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -29,10 +40,18 @@ export default function PhoneNumbers() {
     setBusy(true);
     setProblem(null);
     setNotice(null);
+    setReauth(false);
     try {
       const res = await action();
       if (res.kind === "ok") done(res.body);
-      else setProblem(res.kind === "unavailable" ? words.unavailable : res.message);
+      else {
+        setProblem(res.kind === "unavailable" ? words.unavailable : res.message);
+        if (res.kind === "error") {
+          setReauth(res.status === "reauth");
+          if (res.retryAfter) wait(res.retryAfter);
+          if (res.status && res.status !== "wait") operation.current = undefined;
+        }
+      }
     } catch {
       setProblem(words.loadFailed);
     } finally {
@@ -43,14 +62,17 @@ export default function PhoneNumbers() {
   function send() {
     const number = normalizeRwandaMsisdn(phone);
     if (!number) return setProblem(words.badNumber);
-    void run(() => sendPhoneCode(number), (body) => {
+    operation.current ??= Crypto.randomUUID();
+    void run(() => sendPhoneCode(number, operation.current), (body) => {
+      operation.current = undefined;
+      wait(typeof body.retryAfter === "number" ? body.retryAfter : 0);
       if (body.alreadyVerified === true) return setNotice(words.alreadyVerified);
       setCode("");
-      setChallenge({ id: String(body.challengeId), number: formatLocalMsisdn(number) });
+      setChallenge({ id: String(body.challengeId), number: formatLocalMsisdn(number), pending: body.pending === true });
     });
   }
 
-  const change = (action: () => Promise<PhoneResult>) => void run(action, () => refresh());
+  const change = (action: () => Promise<PhoneResult>) => void run(action, () => { setAskPrimary(null); refresh(); });
 
   function confirmRemove(id: string, number: string) {
     Alert.alert(words.removeTitle, words.removeBody(number), [
@@ -90,21 +112,24 @@ export default function PhoneNumbers() {
       ) : null}
 
       {notice ? <Text accessibilityRole="alert">{notice}</Text> : null}
+      {reauth ? <Button label={setup.signIn} variant="secondary" onPress={() => void signOut()} /> : null}
+      {askPrimary ? <Card><Text>{setup.chooseSub}</Text><Button label={setup.useNew} disabled={busy} onPress={() => change(() => makePhonePrimary(askPrimary))} /><Button label={setup.keepFirst} variant="ghost" onPress={() => setAskPrimary(null)} /></Card> : null}
       {problem ? <Text color="attention" accessibilityRole="alert">{problem}</Text> : null}
 
       {data?.kind !== "ok" ? null : !enabled ? (
         <Text color="textMuted">{words.unavailable}</Text>
       ) : challenge ? (
         <Card style={{ gap: space[3] }}>
-          <Text>{setup.codeSub(challenge.number)}</Text>
-          <TextField label={setup.codeLabel} value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="sms-otp" textContentType="oneTimeCode" maxLength={6} />
+          <Text>{challenge.pending ? setup.pending : setup.codeSub(challenge.number)}</Text>
+          <TextField label={setup.codeLabel} autoFocus value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="sms-otp" textContentType="oneTimeCode" maxLength={6} />
           <Button
             label={setup.verify}
             fullWidth
             loading={busy}
             disabled={code.trim().length < 6}
-            onPress={() => void run(() => checkPhoneCode(challenge.id, code), () => { setChallenge(null); setPhone(""); setNotice(words.added); refresh(); })}
+            onPress={() => void run(() => checkPhoneCode(challenge.id, code), (body) => { setChallenge(null); setPhone(""); setNotice(words.added); if (body.isPrimary === false && typeof body.phoneId === "string") setAskPrimary(body.phoneId); refresh(); })}
           />
+          <Button label={remaining ? setup.countdown(remaining) : setup.resend} variant="secondary" fullWidth disabled={busy || remaining > 0} onPress={send} />
           <Button label={setup.changeNumber} variant="ghost" fullWidth disabled={busy} onPress={() => { setChallenge(null); setProblem(null); }} />
         </Card>
       ) : phones.length >= MAX_NUMBERS ? (
@@ -112,8 +137,8 @@ export default function PhoneNumbers() {
       ) : (
         <Card style={{ gap: space[3] }}>
           <Text variant="heading">{words.add}</Text>
-          <TextField label={setup.numberLabel} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={24} placeholder="078 812 3456" />
-          <Button label={words.sendCode} fullWidth loading={busy} disabled={!phone.trim()} onPress={send} />
+          <TextField label={setup.numberLabel} value={phone} onChangeText={(value) => { setPhone(value); operation.current = undefined; }} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={24} placeholder="078 812 3456" />
+          <Button label={remaining ? setup.countdown(remaining) : words.sendCode} fullWidth loading={busy} disabled={!phone.trim() || remaining > 0} onPress={send} />
         </Card>
       )}
     </Screen>
