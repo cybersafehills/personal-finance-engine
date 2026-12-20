@@ -21,6 +21,7 @@ import {
   repeatingLine, repeatingMonthlyTotal, repeatingTitle, sectionPlan, walkRows, worstOutlook,
   type SectionId, type SectionPlan,
 } from "@/features/insights/story";
+import { DismissButton } from "@/features/banners/DismissButton";
 import { useFirstVisit } from "@/features/insights/useFirstVisit";
 import { WhyThisInsight } from "@/features/insights/WhyThisInsight";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
@@ -149,6 +150,7 @@ function Intro({ deepLinked }: { deepLinked: boolean }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const t = useMessages().insights.outlook;
+  const banners = useMessages().insights.banners;
   // Someone who came for one section (a Home row) stays collapsed: an intro that loads late would push
   // the section they are scrolling to out of view.
   if (!((first && !deepLinked) || open)) {
@@ -160,7 +162,10 @@ function Intro({ deepLinked }: { deepLinked: boolean }) {
   }
   return (
     <Card style={{ gap: space[2] }}>
-      <Text variant="bodyStrong">{t.whatYouCanDo}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
+        <Text variant="bodyStrong" style={{ flex: 1 }}>{t.whatYouCanDo}</Text>
+        <DismissButton label={banners.pageIntro} onPress={() => { dismiss(); setOpen(false); }} style={{ marginVertical: -10, marginRight: -10 }} />
+      </View>
       <Text color="textSecondary">{t.intro}</Text>
       {[
         ["calendar", t.introLast],
