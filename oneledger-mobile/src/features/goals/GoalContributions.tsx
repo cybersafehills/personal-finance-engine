@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { formatAmount } from "../../../../web/shared/financial";
+import { getMessages, useMessages } from "@/i18n/messages";
+import { amountText } from "@/features/bills/server-words";
 import { Button, Text, TextField } from "@/components/ds";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useQuery } from "@/hooks/useQuery";
@@ -35,6 +36,8 @@ export function GoalContributions({ goal, workspaceId, userId, canContribute, ca
   onSaved(): void;
 }) {
   const { fullPrivacy } = usePrivacy();
+  const m = useMessages();
+  const words = m.planning.goals;
   const [editing, setEditing] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [amount, setAmount] = useState("");
@@ -59,7 +62,7 @@ export function GoalContributions({ goal, workspaceId, userId, canContribute, ca
         setStatus("retry");
         setDate(draft.date);
         setPendingAmount(draft.amount);
-        setMessage("A contribution is awaiting confirmation.");
+        setMessage(getMessages().planning.goals.pendingContribution);
       }
       setStorage("available");
     }).catch(() => { if (current) setStorage("unavailable"); });
@@ -72,11 +75,11 @@ export function GoalContributions({ goal, workspaceId, userId, canContribute, ca
     if (!request) {
       const minor = contributionMinor(amount, goal.currency);
       if (minor === null) {
-        setMessage(`Enter a positive amount in ${goal.currency} using the correct decimal places.`);
+        setMessage(words.amountInvalid(goal.currency));
         return;
       }
       if (!validDate(date)) {
-        setMessage("Enter a valid date on or before today (YYYY-MM-DD).");
+        setMessage(words.dateInvalid);
         return;
       }
       request = { id: getNewId(), userId, workspaceId, goalId: goal.id, currency: goal.currency, amount: minor, date };
@@ -93,7 +96,7 @@ export function GoalContributions({ goal, workspaceId, userId, canContribute, ca
       } catch {
         inFlight.current = false;
         setStatus("idle");
-        setMessage("Couldn’t prepare a safe retry on this device. Try again before recording the contribution.");
+        setMessage(words.prepareFailed);
         return;
       }
     }
@@ -101,7 +104,7 @@ export function GoalContributions({ goal, workspaceId, userId, canContribute, ca
     if (result === "retry") {
       inFlight.current = false;
       setStatus("retry");
-      setMessage("Couldn’t confirm the save. Retry this request or check contribution history before entering it again.");
+      setMessage(words.saveUnconfirmed);
       return;
     }
 
@@ -110,7 +113,7 @@ export function GoalContributions({ goal, workspaceId, userId, canContribute, ca
     } catch {
       inFlight.current = false;
       setStatus("retry");
-      setMessage(result === "saved" ? "Contribution recorded. Retry to clear the pending request from this device." : "Couldn’t clear the pending request. Try again.");
+      setMessage(result === "saved" ? words.recordedClearPending : words.clearPendingFailed);
       if (result === "saved") onSaved();
       return;
     }
@@ -119,61 +122,61 @@ export function GoalContributions({ goal, workspaceId, userId, canContribute, ca
     setPendingAmount(null);
     setStatus("idle");
     if (result === "denied") {
-      setMessage("Couldn’t record this contribution. Check your access and the goal’s status.");
+      setMessage(words.recordDenied);
       return;
     }
 
     setEditing(false);
     setAmount("");
-    setMessage("Contribution recorded.");
+    setMessage(words.recorded);
     onSaved();
     if (historyOpen) history.refresh();
   }
 
   return (
     <View style={{ gap: space[2] }}>
-      {storage === "unavailable" && canContribute ? <Text>Couldn’t check for a pending contribution. Reopen Goals to retry.</Text> : null}
+      {storage === "unavailable" && canContribute ? <Text>{words.pendingUnreadable}</Text> : null}
       {storage === "available" && (canContribute || status !== "idle") && editing ? (
         <>
-          <Text>Record money you already set aside. This does not move money.</Text>
+          <Text>{words.recordHint}</Text>
           {status === "retry" && pendingAmount !== null ? (
             <>
-              <Text>{fullPrivacy ? "Amount hidden" : formatAmount(pendingAmount, goal.currency, false)}</Text>
+              <Text>{fullPrivacy ? m.planning.amountHidden : amountText(pendingAmount, goal.currency)}</Text>
               <Text>{dayLabel(date)}</Text>
             </>
           ) : (
             <>
-              <TextField label={`Amount (${goal.currency})`} value={amount} onChangeText={setAmount}
+              <TextField label={words.amountLabel(goal.currency)} value={amount} onChangeText={setAmount}
                 keyboardType="decimal-pad" editable={status === "idle"} secureTextEntry={fullPrivacy} />
-              <TextField label="Contribution date (YYYY-MM-DD)" value={date} onChangeText={setDate}
+              <TextField label={words.contributionDate} value={date} onChangeText={setDate}
                 keyboardType="numbers-and-punctuation" editable={status === "idle"} maxLength={10} />
             </>
           )}
-          <Button label={status === "retry" ? "Retry save" : "Record contribution"} loading={status === "saving"} onPress={save} />
-          {status === "idle" ? <Button label="Cancel" variant="ghost" onPress={() => { setEditing(false); setMessage(null); setAmount(""); }} /> : null}
+          <Button label={status === "retry" ? words.retrySave : words.record} loading={status === "saving"} onPress={save} />
+          {status === "idle" ? <Button label={m.common.cancel} variant="ghost" onPress={() => { setEditing(false); setMessage(null); setAmount(""); }} /> : null}
         </>
       ) : canContribute && storage === "available" ? (
-        <Button label="Add contribution" variant="secondary" onPress={() => { setEditing(true); setDate(today()); setMessage(null); }} />
+        <Button label={words.add} variant="secondary" onPress={() => { setEditing(true); setDate(today()); setMessage(null); }} />
       ) : null}
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
-      <Button label={historyOpen ? "Hide contributions" : "Contribution history"} variant="ghost" onPress={() => setHistoryOpen(!historyOpen)} />
+      <Button label={historyOpen ? words.hideHistory : words.history} variant="ghost" onPress={() => setHistoryOpen(!historyOpen)} />
       {historyOpen && history.error ? (
         <>
-          <Text>Couldn’t load contributions.</Text>
-          <Button label="Retry history" variant="secondary" onPress={history.refresh} />
+          <Text>{words.historyFailed}</Text>
+          <Button label={words.retryHistory} variant="secondary" onPress={history.refresh} />
         </>
       ) : null}
-      {historyOpen && !history.data && !history.error ? <Text>Loading contributions…</Text> : null}
+      {historyOpen && !history.data && !history.error ? <Text>{words.historyLoading}</Text> : null}
       {historyOpen && history.data ? (
         <>
-          <Text variant="label">{history.data.length ? "Latest contributions" : "No contributions recorded yet."}</Text>
+          <Text variant="label">{history.data.length ? words.latest : words.none}</Text>
           {history.data.map((entry) => {
-            let amountLabel = "Amount unavailable";
-            try { amountLabel = formatAmount(entry.amount_minor, goal.currency, false); } catch { /* Unsafe amounts stay unavailable. */ }
+            let amountLabel = m.planning.amountUnavailable;
+            try { amountLabel = amountText(entry.amount_minor, goal.currency); } catch { /* Unsafe amounts stay unavailable. */ }
             return (
               <View key={entry.id}>
-                <Text>{fullPrivacy ? "Amount hidden" : amountLabel}</Text>
-                <Text variant="caption">{dayLabel(entry.contribution_date)} · {entry.source === "manual" ? "Recorded manually" : "Linked transaction"}</Text>
+                <Text>{fullPrivacy ? m.planning.amountHidden : amountLabel}</Text>
+                <Text variant="caption">{dayLabel(entry.contribution_date)} · {entry.source === "manual" ? words.manual : words.linked}</Text>
                 {goal.status !== "archived" && (canManage || entry.created_by === userId) ? (
                   <RemoveContributionControl scope={{ workspaceId, userId }} goalId={goal.id}
                     entryId={entry.id} dateLabel={dayLabel(entry.contribution_date)}

@@ -2,6 +2,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, View } from "react-native";
 
 import { Card, Text } from "@/components/ds";
+import { useMessages } from "@/i18n/messages";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
@@ -23,11 +24,12 @@ export function ShortcutTile() {
 
 export function PermissionPreview() {
   const styles = useStyles();
+  const m = useMessages();
   return (
     <Card style={{ gap: space[3] }}>
       <Text variant="bodyStrong" style={styles.centered}>Connect this iPhone?</Text>
       <View style={styles.choices}>
-        <View style={styles.choice}><Text variant="bodyStrong">Cancel</Text></View>
+        <View style={styles.choice}><Text variant="bodyStrong">{m.common.cancel}</Text></View>
         <View style={[styles.choice, styles.confirm]}><Text variant="bodyStrong" color="onSolid">OK</Text></View>
       </View>
     </Card>
@@ -37,11 +39,12 @@ export function PermissionPreview() {
 export function AutomationPreview() {
   const styles = useStyles();
   const { colors } = useTheme();
+  const m = useMessages();
   return (
     <Card style={styles.automation}>
       <Feather name="message-circle" size={24} color={colors.moneyPositive} />
       <View style={{ flex: 1 }}>
-        <Text variant="bodyStrong">When I get a message containing “RWF”</Text>
+        <Text variant="bodyStrong">{m.connect.iphone.whenMessage}</Text>
         <Text variant="caption" color="textMuted">{CAPTURE_SHORTCUT_NAME}</Text>
       </View>
       <View style={styles.switchTrack}><View style={styles.switchThumb} /></View>

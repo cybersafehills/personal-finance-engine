@@ -69,7 +69,7 @@ describe("showing recurring payments", () => {
       p({ status: "paused", amountMinor: 999999 }), p({ currency: "USD", amountMinor: 1000 })]);
     expect(totals.map(monthlyTotalText)).toEqual([
       "About RWF 163,000 going out · RWF 400,000 coming in a month",
-      "About USD 10.00 going out a month",
+      "About $10.00 going out a month",
     ]);
   });
 });

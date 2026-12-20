@@ -8,17 +8,20 @@ import { loadSupportRequest, markSupportSeen, sendSupportMessage, type SupportDe
 import { BODY_MAX, categoryLabel, statusLabel, statusVariant } from "@/features/support/model";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
+import { getLocale, INTL_TAG } from "@/i18n";
 
 // One request: the private thread with support, the resolution summary once
 // there is one, and the reply / reopen box. Message text renders as plain text.
 
 function when(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString(INTL_TAG[getLocale()], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 export default function SupportRequestScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const t = useMessages().account.support;
   const load = useCallback(async (): Promise<SupportDetail> => {
     const res = await loadSupportRequest(id);
     if (!res.ok) throw new Error(res.message);
@@ -38,7 +41,7 @@ export default function SupportRequestScreen() {
   async function send(kind: "reply" | "reopen") {
     if (busy || !data) return;
     if (!text.trim()) {
-      setProblem("Write a message first.");
+      setProblem(t.writeFirst);
       return;
     }
     setBusy(true);
@@ -55,37 +58,37 @@ export default function SupportRequestScreen() {
   return (
     <Screen>
       {loading && !data ? (
-        <Text variant="label" color="textMuted" accessibilityLiveRegion="polite">Loading…</Text>
+        <Text variant="label" color="textMuted" accessibilityLiveRegion="polite">{t.loading}</Text>
       ) : error && !data ? (
-        <EmptyState title={error} action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
+        <EmptyState title={error} action={<Button label={t.tryAgain} variant="secondary" onPress={refresh} />} />
       ) : data ? (
         <>
           <ScreenHeader title={data.subject} subtitle={`${data.ref} · ${categoryLabel(data.category)}`} />
           <View style={{ flexDirection: "row", gap: space[2] }}><Badge variant={statusVariant(data.status)}>{statusLabel(data.status)}</Badge></View>
-          {data.status === "waiting_for_you" ? <Card><Text variant="body">Support needs more information from you. Reply below.</Text></Card> : null}
+          {data.status === "waiting_for_you" ? <Card><Text variant="body">{t.needsInfo}</Text></Card> : null}
           {data.resolutionSummary ? (
             <Card style={{ gap: space[1] }}>
-              <Text variant="bodyStrong" accessibilityRole="header">How this was resolved</Text>
+              <Text variant="bodyStrong" accessibilityRole="header">{t.resolved}</Text>
               <Text variant="body" selectable>{data.resolutionSummary}</Text>
             </Card>
           ) : null}
-          <View style={{ gap: space[2] }} accessibilityLabel="Conversation">
+          <View style={{ gap: space[2] }} accessibilityLabel={t.conversation}>
             {data.messages.map((m) => (
               <Card key={m.id} style={{ gap: space[1], alignSelf: m.author === "customer" ? "flex-end" : "flex-start", maxWidth: "92%" }}>
-                <Text variant="caption" color="textMuted">{m.author === "customer" ? "You" : "OneLedger Support"} · {when(m.createdAt)}</Text>
+                <Text variant="caption" color="textMuted">{m.author === "customer" ? t.you : t.staff} · {when(m.createdAt)}</Text>
                 <Text variant="body" selectable>{m.body}</Text>
               </Card>
             ))}
           </View>
           {data.canReply || data.canReopen ? (
             <View style={{ gap: space[2] }}>
-              <TextField label={data.canReply ? "Your reply" : "What is still wrong?"} value={text} onChangeText={setText} maxLength={BODY_MAX} multiline />
-              <Text variant="caption" color="textMuted">Please don&apos;t include passwords, PINs or verification codes.</Text>
+              <TextField label={data.canReply ? t.yourReply : t.stillWrong} value={text} onChangeText={setText} maxLength={BODY_MAX} multiline />
+              <Text variant="caption" color="textMuted">{t.noSecrets}</Text>
               {problem ? <Text variant="label" color="attention" accessibilityRole="alert" accessibilityLiveRegion="assertive">{problem}</Text> : null}
-              <Button label={busy ? "Sending…" : data.canReply ? "Send reply" : "Reopen request"} disabled={busy} onPress={() => send(data.canReply ? "reply" : "reopen")} />
+              <Button label={busy ? t.sending : data.canReply ? t.sendReply : t.reopen} disabled={busy} onPress={() => send(data.canReply ? "reply" : "reopen")} />
             </View>
           ) : (
-            <Text variant="body" color="textSecondary">This request is closed. If you still need help, start a new request from Help &amp; support.</Text>
+            <Text variant="body" color="textSecondary">{t.closed}</Text>
           )}
         </>
       ) : null}

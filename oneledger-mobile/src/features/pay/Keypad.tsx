@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Text } from "@/components/ds";
 import { radii } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 const ROWS = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["", "0", "delete"]] as const;
 /** The phone's own layout: * and # beside 0, with delete moved beside the main button. */
@@ -13,6 +14,7 @@ const SYMBOL_ROWS = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["*", "0
 export function Keypad({ onDigit, onDelete, onClear, disabled = false, onLetters, symbols = false, symbolsDisabled = false }: { onDigit(d: string): void; onDelete(): void; onClear(): void; disabled?: boolean; /** Fills the empty cell with "ABC", for account IDs with letters. */ onLetters?: () => void; /** The phone's layout: * 0 # on the last row; the caller draws delete. */ symbols?: boolean; /** Dims * and # while the pad types an amount. */ symbolsDisabled?: boolean }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const m = useMessages().pay;
   // Shorter keys on short phones (still above the 44pt touch floor with the row spacing).
   const { height } = useWindowDimensions();
   const keyHeight = height < 740 ? 44 : 48;
@@ -23,7 +25,7 @@ export function Keypad({ onDigit, onDelete, onClear, disabled = false, onLetters
           {row.map((key, j) =>
             key === "" ? (
               onLetters ? (
-                <Pressable key="blank" accessibilityRole="button" accessibilityLabel="Type letters" disabled={disabled} onPress={onLetters} style={({ pressed }) => [styles.key, { height: keyHeight }, pressed && styles.pressed]}>
+                <Pressable key="blank" accessibilityRole="button" accessibilityLabel={m.keypad.letters} disabled={disabled} onPress={onLetters} style={({ pressed }) => [styles.key, { height: keyHeight }, pressed && styles.pressed]}>
                   <Text variant="bodyStrong" color="textMuted">ABC</Text>
                 </Pressable>
               ) : (
@@ -33,8 +35,8 @@ export function Keypad({ onDigit, onDelete, onClear, disabled = false, onLetters
               <Pressable
                 key={key}
                 accessibilityRole="button"
-                accessibilityLabel={key === "delete" ? "Delete last digit" : key === "*" ? "Star" : key === "#" ? "Hash" : key}
-                accessibilityHint={key === "delete" ? "Hold to clear the box" : undefined}
+                accessibilityLabel={key === "delete" ? m.keypad.deleteDigit : key === "*" ? m.keypad.star : key === "#" ? m.keypad.hash : key}
+                accessibilityHint={key === "delete" ? m.keypad.holdToClear : undefined}
                 disabled={disabled || (symbolsDisabled && (key === "*" || key === "#"))}
                 onPress={() => (key === "delete" ? onDelete() : onDigit(key))}
                 onLongPress={key === "delete" ? onClear : undefined}

@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { supabase } from "@/api/supabase";
 import { kigaliDateKey, kigaliDayBoundsUtc } from "@/lib/kigali-time";
 
@@ -74,7 +75,7 @@ export const TRANSACTIONS_PAGE_SIZE = 50;
 export class QueryError extends Error {}
 
 function client() {
-  if (!supabase) throw new QueryError("This build isn't connected to OneLedger yet.");
+  if (!supabase) throw new QueryError(getMessages().common.notConnected);
   return supabase;
 }
 
@@ -88,7 +89,7 @@ export type CurrentBalance = {
 };
 
 export async function getCurrentBalance(workspaceId?: string | null): Promise<CurrentBalance | null> {
-  if (workspaceId === null) throw new QueryError("Select a Space to see its balance.");
+  if (workspaceId === null) throw new QueryError(getMessages().activity.txn.selectSpaceBalance);
   const local = readableDb();
   if (local) {
     const rows = await local.all<{
@@ -144,7 +145,7 @@ async function readAllById<T>(
     if (error) throw new QueryError(error.message);
     if (!data?.length) return rows;
     rows.push(...(data as (T & { id: string })[]));
-    if (rows.length > MAX_TOTAL_ROWS) throw new QueryError("This Space has too many transactions to total on this device.");
+    if (rows.length > MAX_TOTAL_ROWS) throw new QueryError(getMessages().activity.txn.tooManyToTotal);
     after = rows[rows.length - 1].id;
   }
 }
@@ -198,7 +199,7 @@ export async function getTransactions({
   workspaceId?: string | null;
   accountId?: string;
 } = {}): Promise<TransactionRow[]> {
-  if (workspaceId === null) throw new QueryError("Select a Space to see its transactions.");
+  if (workspaceId === null) throw new QueryError(getMessages().activity.txn.selectSpaceTransactions);
   const local = readableDb();
   if (local) {
     const term = q ? safeSearchTerm(q) : "";
@@ -291,7 +292,7 @@ export async function getReviewQueue(): Promise<TransactionRow[]> {
 }
 
 export async function getReviewQueueCount(workspaceId?: string | null): Promise<number> {
-  if (workspaceId === null) throw new QueryError("Select a Space to see its review queue.");
+  if (workspaceId === null) throw new QueryError(getMessages().activity.txn.selectSpaceReview);
   let query = client()
     .from("transactions")
     .select("id", { count: "exact", head: true })
@@ -312,7 +313,7 @@ export type LifetimeTotals = LifetimeFlow & { accountCreatedIso: string | null }
  * silently stop at 1,000 transactions.
  */
 export async function getLifetimeFlowTotals(workspaceId?: string | null): Promise<LifetimeTotals> {
-  if (workspaceId === null) throw new QueryError("Select a Space to see its totals.");
+  if (workspaceId === null) throw new QueryError(getMessages().activity.txn.selectSpaceTotals);
   const db = client();
   const rows = await readAllById<LifetimeRow>((after) => {
     let query = db

@@ -1,4 +1,5 @@
 import { supabase } from "@/api/supabase";
+import { getMessages } from "@/i18n/messages";
 
 // The user stating their own balance. Runs as the signed-in user under RLS:
 // the database function checks they are a member, rejects a future time, writes
@@ -12,7 +13,8 @@ export async function recordBalance(args: {
   amountMinor: bigint;
   note?: string;
 }): Promise<RecordBalanceResult> {
-  if (!supabase) return { ok: false, message: "The app isn't connected yet." };
+  const errors = getMessages().spaces.wallets.errors;
+  if (!supabase) return { ok: false, message: errors.notConnected };
   const { error } = await supabase.rpc("record_manual_balance_observation", {
     p_account_id: args.accountId,
     p_amount_minor: args.amountMinor.toString(),
@@ -23,8 +25,8 @@ export async function recordBalance(args: {
     return {
       ok: false,
       message: /account_not_found/.test(error.message)
-        ? "That wallet couldn't be found."
-        : "Couldn't save your balance. Check your connection and try again.",
+        ? errors.notFound
+        : errors.saveFailed,
     };
   }
   return { ok: true };

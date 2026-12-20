@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -11,22 +12,23 @@ import { space } from "@/theme/tokens";
  */
 export function WhyThisInsight({ basis, period, method }: { basis: readonly string[]; period: string; method: string }) {
   const [open, setOpen] = useState(false);
+  const t = useMessages().insights.why;
   return (
     <View style={{ gap: space[1] }}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel="How is this worked out?"
+        accessibilityLabel={t.question}
         hitSlop={12}
         onPress={() => setOpen((value) => !value)}
       >
-        <Text variant="caption" color="accent">{open ? "Hide the details" : "How is this worked out?"}</Text>
+        <Text variant="caption" color="accent">{open ? t.hide : t.question}</Text>
       </Pressable>
       {open ? (
         <View style={{ gap: space[1] }}>
           {basis.map((line) => <Text key={line} variant="caption" color="textMuted">{`• ${line}`}</Text>)}
-          <Text variant="caption" color="textMuted">{`Time covered: ${period}`}</Text>
-          <Text variant="caption" color="textMuted">{`How: ${method}`}</Text>
+          <Text variant="caption" color="textMuted">{t.timeCovered(period)}</Text>
+          <Text variant="caption" color="textMuted">{t.how(method)}</Text>
         </View>
       ) : null}
     </View>

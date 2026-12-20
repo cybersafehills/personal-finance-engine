@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import Feather from "@expo/vector-icons/Feather";
 import type { ReactNode, RefObject } from "react";
 import { StyleSheet, View, type ViewInstance } from "react-native";
@@ -7,12 +8,12 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import type { Palette } from "@/theme/tokens";
 import { space } from "@/theme/tokens";
 
-import { TONE_STATUS, type SectionTone } from "./story";
+import type { SectionTone } from "./story";
 
 // One colour language for the whole outlook page, so a glance tells you what to read first:
 //   red    = needs attention now      amber = worth a look
 //   blue   = good to know             green = all good
-// Colour is never the only signal: every card also carries an icon and the words in `TONE_STATUS`.
+// Colour is never the only signal: every card also carries an icon and the words for its tone.
 
 type FeatherName = React.ComponentProps<typeof Feather>["name"];
 
@@ -38,14 +39,15 @@ export function SectionShell({ tone, icon, title, subtitle, anchor, children }: 
   const { colors } = useTheme();
   const styles = useStyles();
   const t = toneColors(colors, tone);
+  const status = useMessages().insights.story.status[tone];
   return (
-    <View ref={anchor} collapsable={false} style={[styles.card, { borderLeftColor: t.ink }]} accessibilityLabel={`${title}. ${TONE_STATUS[tone]}`}>
+    <View ref={anchor} collapsable={false} style={[styles.card, { borderLeftColor: t.ink }]} accessibilityLabel={`${title}. ${status}`}>
       <View style={[styles.band, { backgroundColor: t.wash }]}>
         <View style={[styles.badge, { borderColor: t.ink }]}><Feather name={icon} size={18} color={t.ink} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={styles.pill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Feather name={t.icon} size={12} color={t.ink} />
-            <Text variant="caption" style={{ color: t.ink, fontWeight: "700" }}>{TONE_STATUS[tone]}</Text>
+            <Text variant="caption" style={{ color: t.ink, fontWeight: "700" }}>{status}</Text>
           </View>
           <Text variant="heading" accessibilityRole="header">{title}</Text>
           <Text variant="caption" color="textSecondary">{subtitle}</Text>

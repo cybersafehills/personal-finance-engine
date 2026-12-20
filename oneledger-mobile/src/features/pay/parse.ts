@@ -1,6 +1,8 @@
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
 
 import type { PayConfig, PayInstruction, PayIntent, PhotoShare } from "./types";
+import { getMessages } from "@/i18n/messages";
+import { serverText } from "./server-text";
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
@@ -14,7 +16,7 @@ function parseInstruction(raw: unknown): PayInstruction | null {
     if (!raw.telHref.startsWith("tel:")) return null;
     return { ok: true, display: raw.display, telHref: raw.telHref };
   }
-  if (raw.ok === false && str(raw.error)) return { ok: false, error: raw.error };
+  if (raw.ok === false && str(raw.error)) return { ok: false, error: serverText(raw.error) };
   return null;
 }
 
@@ -62,7 +64,8 @@ export function parseConfigResponse(status: number, body: unknown): PayConfigRes
       appExperience: body.config.appExperience === true,
     };
   }
-  return { ok: false, ...failureForStatus(status, "Payments") };
+  const f = failureForStatus(status, "Payments");
+  return { ok: false, reason: f.reason, message: getMessages().pay.failure(f.reason, f.message, "payments") };
 }
 
 function parsePhotoShare(raw: unknown): PhotoShare | null {
@@ -79,8 +82,6 @@ export type PayIntentResult =
   | { ok: true; intent: PayIntent; existed: boolean; photoShare?: PhotoShare }
   | { ok: false; reason: "not_found" | "unavailable" | "unauthorized" | "mfa_required" | "error"; message: string };
 
-const NOT_FOUND = "That payment couldn't be found.";
-
 /**
  * One parser for the create, read and handoff responses (all `{ ok, intent }`).
  * A 4xx with a user-safe `message` (a refused amount, a turned-off feature) is
@@ -90,21 +91,21 @@ export function parseIntentResponse(status: number, body: unknown): PayIntentRes
   if (status === 200 && isRecord(body) && body.ok === true) {
     if (body.intent === null) {
       const gone = body.reason === "unavailable";
-      return { ok: false, reason: gone ? "unavailable" : "not_found", message: gone ? "Payments aren't available yet." : NOT_FOUND };
+      return { ok: false, reason: gone ? "unavailable" : "not_found", message: gone ? getMessages().pay.parse.unavailable : getMessages().pay.parse.notFound };
     }
     const intent = parseIntent(body.intent);
     if (intent) {
       const photoShare = parsePhotoShare(body.photoShare);
       return { ok: true, intent, existed: body.existed === true, ...(photoShare ? { photoShare } : {}) };
     }
-    return { ok: false, reason: "error", message: "The payment response wasn't understood." };
+    return { ok: false, reason: "error", message: getMessages().pay.parse.notUnderstood };
   }
   if (status === 404 && isRecord(body) && body.error === "not_found") {
-    return { ok: false, reason: "not_found", message: NOT_FOUND };
+    return { ok: false, reason: "not_found", message: getMessages().pay.parse.notFound };
   }
   if ((status === 403 || status === 409 || status === 422) && isRecord(body) && body.ok === false && str(body.message)) {
-    return { ok: false, reason: "error", message: body.message };
+    return { ok: false, reason: "error", message: serverText(body.message) };
   }
   const f = failureForStatus(status, "That payment");
-  return { ok: false, reason: f.reason, message: f.message };
+  return { ok: false, reason: f.reason, message: getMessages().pay.failure(f.reason, f.message, "thatPayment") };
 }

@@ -19,8 +19,22 @@ export type AuthTemplate = {
     | "email_change"
     | "reauthentication";
   subject: string;
+  subjectFr: string;
   build(assetBase: string): EmailOptions;
+  /** The same email in French: same design, same Supabase placeholders. */
+  buildFr(assetBase: string): EmailOptions;
 };
+
+/**
+ * The Go template test Supabase runs to pick a language: the account's
+ * user_metadata.locale, set at sign-up and whenever the language is changed.
+ * `print` keeps accounts with no locale from being a template error; they get English.
+ */
+export const IS_FRENCH = `eq (print .Data.locale) "fr"`;
+
+/** A subject holding both languages, for supabase/config.toml and the dashboard. */
+export const bilingualSubject = (t: AuthTemplate): string =>
+  `{{ if ${IS_FRENCH} }}${t.subjectFr}{{ else }}${t.subject}{{ end }}`;
 
 /** The images are served from the app's host (see EMAIL_ASSET_ORIGIN); links in the footer go to the site. */
 export const ASSET_BASE = EMAIL_ASSET_ORIGIN;
@@ -38,7 +52,7 @@ const IGNORE = "If you didn't ask for this, you can safely ignore this email.";
 const noShare =
   "Never share this code with anyone. OneLedger will never ask for it.";
 
-export const AUTH_TEMPLATES: AuthTemplate[] = [
+const ENGLISH: Omit<AuthTemplate, "subjectFr" | "buildFr">[] = [
   {
     file: "confirmation.html",
     key: "confirmation",
@@ -229,3 +243,109 @@ export const AUTH_TEMPLATES: AuthTemplate[] = [
     }),
   },
 ];
+
+const IGNORE_FR = "Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet e-mail.";
+const noShareFr = "Ne communiquez ce code à personne. OneLedger ne vous le demandera jamais.";
+
+const french = (assetBase: string, options: Omit<EmailOptions, "assetBase" | "homeUrl" | "lang">): EmailOptions => ({
+  ...options,
+  assetBase,
+  homeUrl: "{{ .SiteURL }}",
+  lang: "fr",
+});
+
+const FRENCH: Record<AuthTemplate["key"], Pick<AuthTemplate, "subjectFr" | "buildFr">> = {
+  confirmation: {
+    subjectFr: "Confirmez votre e-mail OneLedger",
+    buildFr: (assetBase) =>
+      french(assetBase, {
+        preheader: "Votre code OneLedger est {{ .Token }}",
+        heading: "Confirmez votre e-mail",
+        mascot: mascot("confirm-email"),
+        reason: "Vous recevez ce message parce qu'un compte OneLedger a été créé avec cette adresse.",
+        blocks: [
+          { type: "p", html: "Bienvenue sur OneLedger. Saisissez ce code dans l'application ou sur le site pour terminer la création de votre compte." },
+          { type: "code", code: "{{ .Token }}", hint: `Valable une heure. ${noShareFr}` },
+          { type: "small", html: "Vous préférez toucher un lien\u00a0? Utilisez plutôt le bouton." },
+          { type: "button", label: "Confirmer mon e-mail", href: "{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" },
+          { type: "note", html: `Vous ne vous êtes pas inscrit\u00a0? ${IGNORE_FR} Aucun compte n'est utilisé tant que le code n'est pas saisi.` },
+        ],
+      }),
+  },
+  invite: {
+    subjectFr: "Vous êtes invité sur OneLedger",
+    buildFr: (assetBase) =>
+      french(assetBase, {
+        preheader: "Acceptez votre invitation et choisissez un mot de passe.",
+        heading: "Vous êtes invité sur OneLedger",
+        mascot: mascot("invitation"),
+        reason: "Vous recevez ce message parce que quelqu'un a invité cette adresse sur OneLedger.",
+        blocks: [
+          { type: "p", html: "Vous êtes invité à rejoindre OneLedger. Acceptez l'invitation pour choisir votre mot de passe et commencer." },
+          { type: "button", label: "Accepter l'invitation", href: "{{ .ConfirmationURL }}" },
+          { type: "note", html: `Vous ne l'attendiez pas\u00a0? ${IGNORE_FR}` },
+        ],
+      }),
+  },
+  magic_link: {
+    subjectFr: "Votre code de connexion OneLedger",
+    buildFr: (assetBase) =>
+      french(assetBase, {
+        preheader: "Votre code de connexion est {{ .Token }}",
+        heading: "Votre code de connexion",
+        reason: "Vous recevez ce message parce qu'une connexion a été demandée pour cette adresse.",
+        blocks: [
+          { type: "p", html: "Saisissez ce code pour vous connecter à OneLedger." },
+          { type: "code", code: "{{ .Token }}", hint: `Valable une heure. ${noShareFr}` },
+          { type: "small", html: "Ou touchez le bouton pour vous connecter sur cet appareil." },
+          { type: "button", label: "Se connecter", href: "{{ .ConfirmationURL }}" },
+          { type: "note", warn: true, html: `Vous n'avez pas essayé de vous connecter\u00a0? ${IGNORE_FR} Si ces messages se répètent, changez votre mot de passe.` },
+        ],
+      }),
+  },
+  recovery: {
+    subjectFr: "Réinitialisez votre mot de passe OneLedger",
+    buildFr: (assetBase) =>
+      french(assetBase, {
+        preheader: "Choisissez un nouveau mot de passe pour votre compte OneLedger.",
+        heading: "Réinitialisez votre mot de passe",
+        reason: "Vous recevez ce message parce qu'une réinitialisation du mot de passe a été demandée pour cette adresse.",
+        blocks: [
+          { type: "p", html: "Nous avons reçu une demande de réinitialisation du mot de passe de votre compte OneLedger. Touchez le bouton pour en choisir un nouveau." },
+          { type: "button", label: "Choisir un nouveau mot de passe", href: "{{ .ConfirmationURL }}" },
+          { type: "small", html: "Ouvrez le lien dans le navigateur où vous avez fait la demande." },
+          { type: "note", warn: true, html: `Vous n'avez rien demandé\u00a0? ${IGNORE_FR} Votre mot de passe ne change pas.` },
+        ],
+      }),
+  },
+  email_change: {
+    subjectFr: "Confirmez votre nouvel e-mail OneLedger",
+    buildFr: (assetBase) =>
+      french(assetBase, {
+        preheader: "Confirmez le changement vers {{ .NewEmail }}.",
+        heading: "Confirmez votre nouvel e-mail",
+        reason: "Vous recevez ce message parce qu'un changement d'e-mail a été demandé sur un compte OneLedger.",
+        blocks: [
+          { type: "p", html: "Vous avez demandé à remplacer l'e-mail de votre compte OneLedger, <strong>{{ .Email }}</strong>, par <strong>{{ .NewEmail }}</strong>." },
+          { type: "button", label: "Confirmer le nouvel e-mail", href: "{{ .ConfirmationURL }}" },
+          { type: "note", warn: true, html: `Vous n'avez rien demandé\u00a0? ${IGNORE_FR} Changez alors votre mot de passe, au cas où quelqu'un d'autre aurait accès à votre compte.` },
+        ],
+      }),
+  },
+  reauthentication: {
+    subjectFr: "Votre code de confirmation OneLedger",
+    buildFr: (assetBase) =>
+      french(assetBase, {
+        preheader: "Votre code de confirmation est {{ .Token }}",
+        heading: "Confirmez votre identité",
+        reason: "Vous recevez ce message parce qu'une modification sensible a été lancée sur votre compte OneLedger.",
+        blocks: [
+          { type: "p", html: "Saisissez ce code pour confirmer une modification sensible de votre compte." },
+          { type: "code", code: "{{ .Token }}", hint: `Valable peu de temps. ${noShareFr}` },
+          { type: "note", warn: true, html: "Vous n'avez lancé aucune modification\u00a0? Changez votre mot de passe sans attendre." },
+        ],
+      }),
+  },
+};
+
+export const AUTH_TEMPLATES: AuthTemplate[] = ENGLISH.map((t) => ({ ...t, ...FRENCH[t.key] }));

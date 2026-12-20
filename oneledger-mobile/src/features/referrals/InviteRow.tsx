@@ -2,7 +2,8 @@ import { useCallback } from "react";
 
 import { MenuRow } from "@/features/settings/MenuUI";
 import { useQuery } from "@/hooks/useQuery";
-import { offerTitle, type ReferralSummary } from "../../../../web/shared/referrals";
+import { getMessages } from "@/i18n/messages";
+import { type ReferralSummary } from "../../../../web/shared/referrals";
 
 import { loadReferrals } from "./actions";
 
@@ -11,9 +12,10 @@ export const REFERRALS_KEY = "referrals";
 
 /** One line on what is worth opening the page for now. */
 export function inviteHint(s: ReferralSummary | null, fallback: string): string {
-  if (s?.invitation?.status === "attributed" && s.invitation.rewards) return "Your free days are waiting. See what is left to do.";
-  if (s?.canApply && s.offer?.friendDays) return "Invited by a friend? Add their code.";
-  return s?.offer ? offerTitle(s.offer) : fallback;
+  const m = getMessages().growth.referrals;
+  if (s?.invitation?.status === "attributed" && s.invitation.rewards) return m.hintWaiting;
+  if (s?.canApply && s.offer?.friendDays) return m.hintAddCode;
+  return s?.offer ? m.offerTitle(s.offer) : fallback;
 }
 
 /** Invite friends in More. The second line is always there, so the row never changes height when the offer arrives. */

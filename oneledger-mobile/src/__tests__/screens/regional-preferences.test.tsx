@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import RegionalPreferences, { RegionEditor } from "@/app/(app)/regional-preferences";
 import { payBelongs } from "@/components/shell/NavigationChrome";
 import { DEFAULT_AVATAR, type Profile } from "@/features/profile/model";
+import { resetLocaleForTests } from "@/i18n/store";
 
 const mockRpc = jest.fn();
 const mockUpdate = jest.fn();
@@ -23,6 +24,8 @@ const choose = async (field: string, choice: string) => {
   await fireEvent.press(screen.getByRole("radio", { name: choice }));
 };
 const save = () => fireEvent.press(screen.getByRole("button", { name: "Save preferences" }));
+
+afterEach(() => resetLocaleForTests());
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -49,9 +52,10 @@ it("saves currency, time zone and language together, and only when asked", async
   await save();
   await waitFor(() => expect(mockRpc).toHaveBeenCalledWith("save_onboarding_preferences", { p_preferred_currency: "KES", p_timezone: "Africa/Nairobi", p_locale: "fr" }));
   expect(mockUpdate).not.toHaveBeenCalled();
-  expect(await screen.findByText("Regional preferences saved.")).toBeTruthy();
+  // French applies at once, so the page (and its success line) is already in French.
+  expect(await screen.findByText("Préférences régionales enregistrées.")).toBeTruthy();
   expect(mockRefresh).toHaveBeenCalled();
-  expect(screen.queryByRole("button", { name: "Save preferences" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Enregistrer les préférences" })).toBeNull();
 });
 
 it("changes only the country on the person's own profile, leaving currency and name alone", async () => {

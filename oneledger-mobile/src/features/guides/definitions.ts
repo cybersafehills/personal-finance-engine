@@ -1,3 +1,5 @@
+import { getMessages, type Messages } from "@/i18n/messages";
+
 import type { GuideId } from "./model";
 
 export const GUIDE_REVISION = 3;
@@ -27,110 +29,116 @@ export type GuideDefinition = {
 };
 type StepInput = Omit<GuideStep, "section" | "sectionTitle" | "action"> & { action?: string };
 function section(id: string, title: string, steps: StepInput[]): GuideStep[] {
-  return steps.map(step => ({ ...step, section: id, sectionTitle: title, action: step.action ?? "Next" }));
+  return steps.map(step => ({ ...step, section: id, sectionTitle: title, action: step.action ?? getMessages().insights.guides.provider.next }));
 }
-function tool(id: string, title: string, route: string, pageAnchor: string, body: string): GuideStep[] {
-  return section(id, title, [
-    { id: `${id}-entry`, anchor: `tool-${route}`, route: "/more", title: `Find ${title.toLowerCase()} here`, body: `Open ${title} from More.`, action: `Open ${title}`, entry: true },
-    { id: `${id}-page`, anchor: pageAnchor, route, title, body },
+function tool(id: string, words: Messages["insights"]["guides"]["tools"]["people"], route: string, pageAnchor: string): GuideStep[] {
+  return section(id, words.title, [
+    { id: `${id}-entry`, anchor: `tool-${route}`, route: "/more", title: words.findTitle, body: words.findBody, action: words.open, entry: true },
+    { id: `${id}-page`, anchor: pageAnchor, route, title: words.title, body: words.body },
   ]);
 }
+/** Built in the chosen language at call time; ids, anchors and routes never change. */
 export function guideDefinitions(ios: boolean): GuideDefinition[] {
-  const home = section("home", "Home", [
-    { id: "home-wallet", anchor: "overview", route: "/", title: "Your money at a glance", body: "See your balances and recent activity here. Tap the eye on a wallet to hide its amount." },
-    { id: "home-add", anchor: "add-transaction", route: "/", title: "Cash counts, too", body: "Use the Add or Record button for cash or missing activity. Recording it does not send money." },
-    { id: "home-cash-flow", anchor: "home-cash-flow", route: "/", title: "Follow money in and money out", body: "Under the trend graph, open cash flow details to compare money received and spent. Expand Trends if it is closed." },
-    { id: "home-recent", anchor: "home-recent", route: "/", title: "Your latest activity", body: "Recent transactions give you a quick check. View all opens the full list, where you can search and filter." },
-    { id: "home-spending", anchor: "home-spending", route: "/", title: "Understand your spending", body: "Expand this section to see spending by category. Pin it to keep it open." },
-    { id: "home-trends", anchor: "home-trends", route: "/", title: "Look beyond today", body: "Expand Trends to compare activity over time. New accounts may not have enough data yet." },
+  const w = getMessages().insights.guides;
+  const text = (id: Exclude<keyof typeof w.steps, "orientation-search" | "add-entry">) => {
+    const step: { title: string; body: string; bodyIos?: string; action?: string } = w.steps[id];
+    return { title: step.title, body: ios && step.bodyIos ? step.bodyIos : step.body, ...(step.action ? { action: step.action } : {}) };
+  };
+  const home = section("home", w.sections.home, [
+    { id: "home-wallet", anchor: "overview", route: "/", ...text("home-wallet") },
+    { id: "home-add", anchor: "add-transaction", route: "/", ...text("home-add") },
+    { id: "home-cash-flow", anchor: "home-cash-flow", route: "/", ...text("home-cash-flow") },
+    { id: "home-recent", anchor: "home-recent", route: "/", ...text("home-recent") },
+    { id: "home-spending", anchor: "home-spending", route: "/", ...text("home-spending") },
+    { id: "home-trends", anchor: "home-trends", route: "/", ...text("home-trends") },
   ]);
-  const wallets = section("wallets", "Wallets", [
-    { id: "wallets-entry", anchor: "home-wallets-manage", route: "/", title: "Keep your accounts together", body: "All wallets opens the accounts you can see in this Space.", action: "Open Wallets" },
-    { id: "wallets-page", anchor: "page-wallets", route: "/wallets", title: "A place for each balance", body: "Open a wallet for its balance and activity. Check the source and last-update time." },
+  const wallets = section("wallets", w.sections.wallets, [
+    { id: "wallets-entry", anchor: "home-wallets-manage", route: "/", ...text("wallets-entry") },
+    { id: "wallets-page", anchor: "page-wallets", route: "/wallets", ...text("wallets-page") },
   ]);
-  const transaction = section("transaction", "Transactions", [
-    { id: "transactions-entry", anchor: "nav-transactions", route: "/", title: "Every transaction lives here", body: "Open Transactions to find your recorded activity.", action: "Show transactions" },
-    { id: "transactions-search", anchor: "transactions-search", route: "/transactions", title: "Find a particular transaction", body: "Search by name, reference or category. You can use this even when you have months of activity." },
-    { id: "transactions-filters", anchor: "transactions-filters", route: "/transactions", title: "Narrow the list", body: "Use filters to narrow your activity. Clear them to see the complete list again." },
-    { id: "transaction-open", anchor: "first-transaction", route: "/transactions", title: "There is more behind each row", body: "Open a recorded transaction to inspect its details. No example records are created.", action: "Open transaction", follow: true },
-    { id: "transaction-category", anchor: "transaction-category", title: "Give your spending some meaning", body: "Check that the category matches what happened. Categories feed your spending summaries and budgets." },
+  const transaction = section("transaction", w.sections.transaction, [
+    { id: "transactions-entry", anchor: "nav-transactions", route: "/", ...text("transactions-entry") },
+    { id: "transactions-search", anchor: "transactions-search", route: "/transactions", ...text("transactions-search") },
+    { id: "transactions-filters", anchor: "transactions-filters", route: "/transactions", ...text("transactions-filters") },
+    { id: "transaction-open", anchor: "first-transaction", route: "/transactions", ...text("transaction-open"), follow: true },
+    { id: "transaction-category", anchor: "transaction-category", ...text("transaction-category") },
   ]);
-  const inbox = section("inbox", "Inbox & reviews", [
-    { id: "review-entry", anchor: "review-queue", route: "/transactions", title: "Know what needs attention", body: "Open Inbox to check items awaiting review. They are separate from confirmed activity.", action: "Open Inbox" },
-    { id: "review-page", anchor: "page-inbox", route: "/inbox", title: "Review before deciding", body: "Check the source before making a decision. An empty queue means nothing needs review." },
+  const inbox = section("inbox", w.sections.inbox, [
+    { id: "review-entry", anchor: "review-queue", route: "/transactions", ...text("review-entry") },
+    { id: "review-page", anchor: "page-inbox", route: "/inbox", ...text("review-page") },
   ]);
-  const plan = section("plan", "Plan", [
-    { id: "plan-entry", anchor: "nav-plan", route: "/", title: "Make room for what matters", body: "Open Plan to follow your current budget.", action: "Show Plan" },
-    { id: "plan-page", anchor: "page-plan", route: "/plan", title: "Your plan starts here", body: "Your current budget appears here. Use the setup option when you are ready to create one." },
-    { id: "plan-progress", anchor: "budget-progress", route: "/plan", title: "See how much room is left", body: "Compare spending with your budget. Check the remaining amount and any data-coverage notices." },
+  const plan = section("plan", w.sections.plan, [
+    { id: "plan-entry", anchor: "nav-plan", route: "/", ...text("plan-entry") },
+    { id: "plan-page", anchor: "page-plan", route: "/plan", ...text("plan-page") },
+    { id: "plan-progress", anchor: "budget-progress", route: "/plan", ...text("plan-progress") },
   ]);
-  const documents = section("documents", "Reports & statements", [
-    { id: "reports-entry", anchor: "reports-entry", route: "/more", title: "Find your daily summaries", body: "Open Reports in More to find your saved daily summaries.", action: "Open Reports", entry: true },
-    { id: "reports-page", anchor: "page-reports", route: "/reports", title: "Read a saved snapshot", body: "Open an available report to read or download it. A new account may have no reports yet." },
-    { id: "statements-entry", anchor: "statements-entry", route: "/more", title: "Find a record for a period", body: "Open Statements for activity records covering selected accounts and dates.", action: "Open Statements", entry: true },
-    { id: "statements-page", anchor: "page-statements", route: "/statements", title: "Check coverage before exporting", body: "Check the accounts, dates and coverage notes before downloading. These are OneLedger records, not provider statements." },
+  const documents = section("documents", w.sections.documents, [
+    { id: "reports-entry", anchor: "reports-entry", route: "/more", ...text("reports-entry"), entry: true },
+    { id: "reports-page", anchor: "page-reports", route: "/reports", ...text("reports-page") },
+    { id: "statements-entry", anchor: "statements-entry", route: "/more", ...text("statements-entry"), entry: true },
+    { id: "statements-page", anchor: "page-statements", route: "/statements", ...text("statements-page") },
   ]);
-  const pay = section("pay", "Pay & Services", [
-    { id: "pay-entry", anchor: "pay-launcher", route: "/", title: "Your payment tools start here", body: "Open Pay to see available options. This guide never starts a payment.", action: "Show Pay", entry: true },
-    { id: "pay-page", anchor: "pay-overview", route: "/pay-sheet", title: "Choose the right payment tool", body: "Choose a payment or service here. You confirm with your provider; never share your PIN." },
-    { id: "pay-scan", anchor: "pay-scan", route: "/pay-sheet", title: "Scan when a merchant shows a code", body: "Scan reads a supported code or merchant poster. You review the details next; this guide keeps the camera closed." },
-    { id: "pay-request", anchor: "pay-request", route: "/pay-sheet", title: "Ask someone to pay you", body: "Request payment prepares a link to share. The other person chooses whether to pay. This guide creates no requests and shares no links." },
-    { id: "pay-services", anchor: "pay-services", route: "/pay-sheet", title: "Find payments and services", body: "Use the available tiles for payments or services. Review every detail before confirming with your provider." },
+  const pay = section("pay", w.sections.pay, [
+    { id: "pay-entry", anchor: "pay-launcher", route: "/", ...text("pay-entry"), entry: true },
+    { id: "pay-page", anchor: "pay-overview", route: "/pay-sheet", ...text("pay-page") },
+    { id: "pay-scan", anchor: "pay-scan", route: "/pay-sheet", ...text("pay-scan") },
+    { id: "pay-request", anchor: "pay-request", route: "/pay-sheet", ...text("pay-request") },
+    { id: "pay-services", anchor: "pay-services", route: "/pay-sheet", ...text("pay-services") },
   ]);
-  const recording = section("recording", "Automatic Tracking", [
-    { id: "recording-entry", anchor: "setting-automatic-tracking", route: "/settings", title: "Let your phone help", body: ios ? "Find iPhone Shortcut setup here. You choose what to enable." : "Find Automatic Tracking setup here. Notification access remains your choice.", action: "Open tracking", follow: true, entry: true },
-    { id: "recording-page", anchor: "recording-page", route: ios ? "/shortcuts" : "/connect", title: "Understand the setup before enabling it", body: ios ? "Setup is three short steps. This guide installs nothing and changes no device settings." : "Read what OneLedger receives before granting access. This guide changes no permissions." },
+  const recording = section("recording", w.sections.recording, [
+    { id: "recording-entry", anchor: "setting-automatic-tracking", route: "/settings", ...text("recording-entry"), follow: true, entry: true },
+    { id: "recording-page", anchor: "recording-page", route: ios ? "/shortcuts" : "/connect", ...text("recording-page") },
   ]);
-  const spaces = section("spaces", "Spaces", [
-    { id: "spaces-entry", anchor: "space-switcher", route: "/", title: "Check which Space you are in", body: "This is your active Space. Switching changes the activity you see, without automatically sharing an account." },
-    { id: "spaces-settings", anchor: "tool-/space-members", route: "/more", title: "Find members and access", body: "Open Spaces & members to inspect membership and roles.", action: "Open Spaces & members" },
-    { id: "spaces-page", anchor: "spaces-page", route: "/space-members", title: "Know who belongs to this Space", body: "Check members and roles here. Invites and access changes always require a separate action." },
+  const spaces = section("spaces", w.sections.spaces, [
+    { id: "spaces-entry", anchor: "space-switcher", route: "/", ...text("spaces-entry") },
+    { id: "spaces-settings", anchor: "tool-/space-members", route: "/more", ...text("spaces-settings") },
+    { id: "spaces-page", anchor: "spaces-page", route: "/space-members", ...text("spaces-page") },
   ]);
-  const settings = section("settings", "Settings & privacy", [
-    { id: "settings-entry", anchor: "tool-/settings", route: "/more", title: "Personalize OneLedger", body: "Settings holds your profile, appearance, notifications, app lock and tracking.", action: "Open Settings", entry: true },
-    { id: "settings-page", anchor: "page-settings", route: "/settings", title: "Your preferences in one place", body: "Use these groups to find the setting you need. A browser arrow identifies tools that open on the web; the tour keeps you inside the app." },
-    { id: "profile-entry", anchor: "setting-profile", route: "/settings", title: "Your profile and regional defaults", body: "Your profile holds your personal details and regional preferences. You decide whether to edit and save them.", action: "Open Profile" },
-    { id: "profile-page", anchor: "profile-page", route: "/profile", title: "Review before saving profile changes", body: "Check your profile details here. Fields and photo actions stay under your control; moving through this tour saves nothing." },
-    { id: "appearance-entry", anchor: "setting-appearance", route: "/settings", title: "Choose a comfortable appearance", body: "Appearance lets you use a light theme, a dark theme or your phone’s setting.", action: "Open Appearance" },
-    { id: "appearance-page", anchor: "page-appearance", route: "/appearance", title: "Follow your phone or choose a theme", body: "Select a theme here when you want to change it. The tour leaves your current preference in place." },
-    { id: "security-entry", anchor: "setting-security", route: "/settings", title: "Protect access on this phone", body: "App lock helps protect the app when you return to it. Its availability depends on your device.", action: "Open App lock" },
-    { id: "security-page", anchor: "page-app-lock", route: "/security", title: "App lock is your choice", body: "Read the available lock options here. Enabling or disabling protection requires its own action and device verification; the tour changes nothing." },
-    { id: "accounts-entry", anchor: "tool-/accounts", route: "/more", title: "Accounts, imports and sharing", body: "Financial accounts is here, with Import a statement under Documents. Use them later to add accounts or past activity. The tour does not alter your data." },
+  const settings = section("settings", w.sections.settings, [
+    { id: "settings-entry", anchor: "tool-/settings", route: "/more", ...text("settings-entry"), entry: true },
+    { id: "settings-page", anchor: "page-settings", route: "/settings", ...text("settings-page") },
+    { id: "profile-entry", anchor: "setting-profile", route: "/settings", ...text("profile-entry") },
+    { id: "profile-page", anchor: "profile-page", route: "/profile", ...text("profile-page") },
+    { id: "appearance-entry", anchor: "setting-appearance", route: "/settings", ...text("appearance-entry") },
+    { id: "appearance-page", anchor: "page-appearance", route: "/appearance", ...text("appearance-page") },
+    { id: "security-entry", anchor: "setting-security", route: "/settings", ...text("security-entry") },
+    { id: "security-page", anchor: "page-app-lock", route: "/security", ...text("security-page") },
+    { id: "accounts-entry", anchor: "tool-/accounts", route: "/more", ...text("accounts-entry") },
   ]);
   const short = (id: GuideId, title: string, group: GuideGroup, description: string, icon: GuideDefinition["icon"], steps: GuideStep[]): GuideDefinition => ({
     id, title, group, description, icon, steps,
-    missing: "This item needs data or setup first. Skip it now, or return later.",
+    missing: w.missing,
   });
   return [
-    short("orientation", "Your first look", "Start here", "Home, activity and where to find your tools", "compass", [home[0], transaction[0], { ...transaction[1], id: "orientation-search", body: "Search your activity here. Other tools and short guides are always available in More." }]),
-    short("wallets", "Check a wallet balance", "Start here", "Find your accounts and check balance freshness", "compass", wallets),
-    short("add", "Record cash or missing activity", "Start here", "Find manual entry and review before saving", "list", section("add", "Record a transaction", [
-      { ...home[1], id: "add-entry", action: "Open manual entry" },
-      { id: "add-page", anchor: "page-add-a-transaction", route: "/add-transaction", title: "Choose the account and amount", body: "Enter the details, then review before saving. This guide records nothing and never sends money." },
+    short("orientation", w.list.orientation.title, "Start here", w.list.orientation.description, "compass", [home[0], transaction[0], { ...transaction[1], id: "orientation-search", body: w.steps["orientation-search"].body }]),
+    short("wallets", w.list.wallets.title, "Start here", w.list.wallets.description, "compass", wallets),
+    short("add", w.list.add.title, "Start here", w.list.add.description, "list", section("add", w.sections.add, [
+      { ...home[1], id: "add-entry", action: w.steps["add-entry"].action },
+      { id: "add-page", anchor: "page-add-a-transaction", route: "/add-transaction", ...text("add-page") },
     ])),
-    short("recording", "Automatic Tracking", "Start here", ios ? "Find iPhone Shortcut setup" : "Find phone tracking setup", "radio", recording),
-    short("transaction", "Find a transaction", "Track & understand", "Open activity, search and filter", "list", transaction.slice(0, 3)),
-    short("details", "Understand a transaction", "Track & understand", "Open a record and check its category", "list", transaction.slice(3)),
-    short("inbox", "Know what needs attention", "Track & understand", "Find reviews and inspect the source", "inbox", inbox),
-    short("spending", "Understand your spending", "Track & understand", "Read cash flow, categories and trends", "target", [home[2], home[4], home[5]]),
-    short("people", "Find a person or merchant", "Track & understand", "Find the activity linked to someone", "users", tool("people", "People & merchants", "/people", "page-people-and-merchants", "Choose a person or merchant to see related activity. The guide does not change your contacts.")),
-    short("insights", "Explore money patterns", "Track & understand", "Find income and spending insights", "target", tool("insights", "Insights", "/insights", "page-insights", "Review patterns for the selected period. Insights need enough recorded activity.")),
-    short("plan", "Make a simple plan", "Plan your money", "Find Plan and read budget progress", "target", plan),
-    short("goals", "Follow a savings goal", "Plan your money", "Find your goals and their progress", "target", tool("goals", "Goals", "/goals", "page-goals", "Follow progress toward a goal here. If none exist yet, use the setup option when you are ready.")),
-    short("categories", "Explore a spending category", "Plan your money", "Find categories and related activity", "list", tool("categories", "Categories", "/categories", "page-categories", "Choose a category to inspect its activity. Available editing actions depend on your access.")),
-    short("bills", "Find an invoice or receipt", "Plan your money", "Find bills available in this Space", "file-text", tool("bills", "Bills", "/bills", "page-bills", "Open an available bill to inspect its details. Actions depend on your access.")),
-    short("pay", "Find the Pay tools", "Pay & request", "Open Pay and understand the available services", "send", [pay[0], pay[1], pay[4]]),
-    short("scan", "Understand Scan to pay", "Pay & request", "Find Scan and learn what happens next", "send", [pay[0], pay[2]]),
-    short("requests", "Request a payment", "Pay & request", "Find requests and check their status", "send", tool("requests", "Payment requests", "/requests", "page-payment-requests", "Create a request when you are ready, then share its link. This guide creates or shares nothing.")),
-    short("activity", "Check a prepared payment", "Pay & request", "Find a payment and read its status", "send", tool("payment-activity", "Payment activity", "/payment-activity", "page-payment-activity", "Check prepared payments here. A prepared payment is not proof of provider completion.")),
-    short("templates", "Reuse payment details", "Pay & request", "Find saved payment templates", "send", tool("payment-templates", "Payment templates", "/payment-templates", "page-payment-templates", "Choose a template when preparing a payment. Review its details again before confirming anything.")),
-    short("ussd", "Find a service code", "Pay & request", "Browse the USSD directory", "send", tool("ussd", "USSD directory", "/ussd", "ussd-page", "Find a supported service and read its instructions. This guide never dials a code.")),
-    short("documents", "Read daily reports", "Records & preferences", "Find and open saved daily summaries", "file-text", documents.slice(0, 2)),
-    short("statements", "Find an activity statement", "Records & preferences", "Find statements and check coverage", "file-text", documents.slice(2)),
-    short("profile", "Manage your profile", "Records & preferences", "Find your details and regional preferences", "users", settings.slice(2, 4)),
-    short("appearance", "Change the appearance", "Records & preferences", "Find light, dark and automatic themes", "compass", settings.slice(4, 6)),
-    short("security", "Protect the app on this phone", "Records & preferences", "Find app-lock settings", "compass", settings.slice(6, 8)),
-    short("spaces", "Keep your Spaces clear", "Records & preferences", "Understand the active Space and membership", "users", spaces),
+    short("recording", w.list.recording.title, "Start here", ios ? w.list.recording.descriptionIos : w.list.recording.description, "radio", recording),
+    short("transaction", w.list.transaction.title, "Track & understand", w.list.transaction.description, "list", transaction.slice(0, 3)),
+    short("details", w.list.details.title, "Track & understand", w.list.details.description, "list", transaction.slice(3)),
+    short("inbox", w.list.inbox.title, "Track & understand", w.list.inbox.description, "inbox", inbox),
+    short("spending", w.list.spending.title, "Track & understand", w.list.spending.description, "target", [home[2], home[4], home[5]]),
+    short("people", w.list.people.title, "Track & understand", w.list.people.description, "users", tool("people", w.tools.people, "/people", "page-people-and-merchants")),
+    short("insights", w.list.insights.title, "Track & understand", w.list.insights.description, "target", tool("insights", w.tools.insights, "/insights", "page-insights")),
+    short("plan", w.list.plan.title, "Plan your money", w.list.plan.description, "target", plan),
+    short("goals", w.list.goals.title, "Plan your money", w.list.goals.description, "target", tool("goals", w.tools.goals, "/goals", "page-goals")),
+    short("categories", w.list.categories.title, "Plan your money", w.list.categories.description, "list", tool("categories", w.tools.categories, "/categories", "page-categories")),
+    short("bills", w.list.bills.title, "Plan your money", w.list.bills.description, "file-text", tool("bills", w.tools.bills, "/bills", "page-bills")),
+    short("pay", w.list.pay.title, "Pay & request", w.list.pay.description, "send", [pay[0], pay[1], pay[4]]),
+    short("scan", w.list.scan.title, "Pay & request", w.list.scan.description, "send", [pay[0], pay[2]]),
+    short("requests", w.list.requests.title, "Pay & request", w.list.requests.description, "send", tool("requests", w.tools.requests, "/requests", "page-payment-requests")),
+    short("activity", w.list.activity.title, "Pay & request", w.list.activity.description, "send", tool("payment-activity", w.tools.activity, "/payment-activity", "page-payment-activity")),
+    short("templates", w.list.templates.title, "Pay & request", w.list.templates.description, "send", tool("payment-templates", w.tools.templates, "/payment-templates", "page-payment-templates")),
+    short("ussd", w.list.ussd.title, "Pay & request", w.list.ussd.description, "send", tool("ussd", w.tools.ussd, "/ussd", "ussd-page")),
+    short("documents", w.list.documents.title, "Records & preferences", w.list.documents.description, "file-text", documents.slice(0, 2)),
+    short("statements", w.list.statements.title, "Records & preferences", w.list.statements.description, "file-text", documents.slice(2)),
+    short("profile", w.list.profile.title, "Records & preferences", w.list.profile.description, "users", settings.slice(2, 4)),
+    short("appearance", w.list.appearance.title, "Records & preferences", w.list.appearance.description, "compass", settings.slice(4, 6)),
+    short("security", w.list.security.title, "Records & preferences", w.list.security.description, "compass", settings.slice(6, 8)),
+    short("spaces", w.list.spaces.title, "Records & preferences", w.list.spaces.description, "users", spaces),
   ];
 }
 export function stepMatchesPath(step: GuideStep, path: string) {

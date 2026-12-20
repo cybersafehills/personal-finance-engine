@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Text } from "@/components/ds";
+import { useMessages } from "@/i18n/messages";
 import { useTheme } from "@/theme/ThemeProvider";
 import { initialOf, offerLook, type OfferLook } from "./brand";
 import { PartnerArtwork } from "./PartnerArtwork";
@@ -54,13 +55,14 @@ export function BrandImage({ uri, label, fallback }: { uri: string; label: strin
 /** 16:9 header for the pop-up and the full page: the brand's offer image, or its colours with the logo. */
 export function OfferHero({ offer, aspectRatio = 16 / 9 }: { offer: PartnerOffer; aspectRatio?: number }) {
   const look = useOfferLook(offer);
+  const m = useMessages().growth.partners;
   const generated = <>
     <BrandBackdrop look={look}/>
     {look.branded ? null : <View pointerEvents="none" style={{ position: "absolute", right: 14, bottom: 6 }}><PartnerArtwork category={offer.category} size={110}/></View>}
     {look.branded ? <View style={{ position: "absolute", left: 20, bottom: 18 }}><BrandMark offer={offer} size={64} look={look}/></View> : null}
   </>;
   return <View style={{ aspectRatio, overflow: "hidden", backgroundColor: look.end }}>
-    {offer.assets?.hero ? <BrandImage uri={offer.assets.hero} label={`${offer.brand} offer image`} fallback={generated}/> : generated}
+    {offer.assets?.hero ? <BrandImage uri={offer.assets.hero} label={m.offerImage(offer.brand)} fallback={generated}/> : generated}
     <View style={{ position: "absolute", left: 14, top: 14 }}><SponsoredChip offer={offer}/></View>
   </View>;
 }

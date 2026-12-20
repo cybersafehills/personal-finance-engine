@@ -1,21 +1,10 @@
+import { getMessages, lookup } from "@/i18n/messages";
 import type { InboxResult } from "./parse";
 import type { InboxInlineAction, InboxItem } from "./types";
 
-const KIND_LABELS: Record<string, string> = {
-  connector_health: "Connection",
-  reconciliation_conflict: "Payment",
-  duplicate_candidate: "Duplicate",
-  needs_attribution: "Attribution",
-  category_review: "Category",
-  import_review: "Import",
-  sync_conflict: "Sync",
-  rule_suggestion: "Rule",
-  budget_alert: "Budget",
-  bill_review: "Bill",
-};
-
 export function kindLabel(kind: string): string {
-  return KIND_LABELS[kind] ?? "Needs attention";
+  const t = getMessages().activity.inbox;
+  return lookup(t.kinds, kind) ?? t.needsAttention;
 }
 
 const TRANSACTION_HREF = /^\/transactions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
@@ -53,10 +42,10 @@ export function actionKey(action: InboxInlineAction): string {
 export function fallbackNotice(result: InboxResult | null): string | null {
   if (!result || result.ok) return null;
   if (result.reason === "unavailable") {
-    return "Category checks (the full inbox isn't available yet)";
+    return getMessages().activity.inbox.fallbackUnavailable;
   }
   if (result.reason === "error") {
-    return "Category checks only (the full inbox couldn't load)";
+    return getMessages().activity.inbox.fallbackError;
   }
   return null;
 }

@@ -12,20 +12,22 @@ import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { withAlpha } from "@/theme/alpha";
+import { useMessages } from "@/i18n/messages";
 
 export const MenuGroup = (props: ComponentProps<typeof ListGroup>) => <ListGroup {...props} variant="menu" />;
 export const MenuRow = (props: ComponentProps<typeof ListRow>) => <ListRow {...props} variant="menu" />;
 
 /** Native back navigation above a readable title. `root` is the More tab, whose name is in the tab bar's header. */
-export function MenuScreen({ title, subtitle, root = false, action, footer, children }: {
-  title: string; subtitle?: string; root?: boolean; action?: ReactNode; footer?: ReactNode; children: ReactNode;
+/** `anchor` names the page for guides; it defaults to the title, so pass the English one where the title is translated. */
+export function MenuScreen({ title, anchor, subtitle, root = false, action, footer, children }: {
+  title: string; anchor?: string; subtitle?: string; root?: boolean; action?: ReactNode; footer?: ReactNode; children: ReactNode;
 }) {
   const { colors } = useTheme();
   return (
     <Screen backgroundColor={colors.menuCanvas} edges={root ? ["left", "right"] : ["left", "right", "bottom"]} contentStyle={layout.content} footer={footer}>
       {root ? null : <>
       <Stack.Screen options={{ title, headerTitle: "", headerStyle: { backgroundColor: colors.menuCanvas } }} />
-      <GuideAnchor id={`page-${title.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><View style={layout.heading}>
+      <GuideAnchor id={`page-${(anchor ?? title).toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}><View style={layout.heading}>
         <Text variant="display" color="menuText" accessibilityRole="header" style={layout.headingText}>{title}</Text>
         {action}
       </View></GuideAnchor>
@@ -42,16 +44,17 @@ export function ProfileSummary({ onPress, external = false, subtitle = "space" }
   const { session } = useSession();
   const { active } = useActiveSpace();
   const profileState = useProfile();
+  const t = useMessages().account.menu;
   const meta = session?.user.user_metadata;
   const named = profileState?.profile?.name ?? meta?.full_name ?? meta?.display_name ?? meta?.name;
-  const name = typeof named === "string" && named.trim() ? named.trim() : session?.user.email ?? "Your account";
+  const name = typeof named === "string" && named.trim() ? named.trim() : session?.user.email ?? t.yourAccount;
   const email = session?.user.email;
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel="Your profile" accessibilityHint={external ? "Opens profile and region in your browser" : "Edit your profile"} onPress={onPress} style={({ pressed }) => [styles.profile, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="link" accessibilityLabel={t.yourProfile} accessibilityHint={external ? t.profileHintExternal : t.profileHint} onPress={onPress} style={({ pressed }) => [styles.profile, pressed && styles.pressed]}>
       <AccountAvatar fallbackName={name} size={56}/>
       <View style={layout.grow}>
-        <Text variant="heading" color="menuText" numberOfLines={1} ellipsizeMode="middle" style={styles.profileName}>{subtitle === "email" && name === email ? "Your profile" : name}</Text>
-        <Text variant="label" color="menuMuted" numberOfLines={1} style={styles.profileSubtitle}>{subtitle === "email" ? email ?? "Manage your account" : active?.name ?? "Personal Space"}</Text>
+        <Text variant="heading" color="menuText" numberOfLines={1} ellipsizeMode="middle" style={styles.profileName}>{subtitle === "email" && name === email ? t.yourProfile : name}</Text>
+        <Text variant="label" color="menuMuted" numberOfLines={1} style={styles.profileSubtitle}>{subtitle === "email" ? email ?? t.manageAccount : active?.name ?? t.personalSpace}</Text>
       </View>
       <Feather name={external ? "external-link" : "chevron-right"} size={20} color={colors.menuMuted} />
     </Pressable>
@@ -61,16 +64,17 @@ export function ProfileSummary({ onPress, external = false, subtitle = "space" }
 /** Delete account asks twice: this red check first, then a second one on the deletion page. */
 export function DeleteAccountRow({ onConfirm }: { onConfirm(): void }) {
   const styles = useStyles();
+  const t = useMessages().account.menu;
   const [visible, setVisible] = useState(false);
   return <>
-    <MenuGroup><MenuRow icon="trash-2" label="Delete account" destructive onPress={() => setVisible(true)} /></MenuGroup>
+    <MenuGroup><MenuRow icon="trash-2" label={t.deleteAccount} destructive onPress={() => setVisible(true)} /></MenuGroup>
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
       <View style={styles.scrim}>
         <View accessibilityViewIsModal style={[styles.dialog, styles.danger]}>
-          <Text variant="title" color="danger" accessibilityRole="header">Delete your account?</Text>
-          <Text color="textSecondary">This is about permanently removing your account and its data. Nothing is deleted yet: you’ll be asked to confirm once more.</Text>
-          <Button label="Yes, continue to delete" variant="destructive" fullWidth onPress={() => { setVisible(false); onConfirm(); }} />
-          <Button label="Keep my account" variant="secondary" fullWidth onPress={() => setVisible(false)} />
+          <Text variant="title" color="danger" accessibilityRole="header">{t.deleteTitle}</Text>
+          <Text color="textSecondary">{t.deleteBody}</Text>
+          <Button label={t.deleteContinue} variant="destructive" fullWidth onPress={() => { setVisible(false); onConfirm(); }} />
+          <Button label={t.keepAccount} variant="secondary" fullWidth onPress={() => setVisible(false)} />
         </View>
       </View>
     </Modal>
@@ -78,8 +82,10 @@ export function DeleteAccountRow({ onConfirm }: { onConfirm(): void }) {
 }
 
 /** The same confirmation works on native and in the web preview. */
-export function SignOutRow({ title = "Account" }: { title?: string | null } = {}) {
+export function SignOutRow({ title: titleProp }: { title?: string | null } = {}) {
   const { signOut } = useSession();
+  const t = useMessages().account.menu;
+  const title = titleProp === undefined ? t.account : titleProp;
   const styles = useStyles();
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -89,19 +95,19 @@ export function SignOutRow({ title = "Account" }: { title?: string | null } = {}
     setBusy(true);
     setError(null);
     try { await signOut(); setVisible(false); }
-    catch { setError("Couldn't sign out. Please try again."); }
+    catch { setError(t.signOutFailed); }
     finally { setBusy(false); }
   }
   return <>
-    <MenuGroup title={title ?? undefined}><MenuRow icon="log-out" label="Sign out" onPress={() => { setError(null); setVisible(true); }} /></MenuGroup>
+    <MenuGroup title={title ?? undefined}><MenuRow icon="log-out" label={t.signOut} onPress={() => { setError(null); setVisible(true); }} /></MenuGroup>
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => { if (!busy) setVisible(false); }}>
       <View style={styles.scrim}>
         <View accessibilityViewIsModal style={styles.dialog}>
-          <Text variant="title" accessibilityRole="header">Sign out?</Text>
-          <Text color="textSecondary">You’ll need to sign in again to access your account.</Text>
+          <Text variant="title" accessibilityRole="header">{t.signOutTitle}</Text>
+          <Text color="textSecondary">{t.signOutBody}</Text>
           {error ? <Text color="attention" accessibilityRole="alert">{error}</Text> : null}
-          <Button label="Sign out of OneLedger" fullWidth loading={busy} onPress={() => void confirm()} />
-          <Button label="Cancel" variant="secondary" fullWidth disabled={busy} onPress={() => setVisible(false)} />
+          <Button label={t.signOutConfirm} fullWidth loading={busy} onPress={() => void confirm()} />
+          <Button label={t.cancel} variant="secondary" fullWidth disabled={busy} onPress={() => setVisible(false)} />
         </View>
       </View>
     </Modal>

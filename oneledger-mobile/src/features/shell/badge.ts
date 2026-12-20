@@ -9,6 +9,8 @@ export function badgeText(count: number): string | null {
 
 /** Same sentence the web gives its Inbox link. */
 export function inboxAccessibilityLabel(count: number): string {
-  if (count <= 0) return "Inbox";
-  return `Inbox, ${count} item${count === 1 ? "" : "s"} need your attention`;
-}
+  const t = getMessages().activity.inbox;
+  if (count <= 0) return t.badge;
+  return t.badgeCount(count);
+}import { getMessages } from "@/i18n/messages";
+

@@ -8,6 +8,7 @@ import { Text } from "@/components/ds";
 import { getPayConfigCache, setPayConfigCache } from "@/features/pay/config-cache";
 import type { PayConfig } from "@/features/pay/types";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 // The centre Pay button's sheet: a route presented as a native form sheet (see
 // (app)/_layout.tsx) with the platform's grabber and drag-to-dismiss. It draws at
@@ -15,6 +16,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 // unlikely case that cache is empty.
 export default function PaySheet() {
   const { colors } = useTheme();
+  const m = useMessages().pay;
   const [config, setConfig] = useState<Partial<PayConfig> | null>(getPayConfigCache);
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export default function PaySheet() {
     return (
       <View style={{ backgroundColor: colors.surface, padding: 16 }}>
         <Text variant="label" color="textMuted" accessibilityRole="alert">
-          Loading…
+          {m.common.loading}
         </Text>
       </View>
     );

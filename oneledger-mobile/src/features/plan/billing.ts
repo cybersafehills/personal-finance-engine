@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import type { PlanSelection } from "./catalog";
 
 // The one place in-app billing plugs in. A store provider (App Store: apple-store.ts) connects at
@@ -52,13 +53,13 @@ export function billingAvailable(): boolean { return provider?.ready() ?? false;
 export function storeOffer(selection: PlanSelection): StoreOffer | null { return billingAvailable() ? provider!.offer(selection) : null; }
 
 export async function purchasePlan(selection: PlanSelection, spaceId: string | null): Promise<PurchaseResult> {
-  if (!provider || !billingAvailable()) return { status: "failed", message: "Subscriptions aren't available yet. Nothing was charged." };
-  if (!spaceId) return { status: "failed", message: "Choose a Space first. Nothing was charged." };
+  if (!provider || !billingAvailable()) return { status: "failed", message: getMessages().growth.plan.store.notAvailable };
+  if (!spaceId) return { status: "failed", message: getMessages().growth.plan.store.chooseSpace };
   return provider.purchase(selection, spaceId);
 }
 
 export async function restorePurchases(): Promise<{ message: string; restored: boolean }> {
-  if (!provider || !billingAvailable()) return { message: "Restoring purchases isn't available yet.", restored: false };
+  if (!provider || !billingAvailable()) return { message: getMessages().growth.plan.store.restoreNotAvailable, restored: false };
   return provider.restore();
 }
 

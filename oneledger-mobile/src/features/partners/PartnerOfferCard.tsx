@@ -2,6 +2,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useState } from "react";
 import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { Text } from "@/components/ds";
+import { getMessages, useMessages } from "@/i18n/messages";
 import { useMotionReduced } from "@/motion/preferences";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { useGuides } from "@/features/guides/context";
@@ -12,11 +13,12 @@ import { nextIndex, placementOffers, placementReason, sponsorLabel, type Partner
 
 export function PartnerPreviewNotice() {
   const { mode } = usePartnerPreview();
+  const m = useMessages().growth.partners;
   if (mode === "live") return null;
-  return <Text variant="caption" color="textMuted">Design preview · fictional offers, not redeemable</Text>;
+  return <Text variant="caption" color="textMuted">{m.previewNotice}</Text>;
 }
-const hint = (offer: PartnerOffer) => `Sponsored. See ${offer.brand}'s offer`;
-const CtaPill = ({ look, label = "View offer", small = false }: { look: ReturnType<typeof useOfferLook>; label?: string; small?: boolean }) => <View style={{ alignSelf: "flex-start", backgroundColor: look.pill, borderRadius: 999, height: small ? 32 : 40, paddingHorizontal: small ? 12 : 16, flexDirection: "row", alignItems: "center", gap: 5 }}>
+const hint = (offer: PartnerOffer) => getMessages().growth.partners.sponsoredSee(offer.brand);
+const CtaPill = ({ look, label = getMessages().growth.partners.viewOffer, small = false }: { look: ReturnType<typeof useOfferLook>; label?: string; small?: boolean }) => <View style={{ alignSelf: "flex-start", backgroundColor: look.pill, borderRadius: 999, height: small ? 32 : 40, paddingHorizontal: small ? 12 : 16, flexDirection: "row", alignItems: "center", gap: 5 }}>
   <Text variant="label" style={{ color: look.pillText, fontWeight: "600", fontSize: small ? 13 : 14 }}>{label}</Text><Feather name="arrow-up-right" size={small ? 14 : 16} color={look.pillText}/>
 </View>;
 
@@ -24,6 +26,7 @@ const CtaPill = ({ look, label = "View offer", small = false }: { look: ReturnTy
 export function PartnerOfferCard({ offer, compact = false, variant = "banner", onDismiss }: { offer: PartnerOffer; compact?: boolean; variant?: "banner" | "tile"; onDismiss?: () => void }) {
   const look = useOfferLook(offer);
   const { openOffer } = usePartnerPreview();
+  const m = useMessages().growth.partners;
   const styles = useStyles();
   const tile = variant === "tile";
   const { width, fontScale } = useWindowDimensions();
@@ -36,7 +39,7 @@ export function PartnerOfferCard({ offer, compact = false, variant = "banner", o
         <Text variant="caption" style={[styles.disclosure, { color: look.fgMuted }]}>{sponsorLabel(offer)}</Text>
         <Text variant="label" style={[styles.white, { color: look.fg }]}>{offer.brand}</Text>
       </View>
-      {onDismiss ? <Pressable accessibilityRole="button" accessibilityLabel="Dismiss Home promotion for seven days" onPress={onDismiss} style={({ pressed }) => [styles.close, { opacity: pressed ? 0.6 : 1 }]}><Feather name="x" size={18} color={look.fg}/></Pressable> : null}
+      {onDismiss ? <Pressable accessibilityRole="button" accessibilityLabel={m.dismissHome} onPress={onDismiss} style={({ pressed }) => [styles.close, { opacity: pressed ? 0.6 : 1 }]}><Feather name="x" size={18} color={look.fg}/></Pressable> : null}
     </View>
     {look.branded ? null : <View pointerEvents="none" style={tile ? styles.tileArt : stacked ? styles.stackedArt : styles.art}><PartnerArtwork category={offer.category} size={tile ? 92 : 118}/></View>}
     <View style={[tile ? styles.tileCopy : styles.copy, look.branded && { paddingRight: 0, paddingTop: tile ? 12 : 0 }, stacked && { paddingRight: 0 }]}>
@@ -46,12 +49,12 @@ export function PartnerOfferCard({ offer, compact = false, variant = "banner", o
     <CtaPill look={look}/>
   </>;
   if (offer.assets?.tall && !tile) {
-    return <Pressable testID="partner-banner" accessibilityRole="button" accessibilityLabel="View offer" accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.tallImage, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
+    return <Pressable testID="partner-banner" accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.tallImage, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
       <BrandImage uri={offer.assets.tall} label={`${offer.brand}: ${offer.title}`} fallback={<View style={[StyleSheet.absoluteFill, styles.card]}>{generated}</View>}/>
       <View style={{ position: "absolute", left: 12, top: 12 }}><SponsoredChip offer={offer}/></View>
     </Pressable>;
   }
-  return <Pressable testID={`partner-${variant}`} accessibilityRole="button" accessibilityLabel="View offer" accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.card, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
+  return <Pressable testID={`partner-${variant}`} accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.card, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
     {generated}
   </Pressable>;
 }
@@ -60,6 +63,7 @@ export function PartnerOfferCard({ offer, compact = false, variant = "banner", o
 export function PartnerWideCard({ offer, onDismiss }: { offer: PartnerOffer; onDismiss?: () => void }) {
   const look = useOfferLook(offer);
   const { openOffer } = usePartnerPreview();
+  const m = useMessages().growth.partners;
   const styles = useStyles();
   const generated = <>
     <BrandBackdrop look={look}/>
@@ -72,9 +76,9 @@ export function PartnerWideCard({ offer, onDismiss }: { offer: PartnerOffer; onD
       <CtaPill look={look} small/>
     </View>
   </>;
-  return <Pressable testID="partner-wide" accessibilityRole="button" accessibilityLabel="View offer" accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.wide, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
+  return <Pressable testID="partner-wide" accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.wide, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
     {offer.assets?.wide ? <><BrandImage uri={offer.assets.wide} label={`${offer.brand}: ${offer.title}`} fallback={generated}/><View style={{ position: "absolute", left: 12, bottom: 12 }}><SponsoredChip offer={offer}/></View></> : generated}
-    {onDismiss ? <Pressable accessibilityRole="button" accessibilityLabel="Dismiss Home promotion for seven days" onPress={onDismiss} hitSlop={6} style={({ pressed }) => [styles.wideClose, { opacity: pressed ? 0.6 : 1 }]}><Feather name="x" size={16} color="rgb(255,255,255)"/></Pressable> : null}
+    {onDismiss ? <Pressable accessibilityRole="button" accessibilityLabel={m.dismissHome} onPress={onDismiss} hitSlop={6} style={({ pressed }) => [styles.wideClose, { opacity: pressed ? 0.6 : 1 }]}><Feather name="x" size={16} color="rgb(255,255,255)"/></Pressable> : null}
   </Pressable>;
 }
 
@@ -82,18 +86,19 @@ export function PartnerWideCard({ offer, onDismiss }: { offer: PartnerOffer; onD
 export function PartnerSquareCard({ offer }: { offer: PartnerOffer }) {
   const look = useOfferLook(offer);
   const { openOffer } = usePartnerPreview();
+  const m = useMessages().growth.partners;
   const styles = useStyles();
   const generated = <>
     <BrandBackdrop look={look} rings={false}/>
     {look.branded
       ? <View pointerEvents="none" style={{ alignSelf: "flex-start" }}><BrandMark offer={offer} size={40} look={look}/></View>
       : <View pointerEvents="none" style={styles.squareArt}><PartnerArtwork category={offer.category} size={72}/></View>}
-    <Text variant="caption" style={[styles.disclosure, { color: look.fgMuted }]} numberOfLines={1}>{look.branded ? "Sponsored" : sponsorLabel(offer)}</Text>
+    <Text variant="caption" style={[styles.disclosure, { color: look.fgMuted }]} numberOfLines={1}>{look.branded ? m.sponsored : sponsorLabel(offer)}</Text>
     <View style={{ flex: 1 }}/>
     <Text variant="label" numberOfLines={3} style={[styles.squareHeadline, { color: look.fg }]}>{offer.title}</Text>
     <Text variant="caption" numberOfLines={1} style={[styles.disclosure, { color: look.fgMuted }]}>{offer.brand}</Text>
   </>;
-  return <Pressable testID="partner-square" accessibilityRole="button" accessibilityLabel="View offer" accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.square, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
+  return <Pressable testID="partner-square" accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.square, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
     {offer.assets?.square ? <><BrandImage uri={offer.assets.square} label={`${offer.brand}: ${offer.title}`} fallback={generated}/><View style={{ position: "absolute", left: 8, bottom: 8, right: 8 }}><SponsoredChip offer={offer} compact/></View></> : generated}
   </Pressable>;
 }
@@ -102,6 +107,7 @@ export function PartnerSquareCard({ offer }: { offer: PartnerOffer }) {
 export function PartnerOfferBar({ offer }: { offer: PartnerOffer }) {
   const look = useOfferLook(offer);
   const { openOffer } = usePartnerPreview();
+  const m = useMessages().growth.partners;
   const styles = useStyles();
   const generated = <>
     <BrandBackdrop look={look} rings={false}/>
@@ -110,7 +116,7 @@ export function PartnerOfferBar({ offer }: { offer: PartnerOffer }) {
     <Feather name="arrow-up-right" size={18} color={look.fg}/>
   </>;
   const image = offer.assets?.bar;
-  return <Pressable testID="partner-bar" accessibilityRole="button" accessibilityLabel="View offer" accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.bar, image && styles.barImage, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
+  return <Pressable testID="partner-bar" accessibilityRole="button" accessibilityLabel={m.viewOffer} accessibilityHint={hint(offer)} onPress={() => openOffer(offer)} style={({ pressed }) => [styles.bar, image && styles.barImage, { backgroundColor: look.end, opacity: pressed ? 0.92 : 1 }]}>
     {image ? <><BrandImage uri={image} label={`${offer.brand}: ${offer.title}`} fallback={generated}/><View style={{ position: "absolute", right: 8, bottom: 6 }}><SponsoredChip offer={offer} compact/></View></> : generated}
   </Pressable>;
 }
@@ -121,6 +127,7 @@ export function PartnerOfferBar({ offer }: { offer: PartnerOffer }) {
  */
 export function PartnerPlacement({ id, ready = true, paused = false, blockedBy = null, slot }: { id: PlacementId; ready?: boolean; paused?: boolean; blockedBy?: string | null; slot?: PlacementPosition }) {
   const { state, today, dismissHome, mode, catalog } = usePartnerPreview();
+  const m = useMessages().growth.partners;
   const guides = useGuides();
   const { colors } = useTheme();
   const styles = useStyles();
@@ -147,15 +154,15 @@ export function PartnerPlacement({ id, ready = true, paused = false, blockedBy =
   // Customers get a live placement only from the platform; the "why is nothing here" notes are for design review only.
   if (mode === "off") return null;
   // Design-preview aid: when the preview is on, never fail silently; say why nothing is shown.
-  const why = guides?.active ? "A guide is open" : !count ? (placementReason(state, id, today) ?? "No eligible example offer matches your language, interests and hidden brands") : !ready ? (blockedBy ?? "Essential content has not loaded yet") : null;
-  if (why) return mode === "preview" && config.enabled ? <View testID={`partner-${id}-waiting`} style={{ gap: 2, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderStrong }}><Text variant="caption" color="textMuted">Sponsored preview is waiting</Text><Text variant="caption" color="textMuted">{why}. Real placements stay hidden in this state.</Text></View> : null;
+  const why = guides?.active ? m.guideOpen : !count ? (placementReason(state, id, today) ?? m.noEligible) : !ready ? (blockedBy ?? m.notLoaded) : null;
+  if (why) return mode === "preview" && config.enabled ? <View testID={`partner-${id}-waiting`} style={{ gap: 2, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderStrong }}><Text variant="caption" color="textMuted">{m.waiting}</Text><Text variant="caption" color="textMuted">{m.hiddenNote(why)}</Text></View> : null;
   const format = config.format;
   const first = offers[current];
   const second = offers[(current + 1) % count];
   // "square" is a pair when there are two creatives to show; a lone creative (or "half") is one half-width square.
   const pair = format === "square" && count > 1;
   const single = format === "half" || (format === "square" && count <= 1);
-  const dots = config.mode === "carousel" && count > 1 ? <View style={styles.dots} accessibilityLabel={`Offer ${current + 1} of ${count}`}>{offers.map((offer, i) => <Pressable key={offer.id} accessibilityRole="button" accessibilityLabel={`Show offer ${i + 1} of ${count}`} hitSlop={10} onPress={() => setIndex(i)} style={[styles.dot, { backgroundColor: i === current ? colors.accent : colors.borderStrong, width: i === current ? 18 : 6 }]}/>)}</View> : null;
+  const dots = config.mode === "carousel" && count > 1 ? <View style={styles.dots} accessibilityLabel={m.offerOf(current + 1, count)}>{offers.map((offer, i) => <Pressable key={offer.id} accessibilityRole="button" accessibilityLabel={m.showOffer(i + 1, count)} hitSlop={10} onPress={() => setIndex(i)} style={[styles.dot, { backgroundColor: i === current ? colors.accent : colors.borderStrong, width: i === current ? 18 : 6 }]}/>)}</View> : null;
   return <View testID={id === "home" ? "partner-home-placement" : `partner-${id}-placement`} style={{ gap: 6 }}>
     {format === "bar" ? null : <PartnerPreviewNotice/>}
     <Animated.View style={{ opacity: fade }}>

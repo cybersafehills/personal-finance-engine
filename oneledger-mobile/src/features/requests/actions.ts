@@ -5,6 +5,7 @@ import { supabase } from "@/api/supabase";
 import { friendlyRequestError } from "./input";
 import { parseCandidate, parseCreateResponse, parseRequestRow, type CreateResult } from "./parse";
 import type { MatchCandidate, PaymentRequest } from "./types";
+import { getMessages } from "@/i18n/messages";
 
 // Reads run as the signed-in user under RLS (payment_requests_v); changes call
 // the database functions, which check membership/ownership and audit each one.
@@ -17,28 +18,29 @@ const COLUMNS =
 export async function createRequest(body: Record<string, unknown>): Promise<CreateResult> {
   const result = await bearerPost("/api/mobile/payment-requests", body);
   if (result.kind !== "response") {
-    return { ok: false, message: failureForOutcome(result, "Payment requests").message };
+    const f = failureForOutcome(result, "Payment requests");
+    return { ok: false, message: getMessages().pay.failure(f.reason, f.message, "requests") };
   }
   return parseCreateResponse(result.status, result.body);
 }
 
 export async function listRequests(): Promise<{ ok: true; requests: PaymentRequest[] } | { ok: false; message: string }> {
-  if (!supabase) return { ok: false, message: "The app isn't connected yet." };
+  if (!supabase) return { ok: false, message: getMessages().pay.requests.notConnected };
   const { data, error } = await supabase
     .from("payment_requests_v")
     .select(COLUMNS).eq("workspace_id", selectedWorkspaceId())
     .order("created_at", { ascending: false })
     .limit(100);
-  if (error) return { ok: false, message: "Couldn't load your requests. Check your connection and try again." };
+  if (error) return { ok: false, message: getMessages().pay.requests.loadAllFailed };
   return { ok: true, requests: (data ?? []).map(parseRequestRow).filter((r): r is PaymentRequest => r !== null) };
 }
 
 export async function getRequest(id: string): Promise<{ ok: true; request: PaymentRequest; candidates: MatchCandidate[] } | { ok: false; message: string }> {
-  if (!supabase) return { ok: false, message: "The app isn't connected yet." };
+  if (!supabase) return { ok: false, message: getMessages().pay.requests.notConnected };
   const { data, error } = await supabase.from("payment_requests_v").select(COLUMNS).eq("workspace_id", selectedWorkspaceId()).eq("id", id).maybeSingle();
-  if (error) return { ok: false, message: "Couldn't load this request. Check your connection and try again." };
+  if (error) return { ok: false, message: getMessages().pay.requests.loadFailed };
   const request = parseRequestRow(data);
-  if (!request) return { ok: false, message: "That request couldn't be found." };
+  if (!request) return { ok: false, message: getMessages().pay.requests.notFound };
 
   // Settled incoming payments of exactly this amount that no other request has
   // claimed: the only ones the database will accept as a match (RWF only).
@@ -69,7 +71,7 @@ export async function getRequest(id: string): Promise<{ ok: true; request: Payme
 export type ChangeResult = { ok: true } | { ok: false; message: string };
 
 async function rpc(fn: string, args: Record<string, unknown>): Promise<ChangeResult> {
-  if (!supabase) return { ok: false, message: "The app isn't connected yet." };
+  if (!supabase) return { ok: false, message: getMessages().pay.requests.notConnected };
   const { error } = await supabase.rpc(fn, args);
   return error ? { ok: false, message: friendlyRequestError(error.message) } : { ok: true };
 }

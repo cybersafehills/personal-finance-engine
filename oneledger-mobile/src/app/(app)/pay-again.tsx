@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { cleanAmountText } from "@/lib/money";
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -15,12 +16,14 @@ import { formatLocalMsisdn } from "@/features/pay/target";
 import { getTransactionById } from "@/features/transactions/queries";
 import { useQuery } from "@/hooks/useQuery";
 import { space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
+import { serverText } from "@/features/pay/server-text";
 
 const MAX_RWF = 999_999_999;
 
 /** Whole RWF from what was typed ("5,000" or "5 000"), or null when it isn't a usable amount. */
 function parseAmountRwf(text: string): number | null {
-  const cleaned = text.replace(/[,\s]/g, "");
+  const cleaned = cleanAmountText(text);
   if (!/^\d{1,9}$/.test(cleaned)) return null;
   const n = Number(cleaned);
   return n > 0 && n <= MAX_RWF ? n : null;
@@ -35,6 +38,7 @@ function parseAmountRwf(text: string): number | null {
 // person declared for it, which fills the box and can still be changed. Nothing is charged: this creates a draft, and the next screen
 // shows the code to dial.
 export default function PayAgain() {
+  const m = useMessages().pay;
   const { txn, amount } = useLocalSearchParams<{ txn?: string; amount?: string }>();
   const load = useCallback(async () => {
     if (!txn) return null;
@@ -57,20 +61,20 @@ export default function PayAgain() {
       <Screen>
         {loading ? (
           <Text variant="label" color="textMuted">
-            Loading…
+            {m.common.loading}
           </Text>
         ) : (
           amountText ? (
             // Opened from a recurring payment's "Pay now": keep the amount and let them type who to pay.
             <EmptyState
-              title="We can't pay the same person again from here"
-              description="Enter their number on the pay form. The amount is filled in."
-              action={<Button label="Open the pay form" onPress={() => router.replace({ pathname: "/pay-new", params: { type: "pay_person", amount: amountText } })} />}
+              title={m.again.recurringTitle}
+              description={m.again.recurringBody}
+              action={<Button label={m.again.openPayForm} onPress={() => router.replace({ pathname: "/pay-new", params: { type: "pay_person", amount: amountText } })} />}
             />
           ) : (
             <EmptyState
-              title="We can't prepare this payment"
-              description="Open the transaction and try again."
+              title={m.again.cannotTitle}
+              description={m.again.cannotBody}
             />
           )
         )}
@@ -88,7 +92,7 @@ export default function PayAgain() {
   async function submit(asSplit = false) {
     if (inFlight.current) return; // a double tap is one request
     if (crossNetwork && target.type === "pay_person") {
-      const typed = amountText.replace(/[,\s]/g, "");
+      const typed = cleanAmountText(amountText);
       router.replace({ pathname: "/pay-new", params: { type: "pay_person", to: `0${target.msisdn.slice(3)}`, name: target.name ?? "",
         ...(/^[1-9]\d{0,11}$/.test(typed) ? { amount: typed } : {}) } });
       return;
@@ -96,7 +100,7 @@ export default function PayAgain() {
     setError(null);
     const amount = parseAmountRwf(amountText);
     if (amount === null) {
-      setError("Enter an amount greater than zero, in whole RWF.");
+      setError(m.common.enterWholeAmount);
       return;
     }
     inFlight.current = true;
@@ -117,7 +121,7 @@ export default function PayAgain() {
         }
       }
       if (split?.kind === "capacity" && !asSplit) {
-        setError("Use the split option above for this amount.");
+        setError(m.again.useSplit);
         return;
       }
       // Same request = same id (a retry returns the same draft); an edited amount,
@@ -130,12 +134,12 @@ export default function PayAgain() {
         merchantCode: target.type === "pay_merchant" ? target.merchantCode : undefined,
       });
       if (!result.ok) {
-        setError(result.message);
+        setError(serverText(result.message));
         return;
       }
       router.replace({ pathname: "/pay/[id]", params: { id: result.intent.id } });
     } catch {
-      setError("Couldn't prepare this payment. Try again.");
+      setError(m.again.prepareFailed);
     } finally {
       inFlight.current = false;
       setSubmitting(false);
@@ -145,30 +149,30 @@ export default function PayAgain() {
   return (
     <Screen>
       <ScreenHeader
-        title={target.type === "pay_person" ? "Pay a person" : "Pay a business"}
+        title={target.type === "pay_person" ? m.again.payPerson : m.again.payBusiness}
         subtitle={PAY_COPY.feeNotice}
       />
 
       {/* The whole number, not a masked one: this is the one place to check it before paying. */}
       <Card style={{ gap: space[3], paddingVertical: space[4] }}>
         <Payee
-          name={target.name ?? (target.type === "pay_person" ? "This number" : "This merchant")}
-          detail={target.type === "pay_person" ? formatLocalMsisdn(target.msisdn) : `Merchant code ${target.merchantCode}`}
+          name={target.name ?? (target.type === "pay_person" ? m.again.thisNumber : m.again.thisMerchant)}
+          detail={target.type === "pay_person" ? formatLocalMsisdn(target.msisdn) : m.common.merchantNumber(target.merchantCode)}
           merchant={target.type !== "pay_person"}
         />
         {account ? (
           <Text variant="label" color="textMuted">
-            Pay from {account.name}
+            {m.common.payFrom(account.name)}
           </Text>
         ) : null}
       </Card>
 
       <TextField
-        label="Amount (RWF)"
+        label={m.common.amountRwf}
         value={amountText}
         onChangeText={(t) => { setAmountText(t); setSplit(null); setError(null); }}
         keyboardType="number-pad"
-        placeholder="Enter amount"
+        placeholder={m.again.enterAmount}
         returnKeyType="done"
         error={error ?? undefined}
         editable={!submitting}
@@ -179,7 +183,7 @@ export default function PayAgain() {
       <SafetyNote>{PAY_COPY.handoffNotice}</SafetyNote>
 
       <View style={{ gap: space[2] }}>
-        <Button label={crossNetwork ? "Continue over eKash" : split?.kind === "fee_saving" ? "Send as one transfer" : "Prepare payment"} fullWidth loading={submitting} onPress={() => void submit()} />
+        <Button label={crossNetwork ? m.again.overEkash : split?.kind === "fee_saving" ? m.again.asOne : m.again.prepare} fullWidth loading={submitting} onPress={() => void submit()} />
       </View>
     </Screen>
   );

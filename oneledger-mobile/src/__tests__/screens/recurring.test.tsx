@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 
 import Recurring from "@/app/(app)/recurring";
 import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
+import { resetLocaleForTests } from "@/i18n";
 import type { RecurringPayment } from "@/features/recurring/queries";
 import { router } from "@/test/router-mock";
 
@@ -50,6 +51,24 @@ beforeEach(() => {
 });
 
 describe("Recurring payments screen", () => {
+  it("speaks French when French is chosen", async () => {
+    resetLocaleForTests("fr");
+    try {
+      await show();
+      expect(await screen.findByText("Paiements récurrents")).toBeTruthy();
+      expect(screen.getByText("Dû demain")).toBeTruthy();
+      expect(screen.getByText("Attendu dans 7 jours")).toBeTruthy();
+      expect(screen.getByText("Chaque mois le 19 · MoMo")).toBeTruthy();
+      expect(screen.getByText("150\u00a0000\u00a0RWF")).toBeTruthy();
+      expect(screen.getByText("Environ 150\u00a0000\u00a0RWF de sorties · 400\u00a0000\u00a0RWF d’entrées par mois")).toBeTruthy();
+      expect(screen.getAllByText("Payé").length).toBeGreaterThan(0);
+      expect(screen.getByText("Reçu")).toBeTruthy();
+      expect(screen.getAllByText("Payer maintenant").length).toBeGreaterThan(0);
+    } finally {
+      resetLocaleForTests("en");
+    }
+  });
+
   it("shows what is due next, in words, with the monthly total", async () => {
     await show();
     expect(await screen.findByText("Rent")).toBeTruthy();

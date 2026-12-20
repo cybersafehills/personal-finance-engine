@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { failureOf, type SaveOnResult } from "./parse";
 
 // What Save On has saved in transfer fees (GET /api/mobile/pay/splits/savings). The
@@ -62,9 +63,9 @@ export function parseSavingsResponse(status: number, body: unknown): SaveOnResul
   if (status === 200 && isRecord(body) && body.ok === true) {
     const savings = parseSavings(body.report);
     if (savings) return { ok: true, savings };
-    return { ok: false, reason: "error", code: null, message: "The savings weren't understood." };
+    return { ok: false, reason: "error", code: null, message: getMessages().planning.saveOn.savingsUnreadable };
   }
-  return failureOf(status, body, "Your savings");
+  return failureOf(status, body, "savings");
 }
 
 export const periodOf = (s: SaveOnSavings, key: SavingsPeriodKey): SavingsPeriod => s.periods.find((p) => p.key === key) as SavingsPeriod;

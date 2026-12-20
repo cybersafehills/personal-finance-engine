@@ -5,6 +5,7 @@
 // Spec: docs/oneledger-capture-shortcut.md. The name must match exactly; the
 // run URL and the automation refer to the shortcut by name.
 
+import { getMessages } from "@/i18n/messages";
 import type { ShortcutOutcome } from "./shortcut-return";
 
 export const CAPTURE_SHORTCUT_NAME = "OneLedger Capture";
@@ -59,11 +60,15 @@ export function builtInAutomationSupported(version: string | number | undefined)
 
 export type IosGuideStep = "add" | "check" | "turnOn";
 
-export const IOS_GUIDE_STEPS: { key: IosGuideStep; title: string }[] = [
-  { key: "add", title: "Add the shortcut" },
-  { key: "check", title: "Check your shortcut" },
-  { key: "turnOn", title: "Turn on automatic tracking" },
-];
+/** The title is read when drawn, so it follows the chosen language. */
+const guideStep = (key: IosGuideStep) => ({
+  key,
+  get title() {
+    return getMessages().connect.iphone.steps[key];
+  },
+});
+
+export const IOS_GUIDE_STEPS: { key: IosGuideStep; title: string }[] = [guideStep("add"), guideStep("check"), guideStep("turnOn")];
 
 export function iosGuideStepNumber(step: IosGuideStep): number {
   return IOS_GUIDE_STEPS.findIndex((s) => s.key === step) + 1;
@@ -74,20 +79,8 @@ export function iosGuideStepNumber(step: IosGuideStep): number {
  * not ship with it. Bold marks the exact controls in Apple's screens.
  */
 export function automationSteps(iosMajorVersion: number): string[] {
-  if (iosMajorVersion >= 27) {
-    return [
-      "In **Shortcuts → Automation**, add a **Message** automation.",
-      "Change **Sender** to **Message contains RWF**. Keep only that row.",
-      "Add **Run Shortcut → OneLedger Capture**, with the message as **Input**.",
-      "Turn **Automation** on and **Confirm Before Run** off.",
-    ];
-  }
-  return [
-    "In **Shortcuts → Automation**, tap **+ → Message**.",
-    "Set **Message Contains** to **RWF**.",
-    "Choose **Run Immediately**, then **Next**.",
-    "Choose **OneLedger Capture**, with the message as **Input**.",
-  ];
+  const words = getMessages().connect.iphone;
+  return [...(iosMajorVersion >= 27 ? words.automationNew : words.automationOld)];
 }
 
 export type PairingStatus = "pending" | "consumed" | "expired" | "cancelled";

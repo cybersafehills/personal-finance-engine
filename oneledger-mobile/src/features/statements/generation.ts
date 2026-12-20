@@ -1,4 +1,8 @@
 import { bearerGet,bearerPost,failureForOutcome,failureForStatus } from "@/api/bearer";
+import { bearerText,knownText,thingName } from "@/features/bills/server-words";
+import { getMessages } from "@/i18n/messages";
+// Server refusals are free sentences: translate the known ones, keep the rest.
+const refusal=(message:string)=>knownText(p=>p.statements.serverErrors,knownText(p=>p.statements.failures,message));
 export type StatementDraft={statementType:"standard"|"detailed";preset:"this_month"|"last_month"|"last_3_months"|"last_6_months"|"last_12_months"|"custom";timezone:string;sourceIds:string[];clientToken:string;fromDateKey?:string;toDateKey?:string;filters?:{direction?:"in"|"out";category?:string;merchant?:string}};
 export type DocumentOptions={sources:{id:string;label:string;currency:string}[];timezone:string};
 export type PreviewTotal={currency:string;openingBalanceMinor:number|null;closingBalanceMinor:number|null;totalCreditsMinor:number;totalDebitsMinor:number;totalFeesMinor:number;transactionCount:number;reconciles:boolean|null};
@@ -15,13 +19,13 @@ export function parseDocumentPreview(v:unknown):DocumentPreview|null{
 async function request<T>(path:string,body:unknown|undefined,parse:(v:Record<string,unknown>)=>T|null):Promise<Result<T>>{
  let r:Awaited<ReturnType<typeof bearerGet>>;
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),body===undefined?30000:75000);
- try{r=body===undefined?await bearerGet(path,controller.signal):await bearerPost(path,body,controller.signal);}catch{return {ok:false,message:"Couldn’t connect. Check your connection and try again."};}finally{clearTimeout(timeout);}
- if(r.kind!=='response')return {ok:false,message:failureForOutcome(r,'Documents').message};
- if(r.status!==200)return {ok:false,message:record(r.body)&&typeof r.body.message==='string'?r.body.message:failureForStatus(r.status,'Documents').message};
- if(!record(r.body)||r.body.ok!==true)return {ok:false,message:'Couldn’t read the document response.'};
+ try{r=body===undefined?await bearerGet(path,controller.signal):await bearerPost(path,body,controller.signal);}catch{return {ok:false,message:getMessages().planning.statements.connectFailed};}finally{clearTimeout(timeout);}
+ if(r.kind!=='response')return {ok:false,message:bearerText(failureForOutcome(r,thingName('documents')).message,'documents')};
+ if(r.status!==200)return {ok:false,message:record(r.body)&&typeof r.body.message==='string'?refusal(r.body.message):bearerText(failureForStatus(r.status,thingName('documents')).message,'documents')};
+ if(!record(r.body)||r.body.ok!==true)return {ok:false,message:getMessages().planning.statements.documentUnreadable};
  const result=r.body.result;
- if(record(result)&&result.ok===false)return {ok:false,message:typeof result.message==='string'?result.message:'This action is unavailable.'};
- const value=parse(r.body);return value===null?{ok:false,message:'The server returned incomplete document data.'}:{ok:true,value};
+ if(record(result)&&result.ok===false)return {ok:false,message:typeof result.message==='string'?refusal(result.message):getMessages().planning.statements.actionUnavailable};
+ const value=parse(r.body);return value===null?{ok:false,message:getMessages().planning.statements.incomplete}:{ok:true,value};
 }
 export const fetchDocumentOptions=()=>request<DocumentOptions>('/api/mobile/statements/generate',undefined,b=>{
  const r=b.result;if(!record(r)||r.ok!==true||!Array.isArray(r.sources)||typeof r.timezone!=='string'||!r.sources.every(s=>record(s)&&typeof s.id==='string'&&typeof s.label==='string'&&typeof s.currency==='string'))return null;return {sources:r.sources as DocumentOptions['sources'],timezone:r.timezone};
