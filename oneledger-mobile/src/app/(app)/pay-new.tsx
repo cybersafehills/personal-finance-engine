@@ -12,6 +12,7 @@ import { useNavigationChrome } from "@/components/shell/NavigationChromeContext"
 import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, startSaveOn } from "@/api/mobile-api";
 import { ReceiverField } from "@/features/pay/ReceiverField";
 import { Keypad } from "@/features/pay/Keypad";
+import { BlinkingCursor } from "@/features/pay/BlinkingCursor";
 import { PaymentClearButton } from "@/features/pay/PaymentClearButton";
 import { QuickRow } from "@/features/pay/QuickRow";
 import { loadQuickContacts, type QuickContact } from "@/features/pay/quick-contacts";
@@ -95,6 +96,7 @@ export default function PayNew() {
   const receiverBox = useRef<ViewInstance>(null);
   // Minimal's who-to-pay field: focused whenever the page shows, so the keypad is always up.
   const whoField = useRef<TextInputInstance>(null);
+  const amountBox = useRef<TextInputInstance>(null);
   const { colors } = useTheme();
 
   // Every mobile-money account: a merchant code additionally needs the chosen one to be MTN.
@@ -120,6 +122,9 @@ export default function PayNew() {
   const [recipientText, setRecipientText] = useState(() => posterPrefill(params).merchantCode);
   const [name, setName] = useState(() => posterPrefill(params).name);
   const [amountText, setAmountText] = useState("");
+  // What was last typed, key by key. A box holding anything else was filled in one go.
+  const [typedNumber, setTypedNumber] = useState("");
+  const [typedAmountDigits, setTypedAmountText] = useState("");
   const [accountId, setAccountId] = useState<string | null>(null);
   // "Save as contact": the number/code is kept under Saved contacts (People and merchants) after the draft is prepared.
   const [saveContact, setSaveContact] = useState(false);
@@ -325,6 +330,13 @@ export default function PayNew() {
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const [passedFor, setPassedFor] = useState<string | null>(null);
 
+  // The cursor follows the pad: the number box focuses itself, and the amount box is focused here.
+  const typesAmount = active === "amount" && !ussd;
+  useEffect(() => {
+    if (typesAmount && !submitting) amountBox.current?.focus();
+    else amountBox.current?.blur();
+  }, [typesAmount, submitting, amountText]);
+
   // Minimal: coming back to who to pay (from the amount, Scan or a menu) brings the keypad back.
   useFocusEffect(useCallback(() => {
     if (!minimal || step !== "receiver") return;
@@ -372,20 +384,29 @@ export default function PayNew() {
   function type(digit: string) {
     setMessage(null);
     if ((active === "amount" || (minimal && step === "amount")) && !ussd) {
-      setAmountText((t) => (t === "" && digit === "0" ? t : (t.replace(/\D/g, "") + digit).slice(0, 9)));
+      const amountNext = amountText === "" && digit === "0" ? "" : (amountText.replace(/\D/g, "") + digit).slice(0, 9);
+      setAmountText(amountNext);
+      setTypedAmountText(amountNext);
       return;
     }
     setContactProblem(null);
     setPicked(null);
     const next = (recipientText.replace(/\s/g, "") + digit).slice(0, 64);
     setRecipientText(next);
+    setTypedNumber(next);
     // A complete local mobile number moves the pad on to the amount.
     if (/^07[2389]\d{7}$/.test(next)) setActive("amount");
   }
   const erase = (all: boolean) => {
     const cut = (t: string) => (all ? "" : t.trimEnd().slice(0, -1).trimEnd());
-    if (active === "amount" || (minimal && step === "amount")) setAmountText(cut);
-    else { setPicked(null); setRecipientText(cut); }
+    if (active === "amount" || (minimal && step === "amount")) {
+      setAmountText(cut(amountText));
+      setTypedAmountText(cut(amountText));
+    } else {
+      setPicked(null);
+      setRecipientText(cut(recipientText));
+      setTypedNumber(cut(recipientText));
+    }
   };
 
   // Asked again on the tap itself, so an offer still on its way isn't missed. True means
@@ -565,9 +586,17 @@ export default function PayNew() {
   // and delete flips up beside the caption above it.
   const typed = recipientText.replace(/\s/g, "");
   const hashKey = (active !== "amount" || !!ussd) && typed.includes("*") && !typed.endsWith("#");
+  // Delete is a bin for whatever arrived in one go (a saved person, Contacts, a quick amount, a
+  // link, a recovered draft) and a backspace for what was typed, so no filled value is cut short.
+  const filledAmount = active === "amount" && amountText !== "" && amountText !== typedAmountDigits;
+  const filledNumber = recipientText !== "" && recipientText !== typedNumber && (active !== "amount" || !amountText);
+  const bin = draft.restored || filledAmount || filledNumber;
+  const binLabel = draft.restored ? undefined : filledAmount ? m.keypad.clearAmount : m.keypad.clearPayment;
+  const onBin = draft.restored || !filledAmount ? startAgain : () => setAmountText("");
+
   const topDelete = hashKey ? (
     <Animated.View entering={FlipInEasyY.duration(260).reduceMotion(ReduceMotion.System)} style={styles.clearAbs}>
-      <PaymentClearButton restored={draft.restored} disabled={submitting || saveOnBusy} onDelete={() => erase(false)} onDiscard={startAgain} />
+      <PaymentClearButton restored={bin} binLabel={binLabel} onBin={onBin} disabled={submitting || saveOnBusy} onDelete={() => erase(false)} onDiscard={startAgain} />
     </Animated.View>
   ) : null;
 
@@ -804,6 +833,7 @@ export default function PayNew() {
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} adjustsFontSizeToFit numberOfLines={1} style={[styles.bigAmount, !amountText && { color: colors.placeholder }]}>
                 {amount !== null ? localizeAmount(amount.toLocaleString("en-US")) : "0"}
               </Text>
+              <BlinkingCursor height={40} />
             </View>
             {loading ? <Text variant="caption" color="textMuted">{m.minimal.loadingAccounts}</Text>
               : accounts && accounts.length === 0 ? <Text variant="caption" color="attention" style={styles.center}>{person ? m.newPayment.needMobileMoney : m.newPayment.needMtn}</Text>
@@ -856,6 +886,7 @@ export default function PayNew() {
               value={recipientText}
               onChangeText={(t) => {
                 setRecipientText(t);
+                setTypedNumber(t);
                 setPicked(null);
                 setContactProblem(null);
                 setMessage(null);
@@ -1041,11 +1072,16 @@ export default function PayNew() {
               <View style={styles.amountLine}>
                 <Text variant="heading" color={amountText ? "textPrimary" : "textMuted"}>RWF</Text>
                 <TextInput
+                  ref={amountBox}
                   accessibilityLabel={m.common.amountRwf}
                   showSoftInputOnFocus={false}
+                  caretHidden={false}
+                  cursorColor={colors.accent}
+                  selectionColor={colors.accent}
+                  selection={typesAmount ? { start: amountText.length, end: amountText.length } : undefined}
                   maxFontSizeMultiplier={MAX_FONT_SCALE}
                   value={amountText}
-                  onChangeText={setAmountText}
+                  onChangeText={(t) => { setAmountText(t); setTypedAmountText(t); }}
                   onFocus={() => setActive("amount")}
                   onPressIn={() => setActive("amount")}
                   placeholder="0"
@@ -1064,7 +1100,7 @@ export default function PayNew() {
                   </Pressable>
                 ))}
               </View> : null}
-              <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting || saveOnBusy} symbols symbolsDisabled={active === "amount" && !ussd} hashKey={hashKey} restored={draft.restored} onDiscard={startAgain} />
+              <Keypad onDigit={type} onDelete={() => erase(false)} onClear={() => erase(true)} disabled={submitting || saveOnBusy} symbols symbolsDisabled={active === "amount" && !ussd} hashKey={hashKey} restored={bin} binLabel={binLabel} onBin={onBin} onDiscard={startAgain} />
             </>
           ) : null}
           {draft.notice ? <Text variant="caption" color="attention" accessibilityRole="alert">{draft.notice}</Text> : null}

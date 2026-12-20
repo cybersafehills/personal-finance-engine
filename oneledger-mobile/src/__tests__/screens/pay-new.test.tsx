@@ -523,6 +523,33 @@ describe("layout around the dial pad", () => {
     expect(screen.queryByRole("button", { name: "My Banks" })).toBeNull();
   });
 
+  it("puts the cursor in whichever box the pad is typing into", async () => {
+    await render(<PayNew />);
+    const number = () => screen.getByLabelText("Receiver").props.selection;
+    const amount = () => screen.getByLabelText("Amount (RWF)").props.selection;
+    await screen.findByTestId("pay-keypad");
+    expect(number()).toEqual({ start: 0, end: 0 });
+    expect(amount()).toBeUndefined();
+    for (const d of "0781234567") await fireEvent.press(screen.getByRole("button", { name: d }));
+    expect(number()).toBeUndefined();
+    expect(amount()).toEqual({ start: 0, end: 0 });
+  });
+
+  it("bins a quick amount in one go, and backspaces one that was typed", async () => {
+    await render(<PayNew />);
+    await screen.findByTestId("pay-keypad");
+    for (const d of "0781234567") await fireEvent.press(screen.getByRole("button", { name: d }));
+    const amount = () => screen.getByLabelText("Amount (RWF)").props.value;
+    for (const d of "75") await fireEvent.press(screen.getByRole("button", { name: d }));
+    await fireEvent.press(screen.getByRole("button", { name: "Delete last digit" }));
+    expect(amount()).toBe("7");
+    await fireEvent.press(screen.getByRole("button", { name: "Delete last digit" }));
+    await fireEvent.press(screen.getByRole("button", { name: /5,000/ }));
+    await fireEvent.press(screen.getByRole("button", { name: "Clear amount" }));
+    expect(amount()).toBe("");
+    expect(screen.getByLabelText("Receiver").props.value).toBe("0781234567");
+  });
+
   it("has no scan bubble where Scan to pay is off", async () => {
     setPayConfigCache({ scanToPay: false });
     await render(<PayNew />);

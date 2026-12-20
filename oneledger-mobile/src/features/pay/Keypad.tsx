@@ -14,7 +14,7 @@ const ROWS = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["", "0", "dele
 const SYMBOL_ROWS = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["*", "0", "corner"]] as const;
 
 /** The on-screen dial pad for numbers, merchant codes and amounts. It only types: it never dials. */
-export function Keypad({ onDigit, onDelete, onClear, disabled = false, onLetters, symbols = false, symbolsDisabled = false, hashKey = false, restored = false, onDiscard }: { onDigit(d: string): void; onDelete(): void; onClear(): void; disabled?: boolean; /** Fills the empty cell with "ABC", for account IDs with letters. */ onLetters?: () => void; /** Puts * on the last row, beside 0. */ symbols?: boolean; /** Dims * while the pad types an amount. */ symbolsDisabled?: boolean; /** Turns the bottom-right key from delete into #; the caller then draws delete elsewhere. */ hashKey?: boolean; /** A recovered draft: delete becomes "discard", so one digit is never cut from it unnoticed. */ restored?: boolean; /** Holding delete (or tapping it on a recovered draft) clears the whole payment. */ onDiscard?(): void }) {
+export function Keypad({ onDigit, onDelete, onClear, disabled = false, onLetters, symbols = false, symbolsDisabled = false, hashKey = false, restored = false, binLabel, onBin, onDiscard }: { onDigit(d: string): void; onDelete(): void; onClear(): void; disabled?: boolean; /** Fills the empty cell with "ABC", for account IDs with letters. */ onLetters?: () => void; /** Puts * on the last row, beside 0. */ symbols?: boolean; /** Dims * while the pad types an amount. */ symbolsDisabled?: boolean; /** Turns the bottom-right key from delete into #; the caller then draws delete elsewhere. */ hashKey?: boolean; /** Delete becomes a bin (a recovered draft, or a box filled in one go), so one digit is never cut from it unnoticed. */ restored?: boolean; /** What the bin clears, when it is not a recovered draft. */ binLabel?: string; /** What a tap on the bin does; the draft is discarded without it. */ onBin?(): void; /** Holding delete (or tapping it on a recovered draft) clears the whole payment. */ onDiscard?(): void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const m = useMessages().pay;
@@ -27,7 +27,7 @@ export function Keypad({ onDigit, onDelete, onClear, disabled = false, onLetters
   if (!turned && hashKey !== firstHash) setTurned(true);
   const press = (key: string) => {
     if (key !== "delete") return onDigit(key);
-    if (restored && onDiscard) return onDiscard();
+    if (restored && (onBin ?? onDiscard)) return (onBin ?? onDiscard)?.();
     onDelete();
   };
   return (
@@ -51,8 +51,8 @@ export function Keypad({ onDigit, onDelete, onClear, disabled = false, onLetters
               <Pressable
                 key={cell}
                 accessibilityRole="button"
-                accessibilityLabel={key === "delete" ? (restored ? m.keypad.discardDraft : m.keypad.deleteDigit) : key === "*" ? m.keypad.star : key === "#" ? m.keypad.hash : key}
-                accessibilityHint={key === "delete" ? (restored ? m.keypad.discardDraftHint : onDiscard ? m.keypad.discardHint : m.keypad.holdToClear) : undefined}
+                accessibilityLabel={key === "delete" ? (restored ? binLabel ?? m.keypad.discardDraft : m.keypad.deleteDigit) : key === "*" ? m.keypad.star : key === "#" ? m.keypad.hash : key}
+                accessibilityHint={key === "delete" ? (restored ? (binLabel ? undefined : m.keypad.discardDraftHint) : onDiscard ? m.keypad.discardHint : m.keypad.holdToClear) : undefined}
                 disabled={disabled || off}
                 onPress={() => press(key)}
                 onLongPress={key === "delete" ? onDiscard ?? onClear : undefined}
