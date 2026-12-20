@@ -17,7 +17,7 @@ export type SettingsRow = {
   description: string;
   showDescription?: boolean;
   /** A screen in this app. */
-  route?: "/appearance" | "/growth-preferences" | "/notifications" | "/pay-button" | "/phone-numbers" | "/plan-billing" | "/privacy" | "/privacy-policy" | "/report-settings" | "/security" | "/sign-in-security" | "/sync";
+  route?: "/appearance" | "/growth-preferences" | "/notifications" | "/pay-button" | "/phone-numbers" | "/plan-billing" | "/privacy" | "/privacy-policy" | "/regional-preferences" | "/report-settings" | "/security" | "/sign-in-security" | "/sync";
   /** A page on the web, opened in the browser (the user may need to sign in). */
   webPath?: string;
   /** Shown only once plans can actually be bought. */
@@ -37,11 +37,13 @@ export const THIS_PHONE: SettingsGroupKey = "phone";
 
 // Words are read when the screen draws, so they follow the chosen language.
 const words = () => getMessages().account.settings;
-const row = (key: SettingsRowKey, icon: SettingsRow["icon"], rest: Omit<SettingsRow, "key" | "label" | "description" | "icon">): SettingsRow => ({
-  key, icon, ...rest,
+// Assigned onto the object, not spread beside the getters: the compiler turns a spread into
+// a one-off copy, which would freeze the words in the language the file first loaded in.
+const row = (key: SettingsRowKey, icon: SettingsRow["icon"], rest: Omit<SettingsRow, "key" | "label" | "description" | "icon">): SettingsRow => Object.assign({
+  key, icon,
   get label() { return words().rows[key].label; },
   get description() { return words().rows[key].description; },
-});
+}, rest);
 const group = (key: SettingsGroupKey, rows: SettingsRow[]): SettingsGroup => ({
   key, rows,
   get title() { return words().groups[key].title; },
@@ -51,6 +53,7 @@ const group = (key: SettingsGroupKey, rows: SettingsRow[]): SettingsGroup => ({
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   group("preferences", [
     row("appearance", "sun", { route: "/appearance" }),
+    row("language", "globe", { route: "/regional-preferences" }),
     row("notifications", "bell", { route: "/notifications" }),
     row("reportSchedule", "calendar", { showDescription: true, route: "/report-settings" }),
     row("payButton", "command", { showDescription: true, route: "/pay-button" }),
