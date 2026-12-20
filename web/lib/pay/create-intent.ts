@@ -172,14 +172,9 @@ export async function createPaymentIntent(args: {
     ? "buy_electricity"
     : null;
   if (input.paymentType === "buy_airtime") {
-    const { data: primary } = await supabase
-      .from("user_phone_numbers")
-      .select("msisdn")
-      .eq("is_primary", true)
-      .maybeSingle();
     const route = airtimeRoute({
       recipient: norm.normalized,
-      primary: (primary?.msisdn as string | undefined) ?? null,
+      primary: null,
       payerNetwork: providerNetworkForAccount(account?.provider ?? accountProvider),
       recipientNetwork: guessProvider(norm.normalized),
     });

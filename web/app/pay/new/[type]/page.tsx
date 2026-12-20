@@ -21,7 +21,7 @@ import {
   isTrustedRecipientsEnabled,
 } from "../../../../lib/pay/gate";
 import { getMeters, getRecentRecipients, getTrustedRecipients } from "../../../../lib/pay/intents";
-import { isPhoneVerificationEnabled } from "../../../../lib/phone-numbers/gate";
+import { phoneVerificationForSession } from "../../../../lib/phone-numbers/gate";
 import { listPhoneNumbers } from "../../../../lib/phone-numbers/service";
 import { messages } from "../../../../lib/ussd/messages";
 
@@ -171,7 +171,7 @@ export default async function NewPaymentPage({
         recentRecipients={recentRecipients}
         meters={meters}
         phones={phones}
-        canVerifyPhone={isPhoneVerificationEnabled()}
+        canVerifyPhone={await phoneVerificationForSession()}
         defaults={{
           accountId: param("account"),
           budgetId: param("budget"),

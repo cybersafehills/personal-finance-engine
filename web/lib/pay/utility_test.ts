@@ -6,9 +6,9 @@ const mtn = { payerNetwork: "mtn" as const, recipientNetwork: "mtn" as const };
 const ME = "250781234567";
 const THEM = "250791112222";
 
-Deno.test("airtime with no number, or the primary number, is for yourself", () => {
+Deno.test("airtime with no number targets the dialing SIM; explicit primary stays named", () => {
   assertEquals(airtimeRoute({ ...mtn, recipient: null, primary: null }), { ok: true, intent: "buy_airtime" });
-  assertEquals(airtimeRoute({ ...mtn, recipient: ME, primary: ME }), { ok: true, intent: "buy_airtime" });
+  assertEquals(airtimeRoute({ ...mtn, recipient: ME, primary: ME }), { ok: true, intent: "buy_airtime_other" });
 });
 
 Deno.test("airtime for any other number names the receiver", () => {

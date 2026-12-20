@@ -7,7 +7,9 @@ import Animated,{FadeOut,ReduceMotion,useAnimatedStyle,useSharedValue,withTiming
 import { dockSide,LEAVE_MS,MORPH_EASE,MORPH_MS } from "./dockMorph";
 import { fetchPayConfig } from "@/api/mobile-api";
 import { useQuery } from "@/hooks/useQuery";
-import { setPayConfigCache } from "@/features/pay/config-cache";
+import { rememberPayConfig,setPayConfigScope } from "@/features/pay/config-cache";
+import { useSessionUserId } from "@/features/auth/SessionProvider";
+import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { holdHint,resolveHoldTarget } from "@/features/pay/hold-action";
 import { useHoldPrefs } from "@/features/pay/hold-store";
 import { showPayButton } from "@/features/pay/launcher";
@@ -51,7 +53,9 @@ export function NavigationChromeProvider({children}:{children:ReactNode}){
  useEffect(()=>{compactProgress.set(withTiming(compact?1:0,{duration:180,reduceMotion:ReduceMotion.System}));},[compact,compactProgress]);
  useEffect(()=>{awayProgress.set(withTiming(onTabs?0:1,{duration:280,reduceMotion:ReduceMotion.System}));},[onTabs,awayProgress]);
  useEffect(()=>{const show=Keyboard.addListener(Platform.OS==="ios"?"keyboardWillShow":"keyboardDidShow",e=>setKeyboardHeight(e.endCoordinates.height));const hide=Keyboard.addListener(Platform.OS==="ios"?"keyboardWillHide":"keyboardDidHide",()=>setKeyboardHeight(0));return()=>{show.remove();hide.remove();};},[]);
- const load=useCallback(async()=>{const result=await fetchPayConfig();setPayConfigCache(result.ok?result:null);return result;},[]);
+ const userId=useSessionUserId();const {activeId}=useActiveSpace();
+ const generation=setPayConfigScope(`${userId??""}:${activeId??""}`);
+ const load=useCallback(async()=>rememberPayConfig(await fetchPayConfig(),generation),[generation]);
  useWarmMoreFlags();
  const {data:fresh}=useQuery(load,{refreshIntervalMs:60000});
  // A reload that fails (a dropped connection) keeps the last good config, so Pay and Minimal

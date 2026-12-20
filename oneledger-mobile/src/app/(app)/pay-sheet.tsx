@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { fetchPayConfig } from "@/api/mobile-api";
 import { PayLauncher } from "@/components/shell/PayLauncher";
 import { Text } from "@/components/ds";
-import { getPayConfigCache, setPayConfigCache } from "@/features/pay/config-cache";
+import { getPayConfigCache, payConfigGeneration, rememberPayConfig } from "@/features/pay/config-cache";
 import type { PayConfig } from "@/features/pay/types";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useMessages } from "@/i18n/messages";
@@ -22,10 +22,11 @@ export default function PaySheet() {
   useEffect(() => {
     if (config) return;
     let active = true;
+    const generation = payConfigGeneration();
     fetchPayConfig()
       .then((result) => {
-        const next = result.ok ? result : {};
-        setPayConfigCache(next);
+        const remembered = rememberPayConfig(result, generation);
+        const next = remembered.ok ? remembered : {};
         if (active) setConfig(next);
       })
       .catch(() => active && setConfig({}));

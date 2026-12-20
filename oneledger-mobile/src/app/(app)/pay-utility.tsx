@@ -86,7 +86,7 @@ function UtilityForm({ kind }: { kind: "buy_airtime" | "buy_electricity" }) {
         if (!typed) return setMessage(words.badNumber);
         msisdn = typed;
       } else {
-        msisdn = primary ?? undefined;
+        msisdn = undefined;
       }
     } else if (!METER.test(meter)) {
       return setMessage(words.badMeter);
@@ -144,9 +144,10 @@ function UtilityForm({ kind }: { kind: "buy_airtime" | "buy_electricity" }) {
             <>
               <SegmentedControl label={words.whoLabel} value={who} onChange={(v) => { setWho(v); setMessage(null); }} disabled={submitting} options={[{ value: "mine", label: words.mine }, { value: "other", label: words.other }]} />
               {who === "mine" ? (
-                <Text color="textSecondary">{primary ? words.toPrimary(formatLocalMsisdn(primary)) : words.toThisPhone}</Text>
+                <Text color="textSecondary">{words.toThisPhone}</Text>
               ) : (
                 <>
+                  {primary ? <Button variant="ghost" label={words.toPrimary(formatLocalMsisdn(primary))} onPress={() => setReceiver(formatLocalMsisdn(primary))} /> : null}
                   <TextField
                     label={words.receiverNumber}
                     value={receiver}
