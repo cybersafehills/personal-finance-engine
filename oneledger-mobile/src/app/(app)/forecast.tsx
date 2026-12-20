@@ -7,6 +7,9 @@ import { FoldFigure } from "@/components/brand/FoldFigure";
 import { Button, Card, EmptyState, FilterBar, ProgressBar, Screen, ScreenHeader, Text } from "@/components/ds";
 import { fetchForecast, FORECAST_DAYS, type ForecastDays, type WalletForecast } from "@/features/insights/forecast";
 import { fetchIntelligence, type Intelligence } from "@/features/insights/intelligence";
+import { LockedFeature } from "@/features/plan/LockedFeature";
+import { loadPlan } from "@/features/plan/queries";
+import { featureGate } from "../../../../web/shared/plan-gate";
 import { OutlookAdSlot } from "@/features/insights/OutlookAdSlot";
 import { OutlookCard } from "@/features/insights/OutlookCard";
 import { OutlookChart } from "@/features/insights/OutlookChart";
@@ -22,6 +25,7 @@ import { useFirstVisit } from "@/features/insights/useFirstVisit";
 import { WhyThisInsight } from "@/features/insights/WhyThisInsight";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
+import { useMessages } from "@/i18n";
 import { useQuery } from "@/hooks/useQuery";
 import { formatDateTime } from "@/lib/kigali-time";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
@@ -42,6 +46,7 @@ export default function Forecast() {
 }
 
 function ForecastForSpace({ workspaceId }: { workspaceId: string }) {
+  const lockedCopy = useMessages().paid.locked;
   const { section } = useLocalSearchParams<{ section?: string }>();
   const [days, setDays] = useState<ForecastDays>(30);
   const [walletId, setWalletId] = useState<string | null>(null);
@@ -59,6 +64,11 @@ function ForecastForSpace({ workspaceId }: { workspaceId: string }) {
   const wallets = walletId ? allWallets.filter((w) => w.id === walletId) : allWallets;
   const estimatesIncome = allWallets.some((w) => w.estimatesIncome);
   const unavailable = result && !result.ok && result.reason === "unavailable";
+  // Only a plan denial shows the lock; a 404 ("not available yet") keeps its own message.
+  const loadPlanState = useCallback(() => loadPlan(workspaceId), [workspaceId]);
+  const planState = useQuery(loadPlanState, `${workspaceId}|plan`);
+  const gate = planState.data ? featureGate("cash_flow_forecast", planState.data.plan) : null;
+  const locked = unavailable && gate?.state === "locked" ? gate : null;
   const computedAt = result && result.ok ? result.computedAt : new Date().toISOString();
 
   const outlooks = useMemo(() => wallets.map((w) => outlookFor(w, days, hidden, computedAt)), [wallets, days, hidden, computedAt]);
@@ -106,6 +116,12 @@ function ForecastForSpace({ workspaceId }: { workspaceId: string }) {
 
       {!result && forecast.loading ? (
         <Text variant="label" color="textMuted" accessibilityLiveRegion="polite">Working out your outlook…</Text>
+      ) : locked ? (
+        <LockedFeature
+          description={lockedCopy.forecast.description}
+          includes={lockedCopy.forecast.includes}
+          nextPlan={locked.nextPlan}
+        />
       ) : unavailable ? (
         <EmptyState title={result.message} />
       ) : (forecast.error || (result && !result.ok)) ? (

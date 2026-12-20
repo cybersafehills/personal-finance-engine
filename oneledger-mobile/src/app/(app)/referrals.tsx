@@ -10,6 +10,7 @@ import { useMoreFlags } from "@/features/more/flags-cache";
 import { applyReferral, loadReferrals, type ApplyResult } from "@/features/referrals/actions";
 import { REFERRALS_KEY } from "@/features/referrals/InviteRow";
 import { useQuery } from "@/hooks/useQuery";
+import { useLocale } from "@/i18n";
 import { formatDayMonth } from "@/lib/kigali-time";
 import { haptic } from "@/motion/haptics";
 import { withAlpha } from "@/theme/alpha";
@@ -17,8 +18,8 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { radii, space } from "@/theme/tokens";
 import {
-  daysOf, earnedDays, invitationText, nextMilestone, offerRules, offerTitle, qualifyText, referralCodeFrom, rewardPlanLabel,
-  rewardState, rewardTitle, shareMessage, spacedCode, type ReferralInvitation, type ReferralOffer, type ReferralSummary,
+  creditSteps, daysOf, earnedDays, invitationText, offerBlurb, nextMilestone, offerRules, offerTitle, qualifyText, referralCodeFrom, rewardPlanLabel,
+  rewardState, rewardTitle, shareMessage, spacedCode, type ReferralInvitation, type ReferralLanguage, type ReferralOffer, type ReferralSummary,
 } from "../../../../web/shared/referrals";
 
 const WEBSITE = "https://www.oneledger.me";
@@ -83,6 +84,9 @@ export default function Referrals() {
   return server === "asking" ? <Screen>{null}</Screen> : <Redirect href="/" />;
 }
 
+/** Credits offers are worded in French too; the rest of this screen is English. */
+const useOfferLanguage = (): ReferralLanguage => (useLocale() === "fr" ? "fr" : "en");
+
 /** The offer, the code and the ways to pass it on. */
 function Invite({ summary }: { summary: ReferralSummary }) {
   const styles = useStyles();
@@ -90,9 +94,10 @@ function Invite({ summary }: { summary: ReferralSummary }) {
   const [qr, setQr] = useState(false);
   const [problem, setProblem] = useState(false);
   const { offer, code, url } = summary;
+  const lang = useOfferLanguage();
   async function share() {
     setProblem(false);
-    const message = code ? shareMessage(summary) : `I use OneLedger to keep track of my money. Have a look: ${WEBSITE}`;
+    const message = code ? shareMessage(summary, lang) : `I use OneLedger to keep track of my money. Have a look: ${WEBSITE}`;
     try { await Share.share({ message }); } catch { setProblem(true); }
   }
   return (
@@ -102,8 +107,8 @@ function Invite({ summary }: { summary: ReferralSummary }) {
         <Rect x="0" y="0" width="1" height="1" fill="url(#inviteHero)" />
       </Svg>
       <View style={styles.heroIcon}><Feather name="gift" size={22} color={colors.onSolid} /></View>
-      <Text variant="title" color="onSolid" accessibilityRole="header">{offer ? offerTitle(offer) : "Share OneLedger"}</Text>
-      <Text style={styles.heroText}>{offer ? offer.message ?? "When a friend gets going, the free days are added for you." : "No offer is running right now, but you can still tell someone about OneLedger."}</Text>
+      <Text variant="title" color="onSolid" accessibilityRole="header">{offer ? offerTitle(offer, lang) : "Share OneLedger"}</Text>
+      <Text style={styles.heroText}>{offer ? offer.message ?? offerBlurb(offer, lang) : "No offer is running right now, but you can still tell someone about OneLedger."}</Text>
       {code ? (
         <View accessible accessibilityLabel={`Your code: ${code.split("").join(" ")}`} style={styles.code}>
           <Text variant="caption" style={styles.heroText}>Your code</Text>
@@ -124,10 +129,11 @@ function Invite({ summary }: { summary: ReferralSummary }) {
 
 function HowItWorks({ offer }: { offer: ReferralOffer }) {
   const styles = useStyles();
+  const lang = useOfferLanguage();
   const plan = rewardPlanLabel(offer.plan);
   const reward = offer.referrerDays && offer.friendDays ? `You get ${daysOf(offer.referrerDays)} of ${plan} and they get ${daysOf(offer.friendDays)}.`
     : offer.referrerDays ? `You get ${daysOf(offer.referrerDays)} of ${plan}.` : `They get ${daysOf(offer.friendDays)} of ${plan}.`;
-  const steps: [string, string][] = [
+  const steps: [string, string][] = offer.credits ? creditSteps(offer, lang) : [
     ["Share your code", "Send it to someone who is new to OneLedger."],
     ["They join and use it", `Your friend adds your code, then they ${qualifyText(offer)}.`],
     ["The free days are added", `${reward} There is nothing to claim.`],
@@ -215,13 +221,14 @@ function EnterCode({ offer, initial, onDone }: { offer: ReferralOffer | null; in
 
 function Rules({ offer }: { offer: ReferralOffer }) {
   const { colors } = useTheme();
+  const lang = useOfferLanguage();
   const [open, setOpen] = useState(false);
   return (
     <Card>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={layout.rulesHead}>
         <Text variant="heading" style={layout.grow}>The rules</Text><Feather name={open ? "chevron-up" : "chevron-down"} size={20} color={colors.textMuted} />
       </Pressable>
-      {open ? <View style={layout.rules}>{offerRules(offer, formatDay).map((rule): ReactNode => <Text key={rule} variant="label" color="textSecondary" style={layout.regular}>{rule}</Text>)}</View> : null}
+      {open ? <View style={layout.rules}>{offerRules(offer, formatDay, lang).map((rule): ReactNode => <Text key={rule} variant="label" color="textSecondary" style={layout.regular}>{rule}</Text>)}</View> : null}
     </Card>
   );
 }

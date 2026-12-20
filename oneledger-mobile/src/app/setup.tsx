@@ -16,6 +16,7 @@ import { useSession } from "@/features/auth/SessionProvider";
 import { initialSetupStep, type SetupFormStep as Step } from "@/features/onboarding/progress";
 import { captureSupported } from "@/features/capture/capture";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { setLocale, useLocale } from "@/i18n";
 import { LaunchScreen } from "@/components/brand/LaunchScreen";
 import { readLastShownOnDevice } from "@/features/app-experience/lastShown";
 import { radii, space } from "@/theme/tokens";
@@ -67,7 +68,8 @@ function SetupForm() {
   const [firstName, setFirstName] = useState(saved?.firstName ?? "");
   const [lastName, setLastName] = useState(saved?.lastName ?? "");
   const [country, setCountry] = useState(saved?.countryCode ?? "RW");
-  const [locale, setLocale] = useState<string>(saved?.locale === "fr" ? "fr" : "en");
+  // The app's language: picking one applies it at once (the account saves it with the profile).
+  const locale = useLocale();
   const [currency, setCurrency] = useState(saved?.currency ?? currencyForCountry(saved?.countryCode ?? "RW"));
   const [timezone, setTimezone] = useState(saved?.timezone ?? timezoneForCountry(saved?.countryCode ?? "RW"));
   const [zones, setZones] = useState(false);
@@ -159,7 +161,7 @@ function SetupForm() {
                 {COUNTRIES.map((c) => <OptionRow disabled={busy} key={c.value} label={c.label} selected={country === c.value} onPress={() => pickCountry(c.value)} />)}
               </View>
               <Text variant="label" color="textSecondary" style={styles.group}>Language</Text>
-              <Segmented disabled={busy} label="Language" options={LOCALES} value={locale} onChange={setLocale} />
+              <Segmented disabled={busy} label="Language" options={LOCALES} value={locale} onChange={(next) => setLocale(next)} />
             </>
           ) : null}
 

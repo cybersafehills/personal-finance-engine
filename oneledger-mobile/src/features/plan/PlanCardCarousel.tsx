@@ -5,6 +5,7 @@ import { Image, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent,
 import { Text } from "@/components/ds";
 import { isBrandMotionEnabled, useFoldEnabled } from "@/components/brand/flags";
 import { useMotionReduced } from "@/motion/preferences";
+import { lookup, useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { PLANS, type PlanId } from "./catalog";
@@ -18,6 +19,8 @@ export const ART = [
   { source: require("../../../assets/paywall/fold-workspace.jpg"), focus: 0.55 },
 ];
 const ACTIVITIES = ["A little clarity, every day.", "More room for your goals.", "Give your business a clear view."];
+const ICONS = ["book-open", "target", "briefcase"] as const;
+const artIndex = (id: PlanId) => PLANS.findIndex(p => p.id === id);
 const GAP = 16;
 
 /** Swipeable mascot boxes, one per plan, with the neighbouring plans peeking in. */
@@ -34,6 +37,8 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
   const index = PLANS.findIndex(p => p.id === selected);
   const stride = tileSize + GAP;
   const { room, ink } = PLAN_ROOM[selected];
+  const w = useMessages().paid.carousel;
+  const activity = (id: PlanId) => lookup(w, id) ?? ACTIVITIES[artIndex(id)];
   useEffect(() => {
     scroll.current?.scrollTo({ x: index * stride, animated: !reduced && isBrandMotionEnabled() });
   }, [index, stride, reduced]);
@@ -58,14 +63,14 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
         style={[styles.tile, { width: tileSize, height: tileSize, borderRadius: tileSize * 0.16 }, i !== index && styles.aside]}
         accessibilityElementsHidden={i !== index} importantForAccessibility={i !== index ? "no-hide-descendants" : "auto"}>
         {enabled && !failed[i] ? <Pressable accessible={false} onPress={() => onSelect(plan.id)}>
-          <Image testID={`paywall-art-${plan.id}`} source={ART[i].source} resizeMode="cover"
+          <Image testID={`paywall-art-${plan.id}`} source={ART[artIndex(plan.id)].source} resizeMode="cover"
             // Both dimensions must be set, or a bundled image keeps its own 1448×1086.
-            style={{ width: tileSize * 4 / 3, height: tileSize, marginLeft: -(tileSize / 3) * ART[i].focus }}
+            style={{ width: tileSize * 4 / 3, height: tileSize, marginLeft: -(tileSize / 3) * ART[artIndex(plan.id)].focus }}
             accessible={false} onError={() => setFailed(old => ({ ...old, [i]: true }))} accessibilityIgnoresInvertColors />
         </Pressable>
-          : <View style={styles.fallback}><Feather name={i === 0 ? "book-open" : i === 1 ? "target" : "briefcase"} size={30} color={colors.insightInk}/>
-            <Text variant="caption" color="insightInk" style={styles.center}>{ACTIVITIES[i]}</Text>
-            {enabled ? <Pressable accessibilityRole="button" accessibilityLabel={`Retry ${plan.name} illustration`} style={styles.retry} onPress={() => setFailed(old => ({ ...old, [i]: false }))}><Feather name="refresh-cw" size={16} color={colors.textPrimary}/><Text variant="caption">Reload image</Text></Pressable> : null}
+          : <View style={styles.fallback}><Feather name={ICONS[artIndex(plan.id)]} size={30} color={colors.insightInk}/>
+            <Text variant="caption" color="insightInk" style={styles.center}>{activity(plan.id)}</Text>
+            {enabled ? <Pressable accessibilityRole="button" accessibilityLabel={w.retry(plan.name)} style={styles.retry} onPress={() => setFailed(old => ({ ...old, [i]: false }))}><Feather name="refresh-cw" size={16} color={colors.textPrimary}/><Text variant="caption">{w.reload}</Text></Pressable> : null}
           </View>}
       </View>)}
     </ScrollView>
@@ -73,7 +78,7 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
       <Text style={styles.wordmark}>OneLedger</Text>
       <View style={[styles.tag, { backgroundColor: colors[ink] }]}><Text variant="label" color={room}>{PLANS[index].name}</Text></View>
     </View>
-    <View style={styles.dots}>{PLANS.map((plan, i) => <Pressable key={plan.id} accessibilityRole="button" accessibilityLabel={`Show ${plan.name}`} accessibilityState={{ selected: index === i }} onPress={() => onSelect(plan.id)} style={styles.dotTarget}>
+    <View style={styles.dots}>{PLANS.map((plan, i) => <Pressable key={plan.id} accessibilityRole="button" accessibilityLabel={w.show(plan.name)} accessibilityState={{ selected: index === i }} onPress={() => onSelect(plan.id)} style={styles.dotTarget}>
       <View style={[styles.dot, index === i ? styles.dotOn : null]} />
     </Pressable>)}</View>
   </View>;

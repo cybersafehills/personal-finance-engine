@@ -2,6 +2,8 @@ import { buildGrowthEvent, setGrowthSink, trackGrowth } from "../analytics";
 import { mergeFirstTouch, parseHandoff } from "../attribution";
 import { draftStep, emptyDraft, parseDraft, reconcileWithAccount, updateDraft } from "../draft";
 import { FLOW_VERSION, INTENT_OPTIONS, STEPS, canLeave, dbIntent, nextStep, optionsFor, previousStep, resumeStep, sanitizeAnswers, visibleSteps } from "../flow";
+import { setLocale } from "@/i18n";
+
 import { recommendPlan, resolveSelection } from "../recommendation";
 
 jest.mock("@/lib/device-store", () => ({ deviceStore: { get: jest.fn(), set: jest.fn(), remove: jest.fn() } }));
@@ -138,4 +140,10 @@ describe("analytics", () => {
     expect(() => trackGrowth("onboarding_started", {}, "b")).not.toThrow();
     setGrowthSink(null);
   });
+});
+
+test("gives the plan reason in the chosen language", () => {
+  setLocale("fr", { persist: false });
+  expect(recommendPlan({ intent: "household" }).reason).toBe("Personal Plus comprend un Espace partagé avec un partenaire ou la famille.");
+  expect(resolveSelection({ explicit: { plan: "business", interval: "monthly" }, marketing: null, answers: { intent: "personal_finances" } }).reason).toBe("Vous avez choisi Business.");
 });

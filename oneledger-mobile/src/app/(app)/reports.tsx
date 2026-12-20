@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { bearerPost } from "@/api/bearer";
+import { getMessages } from "@/i18n";
 import { fetchReports } from "@/api/mobile-api";
 import { Badge, Button, Card, EmptyState, Screen, Text, SkeletonRows } from "@/components/ds";
 import { useQuery } from "@/hooks/useQuery";
@@ -28,7 +29,7 @@ export default function Reports() {
       if ((result?.status === "generated" || result?.status === "already_exists") && result.reportRunId) {
         refresh();
         router.push({ pathname: "/report/[id]", params: { id: result.reportRunId } });
-      } else setGenerationMessage(result?.status === "credits_exhausted" ? "Your report credits are used for this month." : "The report could not be generated right now.");
+      } else setGenerationMessage(result?.status === "credits_exhausted" ? getMessages().paid.allowances.reportUsed : "The report could not be generated right now.");
     } catch { setGenerationMessage("Couldn’t generate your report. Please try again."); }
     finally { setGenerating(false); }
   }

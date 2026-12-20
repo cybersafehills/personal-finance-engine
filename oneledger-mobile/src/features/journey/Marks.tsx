@@ -8,17 +8,18 @@ import { fonts } from "@/theme/typography";
 
 import { PY, W } from "./geometry";
 import { JOURNEY_STEPS } from "./steps";
-import { SIGN } from "./wording";
+import { lookup, useMessages } from "@/i18n";
 
 const ROCKS: readonly (readonly [number, number])[] = [[58, -12], [96, -8], [128, -18], [300, -10], [334, -16], [28, -20], [160, -6]];
 const COINS: Record<string, string> = { mtn_momo: c.coinMtn, airtel_money: c.coinAirtel, bank: c.water, cash: c.lime, other: c.sand };
 
 export function Marks({ step, answers }: { step: number; answers: Answers }) {
   const id = JOURNEY_STEPS[step];
+  const m = useMessages();
   const at = (x: number, dy: number) => `translate(${step * W + x} ${PY[step] + dy})`;
 
   if (id === "intent" && answers.intent) {
-    return <SvgText transform={at(80, -10)} x={-4} y={-93} textAnchor="middle" fontSize={13} fontFamily={fonts.bold} fill={c.paperInk}>{SIGN[answers.intent]}</SvgText>;
+    return <SvgText transform={at(80, -10)} x={-4} y={-93} textAnchor="middle" fontSize={13} fontFamily={fonts.bold} fill={c.paperInk}>{lookup(m.sign, answers.intent)}</SvgText>;
   }
   if (id === "challenges") {
     return <>{(answers.challenges ?? []).slice(0, ROCKS.length).map((key, k) => (

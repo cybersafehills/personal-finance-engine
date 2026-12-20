@@ -296,6 +296,7 @@ create table if not exists auth.users (
   id uuid primary key default extensions.gen_random_uuid(),
   email text,
   email_confirmed_at timestamptz,
+  phone_confirmed_at timestamptz,
   last_sign_in_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -775,7 +776,11 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Access grants (20270316000000): platform_access_grants (RLS on, service_role read only): 206.
 # App Experience (20270309000000) adds user_feature_discovery (RLS on, own rows): 207.
 # Referral rewards (20270317000000): referral_rewards (RLS on, own rows readable): 208.
-if [ "$TABLE_COUNT" = "210" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# OneLedger Credits (20270325000000): 7 tables (credit_controls, credit_reward_rules, credit_costs,
+# credit_accounts, credit_lots, credit_ledger, credit_operation_lots), all RLS on. Lender summaries and
+# AI assessments (20270325000100): 2 tables. Credit packs and purchases (20270325000200): 3 tables,
+# service_role only: 222 in all on this branch.
+if [ "$TABLE_COUNT" = "222" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -942,10 +947,12 @@ AUTHENTICATED_GRANT_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from inform
 # (own rows by RLS). 188 + 3 = 191.
 # Referral rewards (20270317000000): people read their own referral_rewards (+1); attributions and
 # events move to column grants, so staff notes stay private (-2). 191 - 1 = 190.
-if [ "$AUTHENTICATED_GRANT_COUNT" = "190" ]; then
-  pass "authenticated holds exactly the 190 table grants expected, no more"
+# 20270325000000 adds SELECT on credit_lots and credit_ledger (own rows, RLS) = 192.
+# 20270325000100 adds SELECT and DELETE on lender_summaries and ai_assessments (members, RLS) = 196.
+if [ "$AUTHENTICATED_GRANT_COUNT" = "196" ]; then
+  pass "authenticated holds exactly the 196 table grants expected, no more"
 else
-  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 190 - review for unintended privilege expansion"
+  fail "authenticated holds $AUTHENTICATED_GRANT_COUNT table grant(s), expected exactly 196 - review for unintended privilege expansion"
 fi
 
 # Future-table default-privilege check, mirroring Phase 3.5's proof.
@@ -1208,10 +1215,13 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Referral rewards (20270317000000): console_set_referral_campaign goes; campaign, save, action, check and
 # referral_public_offer arrive = 294.
 # Import into the first account (20270318000000): prepare_personal_import_accounts = 295.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "297" ]; then
-  pass "authenticated holds EXECUTE on exactly the 297 functions expected, no more"
+# 20270325000000 adds 13 authenticated RPCs (credit_quote, credit_reserve, credit_commit,
+# credit_release, credit_await_delivery, my_credit_summary, claim_welcome_credits, six
+# console_credit_*) and 20270325000400 adds console_credit_feedback_award: 309 in all on this branch.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "309" ]; then
+  pass "authenticated holds EXECUTE on exactly the 309 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 297 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 309 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -11322,6 +11332,9 @@ source "$SCRIPT_DIR/pricing_catalogue.sh"
 source "$SCRIPT_DIR/billing_engine.sh"
 source "$SCRIPT_DIR/platform_access.sh"
 source "$SCRIPT_DIR/referral_rewards.sh"
+source "$SCRIPT_DIR/oneledger_credits.sh"
+source "$SCRIPT_DIR/credit_referrals.sh"
+source "$SCRIPT_DIR/credit_purchases.sh"
 source "$SCRIPT_DIR/notification_engagement.sh"
 
 # ===========================================================================

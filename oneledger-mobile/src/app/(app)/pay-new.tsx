@@ -663,21 +663,17 @@ export default function PayNew() {
   const manual = !chosenContact;
   const showName = !ussd && (moreName || saveContact);
 
-  const payerControl = (
-    <View style={styles.payerControl}>
-      {ussd ? null : loading ? (
-        <Text variant="caption" color="onSolid" style={styles.payerHint}>Loading your accounts…</Text>
-      ) : error ? (
-        <Text variant="caption" color="onSolid" accessibilityRole="alert" style={styles.payerHint}>Couldn&apos;t load your accounts. Go back and try again.</Text>
-      ) : accounts && accounts.length === 0 ? (
-        <Text variant="caption" color="onSolid" style={styles.payerHint}>
-          {person ? "You need a mobile-money account in OneLedger to prepare a payment." : "Merchant payments need an MTN MoMo account in OneLedger."}
-        </Text>
-      ) : (
-        <AccountPicker appearance="compact" accounts={accounts ?? []} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} />
-      )}
-    </View>
-  );
+  // Which account pays, under the receiver box rather than inside it: shown only when there
+  // is a choice to make or something to fix, so the box itself keeps one size.
+  const payerControl = ussd || loading ? null : error ? (
+    <Text variant="caption" color="attention" accessibilityRole="alert">Couldn&apos;t load your accounts. Go back and try again.</Text>
+  ) : accounts && accounts.length === 0 ? (
+    <Text variant="caption" color="attention">
+      {person ? "You need a mobile-money account in OneLedger to prepare a payment." : "Merchant payments need an MTN MoMo account in OneLedger."}
+    </Text>
+  ) : accounts && accounts.length > 1 ? (
+    <AccountPicker accounts={accounts} selectedId={chosenId} disabled={submitting} onSelect={(id) => { setAccountId(id); setMessage(null); }} />
+  ) : null;
 
   if (minimal) {
     const query = recipientText.trim().toLowerCase();
@@ -884,7 +880,6 @@ export default function PayNew() {
           <View ref={receiverBox} collapsable={false}>
           <ReceiverField
               appearance="spotlight"
-              leadingActions={payerControl}
               label="Receiver"
               value={recipientText}
               onChangeText={(t) => {
@@ -904,7 +899,6 @@ export default function PayNew() {
               autoCorrect={false}
               editable={!submitting}
               detected={receiverLabel(receiver)}
-              detectedLogo={detectedNetworkLogo(receiver)}
               hint={missingDigitsNote(receiver) ?? undefined}
               changeLabel={other === "account" ? "It's a bank account" : other === "merchant" ? "It's a merchant code" : undefined}
               onChange={other ? () => { setReceiverChoice({ text: recipientText, choice: other }); setMessage(null); } : undefined}
@@ -947,7 +941,7 @@ export default function PayNew() {
               }
             />
           </View>
-
+          {payerControl}
 
           {receiverMessage ? (
             <Text variant="label" color="attention" accessibilityRole="alert" style={styles.center}>
@@ -1144,8 +1138,6 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   footer: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 8, gap: 6, width: "100%", maxWidth: 480, alignSelf: "center", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle, backgroundColor: colors.surface },
   center: { textAlign: "center" },
   nameButton: { width: 44, height: 44, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentBg },
-  payerControl: { flexShrink: 1, maxWidth: "100%", marginRight: "auto" },
-  payerHint: { fontSize: 11, lineHeight: 15, flexShrink: 1 },
   headerMore: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   nameButtonOn: { backgroundColor: colors.accentSolid },
   share: { minHeight: 32, alignItems: "center", justifyContent: "center" },
