@@ -134,3 +134,35 @@ Reported by each session's own message. Not independently verified.
 - The exact content of the second build: which post-Thursday PRs and branch heads are in it.
 - Whether #487 is in it.
 - The Thursday build's commit, to set the baseline for the second build.
+
+## Q. Second build: integration status (20 December, late)
+
+Confirmed from the repository, not from sessions:
+
+- **Thursday build 1** = `5fb1b809` (the RC after #481; its `app.json` has `buildNumber` 1).
+- **Second build base** = testers branch `6ff59f5f` (`buildNumber` 3), which contains `5fb1b809` and `7cbcb07c`.
+
+Integration branch `origin/claude/ios-1-0-second-build` (head `20bb856d`), built from `6ff59f5f`:
+
+| Item | State |
+|---|---|
+| origin/main `4c7abf27` (incl. #490, #491, #498, #499, #494, #484, #488) | Merged, clean |
+| #500 profile language | Merged, clean |
+| #504 Send money layout | Merged, clean |
+| #495 partner counts and referral credits | **Conflicts**. Owning session asked to merge the candidate and resolve, then report the head |
+| #501 minimal style banners | **Conflicts** (message catalog keys). Owning session asked to resolve |
+| #412 iOS system actions | **Conflicts** (app layout, session provider, native actions). Owner session not identified; needs your direction |
+| #400 free plan allowances | **Conflicts** with the four-plan model (#494 on main). Owner session not identified; likely superseded by #494. Needs your decision |
+| #486 Android ring, #493, #449, #483/#485/#492/#496, #482/#497 | Already in the testers branch |
+| #502 SMS readiness (draft) | Not included: draft |
+| #489 onboarding polish (draft) | Already in the testers branch via a combined commit |
+| #487 (draft) | **Dropped**, per owner |
+| Notifications migration (uncommitted) | Not included: uncommitted, and its migration version `20270320000000` collides with #483 |
+
+Checks run: no duplicate 14-digit migration versions on the candidate. Mobile types, lint, Jest, migration harness and web builds were **not yet run** on the candidate; `oneledger-mobile` has no installed dependencies in that worktree.
+
+### Still open
+
+- #495, #501: owning sessions asked to merge the candidate and report new heads.
+- #412, #400: owners unidentified; the owner's direction is needed.
+- Full validation on the final merged SHA, after the above.
