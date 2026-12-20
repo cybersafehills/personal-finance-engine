@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 
+import { phoneVerificationForSession } from "../../../../lib/phone-numbers/gate";
 import { mobileConfig } from "../../../../lib/mobile-config";
 import { mobileGet, mobileOptions } from "../../../../lib/mobile-request";
 import { getActiveWorkspaceId } from "../../../../lib/queries";
@@ -13,6 +14,6 @@ export const OPTIONS = mobileOptions;
 
 export function GET(request: NextRequest) {
   return mobileGet(request, "config", async () => ({
-    config: mobileConfig(await getActiveWorkspaceId()),
+    config: mobileConfig(await getActiveWorkspaceId(), await phoneVerificationForSession()),
   }));
 }

@@ -11,6 +11,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const supabase = supabaseServer();
+  await supabase.rpc("purge_phone_sms_history");
   const { data, error } = await supabase.rpc("claim_mfa_security_notices", { p_limit: 25 });
   if (error) {
     console.error("security-notices: claim failed", error.message);

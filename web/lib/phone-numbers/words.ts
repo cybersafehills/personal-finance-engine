@@ -8,6 +8,8 @@ export const smsLocale = (value: unknown): SmsLocale => (value === "fr" ? "fr" :
 
 const en = {
   sms: (code: string) => `${code} is your OneLedger code. It expires in 10 minutes. Never share it.`,
+  unavailable: "Phone verification is unavailable right now.",
+  reauth: "Sign out and sign in again to change your primary number, then return here.",
   sendFailed: "Couldn't send the code. Try again in a moment.",
   limited: "Too many codes have been sent. Try again later.",
   badNumber: "Enter a Rwandan mobile number, e.g. 078 812 3456.",
@@ -25,6 +27,8 @@ const en = {
 
 const fr: typeof en = {
   sms: (code) => `${code} est votre code OneLedger. Il expire dans 10 minutes. Ne le partagez jamais.`,
+  unavailable: "La vérification des numéros est indisponible pour le moment.",
+  reauth: "Déconnectez-vous puis reconnectez-vous pour changer votre numéro principal, puis revenez ici.",
   sendFailed: "Impossible d'envoyer le code. Réessayez dans un instant.",
   limited: "Trop de codes ont été envoyés. Réessayez plus tard.",
   badNumber: "Saisissez un numéro mobile rwandais, par exemple 078 812 3456.",

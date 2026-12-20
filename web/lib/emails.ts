@@ -528,6 +528,8 @@ export async function sendTwoStepResetCodeEmail(to: string, code: string): Promi
 }
 
 const RESET_NOTICES = {
+  phone_primary_changed: ["Your primary mobile number changed", "The primary mobile number used for your OneLedger payment preferences changed."],
+  phone_association_changed: ["A verified mobile number was removed", "A mobile number associated with your OneLedger account is no longer verified. Review your mobile numbers in Settings."],
   reset_requested: [
     "A two-step reset was requested for your account",
     "OneLedger Support has asked for your account's two-step verification to be reset. A second staff member must check it before it can be used.",
@@ -555,7 +557,7 @@ export async function sendTwoStepResetNoticeEmail(to: string, kind: ResetNoticeK
       {
         type: "note",
         warn: true,
-        html: "If you didn't ask Support for this, don't continue. Reset your password and contact OneLedger Support.",
+        html: "If you did not expect this change, reset your password and contact OneLedger Support.",
       },
     ],
     reason: "This is a security notice for your OneLedger account.",
