@@ -76,7 +76,7 @@ export default async function BillingSettingsPage() {
           <h2 className="font-medium">{p.name}</h2><p>{p.tagline}</p>
           <ul>{p.id === "free" ? <li>$0/month · 1 wallet · budgets and goals require Personal</li> : offeredIntervals(p.id).map(interval => <li key={interval}>{INTERVALS[interval].label}: {formatUsd(priceUsdCents(p.id, interval)!)} per {INTERVALS[interval].unit}</li>)}</ul>
           <dl className="mt-2 space-y-1 text-sm">{(["wallets","budgets","goals"] as const).map(kind => <div key={kind} className="flex justify-between"><dt>{COUNT_LABELS[kind]}</dt><dd>{PRICING_POLICY[p.id].counts[kind] ?? "Unlimited"}</dd></div>)}{(Object.keys(CREDIT_LABELS) as (keyof typeof CREDIT_LABELS)[]).map(kind => <div className="flex justify-between" key={kind}><dt>{CREDIT_LABELS[kind]} / month</dt><dd>{PRICING_POLICY[p.id].credits[kind]}</dd></div>)}</dl>
-          <p className="mt-2 text-sm text-text-muted">Checkout has not launched. No payment is taken here.</p>
+          {p.id !== "free" ? <p className="mt-2 text-sm text-text-muted">Checkout has not launched. No payment is taken here.</p> : null}
         </section>)}
       </div>
     </div>
