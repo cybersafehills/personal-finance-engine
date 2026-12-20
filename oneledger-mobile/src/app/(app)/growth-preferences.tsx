@@ -3,16 +3,20 @@ import { View } from "react-native";
 import { Button, Card, Screen, Text } from "@/components/ds";
 import { OptionRow } from "@/features/onboarding/OptionRow";
 import { STEPS, optionsFor, reconcileAnswers, type Answers } from "@/features/growth/flow";
-import { loadGrowthProfile, saveGrowthProfile } from "@/features/growth/profile";
+import { emptyGrowthProfile, loadGrowthProfile, saveGrowthProfile } from "@/features/growth/profile";
+import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { useQuery } from "@/hooks/useQuery";
 import type { GrowthProfile } from "../../../../web/shared/growth-profile";
 
 export default function GrowthPreferences() {
-  const query = useQuery(useCallback(() => loadGrowthProfile(), []));
+  const userId = useSessionUserId();
+  const query = useQuery(useCallback(() => loadGrowthProfile(userId), [userId]));
   const [draft, setDraft] = useState<GrowthProfile | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const profile = draft ?? query.data;
+  // Nothing saved (onboarding was skipped): start from blank choices so they can still be set.
+  const blank = !query.loading && !query.error && !query.data && userId ? emptyGrowthProfile(userId) : null;
+  const profile = draft ?? query.data ?? blank;
   async function save() {
     if (!profile || busy) return;
     setBusy(true); setNotice(null);
@@ -25,7 +29,7 @@ export default function GrowthPreferences() {
     <Text color="textSecondary">These choices guide suggestions. They never create accounts, move money or change your subscription.</Text>
     {query.loading ? <Text>Loading your preferences…</Text> : null}
     {query.error ? <><Text accessibilityRole="alert">{query.error}</Text><Button label="Try again" onPress={query.refresh} /></> : null}
-    {!query.loading && !profile ? <Text>You have no saved onboarding preferences yet.</Text> : null}
+    {blank && !draft ? <Text color="textSecondary">You skipped these when you joined. Choose any that fit, then save.</Text> : null}
     {profile ? <>
       {STEPS.filter(step => step.answer).map(step => <Card key={step.id} style={{ gap: 8 }}>
         <Text variant="heading">{step.title}</Text>

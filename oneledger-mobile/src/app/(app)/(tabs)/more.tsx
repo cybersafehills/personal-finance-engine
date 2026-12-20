@@ -12,7 +12,6 @@ import { TrackingConsole } from "@/features/tracking/TrackingConsole";
 import { InviteRow } from "@/features/referrals/InviteRow";
 import { HELP_TITLE, INVITE_TITLE, visibleGroups, type MoreLink } from "@/features/more/groups";
 import { MORE_ICONS } from "@/features/more/icons";
-import { AppStyleSwitch } from "@/features/app-experience/AppStyleSwitch";
 import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
 import { config } from "@/lib/config";
@@ -54,8 +53,6 @@ export default function More() {
   return (
     <MenuScreen title="More" root>
       <ProfileSummary onPress={() => router.push("/profile")} />
-      {/* Classic / Minimal, near the top in both styles and through any search. */}
-      <AppStyleSwitch />
       {/* Minimal keeps More quiet: the tracking invitation stays in Settings, and shows here only when searched for. */}
       {(!query && !minimal) || searchedTracking ? <TrackingConsole always={searchedTracking} /> : null}
       <TextField compact appearance="menu" label="Search tools" placeholder="Search tools" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} returnKeyType="search" leading={<Feather name="search" size={19} color={colors.textMuted} />} />

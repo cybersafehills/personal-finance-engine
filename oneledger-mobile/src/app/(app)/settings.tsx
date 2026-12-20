@@ -15,6 +15,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { PlanPreviewCard } from "@/features/settings/PlanPreviewCard";
 import { ExperienceDiscoveryCard } from "@/features/app-experience/ExperienceDiscoveryCard";
 import { useAppExperience } from "@/features/app-experience/ExperienceLaunch";
+import { AppStyleSwitch } from "@/features/app-experience/AppStyleSwitch";
 import { APP_EXPERIENCE_COPY } from "../../../../web/shared/app-experience";
 import { COMPANY_LINE } from "../../../../web/shared/company";
 
@@ -64,6 +65,8 @@ export default function Settings() {
           ))}
         </MenuGroup>
       ))}
+      {/* Classic / Minimal: chosen once, so it sits low (Appearance has it too). */}
+      <AppStyleSwitch footer="Holding the theme button at the top also switches it." />
       <SignOutRow />
       {/* Last on the page and apart from everything else, so it is never tapped by habit. */}
       <DeleteAccountRow onConfirm={() => router.push("/delete-account")} />

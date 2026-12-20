@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { SegmentedControl } from "@/components/ds";
-import { useSession } from "@/features/auth/SessionProvider";
+import { useSessionUserId } from "@/features/auth/SessionProvider";
 import { MenuGroup } from "@/features/settings/MenuUI";
 
 import type { AppExperience } from "../../../../web/shared/app-experience";
@@ -14,30 +15,42 @@ const STYLES = [
 ] as const;
 
 /**
- * The Experience section near the top of More: the Classic / Minimal switch, shown the
- * same way in both styles and never hidden by a search, so the way back is always in
- * plain sight. It writes the same App Experience choice as Settings (this phone only
- * when that is how it is saved). The theme lives on the header's own button. Hidden
- * only while App Experience is off for the account, when there is nothing to switch to.
+ * Switches Classic / Minimal the way the person saved it (this phone only, or the account).
+ * `toggle` flips to the other style; used by the switch and by holding the theme button.
+ * `available` is false while App Experience is off, when there is nothing to switch to.
  */
-export function AppStyleSwitch() {
-  const { session } = useSession();
-  const userId = session?.user.id ?? null;
+export function useChooseAppStyle() {
+  const userId = useSessionUserId();
   const snap = useExperienceSnapshot();
   const resolved = useAppExperience();
-  if (!resolved.featureEnabled) return null;
-
-  async function chooseStyle(next: AppExperience) {
+  async function choose(next: AppExperience) {
     if (!userId || next === resolved.selected) return;
     if (snap.device !== "account") await saveDeviceExperience(userId, next);
     else await saveAccountExperience(userId, next);
   }
+  return {
+    available: resolved.featureEnabled && !!userId,
+    selected: resolved.selected,
+    minimal: resolved.effective === "express",
+    choose,
+    toggle: () => choose(resolved.selected === "express" ? "classic" : "express"),
+  };
+}
 
+/**
+ * The Experience section: the Classic / Minimal switch. It sits at the bottom of Settings
+ * and at the top of Appearance (a choice made once, so it is not on More). Holding the
+ * header's theme button switches it too. The theme itself lives on that button.
+ */
+export function AppStyleSwitch({ footer, children }: { footer?: string; children?: ReactNode }) {
+  const style = useChooseAppStyle();
+  if (!useAppExperience().featureEnabled) return null;
   return (
-    <MenuGroup title="Experience">
+    <MenuGroup title="Experience" footer={footer}>
       <View testID="app-style-switch" style={styles.row}>
-        <SegmentedControl label="App style" options={STYLES} value={resolved.selected} onChange={(v) => void chooseStyle(v)} disabled={!userId} inverse={resolved.effective === "express"} />
+        <SegmentedControl label="App style" options={STYLES} value={style.selected} onChange={(v) => void style.choose(v)} disabled={!style.available} inverse={style.minimal} />
       </View>
+      {children}
     </MenuGroup>
   );
 }
