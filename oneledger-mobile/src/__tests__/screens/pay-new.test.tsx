@@ -195,7 +195,7 @@ describe("the quick transfer row", () => {
 
   it("shows words, not sample digits, in the empty number box", async () => {
     await render(<PayNew />);
-    expect((await screen.findByLabelText("Receiver")).props.placeholder).toBe("Number, account or code");
+    expect((await screen.findByLabelText("Receiver")).props.placeholder).toBe("Number, bank account or merchant code");
   });
 });
 
@@ -738,18 +738,25 @@ describe("sent over eKash because of who is being paid", () => {
 
 describe("dialling a code of your own", () => {
   const CODE = "*182*7*1*0788123456#";
-  it("puts * and # on the pad, with delete beside the main button", async () => {
+  it("keeps * and # behind one key, with delete on the pad", async () => {
     await render(<PayNew />);
-    expect(await screen.findByRole("button", { name: "Star" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Hash" })).toBeTruthy();
+    const symbols = await screen.findByRole("button", { name: "Star or hash" });
+    expect(screen.queryByRole("button", { name: "Star" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hash" })).toBeNull();
     expect(screen.getByRole("button", { name: "Delete last digit" })).toBeTruthy();
+    await fireEvent.press(symbols);
+    expect(screen.getByRole("button", { name: "Star" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hash" })).toBeTruthy();
   });
 
   it("types * and # into the number box", async () => {
     await render(<PayNew />);
-    await fireEvent.press(await screen.findByRole("button", { name: "Star" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Star or hash" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Star" }));
     await fireEvent.press(screen.getByRole("button", { name: "1" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Star or hash" }));
     await fireEvent.press(screen.getByRole("button", { name: "Hash" }));
+    expect(screen.queryByRole("button", { name: "Star" })).toBeNull();
     expect(screen.getByLabelText("Receiver").props.value).toBe("*1#");
   });
 
