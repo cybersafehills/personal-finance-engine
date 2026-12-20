@@ -24,9 +24,7 @@ app's airtime and electricity screen (`/api/mobile/phones`, `/api/mobile/meters`
 Then verify one real number end to end before telling testers: no SMS has been
 sent through Pindo yet.
 
-For local development, `PHONE_SMS_TRANSPORT=log` prints the code instead of
-sending it (ignored in production). `PINDO_BASE_URL` points the browser tests at
-a stand-in; leave it unset.
+For local development, `PHONE_SMS_TRANSPORT=stand-in` with dummy credentials and a loopback `PINDO_BASE_URL` supports local tests without printing codes or sending real SMS. See `docs/sms-verification-runbook.md` for the new runtime controls.
 
 ## Utility codes
 

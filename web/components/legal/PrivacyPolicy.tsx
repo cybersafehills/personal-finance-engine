@@ -37,9 +37,14 @@ export function PrivacyPolicy() {
             <strong>Mobile number (optional):</strong> if you add one, we store
             it with your account. Where number verification is available, we
             text a one-time code to the number to check that it is yours, keep
-            the numbers you have verified, and use your primary one to prepare
-            airtime for your own phone. We do not use it to sign in or to read
-            your messages. It is removed when your account is deleted.
+            the numbers you have verified, and use your primary one as a payment
+            preference. Verification establishes access to a number at the time
+            of the code check. A subsequent successful verification by another
+            account can remove a previous association. We do not use it to sign
+            in or to read your messages. The number is removed when your account
+            is deleted. To prevent SMS abuse and reconcile charges, we retain
+            pseudonymous request and delivery records for a limited period,
+            including until unresolved charges are reconciled.
           </li>
           <li>
             <strong>Financial records:</strong> wallets and accounts, balances,
