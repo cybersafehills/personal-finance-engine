@@ -4,11 +4,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Text } from "@/components/ds";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
+import { LaunchScreen } from "@/components/brand/LaunchScreen";
 
 /** No account data or navigation is exposed until session restoration succeeds. */
 export function SessionStartupScreen({ error, onRetry }: { error: string | null; onRetry(): void }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  // Opening normally is the black logo screen, continuous with the native splash.
+  if (!error) return <LaunchScreen />;
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>

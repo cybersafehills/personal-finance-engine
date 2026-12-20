@@ -11,7 +11,8 @@ import { MenuGroup, MenuRow, MenuScreen } from "@/features/settings/MenuUI";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
-import { APP_EXPERIENCE_COPY as COPY, APP_EXPERIENCES, type AppExperience } from "../../../../web/shared/app-experience";
+import { APP_EXPERIENCES, type AppExperience } from "../../../../web/shared/app-experience";
+import { MOBILE_EXPERIENCE_COPY as COPY } from "@/features/app-experience/MinimalTheme";
 
 // Settings → Appearance → App Experience: where OneLedger opens. Classic opens
 // on Home, Express opens on Pay. Changing it never changes records, plan or

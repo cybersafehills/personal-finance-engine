@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 import { isHomePath } from "@/components/shell/useChromeScroll";
 import { useSession } from "@/features/auth/SessionProvider";
+import { readLastShown, rememberShown } from "./lastShown";
 import { explicitNavigationReceived, pendingNativeAction } from "@/features/native-actions/routes";
 
 import { resolveExperience, startDestination, type ResolvedExperience } from "../../../../web/shared/app-experience";
@@ -17,7 +18,11 @@ export const EXPRESS_PATH = "/pay";
 /** The keypad Pay screen: what the Pay button opens when assisted pay is on. */
 export const KEYPAD_PAY_PATH = "/pay-new";
 
-/** Express opens the same Pay the Pay button does, so "opens on Pay" means one screen, not two. */
+/**
+ * Where Express (shown as Minimal mode) opens: the keypad Pay screen the orange Pay
+ * button opens, so "opens on Pay" means one screen, not two. Without assisted pay,
+ * the Pay start screen.
+ */
 export function expressDestination(assistedOn: boolean | undefined): string {
   return assistedOn ? KEYPAD_PAY_PATH : EXPRESS_PATH;
 }
@@ -34,13 +39,32 @@ export const resetLaunchDecisionForTests = () => {
   decidedFor = null;
 };
 
+/** The signed-in id, or null where this runs outside the session (isolated screens in tests). */
+function useSignedInId(): string | null {
+  try {
+    return useSession().session?.user.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** The effective experience for the signed-in person, with the live feature flag and Pay availability. */
 export function useAppExperience(): ResolvedExperience & { featureEnabled: boolean; payAvailable: boolean } {
   const snap = useExperienceSnapshot();
-  const { appExperienceOn, payOn } = useNavigationChrome();
+  const userId = useSignedInId();
+  const { appExperienceOn, payOn, configLoaded } = useNavigationChrome();
   const featureEnabled = Boolean(appExperienceOn);
   const payAvailable = Boolean(payOn);
-  return { ...resolveExperience({ account: snap.account, device: snap.device, featureEnabled, payAvailable }), featureEnabled, payAvailable };
+  const resolved = resolveExperience({ account: snap.account, device: snap.device, featureEnabled, payAvailable });
+  const settled = snap.loaded && snap.userId === userId && Boolean(configLoaded);
+  // Until the saved choice and the server config have both arrived, keep the style the
+  // app last showed, so a launch never flashes Classic before switching to Minimal.
+  const last = settled ? null : readLastShown(userId);
+  const effective = last ?? resolved.effective;
+  useEffect(() => {
+    if (settled) rememberShown(userId, resolved.effective);
+  }, [settled, userId, resolved.effective]);
+  return { ...resolved, effective, featureEnabled, payAvailable };
 }
 
 /**

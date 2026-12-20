@@ -8,6 +8,7 @@ import { View,Platform } from "react-native";
 
 import { AfterSetupRoute } from "@/features/onboarding/AfterSetupRoute";
 import { ExperienceLaunch } from "@/features/app-experience/ExperienceLaunch";
+import { StylePickerGate } from "@/features/app-experience/stylePicker";
 import { PushBridge } from "@/features/push/PushBridge";
 import { LiveUpdates } from "@/features/realtime/LiveUpdates";
 import { fonts } from "@/theme/typography";
@@ -15,7 +16,6 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 // Signed-in area: the tab shell, with detail and setup screens pushed on top.
 export default function AppLayout() {
-  const { colors, isDark } = useTheme();
   return (
     <ProfileProvider><PartnerPreviewProvider><GuidesProvider><NavigationChromeProvider><View style={{flex:1}}>
       <PushBridge />
@@ -23,6 +23,16 @@ export default function AppLayout() {
       <GreetingScreenWatcher />
       <AfterSetupRoute />
       <ExperienceLaunch />
+      <StylePickerGate />
+      <AppStack />
+    </View></NavigationChromeProvider></GuidesProvider></PartnerPreviewProvider></ProfileProvider>
+  );
+}
+
+// Inside NavigationChromeProvider, so headers and page grounds take Minimal's palette when it applies.
+function AppStack() {
+  const { colors, isDark } = useTheme();
+  return (
       <Stack
         screenOptions={{
           // Pushed screens get a native navigation header: back arrow, title and
@@ -47,6 +57,8 @@ export default function AppLayout() {
         <Stack.Screen name="category/[id]" options={{ title: "Choose a category" }} />
         <Stack.Screen name="shortcuts" options={{ title: "Automatic Tracking" }} />
         <Stack.Screen name="delete-account" options={{ title: "Delete account" }} />
+        {/* Asked once on a new account; it closes with its own button. */}
+        <Stack.Screen name="choose-style" options={{ headerShown: false, gestureEnabled: false, presentation: "fullScreenModal" }} />
         <Stack.Screen name="app-experience" options={{ title: "App Experience" }} />
         <Stack.Screen name="express-favorites" options={{ title: "Favourite services" }} />
         <Stack.Screen name="accounts" options={{ title: "Financial accounts" }} />
@@ -72,6 +84,5 @@ export default function AppLayout() {
           }}
         />
       </Stack>
-    </View></NavigationChromeProvider></GuidesProvider></PartnerPreviewProvider></ProfileProvider>
   );
 }

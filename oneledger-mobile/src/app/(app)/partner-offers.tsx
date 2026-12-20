@@ -21,10 +21,10 @@ export default function PartnerOffers() {
   const { state, today, mode, catalog } = usePartnerPreview();
   const [category, setCategory] = useState<PartnerCategory | "All">("All");
   const [search, setSearch] = useState("");
-  if (mode === "off") return <Screen><ScreenHeader title="Offers & partners"/><EmptyState title="No partner offers are available" description="The placement design is not enabled."/></Screen>;
+  if (mode === "off") return <Screen><ScreenHeader title="Offers & Partners"/><EmptyState title="No partner offers are available" description="The placement design is not enabled."/></Screen>;
   const query = search.trim().toLowerCase();
   const offers = eligiblePreviewOffers(state, today, catalog).filter(offer => (category === "All" || offer.category === category) && (!query || `${offer.brand} ${offer.title} ${offer.category}`.toLowerCase().includes(query)));
-  return <Screen><ScreenHeader title="Offers & partners" subtitle="Useful benefits to explore, with sponsorship always clear." action={<Button label="Preferences" size="sm" variant="ghost" onPress={() => router.push("/partner-preferences")}/>}/><PartnerPreviewNotice/>
+  return <Screen><ScreenHeader title="Offers & Partners" subtitle="Useful benefits to explore, with sponsorship always clear." action={<Button label="Preferences" size="sm" variant="ghost" onPress={() => router.push("/partner-preferences")}/>}/><PartnerPreviewNotice/>
     <TextField compact label="Search offers" placeholder="Search a brand or benefit" value={search} onChangeText={setSearch} autoCapitalize="none"/>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{(["All", ...PARTNER_CATEGORIES] as const).map(item => <Chip key={item} label={item} selected={category === item} onPress={() => setCategory(item)}/>)}</View>
     {layoutOffers(offers).map(row => row.kind === "wide" ? <PartnerWideCard key={row.key} offer={row.offers[0]}/>

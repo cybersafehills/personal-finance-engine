@@ -1,8 +1,8 @@
-import { darkColors, lightColors, type Palette } from "../colors";
+import { darkColors, lightColors, minimalDarkColors, minimalLightColors, type Palette } from "../colors";
 import { contrastRatio } from "../contrast";
 
 const light: Palette = lightColors;
-const palettes = { light, dark: darkColors } as const;
+const palettes = { light, dark: darkColors, minimalLight: minimalLightColors, minimalDark: minimalDarkColors } as const;
 
 describe("palettes", () => {
   it("define exactly the same tokens", () => {
@@ -106,7 +106,18 @@ describe.each(Object.entries(palettes))("%s palette: amber brand roles", (_name,
 });
 
 
-describe.each(Object.entries(palettes))("%s palette: unified tracking orange", (_name, p) => {
+const colourPalettes = Object.entries(palettes).filter(([name]) => !name.startsWith("minimal"));
+
+describe.each(Object.entries(palettes).filter(([name]) => name.startsWith("minimal")))("%s palette: black and white", (_name, p) => {
+  it("keeps only the Pay button orange; brand accents and tracking go to ink", () => {
+    expect(p.payStart).toEqual(p.payEnd);
+    expect(p.payStart).not.toEqual(p.brandAmber);
+    for (const ink of [p.accent, p.brandAmber, p.goalProgress, p.navSelectedInk]) expect(ink).toEqual(p.textPrimary);
+    expect(contrastRatio(p.onSolid, p.payStart)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe.each(colourPalettes)("%s palette: unified tracking orange", (_name, p) => {
   it("matches brand accents, progress and centered Pay to the tracking action", () => {
     for (const fill of [p.brandAmber, p.goalProgress, p.payStart, p.payEnd]) expect(fill).toEqual(p.moneyRequestSolid);
     // The centered button carries an icon; its text caption is outside the orange fill.

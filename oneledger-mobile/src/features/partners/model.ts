@@ -62,7 +62,7 @@ export function eligiblePreviewOffers(state: PartnerPreviewState, today: string,
 }
 export function previewHomeReason(state: PartnerPreviewState, today: string): string | null {
   if (!state.enabled) return "Sponsored content is off.";
-  if (!state.homeEnabled) return "Home promotions are off. Offers & partners remains available.";
+  if (!state.homeEnabled) return "Home promotions are off. Offers & Partners remains available.";
   if (state.scenario === "first-visit") return "No Home promotion during the first three sessions.";
   if (state.scenario === "daily-cap") return "Daily limit reached: no additional Home promotion today.";
   if (state.scenario === "weekly-cap") return "Weekly limit reached: three Home exposures this week.";
