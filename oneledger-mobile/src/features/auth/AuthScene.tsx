@@ -96,6 +96,8 @@ export function AuthField({ label, help, error, secret, style, ...input }: TextI
           accessibilityHint={error ?? help}
           aria-invalid={!!error}
           maxFontSizeMultiplier={MAX_FONT_SCALE}
+          // Android number pads close with their own Done key, as TextField sets.
+          returnKeyType="done"
           inputAccessoryViewID={doneBar ? `${id}-done` : undefined}
           placeholderTextColor={s.hint}
           selectionColor={journey.amber}

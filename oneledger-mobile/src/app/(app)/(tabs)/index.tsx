@@ -3,8 +3,6 @@ import { insightsCacheKey, mergeInsights, readCachedInsights, writeCachedInsight
 import { FoldFigure } from "@/components/brand/FoldFigure";
 import { SignInGreeting } from "@/features/brand/SignInGreeting";
 import { PartnerHomePlacement } from "@/features/partners/PartnerOfferCard";
-import { CaptureHomeCard } from "@/features/capture/CaptureHomeCard";
-import { captureSupported } from "@/features/capture/capture";
 import { useDockClearance } from "@/components/shell/dockClearance";
 import { GuideScrollView } from "@/features/guides/GuideScrollView";
 import { GuidesHomeCard } from "@/features/guides/GuidesHomeCard";
@@ -120,7 +118,6 @@ export default function Home() {
       {analytics.error && analytics.data ? <Text variant="caption" color="attention">Couldn&apos;t refresh analytics. Showing the last fetched summary.</Text> : null}
       {currencyOptions.length > 1 ? <View style={styles.currencies}>{currencyOptions.map((c) => <Chip key={c} label={c} selected={currency === c} onPress={() => setChoice({ space: activeId, currency: c })} />)}</View> : null}
       <HeroBalance key={`${session?.user.id}:${activeId}`} preferenceScope={`${session?.user.id ?? "unknown"}.${activeId}`} wallets={wallets} currency={currency} fallback={balanceQuery.data ?? null} loading={!wallets && balanceQuery.loading} hideAdd={quickOn} onWalletChange={setShownWallet} cornerCurrency={currency} corner={<BudgetRing result={budget.data} currency={currency} now={now} error={budget.error} />} />
-      {captureSupported ? <CaptureHomeCard /> : null}
       {/* New here: the tour comes straight after the setup step, above today's figures. */}
       {config.growthOnboarding ? <GrowthHomeCard /> : null}
         <ExperienceDiscoveryCard surface="announcement" />
