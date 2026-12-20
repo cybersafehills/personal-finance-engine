@@ -713,12 +713,22 @@ const en = {
         "Unlimited": "Unlimited",
       },
     },
+    locked: {
+      includedFrom: (plan: string) => `Included from the ${plan} plan.`,
+      notIncluded: "Not included in any plan at the moment.",
+      seePlans: "See plans",
+      forecast: {
+        description: "See roughly when each wallet could run out, based on your recent pace. Your ledger and everything you have recorded stay exactly as they are.",
+        includes: ["A 30-day outlook for each wallet", "When a wallet could run out at your recent pace", "Your usual income, spending and large payments"],
+      },
+    },
     /** Each plan's monthly credits and limits (#494). */
     allowances: {
       title: "Credits",
       refreshes: (date: string) => `Refreshes ${date}`,
       creditsLeft: (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} credit${n === 1 ? "" : "s"} left`,
       monthTotal: (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} credits a month`,
+      exhausted: (date: string) => `Used up for this month. Refreshes ${date}.`,
       notice: (left: number, date: string) => `${String(left).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} credit${left === 1 ? "" : "s"} left · resets ${date}`,
       /** Costs come from CREDIT_COSTS (the server's credit_costs). */
       costs: (report: number, detailed: number, ai: number, aiLimit: number) => `A report or statement uses ${report} credits, a detailed statement ${detailed}, an AI insight ${ai} (plan credits pay for up to ${aiLimit} a month).`,

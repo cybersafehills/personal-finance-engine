@@ -688,6 +688,15 @@ const fr: Messages = {
         "Unlimited": "Illimité",
       },
     },
+    locked: {
+      includedFrom: (plan) => `Inclus à partir du forfait ${plan}.`,
+      notIncluded: "Inclus dans aucun forfait pour le moment.",
+      seePlans: "Voir les forfaits",
+      forecast: {
+        description: "Voyez à peu près quand chaque portefeuille pourrait être à sec, à votre rythme récent. Votre registre et tout ce que vous avez enregistré restent exactement tels quels.",
+        includes: ["Des prévisions sur 30 jours pour chaque portefeuille", "Quand un portefeuille pourrait être à sec à votre rythme récent", "Vos revenus, dépenses et gros paiements habituels"],
+      },
+    },
     /** Each plan's monthly credits and limits (#494). */
     allowances: {
       title: "Crédits",
@@ -696,6 +705,7 @@ const fr: Messages = {
       monthTotal: (n) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f")}\u00a0crédits par mois`,
       costs: (report, detailed, ai, aiLimit) => `Un rapport ou un relevé utilise ${report}\u00a0crédits, un relevé détaillé ${detailed}, une analyse IA ${ai} (les crédits du forfait en couvrent jusqu'à ${aiLimit} par mois).`,
       ownCredits: "Les crédits du forfait appartiennent à l'Espace, sont partagés et utilisés en premier. Les crédits que vous achetez ou gagnez sont à vous\u00a0: vous seul pouvez les utiliser, dans n'importe quel Espace.",
+      exhausted: (date) => `Épuisés pour ce mois-ci. Renouvelés le ${date}.`,
       notice: (left, date) => `${String(left).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f")}\u00a0crédit${left > 1 ? "s" : ""} restant${left > 1 ? "s" : ""} · renouvelés le ${date}`,
       usedFor: "Utilisés pour",
       creditsAMonth: "Crédits par mois",
