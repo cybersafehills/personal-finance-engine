@@ -24,8 +24,8 @@ describe("groupByPeriod", () => {
     ]);
   });
 
-  it("has no spot to fill when there is only one period", () => {
-    const sections = groupByPeriod([{ occurred_at: "2026-12-19T08:00:00Z" }], now);
-    expect(sections[0].closesFirstPeriod).toBe(false);
+  it("puts the spot after the last day when there is only one period", () => {
+    const sections = groupByPeriod([{ occurred_at: "2026-12-19T08:00:00Z" }, { occurred_at: "2026-12-17T08:00:00Z" }], now);
+    expect(sections.map((s) => s.closesFirstPeriod)).toEqual([false, true]);
   });
 });

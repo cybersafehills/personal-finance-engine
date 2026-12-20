@@ -188,9 +188,8 @@ export function MinimalPay() {
             </View>
           ) : null}
 
-          {/* The Home partner spot: after the ways to pay, inset from the page edges so it reads
-              as a smaller card, not a full-width banner. */}
-          <PartnerHomePlacement style={styles.partner} ready={!contacts.loading && !activity.loading && !recentQuery.loading} blockedBy={contacts.loading || activity.loading || recentQuery.loading ? home.stillLoading : null} />
+          {/* The Home partner spot: after the ways to pay, full width as in Classic. */}
+          <PartnerHomePlacement ready={!contacts.loading && !activity.loading && !recentQuery.loading} blockedBy={contacts.loading || activity.loading || recentQuery.loading ? home.stillLoading : null} />
 
           {/* Without the keypad Pay screen, the full launcher is the way to every service. */}
           {!assistedOn ? <PayLauncher config={payConfig} onClose={() => {}} embedded /> : null}
@@ -264,7 +263,6 @@ const useStyles = makeStyles((colors) =>
     bigLabel: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20 },
     page: { gap: 40, paddingTop: 12 },
     section: { gap: 18 },
-    partner: { paddingHorizontal: 20 },
     people: { flexDirection: "row", justifyContent: "space-between" },
     person: { width: 64, alignItems: "center", gap: 8 },
     avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.accentBg, alignItems: "center", justifyContent: "center" },
