@@ -15,7 +15,7 @@ import { useMessages } from "@/i18n/messages";
 import { formatDayMonth } from "@/lib/kigali-time";
 import { haptic } from "@/motion/haptics";
 import { withAlpha } from "@/theme/alpha";
-import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { ClassicPaletteScope, makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
 import { radii, space } from "@/theme/tokens";
 import {
@@ -79,7 +79,8 @@ export default function Referrals() {
     void fetchMoreFlags().catch(() => null).then((flags) => { if (live) setServer(!flags ? "unreachable" : flags.referrals === true ? "on" : "off"); });
     return () => { live = false; };
   }, []);
-  if (server === "on" || (remembered && server !== "off")) return <InviteFriends />;
+  // Invite friends looks the same in Classic and Minimal.
+  if (server === "on" || (remembered && server !== "off")) return <ClassicPaletteScope><InviteFriends /></ClassicPaletteScope>;
   return server === "asking" ? <Screen>{null}</Screen> : <Redirect href="/" />;
 }
 
