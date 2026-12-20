@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:staging": "node scripts/staging-preflight.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "test:e2e": "playwright test",
