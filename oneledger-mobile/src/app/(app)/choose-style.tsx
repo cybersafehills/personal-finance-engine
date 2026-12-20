@@ -1,7 +1,8 @@
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Image, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useEffect, useState } from "react";
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, SegmentedControl, Text } from "@/components/ds";
@@ -29,6 +30,7 @@ const SCREENS = {
   express: { light: require("../../../assets/experience/minimal-light.jpg"), dark: require("../../../assets/experience/minimal-dark.jpg") },
 };
 const SCREEN_RATIO = 644 / 1400;
+const ROTATE_MS = 5000;
 
 const POINTS = {
   classic: ["Opens on Home, with your balance and plans", "Every tool one tap away", "Five tabs: Home, Transactions, Pay, Plan, More"],
@@ -44,8 +46,28 @@ export default function ChooseStyleScreen() {
   const [failed, setFailed] = useState(false);
   // Which theme the preview shows. It starts as the app's and changes only the preview.
   const [look, setLook] = useState<"light" | "dark">(isDark ? "dark" : "light");
+  // The preview turns by itself: the other style, then the other theme. Holding it pauses.
+  const [held, setHeld] = useState(false);
+  const [screenReader, setScreenReader] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const rotating = !held && !saving && !failed && !screenReader && !reducedMotion;
+  useEffect(() => {
+    void AccessibilityInfo.isScreenReaderEnabled().then((on) => setScreenReader(!!on));
+    const listener = AccessibilityInfo.addEventListener("screenReaderChanged", setScreenReader);
+    return () => listener?.remove();
+  }, []);
+  useEffect(() => {
+    if (!rotating) return;
+    // Restarts after every change, so a tap on either switch gets the full time.
+    const timer = setTimeout(() => {
+      if (choice === "classic") return setChoice("express");
+      setChoice("classic");
+      setLook((current) => (current === "light" ? "dark" : "light"));
+    }, ROTATE_MS);
+    return () => clearTimeout(timer);
+  }, [rotating, choice, look]);
   const { height } = useWindowDimensions();
-  const previewHeight = Math.max(300, Math.round(height * 0.43));
+  const previewHeight = Math.max(280, Math.round(height * 0.4));
   const name = choice === "express" ? "Minimal" : "Classic";
 
   const close = () => {
@@ -68,23 +90,38 @@ export default function ChooseStyleScreen() {
           <Feather name="smartphone" size={22} color={colors.textPrimary} />
           <View style={styles.flex}>
             <Text variant="bodyStrong" accessibilityRole="header">How should OneLedger look?</Text>
-            <Text variant="label" color="textSecondary">Try both below. You can switch any time in Appearance, or by holding the theme button.</Text>
+            <Text variant="label" color="textSecondary">Hold the preview to pause it. You can switch any time in Appearance, or by holding the theme button.</Text>
           </View>
         </View>
-        <SegmentedControl label="App style" options={STYLES} value={choice} onChange={setChoice} disabled={saving} />
-        <View style={[styles.frame, { height: previewHeight, width: previewHeight * SCREEN_RATIO }]}>
-          <Image
-            testID={`style-preview-${choice}`}
-            source={SCREENS[choice][look]}
-            style={styles.screenshot}
-            resizeMode="cover"
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={`Example of the ${name} home screen, ${look} theme`}
-          />
+        <View style={styles.styleSwitch}>
+          <SegmentedControl label="App style" options={STYLES} value={choice} onChange={setChoice} disabled={saving} inverse compact />
         </View>
+        <Pressable
+          testID="style-preview"
+          accessible={false}
+          onPressIn={() => setHeld(true)}
+          onPressOut={() => setHeld(false)}
+          style={[styles.frame, { height: previewHeight, width: previewHeight * SCREEN_RATIO }]}
+        >
+          {/* All four are mounted, so a change is a cross-fade with nothing left to load. */}
+          {STYLES.flatMap((style) => THEMES.map((theme) => {
+            const shown = style.value === choice && theme.value === look;
+            return (
+              <Animated.Image
+                key={`${style.value}-${theme.value}`}
+                testID={shown ? `style-preview-${choice}` : undefined}
+                source={SCREENS[style.value][theme.value]}
+                style={[styles.screenshot, { opacity: shown ? 1 : 0, transitionProperty: "opacity", transitionDuration: 300 }]}
+                resizeMode="cover"
+                accessible={shown}
+                accessibilityRole="image"
+                accessibilityLabel={shown ? `Example of the ${name} home screen, ${look} theme` : undefined}
+              />
+            );
+          }))}
+        </Pressable>
         <View style={styles.themes}>
-          <SegmentedControl label="Preview theme" options={THEMES} value={look} onChange={setLook} />
+          <SegmentedControl label="Preview theme" options={THEMES} value={look} onChange={setLook} inverse compact />
         </View>
         <View style={styles.points}>
           {POINTS[choice].map((point) => (
@@ -92,7 +129,7 @@ export default function ChooseStyleScreen() {
           ))}
         </View>
       </ScrollView>
-      <View style={styles.footer}>
+      <View style={styles.footer} onTouchStart={() => setHeld(true)} onTouchEnd={() => setHeld(false)} onTouchCancel={() => setHeld(false)}>
         {failed && error ? <Text variant="label" color="danger" accessibilityRole="alert">{error}</Text> : null}
         <Button label={`Start with ${name}`} onPress={() => void start()} loading={saving} fullWidth />
         {failed ? <Button label="Continue for now" variant="ghost" onPress={close} /> : null}
@@ -108,8 +145,9 @@ const useStyles = makeStyles((colors) =>
     banner: { flexDirection: "row", gap: space[3], padding: space[4], borderRadius: radii.card, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.surface },
     flex: { flex: 1, gap: space[1] },
     frame: { alignSelf: "center", borderRadius: 32, borderWidth: 6, borderColor: colors.borderStrong, overflow: "hidden" },
-    screenshot: { width: "100%", height: "100%" },
-    themes: { alignSelf: "center", width: 220 },
+    screenshot: { position: "absolute", width: "100%", height: "100%" },
+    styleSwitch: { alignSelf: "center", width: 210 },
+    themes: { alignSelf: "center", width: 150 },
     points: { gap: space[1] },
     footer: { padding: space[4], paddingTop: space[2], gap: space[2] },
   }),

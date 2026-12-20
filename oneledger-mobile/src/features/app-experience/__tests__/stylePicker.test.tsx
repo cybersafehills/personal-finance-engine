@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import ChooseStyleScreen from "@/app/(app)/choose-style";
 
@@ -81,6 +81,28 @@ describe("the first-login style question", () => {
     await fireEvent.press(screen.getByText("Minimal"));
     expect(screen.getByLabelText("Example of the Minimal home screen, dark theme")).toBeTruthy();
     expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("turns through both styles and themes, and waits while the preview is held", async () => {
+    jest.useFakeTimers();
+    try {
+      await render(<ChooseStyleScreen />);
+      const shows = (name: string) => expect(screen.getByLabelText(`Example of the ${name} theme`)).toBeTruthy();
+      const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+      shows("Classic home screen, light");
+      await wait(5000);
+      shows("Minimal home screen, light");
+      await wait(5000);
+      shows("Classic home screen, dark");
+      await fireEvent(screen.getByTestId("style-preview"), "pressIn");
+      await wait(20000);
+      shows("Classic home screen, dark");
+      await fireEvent(screen.getByTestId("style-preview"), "pressOut");
+      await wait(5000);
+      shows("Minimal home screen, dark");
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("saves the choice and does not ask again", async () => {
