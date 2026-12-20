@@ -7,6 +7,7 @@ import { fetchBill, fetchBillOriginal } from "@/api/mobile-api";
 import { Badge, Button, Card, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
 import type { BillDetail } from "@/features/bills/types";
 import { useQuery } from "@/hooks/useQuery";
+import { config } from "@/lib/config";
 import { space } from "@/theme/tokens";
 import { useMessages } from "@/i18n/messages";
 import { bearerText, serverDates } from "@/features/bills/server-words";
@@ -79,6 +80,7 @@ function BillBody({ bill }: { bill: BillDetail }) {
   return (
     <Screen>
       <ScreenHeader title={bill.filename} subtitle={words.claims} />
+      <Button label={words.reviewOnWeb} variant="secondary" onPress={() => void Linking.openURL(`${config.apiBaseUrl}/bills/${encodeURIComponent(bill.id)}`).catch(() => setMessage(words.webFailed))} />
       <View style={{ flexDirection: "row" }}>
         <Badge variant={bill.tone}>{statusText(bill.status, bill.statusLabel)}</Badge>
       </View>

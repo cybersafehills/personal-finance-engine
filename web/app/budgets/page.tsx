@@ -1,3 +1,5 @@
+import { getWorkspacePlanState } from "../../lib/entitlements/gate";
+import { getActiveWorkspaceId } from "../../lib/queries";
 import Link from "next/link";
 import { getBudgets, getGoals, type GoalRow } from "../../lib/queries";
 import { PlanGoals } from "../../components/plan/PlanGoals";
@@ -12,6 +14,8 @@ import { kigaliDateKey } from "../../lib/kigali-time";
 export const dynamic = "force-dynamic";
 
 export default async function BudgetsPage() {
+  const plan = await getWorkspacePlanState(await getActiveWorkspaceId());
+  const upgradeRequired = plan.fourPlanEnabled && plan.plan === "free";
   const [budgets, goals] = await Promise.all([
     getBudgets(),
     // A goals failure must not take the budgets list down with it.
@@ -43,10 +47,10 @@ export default async function BudgetsPage() {
               Categories
             </Link>
             <Link
-              href="/budgets/new"
+              href={upgradeRequired ? "/settings/billing" : "/budgets/new"}
               className="min-h-11 rounded-control bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground"
             >
-              New budget
+              {upgradeRequired ? "Upgrade to Personal" : "New budget"}
             </Link>
           </div>
         }

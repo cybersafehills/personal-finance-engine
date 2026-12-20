@@ -16,10 +16,12 @@ import { DynamicSheet } from "@/components/motion/DynamicSheet";
 import { manageSubscription, purchasePlan, restorePurchases, storeOffer } from "@/features/plan/billing";
 import { useBilling } from "@/features/plan/use-billing";
 import { SUBSCRIPTIONS_PAGE, subscriptionDisclosure } from "@/features/plan/disclosure";
+import { PlanOverview } from "@/features/plan/PlanOverview";
 import { PlanBenefits } from "@/features/plan/PlanBenefits";
 import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
 import { CATEGORIES, intervalFor, INTERVALS, offeredIntervals, PLANS, type Interval, type PlanId } from "@/features/plan/catalog";
-import { loadPlan } from "@/features/plan/queries";
+import { CREDIT_LABELS, COUNT_LABELS, PRICING_POLICY, publicPlanForStored } from "../../../../web/shared/pricing-policy";
+import { loadPlan, loadCredits } from "@/features/plan/queries";
 import { plansVisible } from "@/features/plan/visibility";
 import { PLAN_ROOM } from "@/features/plan/rooms";
 import { TRIAL_PITCH } from "@/features/plan/trial";
@@ -44,7 +46,10 @@ export default function PlanAndBillingRoute() {
   const params = useLocalSearchParams();
   useBilling();
   // Deep links and saved routes must not reach a plan screen that can't sell.
-  if (!plansVisible()) return <Redirect href={params.activation === "android_tracking" ? "/connect" : params.activation === "ios_tracking" ? "/shortcuts" : "/"} />;
+  if (!plansVisible()) {
+    if (params.context === "onboarding") return <Redirect href={params.activation === "android_tracking" ? "/connect" : params.activation === "ios_tracking" ? "/shortcuts" : "/"} />;
+    return <PlanOverview />;
+  }
   return <PlanAndBilling />;
 }
 
@@ -71,13 +76,14 @@ function PlanAndBilling() {
   const { activeId, active } = useActiveSpace();
   const [selected, setSelected] = useState<PlanId>(active?.kind === "organization" ? "business" : "vip");
   const [interval, setInterval] = useState<Interval>("monthly");
-  const [sheet, setSheet] = useState<"current" | "selection" | "compare" | null>(null);
+  const [sheet, setSheet] = useState<"current" | "selection" | "compare" | "free" | null>(null);
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null);
   const setLinkError = (text: string | null) => setNotice(text ? { text, bad: true } : null);
   const billing = useBilling();
   const load = useCallback(async () => {
     if (!activeId) throw new Error("Choose a Space to view its current plan.");
-    return loadPlan(activeId);
+    const [plan, credits] = await Promise.all([loadPlan(activeId), loadCredits(activeId).catch(() => null)]);
+    return { ...plan, credits };
     // Read again when the store or the server reports a change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, billing]);
@@ -192,6 +198,7 @@ function PlanAndBilling() {
       </Pressable>;
     })}</View>;
   const links = <View style={styles.links}>
+    <Pressable accessibilityRole="button" accessibilityLabel="View Free plan" onPress={() => setSheet("free")} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>Free plan</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Compare all plan features" onPress={() => setSheet("compare")} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>Compare all features</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Restore purchases" onPress={() => void restore()} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>Restore purchases</Text></Pressable>
     <Pressable accessibilityRole="link" accessibilityLabel="Terms of Use" onPress={() => void legal("terms")} style={styles.link}><Text variant="caption" color="textSecondary" style={styles.underline}>Terms</Text></Pressable>
@@ -229,7 +236,7 @@ function PlanAndBilling() {
         {pinPrices ? choices : null}
         <PressableScale accessibilityRole="button" accessibilityLabel={cta} accessibilityState={{ disabled: !offer }} disabled={!offer} onPress={() => { setStartError(null); setNotice(null); if (offerTrial) { setStep({ name: "timeline", now: Date.now() }); } else setSheet("selection"); }} style={() => [styles.cta, !offer && styles.ctaOff]}><Text variant="bodyStrong" color="onSolid">{cta}</Text></PressableScale>
         <Text variant="caption" style={styles.center}>{terms}</Text>
-        {context === "onboarding" ? <Button label="Continue to my finances" variant="ghost" onPress={() => void closePlans()} /> : null}
+        {context === "onboarding" || data?.plan === "free" ? <Button label="Continue with Free" variant="ghost" onPress={() => void closePlans()} /> : null}
         {pinPrices ? links : null}
         {notice ? <Text variant="caption" color={notice.bad ? "danger" : "textPrimary"} accessibilityRole="alert" style={styles.center}>{notice.text}</Text> : null}
       </View>
@@ -239,8 +246,22 @@ function PlanAndBilling() {
         {sheet === "current" ? <>
           <Text variant="heading" accessibilityRole="header">Your current plan</Text><Text color="textSecondary">{active?.name ?? "This Space"}</Text>
           {data ? <><Text variant="title">{planLabel(data.plan)}{data.onTrial && !data.granted ? " · Trial" : ""}</Text>{data.onTrial && data.trialEndsAt ? <Text variant="caption">Trial ends {formatFullDateTime(data.trialEndsAt)}</Text> : null}<Text variant="caption" color="textSecondary">Your records, exports and account security stay available.</Text>{data.granted ? <Text variant="caption">{data.granted.earned ? "You earned" : "OneLedger has given this Space"} {planLabel(data.granted.plan)} free of charge{data.granted.earned ? " through an invitation" : ""}{data.granted.endsAt ? ` until ${formatFullDateTime(data.granted.endsAt)}` : ""}.{data.storedPlan !== "free" ? " Your paid subscription is separate and continues until you cancel it." : ""}</Text> : null}{error ? <Text color="attention">Couldn&apos;t refresh your plan.</Text> : null}</> : error ? <Text color="attention" accessibilityRole="alert">{error}</Text> : <ActivityIndicator accessibilityLabel="Loading your plan" color={colors.brandAmber}/>}
+          {data && <View style={styles.category}>
+            <Text variant="bodyStrong">Monthly credits</Text>
+            {data.credits?.enforced && <Text variant="caption">Refreshes {formatFullDateTime(data.credits.refresh_at)}</Text>}
+            {(Object.keys(CREDIT_LABELS) as (keyof typeof CREDIT_LABELS)[]).map(kind => <View key={kind} style={styles.comparisonRow}>
+              <Text variant="caption" style={styles.grow}>{CREDIT_LABELS[kind]}</Text><Text variant="caption">{data.credits?.enforced && data.credits.credits[kind] ? `${data.credits.credits[kind].remaining} / ${data.credits.credits[kind].limit} left` : PRICING_POLICY[publicPlanForStored(data.plan)].credits[kind]}</Text>
+            </View>)}
+            <Text variant="bodyStrong">Active allowances</Text>
+            {(Object.keys(COUNT_LABELS) as (keyof typeof COUNT_LABELS)[]).map(kind => <View key={kind} style={styles.comparisonRow}><Text variant="caption" style={styles.grow}>{COUNT_LABELS[kind]}</Text><Text variant="caption">{PRICING_POLICY[publicPlanForStored(data.plan)].counts[kind] ?? "Unlimited"}</Text></View>)}
+          </View>}
           <Button label={refreshing ? "Refreshing" : !data && error ? "Try again" : "Refresh current plan"} variant="secondary" loading={refreshing} onPress={refresh}/>
           <Button label="Manage or cancel subscription" variant="ghost" onPress={() => void manage()}/>
+        </> : sheet === "free" ? <>
+          <Text variant="heading" accessibilityRole="header">OneLedger Free · $0</Text>
+          <Text color="textSecondary">One active wallet. Upgrade to create budgets and savings goals.</Text>
+          {(Object.keys(CREDIT_LABELS) as (keyof typeof CREDIT_LABELS)[]).map(kind => <View key={kind} style={styles.comparisonRow}><Text variant="caption" style={styles.grow}>{CREDIT_LABELS[kind]} per month</Text><Text variant="caption">{PRICING_POLICY.free.credits[kind]}</Text></View>)}
+          {data?.plan === "free" || context === "onboarding" ? <Button label="Continue with Free" onPress={() => { setSheet(null); void closePlans(); }} /> : <Button label="Manage subscription" variant="secondary" onPress={() => void manage()} />}
         </> : sheet === "compare" ? <>
           <Text variant="heading" accessibilityRole="header">Everything in {plan.name}</Text>
           {CATEGORIES.filter(category => category.rows.some(row => row[selected] !== false)).map(category => <View key={category.title} style={styles.category}>

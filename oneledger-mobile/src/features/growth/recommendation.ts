@@ -50,6 +50,6 @@ export function resolveSelection(input: { explicit: Choice; marketing: Choice; a
     interval,
     source: input.explicit ? "explicit" : "marketing",
     alternative: rec.plan === picked.plan ? null : rec,
-    reason: rec.plan === picked.plan ? rec.reason : getMessages().plans.reasons.chose(picked.plan === "vip" ? "VIP" : picked.plan === "business" ? "Business" : "Personal"),
+    reason: rec.plan === picked.plan ? rec.reason : getMessages().plans.reasons.chose(picked.plan === "vip" ? "Personal Plus" : picked.plan === "business" ? "Business" : "Personal"),
   };
 }

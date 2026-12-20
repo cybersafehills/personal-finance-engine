@@ -1,3 +1,4 @@
+import { CreditNotice } from "@/features/plan/CreditNotice";
 import * as Linking from "expo-linking";
 import {router} from "expo-router";
 import { useCallback, useState } from "react";
@@ -29,6 +30,7 @@ export default function Statements() {
   return (
     <Screen>
       <DocumentsHeader tab="statements" />
+      <CreditNotice kind="statements" />
       {data?.ok&&data.enabled ? <DocumentHero title={words.createTitle} detail={words.createDetail} action={words.createAction} onPress={()=>router.push('/statement-create')}/> : null}
       <Text variant="bodyStrong">{words.yours}</Text>
 

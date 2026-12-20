@@ -32,7 +32,7 @@ export const fetchDocumentOptions=()=>request<DocumentOptions>('/api/mobile/stat
 });
 export const previewDocument=(draft:StatementDraft)=>request('/api/mobile/statements/generate',{action:'preview',request:draft},b=>record(b.result)?parseDocumentPreview(b.result.preview):null);
 export const generateDocument=(draft:StatementDraft)=>request('/api/mobile/statements/generate',{action:'generate',request:draft},b=>record(b.result)&&b.result.ok===true&&typeof b.result.id==='string'&&typeof b.result.statementId==='string'?{id:b.result.id,reference:b.result.statementId}:null);
-export type ReportPreferences={dailyReportEnabled:boolean;timezone:string;generationTime:string;emailEnabled:boolean;deliveryTime:string;deliveryEmail:string};
+export type ReportPreferences={dailyReportEnabled:boolean;timezone:string;generationTime:string;emailEnabled:boolean;deliveryTime:string;deliveryEmail:string;includeAiAnalysis?:boolean};
 export const fetchReportPreferences=()=>request<ReportPreferences>('/api/mobile/reports/preferences',undefined,b=>{
  const p=b.preferences;if(!record(p)||typeof p.dailyReportEnabled!=='boolean'||typeof p.emailEnabled!=='boolean'||![p.timezone,p.generationTime,p.deliveryTime,p.deliveryEmail].every(x=>typeof x==='string'))return null;return p as ReportPreferences;
 });

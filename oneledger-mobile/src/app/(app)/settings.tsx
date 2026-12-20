@@ -7,7 +7,6 @@ import { Text } from "@/components/ds";
 import { useLock } from "@/features/lock/LockProvider";
 import { DeleteAccountRow, MenuGroup, MenuRow, MenuScreen, ProfileSummary, SignOutRow } from "@/features/settings/MenuUI";
 import { useBilling } from "@/features/plan/use-billing";
-import { plansVisible } from "@/features/plan/visibility";
 import { THIS_PHONE, visibleSettingsGroups, type SettingsRow } from "@/features/settings/groups";
 import { TrackingStatus } from "@/features/tracking/TrackingConsole";
 import { config } from "@/lib/config";
@@ -50,7 +49,7 @@ export default function Settings() {
   return (
     <MenuScreen title="Settings">
       <GuideAnchor id="setting-profile"><ProfileSummary subtitle="email" onPress={() => router.push("/profile")} /></GuideAnchor>
-      {plansVisible() ? <PlanPreviewCard /> : null}
+      <PlanPreviewCard />
       <ExperienceDiscoveryCard surface="settings" />
       {message ? <Text color="attention" accessibilityRole="alert">{message}</Text> : null}
       {visibleSettingsGroups().map((group) => (
