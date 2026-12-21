@@ -1,5 +1,6 @@
 "use client";
 
+import { DestructiveConfirm } from "./ds/DestructiveConfirm";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import {
@@ -119,20 +120,19 @@ export function AccountItem({ account }: { account: AccountRow }) {
               Set as primary
             </button>
           )}
-          <button
-            type="button"
+          <DestructiveConfirm
+            triggerLabel="Archive"
+            triggerClassName="min-h-8 text-xs font-medium text-text-muted hover:text-attention disabled:opacity-50"
+            title={`Archive ${account.name}?`}
+            body="Its history is kept, and you can restore it later. New messages from a phone connected to it will be refused."
+            confirmLabel="Archive"
             disabled={isPending}
-            onClick={() => {
+            onConfirm={async () => {
               setErrorMessage(null);
-              startTransition(async () => {
-                const result = await archiveAccount(account.id);
-                if (!result.ok) setErrorMessage(result.error);
-              });
+              const result = await archiveAccount(account.id);
+              if (!result.ok) setErrorMessage(result.error);
             }}
-            className="min-h-8 text-xs font-medium text-text-muted hover:text-attention disabled:opacity-50"
-          >
-            Archive
-          </button>
+          />
         </div>
       )}
 

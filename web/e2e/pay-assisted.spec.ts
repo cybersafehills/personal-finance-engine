@@ -121,7 +121,8 @@ test("a trusted recipient can be saved", async ({ page }) => {
   await expect(page.getByText("Saved").first()).toBeVisible();
 
   // clean up
-  await page.getByRole("button", { name: "Remove" }).first().click();
+  await page.getByRole("button", { name: "Remove", exact: true }).first().click();
+  await page.getByRole("button", { name: "Remove payee" }).click();
 });
 
 for (const { path, name } of [

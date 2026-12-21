@@ -1,5 +1,6 @@
 "use client";
 
+import { DestructiveConfirm } from "./ds/DestructiveConfirm";
 import { useState } from "react";
 import { supabaseBrowser } from "../lib/supabase-browser";
 import { RecoveryCodes } from "./RecoveryCodes";
@@ -146,14 +147,17 @@ export function MfaManager(
                   Added {new Date(factor.createdAt).toLocaleDateString("en-US")}
                 </p>
               </div>
-              <button
-                type="button"
+              <DestructiveConfirm
+                triggerLabel="Remove"
+                triggerClassName="min-h-11 rounded-control border border-border-strong px-3 text-sm text-attention disabled:opacity-50"
+                title={factors.length === 1 ? "Turn off two-step verification?" : `Remove ${factor.friendlyName}?`}
+                body={factors.length === 1
+                  ? "This is your only authenticator. Signing in will need just your password."
+                  : "Codes from this authenticator will stop working. Your others keep working."}
+                confirmLabel="Remove"
                 disabled={busy}
-                onClick={() => removeFactor(factor.id)}
-                className="min-h-11 rounded-control border border-border-strong px-3 text-sm text-attention disabled:opacity-50"
-              >
-                Remove
-              </button>
+                onConfirm={() => removeFactor(factor.id)}
+              />
             </li>
           ))}
         </ul>

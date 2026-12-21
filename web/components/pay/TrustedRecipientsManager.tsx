@@ -1,5 +1,6 @@
 "use client";
 
+import { DestructiveConfirm } from "../ds/DestructiveConfirm";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "../Badge";
@@ -148,7 +149,7 @@ export function TrustedRecipientsManager({ initial }: { initial: Recipient[] }) 
         {initial.map((r) => (
           <li
             key={r.id}
-            className="flex items-center justify-between gap-3 border-b border-border-subtle py-3 last:border-b-0"
+            className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle py-3 last:border-b-0"
           >
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -161,13 +162,14 @@ export function TrustedRecipientsManager({ initial }: { initial: Recipient[] }) 
                 {r.normalized_msisdn ?? r.merchant_code ?? r.kind}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => remove(r.id)}
-              className="text-xs font-medium text-attention hover:underline"
-            >
-              Remove
-            </button>
+            <DestructiveConfirm
+              triggerLabel="Remove"
+              triggerClassName="text-xs font-medium text-attention hover:underline"
+              title={`Remove ${r.display_name}?`}
+              body="They will no longer appear when you start a payment. Past payments are not affected."
+              confirmLabel="Remove payee"
+              onConfirm={() => remove(r.id)}
+            />
           </li>
         ))}
       </ul>

@@ -1,5 +1,6 @@
 "use client";
 
+import { DestructiveConfirm } from "./ds/DestructiveConfirm";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -101,14 +102,15 @@ export function AccountSettingsControls({
             Set as primary account
           </button>
         )}
-        <button
-          type="button"
+        <DestructiveConfirm
+          triggerLabel="Archive account"
+          triggerClassName="min-h-9 text-sm font-medium text-text-muted hover:text-attention disabled:opacity-50"
+          title={`Archive ${name}?`}
+          body="Its history is kept, and you can restore it later. New messages from a phone connected to it will be refused."
+          confirmLabel="Archive"
           disabled={isPending}
-          onClick={() => run(() => archiveAccount(accountId))}
-          className="min-h-9 text-sm font-medium text-text-muted hover:text-attention disabled:opacity-50"
-        >
-          Archive account
-        </button>
+          onConfirm={() => run(() => archiveAccount(accountId))}
+        />
       </div>
 
       {error && (

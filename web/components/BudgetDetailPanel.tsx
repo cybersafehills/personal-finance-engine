@@ -1,5 +1,6 @@
 "use client";
 
+import { DestructiveConfirm } from "./ds/DestructiveConfirm";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -208,24 +209,26 @@ export function BudgetDetailPanel({ budget }: { budget: BudgetWithAllocations })
 
       <div className="flex flex-wrap gap-3">
         {budget.status === "draft" && (
-          <button
-            type="button"
+          <DestructiveConfirm
+            tone="plain"
+            triggerLabel="Activate"
+            triggerClassName="min-h-11 rounded-control bg-accent px-4 text-sm font-medium text-accent-foreground disabled:opacity-50"
+            title="Activate this budget?"
+            body="Spending in its period is tracked against the targets shown above."
+            confirmLabel="Activate budget"
             disabled={isPending}
-            onClick={handleActivate}
-            className="min-h-11 rounded-control bg-accent px-4 text-sm font-medium text-accent-foreground disabled:opacity-50"
-          >
-            Activate
-          </button>
+            onConfirm={handleActivate}
+          />
         )}
         {(budget.status === "draft" || budget.status === "active") && (
-          <button
-            type="button"
+          <DestructiveConfirm
+            triggerLabel="Archive"
+            title="Archive this budget?"
+            body="It stops tracking spending. Its figures stay in your list."
+            confirmLabel="Archive"
             disabled={isPending}
-            onClick={handleArchive}
-            className="min-h-11 rounded-control border border-border-strong px-4 text-sm font-medium text-text-primary disabled:opacity-50"
-          >
-            Archive
-          </button>
+            onConfirm={handleArchive}
+          />
         )}
         <button
           type="button"
