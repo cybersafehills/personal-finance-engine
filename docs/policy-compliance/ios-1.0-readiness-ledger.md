@@ -182,7 +182,7 @@ Nice to have before building, all small:
 
 ### Owner decisions, 21 December
 
-1. Keep Apple billing on through App Review, or restore the plan-screen gate.
+1. **Decided 21 Dec: Apple billing stays on in production through App Review.** The plan-screen gate does not need restoring. If billing is ever switched off before approval, restore the gate first.
 2. Plan enforcement at launch: switch it on, or align the paywall copy with what Free already gets.
 3. Weekly products: leave them unsubmitted (recommended) or remove them from sale. Business trial: keep or remove.
 4. Referral credits: the candidate applies #487's `20270325000400` and then #495's `20270331000000`, which redefines `referral_award` and `referral_terms`. Confirm that #495's version is the intended final state.
@@ -191,7 +191,7 @@ Nice to have before building, all small:
 
 ### Next actions, in order
 
-1. Owner decisions 1–6.
+1. Owner decisions 2–6 (1 is decided).
 2. Optional small French fixes on `claude/ios-1-0-second-build`, then CI green. Freeze the SHA.
 3. Merge #509 into `release/ios-1.0-rc` (owner approval). Merge the build's unmerged PRs to `main` (owner approval).
 4. Deploy Supabase applies the 12 migrations. **Deploy web immediately afterwards** (the `pricing_reserve_credit` change). Then set the recurring, credits and referral switches the owner wants for testing (owner approval).
