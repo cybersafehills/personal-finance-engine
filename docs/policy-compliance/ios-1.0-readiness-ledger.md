@@ -12,6 +12,200 @@ This is the only readiness document. Copy, screenshots and review notes live in
 
 **Superseded for source baseline on 20 December 2026: `1.0 SOURCE NOT YET CONSOLIDATED`.** See "Source consolidation, 20 December" below. The 17 December verdict above was written before `main` and a local testers branch moved on; it does not describe the current source.
 
+**Superseded on 21 December 2026 by "Final release audit, 21 December" below.** That section is the current baseline. Older sections are kept for history; where they disagree, the 21 December section wins.
+
+## Final release audit, 21 December
+
+Audited on 21 December 2026, about 00:30–02:30 Kigali. Sources: live git and GitHub, CI on PR #509, App Store Connect (the signed-in session, read only), the production database (read-only `SELECT`s), Supabase function and secret lists (names only), and Vercel (deployments and variable names, never values). **Nothing was merged, deployed, migrated, enabled, published, built, signed or uploaded.** The only App Store Connect change today was expiring build 2, with the owner's approval, before this audit.
+
+### Release state
+
+| Item | Value |
+|---|---|
+| `origin/main` | `53d553be` (#502 merged 20 Dec 21:53Z). Main CI, Mobile App and Deploy Supabase all succeeded on it |
+| `origin/release/ios-1.0-rc` | `5fb1b809` (unchanged since 17 Dec) |
+| Build 3 candidate | `origin/claude/ios-1-0-second-build` = **`721f5dddc5e4f1ff4879b680c3a478e9f3909d7c`**, PR #509 into the RC (not merged). Contains all of `main`, plus 136 commits from PRs not yet on `main` |
+| CI on the candidate | PR #509: **12 of 12 green**. That covers full mobile Jest (3,374), e2e and accessibility (with #502's utility-route tests), the migration chain (2,802 local), web, console, Deno, both Android builds and 3 npm audits |
+| Local Release build | Xcode Release simulator build succeeded on `910982ab` with `ONELEDGER_IOS_ACTIONS=1`. Later commits change JavaScript only |
+| Latest TestFlight build | **1.0.0 (1)**, uploaded 17 Dec, from `5fb1b809`, VALID, not expired, internal groups Owner and Testers |
+| Build 1.0.0 (2) | Uploaded 20 Dec from an unconfirmed commit (around #494) by no session that admits it. **Expired** in App Store Connect on 20 Dec with the owner's approval |
+| Marketing version | `1.0.0` (unchanged) |
+| **Next build** | **1.0.0 (3)**. `app.json` `ios.buildNumber` is `"3"` on the candidate; EAS uses `appVersionSource: local` and `autoIncrement: false`. Build numbers 1 and 2 are used |
+
+### Scope decided by the owner for build 3 (20 Dec)
+
+Balance and recurring are in. #487's credits ledger is kept. #495 (partners and referral credits) is in, including its follow-ups: Invite friends always shown, the Pay hint, and the Save On sheet. #449 (merchant posters), #505 (avatars), #506 (notifications go-live), #507 and #508 are in. #412 (widgets, App Intents, controls, quick actions) is **in and switched on** for iOS production. #400 is satisfied by #494's numbers. The paywall's earlier pale design is restored, with the new plan-switch animation. #502 (SMS verification readiness) is in.
+
+### Changes since build 1 that need a retest on a device
+
+216 commits and 644 files changed since `5fb1b809`. Much of the churn is moving English into the i18n tables.
+
+| Area | Retest? |
+|---|---|
+| Minimal and Classic UI, dock, style picker, posters, Send-money keypad, French switch | Yes |
+| Paywall (restored design, animation), weekly plans no longer sold, credit packs (dark) | Yes |
+| Push (text only); D2 never device-proven | Yes |
+| Sign-up, MFA, phone numbers and SMS (#502), re-sign-in | Yes |
+| Set balance and recurring payments (money figures) | Yes, once the server side is live |
+| Automatic Tracking (iOS Shortcuts) | Yes |
+| Pay, USSD, utilities, scan posters | Yes |
+| Widgets, App Intents, controls, quick actions (new) | Yes, new test |
+| Referrals, partners, Invite friends | Yes |
+| Statement import, support, account deletion | Smoke test only (text changes) |
+| Offline and sync | Smoke test |
+
+### Earlier engineering blockers
+
+- **Statement import for a new user:** still works. Accounts are still found through `financial_sources`, but `prepare_personal_import_accounts` (migration `20270318000000`, already in production) creates them first. Unchanged since build 1.
+- **StoreKit interrupted purchase:** see "StoreKit, 21 December" below.
+- **Push D2 (sign-out and account switch):** correct in code. Sign-out disables push before the session ends. The revocation is queued, sent without a session and retried at launch, on return and on reconnect. Another user's token is refused. Still needs a device test.
+- **App lock D3:** correct in code. A passcode counts as protection, the person's choice decides, an unreadable setting keeps the app locked, and the passcode fallback stays.
+
+### Production, 21 December (read-only)
+
+- **Database = `main` exactly** (Deploy Supabase on `53d553be` finished 22:53Z on 20 Dec). The latest migrations are `20270330000000` (notifications go-live) and #502's six `20270401000000`–`…005`, re-checked at the end of the audit.
+- **12 candidate migrations are not in production**, all from PRs not yet on `main`:
+  - recurring `20270320000000`–`20270323000000`;
+  - credits `20270325000000`–`0400`;
+  - `20270327000000`;
+  - referral credits `20270331000000`;
+  - partner counts `20270332000000`.
+
+  No duplicate versions. **`20270325000000` changes `pricing_reserve_credit` from `p_cost` to `p_units`. The deployed web calls `p_cost`, so report generation and bill extraction fail from the moment it lands until web is redeployed.** The web deploy must follow it immediately.
+- **Missing in production, called by build 3:**
+  - functions `advance_recurring_payment`, `undo_recurring_match`, `claim_welcome_credits`, `partner_count`;
+  - table `recurring_payments`;
+  - web routes for credits, lender summaries and AI assessments.
+
+  All of these screens are shown only when the server switches them on, so build 3 hides them rather than breaking. **They cannot be tested until the server side is live.**
+- **Web** `app.oneledger.me` is on `274f78c4`, one merge behind `main` (#502's web changes to `/api/mobile/config` and `/phones` are not live, though its migrations are). **A web deploy from `main` is due now.** The seven SMS variables were set after that deploy, so they are not live. **www** and the **platform console** are on `7cbcb07c`. Edge functions are identical to `main`, and the app calls none.
+- **Billing:** `BILLING_APPLE_ENABLED` and `BILLING_APPLE_ALLOW_SANDBOX` are on and live, and the Apple provider row is on with reconcile and sandbox. So the app's `subscriptions` switch is on for everyone. There are 3 `billing_sandbox_spaces`. A sandbox purchase (TestFlight or App Review) credits only a Space on that list. `plan_enforcement_controls`: `enforce=false`, `four_plan_enabled=false`. `pricing_plan_policy` still has the old plan rows.
+- **Push: no path to an iPhone today.** The sender (`send-push-notifications`, through Expo) has no secrets, no cron job calls it, `push_devices` is empty, and `engagement_push` is off. Activation order: APNs key in EAS, then `NOTIFICATION_CRON_SECRET`, a manual call returning `enabled:false`, `PUSH_NOTIFICATIONS_ENABLED=true` (plus `EXPO_ACCESS_TOKEN` if enhanced security is on), a device test, then a one-minute schedule. Each step needs the owner's approval.
+- **Other switches:** `notification_controls.engagement` on, with 7 active campaigns. `phone_sms_control.enabled` off. Database MFA enforcement on. In-app support on.
+
+### Subscriptions, 21 December
+
+- **App Store Connect:**
+  - Group `22711285` "OneLedger Membership" has 8 products. **All 8 are missing metadata, and none has a review screenshot.** Each has an en-US localization and a one-week free trial.
+  - Monthly and yearly now match #494:
+
+    | Plan | Monthly | Yearly |
+    |---|---|---|
+    | Personal | $0.99 | $9.99 |
+    | Personal Plus (`vip`) | $2.49 | $24.99 |
+    | Business | $5.99 | $59.99 |
+
+  - The two weekly products remain (`personal.weekly` $0.99, `vip.weekly` "VIP Weekly" $1.99). The app requests all 8 but sells monthly and yearly only. **Do not submit the weekly products.**
+  - Business has a one-week trial in App Store Connect but none in `pricing-policy.ts`.
+  - Server notification URL (production and sandbox): `https://app.oneledger.me/api/billing/apple/notifications`, V2.
+- **App:** the disclosures are present when billing is on: price, period, auto-renewal, Terms, Privacy, Restore and Manage. A transaction is finished only after the server returns 200. Unfinished transactions are processed at launch and on return to the app.
+- **Gating:** the app never reads `four_plan_enabled`. With enforcement off, paid tiers give no more than Free apart from the forecast lock and credit notices. The paywall lists differences. **Before selling publicly, enforcement must be switched on, or the paywall copy must match what is enforced (Guideline 3.1.1/2.3).** This is a launch decision, not a source defect.
+- **Plan screen with billing off:** #494 removed the gate. With billing off, the plan screen would show USD list prices, a "Secure payment" badge and a disabled button. That can't sell, which is a Guideline 2.1 risk. Billing is on in production, so this is harmless **as long as billing stays on through App Review**. If billing has to be off at review, restore the gate first (`settings.tsx:62`, `groups.ts:72`).
+
+### StoreKit, 21 December
+
+The native suite (`modules/oneledger-store/tests`, real `StoreCore.swift` against Apple's StoreKit test session) ran on `721f5ddd`. Setup: Xcode 27.3, iOS 27.2 simulator, one warm-up launch first, as `run.sh` does. The machine was heavily loaded (load 400–660 on 12 cores).
+
+- **Full suite: 18 of 18, three times.**
+- **Interrupted purchase alone: 11 of 12.**
+  - In every run, `purchase()` correctly answered "pending".
+  - The one failure was the first launch after warm-up. A simulator system service stalled for about 58 seconds, and Apple's test store then granted the product by itself. The test's fixed 1.5-second pause doesn't cover a stall that long. This is the 17 December "owned too early" mode.
+  - Classification: **test harness timing under extreme load, not app logic or configuration.**
+- Since build 1, the only change to this module is `consumables()` (credit packs). Purchase and interrupted-purchase handling are untouched.
+- An interrupted purchase must still be tried in TestFlight.
+
+### Privacy and compliance
+
+- **App Privacy** was published around 14 Dec. Data linked to the person: User Content (messages, support, photos), Financial Info (other, payment), Identifiers (user ID, device ID), Purchases, Contacts, Contact Info (email, phone, name), Usage Data (Product Interaction). Purposes were not re-read for each type; the 17 Dec finding (Product Interaction lacks the Analytics purpose) is unverified, not cleared.
+- **New since build 1:**
+  - **SMS through Pindo** (#502) is a new processor of phone numbers. Check the policy names it. Phone Number is already declared.
+  - **Partner counts** are anonymous daily totals and off by default. The migration says App Privacy must change before counting is switched on.
+  - **AI assessment** is off by default and would send ledger data to Anthropic or OpenAI. It needs disclosure and consent (5.1.2(i)) before it is switched on.
+- **Manifest:** unchanged (UserDefaults CA92.1, FileTimestamp C617.1, SystemBootTime 35F9.1). The widget extension needs no manifest of its own. No third-party SDKs. No ATS exception.
+- **Encryption:** `usesNonExemptEncryption: false` while SQLCipher is on. The owner should confirm the export-compliance answer.
+- **`aps-environment`:** not settable from the repo. Check the signed IPA (`codesign -d --entitlements`).
+- **Legal pages:** Privacy Policy 200, "Last updated 16 December 2026". Privacy Choices 200. **Terms 200 (was 404).**
+
+### App Store Connect, 21 December
+
+| Section | Current | Status | Action |
+|---|---|---|---|
+| App Information | Name "OneLedger: Financial Companion", subtitle "Track, Organize & Manage Money", **primary category Productivity**, secondary Finance, age 4+, third-party content declared | OWNER DECISION | Confirm the category order |
+| Pricing and Availability | Free; Rwanda, Kenya, Uganda, Tanzania, DR Congo; new territories off | COMPLETE | — |
+| Agreements, tax, banking | Free and Paid Apps active to Dec 2027; bank active | COMPLETE | — |
+| Version 1.0.0 text | Promotional text, description, keywords, support and marketing URLs (200), copyright, manual release | COMPLETE | Re-read the description against build 3's features |
+| Version 1.0.0 build | **Build 2, expired** | BLOCKED BY BUILD | Attach build 3 |
+| Review information | Sign-in required; **demo account empty; notes empty**; contact set | INCOMPLETE | Add the demo account and review notes |
+| Screenshots | 10 iPhone 6.1-inch shots plus 1 preview, all from before build 3; no 6.9-inch set | BLOCKED BY BUILD | Recapture from build 3 |
+| App Privacy | Published around 14 Dec | INCOMPLETE | Re-check purposes and the SMS processor |
+| Accessibility | No declarations | NOT APPLICABLE (optional) | Claim nothing until tested |
+| Subscriptions | 8 products, missing metadata, no review screenshots | BLOCKED BY BUILD | Review screenshots from build 3's paywall; submit the 6 monthly and yearly products with version 1.0.0 |
+| TestFlight | Build 1 valid; build 2 expired; no beta test information | COMPLETE for internal testing | — |
+
+### Screenshots
+
+- **Recapture from build 3 (6.9-inch, 1320 × 2868):** `01-hero`, `02-home`, `03-transactions`, `04-plan`, `05-goals`, `06-insights`, `07-tracking`, `09-home-full`, `10-plan-full`, `11-pay-full`. All predate the Minimal and Classic changes and the restored paywall.
+- **Preview video:** recapture or remove.
+- **Create:** one subscription review screenshot (the paywall with prices), used for each product submitted.
+
+### Demo account
+
+None is entered in App Store Connect. It is not confirmed whether the dedicated reviewer account exists. Requirements:
+- its Space is on `billing_sandbox_spaces`, so a reviewer's sandbox purchase applies;
+- representative data, and no real customer data;
+- no staff or referral entitlement that hides the paywall;
+- not held by the pre-launch sign-up hold.
+
+The password must stay out of git and out of this file.
+
+### Device tests
+
+- **Still valid:** none for areas that changed (see the matrix above).
+- **Must re-run:** sign-up, MFA, app lock (D3), push sign-out (D2, never proven), paywall and purchase, restore, an interrupted purchase in TestFlight, Pay and USSD, Automatic Tracking, Minimal and Classic navigation, French.
+- **New tests:**
+  - widgets, App Intents, controls and quick actions;
+  - SMS phone verification (once SMS is switched on);
+  - set balance and recurring payments;
+  - referrals and Invite friends;
+  - merchant posters;
+  - avatars.
+
+### Source changes still required before a final binary
+
+None objectively required, **provided Apple billing stays on in production through App Review.**
+
+Nice to have before building, all small:
+- translate "Press and hold to copy" (`referrals.tsx:114`);
+- translate the default "Personal" Space name;
+- write "1er" for the first of the month in French;
+- map raw server error text such as "fetch failed" to the app's own messages (`api/mobile-api.ts:149`).
+
+### Owner decisions, 21 December
+
+1. Keep Apple billing on through App Review, or restore the plan-screen gate.
+2. Plan enforcement at launch: switch it on, or align the paywall copy with what Free already gets.
+3. Weekly products: leave them unsubmitted (recommended) or remove them from sale. Business trial: keep or remove.
+4. Referral credits: the candidate applies #487's `20270325000400` and then #495's `20270331000000`, which redefines `referral_award` and `referral_terms`. Confirm that #495's version is the intended final state.
+5. Primary category: Finance or Productivity.
+6. Whether the small French fixes go into build 3.
+
+### Next actions, in order
+
+1. Owner decisions 1–6.
+2. Optional small French fixes on `claude/ios-1-0-second-build`, then CI green. Freeze the SHA.
+3. Merge #509 into `release/ios-1.0-rc` (owner approval). Merge the build's unmerged PRs to `main` (owner approval).
+4. Deploy Supabase applies the 12 migrations. **Deploy web immediately afterwards** (the `pricing_reserve_credit` change). Then set the recurring, credits and referral switches the owner wants for testing (owner approval).
+5. Create the App ID `me.oneledger.app.actions` and its App Store provisioning profile (or let EAS create them interactively). APNs key in EAS if push is to be tested.
+6. Build 1.0.0 (3) from the frozen SHA with the production profile (owner approval), then upload (owner approval).
+7. Check `aps-environment` and the export-compliance answer on the signed IPA.
+8. TestFlight qualification on a physical iPhone: the device test list above, a sandbox purchase in a Space on `billing_sandbox_spaces`, restore, and an interrupted purchase.
+9. Push activation (owner approval), then device test.
+10. Recapture screenshots and the subscription review screenshot (owner approval to upload).
+11. Demo account, review notes, App Privacy update (owner approval to publish).
+12. Attach build 3 to 1.0.0. Add the 6 monthly and yearly subscriptions to the submission. Final submission audit.
+13. Owner approval, then submit. Release manually after approval.
+
+
 ## Source consolidation, 20 December
 
 Checked against live git (`git fetch --all`), GitHub PR state and CI on 20 December 2026. **Nothing was merged, pushed to `main` or the RC, deployed, or changed in App Store Connect, EAS or the database.** This section is the baseline the next release audit should inspect.
