@@ -61,6 +61,9 @@ const PUBLIC_PATHS = [
   "/r",
   // Public invitation landing; never reveals a referrer identity or writes attribution.
   "/join",
+  // An advertiser's private submission page (/advertiser/<token>). Partners have
+  // no OneLedger account: the expiring token staff issue is the access control.
+  "/advertiser",
 ];
 
 // Of those, only these should redirect an already-signed-in user away -
@@ -116,7 +119,7 @@ export async function proxy(request: NextRequest) {
   // countdown page (and its sign-out). API routes get a 403, not a redirect.
   if (
     user && mustStayOnCountdown(user.app_metadata) &&
-    !matchesAny(pathname, [PRELAUNCH_PATH, "/legal"])
+    !matchesAny(pathname, [PRELAUNCH_PATH, "/legal", "/advertiser"])
   ) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "prelaunch_hold" }, { status: 403 });
@@ -278,5 +281,5 @@ export const config = {
   // Credential-free, Apple-signed installation files must be downloadable by
   // Shortcuts without a browser login. No account data lives under this prefix.
   matcher:
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/cron|api/v1/|api/mobile/|api/health/email|api/health/live|api/admin/operational-health|api/admin/phone-sms-health$|api/waitlist|api/billing/apple/|api/phone-sms/delivery$|brand/|guides/|shortcuts/v2/|v1/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/cron|api/v1/|api/mobile/|api/health/email|api/health/live|api/admin/operational-health|api/admin/phone-sms-health$|api/waitlist|api/partner-enquiries$|api/billing/apple/|api/phone-sms/delivery$|brand/|guides/|shortcuts/v2/|v1/).*)",
 };

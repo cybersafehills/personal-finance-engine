@@ -17,7 +17,7 @@ export const metadata = { title: "Partner offer" };
 type Ev = { id: string; kind: string; actor_role: string | null; actor_email: string | null; note: string | null; from_status: string | null; to_status: string | null; created_at: string };
 type Asset = { path: string; width: number; height: number; bytes: number };
 type Brand = { advertiser_id: string; website_url: string | null; app_url: string | null; brand_colour: string | null; brand_colour_alt: string | null; brand_text: "light" | "dark"; logo_path: string | null; assets: Partial<Record<CreativeSlot, Asset>> };
-type Offer = Brand & { id: string; ref: string; advertiser: string; advertiser_kind: string; category: string; title: string; benefit: string; eligibility: string; terms: string; destination_url: string; country: string; language: string; ends_on: string; home_featured: boolean; financial_disclosure: string | null; status: string; review_note: string | null; expired: boolean; events: Ev[] };
+type Offer = Brand & { id: string; ref: string; advertiser: string; advertiser_kind: string; category: string; title: string; benefit: string; eligibility: string; terms: string; destination_url: string; country: string; language: string; ends_on: string; home_featured: boolean; financial_disclosure: string | null; status: string; review_note: string | null; expired: boolean; submitted_via?: string; events: Ev[] };
 const TONE: Record<string, Tone> = { in_review: "attention", changes_requested: "info", approved: "positive", paused: "neutral", ended: "neutral", rejected: "danger" };
 const ACTIONS: Record<string, { decision: string; label: string; needsNote: boolean }[]> = {
   in_review: [{ decision: "approve", label: "Approve", needsNote: true }, { decision: "request_changes", label: "Request changes", needsNote: true }, { decision: "reject", label: "Reject", needsNote: true }],
@@ -199,6 +199,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
         <div className="space-y-4">
           {canManage && actions.length ? (
             <Card title="Decision" subtitle={financial ? "Financial provider: identity, authorization evidence, claims and disclosure need a Platform Owner. Approval does not mean OneLedger guarantees the product." : "A short note is required to approve, request changes or reject."}>
+              {o.submitted_via === "partner" ? <p className="mb-2 rounded-control bg-surface-muted px-3 py-2 text-sm text-text-2">{o.advertiser} sent this themselves. If you request changes or reject it, they will read your note.</p> : null}
               <form action={decideOffer} className="space-y-2">
                 <input type="hidden" name="id" value={o.id} />
                 <textarea name="note" maxLength={500} rows={3} placeholder="Review note (10+ characters to approve, request changes or reject)" className={`${inputCls} h-auto w-full py-2`} aria-label="Review note" />

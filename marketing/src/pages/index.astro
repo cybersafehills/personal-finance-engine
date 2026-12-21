@@ -5,9 +5,10 @@ import FoldMascot from "../components/FoldMascot.astro";
 import Device from "../components/Device.astro";
 import FoldGreeting from "../components/FoldGreeting.astro";
 import PricingCards from "../components/PricingCards.astro";
+import AdvertiseForm from "../components/AdvertiseForm.astro";
 import WaitlistTeaser from "../components/WaitlistTeaser.astro";
 import { QUESTIONS } from "../data/questions";
-import { START_URL, START_LABEL, PRIVACY_URL, WAITLIST_ENABLED, PRICING_PUBLISHED } from "../config";
+import { START_URL, START_LABEL, PRIVACY_URL, WAITLIST_ENABLED, PRICING_PUBLISHED, ADVERTISE_ENABLED } from "../config";
 const faqs = QUESTIONS.slice(0, 5);
 const schema = { "@context": "https://schema.org", "@type": "Organization", name: "OneLedger", url: "https://www.oneledger.me" };
 ---
@@ -125,6 +126,24 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
   {PRICING_PUBLISHED && <section id="pricing" class="container-x section-space" aria-labelledby="pricing-title"><div class="section-heading mb-12"><h2 id="pricing-title">A plan for your kind of money.</h2><p>Personal finances, bigger ambitions, or a business of your own. Choose the space that fits.</p></div><PricingCards /><p class="mt-6 text-center"><a href="/pricing" class="text-link">Compare every feature</a></p></section>}
 
   <section id="faq" class="container-x section-space" aria-labelledby="faq-title"><div class="section-heading"><h2 id="faq-title">Questions.</h2></div><div class="faq-list">{faqs.map((f,i) => <details name="home-faq" open={i === 0}><summary>{f.q}</summary><p>{f.a}</p></details>)}<p class="mt-6 text-sm text-muted"><a class="text-link" href={PRIVACY_URL}>Privacy Policy</a> · <a class="text-link" href="/help">More questions</a></p></div></section>
+
+  {ADVERTISE_ENABLED && (
+  <section id="advertise" class="container-x section-space" aria-labelledby="advertise-title">
+    <div class="advertise-panel">
+      <div>
+        <h2 id="advertise-title">Advertise on OneLedger.</h2>
+        <p class="feature-lead">Have an offer people should know about? Show it on the screens they use to pay, track and budget.</p>
+        <ul class="advertise-points">
+          <li>Places on Home, Send money, Transactions, Plan and More</li>
+          <li>Your own logo, colours and banners, clearly labelled Sponsored</li>
+          <li>Every ad reviewed by our team before it can appear</li>
+        </ul>
+        <a class="text-link" href="/advertise">See places, sizes and what’s included</a>
+      </div>
+      <AdvertiseForm idPrefix="advertise-home" />
+    </div>
+  </section>
+  )}
 
   <section class="container-x section-space closing" aria-labelledby="closing-title"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2 id="closing-title">Get to know your money.</h2><p>A clearer picture starts with one place.</p><div class="flex flex-wrap justify-center gap-4"><a href={START_URL} class="btn btn-primary btn-large">{START_LABEL}</a><a href="/download" class="btn btn-secondary btn-large">Explore the apps</a></div></section>
 
