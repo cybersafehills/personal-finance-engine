@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { linkMessage, linkUrl, mailtoHref, newLinkToken } from "./partner-links.ts";
+import { emailLink, linkMessage, linkUrl, newLinkToken } from "./partner-links.ts";
 
 test("a link token has the shape the customer app accepts and only its digest is for storage", () => {
   const a = newLinkToken(), b = newLinkToken();
@@ -21,7 +21,22 @@ test("the message carries the link and its last day", () => {
   assert.ok(m.startsWith("Hello Ann,") && m.includes("https://x/y") && m.includes("20 January 2027"));
 });
 
-test("an address cannot smuggle extra mail headers", () => {
-  assert.ok(mailtoHref("a@b.co", "s", "b").startsWith("mailto:a%40b.co?subject=s"));
-  assert.ok(mailtoHref("a@b.co?bcc=x@y.z", "s", "b").startsWith("mailto:?subject"));
+test("emailing sends the token and the staff member's own access token, and says what went wrong", async () => {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const reply = (status: number, body: unknown) => (async (url: string, init: RequestInit) => {
+    calls.push({ url, init });
+    return new Response(JSON.stringify(body), { status });
+  }) as unknown as typeof fetch;
+  assert.equal(await emailLink("jwt", "tok", "a@b.co", reply(200, { ok: true })), null);
+  assert.equal(calls[0].url, "https://app.oneledger.me/api/partner-links/email");
+  assert.equal(new Headers(calls[0].init.headers).get("authorization"), "Bearer jwt");
+  assert.deepEqual(JSON.parse(String(calls[0].init.body)), { token: "tok", to: "a@b.co" });
+  assert.match((await emailLink("jwt", "tok", "a@b.co", reply(400, { error: "too_many_emails" })))!, /5 times/);
+  assert.match((await emailLink("jwt", "tok", "a@b.co", reply(502, { error: "send_failed" })))!, /not sent/);
+  assert.match((await emailLink("jwt", "tok", "a@b.co", (async () => { throw new Error("offline"); }) as unknown as typeof fetch))!, /not sent/);
+});
+
+test("two addresses or a broken one are refused before anything is sent", async () => {
+  const never = (async () => assert.fail("nothing should be sent")) as unknown as typeof fetch;
+  for (const to of ["", "a@b", "a@b.co,c@d.co", "a@b.co c@d.co"]) assert.equal(await emailLink("jwt", "tok", to, never), "Enter one valid email address.");
 });

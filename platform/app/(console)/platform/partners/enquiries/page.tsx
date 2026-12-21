@@ -12,7 +12,7 @@ import { LinkForm } from "./LinkForm";
 export const metadata = { title: "Advertiser enquiries & links" };
 
 type Enquiry = { id: string; ref: string; company: string; contact_name: string; email: string; phone: string | null; website: string | null; kind: string; wants_pricing: boolean; message: string | null; source: string; status: string; staff_note: string | null; created_at: string };
-type Invite = { id: string; advertiser: string; kind: string; created_at: string; expires_at: string; last_used_at: string | null; state: "active" | "expired" | "withdrawn"; drafts: number };
+type Invite = { id: string; advertiser: string; kind: string; created_at: string; expires_at: string; last_used_at: string | null; emailed_at: string | null; state: "active" | "expired" | "withdrawn"; drafts: number };
 const TABS = [{ key: "open", label: "To follow up" }, { key: "invited", label: "Link sent" }, { key: "closed", label: "Closed" }];
 const TONE: Record<string, Tone> = { new: "attention", contacted: "info", invited: "positive", closed: "neutral" };
 const SOURCE: Record<string, string> = { oneledger: "OneLedger website", cybersafehills: "CyberSafeHills website" };
@@ -34,7 +34,7 @@ function EnquiryCard({ e }: { e: Enquiry }) {
         <select name="status" defaultValue={e.status} aria-label={`Status of ${e.ref}`} className={inputCls}>{["new", "contacted", "invited", "closed"].map((s) => <option key={s} value={s}>{s === "invited" ? "Link sent" : humanizeAction(s)}</option>)}</select>
         <input name="note" defaultValue={e.staff_note ?? ""} maxLength={1000} placeholder="Staff note (not shown to them)" aria-label={`Staff note on ${e.ref}`} className={`${inputCls} min-w-48 flex-1`} />
         <SubmitButton className={ghostButtonCls}>Save</SubmitButton>
-        <Link href={`/platform/partners/enquiries?invite=${e.id}#link`} className={buttonCls}>Create their link</Link>
+        <Link href={`/platform/partners/enquiries?invite=${e.id}#link`} className={buttonCls}>{e.status === "invited" ? "Send a new link" : "Send their link"}</Link>
       </form>
       <details className="mt-2 text-xs text-text-3"><summary className="cursor-pointer">Delete this enquiry</summary>
         <form action={deleteEnquiry} className="mt-2 flex flex-wrap items-center gap-2"><input type="hidden" name="id" value={e.id} /><span>Removes their contact details for good. This cannot be undone.</span><SubmitButton className={ghostButtonCls}>Delete for good</SubmitButton></form></details>
@@ -66,19 +66,20 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
           : <ul className="divide-y divide-border">{list.data.map((e) => <EnquiryCard key={e.id} e={e} />)}</ul>}
       </Card>
       <div id="link" className="scroll-mt-20">
-        <Card title={from ? `Create a link for ${from.company}` : "Create an advertiser link"} subtitle="The advertiser fills in the ad, adds their images and submits it. It then waits under In review, and nothing appears in the app until you approve it." className="mb-4">
+        <Card title={from ? `Send ${from.company} their link` : "Create an advertiser link"} subtitle="The advertiser fills in the ad, adds their images and submits it. It then waits under In review, and nothing appears in the app until you approve it." className="mb-4">
           <LinkForm key={from?.id ?? "blank"} kinds={ADVERTISER_KINDS.map((k) => ({ value: k, label: humanizeAction(k) }))} days={[...LINK_DAYS]}
             from={from ? { id: from.id, company: from.company, kind: from.kind, email: from.email, contact: from.contact_name } : undefined} />
         </Card>
       </div>
-      <Card title="Links" subtitle="Withdraw a link to stop it opening. Ads already submitted stay." padded={false}>
+      <Card title="Links" subtitle="Withdraw a link to stop it opening. Ads already submitted stay. To send a link again later, create a new one: we don't keep the address of old links." padded={false}>
         {!invites.ok ? <div className="p-4"><ErrorState message="Links could not be loaded." /></div> : invites.data.length === 0 ? <EmptyState message="No links yet." hint="Create one above." /> : (
-          <div className="p-1"><DataTable caption="Advertiser links" columns={["Advertiser", "State", "Works until", "Last opened", "Unsent drafts", ""]}>
+          <div className="p-1"><DataTable caption="Advertiser links" columns={["Advertiser", "State", "Works until", "Emailed", "Last opened", "Unsent drafts", ""]}>
             {invites.data.map((i) => (
               <tr key={i.id}>
                 <td className="px-3 py-2.5">{i.advertiser}<span className="ml-1 text-xs text-text-3">{humanizeAction(i.kind)}</span></td>
                 <td className="px-3 py-2.5"><StatusPill tone={i.state === "active" ? "positive" : "neutral"}>{humanizeAction(i.state)}</StatusPill></td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-text-2">{formatDate(i.expires_at)}</td>
+                <td className="whitespace-nowrap px-3 py-2.5 text-text-2">{i.emailed_at ? timeAgo(i.emailed_at) : "No"}</td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-text-2">{i.last_used_at ? timeAgo(i.last_used_at) : "Not yet"}</td>
                 <td className="px-3 py-2.5 tabular-nums text-text-2">{i.drafts}</td>
                 <td className="px-3 py-2.5 text-right">{i.state === "active" ? <form action={revokeLink}><input type="hidden" name="id" value={i.id} /><SubmitButton className={ghostButtonCls} aria-label={`Withdraw the link for ${i.advertiser}`}>Withdraw</SubmitButton></form> : null}</td>

@@ -201,7 +201,7 @@ export function Tabs({
   label: string;
 }) {
   return (
-    <nav aria-label={label} className="mb-4 flex gap-1 overflow-x-auto border-b border-border">
+    <nav aria-label={label} className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border">
       {items.map((i) => (
         <Link
           key={i.key}
