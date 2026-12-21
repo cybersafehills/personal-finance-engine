@@ -12,9 +12,39 @@ export function newLinkToken(): { token: string; hash: string } {
   return { token, hash: createHash("sha256").update(token).digest("hex") };
 }
 
+const origin = (from = process.env.PARTNER_LINK_ORIGIN) => (from || "https://app.oneledger.me").replace(/\/+$/, "");
+
 /** The customer app serves the advertiser's page. PARTNER_LINK_ORIGIN is only for local work. */
-export function linkUrl(token: string, origin = process.env.PARTNER_LINK_ORIGIN): string {
-  return `${(origin || "https://app.oneledger.me").replace(/\/+$/, "")}/advertiser/${token}`;
+export function linkUrl(token: string, from?: string): string {
+  return `${origin(from)}/advertiser/${token}`;
+}
+
+export const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
+const EMAIL_PROBLEM: Record<string, string> = {
+  invalid_email: "Enter one valid email address.",
+  link_unavailable: "This link has expired or was withdrawn. Create a new one.",
+  too_many_emails: "This link has been emailed 5 times. Create a new one to send again.",
+  not_authorized: "You are not allowed to send this. Sign in again, then retry.",
+};
+
+/** Asks the customer app to email the link: only that app can send mail. Null means sent; otherwise, what went wrong. */
+export async function emailLink(accessToken: string | undefined, token: string, to: string, send: typeof fetch = fetch): Promise<string | null> {
+  if (!EMAIL.test(to)) return EMAIL_PROBLEM.invalid_email;
+  const failed = "The email was not sent. Copy the link and send it yourself, or try again.";
+  try {
+    const response = await send(`${origin()}/api/partner-links/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${accessToken ?? ""}` },
+      body: JSON.stringify({ token, to }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (response.ok) return null;
+    const { error } = await response.json() as { error?: string };
+    return EMAIL_PROBLEM[error ?? ""] ?? failed;
+  } catch {
+    return failed;
+  }
 }
 
 /** A ready-to-send message; staff send it themselves from their own mailbox. */
@@ -32,8 +62,3 @@ export function linkMessage(advertiser: string, url: string, expires: string, co
   ].join("\n");
 }
 
-/** Only an email address that cannot add extra mail headers becomes a mailto link. */
-export function mailtoHref(to: string | undefined, subject: string, body: string): string {
-  const address = to && /^[^\s@,;<>"?&]+@[^\s@,;<>"?&]+\.[^\s@,;<>"?&]+$/.test(to) ? to : "";
-  return `mailto:${encodeURIComponent(address)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}

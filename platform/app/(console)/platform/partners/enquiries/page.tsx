@@ -12,7 +12,7 @@ import { LinkForm } from "./LinkForm";
 export const metadata = { title: "Advertiser enquiries & links" };
 
 type Enquiry = { id: string; ref: string; company: string; contact_name: string; email: string; phone: string | null; website: string | null; kind: string; wants_pricing: boolean; message: string | null; source: string; status: string; staff_note: string | null; created_at: string };
-type Invite = { id: string; advertiser: string; kind: string; created_at: string; expires_at: string; last_used_at: string | null; state: "active" | "expired" | "withdrawn"; drafts: number };
+type Invite = { id: string; advertiser: string; kind: string; created_at: string; expires_at: string; last_used_at: string | null; emailed_at: string | null; state: "active" | "expired" | "withdrawn"; drafts: number };
 const TABS = [{ key: "open", label: "To follow up" }, { key: "invited", label: "Link sent" }, { key: "closed", label: "Closed" }];
 const TONE: Record<string, Tone> = { new: "attention", contacted: "info", invited: "positive", closed: "neutral" };
 const SOURCE: Record<string, string> = { oneledger: "OneLedger website", cybersafehills: "CyberSafeHills website" };
@@ -71,14 +71,15 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
             from={from ? { id: from.id, company: from.company, kind: from.kind, email: from.email, contact: from.contact_name } : undefined} />
         </Card>
       </div>
-      <Card title="Links" subtitle="Withdraw a link to stop it opening. Ads already submitted stay." padded={false}>
+      <Card title="Links" subtitle="Withdraw a link to stop it opening. Ads already submitted stay. To send a link again later, create a new one: we don't keep the address of old links." padded={false}>
         {!invites.ok ? <div className="p-4"><ErrorState message="Links could not be loaded." /></div> : invites.data.length === 0 ? <EmptyState message="No links yet." hint="Create one above." /> : (
-          <div className="p-1"><DataTable caption="Advertiser links" columns={["Advertiser", "State", "Works until", "Last opened", "Unsent drafts", ""]}>
+          <div className="p-1"><DataTable caption="Advertiser links" columns={["Advertiser", "State", "Works until", "Emailed", "Last opened", "Unsent drafts", ""]}>
             {invites.data.map((i) => (
               <tr key={i.id}>
                 <td className="px-3 py-2.5">{i.advertiser}<span className="ml-1 text-xs text-text-3">{humanizeAction(i.kind)}</span></td>
                 <td className="px-3 py-2.5"><StatusPill tone={i.state === "active" ? "positive" : "neutral"}>{humanizeAction(i.state)}</StatusPill></td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-text-2">{formatDate(i.expires_at)}</td>
+                <td className="whitespace-nowrap px-3 py-2.5 text-text-2">{i.emailed_at ? timeAgo(i.emailed_at) : "No"}</td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-text-2">{i.last_used_at ? timeAgo(i.last_used_at) : "Not yet"}</td>
                 <td className="px-3 py-2.5 tabular-nums text-text-2">{i.drafts}</td>
                 <td className="px-3 py-2.5 text-right">{i.state === "active" ? <form action={revokeLink}><input type="hidden" name="id" value={i.id} /><SubmitButton className={ghostButtonCls} aria-label={`Withdraw the link for ${i.advertiser}`}>Withdraw</SubmitButton></form> : null}</td>

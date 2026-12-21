@@ -1247,10 +1247,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # SMS readiness (#502) takes EXECUTE away from authenticated on two functions (main: 300 -> 298): 322 - 2 = 320.
 # Partner self-service (20270406000000): six console_partner_enquiry_* / _invite_* RPCs, console_assert-gated;
 # the partner_portal_* functions are service_role only. 320 + 6 = 326.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "326" ]; then
-  pass "authenticated holds EXECUTE on exactly the 326 functions expected, no more"
+# 20270407000000 adds console_partner_link_email_begin/_sent. 326 + 2 = 328.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "328" ]; then
+  pass "authenticated holds EXECUTE on exactly the 328 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 326 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 328 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -10646,7 +10647,7 @@ check_console "nothing is counted once switched off" "$(console_call "$USER_A" a
 pp_call() { psql -d pfe_rls -t -A -c "set role service_role; $1" 2>&1 | tr '\n' ' '; }
 PP_H="$(printf 'a%.0s' $(seq 64))"; PP_H2="$(printf 'b%.0s' $(seq 64))"; PP_BANK="$(printf 'c%.0s' $(seq 64))"
 PP_OFFER="'Learning','Learn to code','Free intro course','Anyone in Rwanda','Terms apply to this course','https://example.com/code','2099-12-31',true,null"
-check_console "an enquiry is stored with a reference" "$(pp_call "select public.partner_enquiry_submit('Kigali Books','Ann','Ann@Example.com','+250 788 000 000','kigalibooks.example','brand',true,'Tell me more','cybersafehills');")" "E-0000"
+check_console "an enquiry is stored with a reference" "$(pp_call "select public.partner_enquiry_submit('Kigali Books','Ann','Ann@Example.com','+250 788 000 000','kigalibooks.example','brand',true,'Tell me more','cybersafehills');")" "E-[CDFGHJKMNPQRTWXY34679][CDFGHJKMNPQRTWXY34679][CDFGHJKMNPQRTWXY34679]-[CDFGHJKMNPQRTWXY34679][CDFGHJKMNPQRTWXY34679][CDFGHJKMNPQRTWXY34679]"
 pp_call "select public.partner_enquiry_submit('Kigali Books','Ann','ann@example.com',null,null,'brand',true,null,'cybersafehills');" >/dev/null
 PP_ENQ="$(psql -d pfe_rls -t -A -c "select count(*) || '/' || min(email) from public.partner_enquiries;")"
 if [ "$PP_ENQ" = "1/ann@example.com" ]; then pass "Partner enquiries: a repeat within minutes is not a second enquiry"; else fail "Partner enquiries: expected 1/ann@example.com, got $PP_ENQ"; fi
@@ -10657,6 +10658,18 @@ PP_E="$(psql -d pfe_rls -t -A -c "select id from public.partner_enquiries;")"
 check_console "support cannot create an advertiser link" "$(console_call "$CON_SUPPORT" aal2 "select public.console_partner_invite_create('Kigali Books','brand','$PP_H',30);")" "not_authorized"
 check_console_ok "owner creates an advertiser link from an enquiry" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_invite_create('Kigali Books','brand','$PP_H',30,'$PP_E');")"
 check_console "the enquiry is marked invited" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_enquiry_list('invited');")" "Kigali Books"
+PP_REFS="$(psql -d pfe_rls -t -A -c "select count(distinct r) || '/' || bool_and(r ~ '^E-[CDFGHJKMNPQRTWXY34679]{3}-[CDFGHJKMNPQRTWXY34679]{3}$') from (select public.partner_enquiry_new_ref() as r from generate_series(1, 200)) x;")"
+if [ "$PP_REFS" = "200/true" ]; then pass "Partner enquiries: references are random and easy to read"; else fail "Partner enquiries: expected 200/true references, got $PP_REFS"; fi
+check_console "support cannot email a link" "$(console_call "$CON_SUPPORT" aal2 "select public.console_partner_link_email_begin('$PP_H','ann@example.com');")" "not_authorized"
+check_console "emailing a link needs the second step" "$(console_call "$CON_OWNER" aal1 "select public.console_partner_link_email_begin('$PP_H','ann@example.com');")" "mfa_required"
+check_console "two addresses are refused" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H','a@example.com,b@example.com');")" "invalid_email"
+check_console "an unknown link cannot be emailed" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H2','ann@example.com');")" "link_unavailable"
+check_console "owner emails a link, greeting the enquirer by name" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H','Ann@Example.com');")" '"contact": "Ann"'
+check_console "another address is not greeted by that name" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H','bob@example.com');")" '"contact": null'
+check_console_ok "the send is recorded" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_sent('$PP_H');")"
+if [ "$(psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events e where action = 'partners.link_emailed' and to_jsonb(e)::text not like '%example.com%';")" = "1" ]; then pass "Partner link: an emailed link is audited without the address"; else fail "Partner link: the audit row for an emailed link is missing or names the address"; fi
+for n in 3 4 5; do console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H','ann@example.com');" >/dev/null; done
+check_console "a link is emailed at most five times" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H','ann@example.com');")" "too_many_emails"
 check_console "a signed-in user cannot use a link directly" "$(console_call "$USER_A" aal1 "select public.partner_portal_view('$PP_H');")" "permission denied"
 check_console "an unknown link opens nothing" "$(pp_call "select public.partner_portal_view('$PP_H2');")" "link_unavailable"
 check_console "a link opens its advertiser" "$(pp_call "select public.partner_portal_view('$PP_H');")" '"advertiser": "Kigali Books"'
@@ -10695,6 +10708,7 @@ for n in $(seq 10); do pp_call "select public.partner_portal_offer_save('$PP_H',
 check_console "a link holds at most ten open ads" "$(pp_call "select public.partner_portal_offer_save('$PP_H',null,$PP_OFFER);")" "too_many_open"
 PP_I="$(psql -d pfe_rls -t -A -c "select id from public.partner_invites where token_hash = '$PP_H';")"
 check_console_ok "owner withdraws a link" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_invite_revoke('$PP_I');")"
+check_console "a withdrawn link cannot be emailed" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_link_email_begin('$PP_H','ann@example.com');")" "link_unavailable"
 check_console "a withdrawn link opens nothing" "$(pp_call "select public.partner_portal_view('$PP_H');")" "link_unavailable"
 psql -d pfe_rls -c "update public.partner_invites set expires_at = now() - interval '1 minute' where token_hash = '$PP_BANK';" >/dev/null
 check_console "an expired link opens nothing" "$(pp_call "select public.partner_portal_view('$PP_BANK');")" "link_unavailable"
