@@ -205,8 +205,8 @@ The small fixes below were nice to have and are now done (decision 6):
    - **Referral rewards at launch:** 5 credits a friend after the first applies to a free-days campaign (`premium_days`, set per campaign). The separate `referral_qualified` rule (50 credits, off) is for credits campaigns; do not switch it on by mistake.
    - **Open:** whether `REFERRALS_ENABLED` stays on during App Review.
 5. **Done 21 Dec, reported by the release session:** App ID `me.oneledger.app.actions` (no capabilities; the source needs none) and App Store profile `JM499FRK38`, active to 15 Dec 2027. No new certificate or key. An APNs key from 17 Dec exists. Whether EAS picks up the profile is proven only by the build.
-6. Build 1.0.0 (3) from the frozen SHA with the production profile (owner approval), then upload (owner approval).
-7. Check `aps-environment` and the export-compliance answer on the signed IPA.
+6. **Built 21 Dec with owner approval, not uploaded:** EAS build `a7ba333e-576c-4db0-9832-45d4c7ca5d1c`, production profile, from `22286ec5`. IPA SHA-256 `1058188eb139db5f123534a9ce3121707159ea2cdfc67364294f1aaeac523a65`. Upload needs owner approval.
+7. **Done 21 Dec on the signed IPA:** app and widget extension are both 1.0.0 (3), signed for App Store distribution by team 57GGP7DT6W, signatures valid, profiles to 15 Dec 2027, `get-task-allow` false. `aps-environment` is `production`. `ITSAppUsesNonExemptEncryption` is false. iPhone only, English and French, minimum iOS 16.4 (widgets 17.0), built with the iOS 27.1 SDK. The JS bundle contains the update prompt and the per-person privacy key; no server secrets found. Not yet run on a device.
 8. TestFlight qualification on a physical iPhone: the device test list above, a sandbox purchase in a Space on `billing_sandbox_spaces`, restore, and an interrupted purchase.
 9. Push activation (owner approval), then device test.
 10. Recapture screenshots and the subscription review screenshot (owner approval to upload).
