@@ -153,6 +153,19 @@ export function StatementImportFlow({
     [rows, mapping],
   );
 
+  const totals = useMemo(() => {
+    let moneyIn = 0, moneyOut = 0;
+    for (const r of normalized?.rows ?? []) {
+      if (r.direction === "in") moneyIn += r.amount_minor;
+      else if (r.direction === "out") moneyOut += r.amount_minor;
+    }
+    return { moneyIn, moneyOut };
+  }, [normalized]);
+
+  // A second press imports; any change to the file or its columns asks again.
+  const [confirming, setConfirming] = useState<unknown>(null);
+  const confirmKey = `${sourceId}|${fileName}|${JSON.stringify(mapping)}`;
+
   function setMap<K extends keyof ColumnMapping>(key: K, value: ColumnMapping[K]) {
     setMapping((m) => (m ? { ...m, [key]: value } : m));
   }
@@ -419,19 +432,47 @@ export function StatementImportFlow({
             <p role="alert" className="text-sm text-attention">{actionError}</p>
           )}
 
-          <button
-            type="button"
-            disabled={isPending || normalized.rows.length === 0 ||
-              normalized.directionUnknown}
-            onClick={runImport}
-            className="min-h-11 self-start rounded-control bg-accent px-4 text-sm font-medium text-accent-foreground disabled:opacity-50"
-          >
-            {isPending
-              ? "Importing…"
-              : `Import ${normalized.rows.length} transaction${
-                normalized.rows.length === 1 ? "" : "s"
-              }`}
-          </button>
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <div className="rounded-control bg-background p-3">
+              <dt className="text-xs text-text-muted">Money in</dt>
+              <dd className="font-medium tabular-nums text-text-primary">{formatRwf(totals.moneyIn)}</dd>
+            </div>
+            <div className="rounded-control bg-background p-3">
+              <dt className="text-xs text-text-muted">Money out</dt>
+              <dd className="font-medium tabular-nums text-text-primary">{formatRwf(totals.moneyOut)}</dd>
+            </div>
+          </dl>
+
+          {confirming === confirmKey && (
+            <p role="status" className="text-sm text-text-secondary">
+              This adds them to {sources.find((s) => s.id === sourceId)?.label}. Check the account and the totals first.
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={isPending || normalized.rows.length === 0 ||
+                normalized.directionUnknown}
+              onClick={() => confirming === confirmKey ? runImport() : setConfirming(confirmKey)}
+              className="min-h-11 rounded-control bg-accent px-4 text-sm font-medium text-accent-foreground disabled:opacity-50"
+            >
+              {isPending
+                ? "Importing…"
+                : `${confirming === confirmKey ? "Confirm import of" : "Import"} ${normalized.rows.length} transaction${
+                  normalized.rows.length === 1 ? "" : "s"
+                }`}
+            </button>
+            {confirming === confirmKey && !isPending && (
+              <button
+                type="button"
+                onClick={() => setConfirming(null)}
+                className="min-h-11 rounded-control px-3 text-sm font-medium text-text-secondary"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
         </>
       )}
     </div>

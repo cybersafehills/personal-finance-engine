@@ -30,7 +30,9 @@ export default async function ImportStatementPage() {
   const pdfEnabled = isPdfStatementImportEnabled();
   const emailEnabled = isEmailStatementIngestEnabled();
   const ingestAddresses = emailEnabled ? await getSourceIngestEmails() : {};
-  const options = sources.map((s) => ({
+  // Statement lines are read as whole francs; the database refuses other accounts.
+  const rwf = sources.filter((s) => s.currency === "RWF");
+  const options = rwf.map((s) => ({
     id: s.id,
     label: `${PROVIDER_LABELS[s.provider] ?? s.provider} · ${s.displayName}${
       s.maskedIdentifier ? ` · ${s.maskedIdentifier}` : ""
@@ -47,10 +49,16 @@ export default async function ImportStatementPage() {
         backHref="/settings/sources"
       />
 
+      {rwf.length < sources.length && (
+        <p className="mb-3 text-sm text-text-muted">
+          Only franc (RWF) accounts can import a statement for now.
+        </p>
+      )}
+
       {options.length === 0
         ? (
           <EmptyState
-            title={prepareError ? "Your accounts couldn't load" : "No accounts yet"}
+            title={prepareError ? "Your accounts couldn't load" : sources.length > 0 ? "No franc account yet" : "No accounts yet"}
             description={prepareError
               ? "Please refresh the page to try again."
               : "Add an account under Settings → Accounts first, then come back to import its statement."}
