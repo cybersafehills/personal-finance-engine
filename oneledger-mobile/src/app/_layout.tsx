@@ -29,7 +29,7 @@ import { useWelcomeSeen } from "@/features/welcome/welcome-seen";
 import { WelcomeContext } from "@/features/welcome/WelcomeContext";
 import { journeyFlow } from "@/features/journey/enabled";
 import { AccountScreens } from "@/features/journey/AccountScreens";
-import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
+import { SessionPrivacyProvider } from "@/features/privacy/SessionPrivacyProvider";
 import { hydrateMoreFlags } from "@/features/more/flags-cache";
 import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate";
 import { AppUpdatePrompt } from "@/features/app-update/AppUpdatePrompt";
@@ -201,7 +201,7 @@ export default function RootLayout() {
         <PushRevocationRetry />
         <SessionProvider>
           <LockProvider>
-            <PrivacyProvider>
+            <SessionPrivacyProvider>
               <OfflineFromSession>
                 <ActiveSpaceProvider>
                   <FirstSync />
@@ -210,7 +210,7 @@ export default function RootLayout() {
                   </SetupGateFromSession>
                 </ActiveSpaceProvider>
               </OfflineFromSession>
-            </PrivacyProvider>
+            </SessionPrivacyProvider>
           </LockProvider>
         </SessionProvider>
       </NavigationTheme>
