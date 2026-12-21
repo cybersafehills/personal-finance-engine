@@ -15,9 +15,11 @@ export type PromptId = (typeof PROMPT_ORDER)[number];
 export const PROMPT_GAP_MS = 1500;
 /** A tour waits until the person has had Home to themselves for this long. */
 export const TOUR_GAP_MS = 8000;
+/** An answer that never comes (no connection) holds the others back this long, then no more. */
+export const DECIDE_LIMIT_MS = 15_000;
 
 /**
- * - "deciding": may turn out to be due, so later prompts wait for the answer.
+ * - "deciding": may turn out to be due, so later prompts wait for the answer, up to DECIDE_LIMIT_MS.
  * - "waiting": due, and shown when its turn comes.
  * - "showing": on screen now, whatever the queue says (the person asked for it).
  * - "idle": nothing to show.
@@ -31,6 +33,7 @@ let lastClosed = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 const notify = () => listeners.forEach((listener) => listener());
+const overdue = (entry: Entry) => entry.wish === "deciding" && Date.now() - entry.since >= DECIDE_LIMIT_MS;
 const anyShowing = () => [...entries.values()].some((entry) => entry.wish === "showing");
 
 /** Gives the turn to the first one in line, now or when its quiet time is over. */
@@ -38,9 +41,13 @@ function next() {
   if (timer) clearTimeout(timer);
   timer = undefined;
   if (anyShowing()) return;
-  const id = PROMPT_ORDER.find((candidate) => entries.has(candidate));
+  const id = PROMPT_ORDER.find((candidate) => { const entry = entries.get(candidate); return !!entry && !overdue(entry); });
   const entry = id && entries.get(id);
-  if (!id || !entry || entry.wish !== "waiting") return;
+  if (!id || !entry) return;
+  if (entry.wish === "deciding") {
+    timer = setTimeout(() => { notify(); next(); }, entry.since + DECIDE_LIMIT_MS - Date.now());
+    return;
+  }
   const wait = Math.max(entry.since, lastClosed) + entry.gapMs - Date.now();
   if (wait > 0) { timer = setTimeout(next, wait); return; }
   entries.set(id, { ...entry, wish: "showing" });
@@ -72,7 +79,7 @@ export function usePromptTurn(id: PromptId, wish: PromptWish, gapMs = PROMPT_GAP
   return turn && wish !== "idle";
 }
 
-const quiet = () => ![...entries].some(([id, entry]) => entry.wish === "showing" || (id !== "tour" && id !== "update"));
+const quiet = () => ![...entries].some(([id, entry]) => entry.wish === "showing" || (id !== "tour" && id !== "update" && !overdue(entry)));
 /** True when nothing is over the page and no first-run step is still on its way. */
 export const usePromptsQuiet = (): boolean => useSyncExternalStore(subscribe, quiet, () => true);
 

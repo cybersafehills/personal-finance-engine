@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
 
-import { PROMPT_GAP_MS, resetPromptsForTests, TOUR_GAP_MS, usePromptsQuiet, usePromptTurn, type PromptId, type PromptWish } from "../prompt-queue";
+import { DECIDE_LIMIT_MS, PROMPT_GAP_MS, resetPromptsForTests, TOUR_GAP_MS, usePromptsQuiet, usePromptTurn, type PromptId, type PromptWish } from "../prompt-queue";
 
 function Prompt({ id, wish, gap }: { id: PromptId; wish: PromptWish; gap?: number }) {
   return usePromptTurn(id, wish, gap) ? <Text>{id}</Text> : null;
@@ -37,7 +37,7 @@ it("shows one at a time, in order, each after the one before is closed and a qui
 
 it("holds later ones back while an earlier one may still turn out to be due", async () => {
   const ui = await render(page({ "after-setup": "deciding", tour: "waiting" }));
-  await wait(60_000);
+  await wait(DECIDE_LIMIT_MS - 100);
   expect(shown()).toEqual([]);
   expect(screen.getByText("busy")).toBeTruthy();
   await ui.rerender(page({ "after-setup": "idle", tour: "waiting" }));
@@ -60,4 +60,20 @@ it("lets a tour the person asked for run, and keeps the others waiting", async (
   await render(page({ update: "waiting", tour: "showing" }));
   await wait(60_000);
   expect(shown()).toEqual(["tour"]);
+});
+
+it("stops holding the others back when an answer never comes, as with no connection", async () => {
+  await render(page({ "choose-style": "deciding", tour: "waiting" }));
+  await wait(DECIDE_LIMIT_MS - 100);
+  expect(shown()).toEqual([]);
+  // Home has been quiet all along, so the tour's own wait is already over.
+  await wait(200);
+  expect(shown()).toEqual(["tour"]);
+});
+
+it("lets the page's own timers run once a missing answer is given up on", async () => {
+  await render(page({ "choose-style": "deciding" }));
+  expect(screen.getByText("busy")).toBeTruthy();
+  await wait(DECIDE_LIMIT_MS + 100);
+  expect(screen.getByText("quiet")).toBeTruthy();
 });
