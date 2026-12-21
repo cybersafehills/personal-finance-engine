@@ -8,7 +8,7 @@ import { Text } from "react-native";
 import { redirectSystemPath } from "@/app/+native-intent";
 import PairLink from "@/app/(app)/pair";
 import { isTabPath } from "@/components/shell/useChromeScroll";
-import { NATIVE_ACTIONS, SIMPLE, takePendingNativeAction } from "../routes";
+import { clearNativeActions, NATIVE_ACTIONS, SIMPLE } from "../routes";
 import { useOpenPendingLink } from "../useOpenPendingLink";
 
 // The real router, the real link intake and the real opener, over blank pages that have
@@ -19,7 +19,7 @@ const APP = join(__dirname, "../../../app/(app)");
 const TABS = ["index", "transactions", "plan", "pay", "inbox", "more"];
 const PAGES = [
   "wallets", "pay-sheet", "pay-new", "request-new", "scan", "add-transaction", "requests", "referrals", "ussd/index",
-  "notifications", "shortcuts", "capture", "settings", "connect", "transaction/[id]", "wallet/[id]", "request/[id]", "person/[id]",
+  "notifications", "shortcuts", "capture", "settings", "connect", "insights", "budgets", "goals", "bills", "transaction/[id]", "wallet/[id]", "request/[id]", "person/[id]",
 ];
 const Page = () => <Text>page</Text>;
 
@@ -86,7 +86,8 @@ async function expectWayHome(app: Rendered) {
   expect(isTabPath(app.getPathname())).toBe(true);
 }
 
-beforeEach(() => { takePendingNativeAction(); });
+// Also forgets the last link, so the repeat guard does not carry over between tests.
+beforeEach(() => { clearNativeActions(); });
 
 it("uses page names that exist in the app", () => {
   const missing = [...TABS.map((name) => `(tabs)/${name}`), ...PAGES, "pair"].filter((name) => !existsSync(join(APP, `${name}.tsx`)));

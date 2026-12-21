@@ -72,6 +72,8 @@ export async function recordBalanceAction(input: {
 
   revalidatePath("/wallets");
   revalidatePath(`/wallets/${input.accountId}`);
+  // Home's balance card reads the same figure.
+  revalidatePath("/");
   return { ok: true };
 }
 

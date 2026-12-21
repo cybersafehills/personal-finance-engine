@@ -29,19 +29,21 @@ begin
   exception when check_violation then assert sqlerrm='plan_limit_reached:rules'; end;
   assert public.pricing_reserve_credit(ws,'ai','free-ai')='exhausted';
   assert public.pricing_reserve_credit(ws,'extractions','free-extraction')='exhausted';
-  assert public.pricing_reserve_credit(ws,'statements','detail',2)='exhausted';
+  -- Plan credits (20270325000000): Free has 50 a month for any mix of what it can do; a report or
+  -- standard statement costs 10, a detailed one 20.
   for k in 1..4 loop
     result:=public.pricing_reserve_credit(ws,'reports','report-'||k);
     assert result='acquired', result;
     perform public.pricing_finish_credit(ws,'reports','report-'||k,true);
   end loop;
-  assert public.pricing_reserve_credit(ws,'reports','report-5')='exhausted';
   assert public.pricing_reserve_credit(ws,'reports','report-1')='committed';
+  assert public.pricing_reserve_credit(ws,'statements','detail',2)='exhausted';
   assert public.pricing_reserve_credit(ws,'statements','standard',1)='acquired';
   perform public.pricing_finish_credit(ws,'statements','standard',false);
   assert public.pricing_reserve_credit(ws,'statements','retry',1)='acquired';
   perform public.pricing_finish_credit(ws,'statements','retry',true);
   assert public.pricing_reserve_credit(ws,'statements','new',1)='exhausted';
+  assert public.pricing_reserve_credit(ws,'reports','report-5')='exhausted';
   update public.workspace_plans set plan='personal_plus' where workspace_id=ws;
   assert public.workspace_plan_limit(ws,'wallets')=5;
   assert public.workspace_plan_limit(ws,'budgets')=5;
@@ -53,25 +55,30 @@ begin
   update public.workspace_plans set plan='household' where workspace_id=ws;
   assert public.workspace_plan_limit(ws,'members')=5;
   assert public.workspace_plan_limit(ws,'wallets') is null;
-  for k in 1..10 loop
+  for k in 1..5 loop
     assert public.pricing_reserve_credit(ws,'extractions','bill-'||k)='acquired';
     perform public.pricing_finish_credit(ws,'extractions','bill-'||k,true);
   end loop;
-  assert public.pricing_reserve_credit(ws,'extractions','bill-11')='exhausted';
   for k in 1..12 loop
     assert public.pricing_reserve_credit(ws,'ai','ai-'||k)='acquired';
     perform public.pricing_finish_credit(ws,'ai','ai-'||k,true);
   end loop;
+  -- Personal Plus has 1,200; 1,120 are used (60 before, 5 extractions x 20, 12 AI x 80). The plan
+  -- pays for at most 12 AI insights a month, so the 13th is refused with 80 credits still left.
   assert public.pricing_reserve_credit(ws,'ai','ai-13')='exhausted';
+  for k in 1..8 loop
+    assert public.pricing_reserve_credit(ws,'reports','fill-'||k)='acquired';
+    perform public.pricing_finish_credit(ws,'reports','fill-'||k,true);
+  end loop;
+  assert public.pricing_reserve_credit(ws,'extractions','bill-past')='exhausted';
   update public.workspace_plans set plan='business' where workspace_id=ws;
   assert public.workspace_plan_limit(ws,'members')=3;
   assert public.pricing_reserve_credit(ws,'ai','business-ai')='exhausted';
-  for k in 11..20 loop
+  for k in 6..15 loop
     assert public.pricing_reserve_credit(ws,'extractions','bill-'||k)='acquired';
     perform public.pricing_finish_credit(ws,'extractions','bill-'||k,true);
   end loop;
-  assert public.pricing_reserve_credit(ws,'extractions','bill-21')='exhausted';
-  assert not has_function_privilege('authenticated','public.pricing_reserve_credit(uuid,text,text,integer)','execute');
+  assert not has_function_privilege('authenticated','public.pricing_reserve_credit(uuid,text,text,integer,boolean,uuid)','execute');
   assert not has_table_privilege('authenticated','public.pricing_credit_operations','insert');
   -- Persisted snapshots consume credits once and delete does not restore completed usage.
   insert into public.statement_packs(pack_id,workspace_id,statement_ids,status) values ('OL-PK-20261219-ABCDEF',ws,'{}','generating');

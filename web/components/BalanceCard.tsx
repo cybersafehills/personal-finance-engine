@@ -12,7 +12,10 @@ export function BalanceCard({
   walletCount = 1,
   excludedCount = 0,
   corner,
+  addBalanceHref,
 }: {
+  /** Set when there is no balance yet: the card offers to add one instead of a bare "—". */
+  addBalanceHref?: string;
   /** The budget ring, at the foot of the card. */
   corner?: React.ReactNode;
   balanceRwf: number | null;
@@ -97,6 +100,14 @@ export function BalanceCard({
           </p>
         )}
       </div>
+      {addBalanceHref && balanceRwf === null && (
+        <Link
+          href={addBalanceHref}
+          className="mt-3 inline-flex min-h-11 items-center rounded-full bg-accent-foreground px-4 text-sm font-semibold text-accent hover:opacity-90"
+        >
+          Add your balance
+        </Link>
+      )}
       {corner && <div className="mt-3 flex justify-end">{corner}</div>}
     </section>
   );

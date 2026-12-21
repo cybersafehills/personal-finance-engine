@@ -2,7 +2,7 @@ import { endGreeting } from "@/features/brand/signin-greeting";
 import { clearDraft } from "@/features/growth/draft";
 import { clearPendingCheck } from "@/features/ios-shortcuts/store";
 import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
-import { takePendingNativeAction } from "@/features/native-actions/routes";
+import { clearNativeActions } from "@/features/native-actions/routes";
 import { clearSavedCodes } from "@/features/pay/saved-codes";
 import { clearShownNotifications, releasePushToken } from "@/features/push/push";
 import { flushPushRevocations } from "@/features/push/push-revocation";
@@ -23,7 +23,7 @@ export async function clearLocalUserState(): Promise<void> {
   endGreeting();
   clearSenderPhotos();
   takeAfterSetupRoute();
-  takePendingNativeAction();
+  clearNativeActions();
   await Promise.allSettled([clearDraft(), clearSavedCodes(), clearPendingCheck(), releasePushToken(), clearShownNotifications()]);
   // Not awaited: a dead connection must not hold up sign-out. Retried until it works.
   void flushPushRevocations();

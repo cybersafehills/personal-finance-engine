@@ -265,7 +265,8 @@ async function enqueueScheduledStatement(
 
   const { data, error } = await service
     .from("statements")
-    .insert(record)
+    // Nobody is asking: a scheduled statement spends plan credits only, never bought ones.
+    .insert({ ...record, unattended: true })
     .select("id")
     .single();
   if (error || !data) {

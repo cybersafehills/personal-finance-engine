@@ -38,7 +38,7 @@ describe("planning screens in French", () => {
   it("shows the budget, translating the server's allocation names and alerts", async () => {
     await render(<Budgets />);
     expect(await screen.findByText("Novembre")).toBeTruthy();
-    expect(screen.getByText("1 nov. – 30 nov. · 50\u00a0% de la période écoulée")).toBeTruthy();
+    expect(screen.getByText("1er nov. – 30 nov. · 50\u00a0% de la période écoulée")).toBeTruthy();
     expect(screen.getByText("Essentiels")).toBeTruthy();
     expect(screen.getByText("Essentiels a dépassé son montant\u00a0: 120\u00a0000\u00a0RWF sur 100\u00a0000\u00a0RWF.")).toBeTruthy();
   });

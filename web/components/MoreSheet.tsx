@@ -21,6 +21,7 @@ import {
   PieIcon,
   QrScanIcon,
   ReceiptIcon,
+  RepeatIcon,
   ShieldIcon,
   TagIcon,
   TargetIcon,
@@ -54,6 +55,7 @@ const MORE_ICONS: Record<
   forecast: ListIcon,
   fees: ListIcon,
   saveOn: TargetIcon,
+  recurring: RepeatIcon,
 };
 
 // The "More" panel - the structured home for everything that is not on the
@@ -90,6 +92,7 @@ export function MoreSheet({
   forecastEnabled,
   feeCalculatorEnabled,
   paySplitsEnabled = false,
+  recurringEnabled = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -105,6 +108,7 @@ export function MoreSheet({
   forecastEnabled: boolean;
   feeCalculatorEnabled: boolean;
   paySplitsEnabled?: boolean;
+  recurringEnabled?: boolean;
 }) {
   if (!open) return null;
   return (
@@ -122,6 +126,7 @@ export function MoreSheet({
       forecastEnabled={forecastEnabled}
       feeCalculatorEnabled={feeCalculatorEnabled}
       paySplitsEnabled={paySplitsEnabled}
+      recurringEnabled={recurringEnabled}
     />
   );
 }
@@ -140,6 +145,7 @@ function MorePanel({
   forecastEnabled,
   feeCalculatorEnabled,
   paySplitsEnabled = false,
+  recurringEnabled = false,
 }: {
   onClose: () => void;
   payEnabled: boolean;
@@ -154,6 +160,7 @@ function MorePanel({
   forecastEnabled: boolean;
   feeCalculatorEnabled: boolean;
   paySplitsEnabled?: boolean;
+  recurringEnabled?: boolean;
 }) {
   const router = useRouter();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -233,6 +240,7 @@ function MorePanel({
     if (item.requires === "forecast" && !forecastEnabled) return false;
     if (item.requires === "feeCalculator" && !feeCalculatorEnabled) return false;
     if (item.requires === "paySplits" && !paySplitsEnabled) return false;
+    if (item.requires === "recurring" && !recurringEnabled) return false;
     return true;
   }
 

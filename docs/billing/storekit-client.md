@@ -41,7 +41,7 @@ Built 15 December 2026. Dark: the products are registered
 
 - The only price shown on iPhone is `product.displayPrice`. No RWF figure, no link to the web price list.
 - A product the App Store does not return shows "Not available" and a disabled button.
-- The free trial is shown only when StoreKit says this Apple Account is eligible, and never on Business.
+- The free trial is shown only when StoreKit says this Apple Account is eligible. All three paid plans have it.
 - Every purchase screen shows the price, period, automatic renewal, cancellation path, Restore Purchases, Terms and Privacy.
 
 ## What is proven, and what is not
@@ -63,7 +63,7 @@ xcodebuild test -project OneLedgerStoreCheck.xcodeproj -scheme OneLedgerStoreChe
   -destination 'platform=iOS Simulator,name=<a simulator>' -test-timeouts-enabled YES CODE_SIGNING_ALLOWED=NO
 ```
 
-Covered: products and localized price, trial eligibility (Personal and VIP only, once for the whole group), purchase with the server's token, cancellation, Ask to Buy then approval, unfinished until finished, interrupted purchase, current entitlements (restore), renewal, expiry, refund, upgrade, downgrade. StoreKit applies some changes a moment late, so a few tests wait for the state to settle.
+Covered: products and localized price, trial eligibility (every paid plan, once for the whole group), purchase with the server's token, cancellation, Ask to Buy then approval, unfinished until finished, interrupted purchase, current entitlements (restore), renewal, expiry, refund, upgrade, downgrade. StoreKit applies some changes a moment late, so a few tests wait for the state to settle.
 
 ## The 17 scenarios in the brief, and what proves each
 
@@ -73,7 +73,7 @@ Covered: products and localized price, trial eligibility (Personal and VIP only,
 | Cancelled purchase | yes | yes | n/a | no |
 | Pending purchase | yes | yes (Ask to Buy, then approval) | yes (3-day intent window) | yes |
 | Restore | yes | yes (current entitlements) | yes | yes |
-| Trial | yes | yes (once per group, not on Business) | yes | yes |
+| Trial | yes | yes (once per group) | yes | yes |
 | Renewal | plan re-read on update | yes | yes | yes |
 | Expiration | server-driven | yes | yes | yes |
 | Upgrade | yes (no success until the new tier shows) | yes | yes | yes |

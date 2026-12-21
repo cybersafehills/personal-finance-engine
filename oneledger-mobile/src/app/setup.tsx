@@ -7,7 +7,7 @@ import { journeyFlow } from "@/features/journey/enabled";
 import { JourneySetup } from "@/features/journey/JourneySetup";
 import { journeyInk, useJourneyLook } from "@/features/journey/look";
 import { JOURNEY_STEPS, skyAt } from "@/features/journey/steps";
-import { setAfterSetupRoute } from "@/features/onboarding/after-setup";
+import { FIRST_BALANCE_ROUTE, setAfterSetupRoute } from "@/features/onboarding/after-setup";
 import { CURRENCIES, LOCALES, countryOptions, currencyForCountry, intentOptions, timezoneForCountry, timezoneOptions } from "@/features/onboarding/options";
 import { OptionRow, OptionTile, Segmented } from "@/features/onboarding/OptionRow";
 import { ACCOUNT_PROVIDERS, completeSetup, createFirstAccount, hasAccount, saveIntent, savePreferences, saveProfile } from "@/features/onboarding/service";
@@ -109,7 +109,7 @@ function SetupForm() {
   async function complete(route: string | null) {
     const result = await completeSetup();
     if (!result.ok) return result;
-    setAfterSetupRoute(route);
+    setAfterSetupRoute(route ?? FIRST_BALANCE_ROUTE);
     // The gate learns the questions are done and the app takes over.
     await gate.refresh();
     return result;

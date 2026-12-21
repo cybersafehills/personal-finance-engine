@@ -18,5 +18,5 @@ export function parseDocumentRequest(v: unknown): StatementRequest | null {
 }
 /** No financial calculations on the client: send each canonical currency block independently. */
 export function documentPreview(p: StatementPreview) {
-  return { periodLabel:p.period.label, timezone:p.period.timezone, statementType:p.statementType, scope:p.scope, totals:p.perCurrency, warnings:p.coverage.warnings.map(w=>w.detail), coverageLabel:p.coverage.statementLabel, adjustments:p.period.adjustments, filterSummary:p.coverage.filterSummary };
+  return { periodLabel:p.period.label, timezone:p.period.timezone, statementType:p.statementType, scope:p.scope, planUnits:p.planUnits, totals:p.perCurrency, warnings:p.coverage.warnings.map(w=>w.detail), coverageLabel:p.coverage.statementLabel, adjustments:p.period.adjustments, filterSummary:p.coverage.filterSummary };
 }

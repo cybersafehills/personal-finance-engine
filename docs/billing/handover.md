@@ -17,7 +17,7 @@ Subscription group: **OneLedger Membership**, levels Business 1, VIP 2, Personal
 ## Purchase flow
 
 1. **Quote**: load StoreKit products by id and show `product.displayPrice` (localized). Never show a stored RWF figure as the price.
-2. **Intro offer**: show the seven-day trial only if `Product.SubscriptionInfo.isEligibleForIntroOffer(for: groupID)` is true. Unknown or false hides it. OneLedger data never decides this. Business has no trial.
+2. **Intro offer**: show the seven-day trial only if `Product.SubscriptionInfo.isEligibleForIntroOffer(for: groupID)` is true. Unknown or false hides it. OneLedger data never decides this. All three paid plans have the trial (21 December 2026).
 3. **Intent**: `POST /api/mobile/billing/intents` with `{ workspaceId, productKey, currentTransaction? }` (`currentTransaction` is the newest StoreKit transaction JWS for the group, so the server can tell whether this Apple Account already pays for another Space; the body limit is 20 KB) and the user's bearer token. 200 returns `{ ok, appAccountToken, appleProductId }`. Errors: `403 forbidden` (not the Space owner), `404 not_found` (billing off), `409 already_subscribed`, `409 subscribed_elsewhere`, `409 product_unavailable`, `409 apple_account_in_use` (this Apple Account already pays for another Space), `422 invalid_request`. An intent is valid for 3 days (it was 30 minutes), judged against the transaction's own purchase time, so a purchase left waiting for approval or interrupted still counts. Show the message; do not open the purchase sheet on any error.
 4. **Purchase**: `product.purchase(options: [.appAccountToken(UUID(uuidString: appAccountToken)!)])`.
    - `.success(.verified(tx))`: go to step 5.

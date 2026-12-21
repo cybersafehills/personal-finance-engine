@@ -75,6 +75,7 @@ export default async function WalletPage({ params }: PageProps<"/wallets/[id]">)
         tz={tz}
         entered={entered.filter((o) => o.accountId === wallet.id)}
         insightsEnabled={month !== null}
+        recordOpen={wallet.balance.status === "unavailable"}
         onOwnPage
       />
 

@@ -34,10 +34,10 @@ Deno.test("policy: one Apple subscription group holds all eight, ranked Business
   assertEquals(new Set(PRODUCTS.map((p) => p.appleProductId)).size, 8);
 });
 
-Deno.test("policy: the seven-day introductory trial is for Personal and VIP only, and is one trial per group", () => {
+Deno.test("policy: the seven-day introductory trial is on every paid plan, and is one trial per group", () => {
   assertEquals(SEVEN_DAY_TRIAL_DAYS, 7);
-  assertEquals([...TRIAL_PLANS].sort(), ["personal", "vip"]);
-  assert(planHasTrial("personal") && planHasTrial("vip") && !planHasTrial("business"));
+  assertEquals([...TRIAL_PLANS].sort(), ["business", "personal", "vip"]);
+  assert(planHasTrial("personal") && planHasTrial("vip") && planHasTrial("business"));
 });
 
 Deno.test("policy: only a product registered in App Store Connect is purchasable, and the owner registered all eight", () => {

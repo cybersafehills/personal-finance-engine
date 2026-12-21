@@ -49,6 +49,25 @@ describe("flow", () => {
   });
 });
 
+describe("skipping the questions", () => {
+  it("resumes at the account, not the intent question, once Skip to sign-up was chosen", () => {
+    const skipped = updateDraft(emptyDraft(NOW), { step: "account", introSkipped: true, answers: { habits: ["bank_app"] } }, NOW);
+    const back = parseDraft(JSON.stringify(skipped), NOW + 1)!;
+    expect(back.introSkipped).toBe(true);
+    expect(back.answers).toEqual({ habits: ["bank_app"] });
+    expect(draftStep(back, false)).toBe("account");
+    expect(draftStep({ ...back, introSkipped: undefined }, false)).toBe("intent");
+    expect(resumeStep("verify", {}, { signedIn: false, introSkipped: true })).toBe("verify");
+  });
+  it("drops a forged flag that is not exactly true", () => {
+    expect(parseDraft(JSON.stringify({ ...emptyDraft(NOW), introSkipped: "yes" }), NOW)!.introSkipped).toBeUndefined();
+  });
+  it("suggests the default plan, yearly, when no question was answered", () => {
+    expect(recommendPlan({}).plan).toBe("personal");
+    expect(resolveSelection({ explicit: null, marketing: null, answers: {} })).toMatchObject({ plan: "personal", interval: "yearly", source: "recommended" });
+  });
+});
+
 describe("recommendation", () => {
   it("follows the approved mapping", () => {
     expect(recommendPlan({ intent: "personal_finances" }).plan).toBe("personal");
@@ -65,8 +84,8 @@ describe("recommendation", () => {
     const m = resolveSelection({ explicit: null, marketing: { plan: "vip", interval: "yearly" }, answers: { intent: "personal_finances" } });
     expect(m).toMatchObject({ plan: "vip", interval: "yearly", source: "marketing" });
   });
-  it("defaults to monthly and never offers weekly Business", () => {
-    expect(resolveSelection({ explicit: null, marketing: null, answers: { intent: "business" } })).toMatchObject({ plan: "business", interval: "monthly", source: "recommended" });
+  it("defaults to yearly and never offers weekly Business", () => {
+    expect(resolveSelection({ explicit: null, marketing: null, answers: { intent: "business" } })).toMatchObject({ plan: "business", interval: "yearly", source: "recommended" });
     expect(resolveSelection({ explicit: { plan: "business", interval: "weekly" }, marketing: null, answers: {} }).interval).toBe("monthly");
   });
 });
@@ -144,6 +163,6 @@ describe("analytics", () => {
 
 test("gives the plan reason in the chosen language", () => {
   setLocale("fr", { persist: false });
-  expect(recommendPlan({ intent: "household" }).reason).toBe("Personal Plus comprend un Espace partagé pour un partenaire ou la famille.");
+  expect(recommendPlan({ intent: "household" }).reason).toBe("Personal Plus comprend un Espace partagé avec un partenaire ou la famille.");
   expect(resolveSelection({ explicit: { plan: "business", interval: "monthly" }, marketing: null, answers: { intent: "personal_finances" } }).reason).toBe("Vous avez choisi Business.");
 });

@@ -3,7 +3,7 @@
 import { getMessages, lookup, messagesFor } from "@/i18n/messages";
 import { getLocale } from "@/i18n/store";
 import { formatMoney, localizeAmount, type SupportedCurrency } from "@/lib/money";
-import { monthLong } from "@/lib/kigali-time";
+import { dayNumber, monthLong } from "@/lib/kigali-time";
 
 import { formatAmount } from "../../../../web/shared/financial";
 
@@ -63,7 +63,7 @@ export function serverDates(text: string): string {
   if (full) {
     const [, weekday, month, day, year, hour, minute, half] = full;
     const time = hour ? ` à ${String((Number(hour) % 12) + (half === "PM" ? 12 : 0)).padStart(2, "0")}:${minute}` : "";
-    return `${FRENCH_DAYS[weekday]} ${Number(day)} ${monthLong(ENGLISH_MONTHS.indexOf(month))} ${year}${time}`;
+    return `${FRENCH_DAYS[weekday]} ${dayNumber(Number(day))} ${monthLong(ENGLISH_MONTHS.indexOf(month))} ${year}${time}`;
   }
-  return text.replace(SERVER_DATE, (_, day: string, month: string, year: string) => `${day} ${monthLong(ENGLISH_MONTHS.indexOf(month))} ${year}`);
+  return text.replace(SERVER_DATE, (_, day: string, month: string, year: string) => `${dayNumber(Number(day))} ${monthLong(ENGLISH_MONTHS.indexOf(month))} ${year}`);
 }

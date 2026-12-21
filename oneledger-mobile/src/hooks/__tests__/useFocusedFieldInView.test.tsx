@@ -34,11 +34,25 @@ describe("useFocusedFieldInView", () => {
     expect(scrollTo).toHaveBeenCalledWith({ y: 220, animated: true });
   });
 
-  it("leaves the page alone when the field already fits", async () => {
+  it("leaves the page alone when the field and the one below it already fit", async () => {
     await renderHook(() => useFocusedFieldInView({ current: page }));
-    focus(180);
+    focus(150);
     await act(async () => shown());
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("scrolls when the field fits but the one below it would be hidden", async () => {
+    await renderHook(() => useFocusedFieldInView({ current: page }));
+    focus(180); // Its box ends at 230; the next field needs up to 320, past the 300 line.
+    await act(async () => shown());
+    expect(scrollTo).toHaveBeenCalledWith({ y: 220, animated: true });
+  });
+
+  it("also scrolls when called for a newly focused field, with the keyboard already open", async () => {
+    const { result } = await renderHook(() => useFocusedFieldInView({ current: page }));
+    focus(290);
+    await act(async () => result.current());
+    expect(scrollTo).toHaveBeenCalledWith({ y: 220, animated: true });
   });
 
   it("does nothing when no field has focus", async () => {

@@ -1,5 +1,5 @@
 import { getMessages } from "@/i18n/messages";
-import { monthShort } from "@/lib/kigali-time";
+import { dayNumber, monthShort } from "@/lib/kigali-time";
 
 import type { Goal, GoalType } from "./types";
 
@@ -8,7 +8,7 @@ export const goalTypeLabel = (type: GoalType): string => getMessages().planning.
 /** "12 Mar 2027" from a YYYY-MM-DD key (no time zone conversion). */
 export function dayLabel(dateKey: string): string {
   const [y, m, d] = dateKey.split("-");
-  return `${Number(d)} ${monthShort(Number(m) - 1)} ${y}`.replace("  ", " ").trim();
+  return `${dayNumber(Number(d))} ${monthShort(Number(m) - 1)} ${y}`.replace("  ", " ").trim();
 }
 
 /** 0-100 share of the target reached. The database's figure when we have it. */

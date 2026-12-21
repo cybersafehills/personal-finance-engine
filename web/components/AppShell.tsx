@@ -105,6 +105,7 @@ export function AppShell({
   forecastEnabled,
   feeCalculatorEnabled,
   paySplitsEnabled = false,
+  recurringEnabled = false,
   inboxBadgeCount,
   insightGlimpse,
 }: {
@@ -135,6 +136,8 @@ export function AppShell({
   forecastEnabled: boolean;
   feeCalculatorEnabled: boolean;
   paySplitsEnabled?: boolean;
+  /** RECURRING_PAYMENTS for the active Space: shows Recurring payments in More. */
+  recurringEnabled?: boolean;
   /** Count on the header inbox icon (unread notifications + open attention
    *  rows). Already 0 when the caller has the badge preference off. */
   inboxBadgeCount: number;
@@ -356,6 +359,7 @@ export function AppShell({
             forecastEnabled={forecastEnabled}
             feeCalculatorEnabled={feeCalculatorEnabled}
             paySplitsEnabled={paySplitsEnabled}
+            recurringEnabled={recurringEnabled}
           />
         </>
       )}

@@ -36,7 +36,8 @@ These are in the published wording and were not verified by this audit:
   secure (the owner console was not audited).
 - Provider contracts cover processing and protection of the data.
 - Someone answers privacy requests within 30 days.
-- Sponsored offers stay untargeted and unmeasured.
+- Sponsored offers stay untargeted. Anonymous daily totals (shown, opened, tapped through) are counted only
+  after the steps in `docs/partner-offer-counts.md`; until then the counting switch stays OFF.
 
 ## Remaining App Store Connect actions
 

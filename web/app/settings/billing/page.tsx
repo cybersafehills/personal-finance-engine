@@ -1,10 +1,11 @@
 import { getPricingCredits } from "../../../lib/pricing-credits";
-import { CREDIT_LABELS, COUNT_LABELS, PRICING_POLICY, publicPlanForStored } from "../../../shared/pricing-policy";
+import { CREDIT_LABELS, COUNT_LABELS, PRICING_POLICY, creditUses, publicPlanForStored, shownCosts } from "../../../shared/pricing-policy";
 import { PageHeader } from "../../../components/PageHeader";
 import { getActiveWorkspaceId } from "../../../lib/queries";
 import { getWorkspacePlanState } from "../../../lib/entitlements/gate";
 import { commercialPlanLabel as planLabel } from "../../../shared/growth-profile";
 import { PUBLIC_PLANS, priceUsdCents, formatUsd, INTERVALS, offeredIntervals } from "../../../../marketing/src/data/plans";
+import { isCreditsEnabled } from "../../../lib/credits/server";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 import { parseGrowthProfile } from "../../../shared/growth-profile";
 import { dismissOnboardingPlan } from "./actions";
@@ -64,9 +65,12 @@ export default async function BillingSettingsPage() {
       </div>
 
       <section className="mb-4 rounded-card border border-border-subtle p-4">
-        <h2 className="font-medium">Your monthly credits</h2>
-        {balances?.enforced ? <p className="text-sm text-text-muted">Refreshes {formatEnd(balances.refresh_at)}</p> : <p className="text-sm text-text-muted">Plan allowances</p>}
-        <dl className="mt-3 space-y-2">{(Object.keys(CREDIT_LABELS) as (keyof typeof CREDIT_LABELS)[]).map(kind => <div key={kind} className="flex justify-between gap-3"><dt>{CREDIT_LABELS[kind]}</dt><dd>{balances?.enforced && balances.credits[kind] ? `${balances.credits[kind].remaining} / ${balances.credits[kind].limit} left` : policy.credits[kind]}</dd></div>)}</dl>
+        <h2 className="font-medium">Your credits</h2>
+        {balances?.enforced ? <p className="text-sm text-text-muted">Plan credits refresh {formatEnd(balances.refresh_at)}</p> : <p className="text-sm text-text-muted">The Space’s plan credits are shared and used first. Credits you buy or earn are yours: only you can spend them, in any Space.</p>}
+        <p className="mt-2 text-lg font-medium tabular-nums">{balances?.enforced && balances.balance ? `${balances.balance.remaining} left` : `${policy.planCredits} a month`}</p>
+        {balances?.enforced && balances.balance && balances.balance.bought > 0 ? <p className="text-sm text-text-muted">{balances.balance.plan_remaining} of {balances.balance.plan_total} plan credits, plus {balances.balance.bought} of your own</p> : null}
+        <p className="mt-3 text-sm">Used for: {creditUses(policy.credits).map((k) => CREDIT_LABELS[k]).join(", ")}</p>
+        <p className="mt-1 text-sm text-text-muted">{(({ costs, aiLimit }) => `A report, statement or lender summary uses ${costs.reports}; a detailed statement or bill extraction ${costs.statements_detailed}; a financial pack ${costs.packs}; an accountant package ${costs.accountant}; an AI insight ${costs.ai} (plan credits pay for up to ${aiLimit} a month).`)(shownCosts(balances))}</p>
         <h3 className="mt-4 font-medium">Active resource allowances</h3>
         <dl className="mt-2 space-y-2">{(Object.keys(COUNT_LABELS) as (keyof typeof COUNT_LABELS)[]).map(kind => <div key={kind} className="flex justify-between gap-3"><dt>{COUNT_LABELS[kind]}</dt><dd>{policy.counts[kind] ?? "Unlimited"}</dd></div>)}</dl>
       </section>
@@ -75,9 +79,10 @@ export default async function BillingSettingsPage() {
         {PUBLIC_PLANS.map(p => <section key={p.id} className="rounded-card border border-border-subtle bg-surface p-4">
           <h2 className="font-medium">{p.name}</h2><p>{p.tagline}</p>
           <ul>{p.id === "free" ? <li>$0/month · 1 wallet · budgets and goals require Personal</li> : offeredIntervals(p.id).map(interval => <li key={interval}>{INTERVALS[interval].label}: {formatUsd(priceUsdCents(p.id, interval)!)} per {INTERVALS[interval].unit}</li>)}</ul>
-          <dl className="mt-2 space-y-1 text-sm">{(["wallets","budgets","goals"] as const).map(kind => <div key={kind} className="flex justify-between"><dt>{COUNT_LABELS[kind]}</dt><dd>{PRICING_POLICY[p.id].counts[kind] ?? "Unlimited"}</dd></div>)}{(Object.keys(CREDIT_LABELS) as (keyof typeof CREDIT_LABELS)[]).map(kind => <div className="flex justify-between" key={kind}><dt>{CREDIT_LABELS[kind]} / month</dt><dd>{PRICING_POLICY[p.id].credits[kind]}</dd></div>)}</dl>
+          <dl className="mt-2 space-y-1 text-sm">{(["wallets","budgets","goals"] as const).map(kind => <div key={kind} className="flex justify-between"><dt>{COUNT_LABELS[kind]}</dt><dd>{PRICING_POLICY[p.id].counts[kind] ?? "Unlimited"}</dd></div>)}<div className="flex justify-between"><dt>Credits / month</dt><dd>{PRICING_POLICY[p.id].planCredits}</dd></div></dl>
           {p.id !== "free" ? <p className="mt-2 text-sm text-text-muted">Checkout has not launched. No payment is taken here.</p> : null}
         </section>)}
+        {isCreditsEnabled() ? <p className="text-sm text-text-muted">Need more than your plan includes? See <a href="/settings/credits" className="underline">your OneLedger Credits</a>.</p> : null}
       </div>
     </div>
   );

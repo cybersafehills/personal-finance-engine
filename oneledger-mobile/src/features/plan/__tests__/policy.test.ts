@@ -26,6 +26,6 @@ it("leaves Plus wallets unlimited and caps Business at three people, owner inclu
   expect(canCreate("business", "members", 3)).toBe(false);
   expect(canCreate("business", "members", 2)).toBe(true);
 });
-it("offers no trial on Business", () => {
-  expect(TRIAL_PLANS).toEqual(["personal", "vip"]);
+it("offers the trial on every paid plan", () => {
+  expect(TRIAL_PLANS).toEqual(["personal", "vip", "business"]);
 });

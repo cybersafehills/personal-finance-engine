@@ -82,8 +82,8 @@ Deno.test("trials: Apple eligibility is authoritative; history never hides or gr
   assertEquals(showTrialOffer({ provider: "apple", plan: "vip", storeKitEligible: true }), true);
   assertEquals(showTrialOffer({ provider: "apple", plan: "vip", storeKitEligible: false }), false);
   assertEquals(showTrialOffer({ provider: "apple", plan: "vip", storeKitEligible: null }), false);
-  assertEquals(showTrialOffer({ provider: "apple", plan: "business", storeKitEligible: true }), false, "Business has no trial");
-  assertEquals([planHasTrial("personal"), planHasTrial("vip"), planHasTrial("business")], [true, true, false]);
+  assertEquals(showTrialOffer({ provider: "apple", plan: "business", storeKitEligible: true }), true);
+  assertEquals([planHasTrial("personal"), planHasTrial("vip"), planHasTrial("business")], [true, true, true]);
   assertEquals(showTrialOffer({ provider: "irembo", plan: "personal", history: [rec({ provider: "apple" })], userId: "u1", workspaceId: null }), false);
   assertEquals(auditAppleTrial([rec({ provider: "irembo", originalTransactionId: null })], { userId: "u1", workspaceId: "w1", originalTransactionId: "o2" }), "user_already_trialed");
   assertEquals(auditAppleTrial([rec({})], { userId: "u1", workspaceId: "w1", originalTransactionId: "o1" }), null);

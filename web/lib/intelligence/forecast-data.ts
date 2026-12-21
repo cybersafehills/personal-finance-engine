@@ -6,11 +6,13 @@ import { isBillsEnabled } from "../bills/gate";
 import { kigaliDateKey, kigaliDayBoundsUtc } from "../kigali-time";
 import { isOneLedger3FlagEnabled } from "../oneledger3-flags";
 import { getCurrentBalance } from "../queries";
+import { isRecurringPaymentsEnabled } from "../recurring/gate";
 import { supabaseSession } from "../supabase-session-server";
 import { loadWallets } from "../wallets/wallets-data";
 import type { ForecastHorizon, WalletForecastEntry } from "./forecast-api";
 import {
   buildWalletForecast,
+  type DeclaredRecurring,
   type DueBillInput,
   type ForecastTxn,
 } from "./wallet-forecast";
@@ -128,6 +130,51 @@ async function loadDueBills(
   }));
 }
 
+type DeclaredRow = DeclaredRecurring & { accountId: string | null };
+
+/**
+ * The Space's active RWF recurring payments, read under the person's own RLS
+ * (so a household member's private ones stay out of everyone else's forecast).
+ * Best-effort: a failed read leaves the forecast as it was, never breaks it.
+ */
+export async function loadDeclaredRecurring(client: Client, workspaceId: string): Promise<DeclaredRow[]> {
+  if (!isRecurringPaymentsEnabled(workspaceId)) return [];
+  const { data, error } = await client.from("recurring_payments")
+    .select("name, direction, amount_minor::text, cadence, interval_count, anchor_date, next_due_date, ends_on, counterparty_name, account_id, source_transaction_id")
+    .eq("workspace_id", workspaceId).eq("status", "active").eq("currency", "RWF")
+    .limit(500);
+  if (error) {
+    console.error("forecast: recurring payments unavailable", error.code);
+    return [];
+  }
+  const rows = (data ?? []) as unknown as {
+    name: string; direction: "out" | "in"; amount_minor: string; cadence: DeclaredRecurring["cadence"];
+    interval_count: number; anchor_date: string; next_due_date: string; ends_on: string | null;
+    counterparty_name: string | null; account_id: string | null; source_transaction_id: string | null;
+  }[];
+  // The name on the transaction it was made from: what later messages from that payee say.
+  const sourceIds = [...new Set(rows.map((r) => r.source_transaction_id).filter((id): id is string => !!id))];
+  const sourceNames = new Map<string, string>();
+  if (sourceIds.length > 0) {
+    const { data: txns } = await client.from("transactions").select("id, counterparty_name")
+      .eq("workspace_id", workspaceId).in("id", sourceIds);
+    for (const t of (txns ?? []) as { id: string; counterparty_name: string | null }[]) {
+      if (t.counterparty_name?.trim()) sourceNames.set(t.id, t.counterparty_name);
+    }
+  }
+  return rows.flatMap((r) => {
+    const amount = Number(r.amount_minor);
+    if (!Number.isSafeInteger(amount) || amount <= 0) return [];
+    const names = [r.counterparty_name, r.source_transaction_id ? sourceNames.get(r.source_transaction_id) : null]
+      .filter((n): n is string => !!n?.trim());
+    return [{
+      name: r.name, direction: r.direction, amountMinor: amount, cadence: r.cadence,
+      intervalCount: Number(r.interval_count), anchorDate: r.anchor_date, nextDueDate: r.next_due_date,
+      endsOn: r.ends_on, payeeNames: names, accountId: r.account_id,
+    }];
+  });
+}
+
 export async function loadCashFlowForecast(workspaceId: string, options: {
   days?: ForecastHorizon;
   accountId?: string;
@@ -159,22 +206,32 @@ export async function loadCashFlowForecast(workspaceId: string, options: {
   );
   if (!legacy?.accountId && chosen.length === 0) return [];
 
-  const [history, bills] = await Promise.all([
+  const [history, bills, declared] = await Promise.all([
     options.history ?? loadForecastHistory(client, workspaceId, now, accountId),
     !accountId || accountId === defaultId
       ? loadDueBills(client, workspaceId, now, days)
       : [],
+    loadDeclaredRecurring(client, workspaceId),
   ]);
+  // A declared payment counts on its own wallet; one with no wallet (or a wallet
+  // with no trusted balance here) on the main one, like bills.
+  const forecastIds = new Set(eligible.map((wallet) => wallet.id));
+  const declaredFor = (walletId: string, isDefault: boolean) =>
+    declared.filter((d) =>
+      d.accountId === walletId || (isDefault && (d.accountId === null || !forecastIds.has(d.accountId)))
+    );
   const build = (
     txns: ForecastTxn[],
     balanceMinor: number,
     dueBills: DueBillInput[],
+    declaredHere: DeclaredRecurring[] = [],
   ) => {
     const { forecast } = buildWalletForecast({
       balanceMinor,
       currency: "RWF",
       txns,
       dueBills,
+      declared: declaredHere,
       nowMs: now.getTime(),
       truncated: false,
       horizonDays: days,
@@ -204,6 +261,7 @@ export async function loadCashFlowForecast(workspaceId: string, options: {
         history.filter((row) => row.accountId === legacy.accountId),
         safeAmount(minor(legacy.amountRwf)),
         bills,
+        declared,
       ),
     }];
   }
@@ -224,6 +282,7 @@ export async function loadCashFlowForecast(workspaceId: string, options: {
       byAccount.get(wallet.id) ?? [],
       safeAmount(wallet.balance.amountMinor!),
       wallet.id === defaultId ? bills : [],
+      declaredFor(wallet.id, wallet.id === defaultId),
     ),
   }));
 }

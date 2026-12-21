@@ -43,6 +43,7 @@ import { explainError } from "@/offline/status";
 import { preparePayAgain, resolvePayAgainOffer } from "@/features/pay/context";
 import { payAgainTarget } from "@/features/pay/target";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
+import { useMoreFlags } from "@/features/more/flags-cache";
 import { isInRequestedSpace, requestedWorkspaceId } from "@/features/spaces/spaces";
 import { getTransactionById } from "@/features/transactions/queries";
 import { ReceiptCard } from "@/features/receipts/ReceiptCard";
@@ -54,6 +55,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 export default function TransactionDetail() {
   const { colors } = useTheme();
+  const recurringOn = useMoreFlags()?.recurring === true;
   const msg = useMessages();
   const t = msg.activity.detail;
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -199,6 +201,17 @@ export default function TransactionDetail() {
             {payOffer?.account ? t.paidFrom(payOffer.account.name) : " "}
           </Text>
         </View>
+      ) : null}
+
+      {recurringOn && !failed && transaction.direction !== "neutral" && transaction.amount_rwf !== 0
+        && (!transaction.sync_state || transaction.sync_state === "synced") ? (
+        <Button
+          label={transaction.direction === "in" ? t.comesInRegularly : t.makeRepeat}
+          variant="secondary"
+          fullWidth
+          // Only the id travels; the form reads the transaction itself, in this Space.
+          onPress={() => router.push({ pathname: "/recurring-edit", params: { txn: transaction.id } })}
+        />
       ) : null}
 
       {attention ? (
