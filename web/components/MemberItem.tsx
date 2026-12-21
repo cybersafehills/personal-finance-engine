@@ -16,8 +16,11 @@ const ROLE_OPTIONS: { value: WorkspaceRole; label: string }[] = [
 export function MemberItem({
   member,
   canManage,
+  name,
 }: {
   member: WorkspaceMemberRow;
+  /** Display name from the Space's member directory, when they have one. */
+  name?: string | null;
   canManage: boolean;
 }) {
   const [confirmingRemove, setConfirmingRemove] = useState(false);
@@ -30,7 +33,7 @@ export function MemberItem({
     <div className="flex flex-col gap-2 rounded-card border border-border-subtle bg-surface p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium text-text-primary">
-          {member.isSelf ? "You" : `Member ${member.userId.slice(0, 8)}`}
+          {member.isSelf ? "You" : name?.trim() || `Member ${member.userId.slice(0, 8)}`}
         </span>
         {member.status === "invited" && <Badge variant="neutral">Invited</Badge>}
         {member.status === "suspended" && (

@@ -1,6 +1,7 @@
 import {
   getActiveWorkspace,
   getActiveWorkspaceId,
+  getSpaceMemberDirectory,
   getWorkspaceInvites,
   getWorkspaceMembers,
 } from "../../../lib/queries";
@@ -53,10 +54,12 @@ export default async function WorkspacePage() {
 
   const kindLabel = workspace.kind === "household" ? "Household" : "Organization";
 
-  const [members, invites] = await Promise.all([
+  const [members, invites, directory] = await Promise.all([
     getWorkspaceMembers(workspace.id),
     getWorkspaceInvites(workspace.id),
+    getSpaceMemberDirectory(workspace.id),
   ]);
+  const names = new Map(directory.map((m) => [m.userId, m.displayName]));
 
   // Owners and Admins can invite and manage members (has_space_capability
   // 'members.manage'). Anything touching an Owner stays Owner-only,
@@ -100,7 +103,7 @@ export default async function WorkspacePage() {
         )}
 
         {members.map((member) => (
-          <MemberItem key={member.membershipId} member={member} canManage={canManage} />
+          <MemberItem key={member.membershipId} member={member} canManage={canManage} name={names.get(member.userId)} />
         ))}
 
         {canManage && (
