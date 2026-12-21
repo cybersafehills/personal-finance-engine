@@ -32,6 +32,10 @@ const APP_EXPERIENCE_URL = `http://127.0.0.1:${APP_EXPERIENCE_PORT}`;
 // Pindo is pointed at a stand-in the spec listens on (port 3424): no SMS is sent.
 const PHONE_PORT = 3423;
 const PHONE_URL = `http://127.0.0.1:${PHONE_PORT}`;
+// Another server for prelaunch-opening.spec.ts: the SAME database one moment
+// after the cutoff (hold flag on, launch instant in the past) - the only
+// thing a staging rehearsal moves is the cutoff.
+const OPEN_PORT = 3425;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -134,6 +138,21 @@ export default defineConfig({
     env: {
       PORT: String(PRELAUNCH_PORT),
       PRELAUNCH_HOLD_ENABLED: "true",
+      REPORT_CRON_SECRET: "e2e-opening-cron-secret",
+      RESEND_API_KEY: "re_e2e_stand_in",
+      RESEND_FROM_EMAIL: "e2e@oneledger.test",
+      RESEND_BASE_URL: "http://127.0.0.1:3419",
+    },
+  }, {
+    command: `npm run start -- -p ${OPEN_PORT}`,
+    url: `http://127.0.0.1:${OPEN_PORT}`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    env: {
+      PORT: String(OPEN_PORT),
+      PRELAUNCH_HOLD_ENABLED: "true",
+      PRELAUNCH_LAUNCH_AT: "2026-12-01T00:00:00+02:00",
+      REPORT_CRON_SECRET: "e2e-opening-cron-secret",
       RESEND_API_KEY: "re_e2e_stand_in",
       RESEND_FROM_EMAIL: "e2e@oneledger.test",
       RESEND_BASE_URL: "http://127.0.0.1:3419",
@@ -209,7 +228,7 @@ export default defineConfig({
     // Pre-launch hold: its own server (hold on) and no auth dependency.
     {
       name: "prelaunch",
-      testMatch: /prelaunch\.spec\.ts/,
+      testMatch: /prelaunch(-opening)?\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], baseURL: PRELAUNCH_URL, viewport: { width: 1280, height: 900 } },
     },
 
@@ -272,7 +291,7 @@ export default defineConfig({
     // not apply the saved session on its own.
     {
       name: "chromium-desktop",
-      testIgnore: /(unauthenticated|brand-splash|prelaunch|app-experience|phone-numbers)\.spec\.ts/,
+      testIgnore: /(unauthenticated|brand-splash|prelaunch(-opening)?|app-experience|phone-numbers)\.spec\.ts/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 900 },
@@ -308,7 +327,7 @@ export default defineConfig({
     {
       name: "chrome-android",
       testIgnore:
-        /(unauthenticated|brand-splash|prelaunch|app-experience|phone-numbers|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch(-opening)?|app-experience|phone-numbers|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: { ...devices["Pixel 7"], storageState: AUTH_STORAGE_STATE_PATH },
       dependencies: ["setup"],
     },
@@ -318,7 +337,7 @@ export default defineConfig({
     {
       name: "webkit-desktop",
       testIgnore:
-        /(unauthenticated|brand-splash|prelaunch|app-experience|phone-numbers|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch(-opening)?|app-experience|phone-numbers|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: {
         ...devices["Desktop Safari"],
         viewport: { width: 1280, height: 900 },
@@ -333,7 +352,7 @@ export default defineConfig({
     {
       name: "mobile-safari",
       testIgnore:
-        /(unauthenticated|brand-splash|prelaunch|app-experience|phone-numbers|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch(-opening)?|app-experience|phone-numbers|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: { ...devices["iPhone 14"], storageState: AUTH_STORAGE_STATE_PATH },
       dependencies: ["setup"],
     },
