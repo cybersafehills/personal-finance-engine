@@ -20,6 +20,7 @@ import { useSetupGate } from "@/features/onboarding/SetupGate";
 
 import { Chips, Choices, JourneyField, Paper, PaperLine, Picked, Problem } from "./Fields";
 import { JourneyFrame, type JourneyFrameProps } from "./JourneyFrame";
+import { SetupAvatar, useSetupAvatar } from "./SetupAvatar";
 import { JOURNEY_STEPS, type JourneyStepId } from "./steps";
 import { useHardwareBack } from "./useHardwareBack";
 import { usePhoneStep } from "./usePhoneStep";
@@ -61,6 +62,7 @@ export function JourneySetup() {
   const [lastName, setLastName] = useState(saved?.lastName ?? "");
   const [gender, setGender] = useState<Gender | null>(null);
   const genderAsked = useRef(false);
+  const avatar = useSetupAvatar(userId, gender);
   useEffect(() => {
     if (!userId) return;
     let active = true;
@@ -183,7 +185,7 @@ export function JourneySetup() {
         const result = await saveProfile({ firstName, lastName, countryCode: country, locale });
         // Optional, and can be set later in Profile, so it never holds anyone back.
         if (result.ok && userId && genderAsked.current) await saveGender(userId, gender).catch(() => {});
-        return result;
+        return result.ok ? avatar.save(firstName, lastName) : result;
       }, () => go("phone")) },
       hint: m.setup.nameHint,
       children: (
@@ -197,6 +199,7 @@ export function JourneySetup() {
             // A second tap takes the answer back.
             onChange={(next) => { genderAsked.current = true; setGender(next === gender ? null : (next as Gender)); }}
           />
+          {gender ? <SetupAvatar state={avatar} gender={gender} name={[firstName, lastName].filter(Boolean).join(" ")} busy={busy} /> : null}
           <Picked label={t.country} options={COUNTRIES} value={country} onChange={pickCountry} />
           <Chips label={m.common.language} options={LOCALES} value={locale} onChange={(next) => setLocale(next)} />
         </>

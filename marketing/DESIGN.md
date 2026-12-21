@@ -141,3 +141,9 @@ chip, page and footer link once launched.
 While the chip is present, the hero mascot is smaller on screens up to 860px tall so
 the store badges stay on the first screen (very small phones, 568px tall, still scroll).
 All of it is off unless the build sets `PUBLIC_WAITLIST_ENABLED=true`.
+
+## Advertise on OneLedger
+
+A home section, `/advertise` and a footer link share one enquiry card (`AdvertiseForm.astro`).
+No prices, audience numbers or partner names: the pricing catalogue is sent on request.
+Off unless the build sets `PUBLIC_ADVERTISE_ENABLED=true`.
