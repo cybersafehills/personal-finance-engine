@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
   }
   // The enquiry is saved; the email is only a nudge and never fails the request.
   await sendPartnerTeamNotice({
-    subject: `Advertising enquiry ${ref}: ${enquiry.company}`,
+    subject: `New advertising enquiry ${ref}`,
     heading: "New advertising enquiry",
     rows: [
       { label: "Company", value: enquiry.company },

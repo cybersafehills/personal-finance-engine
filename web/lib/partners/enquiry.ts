@@ -1,6 +1,6 @@
 // Pure validation for the public "advertise with us" endpoint
 // (app/api/partner-enquiries). Allowed values mirror the CHECK constraints in
-// 20270405000000_partner_self_service.sql.
+// 20270406000000_partner_self_service.sql.
 
 export const ENQUIRY_KINDS = ["brand", "agency", "organization", "financial_provider"] as const;
 const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;

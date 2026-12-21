@@ -275,5 +275,5 @@ Pre-launch sign-ups from the marketing site (migration `20270205000000_launch_wa
   they read the review note when changes are requested or the ad is rejected.
 - Staff choose the advertiser type on the link, so a bank or lender always gets the
   Banking disclosure and Platform Owner approval.
-- Go-live order: migration `20270405000000`, web app, console, then the marketing
+- Go-live order: migration `20270406000000`, web app, console, then the marketing
   site last with `PUBLIC_ADVERTISE_ENABLED=true` (keep `PUBLIC_WAITLIST_ENABLED=true`).

@@ -152,7 +152,7 @@ export async function submitAd(token: string, offerId: string): Promise<Result> 
   if (current.kind === "ok") {
     const offer = current.portal.offers.find((o) => o.id === offerId);
     await sendPartnerTeamNotice({
-      subject: `Ad ${ref} is waiting for review: ${current.portal.advertiser}`,
+      subject: `Ad ${ref} is waiting for review`,
       heading: "An advertiser submitted an ad",
       rows: [
         { label: "Advertiser", value: current.portal.advertiser },

@@ -788,7 +788,7 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # Combined: 215 + the credits work's 12 = 227.
 # SMS readiness (#502, 20270401000000) adds four server-only tables: 227 + 4 = 231.
 # Shared rate limiter (20270403000000): rate_limit_buckets (RLS on, service_role only): 232.
-# Partner self-service (20270405000000): partner_enquiries and partner_invites (RLS on, service_role only): 234.
+# Partner self-service (20270406000000): partner_enquiries and partner_invites (RLS on, service_role only): 234.
 if [ "$TABLE_COUNT" = "234" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
@@ -1245,7 +1245,7 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Skip funnel (same file): console_onboarding_skip_funnel, console_assert-gated like the insights = 297.
 # Combined with the onboarding insights: 320 + 2 = 322.
 # SMS readiness (#502) takes EXECUTE away from authenticated on two functions (main: 300 -> 298): 322 - 2 = 320.
-# Partner self-service (20270405000000): six console_partner_enquiry_* / _invite_* RPCs, console_assert-gated;
+# Partner self-service (20270406000000): six console_partner_enquiry_* / _invite_* RPCs, console_assert-gated;
 # the partner_portal_* functions are service_role only. 320 + 6 = 326.
 if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "326" ]; then
   pass "authenticated holds EXECUTE on exactly the 326 functions expected, no more"
@@ -10642,7 +10642,7 @@ if psql -d pfe_rls -t -A -c "select count(*) from public.console_audit_events wh
 check_console "owner switches counting off" "$(console_call "$CON_OWNER" aal2 "select public.console_partner_measurement_set(false);")" "f"
 check_console "nothing is counted once switched off" "$(console_call "$USER_A" aal1 "select public.partner_count('[{\"offer\":\"$PO2\",\"placement\":\"home\",\"views\":1}]'::jsonb);")" "} 0 $"
 
-# Advertiser self-service (20270405000000). $1 is SQL run as service_role, the way the web server calls it.
+# Advertiser self-service (20270406000000). $1 is SQL run as service_role, the way the web server calls it.
 pp_call() { psql -d pfe_rls -t -A -c "set role service_role; $1" 2>&1 | tr '\n' ' '; }
 PP_H="$(printf 'a%.0s' $(seq 64))"; PP_H2="$(printf 'b%.0s' $(seq 64))"; PP_BANK="$(printf 'c%.0s' $(seq 64))"
 PP_OFFER="'Learning','Learn to code','Free intro course','Anyone in Rwanda','Terms apply to this course','https://example.com/code','2099-12-31',true,null"
