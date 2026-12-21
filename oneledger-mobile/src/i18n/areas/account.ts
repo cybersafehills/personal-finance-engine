@@ -628,6 +628,15 @@ const en = {
     stale: "Last synced a while ago; newer activity may be missing",
     upToDate: "Up to date",
   },
+  // Asking to update from the store (features/app-update).
+  appUpdate: {
+    requiredTitle: "Update OneLedger to continue",
+    requiredBody: "This version of OneLedger is no longer supported. Update to the latest version to keep using the app.",
+    optionalTitle: "A new version of OneLedger is available",
+    optionalBody: "Update to get the latest improvements and fixes.",
+    update: "Update",
+    later: "Later",
+  },
 };
 
 const fr: typeof en = {
@@ -1217,6 +1226,14 @@ const fr: typeof en = {
     includes: (n) => `Comprend ${n} ${n < 2 ? "modification non synchronisée" : "modifications non synchronisées"}`,
     stale: "Dernière synchronisation ancienne\u00a0; une activité plus récente peut manquer",
     upToDate: "À jour",
+  },
+  appUpdate: {
+    requiredTitle: "Mettez OneLedger à jour pour continuer",
+    requiredBody: "Cette version de OneLedger n'est plus prise en charge. Installez la dernière version pour continuer à utiliser l'application.",
+    optionalTitle: "Une nouvelle version de OneLedger est disponible",
+    optionalBody: "Mettez à jour pour profiter des dernières améliorations et corrections.",
+    update: "Mettre à jour",
+    later: "Plus tard",
   },
 };
 

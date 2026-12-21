@@ -29,6 +29,7 @@ import { AccountScreens } from "@/features/journey/AccountScreens";
 import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
 import { hydrateMoreFlags } from "@/features/more/flags-cache";
 import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate";
+import { AppUpdatePrompt } from "@/features/app-update/AppUpdatePrompt";
 
 // Which screens exist depends on the session:
 //   signed out, first time -> welcome
@@ -121,6 +122,8 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       ) : signedIn && lock.obscured ? (
         <LockOverlay mode="cover" />
       ) : null}
+      {/* Above everything but the app lock: it waits until the person has unlocked. */}
+      <AppUpdatePrompt visible={!(signedIn && (lock.locked || lock.obscured))} />
       </AccountScreens.Provider>
     </WelcomeContext.Provider>
   );
