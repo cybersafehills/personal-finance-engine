@@ -82,6 +82,7 @@ jest.mock("@/features/onboarding/service", () => ({
 jest.mock("@/features/onboarding/phone-verification", () => ({ sendPhoneCode: async () => ({ kind: "unavailable" }), checkPhoneCode: jest.fn(), makePhonePrimary: jest.fn() }));
 const mockGender = jest.fn(async (..._a: unknown[]) => {});
 jest.mock("@/features/profile/gender", () => ({ loadGender: async () => null, saveGender: (...a: unknown[]) => mockGender(...a) }));
+jest.mock("@/features/profile/service", () => ({ getProfile: async () => { throw new Error("offline"); }, saveProfile: jest.fn() }));
 let mockStyleOn = false;
 jest.mock("@/features/pay/launcher", () => ({ showPayButton: () => true }));
 jest.mock("@/api/mobile-api", () => ({ fetchPayConfig: async () => ({ ok: true, appExperience: mockStyleOn }), fetchWallets: async () => ({ ok: true, wallets: [] }) }));

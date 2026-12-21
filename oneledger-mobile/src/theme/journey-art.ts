@@ -3,6 +3,9 @@
 // Its action colour is always the light theme's amber with black text.
 import { lightBrandAccent } from "@/theme/brand-accent";
 
+/** The six skin tones emoji come in, default first (features/profile/stickers.ts SKIN_TONES). */
+export const SKIN_SWATCHES = ["#ffcc4d", "#f7dece", "#f3d2a2", "#d5ab88", "#af7e57", "#7c533e"] as const;
+
 export const journey = {
   amber: lightBrandAccent.brandAmber,
   amberPressed: lightBrandAccent.brandAmberPressed,
