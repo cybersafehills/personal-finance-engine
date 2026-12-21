@@ -198,7 +198,7 @@ The small fixes below were nice to have and are now done (decision 6):
 ### Next actions, in order
 
 1. Owner decisions: all seven decided on 21 Dec.
-2. **The candidate is now `c4abc77e`** on `claude/ios-1-0-second-build`: `721f5ddd` plus the Business trial, the French fixes and #511. CI green on it, then freeze the SHA.
+2. **The candidate is now `22286ec5`** on `claude/ios-1-0-second-build`: `721f5ddd` plus the Business trial, the French fixes, #511 and the Hide amounts fix (owner approved 21 Dec; the setting was never saved, so amounts showed again after a restart). Not yet seen on a device. The release session reports the 13 pending migrations replayed in production's real order with a schema identical to filename order, harness 2,803 passed, 0 failed. CI green on it, then freeze the SHA.
 3. Merge #509 into `release/ios-1.0-rc` (owner approval). Merge the build's unmerged PRs to `main` (owner approval).
 4. Deploy Supabase applies the 13 migrations (the 12 above and `20270402000000`). **Deploy web immediately afterwards** (the `pricing_reserve_credit` change). Then set the recurring, credits and referral switches the owner wants for testing (owner approval). Then switch on `four_plan_enabled` (owner approval; see decision 2).
 5. Create the App ID `me.oneledger.app.actions` and its App Store provisioning profile (or let EAS create them interactively). APNs key in EAS if push is to be tested.
