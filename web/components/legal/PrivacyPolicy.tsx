@@ -109,6 +109,14 @@ export function PrivacyPolicy() {
             for help, and, if you join the waitlist, your email address and your
             answers to its questions.
           </li>
+          <li>
+            <strong>Advertising enquiries:</strong> if you ask about advertising
+            with us, on the OneLedger or CyberSafeHills website, your company,
+            name, email address, type of organisation and whether you want the
+            pricing catalogue, plus any phone number, website and message you
+            add. If we invite you to prepare an ad, we also keep the text,
+            links, logo and images you submit, and our review notes.
+          </li>
         </ul>
         <p className={legalBody}>
           Some of this is about other people, for example the sender named in a
@@ -143,6 +151,10 @@ export function PrivacyPolicy() {
           <li>
             To confirm a subscription with Apple, give the right Space its plan,
             and handle renewals, refunds and payment problems.
+          </li>
+          <li>
+            To answer advertising enquiries, and to prepare, review and show the
+            ads companies submit.
           </li>
           <li>To answer you, and to meet legal obligations.</li>
         </ul>
@@ -307,6 +319,12 @@ export function PrivacyPolicy() {
           the reason you gave, support correspondence, and anything the law
           requires us to keep. Copies can remain in our providers&rsquo; backups
           until they are overwritten.
+        </p>
+        <p className={legalBody}>
+          We keep advertising enquiries while we deal with them and for as long
+          as we need a record of our dealings with you. You can ask us to delete
+          yours sooner. Images uploaded for an ad are stored at public web
+          addresses, so please do not include anything confidential.
         </p>
       </LegalSection>
 

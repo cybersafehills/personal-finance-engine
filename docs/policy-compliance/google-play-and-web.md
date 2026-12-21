@@ -58,6 +58,7 @@ notifications, not the SMS store.
 | Browser storage | Display choices only |
 | Marketing analytics | Vercel Analytics code exists behind `PUBLIC_CONVERSION_ANALYTICS_ENABLED`, which is not set in production: **DISABLED**. Update the policy before setting it |
 | Waitlist | Email, three answers, campaign tag, salted IP hash for rate limiting. No retention period set |
+| Advertising enquiries | Company, name, email, organisation type, optional phone, website and message, salted IP hash for rate limiting. No retention period set |
 | Marketing deploy | Production is on an older commit than main; its copy changes ship only when that project is deployed. Publishing there must keep `PUBLIC_WAITLIST_ENABLED=true` |
 
 ## Not audited
