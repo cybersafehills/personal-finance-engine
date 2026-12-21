@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge } from "./Badge";
 import { formatMoney, isSupportedCurrency } from "../lib/money";
 import type { GoalRow, GoalType } from "../lib/queries";
+import { Sensitive } from "./Sensitive";
 
 const GOAL_TYPE_LABELS: Record<GoalType, string> = {
   emergency_fund: "Emergency fund",
@@ -31,12 +32,14 @@ export function GoalItem({ goal }: { goal: GoalRow }) {
       <p className="text-xs text-text-muted">{GOAL_TYPE_LABELS[goal.goal_type]}</p>
 
       <div className="h-1.5 overflow-hidden rounded-full bg-background" role="presentation">
-        <div className="h-full bg-accent" style={{ width: `${percent}%` }} />
+        <Sensitive fallback={null}><div className="h-full bg-accent" style={{ width: `${percent}%` }} /></Sensitive>
       </div>
 
       <p className="text-sm text-text-secondary">
-        {formatMoney(BigInt(goal.current_amount_minor), goal.currency)} of{" "}
-        {formatMoney(BigInt(goal.target_amount_minor), goal.currency)} ({percent}%)
+        <Sensitive>
+          {formatMoney(BigInt(goal.current_amount_minor), goal.currency)} of{" "}
+          {formatMoney(BigInt(goal.target_amount_minor), goal.currency)} ({percent}%)
+        </Sensitive>
       </p>
     </Link>
   );

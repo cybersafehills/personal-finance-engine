@@ -6,6 +6,7 @@ import { computeVariableIncomeRecommendation } from "../lib/budget-math";
 import { formatMoney, SupportedCurrency } from "../lib/money";
 import { formatDateTime } from "../lib/format";
 import type { VariableIncomeMonth } from "../lib/queries";
+import { Sensitive } from "./Sensitive";
 
 const MONTH_LABELS = [
   "January", "February", "March", "April", "May", "June",
@@ -101,7 +102,7 @@ export function VariableIncomePicker({
                     {t.counterpartyName ?? "Unknown"} · {formatDateTime(t.occurredAt)}
                   </span>
                   <span className="font-medium text-text-primary">
-                    {formatMoney(BigInt(t.amountMinor), currency)}
+                    <Sensitive>{formatMoney(BigInt(t.amountMinor), currency)}</Sensitive>
                   </span>
                 </label>
               ))}
@@ -113,12 +114,12 @@ export function VariableIncomePicker({
       {recommendation.recommendedMinor !== null && (
         <div className="rounded-control bg-background px-3 py-2 text-sm">
           <p className="text-text-secondary">
-            {recommendation.averageMinor !== null
+            <Sensitive>{recommendation.averageMinor !== null
               ? `Average over ${recommendation.monthsUsed} month${recommendation.monthsUsed === 1 ? "" : "s"}: ${formatMoney(recommendation.averageMinor, currency)}`
-              : "No historical average available yet"}
+              : "No historical average available yet"}</Sensitive>
           </p>
           <p className="mt-1 font-medium text-text-primary">
-            Recommended: {formatMoney(recommendation.recommendedMinor, currency)}
+            <Sensitive>Recommended: {formatMoney(recommendation.recommendedMinor, currency)}</Sensitive>
           </p>
           <button
             type="button"

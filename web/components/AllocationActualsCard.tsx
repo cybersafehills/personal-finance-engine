@@ -2,6 +2,7 @@ import { Badge } from "./Badge";
 import { formatMoney, SupportedCurrency } from "../lib/money";
 import type { AllocationActual, AllocationStatus } from "../lib/queries";
 import type { AllocationType } from "../lib/budget-math";
+import { Sensitive } from "./Sensitive";
 
 const ALLOCATION_LABELS: Record<AllocationType, string> = {
   ESSENTIALS: "Essentials",
@@ -44,29 +45,31 @@ export function AllocationActualsCard({
 
       <div className="flex items-baseline justify-between gap-2 text-sm">
         <span className="text-text-secondary">
-          {formatMoney(BigInt(actual.actualMinor), currency)} of{" "}
-          {formatMoney(BigInt(actual.targetMinor), currency)}
+          <Sensitive>{formatMoney(BigInt(actual.actualMinor), currency)}</Sensitive> of{" "}
+          <Sensitive>{formatMoney(BigInt(actual.targetMinor), currency)}</Sensitive>
         </span>
         {percent !== null && (
-          <span className="text-xs text-text-muted">{percent}%</span>
+          <Sensitive fallback={null}><span className="text-xs text-text-muted">{percent}%</span></Sensitive>
         )}
       </div>
 
-      <div className="h-1.5 overflow-hidden rounded-full bg-background" role="presentation">
-        <div
-          className={`h-full ${status.variant === "attention" ? "bg-attention" : "bg-accent"}`}
-          style={{ width: `${Math.min(100, percent ?? 0)}%` }}
-        />
-      </div>
-
-      <p className="text-xs text-text-muted">
-        {actual.remainingMinor >= 0
-          ? `${formatMoney(BigInt(actual.remainingMinor), currency)} remaining`
-          : `${formatMoney(BigInt(-actual.remainingMinor), currency)} over target`}
-        {actual.projectedMinor !== null && (
-          <> · projected {formatMoney(BigInt(Math.round(actual.projectedMinor)), currency)} by month end</>
-        )}
-      </p>
+      <Sensitive fallback={null}>
+        <div className="h-1.5 overflow-hidden rounded-full bg-background" role="presentation">
+          <div
+            className={`h-full ${status.variant === "attention" ? "bg-attention" : "bg-accent"}`}
+            style={{ width: `${Math.min(100, percent ?? 0)}%` }}
+          />
+        </div>
+  
+        <p className="text-xs text-text-muted">
+          {actual.remainingMinor >= 0
+            ? `${formatMoney(BigInt(actual.remainingMinor), currency)} remaining`
+            : `${formatMoney(BigInt(-actual.remainingMinor), currency)} over target`}
+          {actual.projectedMinor !== null && (
+            <> · projected {formatMoney(BigInt(Math.round(actual.projectedMinor)), currency)} by month end</>
+          )}
+        </p>
+      </Sensitive>
     </div>
   );
 }

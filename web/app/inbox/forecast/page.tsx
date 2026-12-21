@@ -17,6 +17,7 @@ import { featureGate } from "../../../shared/plan-gate.ts";
 import { LockedFeature } from "../../../components/plan/LockedFeature";
 import { getActiveWorkspace } from "../../../lib/queries";
 import { supabaseSession } from "../../../lib/supabase-session-server";
+import { Sensitive } from "../../../components/Sensitive";
 
 export const dynamic = "force-dynamic";
 
@@ -106,7 +107,9 @@ export default async function ForecastPage() {
         className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface p-4"
       >
         {balanceAsOf ? <p className="text-xs text-text-muted">Starting balance as of {kigaliDateKey(balanceAsOf)}.</p> : null}
-        <ForecastChart forecast={forecast} />
+        <Sensitive kind="balance" fallback={<p className="text-sm text-text-muted">Chart hidden in privacy mode.</p>}>
+          <ForecastChart forecast={forecast} />
+        </Sensitive>
 
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div className="rounded-control bg-background p-3">
@@ -114,7 +117,7 @@ export default async function ForecastPage() {
               In {forecast.horizonDays} days · scheduled items only
             </p>
             <p className="tabular-nums font-medium text-text-primary">
-              {rwf(forecast.projectedEnd.knownBalanceMinor)}
+              <Sensitive kind="balance">{rwf(forecast.projectedEnd.knownBalanceMinor)}</Sensitive>
             </p>
           </div>
           <div className="rounded-control bg-background p-3">
@@ -122,7 +125,7 @@ export default async function ForecastPage() {
               …with everyday spending{forecast.estimatedInMinor > 0 ? " and your usual income" : ""}
             </p>
             <p className="tabular-nums font-medium text-text-primary">
-              {rwf(forecast.projectedEnd.estimatedBalanceMinor)}
+              <Sensitive kind="balance">{rwf(forecast.projectedEnd.estimatedBalanceMinor)}</Sensitive>
             </p>
           </div>
           {forecast.estimatedInMinor > 0 && (
@@ -131,7 +134,7 @@ export default async function ForecastPage() {
                 …with everyday spending but nothing new coming in (the cautious end)
               </p>
               <p className="tabular-nums font-medium text-text-primary">
-                {rwf(forecast.projectedEnd.noIncomeBalanceMinor)}
+                <Sensitive kind="balance">{rwf(forecast.projectedEnd.noIncomeBalanceMinor)}</Sensitive>
               </p>
             </div>
           )}
@@ -140,7 +143,7 @@ export default async function ForecastPage() {
         {forecast.mayGoNegative && (
           <p className="rounded-control bg-attention-bg p-2 text-xs text-attention">
             {runOutText(forecast)} If spending carries on at this pace, the
-            balance would be {rwf(forecast.projectedLow.estimatedBalanceMinor)}{" "}
+            balance would be <Sensitive kind="balance">{rwf(forecast.projectedLow.estimatedBalanceMinor)}</Sensitive>{" "}
             by day {forecast.projectedLow.dayOffset}. Money that arrives sooner
             would stretch it.
           </p>
@@ -194,10 +197,10 @@ export default async function ForecastPage() {
                           {p.label}
                         </td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">
-                          {delta !== 0 ? rwf(delta) : "—"}
+                          <Sensitive>{delta !== 0 ? rwf(delta) : "—"}</Sensitive>
                         </td>
                         <td className="py-1.5 text-right tabular-nums text-text-secondary">
-                          {rwf(p.knownBalanceMinor)}
+                          <Sensitive kind="balance">{rwf(p.knownBalanceMinor)}</Sensitive>
                         </td>
                       </tr>
                     );
@@ -241,7 +244,7 @@ export default async function ForecastPage() {
                   )}
                 </span>
                 <span className="shrink-0 text-right text-xs text-text-muted">
-                  ~{rwf(-Number(p.typicalAmountMinor))} · around day{" "}
+                  ~<Sensitive>{rwf(-Number(p.typicalAmountMinor))}</Sensitive> · around day{" "}
                   {p.typicalDayOfMonth} · seen {p.monthsSeen} months
                 </span>
               </li>
@@ -260,13 +263,13 @@ export default async function ForecastPage() {
           </h2>
           <p className="text-sm text-text-secondary">
             <span className="tabular-nums">
-              {rwf(-Math.abs(baseline.thisMonthToDateRwf))}
+              <Sensitive>{rwf(-Math.abs(baseline.thisMonthToDateRwf))}</Sensitive>
             </span>{" "}
             so far —{" "}
             {baseline.direction === "in_line"
               ? "about the same as"
               : `${Math.abs(baseline.changePercent)}% ${baseline.direction}`}{" "}
-            your recent pace (usually {rwf(-Math.abs(baseline.baselineToSameDayRwf))}{" "}
+            your recent pace (usually <Sensitive>{rwf(-Math.abs(baseline.baselineToSameDayRwf))}</Sensitive>{" "}
             by now).
           </p>
           <WhyThisInsight
@@ -295,8 +298,8 @@ export default async function ForecastPage() {
               >
                 <span className="text-text-primary">{title(a.counterpartyKey)}</span>
                 <span className="shrink-0 text-right text-xs text-text-muted">
-                  {rwf(-a.amountMinor)} · about {a.timesTypical}× the usual{" "}
-                  {rwf(-a.typicalMinor)}
+                  <Sensitive>{rwf(-a.amountMinor)}</Sensitive> · about {a.timesTypical}× the usual{" "}
+                  <Sensitive>{rwf(-a.typicalMinor)}</Sensitive>
                 </span>
               </li>
             ))}

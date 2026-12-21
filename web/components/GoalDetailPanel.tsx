@@ -10,6 +10,7 @@ import {
 } from "../app/budgets/goals/actions";
 import { formatMoney, SupportedCurrency } from "../lib/money";
 import type { GoalWithContributions } from "../lib/queries";
+import { Sensitive } from "./Sensitive";
 
 function todayDateString(): string {
   return new Date().toISOString().slice(0, 10);
@@ -126,7 +127,7 @@ export function GoalDetailPanel({ goal }: { goal: GoalWithContributions }) {
             >
               <div>
                 <p className="text-sm font-medium text-text-primary">
-                  {formatMoney(BigInt(c.amount_minor), currency)}
+                  <Sensitive>{formatMoney(BigInt(c.amount_minor), currency)}</Sensitive>
                 </p>
                 <p className="text-xs text-text-muted">
                   {c.contribution_date} · {c.source === "manual" ? "Manual" : "Linked transaction"}

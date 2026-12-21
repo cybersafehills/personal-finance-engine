@@ -17,6 +17,7 @@ import {
 } from "../lib/budget-math";
 import { formatMoney, SupportedCurrency } from "../lib/money";
 import type { BudgetWithAllocations } from "../lib/queries";
+import { Sensitive } from "./Sensitive";
 
 const ALLOCATION_LABELS: Record<AllocationType, string> = {
   ESSENTIALS: "Essentials",
@@ -150,7 +151,7 @@ export function BudgetDetailPanel({ budget }: { budget: BudgetWithAllocations })
                 ) : (
                   <div className="text-right">
                     <p className="text-sm font-medium text-text-primary">
-                      {formatMoney(BigInt(allocation?.target_amount_minor ?? 0), currency)}
+                      <Sensitive>{formatMoney(BigInt(allocation?.target_amount_minor ?? 0), currency)}</Sensitive>
                     </p>
                     <p className="text-xs text-text-muted">{Number(allocation?.percentage ?? 0)}%</p>
                   </div>
