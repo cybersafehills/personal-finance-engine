@@ -42,9 +42,10 @@ tracking"**.
 the former; account numbers are the latter. OneLedger receives no card numbers
 and no billing credentials.
 
-## Gender, build 4 (prepared 21 December 2026, owner to approve)
+## Gender, build 4 (approved by the owner, 21 December 2026)
 
-Nothing has been entered or published. Publish before submitting build 4.
+The owner approved these answers. Nothing has been entered or published yet.
+Publish before submitting build 4.
 
 | Question | Answer |
 |---|---|
@@ -62,7 +63,7 @@ named. Checked at developer.apple.com/app-store/app-privacy-details on
 
 Sticker skin tone is part of the chosen avatar id, is used only to draw it, and
 is **not** declared as Sensitive Info. It must not be used to infer anything
-about a person. Owner to confirm this judgment.
+about a person.
 
 ## Not recommended
 

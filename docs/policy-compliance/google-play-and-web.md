@@ -28,7 +28,7 @@ register D1 is closed.**
 
 The gender row is for the first Android build that asks the question (build 4
 onwards, `me.oneledger.companion`). Google's "Other info" definition lists gender
-identity. Prepared 21 December 2026; not filed.
+identity. Approved by the owner 21 December 2026; not filed.
 
 **Open before filing:** the app bundles Google ML Kit (text recognition in
 `oneledger-poster`, barcode scanning through `expo-camera`). Google publishes
