@@ -34,7 +34,7 @@ function EnquiryCard({ e }: { e: Enquiry }) {
         <select name="status" defaultValue={e.status} aria-label={`Status of ${e.ref}`} className={inputCls}>{["new", "contacted", "invited", "closed"].map((s) => <option key={s} value={s}>{s === "invited" ? "Link sent" : humanizeAction(s)}</option>)}</select>
         <input name="note" defaultValue={e.staff_note ?? ""} maxLength={1000} placeholder="Staff note (not shown to them)" aria-label={`Staff note on ${e.ref}`} className={`${inputCls} min-w-48 flex-1`} />
         <SubmitButton className={ghostButtonCls}>Save</SubmitButton>
-        <Link href={`/platform/partners/enquiries?invite=${e.id}#link`} className={buttonCls}>Create their link</Link>
+        <Link href={`/platform/partners/enquiries?invite=${e.id}#link`} className={buttonCls}>{e.status === "invited" ? "Send a new link" : "Send their link"}</Link>
       </form>
       <details className="mt-2 text-xs text-text-3"><summary className="cursor-pointer">Delete this enquiry</summary>
         <form action={deleteEnquiry} className="mt-2 flex flex-wrap items-center gap-2"><input type="hidden" name="id" value={e.id} /><span>Removes their contact details for good. This cannot be undone.</span><SubmitButton className={ghostButtonCls}>Delete for good</SubmitButton></form></details>
@@ -66,7 +66,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
           : <ul className="divide-y divide-border">{list.data.map((e) => <EnquiryCard key={e.id} e={e} />)}</ul>}
       </Card>
       <div id="link" className="scroll-mt-20">
-        <Card title={from ? `Create a link for ${from.company}` : "Create an advertiser link"} subtitle="The advertiser fills in the ad, adds their images and submits it. It then waits under In review, and nothing appears in the app until you approve it." className="mb-4">
+        <Card title={from ? `Send ${from.company} their link` : "Create an advertiser link"} subtitle="The advertiser fills in the ad, adds their images and submits it. It then waits under In review, and nothing appears in the app until you approve it." className="mb-4">
           <LinkForm key={from?.id ?? "blank"} kinds={ADVERTISER_KINDS.map((k) => ({ value: k, label: humanizeAction(k) }))} days={[...LINK_DAYS]}
             from={from ? { id: from.id, company: from.company, kind: from.kind, email: from.email, contact: from.contact_name } : undefined} />
         </Card>
