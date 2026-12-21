@@ -183,7 +183,12 @@ Nice to have before building, all small:
 ### Owner decisions, 21 December
 
 1. **Decided 21 Dec: Apple billing stays on in production through App Review.** The plan-screen gate does not need restoring. If billing is ever switched off before approval, restore the gate first.
-2. Plan enforcement at launch: switch it on, or align the paywall copy with what Free already gets.
+2. **Decided 21 Dec: plan limits are enforced at launch. Not switched on yet.**
+   - **Switch:** `plan_enforcement_controls.four_plan_enabled`. Do not use the older `enforce` switch: its `plan_limit_rules` still hold the superseded Free limits (2 wallets, 2 budgets, 1 goal). Follow `docs/billing/four-plan-rollout.md`.
+   - **It applies to every Space at once and archives existing items.** Each Free Space keeps one active wallet (the primary one); its other wallets, all active or draft budgets and all active goals are archived, not deleted. The same happens whenever a Space later drops to Free. Turning the switch off, or upgrading, does not bring them back automatically. `docs/plan-limits.md` still says over-limit Spaces are left alone; that is out of date.
+   - **Effect in production today (read-only count, 21 Dec):** all 36 Spaces are Free. One has an extra wallet and one has a budget, so 1 wallet and 1 budget would be archived; no goals. One Space has more than one member: they stay, but nobody can be added.
+   - **Also starts:** plan credits, the bill-document gate, and the Space-type rule (Business only for organisation Spaces, Personal Plus never for them). The demo account needs a Space that can buy the plan the reviewer is shown.
+   - **When:** after the credits migrations and the web deploy, before device qualification, so TestFlight and App Review see the real limits. Owner approval is needed at that moment.
 3. Weekly products: leave them unsubmitted (recommended) or remove them from sale. Business trial: keep or remove.
 4. Referral credits: the candidate applies #487's `20270325000400` and then #495's `20270331000000`, which redefines `referral_award` and `referral_terms`. Confirm that #495's version is the intended final state.
 5. Primary category: Finance or Productivity.
@@ -191,10 +196,10 @@ Nice to have before building, all small:
 
 ### Next actions, in order
 
-1. Owner decisions 2–6 (1 is decided).
+1. Owner decisions 3–6 (1 and 2 are decided).
 2. Optional small French fixes on `claude/ios-1-0-second-build`, then CI green. Freeze the SHA.
 3. Merge #509 into `release/ios-1.0-rc` (owner approval). Merge the build's unmerged PRs to `main` (owner approval).
-4. Deploy Supabase applies the 12 migrations. **Deploy web immediately afterwards** (the `pricing_reserve_credit` change). Then set the recurring, credits and referral switches the owner wants for testing (owner approval).
+4. Deploy Supabase applies the 12 migrations. **Deploy web immediately afterwards** (the `pricing_reserve_credit` change). Then set the recurring, credits and referral switches the owner wants for testing (owner approval). Then switch on `four_plan_enabled` (owner approval; see decision 2).
 5. Create the App ID `me.oneledger.app.actions` and its App Store provisioning profile (or let EAS create them interactively). APNs key in EAS if push is to be tested.
 6. Build 1.0.0 (3) from the frozen SHA with the production profile (owner approval), then upload (owner approval).
 7. Check `aps-environment` and the export-compliance answer on the signed IPA.
