@@ -103,7 +103,7 @@ export default async function WorkspacePage() {
         )}
 
         {members.map((member) => (
-          <MemberItem key={member.membershipId} member={member} canManage={canManage} name={names.get(member.userId)} />
+          <MemberItem key={member.membershipId} member={member} canManage={canManage} viewerIsOwner={workspace.role === "owner"} name={names.get(member.userId)} />
         ))}
 
         {canManage && (
@@ -125,6 +125,16 @@ export default async function WorkspacePage() {
             />
           </>
         )}
+
+        <details className="rounded-card border border-border-subtle bg-surface p-4">
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-text-primary">
+            Create another Space
+          </summary>
+          <div className="mt-3 flex flex-col gap-4">
+            {isSpacesEnabled(workspace.id) && <CreateHouseholdForm />}
+            <CreateOrganizationForm />
+          </div>
+        </details>
       </div>
     </div>
   );

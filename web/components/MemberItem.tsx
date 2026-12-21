@@ -16,18 +16,22 @@ const ROLE_OPTIONS: { value: WorkspaceRole; label: string }[] = [
 export function MemberItem({
   member,
   canManage,
+  viewerIsOwner,
   name,
 }: {
   member: WorkspaceMemberRow;
   /** Display name from the Space's member directory, when they have one. */
   name?: string | null;
   canManage: boolean;
+  /** Only an Owner may touch an Owner or make one (set_member_role / remove_member). */
+  viewerIsOwner: boolean;
 }) {
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const canEditThisRow = canManage && !member.isSelf;
+  const canEditThisRow = canManage && !member.isSelf &&
+    (viewerIsOwner || member.role !== "owner");
 
   return (
     <div className="flex flex-col gap-2 rounded-card border border-border-subtle bg-surface p-4">
@@ -64,7 +68,7 @@ export function MemberItem({
             }}
             className="min-h-9 rounded-control border border-border-strong bg-background px-2 text-xs text-text-primary"
           >
-            {ROLE_OPTIONS.map((option) => (
+            {ROLE_OPTIONS.filter((option) => viewerIsOwner || option.value !== "owner").map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
