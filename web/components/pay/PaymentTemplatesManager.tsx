@@ -130,9 +130,13 @@ export function PaymentTemplatesManager({ initial }: { initial: Template[] }) {
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <Link href={`/pay/new/${tpl.payment_type}`} className="text-xs font-medium text-accent hover:underline">
-                Use
-              </Link>
+              {tpl.payment_type === "pay_person" || tpl.payment_type === "pay_merchant"
+                ? (
+                  <Link href={`/pay/new/${tpl.payment_type}?template=${tpl.id}`} className="text-xs font-medium text-accent hover:underline">
+                    Use
+                  </Link>
+                )
+                : <span className="text-xs text-text-muted">Can&apos;t be used yet</span>}
               <button type="button" onClick={() => remove(tpl.id)} className="text-xs font-medium text-attention hover:underline">
                 Delete
               </button>

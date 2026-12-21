@@ -12,7 +12,7 @@ import {
 } from "../../../../lib/queries";
 import { payAgainTarget } from "../../../../lib/home/quick-contacts";
 import { formatLocalMsisdn, providerNetworkForAccount } from "../../../../lib/pay/phone";
-import { recentPayees, savedPayee, type Payee } from "../../../../lib/pay/payees";
+import { recentPayees, savedPayee, templatePrefill, type Payee } from "../../../../lib/pay/payees";
 import { EKASH_CODE_SLUG } from "../../../../lib/pay/ekash";
 import { getServiceCodeBySlug } from "../../../../lib/ussd/queries";
 import {
@@ -20,7 +20,7 @@ import {
   isPaySplitsEnabled,
   isTrustedRecipientsEnabled,
 } from "../../../../lib/pay/gate";
-import { getMeters, getRecentRecipients, getTrustedRecipients } from "../../../../lib/pay/intents";
+import { getMeters, getPaymentTemplates, getRecentRecipients, getTrustedRecipients } from "../../../../lib/pay/intents";
 import { phoneVerificationForSession } from "../../../../lib/phone-numbers/gate";
 import { listPhoneNumbers } from "../../../../lib/phone-numbers/service";
 import { messages } from "../../../../lib/ussd/messages";
@@ -101,9 +101,18 @@ export default async function NewPaymentPage({
     const picked = saved.find((p) => p.savedId === param("recipient"));
     const msisdn = param("msisdn");
     const merchant = param("merchant");
+    // A saved template, read under RLS. It keeps only a masked phone number, so a
+    // person's full number comes from the saved payee it was linked to.
+    const templateId = param("template");
+    const template = templateId
+      ? (await getPaymentTemplates()).find((x) => x.id === templateId && x.payment_type === paymentType)
+      : undefined;
+    const fromTemplate = template ? templatePrefill(template, saved) : null;
     // The address only says what to start with; the box can be changed.
     const prefill = picked
       ? { text: picked.text, choice: picked.choice, name: picked.name }
+      : fromTemplate
+      ? fromTemplate
       : merchant
       ? { text: merchant, choice: "merchant" as const }
       : msisdn
@@ -130,9 +139,9 @@ export default async function NewPaymentPage({
           budgetId: param("budget"),
           ...prefill,
           name: param("name") ?? prefill.name,
-          amount: param("amount"),
+          amount: param("amount") ?? fromTemplate?.amount,
         }}
-        fromLink={!!(msisdn || merchant || param("name"))}
+        fromLink={!!(msisdn || merchant || templateId || param("name"))}
         canSavePayee={isTrustedRecipientsEnabled(workspaceId)}
         splitsEnabled={isPaySplitsEnabled(workspaceId)}
         ekash={ekash}
