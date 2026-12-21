@@ -12,6 +12,7 @@ import {
   renderText,
 } from "./email/layout";
 import { isFoldEnabled } from "./brand/flags";
+import { CONTACT_EMAIL } from "../shared/company";
 
 // Every function here is best-effort: a failed or skipped send is logged
 // and swallowed, never thrown back to the caller. None of these emails
@@ -563,4 +564,29 @@ export async function sendTwoStepResetNoticeEmail(to: string, kind: ResetNoticeK
     reason: "This is a security notice for your OneLedger account.",
   });
   return (await send(to, subject, html, text, { category: "security", idempotencyKey: noticeId ? `security-notice/${noticeId}` : undefined })).ok;
+}
+
+/**
+ * Tells our own team mailbox that an advertiser wrote in or submitted an ad.
+ * Everything in `rows` came from a stranger, so it is escaped here (the layout
+ * trusts row markup) and nothing in it is turned into a link.
+ */
+export async function sendPartnerTeamNotice(params: {
+  subject: string;
+  heading: string;
+  rows: { label: string; value: string }[];
+  consolePath: string;
+}): Promise<void> {
+  const { html, text } = compose({
+    subject: params.subject,
+    preheader: params.heading,
+    heading: params.heading,
+    blocks: [
+      { type: "rows", rows: params.rows.map((r) => ({ label: r.label, value: esc(r.value) })) },
+      { type: "button", label: "Open the console", href: `https://platform.oneledger.me${params.consolePath}` },
+    ],
+    reason: "You get this because it is sent to OneLedger's advertising contact.",
+    mascot: null,
+  });
+  await send(CONTACT_EMAIL, params.subject, html, text, { category: "partner_notice" });
 }
