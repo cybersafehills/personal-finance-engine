@@ -84,6 +84,11 @@ export const PRIVACY_POLICY = {
           "text": " what you send us when you ask for help, and, if you join the waitlist, your email address and your answers to its questions."
         },
         {
+          "kind": "bullet",
+          "term": "Advertising enquiries:",
+          "text": " if you ask about advertising with us, on the OneLedger or CyberSafeHills website, your company, name, email address, type of organisation and whether you want the pricing catalogue, plus any phone number, website and message you add. If we invite you to prepare an ad, we also keep the text, links, logo and images you submit, and our review notes."
+        },
+        {
           "kind": "paragraph",
           "text": "Some of this is about other people, for example the sender named in a transaction message or a person you save to pay. Only add information you are entitled to use."
         },
@@ -135,6 +140,11 @@ export const PRIVACY_POLICY = {
           "kind": "bullet",
           "term": "",
           "text": "To confirm a subscription with Apple, give the right Space its plan, and handle renewals, refunds and payment problems."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "To answer advertising enquiries, and to prepare, review and show the ads companies submit."
         },
         {
           "kind": "bullet",
@@ -273,6 +283,10 @@ export const PRIVACY_POLICY = {
         {
           "kind": "paragraph",
           "text": "We keep your account and records, including captured message text, until you delete them or your account. Usage sharing records are kept until you turn usage sharing off or your account is erased; turning it off deletes them. When you ask to delete your account, there is a 30-day period in which you can cancel. After that we erase the account, your personal records and your uploaded files. Records that belong to a shared Space used by others can remain without your name on them. If you subscribed through the App Store, we keep the payment records after your account is erased, for our accounts and to deal with refunds and payment problems. They hold Apple’s transaction numbers, the plan and dates, but not your name or email address. If we could not match a payment, we also keep the record Apple sent us. Deleting your account does not cancel the subscription: cancel it with Apple, or Apple will keep charging you and sending us records of it. We may keep a record that an account was deleted, the reason you gave, support correspondence, and anything the law requires us to keep. Copies can remain in our providers’ backups until they are overwritten."
+        },
+        {
+          "kind": "paragraph",
+          "text": "We keep advertising enquiries while we deal with them and for as long as we need a record of our dealings with you. You can ask us to delete yours sooner. Images uploaded for an ad are stored at public web addresses, so please do not include anything confidential."
         }
       ]
     },

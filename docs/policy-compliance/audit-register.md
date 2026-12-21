@@ -90,6 +90,7 @@ link; its reference image was updated from the CI rendering.
 | Usage events | Consent in guided first run (**DISABLED** in the iOS production profile, unless EAS environment variables override: **UNVERIFIED**); recently used services | `growth_events`, `service_recent_usage` | Consent for growth events | No limit set |
 | Report figures | AI commentary opt-in | External AI provider | Off by default | Provider terms: **UNVERIFIED** |
 | Waitlist email and answers | `www` waitlist | `waitlist_signups`; hashed IP for rate limiting | Optional | No limit set |
+| Advertising enquiries and submitted ads | `www` and cybersafehills.com forms; private advertiser pages | `partner_enquiries`, `partner_offers`, `partner_advertisers`; images in the public `partner-creatives` bucket; company and contact name in the notice email; hashed IP for rate limiting | Optional | No limit set; staff delete enquiries in the console |
 
 ## 4. Requirements consulted (14 December 2026)
 
