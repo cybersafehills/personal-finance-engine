@@ -6,7 +6,7 @@ import { getMessages, type Messages } from "@/i18n/messages";
 // answer (offline, older server) hides nothing, so nothing that worked
 // before disappears.
 
-export type MoreFlag = "fold" | "referrals" | "support" | "wallets" | "people" | "paymentRequests" | "insightsCenter" | "statements" | "insights" | "spaces" | "bills" | "integrations" | "developer" | "assistedPay" | "ussdDirectory" | "paySplits";
+export type MoreFlag = "fold" | "referrals" | "support" | "wallets" | "people" | "paymentRequests" | "insightsCenter" | "statements" | "insights" | "spaces" | "bills" | "recurring" | "integrations" | "developer" | "assistedPay" | "ussdDirectory" | "paySplits" | "lenderSummary" | "aiAssessment" | "credits";
 
 export type MoreFlags = Partial<Record<MoreFlag, boolean>>;
 
@@ -14,13 +14,17 @@ export type MoreFlags = Partial<Record<MoreFlag, boolean>>;
 export type MoreRoute =
   | "/accounts"
   | "/account-sharing"
+  | "/ai-assessment"
   | "/bills"
+  | "/recurring"
   | "/categories"
+  | "/credits"
   | "/goals"
   | "/guides"
   | "/import-statement"
   | "/insights"
   | "/integrations"
+  | "/lender-summary"
   | "/my-banks"
   | "/partner-offers"
   | "/payment-activity"
@@ -83,6 +87,7 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
       link("goals", { route: "/goals" }),
       link("people", { route: "/people", requires: "people", onlyWhenOn: true }),
       link("insights", { route: "/insights", requires: "insightsCenter", onlyWhenOn: true }),
+      link("recurring", { route: "/recurring", requires: "recurring", onlyWhenOn: true }),
       link("bills", { route: "/bills", requires: "bills", onlyWhenOn: true }),
     ],
   },
@@ -102,6 +107,9 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
     links: [
       link("reports", { route: "/reports" }),
       link("statements", { route: "/statements", requires: "statements" }),
+      link("lenderSummary", { route: "/lender-summary", showHint: true, requires: "lenderSummary", onlyWhenOn: true }),
+      link("aiAssessment", { route: "/ai-assessment", showHint: true, requires: "aiAssessment", onlyWhenOn: true }),
+      link("credits", { route: "/credits", showHint: true, requires: "credits", onlyWhenOn: true }),
       link("importStatement", { route: "/import-statement", showHint: true }),
     ],
   },
@@ -148,7 +156,7 @@ export function parseMoreFlags(status: number, body: unknown): MoreFlags | null 
   if (b.ok !== true || typeof b.config !== "object" || b.config === null) return null;
   const c = b.config as Record<string, unknown>;
   const flags: MoreFlags = {};
-  for (const key of ["fold", "referrals", "support", "wallets", "people", "paymentRequests", "insightsCenter", "statements", "insights", "spaces", "bills", "integrations", "developer", "assistedPay", "ussdDirectory", "paySplits"] as const) {
+  for (const key of ["fold", "referrals", "support", "wallets", "people", "paymentRequests", "insightsCenter", "statements", "insights", "spaces", "bills", "recurring", "integrations", "developer", "assistedPay", "ussdDirectory", "paySplits", "lenderSummary", "aiAssessment", "credits"] as const) {
     if (typeof c[key] === "boolean") flags[key] = c[key];
   }
   return flags;

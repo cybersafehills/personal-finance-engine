@@ -27,7 +27,12 @@ export const dynamic = "force-dynamic";
 const card = "rounded-card border border-border-subtle bg-surface p-4";
 const link = "text-sm font-medium text-accent hover:underline";
 
-export default async function WalletsPage() {
+export default async function WalletsPage({
+  searchParams,
+}: PageProps<"/wallets">) {
+  // Home's "Add your balance" names the wallet whose balance form opens.
+  const recordParam = (await searchParams).record;
+  const recordFor = typeof recordParam === "string" ? recordParam : null;
   const workspaceId = await getActiveWorkspaceId();
   if (
     !workspaceId ||
@@ -209,6 +214,7 @@ export default async function WalletsPage() {
                 tz={tz}
                 entered={enteredByAccount.get(w.id) ?? []}
                 insightsEnabled={insightsEnabled}
+                recordOpen={recordFor === w.id || w.balance.status === "unavailable"}
               />
             ))}
 

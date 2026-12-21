@@ -2,6 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { isFinancialStatementsEnabled } from "../../../lib/financial-statements";
+import { getCreditQuote } from "../../../lib/credits/server";
+import { getActiveWorkspaceId } from "../../../lib/queries";
+import type { CreditQuote } from "../../../shared/credits";
 import {
   createStatement,
   type DeleteOutcome,
@@ -31,10 +34,19 @@ export async function previewStatementAction(
   return previewStatement(req);
 }
 
+/** What a new statement would cost the caller in the active Space. Null while credits are off. */
+export async function statementCreditQuoteAction(units: 1 | 2): Promise<CreditQuote | null> {
+  if (!isFinancialStatementsEnabled()) return null;
+  const workspaceId = await getActiveWorkspaceId();
+  if (!workspaceId) return null;
+  return getCreditQuote(workspaceId, "pdf_statement", units === 2 ? 2 : 1);
+}
+
 export async function createStatementAction(
   req: StatementRequest,
 ): Promise<GenerateOutcome> {
   if (!isFinancialStatementsEnabled()) return OFF;
+  // Charged through OneLedger Credits (dark until CREDITS_ENABLED and credit_controls are on).
   const result = await createStatement(req);
   if (result.ok) revalidatePath("/reports/statements");
   return result;

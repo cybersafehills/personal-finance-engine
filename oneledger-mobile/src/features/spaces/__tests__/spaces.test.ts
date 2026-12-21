@@ -1,9 +1,12 @@
+import { setLocale } from "@/i18n";
+
 import {
   isInRequestedSpace,
   echoMatches,
   kindLabel,
   requestedWorkspaceId,
   resolveActiveSpace,
+  spaceName,
   storageKey,
   type Space,
 } from "../spaces";
@@ -87,5 +90,16 @@ describe("isInRequestedSpace", () => {
 
   it("an unknown Space kind is never taken for the personal Space", () => {
     expect(isInRequestedSpace({ workspaceId: "x", workspaceKind: "unknown" }, null)).toBe(false);
+  });
+});
+
+describe("spaceName", () => {
+  afterEach(() => setLocale("en", { persist: false }));
+  it("puts the default personal name in the chosen language and keeps a typed one", () => {
+    expect(spaceName(personal)).toBe("Personal");
+    setLocale("fr", { persist: false });
+    expect(spaceName(personal)).toBe("Personnel");
+    expect(spaceName({ name: "Mon argent", kind: "personal" })).toBe("Mon argent");
+    expect(spaceName({ name: "Personal", kind: "organization" })).toBe("Personal");
   });
 });

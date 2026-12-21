@@ -205,6 +205,26 @@
       "permanent": false
     },
     {
+      "source": "/prelaunch",
+      "destination": "https://app.oneledger.me/prelaunch",
+      "permanent": false
+    },
+    {
+      "source": "/prelaunch/:path*",
+      "destination": "https://app.oneledger.me/prelaunch/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/recurring",
+      "destination": "https://app.oneledger.me/recurring",
+      "permanent": false
+    },
+    {
+      "source": "/recurring/:path*",
+      "destination": "https://app.oneledger.me/recurring/:path*",
+      "permanent": false
+    },
+    {
       "source": "/pay",
       "destination": "https://app.oneledger.me/pay",
       "permanent": false

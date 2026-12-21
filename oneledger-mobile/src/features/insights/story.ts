@@ -1,7 +1,7 @@
 import { getLocale } from "@/i18n/store";
 import { getMessages } from "@/i18n/messages";
 import { formatMoney } from "@/lib/money";
-import { kigaliDateKey, monthShort } from "@/lib/kigali-time";
+import { dayNumber, kigaliDateKey, monthShort } from "@/lib/kigali-time";
 
 import type { ForecastPoint, WalletForecast } from "./forecast";
 import type { Baseline, RecurringPayment, UnusualPayment } from "./intelligence";
@@ -57,7 +57,7 @@ export function firstDayBelowZero(shape: Shape, netPerDay: number): number | nul
 export function dayLabel(fromIso: string, offsetDays: number): string {
   const [y, m, d] = kigaliDateKey(fromIso).split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d + Math.max(0, Math.round(offsetDays))));
-  return `${date.getUTCDate()} ${monthShort(date.getUTCMonth())}`;
+  return `${dayNumber(date.getUTCDate())} ${monthShort(date.getUTCMonth())}`;
 }
 
 // ---------------------------------------------------------------------------

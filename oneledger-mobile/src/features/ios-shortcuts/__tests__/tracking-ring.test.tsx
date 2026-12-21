@@ -1,4 +1,5 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react-native";
+import { Platform } from "react-native";
 import { router } from "@/test/router-mock";
 import { useTrackingDevice } from "../IosStatusCard";
 import { TrackingRing } from "../TrackingRing";
@@ -8,9 +9,12 @@ const mockDevice = jest.fn();
 const mockDelivery = jest.fn();
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 const mockDone = jest.fn();
+const mockCapture = jest.fn();
+const mockEngine = { supported: false };
+jest.mock("@/features/capture/capture", () => ({ get captureSupported() { return mockEngine.supported; }, getCaptureHealth: () => mockCapture() }));
 jest.mock("../store", () => ({ loadIosDeviceCredentialId: () => mockId(), loadIosSetupDone: () => mockDone() }));
 jest.mock("@/features/pairing/pairing", () => ({ getDeviceStatus: () => mockDevice(), getShortcutDeliveryStatus: () => mockDelivery() }));
-beforeEach(() => { mockId.mockReset(); mockDevice.mockReset(); mockDone.mockReset(); mockDelivery.mockReset().mockResolvedValue(null); router.push.mockReset(); });
+beforeEach(() => { mockId.mockReset(); mockDevice.mockReset(); mockDone.mockReset(); mockDelivery.mockReset().mockResolvedValue(null); router.push.mockReset(); mockCapture.mockReset().mockResolvedValue(null); mockEngine.supported = false; });
 
 it("reports read failures as unavailable without inviting the person to pair again", async () => {
   mockId.mockResolvedValue("device-id");
@@ -57,4 +61,34 @@ it("keeps inviting until the last step is done, even after the setup test was he
   mockDevice.mockResolvedValue({ status: "active", createdAtIso: new Date().toISOString(), lastUsedAtIso: new Date().toISOString() });
   await render(<TrackingRing />);
   expect(await screen.findByRole("button", { name: "Set up Automatic Tracking" })).toBeTruthy();
+});
+
+describe("on Android", () => {
+  beforeEach(() => { mockEngine.supported = true; jest.replaceProperty(Platform, "OS", "android"); });
+  afterEach(() => jest.restoreAllMocks());
+  it("shows the same ring and opens the Android setup while the engine still needs something", async () => {
+    mockCapture.mockResolvedValue({ state: "setup_required" });
+    await render(<TrackingRing />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Set up Automatic Tracking" }));
+    expect(router.push).toHaveBeenCalledWith("/connect");
+  });
+  it.each(["permission_required", "reauthentication_required"])("keeps inviting while the engine reports %s", async (state) => {
+    mockCapture.mockResolvedValue({ state });
+    await render(<TrackingRing />);
+    expect(await screen.findByRole("button", { name: "Set up Automatic Tracking" })).toBeTruthy();
+  });
+  it.each(["active", "degraded", "send_failed_permanent"])("is gone when nothing is left to set up (%s)", async (state) => {
+    mockCapture.mockResolvedValue({ state });
+    await render(<TrackingRing />);
+    await waitFor(() => expect(mockCapture).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(screen.queryByRole("button", { name: "Set up Automatic Tracking" })).toBeNull();
+  });
+  it("is not shown without the capture engine, and never asks for its health", async () => {
+    mockEngine.supported = false;
+    await render(<TrackingRing />);
+    await Promise.resolve();
+    expect(screen.queryByRole("button", { name: "Set up Automatic Tracking" })).toBeNull();
+    expect(mockCapture).not.toHaveBeenCalled();
+  });
 });

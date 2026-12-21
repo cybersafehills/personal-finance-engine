@@ -10,6 +10,8 @@ import { formatMoney, isSupportedCurrency } from "../../lib/money";
 import { BudgetEndedCard } from "../../components/BudgetEndedCard";
 import { budgetPeriodState, monthPeriodFor } from "../../lib/budget-period";
 import { kigaliDateKey } from "../../lib/kigali-time";
+import { limitState } from "../../shared/plan-gate.ts";
+import { PRICING_POLICY, publicPlanForStored } from "../../shared/pricing-policy.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,11 @@ export default async function BudgetsPage() {
   ]);
   const todayKey = kigaliDateKey(new Date().toISOString());
   // An "active" budget whose month is over: offer the one-tap roll-over here too.
+  // Active budgets against what the plan includes. Nothing is locked or hidden; this only warns.
+  // A plan that includes none (0) is already offered an upgrade above, so it gets no count notice.
+  const budgetLimit = plan.fourPlanEnabled ? PRICING_POLICY[publicPlanForStored(plan.plan)].counts.budgets : null;
+  const activeBudgetCount = budgets.filter((b) => b.status === "active").length;
+  const budgetAllowance = plan.fourPlanEnabled && budgetLimit !== 0 ? limitState(activeBudgetCount, budgetLimit) : null;
   const endedActive = budgets.find(
     (b) => b.status === "active" && budgetPeriodState(b.period_start, b.period_end, todayKey) === "ended",
   );
@@ -56,6 +63,17 @@ export default async function BudgetsPage() {
         }
       />
 
+      {budgetAllowance?.state === "near" && (
+        <p className="mb-3 text-sm text-text-muted">
+          You have {budgetAllowance.used} of the {budgetAllowance.limit} active budgets your plan includes.
+        </p>
+      )}
+      {budgetAllowance?.state === "exhausted" && (
+        <p className="mb-3 text-sm text-text-muted">
+          You&apos;ve reached the {budgetAllowance.limit} active budgets your plan includes. Existing budgets stay as they are.{" "}
+          <Link href="/settings/billing" className="underline">See plans</Link>.
+        </p>
+      )}
       {endedActive && (
         <div className="mb-3">
           <BudgetEndedCard

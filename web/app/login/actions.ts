@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   SIGNIN_GREETING_COOKIE,
@@ -11,6 +11,15 @@ import { allowRequest, requestIp, TOO_MANY } from "../../lib/rate-limit-db";
 import { supabaseSession } from "../../lib/supabase-session-server";
 import { passwordSignIn } from "../../lib/auth/password-sign-in";
 import { internalRedirectPath } from "../../lib/internal-redirect";
+import {
+  encodePendingValue,
+  PENDING_VERIFICATION_EMAIL_COOKIE,
+  PENDING_VERIFICATION_NEXT_COOKIE,
+  pendingVerificationCookieOptions,
+  VERIFICATION_RESEND_AT_COOKIE,
+  VERIFICATION_RESEND_COOLDOWN_SECONDS,
+} from "../../lib/pending-verification";
+import { siteUrl } from "../../lib/site-url";
 import { isHeldAccount, isPrelaunchHoldActive, PRELAUNCH_PATH } from "../../lib/prelaunch";
 
 export type AuthActionResult = { ok: true } | { ok: false; error: string };
@@ -35,6 +44,13 @@ export async function signIn(
     // an "email not confirmed" error. Wrong passwords still get the normal error.
     if (isPrelaunchHoldActive() && /not confirmed/i.test(result.error)) {
       redirect(PRELAUNCH_PATH);
+    }
+    // After launch: a held account that never got (or lost) its opening email
+    // signs in with the right password and is told to confirm. Send a fresh
+    // confirmation and land on the verify page, whose code/link/resend UI is
+    // the supported way in. Only reachable with the correct password.
+    if (!isPrelaunchHoldActive() && /not confirmed/i.test(result.error)) {
+      await startVerification(supabase, email, safeNextFor(next));
     }
     return { ok: false, error: result.error };
   }
@@ -66,6 +82,34 @@ export async function signIn(
   }
 
   redirect(safeNext);
+}
+
+function safeNextFor(next: string): string {
+  return internalRedirectPath(next);
+}
+
+async function startVerification(
+  supabase: Awaited<ReturnType<typeof supabaseSession>>,
+  rawEmail: string,
+  nextPath: string,
+): Promise<never> {
+  const email = rawEmail.trim().toLowerCase();
+  const cookieStore = await cookies();
+  const options = pendingVerificationCookieOptions((await headers()).get("host"));
+  // Best-effort: the verify page has its own resend if this is rate limited.
+  await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: new URL("/auth/confirm", siteUrl()).toString() },
+  });
+  cookieStore.set(PENDING_VERIFICATION_EMAIL_COOKIE, encodePendingValue(email), options);
+  cookieStore.set(PENDING_VERIFICATION_NEXT_COOKIE, encodePendingValue(nextPath), options);
+  cookieStore.set(
+    VERIFICATION_RESEND_AT_COOKIE,
+    String(Date.now() + VERIFICATION_RESEND_COOLDOWN_SECONDS * 1000),
+    options,
+  );
+  redirect("/verify-email");
 }
 
 export async function signOut(): Promise<void> {

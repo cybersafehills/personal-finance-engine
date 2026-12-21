@@ -1,4 +1,4 @@
-import { PRICING_POLICY, PUBLIC_PLAN_IDS, COUNT_LABELS, CREDIT_LABELS, priceUsdCents, formatUsd, type PublicPlanId, type CountKind, type CreditKind } from "../../../web/shared/pricing-policy.ts";
+import { AI_PLAN_MONTHLY_LIMIT, CREDIT_COSTS, PRICING_POLICY, PUBLIC_PLAN_IDS, COUNT_LABELS, CREDIT_LABELS, priceUsdCents, formatUsd, type PublicPlanId, type CountKind, type CreditKind } from "../../../web/shared/pricing-policy.ts";
 export { priceUsdCents, formatUsd };
 // Public comparison rows derive from the shared USD pricing policy.
 // Preserve the legacy integer RWF history for existing provider quotes and audit records.
@@ -58,9 +58,14 @@ function count(kind: CountKind, help?: string): Row {
   })) as Record<PublicPlanId, Cell>;
   return { name: COUNT_LABELS[kind], help, ...values };
 }
+// Plan credits; each row says whether the plan can spend credits on it.
 function credit(kind: CreditKind): Row {
-  const values = Object.fromEntries(PUBLIC_PLAN_IDS.map(id => [id, PRICING_POLICY[id].credits[kind] === 0 ? false : `${PRICING_POLICY[id].credits[kind]}/month`])) as Record<PublicPlanId, Cell>;
+  const values = Object.fromEntries(PUBLIC_PLAN_IDS.map(id => [id, PRICING_POLICY[id].credits[kind] > 0])) as Record<PublicPlanId, Cell>;
   return { name: CREDIT_LABELS[kind], ...values };
+}
+function creditsPerMonth(): Row {
+  const values = Object.fromEntries(PUBLIC_PLAN_IDS.map(id => [id, `${PRICING_POLICY[id].planCredits.toLocaleString("en-US")}/month`])) as Record<PublicPlanId, Cell>;
+  return { name: "Credits", help: `Shared by the Space and used first. A report, statement or lender summary uses ${CREDIT_COSTS.reports}; a detailed statement or bill extraction ${CREDIT_COSTS.statements_detailed}; a financial pack ${CREDIT_COSTS.packs}; an accountant package ${CREDIT_COSTS.accountant}; an AI insight ${CREDIT_COSTS.ai}, up to ${AI_PLAN_MONTHLY_LIMIT} a month from plan credits.`, ...values };
 }
 export const CATEGORIES: Category[] = [
   { title: "Everyday financial management", rows: [
@@ -73,7 +78,7 @@ export const CATEGORIES: Category[] = [
   { title: "Financial intelligence", rows: [included("Spending analysis"), included("Merchant and contact directory"),
     paid("Cash-flow forecasting", false, true, true), paid("Trend analysis and unusual-transaction insights", false, true, true),
     paid("Custom analysis periods", false, true, true), credit("ai")] },
-  { title: "Reports and statements", rows: [credit("reports"), credit("statements"), credit("packs"), count("schedules"), count("email_recipients"), included("PDF and CSV downloads and data exports")] },
+  { title: "Reports and statements", rows: [creditsPerMonth(), credit("reports"), credit("statements"), credit("packs"), count("schedules"), count("email_recipients"), included("PDF and CSV downloads and data exports")] },
   { title: "Payments and utilities", rows: [included("Core payment utilities (where supported)"), included("Save On fee savings"), included("Payment requests")] },
   { title: "Bills and business management", rows: [credit("extractions"), paid("Bill and invoice review and matching", false, true, true), paid("Business cash-flow analysis and summaries", false, false, true), paid("Business approvals and reconciliation", false, false, true), credit("accountant")] },
   { title: "Team collaboration", rows: [paid("Shared Space with a partner or family", false, true, false), count("members"), paid("Role-based access", false, true, true)] },

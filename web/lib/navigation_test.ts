@@ -115,3 +115,13 @@ Deno.test("MORE_GROUPS: Save On is in Pay & Services and only when its flag is o
   assertEquals(item?.label, "Save On");
   assertEquals(item?.requires, "paySplits");
 });
+
+Deno.test("MORE_GROUPS: Recurring payments is in Manage money, every Space kind, gated only by its own flag", () => {
+  const group = MORE_GROUPS.find((g) => g.items.some((i) => i.href === "/recurring"));
+  assertEquals(group?.title, "Manage money");
+  const item = group?.items.find((i) => i.href === "/recurring");
+  assertEquals(item?.label, "Recurring payments");
+  assertEquals(item?.surface, null);
+  assertEquals(item?.requires, "recurring");
+  assert((MORE_MENU_PREFIXES as readonly string[]).includes("/recurring"));
+});

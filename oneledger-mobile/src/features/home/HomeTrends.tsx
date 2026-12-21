@@ -8,7 +8,7 @@ import { Button,Text,TextField } from "@/components/ds";
 import { useQuery } from "@/hooks/useQuery";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { useTheme } from "@/theme/ThemeProvider";
-import { kigaliDateKey,monthShort } from "@/lib/kigali-time";
+import { dayNumber, kigaliDateKey, monthShort } from "@/lib/kigali-time";
 import type { SupportedCurrency } from "@/lib/money";
 import { currencyBlock } from "./live-data";
 import { HomeSection } from "./HomeCards";
@@ -16,7 +16,7 @@ import { TrendChart } from "./Charts";
 import { fillTrendWindow,trendWindow,type TrendRange } from "./trend-range";
 
 /** "1 Jun 2026" from an instant, in Kigali time. */
-function dayLabel(iso:string){const [y,m,d]=kigaliDateKey(iso).split("-").map(Number);return `${d} ${monthShort(m-1)} ${y}`;}
+function dayLabel(iso:string){const [y,m,d]=kigaliDateKey(iso).split("-").map(Number);return `${dayNumber(d)} ${monthShort(m-1)} ${y}`;}
 
 export function HomeTrends({currency,scope,nowIso,day}:{currency:SupportedCurrency;scope:string;nowIso:string;day:string}){
  const now=new Date(nowIso);

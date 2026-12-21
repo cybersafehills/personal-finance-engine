@@ -6,12 +6,13 @@
 //    subscription group). The server never claims an Apple customer is eligible
 //    and never rejects an Apple-granted trial; a conflict with OneLedger's own
 //    history is recorded for review and the trial is honoured.
-//  - Business has no trial (the database refuses it too).
+//  - All three paid plans have the trial (Business since the owner decision of 21 December 2026,
+//    migration 20270402000000).
 //  - Workspace-level history is checked as well as user-level history.
 import type { Provider } from "./lifecycle.ts";
 import type { BillingPlan, ProductKey } from "./products.ts";
 
-export const TRIAL_PLANS: readonly BillingPlan[] = ["personal", "vip"];
+export const TRIAL_PLANS: readonly BillingPlan[] = ["personal", "vip", "business"];
 export const planHasTrial = (plan: BillingPlan): boolean => TRIAL_PLANS.includes(plan);
 
 export type TrialRecord = {

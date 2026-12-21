@@ -15,8 +15,32 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     process.env.GOOGLE_SERVICES_JSON ??
     (existsSync("./google-services.json") ? "./google-services.json" : undefined);
 
+  const systemActions = process.env.ONELEDGER_IOS_ACTIONS === "1";
+  const plugins = (config.plugins ?? []).map(plugin =>
+    systemActions && plugin === "./plugins/with-native-actions.cjs"
+      ? [plugin, { iosAppIntents: true, iosWidgets: true }] as [string, Record<string, boolean>]
+      : plugin
+  );
+  const eas = config.extra?.eas;
   return {
     ...(config as ExpoConfig),
+    plugins,
+    ...(systemActions ? {
+      extra: {
+        ...config.extra,
+        iosSystemActions: true,
+        eas: {
+          ...eas,
+          build: { ...eas?.build, experimental: { ...eas?.build?.experimental, ios: {
+            ...eas?.build?.experimental?.ios,
+            appExtensions: [
+              ...(eas?.build?.experimental?.ios?.appExtensions ?? []),
+              { targetName: "OneLedgerActions", bundleIdentifier: `${config.ios?.bundleIdentifier}.actions` },
+            ],
+          } } },
+        },
+      },
+    } : {}),
     android: {
       ...config.android,
       ...(googleServicesFile ? { googleServicesFile } : {}),

@@ -8,7 +8,7 @@ Within one subscription group, **one Apple Account can hold only one active subs
 
 - A person cannot pay Apple for Personal on their own Space and Business on a company Space from the same Apple Account at the same time. They would need a second Apple Account, or to pay the second through a non-Apple provider (web, once IremboPay exists).
 - The subscription attaches to the Space named when the purchase intent was created (`appAccountToken`). A plan change applies to that same Space.
-- Trials: Apple gives one introductory offer per Apple Account per group, so switching plan or interval cannot start a second trial. Business has no trial. The app shows the trial only when StoreKit reports this Apple Account as eligible (`isEligibleForIntroOffer`); the server's trial history never decides it, and a trial is never shown on Business.
+- Trials: Apple gives one introductory offer per Apple Account per group, so switching plan or interval cannot start a second trial. All three paid plans have the trial. The app shows the trial only when StoreKit reports this Apple Account as eligible (`isEligibleForIntroOffer`); the server's trial history never decides it, and a trial is never shown on Business.
 - Moving the subscription to another Space: allowed only after the first one has ended, with a new purchase intent. While it is active the intent is refused (`apple_account_in_use` / `subscribed_elsewhere`).
 - Upgrades (Personal to VIP, VIP to Business) take effect at once and Apple refunds the unused time; downgrades apply at the next renewal. A same-length change (monthly to monthly) is immediate; a change of length is applied at renewal.
 

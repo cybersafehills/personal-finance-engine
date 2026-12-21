@@ -1,3 +1,4 @@
+import { getLocale } from "@/i18n";
 import { getMessages } from "@/i18n/messages";
 import { fetchInsights } from "@/api/mobile-api";
 import { kigaliDateKey } from "@/lib/kigali-time";
@@ -56,7 +57,7 @@ export function compactMoney(amount: bigint, currency: SupportedCurrency) {
   const units = amount / decimals;
   const abs = units < 0n ? -units : units;
   for (const [factor, suffix] of [[1000000000n, "B"], [1000000n, "M"], [1000n, "K"]] as const) {
-    if (abs >= factor) { const scaled = Number(units * 100n / factor) / 100; return `${currency} ${localizeAmount(scaled.toFixed(2).replace(/\.?0+$/, ""))}${suffix}`; }
+    if (abs >= factor) { const scaled = Number(units * 100n / factor) / 100; const figure = localizeAmount(scaled.toFixed(2).replace(/\.?0+$/, "")); return getLocale() === "fr" ? `${figure}\u00a0${suffix === "B" ? "Md" : suffix === "K" ? "k" : "M"}\u00a0${currency}` : `${currency} ${figure}${suffix}`; }
   }
   return formatMoney(amount, currency);
 }

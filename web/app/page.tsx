@@ -26,6 +26,7 @@ import { BalanceCard } from "../components/BalanceCard";
 import { BalanceCarousel } from "../components/BalanceCarousel";
 import { SwitchSpaceButton } from "../components/SwitchSpaceButton";
 import { getHomeBalance, getHomeSpaceNotice, getHomeWalletCards } from "../lib/wallets/home-balance-data";
+import { isOneLedger3FlagEnabled } from "../lib/oneledger3-flags";
 import { IntelligenceCard } from "../components/IntelligenceCard";
 import { OnboardingCard } from "../components/OnboardingCard";
 import { OnboardingJourneyCard } from "../components/OnboardingJourneyCard";
@@ -67,7 +68,11 @@ export default async function HomePage() {
   if (profileOnboarding?.step === "preferences") redirect("/onboarding/preferences");
 
   const journeyEnabled = isOnboardingJourneyEnabled();
-  const intelligenceEnabled = isIntelligenceEnabled(await getActiveWorkspaceId());
+  const activeWorkspaceId = await getActiveWorkspaceId();
+  const intelligenceEnabled = isIntelligenceEnabled(activeWorkspaceId);
+  // Typing a balance in needs the wallets feature; without it the card keeps its plain "—".
+  const balancePromptOn = !!activeWorkspaceId &&
+    isOneLedger3FlagEnabled(process.env, "BALANCE_PROVENANCE", activeWorkspaceId);
 
   const [
     balance,
@@ -223,6 +228,8 @@ export default async function HomePage() {
               label={balance?.label}
               walletCount={balance?.walletCount}
               excludedCount={balance?.excludedCount}
+              // Wallets on, and none with a balance yet: send them to add one.
+              addBalanceHref={balancePromptOn ? "/wallets" : undefined}
               // This card's figure is in RWF, so another currency's budget stays off it.
               corner={!budgetSummary?.isCurrent || budgetSummary.currency === "RWF" ? budgetRing : undefined}
             />

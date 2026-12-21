@@ -1,5 +1,5 @@
 import { getMessages } from "@/i18n/messages";
-import { monthShort } from "@/lib/kigali-time";
+import { dayNumber, monthShort } from "@/lib/kigali-time";
 
 import type { AllocationStatus, BudgetAllocation } from "./types";
 
@@ -52,7 +52,7 @@ export function totals(allocations: readonly BudgetAllocation[]) {
 
 function dayMonth(dateKey: string): string {
   const [, month, day] = dateKey.split("-");
-  return `${Number(day)} ${monthShort(Number(month) - 1)}`.trim();
+  return `${dayNumber(Number(day))} ${monthShort(Number(month) - 1)}`.trim();
 }
 
 /** "1 Nov – 30 Nov" (the year only when the period crosses years). */
