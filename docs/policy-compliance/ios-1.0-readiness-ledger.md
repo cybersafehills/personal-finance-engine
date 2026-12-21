@@ -99,7 +99,7 @@ Balance and recurring are in. #487's credits ledger is kept. #495 (partners and 
   - Business has a one-week trial in App Store Connect; `pricing-policy.ts` now has it too (decision 3).
   - Server notification URL (production and sandbox): `https://app.oneledger.me/api/billing/apple/notifications`, V2.
 - **App:** the disclosures are present when billing is on: price, period, auto-renewal, Terms, Privacy, Restore and Manage. A transaction is finished only after the server returns 200. Unfinished transactions are processed at launch and on return to the app.
-- **Gating:** the app never reads `four_plan_enabled`. With enforcement off, paid tiers give no more than Free apart from the forecast lock and credit notices. The paywall lists differences. **Before selling publicly, enforcement must be switched on, or the paywall copy must match what is enforced (Guideline 3.1.1/2.3).** This is a launch decision, not a source defect.
+- **Gating (updated 21 Dec: enforcement is now on, see decision 2):** the app never reads `four_plan_enabled`. With enforcement off, paid tiers give no more than Free apart from the forecast lock and credit notices. The paywall lists differences. **Before selling publicly, enforcement must be switched on, or the paywall copy must match what is enforced (Guideline 3.1.1/2.3).** This is a launch decision, not a source defect.
 - **Plan screen with billing off:** #494 removed the gate. With billing off, the plan screen would show USD list prices, a "Secure payment" badge and a disabled button. That can't sell, which is a Guideline 2.1 risk. Billing is on in production, so this is harmless **as long as billing stays on through App Review**. If billing has to be off at review, restore the gate first (`settings.tsx:62`, `groups.ts:72`).
 
 ### StoreKit, 21 December
@@ -183,10 +183,10 @@ The small fixes below were nice to have and are now done (decision 6):
 ### Owner decisions, 21 December
 
 1. **Decided 21 Dec: Apple billing stays on in production through App Review.** The plan-screen gate does not need restoring. If billing is ever switched off before approval, restore the gate first.
-2. **Decided 21 Dec: plan limits are enforced at launch. Not switched on yet.**
+2. **Decided 21 Dec: plan limits are enforced at launch. Switched on 21 Dec at 08:25:27 UTC** (the release session reports the owner's "Yes, turn on"). Read back: `four_plan_enabled` true, `enforce` false. Archived: 1 wallet (`24b28154`) and 1 budget (`a737d57e`, a November budget), both in Space `585655e8`; 0 goals.
    - **Switch:** `plan_enforcement_controls.four_plan_enabled`. Do not use the older `enforce` switch: its `plan_limit_rules` still hold the superseded Free limits (2 wallets, 2 budgets, 1 goal). Follow `docs/billing/four-plan-rollout.md`.
    - **It applies to every Space at once and archives existing items.** Each Free Space keeps one active wallet (the primary one); its other wallets, all active or draft budgets and all active goals are archived, not deleted. The same happens whenever a Space later drops to Free. Turning the switch off, or upgrading, does not bring them back automatically. `docs/plan-limits.md` still says over-limit Spaces are left alone; that is out of date.
-   - **Effect in production today (read-only count, 21 Dec):** all 36 Spaces are Free. One has an extra wallet and one has a budget, so 1 wallet and 1 budget would be archived; no goals. One Space has more than one member: they stay, but nobody can be added.
+   - **Effect expected before the switch (read-only count, 21 Dec):** all 36 Spaces are Free. One has an extra wallet and one has a budget, so 1 wallet and 1 budget would be archived; no goals. One Space has more than one member: they stay, but nobody can be added.
    - **Also starts:** plan credits, the bill-document gate, and the Space-type rule (Business only for organisation Spaces, Personal Plus never for them). The demo account needs a Space that can buy the plan the reviewer is shown.
    - **When:** after the credits migrations and the web deploy, before device qualification, so TestFlight and App Review see the real limits. Owner approval is needed at that moment.
 3. **Decided 21 Dec: the two weekly products are not submitted. Business keeps its 7-day free trial, and the policy now includes it.** The candidate refused a Business trial in the database and stored it as paid access with the full 2,500 credits, while App Store Connect offers the trial. Migration `20270402000000_business_trial.sql` records it as a trial. Trial credits are 500 (Personal 60, Personal Plus 250); 500 was chosen by proportion and is the owner's to change. The Terms of Use, the trial rules and the billing docs now say the same.
@@ -198,10 +198,13 @@ The small fixes below were nice to have and are now done (decision 6):
 ### Next actions, in order
 
 1. Owner decisions: all seven decided on 21 Dec.
-2. **The candidate is now `22286ec5`** on `claude/ios-1-0-second-build`: `721f5ddd` plus the Business trial, the French fixes, #511 and the Hide amounts fix (owner approved 21 Dec; the setting was never saved, so amounts showed again after a restart). Not yet seen on a device. The release session reports the 13 pending migrations replayed in production's real order with a schema identical to filename order, harness 2,803 passed, 0 failed. **Frozen 21 Dec with all CI green, and merged:** `release/ios-1.0-rc` = `f81d422b` (#509), `main` = `1c364f9f` (#512). Database and web deploys pending at the time of writing.
-3. Merge #509 into `release/ios-1.0-rc` (owner approval). Merge the build's unmerged PRs to `main` (owner approval).
-4. Deploy Supabase applies the 13 migrations (the 12 above and `20270402000000`). **Deploy web immediately afterwards** (the `pricing_reserve_credit` change). Then set the recurring, credits and referral switches the owner wants for testing (owner approval). Then switch on `four_plan_enabled` (owner approval; see decision 2).
-5. Create the App ID `me.oneledger.app.actions` and its App Store provisioning profile (or let EAS create them interactively). APNs key in EAS if push is to be tested.
+2. **The candidate is now `22286ec5`** on `claude/ios-1-0-second-build`: `721f5ddd` plus the Business trial, the French fixes, #511 and the Hide amounts fix (owner approved 21 Dec; the setting was never saved, so amounts showed again after a restart). Not yet seen on a device. The release session reports the 13 pending migrations replayed in production's real order with a schema identical to filename order, harness 2,803 passed, 0 failed. **Frozen 21 Dec with all CI green, and merged:** `release/ios-1.0-rc` = `f81d422b` (#509), `main` = `1c364f9f` (#512). Same tree in all three.
+3. **Done 21 Dec:** both merges, as above.
+4. **Done 21 Dec, verified read-only:** Deploy Supabase run 50759332589 succeeded; production has 254 migrations, last `20270402000000`, all 13 present. Web is `dpl_2fpKH8Dw2jYGRnZd5upHxUXqkr4K`, READY, from `1c364f9f`, serving `app.oneledger.me` and `api.oneledger.me`; the new `/api/mobile/app-version` answers with no minimum, latest or store link. `credit_controls.enabled` and `four_plan_enabled` are true. Reported by the release session, not read here: `RECURRING_PAYMENTS_ENABLED`, `CREDITS_ENABLED` and `REFERRALS_ENABLED` are true on web.
+   - **Still off (read back):** all 5 credit reward rules, all 3 credit packs, the SMS control, and referral rewards (the live "Launch Campaign" has `reward_mode` disabled). No recurring-reminder or referral-sweep cron job exists.
+   - **Referral rewards at launch:** 5 credits a friend after the first applies to a free-days campaign (`premium_days`, set per campaign). The separate `referral_qualified` rule (50 credits, off) is for credits campaigns; do not switch it on by mistake.
+   - **Open:** whether `REFERRALS_ENABLED` stays on during App Review.
+5. **Done 21 Dec, reported by the release session:** App ID `me.oneledger.app.actions` (no capabilities; the source needs none) and App Store profile `JM499FRK38`, active to 15 Dec 2027. No new certificate or key. An APNs key from 17 Dec exists. Whether EAS picks up the profile is proven only by the build.
 6. Build 1.0.0 (3) from the frozen SHA with the production profile (owner approval), then upload (owner approval).
 7. Check `aps-environment` and the export-compliance answer on the signed IPA.
 8. TestFlight qualification on a physical iPhone: the device test list above, a sandbox purchase in a Space on `billing_sandbox_spaces`, restore, and an interrupted purchase.
@@ -319,7 +322,7 @@ Added on 17 December, after #471, by the owner's decision:
 | #456 (open, targets the RC): store copy, screenshots, demo account, Plan status fix | MUST JOIN RC (already in the candidate) |
 | #440, #455, #457 to #462, #464, #467 | In the RC |
 | #461: plan features, and a plan list that no longer sells features that do not exist | In the RC |
-| #470: referral campaigns | In the RC. Hidden until `REFERRALS_ENABLED=true`. Stays off for review |
+| #470: referral campaigns | In the RC. `REFERRALS_ENABLED` is on for testing since 21 Dec; rewards off. On or off during review: owner to decide |
 | #466: suggests Express on Pay | IN THE RC. The owner asked for it on 17 December. It shows only to people on Classic who never chose, at most once a week for a month, and only with `APP_EXPERIENCE_ENABLED`. No migration. Two faults in it are fixed here and not yet on `main`, see below |
 | #472 (targets the RC) | MUST JOIN RC. Its sign-in and invitation fixes came in with #471. What it still adds is the owner's correction of 17 December: no Inbox on Home or More, and no Space menu on More |
 | #468 (main only): Expo patches | MUST JOIN RC (already in the candidate). The same as #467 except for small indirect patches in the lock file |
@@ -439,7 +442,7 @@ Integrations have a Space allowlist in production, so the features below are not
 | Privacy and security controls, MFA, Face ID and app lock | SHIPPING | |
 | Subscriptions; Personal, VIP, Business | BLOCKED | `BILLING_APPLE_ENABLED` unset, database switches off, migrations missing |
 | Free access given by staff | BLOCKED | Needs `20270316000000` |
-| Referral rewards | DARK | `REFERRALS_ENABLED` unset |
+| Referral rewards | DARK | `REFERRALS_ENABLED` on since 21 Dec for testing, but the live campaign's `reward_mode` is disabled |
 | Account recovery | PARTIAL | Password reset and recovery codes open the website |
 | Offline | SHIPPING | Encrypted on the phone |
 | Statement import | SHIPPING | CSV, RWF. Works for a new user's first account once `20270318000000` is live |
@@ -498,7 +501,7 @@ console and marketing site do not deploy automatically.** Merge only with those 
 **Can wait until after TestFlight**
 
 - Scheduling the push sender, referral sweep and subscription expiry jobs.
-- Plan limits and feature gating, which must be on before real customers can subscribe. `REFERRALS_ENABLED` stays off.
+- Plan limits and feature gating, which must be on before real customers can subscribe. Limits are on since 21 Dec. `REFERRALS_ENABLED` is on for testing; its state during review is the owner's to decide.
 - Store copy, screenshots, App Privacy answer, accessibility answers, territories for subscriptions.
 
 ## Push
