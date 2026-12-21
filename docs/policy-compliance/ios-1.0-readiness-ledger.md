@@ -96,7 +96,7 @@ Balance and recurring are in. #487's credits ledger is kept. #495 (partners and 
     | Business | $5.99 | $59.99 |
 
   - The two weekly products remain (`personal.weekly` $0.99, `vip.weekly` "VIP Weekly" $1.99). The app requests all 8 but sells monthly and yearly only. **Do not submit the weekly products.**
-  - Business has a one-week trial in App Store Connect but none in `pricing-policy.ts`.
+  - Business has a one-week trial in App Store Connect; `pricing-policy.ts` now has it too (decision 3).
   - Server notification URL (production and sandbox): `https://app.oneledger.me/api/billing/apple/notifications`, V2.
 - **App:** the disclosures are present when billing is on: price, period, auto-renewal, Terms, Privacy, Restore and Manage. A transaction is finished only after the server returns 200. Unfinished transactions are processed at launch and on return to the app.
 - **Gating:** the app never reads `four_plan_enabled`. With enforcement off, paid tiers give no more than Free apart from the forecast lock and credit notices. The paywall lists differences. **Before selling publicly, enforcement must be switched on, or the paywall copy must match what is enforced (Guideline 3.1.1/2.3).** This is a launch decision, not a source defect.
@@ -130,7 +130,7 @@ The native suite (`modules/oneledger-store/tests`, real `StoreCore.swift` agains
 
 | Section | Current | Status | Action |
 |---|---|---|---|
-| App Information | Name "OneLedger: Financial Companion", subtitle "Track, Organize & Manage Money", **primary category Productivity**, secondary Finance, age 4+, third-party content declared | OWNER DECISION | Confirm the category order |
+| App Information | Name "OneLedger: Financial Companion", subtitle "Track, Organize & Manage Money", **primary category Finance** (changed 21 Dec), secondary Productivity, age 4+, third-party content declared | COMPLETE | — |
 | Pricing and Availability | Free; Rwanda, Kenya, Uganda, Tanzania, DR Congo; new territories off | COMPLETE | — |
 | Agreements, tax, banking | Free and Paid Apps active to Dec 2027; bank active | COMPLETE | — |
 | Version 1.0.0 text | Promotional text, description, keywords, support and marketing URLs (200), copyright, manual release | COMPLETE | Re-read the description against build 3's features |
@@ -174,7 +174,7 @@ The password must stay out of git and out of this file.
 
 None objectively required, **provided Apple billing stays on in production through App Review.**
 
-Nice to have before building, all small:
+The small fixes below were nice to have and are now done (decision 6):
 - translate "Press and hold to copy" (`referrals.tsx:114`);
 - translate the default "Personal" Space name;
 - write "1er" for the first of the month in French;
@@ -189,17 +189,17 @@ Nice to have before building, all small:
    - **Effect in production today (read-only count, 21 Dec):** all 36 Spaces are Free. One has an extra wallet and one has a budget, so 1 wallet and 1 budget would be archived; no goals. One Space has more than one member: they stay, but nobody can be added.
    - **Also starts:** plan credits, the bill-document gate, and the Space-type rule (Business only for organisation Spaces, Personal Plus never for them). The demo account needs a Space that can buy the plan the reviewer is shown.
    - **When:** after the credits migrations and the web deploy, before device qualification, so TestFlight and App Review see the real limits. Owner approval is needed at that moment.
-3. Weekly products: leave them unsubmitted (recommended) or remove them from sale. Business trial: keep or remove.
-4. Referral credits: the candidate applies #487's `20270325000400` and then #495's `20270331000000`, which redefines `referral_award` and `referral_terms`. Confirm that #495's version is the intended final state.
-5. Primary category: Finance or Productivity.
-6. Whether the small French fixes go into build 3.
+3. **Decided 21 Dec: the two weekly products are not submitted. Business keeps its 7-day free trial, and the policy now includes it.** The candidate refused a Business trial in the database and stored it as paid access with the full 2,500 credits, while App Store Connect offers the trial. Migration `20270402000000_business_trial.sql` records it as a trial. Trial credits are 500 (Personal 60, Personal Plus 250); 500 was chosen by proportion and is the owner's to change. The Terms of Use, the trial rules and the billing docs now say the same.
+4. **Decided 21 Dec: #495's referral rules are final** (5 credits a friend after the first, 6-month expiry). `20270331000000` replacing #487's `referral_award` and `referral_terms` is intended.
+5. **Decided and done 21 Dec: primary category Finance, secondary Productivity.** Saved in App Store Connect and read back.
+6. **Decided 21 Dec: the small French fixes go into build 3.** Done on the build branch: copy hint, the default "Personal" Space name, "1er" dates, and the server's raw "fetch failed" at sign-in.
 
 ### Next actions, in order
 
-1. Owner decisions 3–6 (1 and 2 are decided).
-2. Optional small French fixes on `claude/ios-1-0-second-build`, then CI green. Freeze the SHA.
+1. Owner decisions: all six decided on 21 Dec.
+2. The Business trial and French fixes are on `claude/ios-1-0-second-build` (on top of `721f5ddd`). CI green on the new head, then freeze the SHA.
 3. Merge #509 into `release/ios-1.0-rc` (owner approval). Merge the build's unmerged PRs to `main` (owner approval).
-4. Deploy Supabase applies the 12 migrations. **Deploy web immediately afterwards** (the `pricing_reserve_credit` change). Then set the recurring, credits and referral switches the owner wants for testing (owner approval). Then switch on `four_plan_enabled` (owner approval; see decision 2).
+4. Deploy Supabase applies the 13 migrations (the 12 above and `20270402000000`). **Deploy web immediately afterwards** (the `pricing_reserve_credit` change). Then set the recurring, credits and referral switches the owner wants for testing (owner approval). Then switch on `four_plan_enabled` (owner approval; see decision 2).
 5. Create the App ID `me.oneledger.app.actions` and its App Store provisioning profile (or let EAS create them interactively). APNs key in EAS if push is to be tested.
 6. Build 1.0.0 (3) from the frozen SHA with the production profile (owner approval), then upload (owner approval).
 7. Check `aps-environment` and the export-compliance answer on the signed IPA.
