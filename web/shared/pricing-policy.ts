@@ -39,7 +39,7 @@ export const PRICING_POLICY: Record<PublicPlanId, {
     name: "Business", monthlyCents: 599, yearlyCents: 5999,
     counts: { wallets: null, budgets: null, goals: null, members: 3, sources: 30, rules: 200, schedules: 6, templates: 50, email_recipients: 3 },
     credits: { reports: 93, statements: 50, ai: 0, packs: 15, extractions: 20, accountant: 5 },
-    planCredits: 2500, trialPlanCredits: null,
+    planCredits: 2500, trialPlanCredits: 500,
   },
 };
 

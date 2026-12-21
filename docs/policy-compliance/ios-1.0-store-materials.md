@@ -201,7 +201,7 @@ Notes:
 > The app opens in the Classic style. Express, which opens on Pay, is optional in More > Settings > Appearance.
 >
 > SUBSCRIPTIONS
-> More > Settings > Explore plans. Choose a plan and a period, then subscribe. The screen shows the price, period, automatic renewal, Restore Purchases, Terms and Privacy. Personal and VIP offer a free week to eligible Apple Accounts; Business has none. Our server applies the plan after it verifies the App Store transaction.
+> More > Settings > Explore plans. Choose a plan and a period, then subscribe. The screen shows the price, period, automatic renewal, Restore Purchases, Terms and Privacy. Every plan offers a free week to eligible Apple Accounts. Our server applies the plan after it verifies the App Store transaction.
 
 Enter the subscriptions note only once the server sells and the demo Space can use the sandbox. Re-read
 every path on the final build. If `REFERRALS_ENABLED` is on during review, also add:

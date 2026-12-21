@@ -6,7 +6,7 @@ Everything is off until its switch is turned on.
 
 ## Plan credits belong to the Space
 - Every month a Space gets plan credits: Free 50, Personal 250, Personal Plus 1,200,
-  Business 2,500. Trials: Personal 60, Personal Plus 250. These amounts are stored in
+  Business 2,500. Trials: Personal 60, Personal Plus 250, Business 500. These amounts are stored in
   `pricing_plan_policy.plan_credits` and `trial_plan_credits`.
 - The members who may do the work share them. They are spent first and do not carry over.
 - What a plan can do is unchanged. A zero in `pricing_plan_policy.credits` means "not available",

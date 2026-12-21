@@ -1,7 +1,7 @@
 import { isCurrency } from "../../../../web/shared/financial";
 import { dueState, monthlyEquivalentMinor, type Schedule } from "../../../../web/shared/recurrence";
 import { getMessages } from "@/i18n/messages";
-import { kigaliDateKey, monthShort } from "@/lib/kigali-time";
+import { dayNumber, kigaliDateKey, monthShort } from "@/lib/kigali-time";
 import { formatMoney } from "@/lib/money";
 
 import type { RecurringPayment } from "./queries";
@@ -16,7 +16,7 @@ const words = () => getMessages().recurring;
 /** "5 Jan" / "5 janv.", with the year when it isn't this one. */
 export function shortDate(iso: string, today?: string): string {
   const [y, m, d] = iso.split("-").map(Number);
-  return `${d} ${monthShort(m - 1)}${today && today.slice(0, 4) !== String(y) ? ` ${y}` : ""}`;
+  return `${dayNumber(d)} ${monthShort(m - 1)}${today && today.slice(0, 4) !== String(y) ? ` ${y}` : ""}`;
 }
 
 /** "RWF 150,000" / "150 000 RWF", "About …" when it varies; a plain fallback for an unknown currency. */
@@ -42,7 +42,7 @@ export function scheduleText(s: Schedule): string {
   const [y, m, d] = s.anchorDate.split("-").map(Number);
   if (s.cadence === "weekly") return w.weekly(s.intervalCount, w.weekdays[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]);
   if (s.cadence === "monthly") return w.monthly(s.intervalCount, d);
-  return w.yearly(s.intervalCount, `${d} ${monthShort(m - 1)}`);
+  return w.yearly(s.intervalCount, `${dayNumber(d)} ${monthShort(m - 1)}`);
 }
 
 export type MonthlyTotal = { currency: string; outMinor: bigint; inMinor: bigint };

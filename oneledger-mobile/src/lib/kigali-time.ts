@@ -25,6 +25,11 @@ const months = () => MONTHS[french() ? "fr" : "en"];
 export const monthShort = (index: number): string => months().short[index] ?? "";
 export const monthLong = (index: number): string => months().long[index] ?? "";
 
+/** Day of the month as written before a month name: French says "1er janvier", then "2 janvier". */
+export const dayNumber = (day: number): string => (day === 1 && french() ? "1er" : String(day));
+/** The same rule for a date written by Intl, which gives "1 janvier" in French. */
+export const firstOfMonth = (text: string): string => (french() ? text.replace(/^1(?=[\s\u00a0\u202f]\p{L})/u, "1er") : text);
+
 function shifted(instantIso: string): Date {
   const instant = new Date(instantIso);
   if (Number.isNaN(instant.getTime())) {
@@ -60,20 +65,20 @@ export function formatTime(instantIso: string): string {
 /** "Aug 20, 14:03" */
 export function formatDateTime(instantIso: string): string {
   const d = shifted(instantIso);
-  const day = french() ? `${d.getUTCDate()} ${monthShort(d.getUTCMonth())}` : `${monthShort(d.getUTCMonth())} ${d.getUTCDate()}`;
+  const day = french() ? `${dayNumber(d.getUTCDate())} ${monthShort(d.getUTCMonth())}` : `${monthShort(d.getUTCMonth())} ${d.getUTCDate()}`;
   return `${day}, ${formatTime(instantIso)}`;
 }
 
 /** "20 August 2026, 14:03" */
 export function formatFullDateTime(instantIso: string): string {
   const d = shifted(instantIso);
-  return `${d.getUTCDate()} ${monthLong(d.getUTCMonth())} ${d.getUTCFullYear()}, ${formatTime(instantIso)}`;
+  return `${dayNumber(d.getUTCDate())} ${monthLong(d.getUTCMonth())} ${d.getUTCFullYear()}, ${formatTime(instantIso)}`;
 }
 
 /** "20 August" */
 export function formatDayMonth(instantIso: string): string {
   const d = shifted(instantIso);
-  return `${d.getUTCDate()} ${monthLong(d.getUTCMonth())}`;
+  return `${dayNumber(d.getUTCDate())} ${monthLong(d.getUTCMonth())}`;
 }
 
 /** "Today" / "Yesterday" / "August 18" (with the year when it isn't this year). */
@@ -84,6 +89,6 @@ export function dateGroupLabel(instantIso: string, nowIso: string): string {
   if (key === kigaliDateKey(yesterday)) return french() ? "Hier" : "Yesterday";
   const d = shifted(instantIso);
   const sameYear = d.getUTCFullYear() === shifted(nowIso).getUTCFullYear();
-  if (french()) return `${d.getUTCDate()} ${monthLong(d.getUTCMonth())}${sameYear ? "" : ` ${d.getUTCFullYear()}`}`;
+  if (french()) return `${dayNumber(d.getUTCDate())} ${monthLong(d.getUTCMonth())}${sameYear ? "" : ` ${d.getUTCFullYear()}`}`;
   return `${monthLong(d.getUTCMonth())} ${d.getUTCDate()}${sameYear ? "" : `, ${d.getUTCFullYear()}`}`;
 }

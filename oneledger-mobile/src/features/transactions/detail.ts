@@ -1,5 +1,6 @@
 import { supabase } from "@/api/supabase";
 
+import { spaceName } from "@/features/spaces/spaces";
 import { type Attribution, getMemberSplits } from "./attribution";
 import { getDuplicateContext, type DuplicateContext } from "./duplicates";
 import { listWorkspaceTags } from "./tags";
@@ -55,7 +56,7 @@ export async function getTransactionContext(id: string): Promise<TransactionCont
   const source = one(row.financial_sources);
   return {
     workspaceId: row.workspace_id,
-    workspaceName: workspace?.name ?? null,
+    workspaceName: workspace ? spaceName(workspace) : null,
     workspaceKind: workspace?.kind ?? null,
     sourceName: source?.display_name ?? null,
     sourceProvider: source?.provider ?? null,

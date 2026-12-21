@@ -38,5 +38,5 @@ export function canCreate(tier: StoredTier | null, kind: Creatable, currentCount
   return limit === null || currentCount < limit;
 }
 
-/** Trial rule recommended for the store offers: Personal and VIP only, once per customer. */
-export const TRIAL_PLANS: readonly PlanId[] = ["personal", "vip"];
+/** Plans with the 7-day trial: every paid plan, once per customer. */
+export const TRIAL_PLANS: readonly PlanId[] = ["personal", "vip", "business"];

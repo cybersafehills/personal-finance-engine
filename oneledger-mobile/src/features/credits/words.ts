@@ -1,3 +1,4 @@
+import { firstOfMonth } from "@/lib/kigali-time";
 import { getLocale, getMessages, INTL_TAG, lookup } from "@/i18n";
 
 import type { CreditQuote } from "../../../../web/shared/credits";
@@ -53,7 +54,7 @@ export function quoteLine(q: CreditQuote): string {
 
 /** "17 December 2026" / "17 décembre 2026", in Kigali time. */
 export const longDate = (iso: string): string =>
-  new Date(iso).toLocaleDateString(INTL_TAG[getLocale()], { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Kigali" });
+  firstOfMonth(new Date(iso).toLocaleDateString(INTL_TAG[getLocale()], { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Kigali" }));
 
 /** Short month name for a 1-based month number. */
 export const shortMonth = (month: number): string | undefined => getMessages().paid.monthsShort[month - 1];

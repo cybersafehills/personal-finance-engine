@@ -1,12 +1,12 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { AI_PLAN_MONTHLY_LIMIT, CREDIT_COSTS, PRICING_POLICY, shownCosts } from "../../shared/pricing-policy.ts";
 
-// Mirrors of the owner's numbers seeded in 20270325000000 (credit_costs, pricing_plan_policy);
+// Mirrors of the owner's numbers seeded in 20270325000000 (credit_costs, pricing_plan_policy) and 20270402000000 (the Business trial);
 // the migration harness pins the same values on the database side.
 Deno.test("plan credits a month and in the trial match the owner's numbers", () => {
   assertEquals(
     (["free", "personal", "vip", "business"] as const).map((p) => [PRICING_POLICY[p].planCredits, PRICING_POLICY[p].trialPlanCredits]),
-    [[50, null], [250, 60], [1200, 250], [2500, null]],
+    [[50, null], [250, 60], [1200, 250], [2500, 500]],
   );
 });
 

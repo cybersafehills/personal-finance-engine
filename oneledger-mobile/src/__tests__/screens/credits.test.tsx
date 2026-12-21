@@ -73,7 +73,7 @@ describe("in French", () => {
     expect(await screen.findByText("25\u00a0crédits")).toBeTruthy();
     expect(screen.getByText("Crédits")).toBeTruthy();
     expect(screen.getByText("Achetés · n'expirent jamais")).toBeTruthy();
-    expect(screen.getByText("15\u00a0crédits (récompenses obtenues) expirent le 1 mars 2027.")).toBeTruthy();
+    expect(screen.getByText("15\u00a0crédits (récompenses obtenues) expirent le 1er mars 2027.")).toBeTruthy();
     expect(screen.getByText("Relevé PDF standard")).toBeTruthy();
     expect(screen.getByText("Ajoutés · Récompenses obtenues")).toBeTruthy();
   });

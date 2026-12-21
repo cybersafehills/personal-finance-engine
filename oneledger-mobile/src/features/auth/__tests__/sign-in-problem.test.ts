@@ -18,6 +18,10 @@ describe("what a failed sign-in says", () => {
     },
   );
 
+  it.each(["fetch failed", "TypeError: fetch failed"])("never shows the server's own \"%s\"", (message) => {
+    expect(signInProblem({ code: "invalid_credentials", message }).kind).toBe("unreachable");
+  });
+
   it("doesn't claim the phone is offline when there is no answer", () => {
     const problem = signInProblem({ message: SIGN_IN_UNREACHABLE });
     expect(problem.kind).toBe("unreachable");

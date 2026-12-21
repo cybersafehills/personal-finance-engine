@@ -1,3 +1,4 @@
+import { firstOfMonth } from "@/lib/kigali-time";
 import { getLocale, INTL_TAG } from "@/i18n";
 import type { PartnerCategory, PartnerOffer } from "./model";
 
@@ -40,5 +41,5 @@ export const CATEGORY_NOUN: Record<PartnerCategory, string> = { Connectivity: "C
 
 export function formatEnds(day: string): string {
   const date = new Date(`${day}T12:00:00Z`);
-  return Number.isNaN(date.getTime()) ? day : date.toLocaleDateString(INTL_TAG[getLocale()], { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return Number.isNaN(date.getTime()) ? day : firstOfMonth(date.toLocaleDateString(INTL_TAG[getLocale()], { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }));
 }

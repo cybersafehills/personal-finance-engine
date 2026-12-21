@@ -111,7 +111,7 @@ function Invite({ summary }: { summary: ReferralSummary }) {
         <View accessible accessibilityLabel={m.yourCodeLabel(code.split("").join(" "))} style={styles.code}>
           <Text variant="caption" style={styles.heroText}>{m.yourCode}</Text>
           <Text selectable variant={code.length === 8 ? "display" : "label"} color="onSolid" style={code.length === 8 ? styles.codeText : undefined}>{spacedCode(code)}</Text>
-          <Text variant="caption" style={styles.heroHint}>Press and hold to copy</Text>
+          <Text variant="caption" style={styles.heroHint}>{m.copyHint}</Text>
         </View>
       ) : null}
       <Button label={code ? m.shareInvitation : m.shareOneLedger} fullWidth onPress={() => void share()} />

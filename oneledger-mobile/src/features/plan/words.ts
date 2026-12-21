@@ -1,5 +1,5 @@
 import { getLocale, getMessages, INTL_TAG, lookup } from "@/i18n";
-import { formatDayMonth, formatFullDateTime } from "@/lib/kigali-time";
+import { firstOfMonth, formatDayMonth, formatFullDateTime } from "@/lib/kigali-time";
 
 import { INTERVALS, PAYWALL_BENEFITS, type Interval, type PlanId } from "./catalog";
 
@@ -38,7 +38,7 @@ export const compareValue = (value: string): string => {
 // Dates in Kigali time. English keeps the app's own formatters; other languages use Intl.
 /** "20 August" / "20 août". */
 export const dayMonth = (iso: string): string => getLocale() === "en" ? formatDayMonth(iso)
-  : new Date(iso).toLocaleDateString(INTL_TAG[getLocale()], { day: "numeric", month: "long", timeZone: "Africa/Kigali" });
+  : firstOfMonth(new Date(iso).toLocaleDateString(INTL_TAG[getLocale()], { day: "numeric", month: "long", timeZone: "Africa/Kigali" }));
 /** "20 August 2026, 14:05" / "20 août 2026 à 14:05". */
 export const fullDateTime = (iso: string): string => getLocale() === "en" ? formatFullDateTime(iso)
-  : new Date(iso).toLocaleString(INTL_TAG[getLocale()], { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kigali" });
+  : firstOfMonth(new Date(iso).toLocaleString(INTL_TAG[getLocale()], { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kigali" }));

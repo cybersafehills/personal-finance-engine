@@ -32,7 +32,14 @@ tpc_expect "the approved costs are stored in one table" \
   "^accountant=50,ai=80/12,extractions=20,lender_summary=10,packs=30,reports=10,statements=10,statements_detailed=20$"
 tpc_expect "the approved monthly plan credits and trials are stored" \
   "$(tpc_q "select string_agg(plan || '=' || plan_credits || '/' || coalesce(trial_plan_credits::text, '-'), ',' order by plan collate \"C\") from public.pricing_plan_policy;")" \
-  "^business=2500/-,free=50/-,household=1200/250,personal_plus=250/60$"
+  "^business=2500/500,free=50/-,household=1200/250,personal_plus=250/60$"
+tpc_expect "a Business trial is recorded as a trial, with the trial's 500 credits (20270402000000)" \
+  "$(tpc_q "begin;
+    update public.subscription_provider_controls set enabled = true, reconcile_entitlements = true where provider = 'apple';
+    with i as (insert into public.subscription_purchase_intents (user_id, workspace_id, product_id, provider) values ('$TPC_U1','$TPC_WS','business_monthly','apple') returning id)
+      select 'r=' || public.apply_verified_subscription_event(i.id,'apple','tpc-biz-1','tpc-biz','business_monthly','trialing',now() + interval '7 days',now(),'production') from i;
+    select 'p=' || w.plan || '/' || (w.trial_ends_at is not null) || '/' || c.trial || '/' || p.total from public.workspace_plans w, public.pricing_credit_cycle(w.workspace_id) c, public.pricing_credit_pool(w.workspace_id, c.cycle_start, c.trial) p where w.workspace_id = '$TPC_WS';
+    rollback;" | tr '\n' ' ')" "r=applied p=business/true/true/500"
 tpc_expect "nothing is charged while the four plans are off" "$(res reports dark-1)" "^disabled$"
 tpc_expect "a hold is refused while off" "$(u1 "select public.credit_reserve('$TPC_WS','ai_assessment','ai_assessment:dark');")" "service_unavailable"
 tpc_expect "welcome credits are not offered while off" "$(u1 "select public.claim_welcome_credits() ->> 'reason';")" "not_offered"
