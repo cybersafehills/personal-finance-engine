@@ -207,3 +207,13 @@ they exist, then schedules them again.
 
 Rollback: run `deactivate_credit_sweeps.sql` (unschedules only; no credit
 data is touched).
+
+## Phone push alerts (`activate_push_notifications.sql`)
+
+One tick (`push-notifications-tick`, every minute) that POSTs the
+`send-push-notifications` Edge Function through its own helper,
+`call_push_sender()`, with the `notification_cron_secret` Vault entry. The function
+sends nothing until `PUSH_NOTIFICATIONS_ENABLED=true`. Follow the full order in
+`docs/mobile-push.md`; `send_test_push.sql` sends one test alert to one account.
+
+Rollback: run `deactivate_push_notifications.sql`.

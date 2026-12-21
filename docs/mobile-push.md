@@ -1,8 +1,8 @@
 # Mobile push notifications
 
 How the OneLedger mobile app receives push notifications (ADR 0019 section 8,
-mobile PR 7). Everything here is **dark until activated**; the steps to
-activate are at the bottom.
+mobile PR 7). Everything here is **dark until activated**: see
+[Turn on iPhone alerts](#turn-on-iphone-alerts).
 
 ## Design
 
@@ -102,21 +102,83 @@ the server learns of the sign-out can still arrive. By default it says only
 
 ## Activation checklist
 
-Status as of 2026-11-15. Pushes only start once steps 2/3 (credentials) and
-5/6 (flag + schedule) are all done; until then everything is inert.
+**iPhone alerts have been live in production since 2026-12-21.** The sender runs every
+minute, and a test alert reached a real iPhone. Android is not set up.
 
 | # | Step | Who | Status |
 |---|---|---|---|
 | 1 | Expo project (`@dolyindesign/oneledger`, `extra.eas.projectId`) | done | **Done** |
-| 4 | Migration + `send-push-notifications` deployed to production (Deploy Supabase on #181, flag off) | done | **Done**, verified in the run log |
 | 2 | Android: Firebase + FCM credentials | **you** | Open |
-| 3 | iOS: APNs key | **you**, after the Apple fee | Blocked on Apple |
-| 5 | Turn the function on (`PUSH_NOTIFICATIONS_ENABLED`) | needs an explicit go-ahead | Open |
-| 6 | Schedule the function every minute | needs an explicit go-ahead | Open |
-| 6b | Build with `EXPO_PUBLIC_PUSH_ENABLED=true` (eas.json, production) | with step 3 | iOS: set on 16 December 2026 (owner decision: push is in 1.0). Android: waits for step 2 |
-| 7 | Verify on a real phone | you + me | Open |
+| 3 | iOS: APNs key in EAS | done | **Done**: listed in `eas credentials` for `me.oneledger.app` |
+| 4 | Migrations (incl. `20270313000000`) and `send-push-notifications` in production | done | **Done** |
+| 5 | iOS build with `EXPO_PUBLIC_PUSH_ENABLED=true` | done | **Done**: 1.0.0 (3), TestFlight. Android waits for step 2 |
+| 6 | `NOTIFICATION_CRON_SECRET` in Edge Functions and Vault | done | **Done** 2026-12-21. Do not create it again |
+| 7 | Schedule (`supabase/scheduling/activate_push_notifications.sql`) | done | **Done** 2026-12-21, runs return 200 |
+| 8 | `PUSH_NOTIFICATIONS_ENABLED=true` | done | **Done** 2026-12-21 |
+| 9 | Test on a real iPhone | done | **Done** 2026-12-21: one alert arrived on TestFlight 1.0.0 (3). Not confirmed: that tapping it opens the forecast |
 
-### 2. Android: Firebase (about 15 minutes, your Google account)
+## Turn on iPhone alerts
+
+All done in production; kept for a new project or a rollback. After running the rollback
+file, only D (and E, if the switch was unset) is needed again, never C. Nothing is sent
+to anyone until step E.
+
+**A. Apple push key.** Interactive; needs the Apple sign-in. Choose the `production`
+profile, then Push Notifications. If a key is listed, stop there; otherwise let EAS
+create one. The command fails with "Failed to resolve plugin" unless the app's packages
+are installed, so run `npm ci` in `oneledger-mobile` first.
+
+```sh
+cd oneledger-mobile && npx eas-cli@latest credentials -p ios
+```
+
+**B. Check the build can register.** On the iPhone (1.0.0 build 3): Settings ->
+Notifications -> Notification settings -> **Phone alerts** on, and allow. If the switch
+stays on, the build is signed for push. If it goes back off with "Couldn't turn
+notifications on", try once more on a good connection; if it still fails, the build is
+probably not signed for push: make a new iOS build after step A.
+
+**C. Shared secret.** Run from the linked checkout. It makes one random value and stores
+it in Vault and then Edge Functions, without printing it. If the Vault entry already
+exists it stops and changes nothing. If only the second half fails, run
+`delete from vault.secrets where name = 'notification_cron_secret';` and start again.
+
+```sh
+(S=$(openssl rand -hex 32); supabase db query --linked "select vault.create_secret('$S', 'notification_cron_secret', 'Shared secret for send-push-notifications') is not null as stored" && supabase secrets set NOTIFICATION_CRON_SECRET="$S" --project-ref zttxsaiywkfrbdxgzbjd)
+```
+
+`send-notifications` (email) uses the same secret. This does not start emails: they are
+unscheduled and need their own switch and key.
+
+**D. Schedule.** Run `supabase/scheduling/activate_push_notifications.sql` in the SQL
+editor, wait two minutes, then run its "Verify" queries. Expect status 200 and
+`"enabled":false`.
+
+**E. Turn sending on.**
+
+```sh
+supabase secrets set PUSH_NOTIFICATIONS_ENABLED=true --project-ref zttxsaiywkfrbdxgzbjd
+```
+
+From here every person who has turned Phone alerts on gets their real alerts.
+`EXPO_ACCESS_TOKEN` is needed only if "enhanced push security" is on in the Expo project.
+
+**F. Test.** Outside quiet hours, put your address in
+`supabase/scheduling/send_test_push.sql`, run it and lock the phone. It should arrive
+within about a minute. By default it reads only "You have a new notification."; set
+Lock-screen detail to Detailed to see the text. Tapping it opens the forecast.
+
+If `push_sent_at` is filled but nothing arrives, Expo accepted the alert and Apple did
+not: check step A. The sender does not read Expo's delivery receipts, so this failure is
+not logged.
+
+**Stop:** run `supabase/scheduling/deactivate_push_notifications.sql`.
+
+Tips and Fold's notes stay off phones after this: they have their own switch
+(`engagement_push`, still off on 2026-12-21), for a Platform Owner to turn on in the console. Support replies do go to phones: their
+switch (`support_push`) was already on in production on 2026-12-21.
+
+## Android: Firebase (about 15 minutes, your Google account)
 
 Without this an Android build cannot get a push token; the app says "Phone
 alerts aren't set up in this version of the app yet." (`push-errors.ts`).
@@ -142,36 +204,3 @@ alerts aren't set up in this version of the app yet." (`push-errors.ts`).
    Delete the downloaded key file afterwards; it is a secret.
 5. Make a new Android build (`eas build -p android --profile preview`). A
    build made before this step does not include Firebase.
-
-### 3. iOS: APNs
-
-Needs the Apple Developer membership (docs/mobile-apple-developer-setup.md).
-Then `npx eas-cli credentials` -> iOS lets EAS create and store the APNs key.
-
-### 5. Turn the function on (production change)
-
-```sh
-supabase secrets set PUSH_NOTIFICATIONS_ENABLED=true --project-ref zttxsaiywkfrbdxgzbjd
-```
-`NOTIFICATION_CRON_SECRET` (shared with `send-notifications`) was **not** among the production
-secrets on 16 December 2026. Set it first. For version 1.0, turn the function on only after
-`20270313000000_push_device_revocation` is applied: before that, a phone signed out offline can
-still be sent the previous person's alerts.
-`EXPO_ACCESS_TOKEN` only if "enhanced push security" is enabled in the Expo
-project. With no registered devices the function finds nothing to send.
-
-### 6. Schedule (production change)
-
-Call `POST <project>/functions/v1/send-push-notifications` every minute with
-header `x-notification-cron-secret: <NOTIFICATION_CRON_SECRET>`, the same way
-`send-notifications` is scheduled (Dashboard schedule or `pg_cron`, see the
-other runbooks). Check it with a manual call first: it must return 200 with a
-`sent: 0` style summary and never log tokens or text.
-
-### 7. Verify on a real phone
-
-Install a build made after step 2, sign in, **More -> Turn on phone alerts**,
-allow the system prompt, then trigger a notification (for example accept a
-Space invite on another account). It should arrive within about a minute and
-tapping it should open the right screen. Simulators and the web preview
-cannot receive pushes.
