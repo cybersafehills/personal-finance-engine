@@ -47,7 +47,8 @@ export function AccountDeletionControls({
             setError(null);
             startTransition(async () => {
               const result = await cancelAccountDeletion();
-              if (result.ok) router.refresh();
+              // Cancelling returns to the plain button, not the open confirmation.
+              if (result.ok) { setConfirming(false); setReason(""); router.refresh(); }
               else setError(result.error);
             });
           }}

@@ -1,0 +1,180 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+// Guards the App Store Connect-facing configuration (docs/policy-compliance/ios-1.0-readiness-ledger.md).
+const root = join(__dirname, "..", "..", "..");
+const read = (file: string) => JSON.parse(readFileSync(join(root, file), "utf8"));
+const app = read("app.json").expo;
+const eas = read("eas.json");
+
+type Plugin = string | [string, Record<string, unknown>];
+const options = (name: string): Record<string, unknown> => {
+  const hit = (app.plugins as Plugin[]).find((p) => (Array.isArray(p) ? p[0] : p) === name);
+  if (!hit || !Array.isArray(hit)) throw new Error(`plugin ${name} missing or has no options`);
+  return hit[1];
+};
+const text = (value: unknown) => {
+  expect(typeof value).toBe("string");
+  expect((value as string).trim().length).toBeGreaterThan(20);
+};
+
+describe("iOS identity", () => {
+  it("keeps the registered bundle id, version and build number", () => {
+    expect(app.ios.bundleIdentifier).toBe("me.oneledger.app");
+    expect(app.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(Number(app.ios.buildNumber)).toBeGreaterThanOrEqual(1);
+    expect(app.ios.supportsTablet).toBe(false);
+    expect(app.scheme).toBe("oneledger");
+  });
+
+  it("answers export compliance in the build so App Store Connect does not ask", () => {
+    expect(app.ios.config.usesNonExemptEncryption).toBe(false);
+  });
+
+  it("uses the 1024 icon and has no universal-link domains it cannot serve", () => {
+    expect(app.ios.icon).toMatch(/ios-app-icon-1024\.png$/);
+    // No apple-app-site-association file is published, so none may be declared.
+    expect(app.ios.associatedDomains).toBeUndefined();
+  });
+
+  it("registers no development URL scheme (exp+oneledger)", () => {
+    expect(options("expo-dev-client").addGeneratedScheme).toBe(false);
+  });
+
+  it("does not hand-write plist keys that plugins own", () => {
+    // No plugin sets the language list, so it is the one key written by hand.
+    expect(app.ios.infoPlist).toEqual({ CFBundleLocalizations: ["en", "fr"] });
+  });
+});
+
+describe("permission purpose strings", () => {
+  it("explains camera, contacts, Face ID and photos in plain words", () => {
+    text(options("expo-camera").cameraPermission);
+    text(options("expo-contacts").contactsPermission);
+    text(options("expo-local-authentication").faceIDPermission);
+    text(options("expo-secure-store").faceIDPermission);
+    text(options("expo-image-picker").photosPermission);
+  });
+
+  // false makes this plugin remove the camera permission from the whole Android app, scanning included.
+  it("lets the photo picker keep the camera", () => {
+    text(options("expo-image-picker").cameraPermission);
+  });
+
+  it("asks for no microphone", () => {
+    expect(options("expo-camera").microphonePermission).toBe(false);
+    expect(options("expo-image-picker").microphonePermission).toBe(false);
+  });
+
+  it("declares no tracking, location, Bluetooth, health or media-library plugins", () => {
+    const names = (app.plugins as Plugin[]).map((p) => (Array.isArray(p) ? p[0] : p));
+    for (const banned of ["expo-tracking-transparency", "expo-location", "expo-media-library", "expo-av", "expo-audio", "expo-calendar", "expo-sms"]) {
+      expect(names).not.toContain(banned);
+    }
+  });
+});
+
+describe("privacy manifest", () => {
+  it("declares the required-reason APIs React Native and Expo use", () => {
+    const declared = app.ios.privacyManifests.NSPrivacyAccessedAPITypes.map(
+      (entry: { NSPrivacyAccessedAPIType: string; NSPrivacyAccessedAPITypeReasons: string[] }) => [
+        entry.NSPrivacyAccessedAPIType,
+        entry.NSPrivacyAccessedAPITypeReasons,
+      ],
+    );
+    expect(declared).toEqual([
+      ["NSPrivacyAccessedAPICategoryUserDefaults", ["CA92.1"]],
+      ["NSPrivacyAccessedAPICategoryFileTimestamp", ["C617.1"]],
+      ["NSPrivacyAccessedAPICategorySystemBootTime", ["35F9.1"]],
+    ]);
+  });
+
+  it("builds SDWebImage from source, because Expo's prebuilt copy has no privacy manifest", () => {
+    // Apple lists SDWebImage among the SDKs that must carry one. It arrives with expo-image-manipulator.
+    expect(read("package.json").expo.autolinking.ios.buildFromSource).toContain("expo-image-manipulator");
+  });
+
+  it("declares the same collected data as the published App Privacy answers (15 December 2026)", () => {
+    // Change this list only together with App Store Connect and the privacy policy.
+    const rows = app.ios.privacyManifests.NSPrivacyCollectedDataTypes as Record<string, unknown>[];
+    expect(rows.map((r) => String(r.NSPrivacyCollectedDataType).replace("NSPrivacyCollectedDataType", "")).sort()).toEqual([
+      "Contacts", "CustomerSupport", "DeviceID", "EmailAddress", "EmailsOrTextMessages", "Name", "OtherFinancialInfo",
+      "PaymentInfo", "PhoneNumber", "PhotosorVideos", "ProductInteraction", "PurchaseHistory", "UserID",
+    ]);
+    for (const row of rows) {
+      expect(row.NSPrivacyCollectedDataTypeLinked).toBe(true);
+      expect(row.NSPrivacyCollectedDataTypeTracking).toBe(false);
+      const personal = row.NSPrivacyCollectedDataType === "NSPrivacyCollectedDataTypeOtherFinancialInfo";
+      expect(row.NSPrivacyCollectedDataTypePurposes).toEqual([
+        "NSPrivacyCollectedDataTypePurposeAppFunctionality",
+        ...(personal ? ["NSPrivacyCollectedDataTypePurposeProductPersonalization"] : []),
+        // Optional usage sharing.
+        ...(row.NSPrivacyCollectedDataType === "NSPrivacyCollectedDataTypeProductInteraction" ? ["NSPrivacyCollectedDataTypePurposeAnalytics"] : []),
+      ]);
+    }
+  });
+
+  it("does not claim tracking", () => {
+    expect(app.ios.privacyManifests.NSPrivacyTracking).toBeUndefined();
+  });
+});
+
+describe("EAS", () => {
+  it("points the production profile at HTTPS and submits to the listed app", () => {
+    expect(eas.build.production.env.EXPO_PUBLIC_API_BASE_URL).toMatch(/^https:\/\//);
+    expect(eas.submit.production.ios.ascAppId).toBe("6846672560");
+  });
+
+  it("does not ship growth or paywall switches in the store profile", () => {
+    const env = eas.build.production.env as Record<string, string>;
+    expect(env.EXPO_PUBLIC_GROWTH_ONBOARDING).toBeUndefined();
+    expect(env.EXPO_PUBLIC_JOURNEY_ONBOARDING).toBeUndefined();
+    expect(env.EXPO_PUBLIC_TRIAL_PAYWALL).toBeUndefined();
+  });
+
+  it("offers phone alerts on iOS only, because Android has no Firebase credentials yet", () => {
+    expect(eas.build.production.ios.env.EXPO_PUBLIC_PUSH_ENABLED).toBe("true");
+    expect(eas.build.production.env.EXPO_PUBLIC_PUSH_ENABLED).toBeUndefined();
+    expect(eas.build.production.android.env).toBeUndefined();
+  });
+
+  it("turns on widgets, shortcuts and controls for iOS production builds only (owner, 20 Dec)", () => {
+    expect(eas.build.production.ios.env).toEqual({ EXPO_PUBLIC_PUSH_ENABLED: "true", ONELEDGER_IOS_ACTIONS: "1" });
+    expect(eas.build.production.env.ONELEDGER_IOS_ACTIONS).toBeUndefined();
+    for (const [name, profile] of Object.entries(eas.build)) {
+      if (name !== "production") expect([name, JSON.stringify(profile).includes("ONELEDGER_IOS_ACTIONS")]).toEqual([name, false]);
+    }
+  });
+
+  it("keeps the build number under manual control (appVersionSource is local)", () => {
+    expect(eas.cli.appVersionSource).toBe("local");
+    expect(eas.build.production.autoIncrement).toBe(false);
+  });
+});
+
+describe("App Store icon", () => {
+  it("is 1024x1024 with no alpha channel", () => {
+    const png = readFileSync(join(root, "assets/branding/ios-app-icon-1024.png"));
+    expect(png.readUInt32BE(16)).toBe(1024);
+    expect(png.readUInt32BE(20)).toBe(1024);
+    const colourType = png[25];
+    expect([0, 2, 3]).toContain(colourType); // 4 and 6 carry alpha
+  });
+});
+
+describe("iOS web cache", () => {
+  const { disableHttpCache } = jest.requireActual("../../../plugins/with-no-http-cache.cjs") as { disableHttpCache(source: string): string };
+  const launch = "  public override func application(\n    _ application: UIApplication,\n    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil\n  ) -> Bool {\n    let delegate = ReactNativeDelegate()\n";
+
+  it("is switched off before React Native starts, once", () => {
+    expect(app.plugins).toContain("./plugins/with-no-http-cache.cjs");
+    const out = disableHttpCache(launch);
+    expect(out.indexOf("URLCache.shared = URLCache(memoryCapacity: 0, diskCapacity: 0")).toBeGreaterThan(0);
+    expect(out.indexOf("URLCache.shared")).toBeLessThan(out.indexOf("ReactNativeDelegate()"));
+    expect(disableHttpCache(out)).toBe(out);
+  });
+
+  it("fails the build rather than shipping without it", () => {
+    expect(() => disableHttpCache("class AppDelegate {}")).toThrow("launch method not found");
+  });
+});

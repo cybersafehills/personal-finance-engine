@@ -52,3 +52,13 @@ Deno.test("toMobileBudget is JSON-safe (no bigint) and carries labels and render
 Deno.test("a budget in an unsupported currency is left out, never mislabelled", () => {
   assertEquals(toMobileBudget({ ...budget, currency: "JPY" }, actuals()), null);
 });
+
+Deno.test("a watch raised only by pace says so", () => {
+  assertEquals(
+    budgetAlertMessage(
+      { id: "w", kind: "allocation_watch", severity: "info", allocationType: "ESSENTIALS", percentConsumed: 70.38, paceOnly: true },
+      "RWF",
+    ),
+    "Essentials has used 70% of its target and is on pace to go over.",
+  );
+});

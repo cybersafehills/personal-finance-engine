@@ -4,7 +4,12 @@
 
 export type PushTarget =
   | { pathname: "/transaction/[id]"; params: { id: string } }
+  | { pathname: "/request/[id]"; params: { id: string } }
+  | { pathname: "/referrals" }
+  | { pathname: "/support/[id]"; params: { id: string } }
+  | { pathname: "/support" }
   | { pathname: "/forecast" }
+  | { pathname: "/recurring" }
   | { pathname: "/notifications" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18,6 +23,18 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function pushTarget(data: unknown): PushTarget {
   if (typeof data === "object" && data !== null) {
     const { resourceType, resourceId } = data as Record<string, unknown>;
+    if (resourceType === "referral") return { pathname: "/referrals" };
+    // A support reply opens the request itself. The notification text is generic; the thread is read in the app.
+    if (resourceType === "support_request") {
+      return typeof resourceId === "string" && UUID.test(resourceId)
+        ? { pathname: "/support/[id]", params: { id: resourceId } }
+        : { pathname: "/support" };
+    }
+    if (resourceType === "payment_request" && typeof resourceId === "string" && UUID.test(resourceId)) {
+      return { pathname: "/request/[id]", params: { id: resourceId } };
+    }
+    // "Rent is due tomorrow" (recurring.due): the Recurring page, where it is paid or marked paid.
+    if (resourceType === "recurring_payment") return { pathname: "/recurring" };
     // "Your forecast has been updated" (insight.forecast_update) carries no id.
     if (resourceType === "forecast") return { pathname: "/forecast" };
     if (

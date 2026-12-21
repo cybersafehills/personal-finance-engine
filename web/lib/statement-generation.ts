@@ -1,6 +1,9 @@
 import "server-only";
+import { creditError } from "./pricing-credits";
+import { allRows } from "./all-rows";
 import { supabaseSession } from "./supabase-session-server";
 import { supabaseServer } from "./supabase-server";
+import { statementPlanUnits } from "../shared/credits.ts";
 import {
   getActiveWorkspace,
   getSpaceMemberDirectory,
@@ -37,6 +40,10 @@ import {
   toCoverageFact,
   toMathFact,
 } from "./statement-snapshot";
+import {
+  resolveStatementJobAccess,
+  type StatementJobAccess,
+} from "./statement-job-access";
 import type {
   DeleteOutcome,
   GenerateOutcome,
@@ -76,7 +83,6 @@ export type {
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const FACT_PAGE_SIZE = 1000;
 const MAX_REQUESTED_SOURCES = 100;
 const PREVIEW_SAMPLE_ROWS = 8;
 const CHILD_INSERT_CHUNK = 500;
@@ -111,6 +117,7 @@ const MESSAGES: Record<StatementErrorKind, string> = {
   too_large:
     "This period has too many transactions for a single statement. Choose a shorter range.",
   query_failed: "We couldn't read your transactions just now.",
+  credits_exhausted: "You don't have enough credits for this statement. Check Plan & billing for your reset date.",
   persist_failed: "We couldn't save the statement. Please try again.",
   not_found: "That statement no longer exists.",
 };
@@ -446,35 +453,35 @@ async function fetchFacts(
 ): Promise<
   { ok: true; rows: LedgerTxnRow[] } | { ok: false; kind: StatementErrorKind }
 > {
-  const rows: LedgerTxnRow[] = [];
-  let offset = 0;
-
-  while (true) {
-    const q = applyFactFilters(
-      baseFactQuery(
-        workspaceId,
-        period,
-        client.from("transactions").select(factSelect(TXN_COLUMNS, opts)),
-      )
-        .order("occurred_at", { ascending: true })
-        .order("created_at", { ascending: true })
-        .range(offset, offset + FACT_PAGE_SIZE - 1),
-      opts,
+  let rows: (LedgerTxnRow & { created_at: string })[];
+  try {
+    rows = await allRows<LedgerTxnRow & { created_at: string }>(
+      (after) =>
+        applyFactFilters(
+          baseFactQuery(
+            workspaceId,
+            period,
+            client.from("transactions").select(factSelect(`${TXN_COLUMNS}, created_at`, opts)),
+          )
+            .gt("id", after)
+            .order("id")
+            .limit(1000),
+          opts,
+        ),
+      MAX_STATEMENT_TRANSACTIONS + 1,
     );
-
-    const { data, error } = await q;
-    if (error) {
-      console.error("fetchFacts failed:", error.message);
-      return { ok: false, kind: "query_failed" };
-    }
-    const page = (data ?? []) as LedgerTxnRow[];
-    rows.push(...page);
-    if (page.length < FACT_PAGE_SIZE) break;
-    offset += FACT_PAGE_SIZE;
-    if (rows.length > MAX_STATEMENT_TRANSACTIONS) {
-      return { ok: false, kind: "too_large" };
-    }
+  } catch (error) {
+    console.error("fetchFacts failed:", (error as Error).message);
+    return { ok: false, kind: "query_failed" };
   }
+  if (rows.length > MAX_STATEMENT_TRANSACTIONS) {
+    return { ok: false, kind: "too_large" };
+  }
+  // Read by id, presented oldest first.
+  rows.sort((a, b) =>
+    Date.parse(a.occurred_at) - Date.parse(b.occurred_at) ||
+    Date.parse(a.created_at) - Date.parse(b.created_at)
+  );
 
   return { ok: true, rows };
 }
@@ -780,6 +787,7 @@ export async function previewStatement(
     preview: {
       statementType: req.statementType,
       scope: a.scope,
+      planUnits: statementPlanUnits(req.statementType, a.sourceIds.length),
       period: {
         label: period.label,
         startDateKey: period.startDateKey,
@@ -811,6 +819,19 @@ export async function previewStatement(
       sampleTruncated: a.math.rows.length > PREVIEW_SAMPLE_ROWS,
     },
   };
+}
+
+/**
+ * The plan-allowance cost of a request, from the accounts it resolves to (the same list the stored
+ * row will carry). If it cannot be resolved, createStatement refuses the request, so nothing is held.
+ */
+export async function statementUnits(req: StatementRequest): Promise<1 | 2> {
+  if (req.statementType === "detailed") return 2;
+  if (!validateRequestShape(req).ok) return 1;
+  const ctxRes = await resolveContext();
+  if (!ctxRes.ok) return 1;
+  const scopeRes = await resolveScopeAndSources(ctxRes.ctx, { sourceIds: req.sourceIds, filters: req.filters });
+  return scopeRes.ok ? statementPlanUnits(req.statementType, scopeRes.scope.sourceIds.length) : 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -886,7 +907,7 @@ async function persistStatement(
 
     const { data, error } = await service
       .from("statements")
-      .insert(record)
+      .insert({ ...record, status: "preparing" })
       .select("id, statement_id")
       .single();
 
@@ -920,6 +941,11 @@ async function persistStatement(
       }
     }
 
+    if (creditError(error)) {
+      const { data: existing } = await service.from("statements").select("id,statement_id").eq("workspace_id", ctx.workspace.id).eq("client_token", params.clientToken).maybeSingle();
+      if (existing) return { ok: true, id: existing.id, statementId: existing.statement_id, deduped: true };
+      return err("credits_exhausted");
+    }
     console.error("persistStatement: parent insert failed:", error?.message);
     return err("persist_failed");
   }
@@ -942,6 +968,12 @@ async function persistStatement(
       await service.from("statements").delete().eq("id", parentId);
       return err("persist_failed");
     }
+  }
+
+  const { error: finalizeError } = await service.from("statements").update({ status: "ready" }).eq("id", parentId).eq("status", "preparing");
+  if (finalizeError) {
+    await service.from("statements").delete().eq("id", parentId);
+    return err("persist_failed");
   }
 
   // Operational monitoring: a finalized statement whose balances don't
@@ -1142,6 +1174,7 @@ async function queueStatement(
         id: data.id,
         statementId: data.statement_id,
         deduped: false,
+        queued: true,
       };
     }
 
@@ -1166,6 +1199,11 @@ async function queueStatement(
       if (msg.includes("statement_id") && attempt === 0) continue;
     }
 
+    if (creditError(error)) {
+      const { data: existing } = await service.from("statements").select("id,statement_id").eq("workspace_id", ctx.workspace.id).eq("client_token", params.clientToken).maybeSingle();
+      if (existing) return { ok: true, id: existing.id, statementId: existing.statement_id, deduped: true };
+      return err("credits_exhausted");
+    }
     console.error("queueStatement: insert failed:", error?.message);
     return err("persist_failed");
   }
@@ -1190,6 +1228,7 @@ type StatementJobRow = {
   id: string;
   workspace_id: string;
   created_by: string | null;
+  client_token: string | null;
   statement_type: StatementType;
   scope: StatementScope;
   account_ids: string[] | null;
@@ -1200,6 +1239,47 @@ type StatementJobRow = {
   notify_email: string | null;
   notified_at: string | null;
 };
+
+async function loadJobAccess(
+  service: ServiceClient,
+  job: StatementJobRow,
+): Promise<StatementJobAccess & { household: boolean }> {
+  const [workspaceRes, membershipRes] = await Promise.all([
+    service.from("workspaces").select("kind").eq("id", job.workspace_id)
+      .maybeSingle(),
+    job.created_by
+      ? service.from("workspace_memberships").select("user_id")
+        .eq("workspace_id", job.workspace_id).eq("user_id", job.created_by)
+        .eq("status", "active").limit(1)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  // A failed lookup throws: the job is marked failed and nothing is read.
+  if (workspaceRes.error || membershipRes.error) {
+    throw new Error("access lookup failed");
+  }
+  const workspaceKind = (workspaceRes.data?.kind ?? null) as string | null;
+  const household = workspaceKind === "household";
+
+  let visibleSourceIds: string[] | null = null;
+  if (household && job.created_by) {
+    const { data, error } = await service.rpc("visible_source_ids_for_user", {
+      p_workspace_id: job.workspace_id,
+      p_user_id: job.created_by,
+    });
+    if (error) throw new Error("source visibility lookup failed");
+    visibleSourceIds = (data ?? []) as string[];
+  }
+
+  return {
+    ...resolveStatementJobAccess({
+      workspaceKind,
+      isActiveMember: (membershipRes.data?.length ?? 0) > 0,
+      visibleSourceIds,
+      requestedSourceIds: job.account_ids ?? [],
+    }),
+    household,
+  };
+}
 
 async function finalizeStatementJob(
   service: ServiceClient,
@@ -1212,8 +1292,16 @@ async function finalizeStatementJob(
       job.timezone,
     );
     const filters = normalizeFilters(job.filters ?? undefined);
-    const accountIds = job.account_ids ?? [];
-    const restrictToSources = accountIds.length > 0;
+    const access = await loadJobAccess(service, job);
+    if (!access.ok) {
+      await service.from("statements").update({
+        status: "failed",
+        failure_reason:
+          "These accounts are no longer available to the person who asked for this statement.",
+      }).eq("id", job.id).eq("status", "generating");
+      return false;
+    }
+    const { sourceIds: accountIds, restrictToSources } = access;
 
     // Idempotency: drop any children from a previous partial run.
     await service.from("statement_transactions").delete().eq(
@@ -1227,6 +1315,8 @@ async function finalizeStatementJob(
       direction: filters.direction,
       category: filters.category,
       merchant: filters.merchant,
+      participantUserId: filters.participantUserId,
+      tag: filters.tag,
     });
     if (!factsRes.ok) throw new Error(`fact fetch: ${factsRes.kind}`);
     const rows = factsRes.rows;
@@ -1244,16 +1334,22 @@ async function finalizeStatementJob(
       ? await service
         .from("financial_sources")
         .select(
-          "id, display_name, provider, source_type, currency, masked_identifier",
+          "id, display_name, provider, source_type, currency, masked_identifier, owner_user_id",
         )
         .in("id", accountIds)
-      : { data: [] as SourceRow[] };
-    const scopedDescriptors = ((srcRows ?? []) as SourceRow[]).map(
-      toDescriptor,
+      : { data: [] };
+    // A schedule row can name any id, so outside a household (whose ids were
+    // checked above) only describe the creator's accounts and ones the rows
+    // actually came from.
+    const rowSourceIds = new Set(rows.map((r) => r.financial_source_id));
+    const sources = ((srcRows ?? []) as (SourceRow & {
+      owner_user_id: string | null;
+    })[]).filter((s) =>
+      access.household || s.owner_user_id === job.created_by ||
+      rowSourceIds.has(s.id)
     );
-    const currencies = Array.from(
-      new Set(((srcRows ?? []) as SourceRow[]).map((s) => s.currency)),
-    );
+    const scopedDescriptors = sources.map(toDescriptor);
+    const currencies = Array.from(new Set(sources.map((s) => s.currency)));
     const currencyHint = currencies.length === 1 ? currencies[0] : "RWF";
 
     const scope: ScopeResult = {
@@ -1286,6 +1382,8 @@ async function finalizeStatementJob(
 
     const { error: upErr } = await service.from("statements").update({
       ...buildStatementFinancials(assembly.math, currencyHint),
+      // Record what was actually read: the read rule tests these accounts.
+      account_ids: accountIds,
       source_metadata: assembly.source,
       coverage_metadata: assembly.coverage,
       status: "ready",
@@ -1365,7 +1463,7 @@ export async function runStatementJobsTick(): Promise<
   const { data, error } = await service
     .from("statements")
     .select(
-      "id, workspace_id, created_by, statement_type, scope, account_ids, filters, period_start, period_end, timezone, notify_email, notified_at",
+      "id, workspace_id, created_by, client_token, statement_type, scope, account_ids, filters, period_start, period_end, timezone, notify_email, notified_at",
     )
     .eq("status", "generating")
     .lt("created_at", cutoff)
@@ -1383,7 +1481,7 @@ export async function runStatementJobsTick(): Promise<
   for (const job of jobs) {
     if (await finalizeStatementJob(service, job)) finalized += 1;
     else failed += 1;
-  }
+    }
   return { picked: jobs.length, finalized, failed };
 }
 

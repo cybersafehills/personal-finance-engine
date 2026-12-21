@@ -1,6 +1,6 @@
 // A person's profile avatar: initials, a curated sticker, or their own photo.
 // A port of the phone app's features/profile/model.ts. The database check
-// constraint on profiles.profile_avatar (5 colours, 8 stickers, the photo path
+// constraint on profiles.profile_avatar (5 colours, a sticker slug, the photo path
 // pattern) is the source of truth; this only decides what the UI may show and
 // send. Account appearance only - never used for authorization.
 
@@ -14,22 +14,28 @@ export const AVATAR_COLORS = {
 export type AvatarColor = keyof typeof AVATAR_COLORS;
 export const AVATAR_COLOR_KEYS = Object.keys(AVATAR_COLORS) as AvatarColor[];
 
-export const STICKERS = [
-  { id: "sparkles", glyph: "✨", label: "Sparkles" },
-  { id: "sun", glyph: "☀️", label: "Sun" },
-  { id: "leaf", glyph: "🌿", label: "Leaf" },
-  { id: "mountain", glyph: "🏔️", label: "Mountain" },
-  { id: "rocket", glyph: "🚀", label: "Rocket" },
-  { id: "coffee", glyph: "☕", label: "Coffee" },
-  { id: "cat", glyph: "🐱", label: "Cat" },
-  { id: "wave", glyph: "🌊", label: "Wave" },
-] as const;
+import { isStickerId, LEGACY_STICKERS, PEOPLE_STICKERS } from "./stickers.ts";
+export {
+  SKIN_TONES,
+  STICKER_CATEGORIES,
+  stickerById,
+  stickerForKey,
+  stickersFor,
+} from "./stickers.ts";
+
+/** Every valid sticker: the original eight plus the people catalogue (same ids as the phone). */
+export const STICKERS: readonly { id: string; glyph: string; label: string }[] = [
+  ...LEGACY_STICKERS,
+  ...PEOPLE_STICKERS,
+];
 
 export type Avatar = {
   kind: "initials" | "sticker" | "photo";
   color: AvatarColor;
   sticker: string | null;
   path: string | null;
+  /** Set when the person picked initials themselves, so the phone does not assign a sticker. */
+  chosen?: true;
 };
 
 export const DEFAULT_AVATAR: Avatar = {
@@ -63,7 +69,7 @@ export function parseAvatar(raw: unknown, userId: string): Avatar {
     typeof r.color === "string" && Object.hasOwn(AVATAR_COLORS, r.color)
       ? (r.color as AvatarColor)
       : "indigo";
-  if (r.kind === "sticker" && STICKERS.some((s) => s.id === r.sticker)) {
+  if (r.kind === "sticker" && isStickerId(r.sticker)) {
     return { kind: "sticker", color, sticker: r.sticker as string, path: null };
   }
   if (
@@ -72,6 +78,7 @@ export function parseAvatar(raw: unknown, userId: string): Avatar {
   ) {
     return { kind: "photo", color, sticker: null, path: r.path };
   }
+  if (r.kind === "initials" && r.chosen === true) return { ...DEFAULT_AVATAR, color, chosen: true };
   return { ...DEFAULT_AVATAR, color };
 }
 

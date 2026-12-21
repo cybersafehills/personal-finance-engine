@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { useState } from "react";
 
 import { MenuGroup, MenuRow } from "@/features/settings/MenuUI";
@@ -10,6 +11,7 @@ export function PhoneAlerts() {
   const { data, error, refresh } = useQuery(isPushEnabled);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const t = useMessages().insights.push;
   async function toggle(next: boolean) {
     if (busy || data === null) return;
     setBusy(true);
@@ -20,10 +22,10 @@ export function PhoneAlerts() {
         if (!result.ok) setMessage(result.message);
       } else await disablePush();
       refresh();
-    } catch { setMessage("Couldn't update phone alerts. Please try again."); }
+    } catch { setMessage(t.updateFailed); }
     finally { setBusy(false); }
   }
-  return <MenuGroup title="On this phone" footer={message ?? error ?? (pushSupported ? "Receive notifications on this phone. Your in-app inbox stays available when alerts are off." : "Phone alerts need the app installed on a real phone.")}>
-    <MenuRow icon="bell" label="Phone alerts" toggle={!!data} onToggle={toggle} toggleDisabled={!pushSupported || busy || data === null} />
+  return <MenuGroup title={t.onThisPhone} footer={message ?? error ?? (pushSupported ? t.supportedFooter : t.unsupportedFooter)}>
+    <MenuRow icon="smartphone" label={t.alerts} toggle={!!data} onToggle={toggle} toggleDisabled={!pushSupported || busy || data === null} />
   </MenuGroup>;
 }

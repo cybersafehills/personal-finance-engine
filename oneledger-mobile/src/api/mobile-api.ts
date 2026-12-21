@@ -1,5 +1,22 @@
 import { bearerGet, bearerPost, failureForOutcome } from "@/api/bearer";
 import { parseBudgetsResponse, type BudgetsResult } from "@/features/budgets/parse";
+import { settleAttempt, type AttemptResult } from "@/features/credits/attempt";
+import { parseQuoteResponse, type AppQuoteService, type QuoteResult } from "@/features/credits/quote";
+import { parseCreditSummaryResponse, type CreditSummaryResult } from "@/features/credits/summary";
+import {
+  parseLenderCreateResult,
+  parseLenderDocumentResponse,
+  parseLenderSummariesResponse,
+  type LenderDocumentResult,
+  type LenderMonths,
+  type LenderSummariesResult,
+} from "@/features/lender-summary/parse";
+import {
+  parseAssessmentCreateResult,
+  parseAssessmentsResponse,
+  type Assessment,
+  type AssessmentsResult,
+} from "@/features/ai-assessment/parse";
 import {
   parseDownloadResponse,
   parseStatementsResponse,
@@ -24,7 +41,7 @@ import {
   type SaveOnResult,
 } from "@/features/save-on/parse";
 import { parseSavingsResponse, type SaveOnSavings } from "@/features/save-on/savings";
-import type { SaveOnLevels, SaveOnOffer, SaveOnPlan, SaveOnPrefs } from "@/features/save-on/types";
+import type { SaveOnLevels, SaveOnOffer, SaveOnPlan, SaveOnPrefs, SingleTransferFee } from "@/features/save-on/types";
 import { parseCategoriesResponse, type CategoriesResult } from "@/features/categories/parse";
 import {
   parseRulesResponse,
@@ -83,6 +100,7 @@ import { withTimeout } from "@/lib/with-timeout";
 // MFA-gated mutations later).
 
 import { SIGN_IN_UNREACHABLE } from "@/features/auth/sign-in-problem";
+import { getMessages } from "@/i18n/messages";
 
 export type SignInResponse =
   | {
@@ -122,7 +140,7 @@ export function parseSignInResponse(
   if (status === 404) {
     return {
       ok: false,
-      message: "Sign-in from the app isn't available yet.",
+      message: getMessages().account.signInApi.unavailable,
     };
   }
 
@@ -187,8 +205,11 @@ export async function fetchInsights(params: {
   accountIds?: string[];
   compare?: boolean;
   granularity?: "day" | "week" | "month";
+  /** The person chose these dates themselves; some plans don't include that. */
+  custom?: boolean;
 }): Promise<InsightsResult> {
   const q = new URLSearchParams({ from: params.from, to: params.to, tz: "Africa/Kigali" });
+  if (params.custom) q.set("period", "custom");
   for (const id of params.accountIds ?? []) q.append("account_id", id);
   if (params.compare) q.set("compare", "previous");
   if (params.granularity) q.set("granularity", params.granularity);
@@ -291,12 +312,13 @@ const intentFailure = (result: Exclude<Awaited<ReturnType<typeof bearerGet>>, { 
 
 export type CreatePayIntentBody = {
   networkSlug?: "ekash";
-  paymentType: "pay_person" | "pay_merchant";
+  paymentType: "pay_person" | "pay_merchant" | "buy_airtime" | "buy_electricity";
   amountMinor: number;
   idempotencyKey: string;
   recipientName?: string;
   recipientMsisdn?: string;
   merchantCode?: string;
+  meterNumber?: string;
   sourceAccountId?: string;
 };
 
@@ -516,7 +538,7 @@ export type SaveOnOfferBody = {
 };
 
 /** Is there a split to suggest for this amount? Read-only; the server decides the parts. */
-export async function fetchSaveOnOffer(body: SaveOnOfferBody): Promise<SaveOnResult<{ offer: SaveOnOffer | null }>> {
+export async function fetchSaveOnOffer(body: SaveOnOfferBody): Promise<SaveOnResult<{ offer: SaveOnOffer | null; fee: SingleTransferFee | null }>> {
   const result = await bearerPost("/api/mobile/pay/splits/offer", body);
   if (result.kind !== "response") return saveOnFailure(result);
   return parseOfferResponse(result.status, result.body);
@@ -569,4 +591,78 @@ export async function fetchSaveOnSavings(): Promise<SaveOnResult<{ savings: Save
   const result = await bearerGet("/api/mobile/pay/splits/savings");
   if (result.kind !== "response") return saveOnFailure(result);
   return parseSavingsResponse(result.status, result.body);
+}
+
+// ---------------------------------------------------------------------------
+// Paid services (OneLedger Credits): lender summary and AI assessment. Both are dark behind their
+// own server flags and sold only through credits; the server decides every charge.
+// ---------------------------------------------------------------------------
+
+/** A paid request can run up to a minute on the server; wait a little longer before giving up. */
+const PAID_REQUEST_TIMEOUT_MS = 75_000;
+
+async function postPaid(path: string, body: unknown) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), PAID_REQUEST_TIMEOUT_MS);
+  try {
+    return await bearerPost(path, body, controller.signal);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/** What one use of a paid service would cost in this Space. Read-only: nothing is held or charged. */
+export async function fetchCreditQuote(service: AppQuoteService, units: 1 | 2 = 1): Promise<QuoteResult> {
+  // Two units: a detailed or multi-account statement, so the price shown is the price charged.
+  const result = await bearerGet(`/api/mobile/credits/quote?service=${service}${units === 2 ? "&units=2" : ""}`);
+  if (result.kind !== "response") return { ok: false, message: failureForOutcome(result, "The price").message };
+  return parseQuoteResponse(result.status, result.body, service);
+}
+
+/** This Space's past lender summaries, newest first. */
+export async function fetchLenderSummaries(): Promise<LenderSummariesResult> {
+  const result = await bearerGet("/api/mobile/lender-summaries");
+  if (result.kind !== "response") return { ok: false, ...failureForOutcome(result, "The lender summary") };
+  return parseLenderSummariesResponse(result.status, result.body);
+}
+
+/** Creates (and pays for) a lender summary. Reuse `clientToken` only after a no-response failure. */
+export async function createLenderSummary(
+  months: LenderMonths,
+  clientToken: string,
+): Promise<AttemptResult<{ id: string; deduped: boolean }>> {
+  const result = await postPaid("/api/mobile/lender-summaries", { months, clientToken });
+  return settleAttempt(result, parseLenderCreateResult, "The lender summary");
+}
+
+/** One stored lender summary as a PDF (base64). Never charged. */
+export async function fetchLenderSummaryDocument(id: string): Promise<LenderDocumentResult> {
+  const result = await bearerGet(`/api/mobile/lender-summaries/${encodeURIComponent(id)}/document`);
+  if (result.kind !== "response") return { ok: false, message: failureForOutcome(result, "That summary").message };
+  return parseLenderDocumentResponse(result.status, result.body);
+}
+
+/** This Space's past AI assessments, newest first, with the disclaimer to show. */
+export async function fetchAiAssessments(): Promise<AssessmentsResult> {
+  const result = await bearerGet("/api/mobile/ai-assessments");
+  if (result.kind !== "response") return { ok: false, ...failureForOutcome(result, "The AI assessment") };
+  return parseAssessmentsResponse(result.status, result.body);
+}
+
+/** Requests (and pays for) an AI assessment. Reuse `clientToken` only after a no-response failure. */
+export async function createAiAssessment(
+  clientToken: string,
+): Promise<AttemptResult<{ assessment: Assessment; duplicate: boolean; disclaimer: string }>> {
+  const result = await postPaid("/api/mobile/ai-assessments", { clientToken });
+  return settleAttempt(result, parseAssessmentCreateResult, "The AI assessment", "aiAssessment");
+}
+
+/** The signed-in person's credits: balance, where they came from, what expires, and recent activity. */
+export async function fetchCreditSummary(): Promise<CreditSummaryResult> {
+  const result = await bearerGet("/api/mobile/credits");
+  if (result.kind !== "response") {
+    const f = failureForOutcome(result, "Your credits");
+    return { ok: false, message: f.message, reason: f.reason === "unavailable" ? "unavailable" : "failed" };
+  }
+  return parseCreditSummaryResponse(result.status, result.body);
 }

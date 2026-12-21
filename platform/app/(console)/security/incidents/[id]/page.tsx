@@ -6,6 +6,7 @@ import { Card, ErrorState, PageHeader, StatusPill, buttonCls, ghostButtonCls, in
 import { consoleRpc, requireSession } from "../../../../../lib/console/access";
 import { formatDateTime, humanizeAction } from "../../../../../lib/format";
 import { addUpdate, setIncidentStatus } from "../actions";
+import { SubmitButton } from "../../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Incident" };
 
@@ -50,7 +51,7 @@ export default async function IncidentPage({ params, searchParams }: { params: P
               <input type="hidden" name="id" value={i.id} />
               <select name="kind" className={`${inputCls} w-full sm:w-64`} aria-label="Entry type"><option value="update">Investigation update</option><option value="containment">Containment action</option></select>
               <textarea name="body" required maxLength={2000} rows={3} className={`${inputCls} h-auto w-full py-2`} aria-label="Entry" />
-              <button className={buttonCls}>Add entry</button>
+              <SubmitButton className={buttonCls}>Add entry</SubmitButton>
             </form>
           </Card>
         </div>
@@ -60,7 +61,7 @@ export default async function IncidentPage({ params, searchParams }: { params: P
               <input type="hidden" name="id" value={i.id} />
               <select name="status" className={`${inputCls} w-full`} aria-label="New status">{(NEXT[i.status] ?? []).map((s) => <option key={s} value={s}>{s}</option>)}</select>
               <input name="note" maxLength={500} placeholder="Note (required to resolve)" className={`${inputCls} w-full`} />
-              <button className={`${ghostButtonCls} w-full`}>Update status</button>
+              <SubmitButton className={`${ghostButtonCls} w-full`}>Update status</SubmitButton>
             </form>
           </Card>
           <Link href="/platform/health" className={`${ghostButtonCls} w-full`}>Check System Health</Link>

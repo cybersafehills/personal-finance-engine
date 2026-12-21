@@ -14,13 +14,13 @@ production data. "Switch set" means the name exists in production, not that it i
 | # | Feature as listed | Plans | What exists | What to build | Done when |
 |---|---|---|---|---|---|
 | 1 | Daily financial summaries | All | Report generation and email delivery (`web/lib/report-generation.ts`, `report-delivery.ts`, `web/app/api/cron/`). Both run unless switched off | Confirm the scheduled job exists in production. Decide whether a summary also arrives as a phone notification (push is off unless its switch is set) | A real account receives a correct summary two days running |
-| 2 | Multi-wallet intelligence | VIP, Business | Wallet list, combined home balance, per-wallet forecast (`web/lib/intelligence/wallet-forecast.ts`) | A view that compares and explains activity across wallets | Someone with two wallets sees one combined analysis, with transfers between own wallets not counted twice |
+| 2 | Multi-wallet intelligence | VIP, Business | **Built 2026-12-16** (`/insights/wallets`, app "All wallets together"). Wallet list, combined home balance, per-wallet forecast (`web/lib/intelligence/wallet-forecast.ts`) | A view that compares and explains activity across wallets | Someone with two wallets sees one combined analysis, with transfers between own wallets not counted twice |
 | 3 | Trend analysis and unusual-transaction insights | VIP, Business | Trends chart on the app's Home, Insights page, unusual-amount detection (`web/lib/intelligence/anomaly.ts`). Switches set: `INSIGHTS_CENTER_ENABLED`, `INTELLIGENCE_ENABLED` | Check both switches are on, show unusual transactions on the phone as well as the web, tune against real histories | An out-of-pattern payment is flagged and a normal month raises no false alarm |
-| 4 | Custom analysis periods | VIP, Business | "Custom dates" on the web Insights page; custom range on the app's Home trends chart | I found none on the app's Insights screens. Add it there | The same dates give the same totals on web and phone |
-| 5 | Advanced financial automation | VIP, Business | Categorisation rules, scheduled statements and exports | **Your decision first:** say what "advanced" means, in two or three concrete automations | Each named automation runs unattended and can be undone |
-| 6 | Business cash-flow analysis and summaries | Business | Business spaces. I found no business-specific analysis | Money in and out for the business Space, by period and category, with a summary to export | A business Space shows its own cash flow, separate from personal money |
-| 7 | Customer and merchant intelligence | Business | People and merchant directory (web `/people`, app People screen) | Business views: who pays you, who you pay, how often, how much | A business can name its top customers and suppliers for a period |
-| 8 | Authorised users (up to 3) | Business | Invites, roles (owner, admin, member, viewer), member removal, app Members screen | I found no 3-user limit. Add it | A fourth invite is refused; each role can only do what it should |
+| 4 | Custom analysis periods | VIP, Business | **Built 2026-12-16** in the app too. "Custom dates" on the web Insights page; custom range on the app's Home trends chart | I found none on the app's Insights screens. Add it there | The same dates give the same totals on web and phone |
+| 5 | Advanced financial automation | VIP, Business | **Later, no longer listed** (`docs/future-work/plan-features-later.md`). Categorisation rules, scheduled statements and exports | **Your decision first:** say what "advanced" means, in two or three concrete automations | Each named automation runs unattended and can be undone |
+| 6 | Business cash-flow analysis and summaries | Business | **Built 2026-12-16** (`/insights/business`, app "Business cash flow"). Business spaces. I found no business-specific analysis | Money in and out for the business Space, by period and category, with a summary to export | A business Space shows its own cash flow, separate from personal money |
+| 7 | Customer and merchant intelligence | Business | **Later, no longer listed** (`docs/future-work/plan-features-later.md`). People and merchant directory (web `/people`, app People screen) | Business views: who pays you, who you pay, how often, how much | A business can name its top customers and suppliers for a period |
+| 8 | Authorised users (up to 3) | Business | Invites, roles (owner, admin, member, viewer), member removal, app Members screen | Built and switched off: 3 including the owner, pending invites count (`docs/plan-limits.md`). Turn on before listing | A fourth invite is refused; each role can only do what it should |
 
 ## B. Strengthen (these were labelled "Limited rollout")
 
@@ -33,7 +33,7 @@ production data. "Switch set" means the name exists in production, not that it i
 
 ## C. Also needed, or the listing will not hold up
 
-1. **Plan limits are not enforced.** I found the workspace's plan read only to display
+1. **Plan limits are built but switched off** (see `docs/plan-limits.md`: wallets, budgets, goals, Business people, and the forecasting, trend and custom-period rows; each behind its own off switch). Original finding: **not enforced.** I found the workspace's plan read only to display
    it (web billing page, app plan screen). I found nothing that applies "up to 5 wallets", 5 budgets, 3 goals, VIP-only
    features or the 3-user limit.
 2. **Plan names disagree.** The website sells Personal, VIP and Business
@@ -61,3 +61,7 @@ production data. "Switch set" means the name exists in production, not that it i
 4. Reinforce capture and payments: 9, 11.
 5. Build the new views: 2, 6, 7.
 6. Clear the "Coming soon" options (C4).
+
+## Plan table (as enforced once switched on)
+
+See `docs/plan-limits.md` for the limits table, the claims that become true, and the claims still not enforced (the role-based access split).

@@ -72,7 +72,8 @@ export type MoreIconKey =
   | "forecast"
   | "fees"
   | "saveOn"
-  | "guides";
+  | "guides"
+  | "recurring";
 
 export type MoreItem = {
   href: string;
@@ -97,6 +98,7 @@ export type MoreRequirement =
   | "forecast"
   | "feeCalculator"
   | "paySplits"
+  | "recurring"
   | "statements"
   | "bills"
   | "ussdDirectory"
@@ -155,6 +157,16 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
       { href: "/reports", hint: "daily financial summaries statements", label: "Reports", icon: "reports", surface: "reports" },
       { href: "/settings/sources", hint: "accounts banks mobile money import", label: "Connected sources", icon: "sources", surface: "sources" },
       { href: "/bills", hint: "invoices receipts expenses", label: "Bills", icon: "bills", surface: "bills", requires: "bills" },
+      // Rent, fees, subscriptions and salary declared to come round again
+      // (RECURRING_PAYMENTS_ENABLED + allowlist). Every Space kind, so no surface.
+      {
+        href: "/recurring",
+        hint: "rent fees subscriptions salary reminders repeat",
+        label: "Recurring payments",
+        icon: "recurring",
+        surface: null,
+        requires: "recurring",
+      },
       // People & merchants (OneLedger 3.0): gated by COUNTERPARTIES_ENABLED
       // (+ allowlist) only, so it is absent - not merely disabled - when off.
       { href: "/people", hint: "who you pay and who pays you contacts", label: "People and merchants", icon: "people", surface: null, requires: "counterparties" },
@@ -275,6 +287,7 @@ export const MORE_MENU_PREFIXES = [
   "/categories",
   "/reports",
   "/bills",
+  "/recurring",
   "/people",
   "/wallets",
   "/insights",

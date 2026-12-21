@@ -1,3 +1,4 @@
+import { owesReenrollment, owesSecondFactor } from "../lib/auth/step-up";
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 // `geist/font/sans` is `next/font/local` over the woff2 files bundled in
@@ -84,8 +85,18 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const supabase = await supabaseSession();
   const {
-    data: { user },
+    data: { user: authUser },
   } = await supabase.auth.getUser();
+  // Until the two-step code is entered the shell behaves as signed out, so
+  // the code page itself loads and shows none of the account's data.
+  const accessToken = authUser?.factors?.length || authUser?.app_metadata?.mfa_reenroll
+    ? (await supabase.auth.getSession()).data.session?.access_token
+    : null;
+  const owesCode = authUser
+    ? owesReenrollment(accessToken, authUser.app_metadata) ||
+      (!!authUser.factors?.length && owesSecondFactor(accessToken, authUser.factors))
+    : false;
+  const user = owesCode ? null : authUser;
 
   // Documented kill switch for the branded opening screen. Also how the
   // e2e suite opts out globally so the splash never interferes with the

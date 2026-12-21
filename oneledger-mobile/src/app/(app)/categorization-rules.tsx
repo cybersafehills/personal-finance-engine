@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -13,6 +14,8 @@ import { space } from "@/theme/tokens";
 // own wording). You can pause or resume a rule here; creating, editing,
 // reordering and applying to history stay on the web.
 export default function CategorizationRules() {
+  const msg = useMessages();
+  const t = msg.activity.rules;
   const { active } = useActiveSpace();
   const load = useCallback(() => fetchRules(), []);
   const { data, loading, refresh } = useQuery(load);
@@ -38,7 +41,7 @@ export default function CategorizationRules() {
 
   return (
     <Screen>
-      <ScreenHeader title="Rules" subtitle="Automatic categorization, checked top to bottom" />
+      <ScreenHeader title={t.title} subtitle={t.subtitle} />
 
       {error ? (
         <Card>
@@ -50,48 +53,48 @@ export default function CategorizationRules() {
 
       {loading && !data ? (
         <Text variant="label" color="textMuted">
-          Loading…
+          {msg.common.loading}
         </Text>
       ) : data && !data.ok ? (
         <EmptyState
           title={data.message}
           action={
             data.reason === "unavailable" ? undefined : (
-              <Button label="Try again" variant="secondary" onPress={refresh} />
+              <Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} />
             )
           }
         />
       ) : data && data.rules.length === 0 ? (
         <EmptyState
           variant="setup"
-          title="No rules yet"
-          description="Create a rule on the web to categorize matching transactions as they come in."
+          title={t.none}
+          description={t.noneDetail}
         />
       ) : data ? (
         data.rules.map((rule) => (
           <Card key={rule.id} style={{ gap: space[2] }}>
             <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: space[2] }}>
               <View style={{ flexShrink: 1, gap: space[1] }}>
-                <Text variant="bodyStrong">{rule.title}</Text>
+                <Text variant="bodyStrong">{t.server(rule.title)}</Text>
                 <Text variant="label" color="textSecondary">
-                  {rule.categoryLabel}
+                  {msg.activity.categoryName(rule.categoryLabel)}
                 </Text>
               </View>
-              {!rule.active ? <Badge variant="attention">Paused</Badge> : null}
+              {!rule.active ? <Badge variant="attention">{t.paused}</Badge> : null}
             </View>
             <Text variant="caption" color="textMuted">
               {rule.summary}
             </Text>
             <Text variant="caption" color="textMuted">
-              {[rule.originLabel, rule.scopeLabel, rule.matchedLabel].filter(Boolean).join(" · ")}
+              {[rule.originLabel, rule.scopeLabel, rule.matchedLabel].flatMap((label) => (label ? [t.server(label)] : [])).join(" · ")}
             </Text>
             <Button
-              label={rule.active ? "Pause" : "Resume"}
+              label={rule.active ? t.pause : t.resume}
               variant="secondary"
               loading={busyId === rule.id}
               disabled={busyId !== null || !active}
               onPress={() => toggle(rule)}
-              accessibilityLabel={`${rule.active ? "Pause" : "Resume"} rule ${rule.title}`}
+              accessibilityLabel={(rule.active ? t.pauseRule : t.resumeRule)(t.server(rule.title))}
             />
           </Card>
         ))

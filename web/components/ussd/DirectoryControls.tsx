@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { providerLogo } from "../../shared/institutions";
+import { ProviderLogo } from "../brand/ProviderLogo";
+import { ProviderPicker } from "./ProviderPicker";
 import { messages } from "../../lib/ussd/messages";
 import {
   CATEGORY_LABELS,
@@ -18,8 +21,11 @@ const t = messages().ussd;
  */
 export function DirectoryControls({
   providers,
+  serviceCount,
 }: {
-  providers: { slug: string; display_name: string }[];
+  providers: { slug: string; display_name: string; categories: string[] }[];
+  /** How many services match the current filters. */
+  serviceCount: number;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -30,6 +36,18 @@ export function DirectoryControls({
 
   const category = params.get("category") ?? "";
   const provider = params.get("provider") ?? "";
+  const chosen = providers.find((p) => p.slug === provider);
+  // Only providers with something to show in the chosen category.
+  const offered = category ? providers.filter((p) => p.categories.includes(category)) : providers;
+  const servicesText = `${serviceCount} ${serviceCount === 1 ? "service" : "services"}`;
+
+  // Choosing a provider swaps the picker for its card (and back), taking the
+  // pressed button with it: keep keyboard focus here rather than lose it.
+  const providerArea = useRef<HTMLDivElement>(null);
+  function chooseProvider(slug: string) {
+    providerArea.current?.focus({ preventScroll: true });
+    apply({ provider: slug });
+  }
 
   function apply(next: Record<string, string>) {
     const sp = new URLSearchParams(params.toString());
@@ -76,6 +94,29 @@ export function DirectoryControls({
           className="w-full min-w-0 rounded-control border border-border-subtle bg-surface px-3 py-2.5 text-base text-text-primary outline-none focus:border-accent md:text-sm"
         />
       </label>
+      <div ref={providerArea} tabIndex={-1} className="outline-none">
+        <p role="status" className="sr-only">
+          {chosen ? `${chosen.display_name}, ${servicesText}` : ""}
+        </p>
+        {chosen
+          ? (
+            <div className="flex items-center gap-3 rounded-card border border-border-subtle bg-surface p-3">
+              <ProviderLogo logo={providerLogo(chosen.slug)} name={chosen.display_name} size={56} />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-text-primary">{chosen.display_name}</p>
+                <p className="text-sm text-text-muted">{servicesText}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => chooseProvider("")}
+                className="min-h-11 shrink-0 rounded-control px-2 text-sm font-medium text-accent hover:underline"
+              >
+                {t.allProviders}
+              </button>
+            </div>
+          )
+          : <ProviderPicker providers={offered} onPick={chooseProvider} />}
+      </div>
       <div className="flex flex-wrap gap-2">
         <label className="flex min-w-0 items-center gap-1.5 text-sm">
           <span className="shrink-0 text-text-muted">{t.categoryLabel}</span>
@@ -88,21 +129,6 @@ export function DirectoryControls({
             {DIRECTORY_CATEGORIES.map((c: DirectoryCategory) => (
               <option key={c} value={c}>
                 {CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex min-w-0 items-center gap-1.5 text-sm">
-          <span className="shrink-0 text-text-muted">{t.providerLabel}</span>
-          <select
-            value={provider}
-            onChange={(e) => apply({ provider: e.target.value })}
-            className="min-w-0 max-w-full rounded-control border border-border-subtle bg-surface px-2 py-1.5 text-base text-text-primary outline-none focus:border-accent md:text-sm"
-          >
-            <option value="">{t.allProviders}</option>
-            {providers.map((p) => (
-              <option key={p.slug} value={p.slug}>
-                {p.display_name}
               </option>
             ))}
           </select>

@@ -1,14 +1,19 @@
 import { supabase } from "@/api/supabase";
+import { planLimitOutcome, planLimitText } from "@/features/plan/limit-message";
 import { selectedWorkspaceId } from "@/features/spaces/selected-space";
+import { getMessages } from "@/i18n/messages";
+
+const errors = () => getMessages().spaces.wallets.errors;
+
 export async function makeDefaultWallet(accountId: string) {
-  if (!supabase) return { ok: false, message: "The app isn't connected yet." };
+  if (!supabase) return { ok: false, message: errors().notConnected };
   const { error } = await supabase.rpc("set_default_wallet", { p_workspace_id: selectedWorkspaceId(), p_account_id: accountId });
-  return error ? { ok: false, message: "Couldn't change the default. Check your access and two-step verification, then try again." } : { ok: true };
+  return error ? { ok: false, message: errors().defaultFailed } : { ok: true };
 }
 export async function addWallet(input: { name: string; provider: string; currency: string }) {
-  if (!supabase) return { ok: false, message: "The app isn't connected yet." };
+  if (!supabase) return { ok: false, message: errors().notConnected };
   const { data, error } = await supabase.rpc("create_supported_wallet", { p_workspace_id: selectedWorkspaceId(), p_name: input.name.trim(), p_provider: input.provider, p_currency: input.currency });
-  return error ? { ok: false, message: "Couldn't add this wallet. Only the owner of a Personal or organization Space can add it here. Check your connection and two-step verification." } : { ok: true, id: data as string };
+  return error ? { ok: false, message: planLimitOutcome(error) ? planLimitText(planLimitOutcome(error)!.error) : errors().addFailed } : { ok: true, id: data as string };
 }
 
 type WalletEdit =
@@ -16,7 +21,7 @@ type WalletEdit =
   | { action: "archive" | "restore" };
 
 export async function manageWallet(accountId: string, edit: WalletEdit) {
-  if (!supabase) return { ok: false as const, message: "The app isn't connected yet." };
+  if (!supabase) return { ok: false as const, message: errors().notConnected };
   try {
     const { error } = await supabase.rpc("manage_wallet", {
       p_workspace_id: selectedWorkspaceId(),
@@ -26,10 +31,10 @@ export async function manageWallet(accountId: string, edit: WalletEdit) {
     });
     if (!error) return { ok: true as const };
     if (error.message === "mfa_required") {
-      return { ok: false as const, message: "Verify your two-step sign-in before changing this wallet." };
+      return { ok: false as const, message: errors().mfa };
     }
   } catch {
     // Connection loss and a changed Space use the same retry state.
   }
-  return { ok: false as const, message: "Couldn't update this wallet. Check your access and connection, then try again." };
+  return { ok: false as const, message: errors().updateFailed };
 }

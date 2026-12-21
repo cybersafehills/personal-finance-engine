@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
+import { OfflineContext, type OfflineValue } from "@/offline/offline-context";
 import CategoryPicker from "@/app/(app)/category/[id]";
 import { ReviewActionError } from "@/features/review/actions";
 import type { TransactionRow } from "@/features/transactions/queries";
@@ -120,6 +121,18 @@ describe("Category picker screen", () => {
 
     expect(await screen.findByText("Category set to Food")).toBeTruthy();
     expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it("says the phone is offline when that is why the rule was not saved", async () => {
+    mockGetTransaction.mockResolvedValue(txn());
+    mockCorrect.mockResolvedValue({ ruleSaved: false });
+    const value = { status: { kind: "offline", label: "Offline", detail: "" } } as OfflineValue;
+    await render(<OfflineContext.Provider value={value}><CategoryPicker /></OfflineContext.Provider>);
+
+    await fireEvent.press(await screen.findByText("Food"));
+    await fireEvent.press(screen.getByText("Save as Food"));
+
+    expect(await screen.findByText(/You're offline\. The category is saved on this phone/)).toBeTruthy();
   });
 
   it("keeps the picker and shows the reason when saving fails", async () => {

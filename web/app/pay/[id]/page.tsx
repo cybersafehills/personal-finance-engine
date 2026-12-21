@@ -155,6 +155,7 @@ export default async function PaymentIntentPage({
         serviceCode={
           serviceCode
             ? {
+                state: serviceCode.state,
                 ussd_template: serviceCode.ussd_template,
                 accepts_parameters: serviceCode.accepts_parameters,
                 slug: serviceCode.slug,

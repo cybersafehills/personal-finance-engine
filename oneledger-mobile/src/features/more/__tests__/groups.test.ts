@@ -67,12 +67,12 @@ describe("parseMoreFlags", () => {
 
 describe("Pay & Services rows", () => {
   it("shows Payment activity, templates and the USSD directory only where the server has them on", () => {
-    for (const label of ["Payment activity", "Payment templates", "USSD directory"]) {
+    for (const label of ["Payment activity", "Payment templates", "My Banks", "USSD directory"]) {
       expect(labels(null)).not.toContain(label);
       expect(labels({ assistedPay: false, ussdDirectory: false })).not.toContain(label);
     }
     expect(labels({ assistedPay: true, ussdDirectory: true })).toEqual(
-      expect.arrayContaining(["Payment activity", "Payment templates", "USSD directory"]),
+      expect.arrayContaining(["Payment activity", "Payment templates", "My Banks", "USSD directory"]),
     );
     expect(labels({ assistedPay: true })).not.toContain("USSD directory");
   });
@@ -99,5 +99,27 @@ describe("Save On in More", () => {
   it("reads the flag from the server's config", () => {
     expect(parseMoreFlags(200, { ok: true, config: { paySplits: true } })).toMatchObject({ paySplits: true });
     expect(parseMoreFlags(200, { ok: true, config: { paySplits: "yes" } })).toEqual({});
+  });
+});
+
+describe("Paid services in More (dark by default)", () => {
+  it.each([
+    ["Lender summary", "lenderSummary", "/lender-summary"],
+    ["Assess my finances", "aiAssessment", "/ai-assessment"],
+    ["Credits", "credits", "/credits"],
+  ] as const)("%s shows only on an explicit true, under Documents", (label, flag, route) => {
+    expect(labels(null)).not.toContain(label);
+    expect(labels({})).not.toContain(label);
+    expect(labels({ [flag]: false })).not.toContain(label);
+    expect(labels({ [flag]: true })).toContain(label);
+    const group = MORE_GROUPS.find((g) => g.links.some((l) => l.route === route));
+    expect(group?.title).toBe("Documents");
+  });
+
+  it("reads the paid-service and credits flags from the server's config", () => {
+    expect(parseMoreFlags(200, { ok: true, config: { lenderSummary: true, aiAssessment: false } })).toEqual({ lenderSummary: true, aiAssessment: false });
+    expect(parseMoreFlags(200, { ok: true, config: { lenderSummary: "true" } })).toEqual({});
+    expect(parseMoreFlags(200, { ok: true, config: { credits: true } })).toEqual({ credits: true });
+    expect(parseMoreFlags(200, { ok: true, config: { credits: "true" } })).toEqual({});
   });
 });

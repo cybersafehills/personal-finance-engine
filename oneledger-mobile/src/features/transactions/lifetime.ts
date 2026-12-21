@@ -47,8 +47,8 @@ export function formatDdMmYyyy(iso: string | null): string | null {
 /** The one-line explanation behind each chip's "i". */
 export function lifetimeInfo(kind: "sent" | "received", createdIso: string | null): string {
   const created = formatDdMmYyyy(createdIso);
-  const since = created
-    ? `since your account was created on ${created}`
-    : "since your account was created";
-  return `Total money ${kind} through OneLedger ${since}.`;
-}
+  const t = getMessages().activity.txn;
+  const since = created ? t.sinceCreatedOn(created) : t.sinceCreated;
+  return kind === "sent" ? t.infoSent(since) : t.infoReceived(since);
+}import { getMessages } from "@/i18n/messages";
+

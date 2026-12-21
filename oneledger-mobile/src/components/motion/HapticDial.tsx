@@ -9,6 +9,7 @@ import { gesture } from "@/motion/tokens";
 import { useDrag } from "@/motion/useDrag";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
 
 export type DialRange = { min: number; max: number; step: number };
 
@@ -49,6 +50,7 @@ export function HapticDial({ label, value, min = 0, max = 100, step = 1, shape =
   onChange: (value: number) => void;
 }) {
   const styles = useStyles();
+  const t = useMessages().insights.ds;
   const { colors } = useTheme();
   const size = useRef({ width: shape === "rotary" ? SIZE : 0, height: shape === "rotary" ? SIZE : 0 });
   const range = { min, max, step };
@@ -97,7 +99,7 @@ export function HapticDial({ label, value, min = 0, max = 100, step = 1, shape =
 
   return (
     <View style={[styles.row, disabled && styles.disabled]}>
-      {button(-1, `Decrease ${label}`)}
+      {button(-1, t.decrease(label))}
       <View
         {...drag}
         accessible
@@ -125,7 +127,7 @@ export function HapticDial({ label, value, min = 0, max = 100, step = 1, shape =
           </View>
         )}
       </View>
-      {button(1, `Increase ${label}`)}
+      {button(1, t.increase(label))}
     </View>
   );
 }

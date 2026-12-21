@@ -265,7 +265,8 @@ async function enqueueScheduledStatement(
 
   const { data, error } = await service
     .from("statements")
-    .insert(record)
+    // Nobody is asking: a scheduled statement spends plan credits only, never bought ones.
+    .insert({ ...record, unattended: true })
     .select("id")
     .single();
   if (error || !data) {
@@ -320,7 +321,8 @@ export async function runStatementScheduleTick(
   let enqueued = 0;
   let errors = 0;
   for (const schedule of due) {
-    const ok = await enqueueScheduledStatement(service, schedule, now);
+    const { data: allowed, error: eligibilityError } = await service.rpc("pricing_statement_schedule_allowed", { p_schedule: schedule.id });
+    const ok = !eligibilityError && allowed === true && await enqueueScheduledStatement(service, schedule, now);
     if (ok) enqueued += 1;
     else errors += 1;
     // Always advance so a failing schedule does not re-fire every tick.

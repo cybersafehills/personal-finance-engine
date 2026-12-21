@@ -18,6 +18,7 @@ import {
   isScanToPayEnabled,
   isUssdDirectoryEnabled,
 } from "./pay/gate";
+import { isRecurringPaymentsEnabled } from "./recurring/gate";
 
 // One answer to "what is switched on for this person in this Space", shared by
 // the shell's More panel and the guides, so neither lists a page the other
@@ -57,6 +58,7 @@ export function moreGates(
     // Lives under Pay & Services, so that gate must cover the Space too.
     feeCalculatorEnabled: payEnabled && flag("FEE_CALCULATOR"),
     paySplitsEnabled: signedIn && isPaySplitsEnabled(workspaceId),
+    recurringEnabled: signedIn && isRecurringPaymentsEnabled(workspaceId),
     statementsEnabled: signedIn && isFinancialStatementsEnabled(),
     billsEnabled: signedIn && isBillsEnabled(workspaceId),
     ussdDirectoryEnabled: signedIn && isUssdDirectoryEnabled(workspaceId),

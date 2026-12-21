@@ -1,3 +1,4 @@
+import { lookup, useMessages } from "@/i18n/messages";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { View } from "react-native";
@@ -25,6 +26,11 @@ export default function InsightsDetail() {
   }>();
 
   const accountsKey = p.accounts ?? "";
+  const msg = useMessages();
+  const t = msg.insights.detail;
+  const o = msg.insights.overview;
+  // The fixed lists are named by kind, so they follow the language; a category keeps its own name.
+  const titles: Partial<Record<string, string>> = { money_in: o.moneyIn, money_out: o.moneyOut, transfers: o.transfersTitle, pending: o.pending };
   const d: Drilldown | null = useMemo(() => {
     if (!KINDS.includes(p.kind as DrilldownKind) || !p.currency || !p.from || !p.to) return null;
     return {
@@ -42,48 +48,48 @@ export default function InsightsDetail() {
 
   return (
     <Screen>
-      <ScreenHeader title={p.title || "Transactions"} />
+      <ScreenHeader title={titles[p.kind] ?? (p.title || t.title)} />
 
       {!d ? (
-        <EmptyState title="That list isn't available." />
+        <EmptyState title={t.unavailable} />
       ) : loading && !data ? (
         <Text variant="label" color="textMuted">
-          Loading…
+          {msg.common.loading}
         </Text>
       ) : data && !data.ok ? (
         <EmptyState
           title={data.message}
-          action={data.reason === "unavailable" ? undefined : <Button label="Try again" variant="secondary" onPress={refresh} />}
+          action={data.reason === "unavailable" ? undefined : <Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} />}
         />
       ) : data && data.ok ? (
         data.transactions.length === 0 ? (
-          <EmptyState title="No transactions" />
+          <EmptyState title={t.none} />
         ) : (
           <>
             <Text variant="caption" color="textMuted">
-              {data.total} {data.total === 1 ? "transaction" : "transactions"}
-              {data.total > data.transactions.length ? ` - showing the latest ${data.transactions.length}` : ""}
+              {o.transactions(data.total)}
+              {data.total > data.transactions.length ? t.showingLatest(data.transactions.length) : ""}
             </Text>
-            {data.transactions.map((t) => (
+            {data.transactions.map((row) => (
               <Pressable
-                key={t.id}
+                key={row.id}
                 accessibilityRole="button"
-                accessibilityLabel={`${t.counterpartyName ?? "Unknown"}, ${formatMoney(t.amountMinor, t.currency)}, ${formatDateTime(t.occurredAt)}. Open.`}
-                onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: t.id } })}
+                accessibilityLabel={t.rowA11y(row.counterpartyName ?? t.unknown, formatMoney(row.amountMinor, row.currency), formatDateTime(row.occurredAt))}
+                onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: row.id } })}
               >
                 <Card style={{ gap: space[1] }}>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
                     <Text variant="bodyStrong" style={{ flexShrink: 1 }}>
-                      {t.counterpartyName ?? "Unknown"}
+                      {row.counterpartyName ?? t.unknown}
                     </Text>
                     <Text variant="bodyStrong" tabular>
-                      {formatMoney(t.amountMinor, t.currency)}
+                      {formatMoney(row.amountMinor, row.currency)}
                     </Text>
                   </View>
                   <Text variant="caption" color="textMuted">
-                    {formatDateTime(t.occurredAt)}
-                    {t.category ? ` · ${t.category}` : ""}
-                    {t.status !== "settled" ? ` · ${t.status}` : ""}
+                    {formatDateTime(row.occurredAt)}
+                    {row.category ? ` · ${row.category}` : ""}
+                    {row.status !== "settled" ? ` · ${lookup(t.status, row.status) ?? row.status}` : ""}
                   </Text>
                 </Card>
               </Pressable>

@@ -92,3 +92,49 @@ The user approved uploading the source archive to Expo on 4 December 2026. Inter
 ## Unified preview source
 
 This integration is on `codex/unified-mobile-preview`, combining current main with the preserved startup, verification, onboarding, drafts, tracking, offline and amber changes from the former port-8090 checkout. Use this checkout and port 8081 going forward. See `../docs/UNIFIED_MOBILE_PREVIEW.md`.
+
+
+## Growth onboarding in iOS Simulator
+
+Run `npm run start:onboarding:ios` in this checkout, then open the development
+client using the development-client URL below. This dedicated command enables the new-user
+journey and keeps trial screens off. It leaves the ordinary development, preview
+and production flags unchanged. The native billing adapter remains unavailable.
+
+For a future native rebuild, use the `development-onboarding-simulator` EAS
+profile. It extends the existing internal simulator development profile; it is
+not an App Store build and does not submit anything. JavaScript-only onboarding
+changes can reuse the existing SDK 58 development client.
+
+For the existing native client, connect it explicitly (replace `<simulator-udid>`
+with the desired simulator's ID):
+
+```sh
+xcrun simctl openurl <simulator-udid> 'exp+oneledger://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8093&disableAutoLaunch=1'
+```
+
+The `expo-development-client` link works with the installed client; a generic
+HTTP link opens a browser, and the newer `__expo_url` link can leave this client
+on its launcher. `disableAutoLaunch=1` suppresses the developer-menu overlay.
+
+Use the separate **OneLedger Growth Signup** simulator to start with clean app
+storage. The configured backend is live, so use an email address you control and
+a dedicated test account. Walk through welcome → goals/questions → saved plan
+selection → signup → email verification → account setup → plan review → Home.
+Close and reopen during signup/verification to check resumption. Continue with
+existing access at plan review; no purchase or trial can start. No test account
+is created automatically. Keep Metro running while using this development app.
+
+## Growth onboarding in Expo Go
+
+Run `npm run start:onboarding:go` in this checkout. This starts a separate Expo Go
+preview on LAN port 8094, enables the new questions, and keeps trial screens off.
+Use the terminal QR code in Expo Go on the same Wi-Fi network. On a physical
+iPhone, Expo CLI and Expo Go must be signed in to the same Expo account.
+Use SDK 58-compatible Expo Go and a dedicated test email on the live backend.
+
+This preview covers signup, email verification, preferences, plan review, and Home.
+Expo Go does not include the custom capture/poster modules or SQLCipher, so it
+cannot validate those native features; the existing online-only fallback preserves
+the encrypted-storage requirement. Billing remains unavailable. Use a development
+build for native capture, device push, biometric, and encrypted offline checks.

@@ -16,9 +16,9 @@ test("built modules the role cannot use are omitted, never shown as links", () =
   assert.equal(items.find((i) => i.label === "Security Center"), undefined);
 });
 
-test("unbuilt modules are non-interactive 'soon' entries without an href", () => {
+test("any unbuilt module is a non-interactive 'soon' entry without an href", () => {
+  // Every module is built today, so this holds vacuously; it guards future 'Soon' entries.
   const soon = flat(owner).filter((i) => i.state === "soon");
-  assert.ok(soon.length > 0);
   assert.ok(soon.every((i) => i.href === undefined));
 });
 
@@ -61,4 +61,15 @@ test("Pricing is a link only for roles holding view_pricing", () => {
   assert.equal(withIt.find((i) => i.label === "Pricing")?.href, "/revenue/pricing");
   const without = flat({ role: "support_agent", permissions: ["view_aggregate_metrics"] });
   assert.equal(without.find((i) => i.label === "Pricing"), undefined);
+});
+
+test("in-app requests need their own permission: a ticket manager without it does not see the queue", () => {
+  const admin = { role: "platform_admin" as const, permissions: ["manage_support_tickets", "view_customer_metadata"] };
+  assert.equal(flat(admin).find((i) => i.label === "Customer Support")?.state, "link");
+  assert.equal(flat(admin).find((i) => i.label === "In-app requests"), undefined);
+  const agent = { role: "support_agent" as const, permissions: ["manage_support_tickets", "handle_in_app_support"] };
+  assert.equal(flat(agent).find((i) => i.label === "In-app requests")?.href, "/customers/support/requests");
+  const groups = resolveNav(agent);
+  assert.equal(activeHref("/customers/support/requests/abc", groups), "/customers/support/requests");
+  assert.equal(activeHref("/customers/support/abc", groups), "/customers/support");
 });

@@ -7,6 +7,7 @@ import {
 } from "../../../../lib/queries";
 import { PageHeader } from "../../../../components/PageHeader";
 import { Badge } from "../../../../components/Badge";
+import { GoalProgressBar } from "../../../../components/motion/GoalProgressBar";
 import { GoalDetailPanel } from "../../../../components/GoalDetailPanel";
 import { GoalProgressCard } from "../../../../components/GoalProgressCard";
 import { GoalParticipants } from "../../../../components/GoalParticipants";
@@ -63,13 +64,16 @@ export default async function GoalDetailPage({
       )}
 
       <div className="mb-4 rounded-card border border-border-subtle bg-surface p-4">
-        <div className="mb-2 h-2 overflow-hidden rounded-full bg-background" role="presentation">
-          <div className="h-full bg-accent" style={{ width: `${percent}%` }} />
-        </div>
-        <p className="text-sm text-text-secondary">
-          {formatMoney(BigInt(goal.current_amount_minor), currency)} of{" "}
-          {formatMoney(BigInt(goal.target_amount_minor), currency)} ({percent}%)
-        </p>
+        <GoalProgressBar
+          percent={percent}
+          reached={goal.target_amount_minor > 0 &&
+            goal.current_amount_minor >= goal.target_amount_minor}
+        >
+          <p className="text-sm text-text-secondary">
+            {formatMoney(BigInt(goal.current_amount_minor), currency)} of{" "}
+            {formatMoney(BigInt(goal.target_amount_minor), currency)} ({percent}%)
+          </p>
+        </GoalProgressBar>
         {goal.target_date && (
           <p className="mt-1 text-xs text-text-muted">Target date: {goal.target_date}</p>
         )}

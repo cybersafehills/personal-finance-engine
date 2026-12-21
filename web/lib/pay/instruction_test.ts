@@ -6,6 +6,7 @@ import {
 } from "./instruction.ts";
 
 const intent = {
+  payment_type: "pay_person",
   currency: "RWF",
   amount_minor: 5000,
   recipient_msisdn_normalized: "250788123456",
@@ -35,7 +36,7 @@ Deno.test("no service code means no instruction", () => {
 
 Deno.test("a send-money code fills phone in local form and the whole-RWF amount", () => {
   const r = buildUssdInstruction(intent, {
-    ussd_template: "*182*1*1*{phone}*{amount}#",
+    state: "published", ussd_template: "*182*1*1*{phone}*{amount}#",
     accepts_parameters: true,
     parameters: [param("phone", "phone"), param("amount", "amount")],
   });
@@ -49,7 +50,7 @@ Deno.test("a send-money code fills phone in local form and the whole-RWF amount"
 
 Deno.test("a merchant code fills from the merchant code", () => {
   const r = buildUssdInstruction(intent, {
-    ussd_template: "*182*8*1*{merchant}*{amount}#",
+    state: "published", ussd_template: "*182*8*1*{merchant}*{amount}#",
     accepts_parameters: true,
     parameters: [param("merchant", "merchant_code"), param("amount", "amount")],
   });
@@ -58,7 +59,7 @@ Deno.test("a merchant code fills from the merchant code", () => {
 
 Deno.test("a missing required value is reported, not dialled", () => {
   const r = buildUssdInstruction({ ...intent, merchant_code: null }, {
-    ussd_template: "*182*8*1*{merchant}*{amount}#",
+    state: "published", ussd_template: "*182*8*1*{merchant}*{amount}#",
     accepts_parameters: true,
     parameters: [param("merchant", "merchant_code"), param("amount", "amount")],
   });
@@ -68,7 +69,7 @@ Deno.test("a missing required value is reported, not dialled", () => {
 
 Deno.test("a template that takes no parameters is shown as is", () => {
   const r = buildUssdInstruction(intent, {
-    ussd_template: "*182#",
+    state: "published", ussd_template: "*182#",
     accepts_parameters: false,
     parameters: [],
   });

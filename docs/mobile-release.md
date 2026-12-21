@@ -10,11 +10,25 @@ or Xcode.
 |---|---|
 | Expo project | `@dolyindesign/oneledger` (personal account), id in `app.json` `extra.eas.projectId` |
 | Build profiles | `preview` (installable APK for testers), `production` (store bundle). `eas.json` |
-| App version | `2.0.0` (successor to the companion's `1.0.3`); Android `versionCode` 10, iOS `buildNumber` 1 |
+| App version | `1.0.0` (the first release of this app; the retired companion used `1.0.3`); Android `versionCode` 10, iOS `buildNumber` 1 |
 | Cloud build workflow | `.github/workflows/mobile-build.yml`, manual only |
 | Android signing | EAS-managed keystore (the companion was never on a store); back it up after the first build |
 | App icon / splash / notification icon | In place (supplied pack); see "Brand asset slots" for the remaining gaps |
 | iOS | Waits for the Apple Developer Program membership |
+
+## Which onboarding a build shows
+
+Every build shows the new first-run onboarding ("the trail"), including EAS
+`production` (stores), `expo start` and local release builds. To build with the
+earlier screens, set `EXPO_PUBLIC_JOURNEY_ONBOARDING=false` when the app is
+**built**. It can't be changed on an installed app.
+
+Before a store release, finish the remaining checks in
+`onboarding-option-b-plan.md` (stage 7).
+
+`preview` reads the Supabase URL and public key from the EAS `production`
+environment: the EAS `preview` environment is empty, and it already talks to the
+live site.
 
 ## One-time setup
 
@@ -71,7 +85,7 @@ keystore** (`eas build` offers this on the first production build).
    JSON key to EAS (`eas credentials`), then `eas submit -p android
    --profile production` (track `internal`).
 3. **Update the Play Data safety form and store listing** to match the
-   policy (`/legal/privacy`, source `web/components/legal/MobilePrivacyPolicy.tsx`;
+   policy (`/legal/privacy`, source `web/components/legal/PrivacyPolicy.tsx`;
    the old `/legal/android-privacy` URL serves the same text). Answers:
 
    | Data type | Collected | Shared | Purpose | Notes |

@@ -2,12 +2,15 @@ import { router, Stack } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
-import { Badge, Button, Card, Chip, EmptyState, Screen, Text, TextField } from "@/components/ds";
+import { WalletLogo } from "@/components/brand/ProviderLogo";
+import { Badge, Button, Card, EmptyState, Screen, SegmentedControl, SelectField, Text, TextField } from "@/components/ds";
 import { loadAccounts, type FinancialAccount } from "@/features/accounts/queries";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { addWallet, makeDefaultWallet, manageWallet } from "@/features/wallets/actions";
+import { BankPicker } from "@/features/wallets/BankPicker";
 import { PROVIDER_LABEL } from "@/features/wallets/display";
 import { useQuery } from "@/hooks/useQuery";
+import { getMessages, useMessages } from "@/i18n/messages";
 import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -25,9 +28,10 @@ export default function Accounts() {
 
 function AccountsInSpace() {
   const { colors } = useTheme();
+  const t = useMessages().spaces.accounts;
   const { active, activeId } = useActiveSpace();
   const load = useCallback(async () => {
-    if (!activeId) throw new Error("no space");
+    if (!activeId) throw new Error(getMessages().spaces.accounts.noSpace);
     return loadAccounts(activeId);
   }, [activeId]);
   const { data, error, refresh } = useQuery(load);
@@ -48,11 +52,11 @@ function AccountsInSpace() {
     setMessage(null);
     try {
       const result = await run();
-      if (!result.ok) { setMessage(result.message ?? "Couldn't save that. Please try again."); return false; }
+      if (!result.ok) { setMessage(result.message ?? t.saveFailed); return false; }
       refresh();
       return true;
     } catch {
-      setMessage("Couldn't save that. Check your connection and try again.");
+      setMessage(t.saveFailedConnection);
       return false;
     } finally {
       working.current = false;
@@ -62,11 +66,11 @@ function AccountsInSpace() {
 
   const confirmArchive = (account: FinancialAccount) =>
     Alert.alert(
-      `Archive ${account.name}?`,
-      "Its history is kept, and you can restore it later. New messages from a phone connected to it will be refused.",
+      t.archiveQuestion(account.name),
+      t.archiveBody,
       [
-        { text: "Keep it", style: "cancel" },
-        { text: "Archive", style: "destructive", onPress: () => void change(() => manageWallet(account.id, { action: "archive" })) },
+        { text: t.keep, style: "cancel" },
+        { text: t.archive, style: "destructive", onPress: () => void change(() => manageWallet(account.id, { action: "archive" })) },
       ],
     );
 
@@ -75,21 +79,21 @@ function AccountsInSpace() {
 
   return (
     <Screen contentStyle={styles.content}>
-      <Stack.Screen options={{ title: "Financial accounts", headerTitle: "", headerStyle: { backgroundColor: colors.background } }} />
+      <Stack.Screen options={{ title: t.title, headerTitle: "", headerStyle: { backgroundColor: colors.background } }} />
       <View style={styles.gapSmall}>
-        <Text variant="display" accessibilityRole="header">Financial accounts</Text>
-        <Text color="textMuted">The accounts your transactions belong to. OneLedger tracks them; it doesn&apos;t hold your money.</Text>
+        <Text variant="display" accessibilityRole="header">{t.title}</Text>
+        <Text color="textMuted">{t.intro}</Text>
       </View>
       {message ? <Text color="attention" accessibilityRole="alert">{message}</Text> : null}
-      {data && error ? <Text variant="label" color="attention">Couldn&apos;t refresh. Showing the last list.</Text> : null}
+      {data && error ? <Text variant="label" color="attention">{t.refreshFailed}</Text> : null}
 
       {!data ? (
         error
-          ? <EmptyState title={error} action={<Button label="Try again" onPress={refresh} />} />
-          : <ActivityIndicator accessibilityLabel="Loading your accounts" color={colors.accent} />
+          ? <EmptyState title={error} action={<Button label={t.tryAgain} onPress={refresh} />} />
+          : <ActivityIndicator accessibilityLabel={t.loading} color={colors.accent} />
       ) : (
         <>
-          {current.length === 0 ? <EmptyState title="No accounts yet" description="Add the first account you use." /> : null}
+          {current.length === 0 ? <EmptyState title={t.noneTitle} description={t.noneBody} /> : null}
           {current.map((account) => (
             <AccountCard
               key={account.id}
@@ -103,17 +107,26 @@ function AccountsInSpace() {
               onArchive={() => confirmArchive(account)}
             />
           ))}
-          {canAdd ? <AddAccount busy={busy} onAdd={(input) => change(() => addWallet(input))} /> : (
-            <Text variant="label" color="textMuted">Only the owner of a Personal or organization Space can add an account here.</Text>
+          {canAdd ? <AddAccount busy={busy} onAdd={async (input) => {
+            // A new wallet has no balance yet: ask for it straight away, so it never sits at "—".
+            let id: string | null = null;
+            const saved = await change(async () => { const r = await addWallet(input); if (r.ok && "id" in r && r.id) id = r.id; return r; });
+            if (saved && id) router.push({ pathname: "/set-balance", params: { accountId: id } });
+            return saved;
+          }} /> : (
+            <Text variant="label" color="textMuted">{t.ownerOnly}</Text>
           )}
           {archived.length ? (
             <View style={styles.gap}>
-              <Text variant="label" color="textMuted" accessibilityRole="header">Archived</Text>
+              <Text variant="label" color="textMuted" accessibilityRole="header">{t.archived}</Text>
               {archived.map((account) => (
                 <Card key={account.id} style={styles.gapSmall}>
-                  <Text variant="bodyStrong">{account.name}</Text>
+                  <View style={styles.titleRow}>
+                    <WalletLogo provider={account.provider} name={account.name} size={44} />
+                    <Text variant="bodyStrong" style={styles.name}>{account.name}</Text>
+                  </View>
                   <Text variant="caption" color="textMuted">{describe(account)}</Text>
-                  {owner ? <Button label="Restore" accessibilityLabel={`Restore ${account.name}`} variant="secondary" disabled={busy} onPress={() => void change(() => manageWallet(account.id, { action: "restore" }))} /> : null}
+                  {owner ? <Button label={t.restore} accessibilityLabel={t.restoreName(account.name)} variant="secondary" disabled={busy} onPress={() => void change(() => manageWallet(account.id, { action: "restore" }))} /> : null}
                 </Card>
               ))}
             </View>
@@ -124,36 +137,38 @@ function AccountsInSpace() {
   );
 }
 
-const describe = (a: FinancialAccount) => `${PROVIDER_LABEL[a.provider] ?? "Account"} · ${a.currency}`;
+const describe = (a: FinancialAccount) => `${PROVIDER_LABEL[a.provider] ?? getMessages().spaces.accounts.account} · ${a.currency}`;
 
 function AccountCard({ account, open, onToggle, owner, busy, onRename, onMain, onArchive }: {
   account: FinancialAccount; open: boolean; onToggle(): void; owner: boolean; busy: boolean;
   onRename(name: string): Promise<boolean>; onMain(): void; onArchive(): void;
 }) {
   const [name, setName] = useState<string | null>(null);
+  const t = useMessages().spaces.accounts;
   return (
     <Card style={styles.gapSmall}>
       <View style={styles.titleRow}>
-        <Text variant="bodyStrong" style={styles.shrink}>{account.name}</Text>
-        {account.isMain ? <Badge variant="accent">Main</Badge> : null}
+        <WalletLogo provider={account.provider} name={account.name} size={44} />
+        <Text variant="bodyStrong" style={styles.name}>{account.name}</Text>
+        {account.isMain ? <Badge variant="accent">{t.main}</Badge> : null}
       </View>
       <Text variant="caption" color="textMuted">{describe(account)}</Text>
       <View style={styles.row}>
-        <Button label="View" accessibilityLabel={`View ${account.name}`} variant="secondary" size="sm" onPress={() => router.push({ pathname: "/wallet/[id]", params: { id: account.id } })} />
-        {owner ? <Button label={open ? "Close" : "Manage"} accessibilityLabel={`${open ? "Close" : "Manage"} ${account.name}`} accessibilityState={{ expanded: open }} variant="ghost" size="sm" onPress={() => { setName(null); onToggle(); }} /> : null}
+        <Button label={t.view} accessibilityLabel={t.viewName(account.name)} variant="secondary" size="sm" onPress={() => router.push({ pathname: "/wallet/[id]", params: { id: account.id } })} />
+        {owner ? <Button label={open ? t.close : t.manage} accessibilityLabel={t.toggleName(open, account.name)} accessibilityState={{ expanded: open }} variant="ghost" size="sm" onPress={() => { setName(null); onToggle(); }} /> : null}
       </View>
       {open && owner ? (
         name === null ? (
           <View style={styles.gapSmall}>
-            <Button label="Rename" variant="secondary" fullWidth disabled={busy} onPress={() => setName(account.name)} />
-            {account.isMain ? null : <Button label="Set as main account" variant="secondary" fullWidth disabled={busy} onPress={onMain} />}
-            <Button label="Archive" variant="destructive" fullWidth disabled={busy} onPress={onArchive} />
+            <Button label={t.rename} variant="secondary" fullWidth disabled={busy} onPress={() => setName(account.name)} />
+            {account.isMain ? null : <Button label={t.setMain} variant="secondary" fullWidth disabled={busy} onPress={onMain} />}
+            <Button label={t.archive} variant="destructive" fullWidth disabled={busy} onPress={onArchive} />
           </View>
         ) : (
           <View style={styles.gapSmall}>
-            <TextField label="Account name" value={name} onChangeText={setName} maxLength={120} autoFocus />
-            <Button label="Save name" fullWidth loading={busy} disabled={!name.trim()} onPress={() => void onRename(name).then((saved) => { if (saved) setName(null); })} />
-            <Button label="Cancel" variant="ghost" fullWidth onPress={() => setName(null)} />
+            <TextField label={t.accountName} value={name} onChangeText={setName} maxLength={120} autoFocus />
+            <Button label={t.saveName} fullWidth loading={busy} disabled={!name.trim()} onPress={() => void onRename(name).then((saved) => { if (saved) setName(null); })} />
+            <Button label={t.cancel} variant="ghost" fullWidth onPress={() => setName(null)} />
           </View>
         )
       ) : null}
@@ -166,23 +181,24 @@ function AddAccount({ busy, onAdd }: { busy: boolean; onAdd(input: { name: strin
   const [name, setName] = useState("");
   const [provider, setProvider] = useState<string>("mtn_momo");
   const [currency, setCurrency] = useState<string>("RWF");
-  if (!open) return <Button label="Add account" fullWidth onPress={() => setOpen(true)} />;
+  const t = useMessages().spaces.accounts;
+  if (!open) return <Button label={t.add} fullWidth onPress={() => setOpen(true)} />;
   return (
     <Card style={styles.gap}>
-      <Text variant="title" accessibilityRole="header">New account</Text>
-      <TextField label="Account name" value={name} onChangeText={setName} maxLength={120} placeholder="For example, My MoMo" />
-      <Text variant="label" color="textSecondary">Type</Text>
-      <View style={styles.row}>{PROVIDERS.map((p) => <Chip key={p} label={PROVIDER_LABEL[p]} selected={provider === p} onPress={() => setProvider(p)} />)}</View>
-      <Text variant="label" color="textSecondary">Currency</Text>
-      <View style={styles.row}>{CURRENCIES.map((c) => <Chip key={c} label={c} selected={currency === c} onPress={() => setCurrency(c)} />)}</View>
+      <Text variant="title" accessibilityRole="header">{t.newAccount}</Text>
+      <SelectField label={t.type} value={provider} searchable={false} onChange={(p) => p && setProvider(p as typeof provider)} options={PROVIDERS.map((p) => ({ value: p, label: PROVIDER_LABEL[p] }))} />
+      {provider === "bank" ? <BankPicker name={name} onPick={setName} /> : null}
+      <TextField label={t.accountName} value={name} onChangeText={setName} maxLength={120} placeholder={t.namePlaceholder} />
+      <Text variant="label" color="textSecondary">{t.currency}</Text>
+      <SegmentedControl label={t.currency} value={currency} onChange={setCurrency} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
       <Button
-        label="Create account"
+        label={t.create}
         fullWidth
         loading={busy}
         disabled={!name.trim()}
         onPress={() => void onAdd({ name, provider, currency }).then((saved) => { if (saved) { setName(""); setOpen(false); } })}
       />
-      <Button label="Cancel" variant="ghost" fullWidth disabled={busy} onPress={() => setOpen(false)} />
+      <Button label={t.cancel} variant="ghost" fullWidth disabled={busy} onPress={() => setOpen(false)} />
     </Card>
   );
 }
@@ -192,6 +208,6 @@ const styles = StyleSheet.create({
   gap: { gap: space[3] },
   gapSmall: { gap: space[2] },
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] },
-  shrink: { flexShrink: 1 },
+  name: { flex: 1 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
 });

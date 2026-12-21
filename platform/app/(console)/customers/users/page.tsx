@@ -11,6 +11,7 @@ import {
 import { auditView, consoleRpc, requireSession } from "../../../../lib/console/access";
 import { can } from "../../../../lib/console/permissions";
 import { formatDateTime, PLAN_LABELS, timeAgo } from "../../../../lib/format";
+import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Users" };
 
@@ -88,7 +89,7 @@ export default async function UsersPage({
             aria-label="Search customers"
             className="w-full max-w-sm rounded-control border border-border-strong bg-surface px-3 py-1.5 text-sm"
           />
-          <button className="rounded-control bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg">Search</button>
+          <SubmitButton native className="rounded-control bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg">Search</SubmitButton>
           {q ? <Link href={base(status)} className="self-center text-sm text-accent underline">Clear</Link> : null}
         </form>
         {!res.ok ? (

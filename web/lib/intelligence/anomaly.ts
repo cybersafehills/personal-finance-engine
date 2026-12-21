@@ -58,7 +58,7 @@ function median(sortedAsc: number[]): number {
 
 /**
  * Groups by counterparty, and for each recent (>= `since`) transaction
- * checks it against the median of that counterparty's OTHER transactions.
+ * checks it against the median of that counterparty's EARLIER transactions.
  * At most one anomaly per counterparty (the largest recent offender).
  */
 export function detectAmountAnomalies(
@@ -83,8 +83,9 @@ export function detectAmountAnomalies(
     if (recent.length === 0) continue;
 
     for (const tx of recent) {
+      // Only what came BEFORE it: later, smaller payments must not turn the first big one into an alarm.
       const others = all
-        .filter((c) => c !== tx)
+        .filter((c) => c.occurredAt < tx.occurredAt)
         .map((c) => c.amountMinor)
         .sort((a, b) => a - b);
       if (others.length < options.minHistory) continue;

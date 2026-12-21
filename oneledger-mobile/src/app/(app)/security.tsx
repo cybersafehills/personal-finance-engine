@@ -4,34 +4,36 @@ import { Card, Text } from "@/components/ds";
 import { MenuGroup, MenuRow, MenuScreen } from "@/features/settings/MenuUI";
 import { useLock } from "@/features/lock/LockProvider";
 import { space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
 
 export default function Security() {
   const { available, enabled, setEnabled } = useLock();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const t = useMessages().account.appLock;
   async function toggle(next: boolean) {
     if (busy) return;
     setBusy(true);
     setMessage(null);
     try {
       const changed = await setEnabled(next);
-      if (!changed) setMessage("Couldn't confirm it's you, so nothing was changed.");
-    } catch { setMessage("Couldn't update app lock. Please try again."); }
+      if (!changed) setMessage(t.notConfirmed);
+    } catch { setMessage(t.updateFailed); }
     finally { setBusy(false); }
   }
   return (
-    <MenuScreen title="App lock">
+    <MenuScreen title={t.title} anchor="App lock">
       <Card style={{ gap: space[2] }}>
-        <Text variant="title">Private, even on your phone</Text>
-        <Text color="textMuted">Add a check when OneLedger opens.</Text>
+        <Text variant="title">{t.cardTitle}</Text>
+        <Text color="textMuted">{t.cardBody}</Text>
       </Card>
-      <MenuGroup title="On this phone" footer="Require your fingerprint, face or phone passcode when opening OneLedger, and after a minute away.">
-        <MenuRow icon="lock" label="App lock" toggle={enabled} onToggle={toggle} toggleDisabled={!available || busy} />
+      <MenuGroup title={t.group} footer={t.footer}>
+        <MenuRow icon="lock" label={t.title} toggle={enabled} onToggle={toggle} toggleDisabled={!available || busy} />
       </MenuGroup>
       <View style={{ gap: space[3] }}>
-        {!available ? <Text variant="label" color="attention">App lock needs a fingerprint, face or passcode set up on this phone.{Platform.OS === "web" ? " It isn&apos;t available in the web preview." : " Set one up in your phone's settings, then come back."}</Text> : null}
+        {!available && enabled ? <Text variant="label" color="attention">{t.stillOn}</Text> : !available ? <Text variant="label" color="attention">{t.needs}{Platform.OS === "web" ? t.notOnWeb : t.setUp}</Text> : null}
         {message ? <Text variant="label" color="attention" accessibilityRole="alert">{message}</Text> : null}
-        <Text variant="label" color="textMuted">Recording your MoMo messages keeps working while the app is locked.</Text>
+        <Text variant="label" color="textMuted">{t.recordingContinues}</Text>
       </View>
     </MenuScreen>
   );

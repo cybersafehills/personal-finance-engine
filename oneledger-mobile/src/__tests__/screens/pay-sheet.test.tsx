@@ -7,6 +7,8 @@ import { resetRouterMock, router } from "@/test/router-mock";
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("expo-linking", () => ({ openURL: jest.fn() }));
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://www.example.test" } }));
+// The sheet always sits in the signed-in area; the Pay suggestion at its top reads the session.
+jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }), useSessionUserId: () => "u1" }));
 
 const onClose = jest.fn();
 const ON = { pay: true, assistedPay: true, ussdDirectory: true, scanToPay: true };
@@ -76,6 +78,16 @@ describe("Pay launcher", () => {
     await render(<PayLauncher onClose={onClose} config={{ pay: true }} />);
     await fireEvent.press(screen.getByRole("button", { name: "Open USSD directory" }));
     expect(Linking.openURL).toHaveBeenCalledWith("https://www.example.test/pay/ussd");
+  });
+
+  it("opens My Banks, only where the directory is on", async () => {
+    const view = await render(<PayLauncher onClose={onClose} config={ON} />);
+    await fireEvent.press(screen.getByRole("button", { name: "My Banks" }));
+    expect(router.push).toHaveBeenCalledWith("/my-banks");
+    expect(onClose).toHaveBeenCalled();
+    await view.unmount();
+    await render(<PayLauncher onClose={onClose} config={{ pay: true }} />);
+    expect(screen.queryByRole("button", { name: "My Banks" })).toBeNull();
   });
 
   it("offers Scan to pay only where the server has it on", async () => {

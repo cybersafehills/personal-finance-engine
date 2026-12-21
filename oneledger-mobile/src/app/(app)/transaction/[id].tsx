@@ -1,7 +1,8 @@
+import { useMessages } from "@/i18n/messages";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { View } from "react-native";
 
 import {
@@ -11,10 +12,12 @@ import {
   EmptyState,
   MoneyAmount,
   Screen,
+  SkeletonBlock,
   Text,
 } from "@/components/ds";
 import {
   displayName,
+  isBusinessPayment,
   isFailed,
   needsReview,
   formatRowAmount,
@@ -23,8 +26,9 @@ import {
   transactionTypeLabel,
 } from "@/features/transactions/display";
 import { loadDetailExtras } from "@/features/transactions/detail";
+import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import { SenderAvatar } from "@/features/transfer-photos/SenderAvatar";
-import { useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
+import { candidateIds, useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { AttributionPanel } from "@/features/transactions/AttributionPanel";
 import { DuplicatesCard } from "@/features/transactions/DuplicatesCard";
 import { TransactionTags } from "@/features/transactions/TransactionTags";
@@ -36,54 +40,64 @@ import {
   whereFromRows,
 } from "@/features/transactions/detailDisplay";
 import { explainError } from "@/offline/status";
-import { loadPayAgainOffer } from "@/features/pay/context";
+import { preparePayAgain, resolvePayAgainOffer } from "@/features/pay/context";
+import { payAgainTarget } from "@/features/pay/target";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
+import { useMoreFlags } from "@/features/more/flags-cache";
 import { isInRequestedSpace, requestedWorkspaceId } from "@/features/spaces/spaces";
 import { getTransactionById } from "@/features/transactions/queries";
 import { ReceiptCard } from "@/features/receipts/ReceiptCard";
 import { useQuery } from "@/hooks/useQuery";
 import { config } from "@/lib/config";
 import { formatFullDateTime } from "@/lib/kigali-time";
-import { space } from "@/theme/tokens";
+import { radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
 export default function TransactionDetail() {
   const { colors } = useTheme();
+  const recurringOn = useMoreFlags()?.recurring === true;
+  const msg = useMessages();
+  const t = msg.activity.detail;
   const { id } = useLocalSearchParams<{ id: string }>();
   const { active } = useActiveSpace();
   const load = useCallback(() => getTransactionById(id), [id]);
-  const { data: transaction, loading, error, refresh } = useQuery(load);
+  const { data: transaction, loading, error, refresh } = useQuery(load, { cacheKey: `txn:${id}` });
   const senders = useSenderSlots([transaction], transaction);
 
   // "Pay X again": only when it can honestly work (see features/pay/context.ts).
   // Any doubt - config off, shared Space, odd reference - and the button is absent.
-  const loadOffer = useCallback(
-    () => (transaction ? loadPayAgainOffer(transaction) : Promise.resolve(null)),
-    [transaction],
+  // Whether it is *worth reserving* is known the moment the transaction is (the target
+  // is pure), and everything slow is keyed by id alone, so it starts together with the
+  // transaction instead of after it.
+  const loadPrep = useCallback(() => preparePayAgain(id), [id]);
+  const { data: payPrep, loading: payPrepLoading } = useQuery(loadPrep);
+  const payTarget = useMemo(() => (transaction ? payAgainTarget(transaction) : null), [transaction]);
+  const payOffer = useMemo(
+    () => (transaction && payTarget ? resolvePayAgainOffer(transaction, payPrep) : null),
+    [transaction, payTarget, payPrep],
   );
-  const { data: payOffer } = useQuery(loadOffer);
+  const payDeciding = !!payTarget && payPrepLoading && !payPrep;
 
   // Where it came from, category history and tags. Each part may be missing on
   // its own; the screen shows whatever loaded.
   const loadExtras = useCallback(() => loadDetailExtras(id), [id]);
-  const { data: extras, refresh: refreshExtras } = useQuery(loadExtras);
-
+  const { data: extras, loading: extrasLoading, refresh: refreshExtras } = useQuery(loadExtras, { cacheKey: `txn-extras:${id}` });
 
   if (!transaction) {
     return (
       <Screen>
         {loading ? (
           <Text variant="label" color="textMuted">
-            Loading…
+            {msg.common.loading}
           </Text>
         ) : (
           <EmptyState
             variant="setup"
-            title={error ?? "This transaction isn't available"}
-            description={error ? undefined : "It may have been removed or merged."}
+            title={error ?? t.notAvailable}
+            description={error ? undefined : t.removedOrMerged}
             action={
               error ? (
-                <Button label="Try again" variant="secondary" onPress={refresh} />
+                <Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} />
               ) : undefined
             }
           />
@@ -92,7 +106,10 @@ export default function TransactionDetail() {
     );
   }
 
+  // A sender photo is only ever possible on a synced incoming row: reserve its avatar
+  // (initials) straight away so the name never shifts when the photo request answers.
   const sender = senders.get(transaction.id);
+  const senderPossible = candidateIds([transaction]).length > 0;
   const failed = isFailed(transaction);
   const unsettled = settlementLabel(transaction);
   // 0 means there is no direction to show; the amount itself is never replaced by 0.
@@ -109,10 +126,10 @@ export default function TransactionDetail() {
   // the web's review queue instead.
   const duplicateReviewAction =
     context && isInRequestedSpace(context, requestedWorkspaceId(active))
-      ? { label: "Review it", onPress: () => router.push("/inbox") }
+      ? { label: t.reviewIt, onPress: () => router.push("/inbox") }
       : config.apiBaseUrl
         ? {
-            label: "Review on the web",
+            label: t.reviewOnWeb,
             onPress: () => Linking.openURL(`${config.apiBaseUrl}/transactions/review`),
           }
         : null;
@@ -126,14 +143,14 @@ export default function TransactionDetail() {
           {transactionTypeLabel(transaction.transaction_type)}
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2], maxWidth: "100%" }}>
-          {sender ? <SenderAvatar slot={sender} fallbackName={displayName(transaction)} size={44} /> : null}
+          {sender || senderPossible ? <SenderAvatar slot={sender ?? { name: null, photoUri: null }} fallbackName={displayName(transaction)} size={44} /> : <ContactAvatar name={displayName(transaction)} kind={isBusinessPayment(transaction) ? "merchant" : "person"} size={44} />}
           <Text variant="heading" style={{ textAlign: "center", flexShrink: 1 }}>
             {displayName(transaction)}
           </Text>
         </View>
         {sender?.name ? (
           <Text variant="caption" color="textSecondary" style={{ textAlign: "center" }}>
-            {`From ${sender.name}, shared by the payer. A name and photo aren't identity verification.`}
+            {t.sharedByPayer(sender.name)}
           </Text>
         ) : null}
         {/* The detail view is a deliberate destination: never masked. */}
@@ -149,32 +166,51 @@ export default function TransactionDetail() {
         </Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space[2] }}>
           {unsettled ? <Badge variant={failed ? "attention" : "neutral"}>{unsettled}</Badge> : null}
-          {needsReview(transaction) ? <Badge variant="attention">Needs review</Badge> : null}
+          {needsReview(transaction) ? <Badge variant="attention">{t.needsReview}</Badge> : null}
         </View>
       </Card>
 
       {transaction.sync_state && transaction.sync_state !== "synced" ? (
         <Card style={{ gap: space[1] }} accessibilityRole="summary">
           <Text variant="bodyStrong">
-            {transaction.sync_state === "failed" ? "Not sent to OneLedger" : "Saved on this phone"}
+            {transaction.sync_state === "failed" ? t.notSentTitle : t.savedOnPhone}
           </Text>
           <Text variant="label" color={transaction.sync_state === "failed" ? "attention" : "textSecondary"}>
             {transaction.sync_state === "failed"
-              ? `${explainError(transaction.sync_error ?? null)} Open Sync to retry or discard it.`
-              : "It will sync when you're online. Until then it isn't confirmed by OneLedger."}
+              ? t.openSync(explainError(transaction.sync_error ?? null))
+              : t.willSync}
           </Text>
         </Card>
       ) : null}
 
-      {payOffer ? (
+      {payTarget && (payDeciding || payOffer) ? (
+        <View style={{ gap: space[1] }}>
+          <Button
+            label={t.payAgain(payTarget.name ?? t.thisRecipient)}
+            fullWidth
+            // Until the checks answer the button holds its place, not yet pressable.
+            disabled={!payOffer}
+            // Only the id travels: the form rebuilds the recipient from the
+            // transaction itself, so a crafted deep link can't choose one.
+            onPress={() =>
+              router.push({ pathname: "/pay-again", params: { txn: transaction.id } })
+            }
+          />
+          {/* The paying account, kept apart from the label (which names who is paid). */}
+          <Text variant="caption" color="textMuted" style={{ textAlign: "center", minHeight: 18 }}>
+            {payOffer?.account ? t.paidFrom(payOffer.account.name) : " "}
+          </Text>
+        </View>
+      ) : null}
+
+      {recurringOn && !failed && transaction.direction !== "neutral" && transaction.amount_rwf !== 0
+        && (!transaction.sync_state || transaction.sync_state === "synced") ? (
         <Button
-          label={`Pay ${payOffer.target.name ?? "this recipient"} again`}
+          label={transaction.direction === "in" ? t.comesInRegularly : t.makeRepeat}
+          variant="secondary"
           fullWidth
-          // Only the id travels: the form rebuilds the recipient from the
-          // transaction itself, so a crafted deep link can't choose one.
-          onPress={() =>
-            router.push({ pathname: "/pay-again", params: { txn: transaction.id } })
-          }
+          // Only the id travels; the form reads the transaction itself, in this Space.
+          onPress={() => router.push({ pathname: "/recurring-edit", params: { txn: transaction.id } })}
         />
       ) : null}
 
@@ -192,10 +228,11 @@ export default function TransactionDetail() {
         onOpen={(txnId) => router.push({ pathname: "/transaction/[id]", params: { id: txnId } })}
       />
 
+      {extrasLoading && !extras ? <SkeletonBlock testID="detail-skeleton-where" height={104} radius={radii.card} /> : null}
       {where.length > 0 ? (
         <Card style={{ gap: space[3] }}>
           <Text variant="caption" color="textMuted" accessibilityRole="header">
-            WHERE THIS CAME FROM
+            {t.whereFrom}
           </Text>
           {where.map((row) => (
             <Row key={row.label} label={row.label} value={row.value} />
@@ -204,15 +241,15 @@ export default function TransactionDetail() {
       ) : null}
 
       <Card style={{ gap: space[3] }}>
-        <Row label="Amount" value={money(transaction.amount_rwf)} />
-        {transaction.fee_rwf > 0 ? <Row label="Fee" value={money(transaction.fee_rwf)} /> : null}
-        <Row label="Direction" value={directionLabel(transaction.direction)} />
+        <Row label={t.amount} value={money(transaction.amount_rwf)} />
+        {transaction.fee_rwf > 0 ? <Row label={t.fee} value={money(transaction.fee_rwf)} /> : null}
+        <Row label={t.direction} value={directionLabel(transaction.direction)} />
         {transaction.balance_after_rwf !== null ? (
-          <Row label="Balance after" value={money(transaction.balance_after_rwf)} />
+          <Row label={t.balanceAfter} value={money(transaction.balance_after_rwf)} />
         ) : null}
-        <Row label="Type" value={transaction.transaction_type.replace(/_/g, " ")} />
+        <Row label={t.type} value={t.rawType(transaction.transaction_type)} />
         {transaction.counterparty_reference ? (
-          <Row label="Reference" value={transaction.counterparty_reference} />
+          <Row label={t.reference} value={transaction.counterparty_reference} />
         ) : null}
       </Card>
 
@@ -220,14 +257,14 @@ export default function TransactionDetail() {
 
       <GuideAnchor id="transaction-category"><Card style={{ gap: space[2] }}>
         <Text variant="caption" color="textMuted" accessibilityRole="header">
-          CATEGORY
+          {t.category}
         </Text>
         <Text variant="bodyStrong">
-          {transaction.category ?? "Uncategorized"}
+          {msg.activity.categoryName(transaction.category ?? "Uncategorized")}
           {transaction.subcategory ? ` · ${transaction.subcategory}` : ""}
         </Text>
         {needsReview(transaction) && transaction.suggested_category ? (
-          <Row label="Suggested" value={transaction.suggested_category} />
+          <Row label={t.suggested} value={msg.activity.categoryName(transaction.suggested_category)} />
         ) : null}
         <Text variant="label" color="textMuted">
           {categoryReason(latestReason, context?.categorySource ?? null)}
@@ -235,7 +272,7 @@ export default function TransactionDetail() {
 
         {failed ? null : (
           <Button
-            label={transaction.category ? "Change category" : "Choose a category"}
+            label={transaction.category ? t.changeCategory : t.chooseCategory}
             fullWidth
             onPress={() =>
               router.push({ pathname: "/category/[id]", params: { id: transaction.id } })
@@ -246,7 +283,7 @@ export default function TransactionDetail() {
         {history.length > 1 ? (
           <View style={{ gap: space[2], marginTop: space[2] }}>
             <Text variant="caption" color="textMuted" accessibilityRole="header">
-              CATEGORY HISTORY
+              {t.categoryHistory}
             </Text>
             {history.map((entry) => {
               const line = historyLine(entry);
@@ -262,6 +299,7 @@ export default function TransactionDetail() {
       </Card>
 
       </GuideAnchor>
+      {extrasLoading && !extras ? <SkeletonBlock testID="detail-skeleton-notes" height={120} radius={radii.card} /> : null}
       {context || (extras?.tags.length ?? 0) > 0 ? (
         <TransactionTags
           // A fresh editor per transaction (and per load), so edits never leak across.
@@ -288,7 +326,7 @@ export default function TransactionDetail() {
 
       {config.apiBaseUrl ? (
         <Button
-          label="Edit on the web"
+          label={t.editOnWeb}
           variant="secondary"
           fullWidth
           onPress={() =>

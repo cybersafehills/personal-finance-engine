@@ -2,15 +2,14 @@ import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { WalletLogo } from "@/components/brand/ProviderLogo";
 import { Badge, Text } from "@/components/ds";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
+import { useMessages } from "@/i18n/messages";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { asOfText, balanceText, PROVIDER_LABEL, STATUS_LABEL, STATUS_VARIANT } from "./display";
 import type { Wallet } from "./types";
-
-const iconFor = (provider: string) =>
-  provider === "cash" ? "dollar-sign" : provider.includes("money") || provider.includes("momo") ? "smartphone" : "credit-card";
 
 /**
  * Every wallet with its balance, what that balance rests on, and when it was
@@ -21,21 +20,22 @@ export function WalletList({ wallets }: { wallets: Wallet[] }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { amountsHidden } = usePrivacy();
+  const m = useMessages().spaces.wallets;
   return <View style={styles.list}>
     <View style={styles.group}>
       {wallets.map((w, i) => {
         const balance = amountsHidden ? "••••••" : balanceText(w);
-        const kind = `${PROVIDER_LABEL[w.provider] ?? "Wallet"}${w.isPrimary ? " · Main wallet" : ""}`;
+        const kind = `${PROVIDER_LABEL[w.provider] ?? m.wallet}${w.isPrimary ? ` · ${m.mainWallet}` : ""}`;
         const asOf = asOfText(w);
         return <Pressable
           key={w.id}
           accessibilityRole="button"
-          accessibilityLabel={[w.name, kind, amountsHidden ? "balance hidden" : balance, STATUS_LABEL[w.balance.status], asOf].filter(Boolean).join(", ")}
-          accessibilityHint="Opens this wallet"
+          accessibilityLabel={[w.name, kind, amountsHidden ? m.list.balanceHidden : balance, STATUS_LABEL[w.balance.status], asOf].filter(Boolean).join(", ")}
+          accessibilityHint={m.list.opens}
           onPress={() => router.push({ pathname: "/wallet/[id]", params: { id: w.id } })}
           style={({ pressed }) => [styles.row, i > 0 && styles.divided, pressed && styles.pressed]}
         >
-          <View style={styles.icon}><Feather name={iconFor(w.provider)} size={18} color={colors.accent} /></View>
+          <WalletLogo provider={w.provider} name={w.name} size={44} />
           <View style={styles.body}>
             <Text variant="bodyStrong" numberOfLines={2}>{w.name}</Text>
             <Text variant="caption" color="textMuted">{kind}</Text>
@@ -49,7 +49,7 @@ export function WalletList({ wallets }: { wallets: Wallet[] }) {
         </Pressable>;
       })}
     </View>
-    <Text variant="caption" color="textMuted">OneLedger tracks these balances. It doesn’t hold your money.</Text>
+    <Text variant="caption" color="textMuted">{m.list.disclaimer}</Text>
   </View>;
 }
 
@@ -59,7 +59,6 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, minHeight: 88 },
   divided: { borderTopWidth: 1, borderTopColor: c.borderSubtle },
   pressed: { backgroundColor: c.background },
-  icon: { width: 40, height: 40, borderRadius: 12, backgroundColor: c.accentBg, alignItems: "center", justifyContent: "center" },
   body: { flex: 1, minWidth: 0, gap: 3 },
   basis: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
 }));

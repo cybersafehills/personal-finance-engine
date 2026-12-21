@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   addManualContribution,
@@ -19,14 +19,18 @@ export function GoalDetailPanel({ goal }: { goal: GoalWithContributions }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [amountText, setAmountText] = useState("");
-  const [contributionDate, setContributionDate] = useState(todayDateString());
+  // The fields keep their own values: anything typed before the page finished loading never
+  // reaches React state, and a controlled field would be emptied and rejected on submit.
+  const amountRef = useRef<HTMLInputElement>(null);
+  const dateRef = useRef<HTMLInputElement>(null);
 
   const currency = goal.currency as SupportedCurrency;
   const isOpen = goal.status === "active";
 
   function handleAddContribution(e: React.FormEvent) {
     e.preventDefault();
+    const amountText = amountRef.current?.value ?? "";
+    const contributionDate = dateRef.current?.value ?? "";
     setErrorMessage(null);
     startTransition(async () => {
       const result = await addManualContribution(goal.id, amountText, contributionDate);
@@ -34,7 +38,7 @@ export function GoalDetailPanel({ goal }: { goal: GoalWithContributions }) {
         setErrorMessage(result.error);
         return;
       }
-      setAmountText("");
+      if (amountRef.current) amountRef.current.value = "";
       router.refresh();
     });
   }
@@ -80,8 +84,7 @@ export function GoalDetailPanel({ goal }: { goal: GoalWithContributions }) {
               <input
                 type="text"
                 inputMode="decimal"
-                value={amountText}
-                onChange={(e) => setAmountText(e.target.value)}
+                ref={amountRef}
                 required
                 className="min-h-11 rounded-control border border-border-strong bg-background px-3 py-2 text-sm text-text-primary"
               />
@@ -90,8 +93,8 @@ export function GoalDetailPanel({ goal }: { goal: GoalWithContributions }) {
               <span className="font-medium text-text-secondary">Date</span>
               <input
                 type="date"
-                value={contributionDate}
-                onChange={(e) => setContributionDate(e.target.value)}
+                ref={dateRef}
+                defaultValue={todayDateString()}
                 required
                 className="min-h-11 rounded-control border border-border-strong bg-background px-3 py-2 text-sm text-text-primary"
               />

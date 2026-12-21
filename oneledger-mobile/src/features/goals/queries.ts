@@ -2,6 +2,8 @@ import { selectedWorkspaceId } from "@/features/spaces/selected-space";
 import { supabase } from "@/api/supabase";
 import { QueryError } from "@/features/transactions/queries";
 
+import { getMessages } from "@/i18n/messages";
+
 import type { Currency, Goal, GoalProgress, GoalStatus, GoalType } from "./types";
 
 // Reads under the signed-in user's RLS, like the web's getGoals / getGoalProgress
@@ -50,7 +52,7 @@ async function progressFor(goalId: string): Promise<GoalProgress | null> {
 }
 
 export async function getGoals(): Promise<Goal[]> {
-  if (!supabase) throw new QueryError("This build isn't connected to OneLedger yet.");
+  if (!supabase) throw new QueryError(getMessages().common.notConnected);
   const { data, error } = await supabase
     .from("financial_goals")
     .select(COLUMNS)

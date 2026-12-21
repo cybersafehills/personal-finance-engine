@@ -3,6 +3,8 @@ import type { SupportedCurrency } from "@/lib/money";
 
 import { isShareableLink } from "./input";
 import type { MatchCandidate, PaymentRequest, RequestStatus } from "./types";
+import { serverText } from "@/features/pay/server-text";
+import { getMessages } from "@/i18n/messages";
 
 const STATUSES: readonly RequestStatus[] = ["open", "expired", "cancelled", "marked_paid_by_owner", "matched"];
 const CURRENCIES: readonly SupportedCurrency[] = ["RWF", "EUR", "USD"];
@@ -23,7 +25,7 @@ export function parseRequestRow(raw: unknown): PaymentRequest | null {
   if (!STATUSES.includes(raw.status as RequestStatus) || !CURRENCIES.includes(raw.currency as SupportedCurrency)) return null;
   if (raw.destination_type !== "momo_phone" && raw.destination_type !== "merchant_code") return null;
   const a = amount(raw.amount_minor);
-  if (a === null || !str(raw.expires_at) || !str(raw.created_at)) return null;
+  if ((a === null && raw.amount_minor !== null) || !str(raw.expires_at) || !str(raw.created_at)) return null;
   return {
     id: raw.id,
     workspaceId: raw.workspace_id,
@@ -33,6 +35,7 @@ export function parseRequestRow(raw: unknown): PaymentRequest | null {
     destinationValue: raw.destination_value,
     recipientDisplay: raw.recipient_display,
     reference: typeof raw.reference === "string" ? raw.reference : null,
+    description: typeof raw.description === "string" ? raw.description : null,
     expiresAt: raw.expires_at,
     status: raw.status as RequestStatus,
     matchedTransactionId: typeof raw.matched_transaction_id === "string" ? raw.matched_transaction_id : null,
@@ -42,7 +45,7 @@ export function parseRequestRow(raw: unknown): PaymentRequest | null {
 
 export function parseCandidate(raw: unknown): MatchCandidate | null {
   if (!isRecord(raw) || !str(raw.id) || !str(raw.occurred_at)) return null;
-  return { id: raw.id, occurredAt: raw.occurred_at, counterpartyName: typeof raw.counterparty_name === "string" ? raw.counterparty_name : null };
+  return { id: raw.id, occurredAt: raw.occurred_at, counterpartyName: typeof raw.counterparty_name === "string" ? raw.counterparty_name : null, ...(amount(raw.principal_effect_rwf) !== null ? { amountMinor: amount(raw.principal_effect_rwf)! } : {}) };
 }
 
 export type CreateResult =
@@ -55,12 +58,12 @@ export function parseCreateResponse(status: number, body: unknown): CreateResult
     if (body.url === null) return { ok: true, id: body.id, url: null };
     // Only a link of exactly the expected shape is ever offered for sharing.
     if (isShareableLink(body.url)) return { ok: true, id: body.id, url: body.url };
-    return { ok: false, message: "Something went wrong. Please try again." };
+    return { ok: false, message: getMessages().pay.requests.generic };
   }
   if (status === 422 && isRecord(body) && typeof body.message === "string" && body.message.length <= 300) {
-    return { ok: false, message: body.message };
+    return { ok: false, message: serverText(body.message) };
   }
-  if (status === 400) return { ok: false, message: "Check the details and try again." };
+  if (status === 400) return { ok: false, message: getMessages().pay.requests.checkDetails };
   const f = failureForStatus(status, "Payment requests");
-  return { ok: false, message: f.message, reason: f.reason };
+  return { ok: false, message: getMessages().pay.failure(f.reason, f.message, "requests"), reason: f.reason };
 }

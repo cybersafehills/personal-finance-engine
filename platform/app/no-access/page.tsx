@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAccessState } from "../../lib/console/access";
 import { signOut } from "../actions";
+import { SubmitButton } from "../../components/ui/SubmitButton";
 
 export const metadata = { title: "No access" };
 
@@ -18,9 +19,9 @@ export default async function NoAccess() {
           this is a mistake, ask a Platform Owner to review your access.
         </p>
         <form action={signOut} className="mt-4">
-          <button className="rounded-control border border-border-strong px-3 py-2 text-sm hover:bg-surface-muted">
+          <SubmitButton className="rounded-control border border-border-strong px-3 py-2 text-sm hover:bg-surface-muted">
             Sign out
-          </button>
+          </SubmitButton>
         </form>
       </div>
     </main>

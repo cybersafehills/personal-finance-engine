@@ -10,6 +10,10 @@ describe("pushTarget", () => {
     });
   });
 
+  it("opens Recurring payments for a due reminder", () => {
+    expect(pushTarget({ resourceType: "recurring_payment", resourceId: "11111111-1111-4111-8111-111111111111" })).toEqual({ pathname: "/recurring" });
+  });
+
   it("opens the forecast for an insight update, which carries no id", () => {
     expect(pushTarget({ resourceType: "forecast", resourceId: null })).toEqual({ pathname: "/forecast" });
     expect(pushTarget({ resourceType: "forecast" })).toEqual({ pathname: "/forecast" });
@@ -39,4 +43,11 @@ describe("isExpoPushToken", () => {
     expect(isExpoPushToken("fcm:abc")).toBe(false);
     expect(isExpoPushToken(undefined)).toBe(false);
   });
+});
+
+it("routes request and referral notifications only to protected workflows", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  expect(pushTarget({ resourceType: "payment_request", resourceId: id })).toEqual({ pathname: "/request/[id]", params: { id } });
+  expect(pushTarget({ resourceType: "payment_request", resourceId: "../../admin" })).toEqual({ pathname: "/notifications" });
+  expect(pushTarget({ resourceType: "referral", resourceId: "https://evil.test" })).toEqual({ pathname: "/referrals" });
 });

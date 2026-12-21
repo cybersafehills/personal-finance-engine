@@ -1,5 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import { openBeforeSecondFactor, owesReenrollment, owesSecondFactor } from "./lib/auth/step-up";
+import { mustStayOnCountdown, PRELAUNCH_PATH } from "./lib/prelaunch";
+import { parseAppExperience } from "./shared/app-experience";
 
 // The domain-wide HTTP Basic Auth gate that used to sit here (Layer 1)
 // is retired as of the auth-hardening work in commits 9acd6fd, 0286505,
@@ -22,6 +25,8 @@ import { type NextRequest, NextResponse } from "next/server";
 const PUBLIC_PATHS = [
   "/login",
   "/signup",
+  // Pre-launch countdown shown to newly created accounts (lib/prelaunch.ts).
+  "/prelaunch",
   "/verify-email",
   "/auth/callback",
   // Where a signup-confirmation email link actually lands (see
@@ -103,11 +108,54 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   // Validate before rendering/streaming, so malformed invitation URLs get a
   // real 404 rather than a streamed notFound() response with HTTP 200.
-  if (pathname.startsWith("/join/") && (process.env.REFERRALS_ENABLED !== "true" || !/^\/join\/[0-9a-f]{32}$/.test(pathname))) {
+  if (pathname.startsWith("/join/") && (process.env.REFERRALS_ENABLED !== "true" || !/^\/join\/([0-9a-f]{32}|[2-9a-hj-np-zA-HJ-NP-Z]{8})$/.test(pathname))) {
     return new NextResponse("Invitation unavailable", { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" } });
   }
 
-  if (!user && !matchesAny(pathname, PUBLIC_PATHS)) {
+  // Pre-launch hold backstop: a signed-in held account only ever sees the
+  // countdown page (and its sign-out). API routes get a 403, not a redirect.
+  if (
+    user && mustStayOnCountdown(user.app_metadata) &&
+    !matchesAny(pathname, [PRELAUNCH_PATH, "/legal"])
+  ) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "prelaunch_hold" }, { status: 403 });
+    }
+    return NextResponse.redirect(new URL(PRELAUNCH_PATH, request.url));
+  }
+
+  // With two-step verification on, a password alone reaches nothing but the
+  // code prompt. The access token was just checked by getUser() above.
+  // After a recovery, the same applies until two-step set-up is done again.
+  if (
+    user && (user.factors?.length || user.app_metadata?.mfa_reenroll === true) &&
+    !openBeforeSecondFactor(pathname)
+  ) {
+    const { data: { session } } = await supabase.auth.getSession();
+    const reenroll = owesReenrollment(session?.access_token, user.app_metadata) &&
+      !user.factors?.some((f) => f.status === "verified");
+    if (
+      reenroll || owesSecondFactor(session?.access_token, user.factors) ||
+      owesReenrollment(session?.access_token, user.app_metadata)
+    ) {
+      let refusal: NextResponse;
+      if (pathname.startsWith("/api/")) {
+        refusal = NextResponse.json({ error: "mfa_required" }, { status: 403 });
+      } else {
+        const mfaUrl = new URL(reenroll ? "/auth/mfa/setup" : "/auth/mfa", request.url);
+        mfaUrl.searchParams.set("next", pathname + request.nextUrl.search);
+        refusal = NextResponse.redirect(mfaUrl);
+      }
+      // Keep any session cookies getUser() refreshed.
+      for (const cookie of response.cookies.getAll()) refusal.cookies.set(cookie);
+      return refusal;
+    }
+  }
+
+  // Approved question ordering is a public, read-only pre-account snapshot.
+  // Match only this GET endpoint; keep adjacent paths and other methods protected.
+  const publicGrowthConfiguration = request.method === "GET" && pathname === "/api/growth/configuration";
+  if (!user && !publicGrowthConfiguration && !matchesAny(pathname, PUBLIC_PATHS)) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
@@ -117,7 +165,68 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
+  // Signed out on the sign-in page: the next sign-in is a fresh launch again.
+  if (!user && pathname === "/login" && request.cookies.has(LAUNCH_COOKIE)) {
+    response.cookies.delete(LAUNCH_COOKIE);
+  }
+
+  // App Experience launch (docs/app-experiences/03_TECHNICAL_ARCHITECTURE.md).
+  // Only the first full page load of "/" in a browser session counts as a
+  // launch; every other route, a bookmark, a link with parameters, in-app
+  // navigation (RSC requests), prefetches and later visits to Home are left
+  // alone. Security, MFA and pre-launch checks above always run first.
+  if (user && isLaunchRequest(request)) {
+    response.cookies.set(LAUNCH_COOKIE, "1", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    });
+    if (await opensOnPay(request, supabase, user.id)) {
+      const redirect = NextResponse.redirect(new URL("/pay", request.url));
+      for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+      return redirect;
+    }
+  }
+
   return response;
+}
+
+const LAUNCH_COOKIE = "ol_launched";
+const DEVICE_COOKIE = "ol_app_exp_device";
+
+function isLaunchRequest(request: NextRequest): boolean {
+  return (
+    request.method === "GET" &&
+    request.nextUrl.pathname === "/" &&
+    request.nextUrl.search === "" &&
+    !request.cookies.has(LAUNCH_COOKIE) &&
+    request.headers.get("sec-fetch-dest") === "document" &&
+    !request.headers.has("rsc") &&
+    !request.headers.has("next-router-prefetch")
+  );
+}
+
+// Cheap environment checks only; /pay itself applies the full Pay gate (and
+// sends anyone without Pay back to Home - it cannot loop, the launch cookie
+// is already set). Any doubt or error means Classic.
+async function opensOnPay(
+  request: NextRequest,
+  supabase: ReturnType<typeof createServerClient>,
+  userId: string,
+): Promise<boolean> {
+  if (process.env.APP_EXPERIENCE_ENABLED !== "true") return false;
+  if (process.env.PAY_SERVICES_ENABLED === "false") return false;
+  // A per-Space rollout is resolved where the Space is known (Settings, /pay); the launch stays Classic.
+  if (process.env.APP_EXPERIENCE_WORKSPACE_ALLOWLIST?.trim()) return false;
+  const device = parseAppExperience(request.cookies.get(DEVICE_COOKIE)?.value);
+  if (device) return device === "express";
+  try {
+    const { data } = await supabase.from("profiles").select("app_experience").eq("id", userId).maybeSingle();
+    return parseAppExperience((data as { app_experience?: unknown } | null)?.app_experience) === "express";
+  } catch {
+    return false;
+  }
 }
 
 export const config = {
@@ -160,11 +269,14 @@ export const config = {
   // cookie. Each handler is dark unless MOBILE_API_ENABLED === "true" and
   // does its own auth (credentials for sign-in, a Supabase bearer JWT
   // elsewhere).
+  // /api/billing/apple/* is excluded: App Store Server Notifications are posted
+  // by Apple, never a browser. Behind this gate every one was 307'd to /login.
+  // The route is dark until configured and verifies Apple's signature itself.
   // /api/waitlist is excluded: the public pre-launch sign-up posted by the
   // marketing site. It never has a session; the route does its own origin,
   // shape and rate checks.
   // Credential-free, Apple-signed installation files must be downloadable by
   // Shortcuts without a browser login. No account data lives under this prefix.
   matcher:
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/cron|api/v1/|api/mobile/|api/health/email|api/admin/operational-health|api/waitlist|brand/|shortcuts/v2/|v1/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/cron|api/v1/|api/mobile/|api/health/email|api/health/live|api/admin/operational-health|api/admin/phone-sms-health$|api/waitlist|api/billing/apple/|api/phone-sms/delivery$|brand/|guides/|shortcuts/v2/|v1/).*)",
 };

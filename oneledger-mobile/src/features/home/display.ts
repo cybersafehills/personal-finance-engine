@@ -1,22 +1,23 @@
 // Pure copy and arithmetic for the Home cards, mirroring the web's wording
 // (web/components/BudgetStatusCard.tsx, BalanceCard.tsx).
 
+import { getMessages } from "@/i18n/messages";
 import type { AllocationStatus } from "@/features/budgets/types";
 import { kigaliDateKey } from "@/lib/kigali-time";
 
 export type HomeStatus = { label: string; variant: "positive" | "attention" | "neutral" };
 
 /** The Home budget badge. Wording differs slightly from the Budget screen's, as on the web. */
-const STATUS: Record<AllocationStatus, HomeStatus> = {
-  healthy: { label: "On track", variant: "positive" },
-  watch: { label: "Approaching limit", variant: "attention" },
-  at_risk: { label: "Near limit", variant: "attention" },
-  exceeded: { label: "Over budget", variant: "attention" },
-  insufficient_data: { label: "Not enough data", variant: "neutral" },
+const VARIANT: Record<AllocationStatus, HomeStatus["variant"]> = {
+  healthy: "positive",
+  watch: "attention",
+  at_risk: "attention",
+  exceeded: "attention",
+  insufficient_data: "neutral",
 };
 
 export function homeStatus(status: AllocationStatus): HomeStatus {
-  return STATUS[status];
+  return { label: getMessages().activity.home.budgetStatus[status], variant: VARIANT[status] };
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -31,8 +32,9 @@ export function daysRemaining(periodEndKey: string, nowIso: string): number | nu
 
 export function daysLeftLabel(days: number | null): string | null {
   if (days === null) return null;
-  if (days === 0) return "Last day";
-  return days === 1 ? "1 day left" : `${days} days left`;
+  const t = getMessages().activity.home;
+  if (days === 0) return t.lastDay;
+  return t.daysLeft(days);
 }
 
 /** Fraction 0-1 for the bar, null when there is no target to measure against. */

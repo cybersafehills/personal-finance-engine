@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { supabase } from "@/api/supabase";
 
 // User-level notification settings (tips, Fold, lock-screen privacy, quiet
@@ -32,15 +33,15 @@ export const DEFAULT_ENGAGEMENT_SETTINGS: EngagementSettings = {
 export const PRIVACY_ORDER: readonly PushPrivacy[] = ["private", "standard", "detailed"];
 
 export const PRIVACY_LABEL: Record<PushPrivacy, string> = {
-  private: "Private",
-  standard: "Standard",
-  detailed: "Detailed",
+  get private() { return getMessages().insights.engagement.privacyLabel.private; },
+  get standard() { return getMessages().insights.engagement.privacyLabel.standard; },
+  get detailed() { return getMessages().insights.engagement.privacyLabel.detailed; },
 };
 
 export const PRIVACY_HINT: Record<PushPrivacy, string> = {
-  private: "The lock screen says only that you have a notification.",
-  standard: "Shows the topic, never amounts, balances or names.",
-  detailed: "Shows the full text. Anyone who can see your phone can read it.",
+  get private() { return getMessages().insights.engagement.privacyHint.private; },
+  get standard() { return getMessages().insights.engagement.privacyHint.standard; },
+  get detailed() { return getMessages().insights.engagement.privacyHint.detailed; },
 };
 
 export function nextPrivacy(current: PushPrivacy): PushPrivacy {
@@ -76,6 +77,13 @@ export async function getEngagementSettings(): Promise<EngagementSettings> {
   const { data, error } = await supabase.rpc("get_my_notification_settings");
   if (error) throw new Error(error.message);
   return parseEngagementSettings(data);
+}
+
+/** What the closed settings row says, so most people never need to open it. */
+export function settingsSummary(s: EngagementSettings | null): string {
+  const words = getMessages().insights.engagement;
+  if (!s) return words.summaryNone;
+  return words.summary(s.engagementEnabled, s.quietHoursEnabled ? { from: s.quietStart, to: s.quietEnd } : null);
 }
 
 /** "21:00" -> "22:00" (wraps at midnight). Quiet-hour times move in whole hours on mobile. */

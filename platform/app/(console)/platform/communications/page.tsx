@@ -1,7 +1,7 @@
 import { ColumnChart } from "../../../../components/ui/charts";
 import { Card, DataTable, EmptyState, ErrorState, KpiCard, PageHeader, Unavailable } from "../../../../components/ui/primitives";
 import { consoleRpc, requireSession } from "../../../../lib/console/access";
-import { formatCount, humanizeAction } from "../../../../lib/format";
+import { formatCount, formatDuration, humanizeAction } from "../../../../lib/format";
 
 export const metadata = { title: "Communications" };
 
@@ -22,7 +22,7 @@ export default async function CommunicationsPage() {
         <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <KpiCard label="Emails attempted (24 h)" value={formatCount(e.attempted)} hint={`${formatCount(e.sent)} sent`} />
           <KpiCard label="Failed or skipped" value={formatCount(e.failed + e.skipped)} tone={e.failed > 0 ? "attention" : undefined} hint={`${formatCount(e.failed)} failed · ${formatCount(e.skipped)} skipped`} />
-          <KpiCard label="Waiting to send" value={formatCount(e.pending_outbox)} hint={e.pending_outbox > 0 ? `oldest ${Math.round(e.oldest_pending_age_seconds / 60)} min` : "Queue is empty"} />
+          <KpiCard label="Waiting to send" value={formatCount(e.pending_outbox)} hint={e.pending_outbox > 0 ? `oldest ${formatDuration(e.oldest_pending_age_seconds)}` : "Queue is empty"} />
           <KpiCard label="Notifications (14 d)" value={formatCount(total)} />
         </div>
       ) : null}

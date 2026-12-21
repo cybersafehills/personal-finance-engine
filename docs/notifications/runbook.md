@@ -1,5 +1,9 @@
 # Notifications: activation, rollback and troubleshooting
 
+> Go-live (20270330000000): the engagement switch is on and six series are active; see
+> [status.md](status.md#go-live-migration-20270330000000). The steps below describe the
+> original gated activation and remain valid as the rollback procedure.
+
 Nothing below has been run against production. Merging to `main` deploys the
 two migrations automatically (Deploy Supabase) but they are inert: every
 engagement switch ships off, every seeded campaign is a draft, no cron exists.
@@ -80,6 +84,12 @@ Then set the campaign's audience to "Test accounts only" in the console, get a
 second Owner to approve its templates and the campaign, turn on `engagement`,
 and the next 30-minute tick (or `select public.run_active_engagement_campaigns(3, 200)`)
 reaches only the listed accounts. Roll back by turning `engagement` off.
+
+## Who may approve
+
+Approval needs a Platform Owner who did not write, edit or submit the item,
+including the pre-loaded drafts that have no author. With a single Owner
+account, a Platform Admin must submit (and edit), or a second Owner is needed.
 
 ## Testing
 

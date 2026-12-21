@@ -288,6 +288,21 @@ export function extractRows(email: InboundEmail): ExtractOutcome {
   let skipped = 0;
   const sources: string[] = [];
 
+  // Nobody reviews an emailed line before it is saved, so a file or body that
+  // never says which way the money went is left out rather than guessed.
+  const take = (
+    res: ReturnType<typeof normalizeStatementRows>,
+    name: string,
+  ) => {
+    if (res.directionUnknown) {
+      skipped += res.rows.length + res.skipped;
+      return;
+    }
+    if (res.rows.length > 0) sources.push(name);
+    rows.push(...res.rows);
+    skipped += res.skipped;
+  };
+
   for (const att of email.attachments) {
     if (!isCsvAttachment(att)) continue;
     const text = decodeAttachment(att.content);
@@ -307,19 +322,13 @@ export function extractRows(email: InboundEmail): ExtractOutcome {
       dateOrder: "dmy",
       ...guessMapping(headers),
     };
-    const res = normalizeStatementRows(cells, mapping);
-    if (res.rows.length > 0) sources.push(att.filename);
-    rows.push(...res.rows);
-    skipped += res.skipped;
+    take(normalizeStatementRows(cells, mapping), att.filename);
   }
 
   if (email.text.trim()) {
     const { rows: cells } = linesToRows(email.text);
     if (cells.length > 0) {
-      const res = normalizeStatementRows(cells, EMAIL_BODY_MAPPING);
-      if (res.rows.length > 0) sources.push("email body");
-      rows.push(...res.rows);
-      skipped += res.skipped;
+      take(normalizeStatementRows(cells, EMAIL_BODY_MAPPING), "email body");
     }
   }
 

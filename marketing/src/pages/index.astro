@@ -7,7 +7,7 @@ import FoldGreeting from "../components/FoldGreeting.astro";
 import PricingCards from "../components/PricingCards.astro";
 import WaitlistTeaser from "../components/WaitlistTeaser.astro";
 import { QUESTIONS } from "../data/questions";
-import { SIGNUP_URL, PRIVACY_URL, WAITLIST_ENABLED } from "../config";
+import { START_URL, START_LABEL, PRIVACY_URL, WAITLIST_ENABLED, PRICING_PUBLISHED } from "../config";
 const faqs = QUESTIONS.slice(0, 5);
 const schema = { "@context": "https://schema.org", "@type": "Organization", name: "OneLedger", url: "https://www.oneledger.me" };
 ---
@@ -20,7 +20,7 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
       <h1 id="hero-title">See where your money goes.<span>Plan where it takes you.</span></h1>
       <p class="hero-copy">Your wallets, spending and plans in one place. On iOS, Android and the web.</p>
       <div class="hero-actions">
-        <a href={SIGNUP_URL} class="btn btn-primary btn-large">Get started</a>
+        <a href={START_URL} class="btn btn-primary btn-large">{START_LABEL}</a>
         <div class="hero-links"><a class="text-link" href="/product-tour">Explore the product tour</a><a class="text-link" href="#demo">Try the demo</a></div>
       </div>
     </div>
@@ -122,11 +122,11 @@ const schema = { "@context": "https://schema.org", "@type": "Organization", name
 
   <section id="how-it-works" class="container-x section-space" aria-labelledby="how-title"><div class="section-heading"><h2 id="how-title">Start small.<br />See things more clearly.</h2><p>Create your account, bring your activity together, and build a picture of your money at your own pace.</p></div><ol class="mt-14 grid gap-10 md:grid-cols-3"><li class="border-t border-line pt-6"><p class="mb-6 text-sm text-muted">Getting started</p><h3>Create your space.</h3><p class="mt-4 text-muted">Set up your OneLedger account and choose what you want to keep track of.</p></li><li class="border-t border-line pt-6"><p class="mb-6 text-sm text-muted">Bringing it together</p><h3>Add your activity.</h3><p class="mt-4 text-muted">Add wallets and transactions. Supported connections depend on your device and provider.</p></li><li class="border-t border-line pt-6"><p class="mb-6 text-sm text-muted">Making it useful</p><h3>Find your next step.</h3><p class="mt-4 text-muted">Review categories, set a budget, or start a savings goal. Your money, with more context.</p></li></ol></section>
 
-  <section id="pricing" class="container-x section-space" aria-labelledby="pricing-title"><div class="section-heading mb-12"><h2 id="pricing-title">A plan for your kind of money.</h2><p>Personal finances, bigger ambitions, or a business of your own. Choose the space that fits.</p></div><PricingCards /><p class="mt-6 text-center"><a href="/pricing" class="text-link">Compare every feature</a></p></section>
+  {PRICING_PUBLISHED && <section id="pricing" class="container-x section-space" aria-labelledby="pricing-title"><div class="section-heading mb-12"><h2 id="pricing-title">A plan for your kind of money.</h2><p>Personal finances, bigger ambitions, or a business of your own. Choose the space that fits.</p></div><PricingCards /><p class="mt-6 text-center"><a href="/pricing" class="text-link">Compare every feature</a></p></section>}
 
-  <section id="faq" class="container-x section-space" aria-labelledby="faq-title"><div class="section-heading"><h2 id="faq-title">Questions.</h2></div><div class="faq-list">{faqs.map((f,i) => <details name="home-faq" open={i === 0}><summary>{f.q}</summary><p>{f.a}</p></details>)}<p class="mt-6 text-sm text-muted"><a class="text-link" href={PRIVACY_URL}>Mobile app privacy policy</a> · <a class="text-link" href="/help">More questions</a></p></div></section>
+  <section id="faq" class="container-x section-space" aria-labelledby="faq-title"><div class="section-heading"><h2 id="faq-title">Questions.</h2></div><div class="faq-list">{faqs.map((f,i) => <details name="home-faq" open={i === 0}><summary>{f.q}</summary><p>{f.a}</p></details>)}<p class="mt-6 text-sm text-muted"><a class="text-link" href={PRIVACY_URL}>Privacy Policy</a> · <a class="text-link" href="/help">More questions</a></p></div></section>
 
-  <section class="container-x section-space closing" aria-labelledby="closing-title"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2 id="closing-title">Get to know your money.</h2><p>A clearer picture starts with one place.</p><div class="flex flex-wrap justify-center gap-4"><a href={SIGNUP_URL} class="btn btn-primary btn-large">Get started</a><a href="/download" class="btn btn-secondary btn-large">Explore the apps</a></div></section>
+  <section class="container-x section-space closing" aria-labelledby="closing-title"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2 id="closing-title">Get to know your money.</h2><p>A clearer picture starts with one place.</p><div class="flex flex-wrap justify-center gap-4"><a href={START_URL} class="btn btn-primary btn-large">{START_LABEL}</a><a href="/download" class="btn btn-secondary btn-large">Explore the apps</a></div></section>
 
   <script>
     const views = ["wallets", "spending", "sending", "budgets"];

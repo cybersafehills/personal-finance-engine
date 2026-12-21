@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { useCallback, useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 
@@ -5,8 +6,7 @@ import {
   Button,
   EmptyState,
   ListScreen,
-  listContentStyle,
-  ScreenHeader,
+  useListContentStyle,
   Text,
 } from "@/components/ds";
 import { confirmCategory, dismissSuggestion, ReviewActionError } from "@/features/review/actions";
@@ -30,6 +30,9 @@ export function ReviewList({
   onRetryFullInbox?: () => void;
 }) {
   const { colors } = useTheme();
+  const msg = useMessages();
+  const t = msg.activity.inbox;
+  const listContent = useListContentStyle();
   const load = useCallback(() => getReviewQueue(), []);
   const { data, loading, refreshing, error, refresh } = useQuery(load);
   const [decided, setDecided] = useState<ReadonlySet<string>>(new Set());
@@ -50,13 +53,13 @@ export function ReviewList({
         refresh();
       } catch (e) {
         const message =
-          e instanceof ReviewActionError ? e.message : "Couldn't save that. Try again.";
+          e instanceof ReviewActionError ? e.message : t.saveFailed;
         setRowErrors((prev) => ({ ...prev, [id]: message }));
       } finally {
         setBusyId(null);
       }
     },
-    [refresh],
+    [refresh, t],
   );
 
   const rows = (data ?? []).filter((row) => !decided.has(row.id));
@@ -68,19 +71,15 @@ export function ReviewList({
         data={rows}
         extraData={senders}
         keyExtractor={(row) => row.id}
-        contentContainerStyle={listContentStyle}
+        contentContainerStyle={listContent}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />
         }
         ListHeaderComponent={
           <View style={{ paddingTop: space[4], gap: space[3], marginBottom: space[3] }}>
-            <ScreenHeader
-              inline
-              title="Inbox"
-              subtitle={notice ?? "Transactions that need a category check"}
-            />
+            <Text variant="label" color="textMuted">{notice ?? t.reviewNotice}</Text>
             {onRetryFullInbox ? (
-              <Button label="Try the full inbox again" variant="secondary" onPress={onRetryFullInbox} />
+              <Button label={t.tryFullInbox} variant="secondary" onPress={onRetryFullInbox} />
             ) : null}
           </View>
         }
@@ -97,18 +96,18 @@ export function ReviewList({
         ListEmptyComponent={
           loading ? (
             <Text variant="label" color="textMuted">
-              Loading…
+              {msg.common.loading}
             </Text>
           ) : error ? (
             <EmptyState
               title={error}
-              action={<Button label="Try again" variant="secondary" onPress={refresh} />}
+              action={<Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} />}
             />
           ) : (
             <EmptyState
               variant="setup"
-              title="Nothing to review"
-              description="When OneLedger is unsure how to categorise a transaction, it shows up here."
+              title={t.nothingToReview}
+              description={t.nothingToReviewDetail}
             />
           )
         }

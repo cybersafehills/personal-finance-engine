@@ -26,6 +26,7 @@ import { BalanceCard } from "../components/BalanceCard";
 import { BalanceCarousel } from "../components/BalanceCarousel";
 import { SwitchSpaceButton } from "../components/SwitchSpaceButton";
 import { getHomeBalance, getHomeSpaceNotice, getHomeWalletCards } from "../lib/wallets/home-balance-data";
+import { isOneLedger3FlagEnabled } from "../lib/oneledger3-flags";
 import { IntelligenceCard } from "../components/IntelligenceCard";
 import { OnboardingCard } from "../components/OnboardingCard";
 import { OnboardingJourneyCard } from "../components/OnboardingJourneyCard";
@@ -52,6 +53,8 @@ import { ReportBanner } from "../components/home/ReportBanner";
 import { getHomeMonthlyReport } from "../lib/home/monthly-report-data";
 import { getHomeQuickContacts } from "../lib/home/quick-contacts-data";
 import { isHomeCashFlowEnabled } from "../lib/home/home-insights";
+import { ExperienceDiscoveryCard } from "../components/app-experience/ExperienceDiscoveryCard";
+import { experienceDiscoveryVisible, getAppExperienceState } from "../lib/app-experience/state";
 
 // Always read live from the database - this is a live balance/transaction
 // view, not cacheable content.
@@ -65,7 +68,11 @@ export default async function HomePage() {
   if (profileOnboarding?.step === "preferences") redirect("/onboarding/preferences");
 
   const journeyEnabled = isOnboardingJourneyEnabled();
-  const intelligenceEnabled = isIntelligenceEnabled(await getActiveWorkspaceId());
+  const activeWorkspaceId = await getActiveWorkspaceId();
+  const intelligenceEnabled = isIntelligenceEnabled(activeWorkspaceId);
+  // Typing a balance in needs the wallets feature; without it the card keeps its plain "—".
+  const balancePromptOn = !!activeWorkspaceId &&
+    isOneLedger3FlagEnabled(process.env, "BALANCE_PROVENANCE", activeWorkspaceId);
 
   const [
     balance,
@@ -132,8 +139,13 @@ export default async function HomePage() {
   // setup.
   const greetingToken = (await cookies()).get(SIGNIN_GREETING_COOKIE)?.value ?? null;
 
+  // The App Experience announcement: once, never over first-run setup.
+  const experience = await getAppExperienceState();
+  const showExperienceIntro = experienceDiscoveryVisible(experience, "announcement", firstRun.kind !== "none" || onboarding.showNudge);
+
   return (
     <div className="flex flex-col gap-5">
+      {showExperienceIntro ? <ExperienceDiscoveryCard surface="announcement" /> : null}
       <div className="empty:hidden">
         <SignInGreeting
           token={greetingToken}
@@ -216,6 +228,8 @@ export default async function HomePage() {
               label={balance?.label}
               walletCount={balance?.walletCount}
               excludedCount={balance?.excludedCount}
+              // Wallets on, and none with a balance yet: send them to add one.
+              addBalanceHref={balancePromptOn ? "/wallets" : undefined}
               // This card's figure is in RWF, so another currency's budget stays off it.
               corner={!budgetSummary?.isCurrent || budgetSummary.currency === "RWF" ? budgetRing : undefined}
             />

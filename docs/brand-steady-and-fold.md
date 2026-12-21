@@ -1,6 +1,7 @@
 # Steady identity and Fold
 
-OneLedger's identity is **Steady** (olive `#384717`, lime `#BED742`). The guide
+OneLedger's identity is **Steady**: a black `#111111` and lime `#BED742` logo
+(see the Black + lime note below), with olive `#384717` as a UI accent. The guide
 character is **Fold** ("B · Fold" in the design files). This is the usage map,
 provenance, rollback and release record.
 
@@ -25,6 +26,28 @@ Regenerate every runtime asset (the script prints each source file's SHA-256):
 ```bash
 node scripts/generate-brand-assets.mjs <logo-kit-dir> <mascot-kit-dir>
 ```
+
+> **The logo is now "Black + lime" (app icons 2026-12-18, every other logo
+> 2026-12-19).** Olive and cream in the logo are replaced; lime stays:
+>
+> - Light surfaces (theme key `olive-lime`): black `#111111` letters and
+>   wordmark, lime `#BED742` bar.
+> - Dark surfaces (theme key `reverse`): white letters and wordmark, lime bar.
+> - App icons and favicons: black tile, white letters, lime bar. The Android
+>   adaptive background in `oneledger-mobile/app.json` is `#111111`.
+> - Unchanged: the one-colour `black` and `white` themes, the Android
+>   monochrome and notification silhouettes, and olive as a UI colour (buttons,
+>   accents, the sign-in and error backgrounds, email bullets).
+>
+> The theme keys keep their old names so no code that picks a logo changes.
+> All these files (logo SVGs, logo PNGs, splash and PWA launch images, email
+> logos, icons) are produced by
+> `python3 brand-source/oneledger/apply-black-lime-brand.py`, from the untouched
+> olive masters in `brand-source/oneledger/steady-masters/`. The inline marks
+> (`web/components/brand/SteadyMark.tsx`, mobile `SteadyMark` via `brandInk` /
+> `brandPaper`) are set in code. The tables below describe the original olive
+> files. Running `generate-brand-assets.mjs` again writes those olive files back,
+> so run `apply-black-lime-brand.py` straight after it.
 
 | Output | Source | Change made |
 | --- | --- | --- |
@@ -52,14 +75,24 @@ the split mark differs from the master only in anti-aliasing: at most 18 of 255
 on any channel. The splash's finished frame is pixel-identical to its still
 render, and `e2e/brand-splash.spec.ts` enforces that.
 
-**Sign-in screens ("split stage").** The web's sign-in, create-account, email
-code and two-step screens, and the console's two, put the form beside a Steady
-olive stage with a Fold still (`web/components/auth/AuthStage.tsx`,
-`platform/components/auth/AuthStage.tsx`). Their main button is olive, not the
-amber action colour. The console's copies are byte copies, not produced by the
-generator script: `platform/public/brand/fold/{seated,thinking}.webp` and
-`platform/public/brand/steady-mark-reverse.svg`. The stage's line pattern is a
-generated `stage-strokes.svg` in each app's `public/brand`.
+**Sign-in screens (the night and day scene).** The web's signed-out screens (sign-in,
+create account, email check, password reset, two-step and the launch countdown) are one
+scene, the same as the phone app's sign-in and welcome journey:
+`web/components/auth/AuthStage.tsx`. A sky, the OneLedger mark alone in the middle, the
+title and form in one centred column, Fold on the hill with the screen's one line beside
+him on wide screens, and the company line on the ground. The main button is the journey's
+amber with black text. The device's clock picks the look, Day from 06:00 to 17:59 and Night
+otherwise (`web/lib/auth-look.ts`; an inline script sets it before the first paint), and
+the sun/moon switch flips it until the clock next changes it. Nothing is saved. The
+colours are variables on `.auth-scene[data-look]` in `web/app/globals.css`, which
+re-point the usual tokens, so the forms inside need no knowledge of the look.
+
+The console keeps the older "split stage" (form beside an olive stage with a Fold still,
+`platform/components/auth/AuthStage.tsx`, olive button). Its copies are byte copies, not
+produced by the generator script: `platform/public/brand/fold/{seated,thinking}.webp` and
+`platform/public/brand/steady-mark-reverse.svg`. Its line pattern is the generated
+`stage-strokes.svg` in `platform/public/brand` (the web keeps its copy in
+`web/public/brand/oneledger/` but no longer shows it).
 
 ## Using the identity
 

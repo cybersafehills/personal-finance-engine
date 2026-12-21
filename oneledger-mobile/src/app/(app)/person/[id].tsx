@@ -1,10 +1,11 @@
+import { ContactAvatar } from "@/features/profile/ContactAvatar";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { PrivatePressable as Pressable } from "@/features/privacy/PrivatePressable";
 
 import { fetchPeople, fetchPerson } from "@/api/mobile-api";
-import { Badge, Button, Card, Chip, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { Badge, Button, Card, Chip, EmptyState, Screen, ScreenHeader, SkeletonBlock, SkeletonRows, Text, TextField } from "@/components/ds";
 import { formatDateTime } from "@/lib/kigali-time";
 import { formatMoney } from "@/lib/money";
 import {
@@ -20,7 +21,8 @@ import { getIdentifiers, personPayTarget } from "@/features/people/pay";
 import { KIND_LABEL, KIND_VARIANT, confidenceLabel, confidenceNote, flowText } from "@/features/people/display";
 import type { Person, PersonDetail, PersonKind } from "@/features/people/types";
 import { useQuery } from "@/hooks/useQuery";
-import { space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
+import { radii, space } from "@/theme/tokens";
 
 // One person or merchant. You can rename them, combine them with another, or
 // separate some transactions into a new person - and every combine/separate can
@@ -31,9 +33,11 @@ type Undo = { label: string; run: () => Promise<ActionResult> } | null;
 export default function PersonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(() => fetchPerson(id), [id]);
-  const { data, loading, refresh } = useQuery(load);
+  const { data, loading, refresh } = useQuery(load, { cacheKey: `person:${id}` });
   const [undo, setUndo] = useState<Undo>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const m = useMessages().spaces;
+  const t = m.people.detail;
 
   // Combined into another: go to the one it became.
   useEffect(() => {
@@ -45,18 +49,19 @@ export default function PersonScreen() {
   return (
     <Screen>
       {loading && !data ? (
-        <Text variant="label" color="textMuted">
-          Loading…
-        </Text>
+        <View testID="person-skeleton" style={{ gap: space[3] }}>
+          <SkeletonBlock height={140} radius={radii.card} />
+          <SkeletonRows count={4} label={t.loading} />
+        </View>
       ) : data && !data.ok ? (
         "survivorId" in data ? (
           <Text variant="label" color="textMuted">
-            Opening…
+            {t.opening}
           </Text>
         ) : (
           <EmptyState
-            title={data.message}
-            action={data.reason === "unavailable" ? undefined : <Button label="Try again" variant="secondary" onPress={refresh} />}
+            title={m.bearer(data.message)}
+            action={data.reason === "unavailable" ? undefined : <Button label={t.tryAgain} variant="secondary" onPress={refresh} />}
           />
         )
       ) : data && data.ok ? (
@@ -70,7 +75,7 @@ export default function PersonScreen() {
             refresh();
           }}
           onUndone={() => {
-            setNotice("Undone.");
+            setNotice(t.undone);
             setUndo(null);
             refresh();
           }}
@@ -97,6 +102,7 @@ function Detail({
   const [mode, setMode] = useState<null | "rename" | "combine" | "separate">(null);
   const [undoBusy, setUndoBusy] = useState(false);
   const [undoError, setUndoError] = useState<string | null>(null);
+  const t = useMessages().spaces.people.detail;
   const note = confidenceNote(p.confidence);
   // The number or code they were matched by, so paying them is one tap. Only where paying is on.
   const loadIds = useCallback(() => getIdentifiers(p.id), [p.id]);
@@ -116,6 +122,7 @@ function Detail({
   return (
     <>
       <ScreenHeader title={p.displayName} subtitle={confidenceLabel(p.confidence)} />
+      <View style={{ alignItems: "center" }}><ContactAvatar name={p.displayName} kind={p.kind === "merchant" ? "merchant" : "person"} size={72} /></View>
       <View style={{ flexDirection: "row", gap: space[2] }}>
         <Badge variant={KIND_VARIANT[p.kind]}>{KIND_LABEL[p.kind]}</Badge>
       </View>
@@ -134,12 +141,12 @@ function Detail({
             }
           />
           <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>
-            {payTarget.to ? `To ${payTarget.to}. You review it before anything is dialled.` : "No number on record yet: you'll enter it on the next screen."}
+            {payTarget.to ? t.payTo(payTarget.to) : t.noNumber}
           </Text>
         </View>
       ) : p.kind === "unknown" ? (
         <Text variant="caption" color="textMuted">
-          To pay them from here, first set whether this is a person or a merchant (Rename or change type).
+          {t.setKindFirst}
         </Text>
       ) : null}
 
@@ -166,21 +173,21 @@ function Detail({
       <Card style={{ gap: space[2] }}>
         {p.currencies.length === 0 ? (
           <Text variant="label" color="textMuted">
-            No settled transactions yet.
+            {t.noSettled}
           </Text>
         ) : (
           p.currencies.map((c) => (
             <View key={c.currency} style={{ gap: 2 }}>
               <Text variant="bodyStrong">{flowText(c)}</Text>
               <Text variant="caption" color="textMuted">
-                Net {formatMoney(c.netMinor, c.currency)} over {c.txnCount} {c.txnCount === 1 ? "transaction" : "transactions"}
+                {t.net(formatMoney(c.netMinor, c.currency), c.txnCount)}
               </Text>
             </View>
           ))
         )}
         {p.firstAt && p.lastAt ? (
           <Text variant="caption" color="textMuted">
-            First {formatDateTime(p.firstAt)} · Latest {formatDateTime(p.lastAt)}
+            {t.span(formatDateTime(p.firstAt), formatDateTime(p.lastAt))}
           </Text>
         ) : null}
       </Card>
@@ -188,7 +195,7 @@ function Detail({
       {detail.mergedFrom.length > 0 ? (
         <Card style={{ gap: space[1] }}>
           <Text variant="label" color="textSecondary">
-            Combined from
+            {t.combinedFrom}
           </Text>
           {detail.mergedFrom.map((m) => (
             <Text key={m.id} variant="caption" color="textMuted">
@@ -200,10 +207,10 @@ function Detail({
 
       {mode === null ? (
         <View style={{ gap: space[2] }}>
-          <Button label="Rename or change type" variant="secondary" onPress={() => setMode("rename")} fullWidth />
-          <Button label="Combine with another" variant="secondary" onPress={() => setMode("combine")} fullWidth />
+          <Button label={t.rename} variant="secondary" onPress={() => setMode("rename")} fullWidth />
+          <Button label={t.combine} variant="secondary" onPress={() => setMode("combine")} fullWidth />
           {detail.transactions.length > 1 ? (
-            <Button label="Separate some transactions" variant="secondary" onPress={() => setMode("separate")} fullWidth />
+            <Button label={t.separate} variant="secondary" onPress={() => setMode("separate")} fullWidth />
           ) : null}
         </View>
       ) : mode === "rename" ? (
@@ -212,7 +219,7 @@ function Detail({
           onCancel={() => setMode(null)}
           onDone={() => {
             setMode(null);
-            onChanged("Saved.", null);
+            onChanged(t.saved, null);
           }}
         />
       ) : mode === "combine" ? (
@@ -221,7 +228,7 @@ function Detail({
           onCancel={() => setMode(null)}
           onDone={(eventId, otherName) => {
             setMode(null);
-            onChanged(`Combined with ${otherName}.`, { label: "Undo", run: () => undoCombine(eventId) });
+            onChanged(t.combinedWith(otherName), { label: t.undo, run: () => undoCombine(eventId) });
           }}
         />
       ) : (
@@ -231,40 +238,40 @@ function Detail({
           onCancel={() => setMode(null)}
           onDone={(eventId, name) => {
             setMode(null);
-            onChanged(`Moved the chosen transactions to "${name}".`, { label: "Undo", run: () => undoSeparate(eventId) });
+            onChanged(t.moved(name), { label: t.undo, run: () => undoSeparate(eventId) });
           }}
         />
       )}
 
-      <Text variant="bodyStrong">Transactions</Text>
+      <Text variant="bodyStrong">{t.transactions}</Text>
       {detail.transactions.length === 0 ? (
-        <EmptyState title="No transactions" />
+        <EmptyState title={t.noTransactions} />
       ) : (
         <>
           {detail.totalTransactions > detail.transactions.length ? (
             <Text variant="caption" color="textMuted">
-              Showing the latest {detail.transactions.length} of {detail.totalTransactions}.
+              {t.showingLatest(detail.transactions.length, detail.totalTransactions)}
             </Text>
           ) : null}
-          {detail.transactions.map((t) => (
+          {detail.transactions.map((tx) => (
             <Pressable
-              key={t.id}
+              key={tx.id}
               accessibilityRole="button"
-              accessibilityLabel={`${formatMoney(t.amountMinor, t.currency)}, ${formatDateTime(t.occurredAt)}. Open.`}
-              onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: t.id } })}
+              accessibilityLabel={t.openTransaction(formatMoney(tx.amountMinor, tx.currency), formatDateTime(tx.occurredAt))}
+              onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: tx.id } })}
             >
               <Card style={{ gap: space[1] }}>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
                   <Text variant="label" style={{ flexShrink: 1 }}>
-                    {formatDateTime(t.occurredAt)}
+                    {formatDateTime(tx.occurredAt)}
                   </Text>
                   <Text variant="bodyStrong" tabular>
-                    {formatMoney(t.amountMinor, t.currency)}
+                    {formatMoney(tx.amountMinor, tx.currency)}
                   </Text>
                 </View>
-                {t.category ? (
+                {tx.category ? (
                   <Text variant="caption" color="textMuted">
-                    {t.category}
+                    {tx.category}
                   </Text>
                 ) : null}
               </Card>
@@ -283,10 +290,11 @@ function RenameForm({ person, onCancel, onDone }: { person: Person; onCancel: ()
   const [kind, setKind] = useState<PersonKind>(person.kind);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const w = useMessages().spaces.people.detail;
 
   async function save() {
     if (!name.trim()) {
-      setError("Enter a name.");
+      setError(w.enterName);
       return;
     }
     setBusy(true);
@@ -298,17 +306,17 @@ function RenameForm({ person, onCancel, onDone }: { person: Person; onCancel: ()
   }
   return (
     <Card style={{ gap: space[3] }}>
-      <TextField label="Name" value={name} onChangeText={setName} maxLength={120} error={error ?? undefined} />
+      <TextField label={w.name} value={name} onChangeText={setName} maxLength={120} error={error ?? undefined} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
         {KINDS.map((k) => (
           <Chip key={k} label={KIND_LABEL[k]} selected={kind === k} onPress={() => setKind(k)} />
         ))}
       </View>
       <Text variant="caption" color="textMuted">
-        The original names on your transactions do not change.
+        {w.originalNames}
       </Text>
-      <Button label="Save" loading={busy} onPress={save} fullWidth />
-      <Button label="Cancel" variant="ghost" onPress={onCancel} />
+      <Button label={w.save} loading={busy} onPress={save} fullWidth />
+      <Button label={w.cancel} variant="ghost" onPress={onCancel} />
     </Card>
   );
 }
@@ -326,6 +334,7 @@ function CombinePicker({
   const [q, setQ] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const w = useMessages().spaces.people.detail;
   useEffect(() => {
     const t = setTimeout(() => setQ(text), 350);
     return () => clearTimeout(t);
@@ -346,11 +355,11 @@ function CombinePicker({
 
   return (
     <Card style={{ gap: space[3] }}>
-      <Text variant="bodyStrong">Combine with another</Text>
+      <Text variant="bodyStrong">{w.combine}</Text>
       <Text variant="caption" color="textMuted">
-        Choose someone who is the same as {person.displayName}. Their transactions will show here. You can undo this.
+        {w.combineHelp(person.displayName)}
       </Text>
-      <TextField label="Search" value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} />
+      <TextField label={w.search} value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} />
       {others.map((o) => (
         <Button
           key={o.id}
@@ -364,7 +373,7 @@ function CombinePicker({
       ))}
       {data && data.ok && others.length === 0 ? (
         <Text variant="caption" color="textMuted">
-          No one else found.
+          {w.noOneElse}
         </Text>
       ) : null}
       {error ? (
@@ -372,7 +381,7 @@ function CombinePicker({
           {error}
         </Text>
       ) : null}
-      <Button label="Cancel" variant="ghost" onPress={onCancel} />
+      <Button label={w.cancel} variant="ghost" onPress={onCancel} />
     </Card>
   );
 }
@@ -392,6 +401,7 @@ function SeparatePicker({
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const w = useMessages().spaces.people.detail;
 
   const toggle = (id: string) =>
     setChosen((prev) => {
@@ -403,11 +413,11 @@ function SeparatePicker({
 
   async function save() {
     if (chosen.size === 0) {
-      setError("Choose at least one transaction.");
+      setError(w.chooseOne);
       return;
     }
     if (!name.trim()) {
-      setError("Give the new person a name.");
+      setError(w.nameNew);
       return;
     }
     setBusy(true);
@@ -420,9 +430,9 @@ function SeparatePicker({
 
   return (
     <Card style={{ gap: space[3] }}>
-      <Text variant="bodyStrong">Separate some transactions</Text>
+      <Text variant="bodyStrong">{w.separate}</Text>
       <Text variant="caption" color="textMuted">
-        Use this when two different people share one name. Tick the transactions that belong to someone else. You can undo this.
+        {w.separateHelp}
       </Text>
       {detail.transactions.map((t) => {
         const on = chosen.has(t.id);
@@ -444,14 +454,14 @@ function SeparatePicker({
           </Pressable>
         );
       })}
-      <TextField label="Name for the other person" value={name} onChangeText={setName} maxLength={120} />
+      <TextField label={w.otherName} value={name} onChangeText={setName} maxLength={120} />
       {error ? (
         <Text variant="caption" color="attention" accessibilityRole="alert">
           {error}
         </Text>
       ) : null}
-      <Button label={`Move ${chosen.size || ""} ${chosen.size === 1 ? "transaction" : "transactions"}`.replace("  ", " ")} loading={busy} onPress={save} fullWidth />
-      <Button label="Cancel" variant="ghost" onPress={onCancel} />
+      <Button label={w.move(chosen.size)} loading={busy} onPress={save} fullWidth />
+      <Button label={w.cancel} variant="ghost" onPress={onCancel} />
     </Card>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { workspaceHasFeature } from "../../../lib/entitlements/gate";
 import { PageHeader } from "../../../components/PageHeader";
 import { EmptyState } from "../../../components/EmptyState";
 import { Badge } from "../../../components/Badge";
@@ -26,7 +27,7 @@ const SEVERITY_BADGE: Record<
 export default async function ReconciliationCenterPage() {
   const workspaceId = await getActiveWorkspaceId();
 
-  if (!isReconciliationCenterEnabled(workspaceId)) {
+  if (!isReconciliationCenterEnabled(workspaceId) || !await workspaceHasFeature(workspaceId, "reconciliation")) {
     return (
       <div>
         <PageHeader
@@ -36,7 +37,7 @@ export default async function ReconciliationCenterPage() {
         />
         <EmptyState
           title="Reconciliation Center isn’t enabled for this Space"
-          description="Ask an administrator to turn it on, or check back soon."
+          description="The Business plan includes the reconciliation center."
         />
       </div>
     );

@@ -1,4 +1,3 @@
-import { clearDraft } from "@/features/growth/draft";
 import type { Session } from "@supabase/supabase-js";
 import {
   createContext,
@@ -6,19 +5,25 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
+import { getLocale } from "@/i18n/store";
 import { signInWithPassword } from "@/api/mobile-api";
 import { config } from "@/lib/config";
 import { clearPendingSignup, savePendingSignup } from "./pending-signup";
-import { cleanCode, registrationErrorMessage, SIGNUP_CODE_LENGTH, validateRegistration } from "./registration";
+import { cleanCode, codeErrorMessage, registrationErrorMessage, SIGNUP_CODE_LENGTH, validateRegistration } from "./registration";
 import { supabase } from "@/api/supabase";
 import { armGreeting, endGreeting } from "@/features/brand/signin-greeting";
+import { clearLocalUserState } from "./sign-out-cleanup";
 import { disablePush } from "@/features/push/push";
-import { clearSenderPhotos } from "@/features/transfer-photos/cache";
 import { withTimeout } from "@/lib/with-timeout";
+import { getMessages } from "@/i18n/messages";
+
+/** Each remote step of signing out is given this long, then skipped. */
+const SIGN_OUT_STEP_TIMEOUT_MS = 8_000;
 
 export type ActionResult = { ok: true } | { ok: false; message: string; code?: string };
 /** `needsCode`: the address must be confirmed with the emailed code before the account can be used. */
@@ -44,10 +49,10 @@ type SessionContextValue = {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
-const NOT_CONFIGURED: ActionResult = {
+const notConfigured = (): ActionResult => ({
   ok: false,
-  message: "This build isn't connected to OneLedger yet.",
-};
+  message: getMessages().account.session.notConfigured,
+});
 
 /** Whether the current session still owes a second factor (same rule as web). */
 async function readMfaRequired(): Promise<boolean> {
@@ -67,7 +72,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [startupError, setStartupError] = useState<string | null>(null);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
 
+  // After Sign out, only a new sign-in may bring a session. Ending the old one can outlast the
+  // time sign-out waits for it, and a late token refresh would otherwise show the account again.
+  const signedOut = useRef(false);
+  const expectSession = useCallback(async <T,>(request: () => Promise<T>, arrived: (result: T) => boolean): Promise<T> => {
+    const before = signedOut.current;
+    signedOut.current = false;
+    let accepted = false;
+    try {
+      const result = await request();
+      accepted = arrived(result);
+      return result;
+    } finally {
+      if (!accepted && before) signedOut.current = true;
+    }
+  }, []);
+
   const retrySession = useCallback(() => {
+    signedOut.current = false;
     setLoading(true);
     setStartupError(null);
     setRestoreAttempt((attempt) => attempt + 1);
@@ -96,7 +118,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       } catch {
         if (!active) return;
         setSession(null);
-        setStartupError("Your sign-in couldn't be restored. Please try again.");
+        setStartupError(getMessages().account.session.restoreFailed);
       } finally {
         if (active) setLoading(false);
       }
@@ -105,11 +127,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { data: listener } = client.auth.onAuthStateChange(
       (event, next) => {
         if (!active || !restored) return;
+        if (next && signedOut.current) return;
         setSession(next);
         if (event === "SIGNED_OUT") {
-          clearSenderPhotos();
           setMfaRequired(false);
-          endGreeting();
+          // Also reached when the server ends the session (no sign-out tap).
+          void clearLocalUserState();
         }
       },
     );
@@ -122,7 +145,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<ActionResult> => {
-      if (!supabase) return NOT_CONFIGURED;
+      if (!supabase) return notConfigured();
       // Goes through the server so the account lockout and security emails
       // apply, then adopts the returned session locally.
       const result = await signInWithPassword(email, password);
@@ -134,58 +157,59 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Presentation only, and armed here alone: an explicit sign-in. Armed
       // before the session lands so Home finds it on first mount.
       armGreeting();
-      const { error } = await supabase.auth.setSession({
-        access_token: result.accessToken,
-        refresh_token: result.refreshToken,
-      });
+      const client = supabase;
+      const { error } = await expectSession(
+        () => client.auth.setSession({ access_token: result.accessToken, refresh_token: result.refreshToken }),
+        (adopted) => !adopted.error,
+      );
       if (error) {
         endGreeting();
         setMfaRequired(false);
-        return { ok: false, message: "Sign-in did not complete. Try again." };
+        return { ok: false, message: getMessages().account.session.incomplete };
       }
       return { ok: true };
     },
-    [],
+    [expectSession],
   );
 
   const signUp = useCallback(async (rawEmail: string, password: string): Promise<SignUpResult> => {
-    if (!supabase) return { ok: false, message: "This build isn't connected to OneLedger yet." };
+    if (!supabase) return { ok: false, message: getMessages().account.session.notConfigured };
     const checked = validateRegistration(rawEmail, password);
     if (checked.emailError || checked.passwordError) return { ok: false, message: (checked.emailError ?? checked.passwordError)! };
-    const { data, error } = await supabase.auth.signUp({
+    const client = supabase;
+    const { data, error } = await expectSession(() => client.auth.signUp({
       email: checked.email,
       password,
       // The link in the same email lands on the web's confirm page; the code works in the app.
-      options: config.apiBaseUrl ? { emailRedirectTo: `${config.apiBaseUrl}/auth/confirm` } : undefined,
-    });
+      // `locale` chooses the language of the account emails.
+      options: { data: { locale: getLocale() }, ...(config.apiBaseUrl ? { emailRedirectTo: `${config.apiBaseUrl}/auth/confirm` } : {}) },
+    }), (created) => !!created.data.session);
     if (error) return { ok: false, message: registrationErrorMessage(error.message) };
     // An address that already has an account comes back as a user with no identities, and no email is sent.
     if (data.user && (data.user.identities?.length ?? 1) === 0) {
-      return { ok: false, message: "That address already has an account. Sign in instead." };
+      return { ok: false, message: getMessages().account.session.taken };
     }
     if (data.session) return { ok: true, needsCode: false };
     await savePendingSignup(checked.email);
     return { ok: true, needsCode: true };
-  }, []);
+  }, [expectSession]);
 
   const verifySignupCode = useCallback(async (email: string, code: string): Promise<ActionResult> => {
-    if (!supabase) return NOT_CONFIGURED;
+    if (!supabase) return notConfigured();
     const token = cleanCode(code);
-    if (token.length !== SIGNUP_CODE_LENGTH) return { ok: false, message: `Enter the ${SIGNUP_CODE_LENGTH}-digit code from the email.` };
-    const { error } = await supabase.auth.verifyOtp({ type: "email", email, token });
+    if (token.length !== SIGNUP_CODE_LENGTH) return { ok: false, message: getMessages().account.session.codeLength(SIGNUP_CODE_LENGTH) };
+    const client = supabase;
+    const { error } = await expectSession(() => client.auth.verifyOtp({ type: "email", email, token }), (verified) => !verified.error);
     if (error) {
-      return {
-        ok: false,
-        message: /expired/i.test(error.message) ? "That code has expired. Ask for a new one." : "That code didn't match. Check the email and try again.",
-      };
+      return { ok: false, message: codeErrorMessage(error) };
     }
     await clearPendingSignup();
     // The session arrives through onAuthStateChange, exactly as after a sign-in.
     return { ok: true };
-  }, []);
+  }, [expectSession]);
 
   const resendSignupCode = useCallback(async (email: string): Promise<ActionResult> => {
-    if (!supabase) return NOT_CONFIGURED;
+    if (!supabase) return notConfigured();
     const { error } = await supabase.auth.resend({
       type: "signup",
       email,
@@ -196,49 +220,61 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const verifyMfa = useCallback(async (code: string): Promise<ActionResult> => {
-    if (!supabase) return NOT_CONFIGURED;
+    if (!supabase) return notConfigured();
     const { data: factors, error: listError } =
       await supabase.auth.mfa.listFactors();
     const enrolled = factors?.totp ?? [];
     if (listError || enrolled.length === 0) {
       return {
         ok: false,
-        message: "Couldn't find your authenticator. Sign in again.",
+        message: getMessages().account.session.noAuthenticator,
       };
     }
     // With a backup authenticator, the code may come from any of them. Only a
     // wrong code moves on to the next; other errors (rate limit, network) stop.
     let verified = false;
+    let stopped = false;
     for (const factor of enrolled) {
       const { error } = await supabase.auth.mfa.challengeAndVerify({
         factorId: factor.id,
         code,
       });
       if (!error) { verified = true; break; }
-      if (error.code !== "mfa_verification_failed") break;
+      if (error.code !== "mfa_verification_failed") {
+        const e = error as { code?: string; status?: number; name?: string };
+        stopped = e.code === "over_request_rate_limit" || e.status === 429 || e.name === "AuthRetryableFetchError";
+        break;
+      }
     }
     if (!verified) {
-      return { ok: false, message: "That code didn't match. Try again." };
+      // A rate limit or a lost connection is not a wrong code; say which.
+      return {
+        ok: false,
+        message: stopped ? getMessages().account.session.rateLimited : getMessages().account.session.noMatch,
+      };
     }
     try {
       setMfaRequired(await withTimeout(() => readMfaRequired()));
     } catch {
-      return { ok: false, message: "Couldn't confirm verification. Please try again." };
+      return { ok: false, message: getMessages().account.session.confirmFailed };
     }
     return { ok: true };
   }, []);
 
   const signOut = useCallback(async () => {
-    // While still signed in: stop pushes to this phone for this account.
-    await disablePush();
-    // Local scope: ends this device's session only, like the web's sign out.
-    await supabase?.auth.signOut({ scope: "local" });
-    clearSenderPhotos();
-    endGreeting();
-    // A shared phone must not carry one person's first-run answers to the next.
-    void clearDraft();
-    setSession(null);
-    setMfaRequired(false);
+    signedOut.current = true;
+    try {
+      // While still signed in: stop pushes to this phone for this account.
+      // Bounded, so a dead connection can never make sign-out hang.
+      await withTimeout(() => disablePush(), SIGN_OUT_STEP_TIMEOUT_MS).catch(() => undefined);
+      // Local scope: ends this device's session only, like the web's sign out.
+      await withTimeout(async () => { await supabase?.auth.signOut({ scope: "local" }); }, SIGN_OUT_STEP_TIMEOUT_MS).catch(() => undefined);
+    } finally {
+      // Whatever happened above, this phone stops showing the account.
+      await clearLocalUserState();
+      setSession(null);
+      setMfaRequired(false);
+    }
   }, []);
 
   const value = useMemo(

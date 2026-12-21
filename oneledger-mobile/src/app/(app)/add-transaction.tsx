@@ -1,8 +1,9 @@
+import { lookup, useMessages } from "@/i18n/messages";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
-import { Button, Card, EmptyState, Screen, ScreenHeader, Text, TextField } from "@/components/ds";
+import { Button, Card, EmptyState, Screen, ScreenHeader, SegmentedControl, SelectField, SkeletonRows, Text, TextField } from "@/components/ds";
 import {
   createManualTransaction,
   listManualAccounts,
@@ -10,7 +11,6 @@ import {
 } from "@/features/manual/actions";
 import {
   buildManualTransaction,
-  defaultDirection,
   MANUAL_TYPES,
   type ManualTransactionType,
   type When,
@@ -20,8 +20,7 @@ import { listLocalAccounts, recordManualTransaction } from "@/offline/local-stor
 import { useOffline } from "@/offline/offline-context";
 import { readableDb } from "@/offline/runtime";
 import { kigaliDateKey } from "@/lib/kigali-time";
-import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
-import { makeStyles } from "@/theme/ThemeProvider";
+import { space } from "@/theme/tokens";
 
 // Record a transaction by hand: for money that moved outside MoMo, or when
 // automatic recording missed something. It becomes an ordinary transaction
@@ -38,12 +37,14 @@ export default function AddTransaction() {
     return listManualAccounts();
   }, []);
   const offline = useOffline();
+  const msg = useMessages();
+  const t = msg.activity.manual;
   const { data: accounts, loading, error, refresh } = useQuery(loadAccounts);
 
-  const params = useLocalSearchParams<{accountId?:string}>();
+  const params = useLocalSearchParams<{accountId?:string;entry?:string}>();
   const [accountId, setAccountId] = useState<string | null>(typeof params.accountId === "string" ? params.accountId : null);
-  const [type, setType] = useState<ManualTransactionType>("merchant_payment");
-  const [direction, setDirection] = useState<"in" | "out">("out");
+  const [type, setType] = useState<ManualTransactionType>(params.entry === "income" ? "money_received" : "merchant_payment");
+  const [direction, setDirection] = useState<"in" | "out">(params.entry === "income" ? "in" : "out");
   const [amountText, setAmountText] = useState("");
   const [feeText, setFeeText] = useState("");
   const [whenKind, setWhenKind] = useState<When["kind"]>("now");
@@ -59,13 +60,11 @@ export default function AddTransaction() {
     return (
       <Screen>
         {loading ? (
-          <Text variant="label" color="textMuted">
-            Loading…
-          </Text>
+          <SkeletonRows count={4} label={t.loadingAccounts} />
         ) : (
           <EmptyState
-            title={error ?? "Couldn't load your accounts."}
-            action={<Button label="Try again" variant="secondary" onPress={refresh} />}
+            title={error ?? t.loadFailed}
+            action={<Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} />}
           />
         )}
       </Screen>
@@ -76,8 +75,8 @@ export default function AddTransaction() {
       <Screen>
         <EmptyState
           variant="setup"
-          title="Add an account first"
-          description="A transaction has to belong to an account. Add one on the web, then come back."
+          title={t.addAccountFirst}
+          description={t.addAccountDetail}
         />
       </Screen>
     );
@@ -85,9 +84,14 @@ export default function AddTransaction() {
 
   const account = accounts.find((a) => a.id === accountId) ?? accounts[0];
 
-  function chooseType(next: ManualTransactionType) {
-    setType(next);
-    setDirection(defaultDirection(next));
+  // Only the kinds that fit the chosen direction are offered ("Other" fits both), so
+  // the list is short and the two choices can never disagree.
+  const typesFor = (dir: "in" | "out") => MANUAL_TYPES.filter((kind) => kind.direction === dir || kind.key === "other");
+  const typeOptions = typesFor(direction).map((kind) => ({ value: kind.key, label: lookup(t.types, kind.key) ?? kind.label }));
+
+  function chooseDirection(next: "in" | "out") {
+    setDirection(next);
+    if (!typesFor(next).some((kind) => kind.key === type)) setType(typesFor(next)[0].key);
   }
 
   async function save() {
@@ -134,146 +138,113 @@ export default function AddTransaction() {
       const id = await createManualTransaction(built.args);
       router.replace({ pathname: "/transaction/[id]", params: { id } });
     } catch (e) {
-      setFormError(e instanceof ManualEntryError ? e.message : "Couldn't save that. Try again.");
+      setFormError(e instanceof ManualEntryError ? e.message : t.saveFailed);
       setSaving(false);
     }
   }
 
   return (
     <Screen>
-      <ScreenHeader title="Add a transaction" subtitle="Record one by hand" />
+      <ScreenHeader title={t.title} subtitle={t.subtitle} guideId="page-add-a-transaction" />
 
-      {accounts.length > 1 ? (
-        <Card style={{ gap: space[2] }}>
-          <Text variant="label" color="textSecondary">
-            Account
-          </Text>
-          <Chips>
-            {accounts.map((a) => (
-              <Chip
-                key={a.id}
-                label={`${a.name} (${a.currency})`}
-                selected={a.id === account.id}
-                onPress={() => setAccountId(a.id)}
-              />
-            ))}
-          </Chips>
-        </Card>
-      ) : null}
-
-      <Card style={{ gap: space[2] }}>
-        <Text variant="label" color="textSecondary">
-          What happened
-        </Text>
-        <Chips>
-          {MANUAL_TYPES.map((t) => (
-            <Chip key={t.key} label={t.label} selected={t.key === type} onPress={() => chooseType(t.key)} />
-          ))}
-        </Chips>
-        <Chips>
-          <Chip label="Money out" selected={direction === "out"} onPress={() => setDirection("out")} />
-          <Chip label="Money in" selected={direction === "in"} onPress={() => setDirection("in")} />
-        </Chips>
-      </Card>
-
-      <TextField
-        label={`Amount (${account.currency})`}
-        value={amountText}
-        onChangeText={setAmountText}
-        keyboardType="decimal-pad"
-        placeholder="0"
-      />
-      {direction === "out" ? (
-        <TextField
-          label="Fee (optional)"
-          value={feeText}
-          onChangeText={setFeeText}
-          keyboardType="decimal-pad"
-          placeholder="0"
+      {/* The money: which way, how much, and any fee, together at the top. */}
+      <Card style={{ gap: space[3] }}>
+        <SegmentedControl
+          label={t.direction}
+          value={direction}
+          onChange={chooseDirection}
+          options={[{ value: "out", label: t.moneyOut }, { value: "in", label: t.moneyIn }]}
         />
-      ) : null}
-
-      <Card style={{ gap: space[2] }}>
-        <Text variant="label" color="textSecondary">
-          When
-        </Text>
-        <Chips>
-          <Chip label="Just now" selected={whenKind === "now"} onPress={() => setWhenKind("now")} />
-          <Chip label="Yesterday" selected={whenKind === "yesterday"} onPress={() => setWhenKind("yesterday")} />
-          <Chip label="Pick a date" selected={whenKind === "custom"} onPress={() => setWhenKind("custom")} />
-        </Chips>
-        {whenKind === "custom" ? (
-          <>
+        <View style={{ flexDirection: "row", gap: space[2] }}>
+          <View style={{ flex: 2, minWidth: 0 }}>
             <TextField
-              label="Date (YYYY-MM-DD)"
-              value={dateText}
-              onChangeText={setDateText}
-              placeholder={kigaliDateKey(new Date().toISOString())}
-              autoCapitalize="none"
-              autoCorrect={false}
+              label={t.amount(account.currency)}
+              value={amountText}
+              onChangeText={setAmountText}
+              keyboardType="decimal-pad"
+              placeholder="0"
             />
-            <TextField
-              label="Time, 24-hour (optional)"
-              value={timeText}
-              onChangeText={setTimeText}
-              placeholder="14:30"
-              autoCapitalize="none"
-              autoCorrect={false}
-              help="Kigali time. Defaults to midday."
-            />
-          </>
-        ) : null}
+          </View>
+          {direction === "out" ? (
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <TextField label={t.fee} value={feeText} onChangeText={setFeeText} keyboardType="decimal-pad" placeholder="0" />
+            </View>
+          ) : null}
+        </View>
       </Card>
 
-      <TextField
-        label="Who or what (optional)"
-        value={counterparty}
-        onChangeText={setCounterparty}
-        autoCapitalize="words"
-      />
-      <TextField label="Note (optional)" value={notes} onChangeText={setNotes} multiline />
+      {/* What it was and who with. */}
+      <Card style={{ gap: space[3] }}>
+        <SelectField
+          label={t.whatHappened}
+          value={type}
+          onChange={(key) => key && setType(key as ManualTransactionType)}
+          options={typeOptions}
+          searchable={false}
+        />
+        <TextField
+          label={direction === "in" ? t.fromWhom : t.whoOrWhat}
+          value={counterparty}
+          onChangeText={setCounterparty}
+          autoCapitalize="words"
+        />
+      </Card>
+
+      {/* When, which account, and a note. */}
+      <Card style={{ gap: space[3] }}>
+        <View style={{ gap: space[1] }}>
+          <Text variant="label" color="textSecondary">
+            {t.when}
+          </Text>
+          <SegmentedControl
+            label={t.when}
+            value={whenKind}
+            onChange={setWhenKind}
+            options={[{ value: "now", label: t.justNow }, { value: "yesterday", label: t.yesterday }, { value: "custom", label: t.pickDate }]}
+          />
+        </View>
+        {whenKind === "custom" ? (
+          <View style={{ flexDirection: "row", gap: space[2] }}>
+            <View style={{ flex: 3, minWidth: 0 }}>
+              <TextField
+                label={t.date}
+                value={dateText}
+                onChangeText={setDateText}
+                placeholder={kigaliDateKey(new Date().toISOString())}
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </View>
+            <View style={{ flex: 2, minWidth: 0 }}>
+              <TextField
+                label={t.time}
+                value={timeText}
+                onChangeText={setTimeText}
+                placeholder="14:30"
+                autoCapitalize="none"
+                autoCorrect={false}
+                help={t.timeHelp}
+              />
+            </View>
+          </View>
+        ) : null}
+        {accounts.length > 1 ? (
+          <SelectField
+            label={t.account}
+            value={account.id}
+            onChange={(id) => id && setAccountId(id)}
+            options={accounts.map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` }))}
+          />
+        ) : null}
+        <TextField label={t.note} value={notes} onChangeText={setNotes} multiline />
+      </Card>
 
       {formError ? (
         <Text variant="label" color="attention" accessibilityRole="alert">
           {formError}
         </Text>
       ) : null}
-      <Button label="Add transaction" fullWidth loading={saving} onPress={save} />
+      <Button label={t.submit} fullWidth loading={saving} onPress={save} />
     </Screen>
   );
 }
-
-function Chips({ children }: { children: React.ReactNode }) {
-  const styles = useStyles();
-  return <View style={styles.chips}>{children}</View>;
-}
-
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress(): void }) {
-  const styles = useStyles();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.chip, selected && styles.chipSelected]}
-    >
-      <Text variant="label" color={selected ? "onSolid" : "textPrimary"}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-const useStyles = makeStyles((colors) => StyleSheet.create({
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
-  chip: {
-    minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: space[3],
-    justifyContent: "center",
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
-  },
-  chipSelected: { backgroundColor: colors.accentSolid, borderColor: colors.accentSolid },
-}));

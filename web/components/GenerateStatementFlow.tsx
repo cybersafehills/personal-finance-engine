@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import {
   createStatementAction,
   previewStatementAction,
+  statementCreditQuoteAction,
 } from "../app/reports/statements/actions";
+import { type CreditQuote, describeQuote } from "../shared/credits";
 import type {
   StatementPreview,
   StatementRequest,
@@ -76,6 +78,8 @@ export function GenerateStatementFlow({
   const [nlSummary, setNlSummary] = useState<string | null>(null);
   const [preview, setPreview] = useState<StatementPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // What generating will cost (OneLedger Credits). Null while credits are off.
+  const [quote, setQuote] = useState<CreditQuote | null>(null);
   const [noTransactions, setNoTransactions] = useState(false);
   // Held so a double-click on Generate is idempotent; cleared on any edit
   // so a changed statement gets a fresh identity (not the deduped old one).
@@ -175,6 +179,7 @@ export function GenerateStatementFlow({
       if (result.ok) {
         setPreview(result.preview);
         setNoTransactions(result.preview.totals?.transactionCount === 0);
+        setQuote(await statementCreditQuoteAction(result.preview.planUnits));
       } else {
         setPreview(null);
         setError(result.message);
@@ -504,6 +509,7 @@ export function GenerateStatementFlow({
           currency={currency}
           onGenerate={runGenerate}
           isGenerating={isGenerating}
+          quote={quote}
         />
       )}
     </div>
@@ -515,12 +521,16 @@ function PreviewCard({
   currency,
   onGenerate,
   isGenerating,
+  quote,
 }: {
   preview: StatementPreview;
   currency: string;
   onGenerate: () => void;
   isGenerating: boolean;
+  quote: CreditQuote | null;
 }) {
+  const blocked = quote !== null && quote.enabled &&
+    (quote.funding === "insufficient" || quote.funding === "unavailable");
   const t = preview.totals;
   const amount = (minor: number | null) =>
     minor === null ? "—" : formatStatementAmount(minor, currency);
@@ -647,12 +657,25 @@ function PreviewCard({
         </div>
       )}
 
-      <div>
+      <p className="text-xs text-text-muted">
+        A OneLedger statement is a summary of the transactions recorded in OneLedger. It is not
+        issued by your bank or mobile-money provider.
+      </p>
+
+      <div className="flex flex-col gap-2">
+        {quote?.enabled && (
+          <p className="text-sm text-text-primary" data-testid="statement-credit-quote">
+            {describeQuote(quote)}{" "}
+            {quote.funding === "insufficient" && (
+              <a href="/settings/credits" className="underline">See your credits</a>
+            )}
+          </p>
+        )}
         <button
           type="button"
           onClick={onGenerate}
-          disabled={isGenerating}
-          className="min-h-11 rounded-control bg-accent px-4 text-base font-medium text-accent-foreground disabled:opacity-50"
+          disabled={isGenerating || blocked}
+          className="min-h-11 self-start rounded-control bg-accent px-4 text-base font-medium text-accent-foreground disabled:opacity-50"
         >
           {isGenerating ? "Generating…" : "Generate statement"}
         </button>

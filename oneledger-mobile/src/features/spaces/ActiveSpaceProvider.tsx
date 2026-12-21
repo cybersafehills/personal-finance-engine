@@ -1,3 +1,4 @@
+import * as Network from "expo-network";
 import {
   createContext,
   useCallback,
@@ -8,14 +9,17 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { AppState } from "react-native";
 
 import { useSession } from "@/features/auth/SessionProvider";
 import { deviceStore } from "@/lib/device-store";
 
+import { useMessages } from "@/i18n/messages";
+
 import { getSpaces } from "./queries";
 import { setRequestedWorkspace } from "./request-space";
 import { selectWorkspace } from "./selected-space";
-import { isSpaceKind, requestedWorkspaceId, resolveActiveSpace, storageKey, type Space } from "./spaces";
+import { isSpaceKind, requestedWorkspaceId, resolveActiveSpace, spaceName, storageKey, type Space } from "./spaces";
 
 type ActiveSpaceValue = {
   spaces: readonly Space[];
@@ -43,11 +47,15 @@ const Context = createContext<ActiveSpaceValue>({
  */
 const NO_SPACES: readonly Space[] = [];
 
+/** Waits between tries while no Space is known; the last one repeats. */
+const RETRY_DELAYS_MS = [1_000, 3_000, 10_000, 30_000] as const;
+
 type Loaded = { userId: string; spaces: readonly Space[]; active: Space | null };
 
 export function ActiveSpaceProvider({ children }: { children: ReactNode }) {
-  const { session } = useSession();
-  const userId = session?.user.id ?? null;
+  const { session, mfaRequired } = useSession();
+  // Nothing is read before the two-step code; entering it starts the load.
+  const userId = mfaRequired ? null : session?.user.id ?? null;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
   // State from another user (or none) is never shown: signing out, or in as
@@ -62,6 +70,57 @@ export function ActiveSpaceProvider({ children }: { children: ReactNode }) {
       return;
     }
     let cancelled = false;
+    let stopRetrying: (() => void) | null = null;
+
+    const apply = async (list: Space[], fallback: string | null) => {
+      void deviceStore.set(`ol.spaces.v1.${userId}`, JSON.stringify(list)).catch(() => {});
+      // Re-read in case the user switched Spaces while validation was in flight.
+      const latestSelected = await deviceStore.get(storageKey(userId)).catch(() => fallback);
+      if (cancelled) return;
+      const next = resolveActiveSpace(list, latestSelected);
+      setRequestedWorkspace(requestedWorkspaceId(next));
+      setLoaded({ userId, spaces: list, active: next });
+    };
+
+    // With nothing saved, a failed first read leaves every screen without a Space. A new user would
+    // be stuck there until they restarted the app, so keep asking until the server answers. An empty
+    // list is an answer and is not retried.
+    const retryUntilLoaded = () => {
+      let tries = 0;
+      let reading = false;
+      let done = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const schedule = () => {
+        timer = setTimeout(() => void attempt(), RETRY_DELAYS_MS[Math.min(tries, RETRY_DELAYS_MS.length - 1)]);
+        tries += 1;
+      };
+      const attempt = async () => {
+        if (done || reading) return;
+        reading = true;
+        clearTimeout(timer);
+        const list = await getSpaces().catch(() => null);
+        reading = false;
+        if (done) return;
+        if (!list) return schedule();
+        stop();
+        await apply(list, null);
+      };
+      const app = AppState.addEventListener("change", (state) => {
+        if (state === "active") void attempt();
+      });
+      const network = Network.addNetworkStateListener((state) => {
+        if (state.isConnected) void attempt();
+      });
+      const stop = () => {
+        done = true;
+        clearTimeout(timer);
+        app.remove();
+        network.remove();
+      };
+      schedule();
+      return stop;
+    };
+
     (async () => {
       // Begin validation immediately; restore only this user's saved scope while
       // it runs. RLS remains the online authorization boundary.
@@ -84,20 +143,16 @@ export function ActiveSpaceProvider({ children }: { children: ReactNode }) {
       const result = await remote;
       if (cancelled) return;
       if (result) {
-        void deviceStore.set(`ol.spaces.v1.${userId}`, JSON.stringify(result.list)).catch(() => {});
-        // Re-read in case the user switched Spaces while validation was in flight.
-        const latestSelected = await deviceStore.get(storageKey(userId)).catch(() => selected);
-        if (cancelled) return;
-        const next = resolveActiveSpace(result.list, latestSelected);
-        setRequestedWorkspace(requestedWorkspaceId(next));
-        setLoaded({ userId, spaces: result.list, active: next });
+        await apply(result.list, selected);
       } else if (!cached.length) {
         setRequestedWorkspace(null);
         setLoaded({ userId, spaces: [], active: null });
+        stopRetrying = retryUntilLoaded();
       }
     })();
     return () => {
       cancelled = true;
+      stopRetrying?.();
     };
   }, [userId]);
 
@@ -139,10 +194,16 @@ export function ActiveSpaceProvider({ children }: { children: ReactNode }) {
     return () => selectWorkspace(null);
   }, [selectedId]);
 
-  const value = useMemo(
-    () => ({ spaces, active, activeId: active?.id ?? null, setActive, activateCreated }),
-    [spaces, active, setActive, activateCreated],
-  );
+  // Screens get the names in the chosen language; what is saved and compared stays as stored.
+  const words = useMessages();
+  const value = useMemo(() => {
+    void words;
+    const named = (s: Space): Space => {
+      const name = spaceName(s);
+      return name === s.name ? s : { ...s, name };
+    };
+    return { spaces: spaces.map(named), active: active && named(active), activeId: active?.id ?? null, setActive, activateCreated };
+  }, [spaces, active, setActive, activateCreated, words]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

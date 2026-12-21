@@ -14,6 +14,8 @@ export type OfflineValue = {
   summary: OutboxSummary;
   lastSyncedAt: string | null;
   available: boolean;
+  /** Why offline storage is off (null when it is on, or before it has been tried). */
+  unavailableReason: string | null;
   newId(): string;
   /** Call after any local write: refreshes the counts and triggers a sync. */
   notifyLocalWrite(): void;
@@ -26,6 +28,7 @@ export const OfflineContext = createContext<OfflineValue>({
   summary: EMPTY_SUMMARY,
   lastSyncedAt: null,
   available: false,
+  unavailableReason: null,
   newId: () => Crypto.randomUUID(),
   notifyLocalWrite: () => {},
   syncNow: async () => {},

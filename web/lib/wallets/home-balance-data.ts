@@ -5,7 +5,7 @@ import { supabaseSession } from "../supabase-session-server";
 import { isOneLedger3FlagEnabled } from "../oneledger3-flags";
 import { combineHomeBalance, type HomeBalance } from "./home-balance";
 import { formatMoney } from "../insights/insights-facts";
-import { type HomeWalletCard, orderForHome } from "./home-wallets";
+import { balancePromptFor, type HomeWalletCard, orderForHome } from "./home-wallets";
 import {
   loadWallets,
   loadWalletSpaces,
@@ -76,6 +76,7 @@ export const getHomeWalletCards: () => Promise<HomeWalletCard[] | null> = cache(
       return orderForHome(wallets.map((w): HomeWalletCard => ({
         id: w.id,
         name: w.name,
+        provider: w.provider,
         currency: w.currency,
         subtitle: `${PROVIDER_LABEL[w.provider] ?? "Other"} · ${w.currency}`,
         amountText: w.balance.amountMinor === null
@@ -85,6 +86,7 @@ export const getHomeWalletCards: () => Promise<HomeWalletCard[] | null> = cache(
         statusLabel: STATUS_LABEL[w.balance.status],
         confirmed: w.balance.status === "confirmed",
         isDefault: w.isPrimary,
+        balancePrompt: balancePromptFor(w.balance.status),
       })));
     } catch (e) {
       console.error(

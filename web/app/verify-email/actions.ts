@@ -1,5 +1,7 @@
 "use server";
 
+import { allowRequest, requestIp } from "../../lib/rate-limit-db";
+
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -63,9 +65,10 @@ export async function verifySignupCode(
   if (error) {
     return {
       ok: false,
-      error: /expired/i.test(error.message)
-        ? "That code has expired. Send a fresh one below."
-        : "That code didn't match. Check the email and try again.",
+      error: /expired|invalid/i.test(error.message)
+        ? // The server gives one answer for a wrong code and an old one.
+          "That code is wrong or has expired. Check it, or send a fresh one below."
+        : "We couldn't check that code. Try again.",
     };
   }
 
@@ -109,6 +112,15 @@ export async function resendVerificationEmail(): Promise<
       error: "Please wait before requesting another email.",
       resendAvailableAt,
     };
+  }
+
+  // The cooldown cookie above is bypassable (a bot just drops it), so the
+  // real cap is server-side.
+  if (
+    !(await allowRequest("resend-email", email, 5, 3600)) ||
+    !(await allowRequest("resend-ip", await requestIp(), 100, 3600))
+  ) {
+    return { ok: false, error: "Too many emails requested. Try again later." };
   }
 
   // Fixed path - PENDING_VERIFICATION_NEXT_COOKIE (untouched here, still

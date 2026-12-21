@@ -5,11 +5,12 @@ import { can } from "../../../../lib/console/permissions";
 import { consoleRpc, requireSession } from "../../../../lib/console/access";
 import { formatDate, humanizeAction, timeAgo } from "../../../../lib/format";
 import { submitOffer } from "./actions";
+import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Partners & Placements" };
 
 type Row = { id: string; ref: string; title: string; category: string; status: string; advertiser: string; advertiser_kind: string; ends_on: string; expired: boolean; home_featured: boolean; updated_at: string };
-type Overview = { delivery_enabled: boolean; counts: Record<string, number>; advertisers: number; live_offers: number };
+type Overview = { delivery_enabled: boolean; measurement_enabled?: boolean; last_30_days?: { views: number; opens: number; visits: number }; counts: Record<string, number>; advertisers: number; live_offers: number };
 const TONE: Record<string, Tone> = { in_review: "attention", changes_requested: "info", approved: "positive", paused: "neutral", ended: "neutral", rejected: "danger" };
 const TABS = [{ key: "in_review", label: "In review" }, { key: "approved", label: "Approved" }, { key: "active", label: "All active" }, { key: "ended", label: "Ended" }, { key: "rejected", label: "Rejected" }];
 
@@ -29,10 +30,13 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
       <PageHeader title="Partners & Placements" subtitle="Review sponsored offers and control where they appear. Offers are fictional until you approve real ones and switch delivery on."
         actions={<Link href="/platform/partners/placements" className={ghostButtonCls}>Placement settings</Link>} />
       <Flash ok={sp.ok} err={sp.err} />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <KpiCard label="Waiting for review" value={c.in_review ?? 0} tone={(c.in_review ?? 0) > 0 ? "attention" : undefined} href="/platform/partners?s=in_review" />
         <KpiCard label="Live offers" value={ov.ok ? ov.data.live_offers : 0} href="/platform/partners?s=approved" />
         <KpiCard label="Advertisers" value={ov.ok ? ov.data.advertisers : 0} />
+        <KpiCard label="Tapped through, 30 days" value={ov.ok && ov.data.last_30_days ? ov.data.last_30_days.visits : "—"}
+          hint={ov.ok && ov.data.last_30_days ? `Shown ${ov.data.last_30_days.views} · opened ${ov.data.last_30_days.opens}` : undefined}
+          help={ov.ok && ov.data.measurement_enabled ? "Anonymous totals reported by the apps, all offers" : "Counting is OFF. Turn it on in Placement settings."} href="/platform/partners/placements" />
         <KpiCard label="Delivery to users" value={ov.ok ? (ov.data.delivery_enabled ? "ON" : "OFF") : "—"} tone={ov.ok && ov.data.delivery_enabled ? "attention" : undefined} href="/platform/partners/placements" />
       </div>
       {canManage ? (
@@ -51,7 +55,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
             <label className="text-sm md:col-span-3"><span className="mb-1 block text-text-2">Destination (https only)</span><input name="destination" type="url" required pattern="https://.*" maxLength={500} className={`${inputCls} w-full`} /></label>
             <label className="text-sm md:col-span-6"><span className="mb-1 block text-text-2">Terms shown to users</span><textarea name="terms" required minLength={10} maxLength={1000} rows={2} className={`${inputCls} h-auto w-full py-2`} /></label>
             <label className="text-sm md:col-span-6"><span className="mb-1 block text-text-2">Financial disclosure (required for Banking / financial providers)</span><textarea name="disclosure" maxLength={600} rows={2} className={`${inputCls} h-auto w-full py-2`} placeholder="State that this is a paid placement, not a OneLedger recommendation or guarantee, and that no return is promised." /></label>
-            <div className="md:col-span-6"><button className={buttonCls}>Submit for review</button></div>
+            <div className="md:col-span-6"><SubmitButton className={buttonCls}>Submit for review</SubmitButton></div>
           </form>
         </Card>
       ) : null}

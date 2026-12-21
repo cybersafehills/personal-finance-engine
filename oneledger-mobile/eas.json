@@ -8,25 +8,52 @@
       "developmentClient": true,
       "distribution": "internal",
       "environment": "development",
-      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me" }
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me",
+        "EXPO_PUBLIC_JOURNEY_ONBOARDING": "true",
+        "EXPO_PUBLIC_GROWTH_ONBOARDING": "true"
+      }
     },
     "development-simulator": {
       "extends": "development",
       "ios": { "simulator": true }
     },
+    "development-onboarding-simulator": {
+      "extends": "development-simulator",
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.oneledger.me",
+        "EXPO_PUBLIC_GROWTH_ONBOARDING": "true"
+      }
+    },
     "preview": {
       "distribution": "internal",
+      "environment": "production",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me" }
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me",
+        "EXPO_PUBLIC_JOURNEY_ONBOARDING": "true",
+        "EXPO_PUBLIC_GROWTH_ONBOARDING": "true"
+      }
+    },
+    "journey-preview": {
+      "extends": "preview",
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me",
+        "EXPO_PUBLIC_JOURNEY_ONBOARDING": "true",
+        "EXPO_PUBLIC_GROWTH_ONBOARDING": "true"
+      }
     },
     "production": {
       "autoIncrement": false,
+      "ios": { "env": { "EXPO_PUBLIC_PUSH_ENABLED": "true", "ONELEDGER_IOS_ACTIONS": "1" } },
       "android": { "buildType": "app-bundle" },
       "env": { "EXPO_PUBLIC_API_BASE_URL": "https://www.oneledger.me" }
     }
   },
   "submit": {
     "production": {
+      "ios": { "ascAppId": "6846672560" },
       "android": { "track": "internal" }
     }
   }

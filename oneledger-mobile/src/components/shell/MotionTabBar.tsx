@@ -2,11 +2,12 @@ import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { BrandNavIcon } from "@/components/ds/BrandIcon";
 import { router, Tabs, usePathname } from "expo-router";
 import type { ComponentProps } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { haptic } from "@/motion/haptics";
 import { useMotionReduced } from "@/motion/preferences";
+import { DOCK_SLOTS, classicCentre, minimalCentre, popIn, slideFrom, surfaceIn, type DockTab } from "./dockMorph";
 import { duration } from "@/motion/tokens";
 import { TabIndicator } from "./TabIndicator";
 import { Text } from "@/components/ds/Text";
@@ -14,20 +15,22 @@ import { PressableScale } from "@/components/ds/PressableScale";
 import { useTheme } from "@/theme/ThemeProvider";
 import { DOCK_BODY, dockBottomGap } from "./dockClearance";
 import { useNavigationChrome } from "./NavigationChromeContext";
+import { useMessages } from "@/i18n/messages";
 
 type TabProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 /** Narrowest comfortable dock: ~60pt per slot plus a little padding, never wider than the full dock. */
 export const tightDockWidth = (full: number, payOn: boolean) => Math.min(full, (payOn ? 5 : 4) * 60 + 20);
 const routes = [
-  { name: "index", label: "Home", icon: "home", home: 0 },
-  { name: "transactions", label: "Transactions", icon: "list", home: 1 },
-  { name: "plan", label: "Plan", icon: "target", home: 3 },
-  { name: "more", label: "More", icon: "grid", home: 4 },
+  { name: "index", key: "home", icon: "home", home: 0 },
+  { name: "transactions", key: "transactions", icon: "list", home: 1 },
+  { name: "plan", key: "plan", icon: "target", home: 3 },
+  { name: "more", key: "more", icon: "grid", home: 4 },
 ] as const;
 
-/** An inset dock reserves space in the navigator, so content stays above it. */
-export function MotionTabBar(props: Partial<TabProps> = {}) {
+/** A floating dock. Only the pill is solid: the page shows around it, with no band behind. */
+export function MotionTabBar({ arriving = false, ...props }: Partial<TabProps> & { arriving?: boolean } = {}) {
   const { colors } = useTheme();
+  const reduced = useMotionReduced();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // Computed here: a plain function cannot be called from inside an animated style.
@@ -52,9 +55,8 @@ export function MotionTabBar(props: Partial<TabProps> = {}) {
     return { height: 64 - 8 * c, width: w, left: horizontal + (dockWidth - w) / 2 };
   });
   return (
-    <Animated.View pointerEvents={keyboardHeight > 0 ? "none" : "box-none"} accessibilityLabel="Main navigation" style={frameStyle}>
-      <View pointerEvents="none" style={[styles.backdrop, { backgroundColor: colors.surface }]} />
-      <Animated.View style={[styles.dock, {
+    <Animated.View pointerEvents={keyboardHeight > 0 ? "none" : "box-none"} accessibilityLabel={useMessages().insights.shell.mainNavigation} style={frameStyle}>
+      <Animated.View entering={arriving ? surfaceIn(reduced) : undefined} style={[styles.dock, {
         // Solid: content passing behind must not read through as clutter.
         backgroundColor: colors.surface,
         borderColor: colors.borderSubtle,
@@ -62,20 +64,24 @@ export function MotionTabBar(props: Partial<TabProps> = {}) {
       }, dockStyle]}>
         <TabIndicator selected={selected} home={routes[selected]?.home ?? 0} dockWidth={dockWidth} tightWidth={tightWidth} />
         {routes.map((item, position) => (
-          <MotionTab key={item.name} item={item} position={position} dockWidth={dockWidth} tightWidth={tightWidth} navigation={props.state ? props as TabProps : undefined} />
+          <MotionTab key={item.name} item={item} position={position} dockWidth={dockWidth} tightWidth={tightWidth} arriving={arriving} navigation={props.state ? props as TabProps : undefined} />
         ))}
       </Animated.View>
     </Animated.View>
   );
 }
 
-function MotionTab({ item, position, dockWidth, tightWidth, navigation }: {
-  item: typeof routes[number]; position: number; dockWidth: number; tightWidth: number; navigation?: TabProps;
+function MotionTab({ item, position, dockWidth, tightWidth, navigation, arriving = false }: {
+  item: typeof routes[number]; position: number; dockWidth: number; tightWidth: number; navigation?: TabProps; arriving?: boolean;
 }) {
+  const screen = useWindowDimensions().width;
+  const insets = useSafeAreaInsets();
   const { compactProgress, awayProgress, payOn, compact } = useNavigationChrome();
   const path = usePathname();
   const reduced = useMotionReduced();
   const route = navigation?.state.routes.find(r => r.name === item.name);
+  const t = useMessages().insights.shell;
+  const itemLabel = t[item.key];
   const focused = navigation ? navigation.state.routes[navigation.state.index]?.name === item.name : path === (item.name === "index" ? "/" : `/${item.name}`);
   const width = dockWidth / (payOn ? 5 : 4);
   const positionStyle = useAnimatedStyle(() => {
@@ -94,12 +100,17 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation }: {
     height: 14 * (1 - (compactProgress?.get() ?? 0)),
   }));
   if (navigation && !route) return null;
+  // Back from Minimal: each tab slides out from its Minimal spot to its Classic slot; Plan, which
+  // Minimal has no room for, grows back in once the others have made space.
+  const fromSlot = DOCK_SLOTS[item.name as DockTab]?.minimal;
+  const entering = !arriving ? undefined : fromSlot == null ? popIn(160, reduced)
+    : slideFrom(minimalCentre(fromSlot, screen, insets) - classicCentre(item.home, screen, insets), position * 30, reduced);
   return (
-    <Animated.View testID={`nav-position-${item.name}`} style={[{ position: "absolute", top: 10 }, positionStyle]}>
+    <Animated.View testID={`nav-position-${item.name}`} entering={entering} style={[{ position: "absolute", top: 10 }, positionStyle]}>
       <GuideAnchor persistent id={`nav-${item.name}`}>
         <PressableScale
           accessibilityRole="tab"
-          accessibilityLabel={item.label}
+          accessibilityLabel={itemLabel}
           accessibilityState={{ selected: focused }}
           aria-selected={focused}
           onPress={() => {
@@ -122,7 +133,7 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation }: {
             <BrandNavIcon name={item.icon} selected={focused} />
           </Animated.View>
           <Animated.View style={labelStyle} accessibilityElementsHidden={compact}>
-            <Text variant="caption" style={{ fontSize: 11, lineHeight: 14 }} color={focused ? "navSelectedInk" : "textPrimary"}>{item.name === "transactions" && width < 70 ? "Activity" : item.label}</Text>
+            <Text variant="caption" style={{ fontSize: 11, lineHeight: 14 }} color={focused ? "navSelectedInk" : "textPrimary"}>{item.name === "transactions" && width < 70 ? t.activity : itemLabel}</Text>
           </Animated.View>
         </PressableScale>
       </GuideAnchor>
@@ -130,7 +141,6 @@ function MotionTab({ item, position, dockWidth, tightWidth, navigation }: {
   );
 }
 const styles = StyleSheet.create({
-  backdrop: { position: "absolute", left: 0, right: 0, top: 36, bottom: 0 },
   dock: { position: "absolute", top: 8, borderRadius: 22, borderCurve: "continuous", borderWidth: StyleSheet.hairlineWidth },
 });
 

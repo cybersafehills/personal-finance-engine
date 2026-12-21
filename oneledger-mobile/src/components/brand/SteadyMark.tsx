@@ -29,11 +29,13 @@ const part = (from: { x: number; y: number }, delay: number) =>
  * move as a plain view. Decoration only: nothing waits for it and it never
  * stands for the outcome of a sign-in or anything else.
  */
-export function SteadyMark({ width, animated = false }: { width: number; animated?: boolean }) {
-  const { isDark, colors } = useTheme();
+/** `onDark` draws it for a dark or light picture of its own, whatever the app theme. */
+export function SteadyMark({ width, animated = false, onDark }: { width: number; animated?: boolean; onDark?: boolean }) {
+  const { isDark: themeDark, colors } = useTheme();
+  const isDark = onDark ?? themeDark;
   const reduced = useMotionReduced();
   const height = width / STEADY_ASPECT;
-  const body = isDark ? colors.brandCream : colors.brandOlive;
+  const body = isDark ? colors.brandPaper : colors.brandInk;
   // Points per viewBox unit, to move the parts the same distance as on the web.
   const unit = width / 236;
   const moving = animated && !reduced && isBrandMotionEnabled();

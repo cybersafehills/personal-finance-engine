@@ -15,6 +15,8 @@ describe("classifyError", () => {
     [{ message: "op_id_conflict" }, "permanent"],
     [{ message: "JWT expired" }, "auth"],
     [{ status: 401 }, "auth"],
+    // The data API check for two-step verification: keep the queued change, never drop it.
+    [{ status: 401, message: "mfa_required" }, "auth"],
     [{ message: "TypeError: Network request failed" }, "network"],
     [{ networkFailure: true }, "network"],
     [{ status: 503 }, "server"],

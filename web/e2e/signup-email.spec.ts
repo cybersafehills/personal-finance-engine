@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test } from "./fixtures";
@@ -19,11 +20,17 @@ import { assertNotProductionSupabaseUrl } from "./production-guard";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-const MAIL_BASE = "http://127.0.0.1:54324";
+const MAIL_BASE = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
 const NEW_USER = {
-  email: `e2e-signup-${Date.now()}@oneledger.test`,
+  email: "",
   password: "e2e-Passw0rd-confirm",
 };
+
+test.beforeEach(() => {
+  // A deleted account's address can still have a live email-rate-limit bucket.
+  // Each journey needs its own recipient and confirmation message.
+  NEW_USER.email = `e2e-signup-${randomUUID()}@oneledger.test`;
+});
 
 function localSupabase(): { url: string; key: string } {
   let url = process.env.E2E_SUPABASE_URL;
@@ -108,7 +115,21 @@ test.afterEach(async () => {
   const db = admin();
   const { data } = await db.auth.admin.listUsers();
   const user = data.users.find((u) => u.email === NEW_USER.email);
-  if (user) await db.auth.admin.deleteUser(user.id);
+  if (user) {
+    // A direct Auth deletion leaves owned-workspace foreign keys behind.
+    // Exercise the application's erasure path on this disposable user instead.
+    const { error: scheduleError } = await db.from("account_deletion_requests").upsert({
+      user_id: user.id,
+      status: "scheduled",
+      requested_at: new Date(Date.now() - 31 * 86_400_000).toISOString(),
+      scheduled_for: new Date(Date.now() - 1_000).toISOString(),
+    });
+    expect(scheduleError).toBeNull();
+    const { error: eraseError } = await db.rpc("execute_account_deletion", { p_user_id: user.id });
+    expect(eraseError).toBeNull();
+    const { data: remaining } = await db.auth.admin.getUserById(user.id);
+    expect(remaining.user).toBeNull();
+  }
 });
 
 test("signup confirmation email authenticates and starts profile onboarding", async ({ page }) => {

@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 
 import Mfa from "@/app/mfa";
 
+jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
+
 const mockVerify = jest.fn();
 const mockSignOut = jest.fn();
 const mockRelease = jest.fn();
@@ -54,6 +56,18 @@ describe("Two-step verification screen", () => {
     expect(await screen.findByText("That code didn't match. Try again.")).toBeTruthy();
     expect(screen.getByLabelText("Code").props.value).toBe("");
     expect(mockRelease).not.toHaveBeenCalled();
+  });
+
+  it("recovers when verification throws, instead of spinning forever", async () => {
+    mockVerify.mockRejectedValueOnce(new Error("network"));
+    await render(<Mfa />);
+    await fireEvent.changeText(screen.getByLabelText("Code"), "123456");
+    await fireEvent.press(screen.getByRole("button", { name: "Verify" }));
+    expect(await screen.findByText(/Check your connection and try again/)).toBeTruthy();
+    mockVerify.mockResolvedValue({ ok: true });
+    await fireEvent.changeText(screen.getByLabelText("Code"), "123456");
+    await fireEvent.press(screen.getByRole("button", { name: "Verify" }));
+    await waitFor(() => expect(mockRelease).toHaveBeenCalled());
   });
 
   it("lets the person give up and sign out", async () => {

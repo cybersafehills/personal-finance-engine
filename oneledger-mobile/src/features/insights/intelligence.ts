@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { bearerGet, bearerPost, failureForOutcome, failureForStatus, type BearerFailure } from "@/api/bearer";
 
 import { config } from "@/lib/config";
@@ -106,14 +107,14 @@ function parseRecurring(raw: unknown): RecurringPayment | null {
 const unverified = (field: string): IntelligenceResult => ({
   ok: false, reason: "error",
   // The field name is for developers; release builds keep the plain sentence.
-  message: `Couldn’t verify your insights for this Space.${__DEV__ ? ` (${field})` : ""}`,
+  message: `${getMessages().insights.errors.unverified}${__DEV__ ? ` (${field})` : ""}`,
 });
 
 export function parseIntelligence(status: number, body: unknown, workspaceId?: string | null): IntelligenceResult {
   if (status === 422) {
-    return { ok: false, reason: "error", message: "There’s too much activity to summarise your insights right now." };
+    return { ok: false, reason: "error", message: getMessages().insights.errors.tooMuchInsights };
   }
-  if (status !== 200) return { ok: false, ...failureForStatus(status, "Your insights") };
+  if (status !== 200) return { ok: false, ...failureForStatus(status, getMessages().insights.errors.whatYourInsights) };
   if (!isRecord(body) || body.ok !== true) return unverified("envelope");
   if (!isInstant(body.computed_at)) return unverified("computed_at");
   if (workspaceId && body.workspace_id !== workspaceId) return unverified("workspace_id");
@@ -150,7 +151,7 @@ export function parseIntelligence(status: number, body: unknown, workspaceId?: s
 
 export async function fetchIntelligence(workspaceId?: string | null): Promise<IntelligenceResult> {
   const result = await bearerGet("/api/mobile/insights/intelligence");
-  if (result.kind !== "response") return { ok: false, ...failureForOutcome(result, "Your insights") };
+  if (result.kind !== "response") return { ok: false, ...failureForOutcome(result, getMessages().insights.errors.whatYourInsights) };
   const parsed = parseIntelligence(result.status, result.body, workspaceId);
   if (__DEV__ && !parsed.ok && parsed.reason === "error") {
     // Preview builds only: show what actually came back (never the token).

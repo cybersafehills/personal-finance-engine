@@ -63,7 +63,7 @@ function logSend(
  * alternative), since it's long enough that an auto-stripped fallback
  * would read poorly.
  */
-type SendMeta = { category: string; workspaceId?: string | null };
+type SendMeta = { category: string; workspaceId?: string | null; idempotencyKey?: string };
 
 async function send(
   to: string,
@@ -116,7 +116,7 @@ async function send(
       subject,
       html,
       text,
-    });
+    }, meta.idempotencyKey ? { idempotencyKey: meta.idempotencyKey } : undefined);
     if (error) throw error;
     logSend(subject, to, "sent", { messageId: data?.id ?? null });
     audit("sent", { providerMessageId: data?.id ?? null });
@@ -212,6 +212,46 @@ export async function sendInviteEmail(params: {
   return { ok: result.ok };
 }
 
+/**
+ * Sent in place of the confirmation email while the pre-launch hold is on
+ * (lib/prelaunch.ts). Tells the person their account is saved and how long
+ * until the apps open. Best-effort like every send here.
+ */
+export async function sendPrelaunchWelcomeEmail(
+  to: string,
+  countdown: { phrase: string; dateLabel: string },
+): Promise<{ ok: boolean }> {
+  const subject = `You're in - OneLedger opens ${countdown.dateLabel}`;
+  const { html, text } = compose({
+    subject,
+    preheader: `${countdown.phrase} until OneLedger launches.`,
+    heading: `${countdown.phrase} until launch`,
+    blocks: [
+      {
+        type: "p",
+        html:
+          `Thanks for creating your OneLedger account. We're still putting the finishing touches on the apps, so you can't sign in just yet. OneLedger opens on <strong>${esc(countdown.dateLabel)}</strong>.`,
+      },
+      {
+        type: "p",
+        html:
+          "Your account is saved. We'll email you the moment it's ready, and there's nothing else you need to do until then.",
+      },
+      {
+        type: "note",
+        html:
+          "Didn't sign up? You can safely ignore this email. Nothing is used until you confirm your address.",
+      },
+    ],
+    reason:
+      "You're getting this because someone created a OneLedger account with this address.",
+  });
+  const result = await send(to, subject, html, text, {
+    category: "prelaunch_welcome",
+  });
+  return { ok: result.ok };
+}
+
 export async function sendNewSignInEmail(to: string): Promise<void> {
   const base = (process.env.SITE_URL ?? "").replace(/\/$/, "");
   const { html, text } = compose({
@@ -244,6 +284,39 @@ export async function sendNewSignInEmail(to: string): Promise<void> {
   await send(to, "New sign-in to your account", html, text, {
     category: "sign_in",
   });
+}
+
+export async function sendTwoStepRemovedEmail(to: string): Promise<void> {
+  const base = (process.env.SITE_URL ?? "").replace(/\/$/, "");
+  const subject = "Two-step verification was removed from your account";
+  const { html, text } = compose({
+    subject,
+    preheader: "Your authenticator apps were removed.",
+    heading: "Two-step verification is off",
+    blocks: [
+      {
+        type: "p",
+        html:
+          "A recovery step was used on your OneLedger account, so its authenticator apps were removed. Set up two-step verification again to protect your account.",
+      },
+      {
+        type: "note",
+        warn: true,
+        html: "If this wasn't you, reset your password right away and contact OneLedger Support.",
+      },
+      ...(base
+        ? [
+          {
+            type: "button",
+            label: "Reset my password",
+            href: `${base}/auth/reset-password`,
+          } as Block,
+        ]
+        : []),
+    ],
+    reason: "This is a security notice for your OneLedger account.",
+  });
+  await send(to, subject, html, text, { category: "security" });
 }
 
 export async function sendLockoutAlertEmail(to: string): Promise<void> {
@@ -431,4 +504,63 @@ export async function sendScheduledStatementEmail(params: {
       workspaceId: params.workspaceId ?? null,
     },
   );
+}
+
+/** The code that completes a Support-approved reset. False if it was not sent. */
+export async function sendTwoStepResetCodeEmail(to: string, code: string): Promise<boolean> {
+  const subject = "Your OneLedger two-step reset code";
+  const { html, text } = compose({
+    subject,
+    preheader: "Enter this code to finish the reset. It lasts 10 minutes.",
+    heading: "Finish your two-step reset",
+    blocks: [
+      { type: "p", html: `Your code is <strong>${code.replace(/\D/g, "")}</strong>. It lasts 10 minutes.` },
+      {
+        type: "note",
+        warn: true,
+        html:
+          "Never give this code to anyone, including someone who says they are from OneLedger. If you didn't ask for it, reset your password right away and contact OneLedger Support.",
+      },
+    ],
+    reason: "This is a security notice for your OneLedger account.",
+  });
+  return (await send(to, subject, html, text, { category: "security" })).ok;
+}
+
+const RESET_NOTICES = {
+  phone_primary_changed: ["Your primary mobile number changed", "The primary mobile number used for your OneLedger payment preferences changed."],
+  phone_association_changed: ["A verified mobile number was removed", "A mobile number associated with your OneLedger account is no longer verified. Review your mobile numbers in Settings."],
+  reset_requested: [
+    "A two-step reset was requested for your account",
+    "OneLedger Support has asked for your account's two-step verification to be reset. A second staff member must check it before it can be used.",
+  ],
+  reset_approved: [
+    "A two-step reset was approved for your account",
+    "OneLedger Support approved a reset of your account's two-step verification. To finish it, sign in within 24 hours; we will email you a code.",
+  ],
+  reset_withdrawn: [
+    "A two-step reset for your account was withdrawn",
+    "The reset of your account's two-step verification was withdrawn and can no longer be used.",
+  ],
+} as const;
+
+export type ResetNoticeKind = keyof typeof RESET_NOTICES;
+
+export async function sendTwoStepResetNoticeEmail(to: string, kind: ResetNoticeKind, noticeId?: string): Promise<boolean> {
+  const [subject, body] = RESET_NOTICES[kind];
+  const { html, text } = compose({
+    subject,
+    preheader: subject,
+    heading: subject,
+    blocks: [
+      { type: "p", html: body },
+      {
+        type: "note",
+        warn: true,
+        html: "If you did not expect this change, reset your password and contact OneLedger Support.",
+      },
+    ],
+    reason: "This is a security notice for your OneLedger account.",
+  });
+  return (await send(to, subject, html, text, { category: "security", idempotencyKey: noticeId ? `security-notice/${noticeId}` : undefined })).ok;
 }

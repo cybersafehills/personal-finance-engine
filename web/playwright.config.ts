@@ -19,6 +19,23 @@ import { AUTH_STORAGE_STATE_PATH } from "./e2e/test-users";
 // confused with this suite's own server.
 const PORT = 3417;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
+// Second server for prelaunch.spec.ts: same build, PRELAUNCH_HOLD_ENABLED=true.
+// Resend is pointed at a stand-in the spec itself listens on (port 3419), so the
+// countdown email's real content is captured without sending anything.
+const PRELAUNCH_PORT = 3418;
+const PRELAUNCH_URL = `http://127.0.0.1:${PRELAUNCH_PORT}`;
+// Third server for app-experience.spec.ts: same build, APP_EXPERIENCE_ENABLED=true.
+// Kept separate so the flag never changes Home/Settings for the visual baselines.
+const APP_EXPERIENCE_PORT = 3422;
+const APP_EXPERIENCE_URL = `http://127.0.0.1:${APP_EXPERIENCE_PORT}`;
+// Fourth server for phone-numbers.spec.ts: same build, number verification on.
+// Pindo is pointed at a stand-in the spec listens on (port 3424): no SMS is sent.
+const PHONE_PORT = 3423;
+const PHONE_URL = `http://127.0.0.1:${PHONE_PORT}`;
+// Another server for prelaunch-opening.spec.ts: the SAME database one moment
+// after the cutoff (hold flag on, launch instant in the past) - the only
+// thing a staging rehearsal moves is the cutoff.
+const OPEN_PORT = 3425;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -54,7 +71,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
 
-  webServer: {
+  webServer: [{
     command: "npm run build && npm run start -- -p 3417",
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
@@ -112,7 +129,91 @@ export default defineConfig({
       INTEGRATIONS_IMPORT_STUDIO_ENABLED: "true",
       INTEGRATIONS_EXPORT_CENTER_ENABLED: "true",
     },
+  }, {
+    // Reuses the build the first server makes (Playwright starts them in order).
+    command: `npm run start -- -p ${PRELAUNCH_PORT}`,
+    url: PRELAUNCH_URL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    env: {
+      PORT: String(PRELAUNCH_PORT),
+      PRELAUNCH_HOLD_ENABLED: "true",
+      REPORT_CRON_SECRET: "e2e-opening-cron-secret",
+      RESEND_API_KEY: "re_e2e_stand_in",
+      RESEND_FROM_EMAIL: "e2e@oneledger.test",
+      RESEND_BASE_URL: "http://127.0.0.1:3419",
+    },
+  }, {
+    command: `npm run start -- -p ${OPEN_PORT}`,
+    url: `http://127.0.0.1:${OPEN_PORT}`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    env: {
+      PORT: String(OPEN_PORT),
+      PRELAUNCH_HOLD_ENABLED: "true",
+      PRELAUNCH_LAUNCH_AT: "2026-12-01T00:00:00+02:00",
+      REPORT_CRON_SECRET: "e2e-opening-cron-secret",
+      RESEND_API_KEY: "re_e2e_stand_in",
+      RESEND_FROM_EMAIL: "e2e@oneledger.test",
+      RESEND_BASE_URL: "http://127.0.0.1:3419",
+    },
+  }, {
+    // Same build again for mfa-gate.spec.ts, which reads the recovery emails
+    // from a stand-in it listens on (port 3421).
+    command: "npm run start -- -p 3420",
+    url: "http://127.0.0.1:3420",
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    env: {
+      PORT: "3420",
+      MOBILE_API_ENABLED: "true",
+      REPORT_CRON_SECRET: "e2e-bills-cron-secret",
+      RESEND_API_KEY: "re_e2e_stand_in",
+      RESEND_FROM_EMAIL: "e2e@oneledger.test",
+      RESEND_BASE_URL: "http://127.0.0.1:3421",
+    },
+  }, {
+    command: `npm run start -- -p ${APP_EXPERIENCE_PORT}`,
+    url: APP_EXPERIENCE_URL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    // MOBILE_API_ENABLED: the phone app (guide clips) talks to this server too.
+    env: { PORT: String(APP_EXPERIENCE_PORT), APP_EXPERIENCE_ENABLED: "true", MOBILE_API_ENABLED: "true" },
   },
+  {
+    command: `npm run start -- -p ${PHONE_PORT}`,
+    url: PHONE_URL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    env: {
+      PORT: String(PHONE_PORT),
+      MOBILE_API_ENABLED: "true",
+      PHONE_VERIFICATION_ENABLED: "true",
+      UTILITY_FIXED_CODES_ENABLED: "true",
+      PHONE_OTP_SECRET: "e2e-phone-otp-secret-not-for-live-use",
+      PHONE_RATE_LIMIT_SECRET: "e2e-phone-rate-secret-not-for-live-use",
+      PHONE_VERIFICATION_USER_ALLOWLIST: "*",
+      PHONE_SMS_TRANSPORT: "stand-in",
+      PINDO_SENDER_ID: "OneLedger",
+      PINDO_COST_MINOR_SCALE: "1",
+      PINDO_COST_CURRENCY: "RWF",
+      PINDO_DLR_SECRET: "e2e-phone-delivery-secret-not-for-live-use",
+      REPORT_CRON_SECRET: "e2e-phone-health-secret",
+      PINDO_NONCHARGE_HTTP_STATUSES: "400",
+      PINDO_API_TOKEN: "e2e-stand-in",
+      PINDO_BASE_URL: "http://127.0.0.1:3424",
+    },
+  },
+  // The phone app's web export, only when recording guide clips
+  // (.github/workflows/record-guide-clips.yml sets GUIDE_PHONE_APP_DIR).
+  ...(process.env.GUIDE_PHONE_APP_DIR
+    ? [{
+        command: `node scripts/guides/serve-static.mjs ${process.env.GUIDE_PHONE_APP_DIR} 3430`,
+        url: "http://127.0.0.1:3430",
+        reuseExistingServer: !process.env.CI,
+        timeout: 60_000,
+      }]
+    : [])],
 
   projects: [
     {
@@ -124,6 +225,59 @@ export default defineConfig({
     // (login/signup) never needs the local-Supabase test user, so this
     // project can run standalone even when nothing but a dev server is
     // available.
+    // Pre-launch hold: its own server (hold on) and no auth dependency.
+    {
+      name: "prelaunch",
+      testMatch: /prelaunch(-opening)?\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: PRELAUNCH_URL, viewport: { width: 1280, height: 900 } },
+    },
+
+    // App Experience (Classic / Express): its own server with the flag on,
+    // signed in as the shared e2e user.
+    {
+      name: "app-experience",
+      testMatch: /app-experience\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: APP_EXPERIENCE_URL,
+        viewport: { width: 1280, height: 900 },
+        storageState: AUTH_STORAGE_STATE_PATH,
+      },
+      dependencies: ["setup"],
+    },
+
+    // Guide clips (e2e/guides/*.capture.ts): records the short real-app
+    // clips that in-app suggestions and how-to guides play. Never part of
+    // the normal e2e run (the default testMatch skips *.capture.ts); only
+    // .github/workflows/record-guide-clips.yml asks for this project. A
+    // phone-sized screen at 2x so the clips stay sharp when scaled down.
+    {
+      name: "guide-clips",
+      testMatch: /\.capture\.ts$/,
+      use: {
+        ...devices["Pixel 7"],
+        baseURL: APP_EXPERIENCE_URL,
+        viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 2,
+        storageState: AUTH_STORAGE_STATE_PATH,
+      },
+      dependencies: ["setup"],
+    },
+
+    // Number verification: its own server with the flag on.
+    {
+      name: "phone-verification",
+      testMatch: /phone-numbers\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: PHONE_URL,
+        trace: "off", video: "off", screenshot: "off",
+        viewport: { width: 1280, height: 900 },
+        storageState: AUTH_STORAGE_STATE_PATH,
+      },
+      dependencies: ["setup"],
+    },
+
     {
       name: "unauthenticated",
       testMatch: /(unauthenticated|brand-splash)\.spec\.ts/,
@@ -137,7 +291,7 @@ export default defineConfig({
     // not apply the saved session on its own.
     {
       name: "chromium-desktop",
-      testIgnore: /(unauthenticated|brand-splash)\.spec\.ts/,
+      testIgnore: /(unauthenticated|brand-splash|prelaunch(-opening)?|app-experience|phone-numbers)\.spec\.ts/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 900 },
@@ -173,7 +327,7 @@ export default defineConfig({
     {
       name: "chrome-android",
       testIgnore:
-        /(unauthenticated|brand-splash|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch(-opening)?|app-experience|phone-numbers|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: { ...devices["Pixel 7"], storageState: AUTH_STORAGE_STATE_PATH },
       dependencies: ["setup"],
     },
@@ -183,7 +337,7 @@ export default defineConfig({
     {
       name: "webkit-desktop",
       testIgnore:
-        /(unauthenticated|brand-splash|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch(-opening)?|app-experience|phone-numbers|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: {
         ...devices["Desktop Safari"],
         viewport: { width: 1280, height: 900 },
@@ -198,7 +352,7 @@ export default defineConfig({
     {
       name: "mobile-safari",
       testIgnore:
-        /(unauthenticated|brand-splash|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch(-opening)?|app-experience|phone-numbers|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: { ...devices["iPhone 14"], storageState: AUTH_STORAGE_STATE_PATH },
       dependencies: ["setup"],
     },

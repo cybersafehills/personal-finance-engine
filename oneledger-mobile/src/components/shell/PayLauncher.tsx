@@ -18,9 +18,12 @@ import {
   type LauncherAction,
 } from "@/features/pay/launcher";
 import type { PayConfig } from "@/features/pay/types";
+import { launchPayAction } from "@/features/pay/launch-action";
+import { PayPromptCard } from "@/features/app-experience/PayPromptCard";
 import { config as appConfig } from "@/lib/config";
 import { CONTROL_HEIGHT, hitSlopFor, radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 // The Pay & Services launcher, shown in a native form sheet (see
 // (app)/pay-sheet.tsx), mirroring the web's launcher. It holds only what you need
@@ -66,47 +69,35 @@ const dialogIn = new Keyframe({
 
 type Info = "scan" | "request";
 
-const INFO: Record<Info, { title: string; paragraphs: string[] }> = {
-  scan: {
-    title: "When to use Scan to pay",
-    paragraphs: [
-      "Use it at a shop or business that shows a QR code. Point your camera at the code and OneLedger shows you who you are paying and how much, before anything happens.",
-      "OneLedger never pays for you. You finish the payment with your provider, on your own phone. The camera only reads the code: no photo is taken or saved.",
-    ],
-  },
-  request: {
-    title: "Why request a payment?",
-    paragraphs: [
-      "Use it when someone owes you money. Choose an amount and send them a link. They open it, see how to pay you, and pay from their own phone, so you don't have to explain your number or details again and again.",
-      "When the money arrives, it shows up in OneLedger. Nobody is charged: they choose whether to pay.",
-    ],
-  },
-};
+function infoText(t: ReturnType<typeof useMessages>["insights"]["launcher"]): Record<Info, { title: string; paragraphs: string[] }> {
+  return {
+    scan: { title: t.scanTitle, paragraphs: [t.scan1, t.scan2] },
+    request: { title: t.requestTitle, paragraphs: [t.request1, t.request2] },
+  };
+}
 
 export function PayLauncher({
   config,
   onClose,
+  embedded = false,
 }: {
   config: Partial<PayConfig>;
   /** Called before navigating, so the sheet can be dismissed first. */
   onClose: () => void;
+  /** Drawn inside a screen (Express's Pay home) rather than the sheet: no header or Close button. */
+  embedded?: boolean;
 }) {
   const styles = useStyles();
+  const msg = useMessages();
+  const t = msg.insights.launcher;
+  const text = infoText(t);
   const { colors } = useTheme();
   const [info, setInfo] = useState<Info | null>(null);
 
   function pick(action: LauncherAction) {
     if (!actionAvailableHere(action, config)) return;
     onClose();
-    if (action.kind === "native") {
-      router.push({ pathname: "/pay-new", params: { type: action.id } });
-    } else if (action.kind === "ekash") {
-      router.push("/ekash");
-    } else if (opensInApp(config)) {
-      router.push({ pathname: "/ussd", params: { category: action.category, title: action.label } });
-    } else {
-      Linking.openURL(`${appConfig.apiBaseUrl}${action.webPath}`);
-    }
+    launchPayAction(action, config);
   }
 
   function openDirectory() {
@@ -119,27 +110,29 @@ export function PayLauncher({
   let step = 0;
 
   return (
-    <View style={styles.root}>
-      <Animated.View entering={rise(step++)} style={styles.header}>
+    <View style={[styles.root, embedded && styles.rootEmbedded]}>
+      {embedded ? null : <Animated.View entering={rise(step++)} style={styles.header}>
         <GuideAnchor id="pay-overview" style={styles.headerText}>
           <Text variant="heading" accessibilityRole="header">
-            Pay & Services
+            {t.title}
           </Text>
           <Text variant="label" color="textMuted" numberOfLines={1}>
-            Prepare a payment or find a USSD code.
+            {t.subtitle}
           </Text>
         </GuideAnchor>
-      </Animated.View>
+      </Animated.View>}
 
-      <View style={styles.body}>
+      <View style={[styles.body, embedded && styles.bodyEmbedded]}>
+        {/* Now and then, to someone on Classic: "Want OneLedger to open on Pay?" (never on Express's own Pay home). */}
+        {embedded ? null : <PayPromptCard config={config} />}
         {config.scanToPay ? (
           <Animated.View entering={rise(step++)}>
             <GuideAnchor id="pay-scan"><FeatureRow
               tone="scan"
-              label="Scan to pay"
-              caption="Scan a payment QR code or merchant poster."
+              label={t.scan}
+              caption={t.scanCaption}
               icon={<Feather name="maximize" size={16} color={colors.onSolid} />}
-              infoLabel="About scan to pay"
+              infoLabel={t.scanInfo}
               onInfo={() => setInfo("scan")}
               onPress={() => {
                 onClose();
@@ -153,16 +146,38 @@ export function PayLauncher({
           <Animated.View entering={rise(step++)}>
             <GuideAnchor id="pay-request"><FeatureRow
               tone="request"
-              label="Request payment"
-              caption="Ask someone to pay you with a link."
+              label={t.request}
+              caption={t.requestCaption}
               icon={<MaterialCommunityIcons name="hand-coin" size={18} color={colors.onSolid} />}
-              infoLabel="About requesting payment"
+              infoLabel={t.requestInfo}
               onInfo={() => setInfo("request")}
               onPress={() => {
                 onClose();
                 router.push("/request-new");
               }}
             /></GuideAnchor>
+          </Animated.View>
+        ) : null}
+
+        {opensInApp(config) ? (
+          <Animated.View entering={rise(step++)}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={t.myBanks}
+              onPress={() => {
+                onClose();
+                router.push("/my-banks");
+              }}
+              style={(pressed) => [styles.myBanks, pressed && { borderColor: colors.accent }]}
+            >
+              <View style={styles.mono}><Feather name="credit-card" size={24} color={colors.textPrimary} /></View>
+              <View style={styles.flex}>
+                <Text variant="bodyStrong">{t.myBanks}</Text>
+                <Text variant="caption" color="textMuted" numberOfLines={1}>
+                  {t.myBanksCaption}
+                </Text>
+              </View>
+            </PressableScale>
           </Animated.View>
         ) : null}
 
@@ -190,12 +205,12 @@ export function PayLauncher({
                   // Plain monochrome glyph: textPrimary is near-black on light and near-white on dark.
                   : <View style={styles.mono}><Feather name={TILE_ICONS[action.id]} size={24} color={available ? colors.textPrimary : colors.textMuted} /></View>}
                 <View style={styles.flex}>
-                  <Text variant="bodyStrong" numberOfLines={2} style={brand ? { color: colors.ekashNavy } : undefined}>
+                  <Text variant="bodyStrong" numberOfLines={3} style={brand ? { color: colors.ekashNavy } : undefined}>
                     {action.label}
                   </Text>
                   {!available ? (
                     <Text variant="caption" color="textMuted">
-                      Coming later
+                      {t.comingLater}
                     </Text>
                   ) : null}
                 </View>
@@ -218,20 +233,22 @@ export function PayLauncher({
           </PressableScale>
         </Animated.View>
 
+{embedded ? null : (
         <Animated.View entering={rise(step++)} style={styles.footer}>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel={msg.common.close}
             onPress={onClose}
             style={({ pressed }) => [styles.close, pressed && { backgroundColor: colors.background }]}
           >
             <Feather name="x" size={16} color={colors.textSecondary} />
             <Text variant="bodyStrong" color="textSecondary">
-              Close
+              {msg.common.close}
             </Text>
           </Pressable>
         </Animated.View>
+        )}
       </View>
 
       {info ? (
@@ -246,14 +263,14 @@ export function PayLauncher({
             {/* A help pop-up, not a payment: Fold explains. Kept small so it fits the sheet. */}
             <View style={{ alignItems: "center" }}><FoldFigure pose="guide" height={72} /></View>
             <Text variant="heading" accessibilityRole="header">
-              {INFO[info].title}
+              {text[info].title}
             </Text>
-            {INFO[info].paragraphs.map((text) => (
+            {text[info].paragraphs.map((text) => (
               <Text key={text} color="textSecondary">
                 {text}
               </Text>
             ))}
-            <Button label="Got it" fullWidth onPress={() => setInfo(null)} />
+            <Button label={t.gotIt} fullWidth onPress={() => setInfo(null)} />
           </Animated.View>
         </Animated.View>
       ) : null}
@@ -319,6 +336,7 @@ function FeatureRow({
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   root: { backgroundColor: colors.surface },
+  rootEmbedded: { backgroundColor: "transparent" },
   flex: { flex: 1 },
   header: {
     flexDirection: "row",
@@ -330,6 +348,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   },
   headerText: { flex: 1 },
   body: { paddingHorizontal: space[4], paddingBottom: space[6], gap: space[3] },
+  bodyEmbedded: { paddingHorizontal: 0, paddingBottom: 0 },
   feature: {
     flexDirection: "row",
     alignItems: "center",
@@ -363,6 +382,19 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     gap: space[2],
     // Android sizes a two-line label ("Government services") as one line, so the tile needs room for two.
     minHeight: Platform.OS === "android" ? 60 : 48,
+    paddingHorizontal: space[3],
+    paddingVertical: space[2],
+    borderRadius: radii.control,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    backgroundColor: colors.background,
+  },
+  myBanks: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    minHeight: 52,
     paddingHorizontal: space[3],
     paddingVertical: space[2],
     borderRadius: radii.control,

@@ -28,7 +28,11 @@ export const ENTITLEMENTS = [
   "categorization_rules",
   "scheduled_reports",
   "extended_history",
+  // Advanced deterministic insights are shared by Personal Plus and Business.
   "cash_flow_forecast",
+  "multi_wallet_insights",
+  "trend_insights",
+  "custom_analysis_periods",
   // Collaboration.
   "shared_space",
   "space_members",
@@ -36,38 +40,48 @@ export const ENTITLEMENTS = [
   "shared_inbox",
   "source_sharing",
   // Operational control.
+  "business_cash_flow",
   "multi_account_workspace",
   "finance_roles",
   "approvals",
   "bills",
   "reconciliation",
   "professional_reports",
+  "ai_financial_commentary",
+  "document_extraction",
   "audit_retention",
 ] as const;
 export type Entitlement = (typeof ENTITLEMENTS)[number];
 
+const FREE: Entitlement[] = ["automated_ingestion", "categorization_rules", "extended_history"];
 const PERSONAL_PLUS: Entitlement[] = [
-  "automated_ingestion",
+  ...FREE,
   "multiple_sources",
-  "categorization_rules",
   "scheduled_reports",
-  "extended_history",
-  "cash_flow_forecast",
 ];
 
+// The persisted Household tier is sold as Personal Plus; the stored ID stays stable.
 const HOUSEHOLD: Entitlement[] = [
   ...PERSONAL_PLUS,
+  "cash_flow_forecast",
+  "multi_wallet_insights",
+  "trend_insights",
+  "custom_analysis_periods",
+  "document_extraction",
+  "ai_financial_commentary",
   "shared_space",
   "space_members",
   "shared_goals",
   "shared_inbox",
   "source_sharing",
+  // Shared Spaces already have owner, admin, member and viewer roles.
+  "finance_roles",
 ];
 
 const BUSINESS: Entitlement[] = [
-  ...HOUSEHOLD,
+  ...HOUSEHOLD.filter(entitlement => entitlement !== "ai_financial_commentary" && entitlement !== "shared_space"),
+  "business_cash_flow",
   "multi_account_workspace",
-  "finance_roles",
   "approvals",
   "bills",
   "reconciliation",
@@ -75,10 +89,10 @@ const BUSINESS: Entitlement[] = [
   "audit_retention",
 ];
 
-// Higher tiers are supersets of lower ones, but the tiers are not
-// otherwise ordered (Household and Personal Plus are parallel products).
+// Business uses distinct organization capabilities. AI commentary and household collaboration
+// are only granted by Personal Plus.
 const PLAN_ENTITLEMENTS: Record<Plan, readonly Entitlement[]> = {
-  free: [],
+  free: FREE,
   personal_plus: PERSONAL_PLUS,
   household: HOUSEHOLD,
   business: BUSINESS,
@@ -97,9 +111,9 @@ export function planLabel(plan: Plan): string {
     case "free":
       return "Free";
     case "personal_plus":
-      return "Personal Plus";
+      return "Personal";
     case "household":
-      return "Household";
+      return "Personal Plus";
     case "business":
       return "Business";
   }
@@ -120,11 +134,11 @@ export const PLAN_COPY: Record<
   { blurb: string; includes: string[] }
 > = {
   free: {
-    blurb: "Everything you need to run one Personal Space by hand.",
+    blurb: "Track everyday finances with one active wallet.",
     includes: [
       "1 Personal Space",
-      "Manual entry and statement import",
-      "One connected source",
+      "Manual entry, automatic tracking and statement import",
+      "One active wallet and one connected source",
       "Full ledger, review, security, and data export",
     ],
   },
@@ -134,15 +148,17 @@ export const PLAN_COPY: Record<
       "Automatic transaction capture",
       "Multiple connected sources",
       "Categorisation rules and scheduled reports",
-      "Extended history and cash-flow forecasting",
+      "Extended history",
     ],
   },
   household: {
     blurb: "For running money with a partner or family.",
     includes: [
-      "A shared Household Space",
+      "A shared Household Space for up to five people",
+      "12 AI Insights and 10 bill extractions per month",
       "Members, roles, and per-account sharing",
       "Shared goals and a shared Inbox",
+      "Cash-flow forecasting, trend and unusual-payment insights, custom analysis periods",
     ],
   },
   business: {

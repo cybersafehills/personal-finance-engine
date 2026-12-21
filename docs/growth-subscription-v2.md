@@ -1,7 +1,14 @@
 # Growth & Subscription Experience V2.0: implementation ledger and status
 
-Date: 2026-12-09. Branch `claude/oneledger-growth-subscription-v2-0951dd`. Nothing is committed, pushed,
-deployed or applied to any database.
+> Current status, 11 December 2026: PR #394 is merged and its migrations are already
+> installed on the hosted project; enforcement remains off. The source report below is
+> the historical 9 December checkpoint, not a deployment ledger. The original
+> `20270208000000` personalization migration was renumbered to `20270209000000`.
+> See `growth-v2-reconciliation.md` and `growth-v2-implementation-report.md` for the
+> subsequent local continuation. No continuation migrations have been deployed.
+
+Historical checkpoint date: 2026-12-09. Original branch `claude/oneledger-growth-subscription-v2-0951dd`.
+Statements about uncommitted work and unapplied migrations in this checkpoint were superseded by PR #394 and the 11 December audit.
 
 This slice builds the part of the assignment that can be built and verified without external
 accounts or product-owner decisions: a typed, versioned first-run flow behind a build flag,
@@ -24,8 +31,8 @@ Everything else is listed under **Blocked** and **Awaiting decision**. It is not
 
 ## What was built
 
-All under `oneledger-mobile/src/features/growth/` unless noted. Off unless a build sets
-`EXPO_PUBLIC_GROWTH_ONBOARDING=true`. The flag is a build convenience, never an access control.
+All under `oneledger-mobile/src/features/growth/` unless noted. On unless a build sets
+`EXPO_PUBLIC_GROWTH_ONBOARDING=false`. The flag is a build convenience, never an access control.
 
 - **`flow.ts`**: 12 stable step ids, `FLOW_VERSION = 1`, answer vocabularies (ids, never text), conditional
   visibility as plain data, `nextStep`/`previousStep`/`resumeStep`, `sanitizeAnswers`, `reconcileAnswers`.
@@ -67,7 +74,7 @@ All under `oneledger-mobile/src/features/growth/` unless noted. Off unless a bui
 | Owner Console growth, catalogue and experiment screens | Product scope; admin RBAC design; real data to show |
 | Experiments | A real assignment need and approval. Not built (a flag-only stub would be unverifiable) |
 | Post-verification stages in the new flow (personalised paywall, paywall `context`, first-wallet and activation guidance) | Depend on the decisions below; the existing paywall and guides are untouched |
-| Plan-limit enforcement | Decision on legacy-tier mapping |
+| Turning plan-limit enforcement on | A count of workspaces already over their allowance, and in-app wording for the refusal |
 
 ## Awaiting product-owner decision (§25)
 
@@ -89,6 +96,14 @@ These are recommendations adopted by delegation. Items 1-4 and 6 are policy only
 5. **Terms.** Not decided. Tax, refund, grace, proration and renewal wording must come from legal/finance and the store/provider rules.
 6. **Limits.** To be enforced at creation only, server-side. Written as `canCreate` and tested, but **not wired**: enforcing in the database changes live behaviour for existing Free and Personal-Plus accounts and needs its own migration, a backfill review and a flag.
 
+## Decisions approved (owner, 2026-12-10)
+
+- **Free allowances:** 2 active wallets, 2 active budgets, 1 active goal (`20270210000000_free_plan_limit_rules.sql`). Enforcement is still off. Before turning it on, count the existing Free workspaces above these numbers: they keep everything but cannot add more.
+- **Business 3 users:** the owner is one of the 3. Recorded in `policy.ts` only; member invitations are not limited server-side yet.
+- **Trials:** Personal and VIP only, once per customer (unchanged).
+- **Terms:** placeholders, to be supplied by legal/finance before anything is published: tax `TBD`, refunds `TBD`, grace period `TBD`, proration `TBD`, renewal `TBD`.
+- **Store and IremboPay:** still blocked until the accounts and merchant approval exist.
+
 ## Verification (this branch)
 
 See the final report for exact counts. Not verified: any behaviour on a real device or simulator, screen reader output, large-text
@@ -100,6 +115,6 @@ component test only.
 1. Merge with the flag off. Behaviour change in that state: Welcome "Create account" now opens in-app sign-up instead of the website.
 2. Apply the migration after the harness is green on merged `main`. It is additive; `drop table public.onboarding_personalization` and
    `drop function public.save_onboarding_personalization` reverse it. Until applied, drafts simply stay on the phone and expire.
-3. Build with `EXPO_PUBLIC_GROWTH_ONBOARDING=true` for internal testing only. Roll back by building with it off. No purchase or
+3. On by default in every build. Roll back by building with `EXPO_PUBLIC_GROWTH_ONBOARDING=false`. No purchase or
    entitlement depends on it.
 4. Do not enable trials or any billing until the blocked items are resolved.

@@ -8,6 +8,7 @@ import { gesture, spring } from "@/motion/tokens";
 import { useDrag } from "@/motion/useDrag";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
+import { useMessages } from "@/i18n/messages";
 
 /** What letting go of the drag handle means. */
 export function sheetRelease(dy: number, vy: number, expandable: boolean, expanded: boolean): "dismiss" | "expand" | "collapse" | "stay" {
@@ -34,6 +35,7 @@ export function DynamicSheet({ visible, onClose, locked = false, expandable = fa
   children: ReactNode;
 }) {
   const styles = useStyles();
+  const t = useMessages().insights.ds;
   const reduced = useMotionReduced();
   const insets = useContext(SafeAreaInsetsContext);
   const { height } = useWindowDimensions();
@@ -79,7 +81,7 @@ export function DynamicSheet({ visible, onClose, locked = false, expandable = fa
           <View {...handle} style={styles.handleArea} testID="sheet-handle">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={expandable ? (expanded ? "Make sheet smaller" : "Make sheet larger") : "Close sheet"}
+              accessibilityLabel={expandable ? (expanded ? t.sheetSmaller : t.sheetLarger) : t.closeSheet}
               disabled={!expandable && locked}
               onPress={() => (expandable ? setExpanded((v) => !v) : close())}
               style={styles.handleTarget}

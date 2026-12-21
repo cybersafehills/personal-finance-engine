@@ -1,7 +1,7 @@
 import { connectStepNumber, currentConnectStep } from "../connect-steps";
 
-const none = { disclosureAccepted: false, keepRunningSeen: false };
-const accepted = { disclosureAccepted: true, keepRunningSeen: false };
+const none = { disclosureAccepted: false };
+const accepted = { disclosureAccepted: true };
 
 describe("currentConnectStep", () => {
   it("starts with the disclosure, before anything is enabled", () => {
@@ -28,10 +28,9 @@ describe("currentConnectStep", () => {
     ).toBe("allow_access");
   });
 
-  it("shows the keep-running advice once, then is done", () => {
+  it("is done as soon as the engine has a credential and access", () => {
     const healthy = { paired: true, notificationAccessGranted: true, state: "active" } as const;
-    expect(currentConnectStep(healthy, accepted)).toBe("keep_running");
-    expect(currentConnectStep(healthy, { disclosureAccepted: true, keepRunningSeen: true })).toBe("done");
+    expect(currentConnectStep(healthy, none)).toBe("done");
   });
 
   it("sends a revoked phone back to connect even though a credential is stored", () => {
@@ -47,7 +46,7 @@ describe("currentConnectStep", () => {
     expect(
       currentConnectStep(
         { paired: true, notificationAccessGranted: false, state: "permission_required" },
-        { disclosureAccepted: true, keepRunningSeen: true },
+        accepted,
       ),
     ).toBe("allow_access");
   });
@@ -57,6 +56,6 @@ describe("connectStepNumber", () => {
   it("numbers the steps and pins done to the last", () => {
     expect(connectStepNumber("disclosure")).toBe(1);
     expect(connectStepNumber("allow_access")).toBe(3);
-    expect(connectStepNumber("done")).toBe(4);
+    expect(connectStepNumber("done")).toBe(3);
   });
 });

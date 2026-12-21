@@ -4,6 +4,7 @@ import { Card, DataTable, EmptyState, ErrorState, KpiCard, PageHeader, StatusPil
 import { consoleRpc, requireSession } from "../../../../lib/console/access";
 import { humanizeAction, timeAgo } from "../../../../lib/format";
 import { declareIncident } from "./actions";
+import { SubmitButton } from "../../../../components/ui/SubmitButton";
 
 export const metadata = { title: "Incidents" };
 
@@ -41,7 +42,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
           <label className="text-sm"><span className="mb-1 block text-text-2">Detected by</span>
             <select name="source" className={`${inputCls} w-full`}>{["manual", "health_check", "customer_report", "monitoring"].map((x) => <option key={x} value={x}>{humanizeAction(x)}</option>)}</select></label>
           <label className="text-sm md:col-span-6"><span className="mb-1 block text-text-2">Summary (optional)</span><textarea name="summary" rows={2} maxLength={2000} className={`${inputCls} h-auto w-full py-2`} placeholder="Facts only: what was observed, when, and what is affected." /></label>
-          <div className="md:col-span-6"><button className={buttonCls}>Declare incident</button></div>
+          <div className="md:col-span-6"><SubmitButton className={buttonCls}>Declare incident</SubmitButton></div>
         </form>
       </Card>
       <Tabs label="Incident status" active={tab} items={TABS.map((t) => ({ ...t, href: `/security/incidents?s=${t.key}` }))} />

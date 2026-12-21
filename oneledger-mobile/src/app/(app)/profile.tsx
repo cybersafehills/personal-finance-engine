@@ -1,68 +1,222 @@
-import Feather from '@expo/vector-icons/Feather';
-import * as Linking from 'expo-linking';
-import { router } from 'expo-router';
-import { useRef,useState } from 'react';
-import { Pressable,View } from 'react-native';
-import { Button,Card,Chip,Screen,ScreenHeader,Text,TextField } from '@/components/ds';
-import { Avatar } from '@/features/profile/Avatar';
-import { AVATAR_COLORS,STICKERS,type Avatar as AvatarValue,type Profile } from '@/features/profile/model';
-import { useProfile } from '@/features/profile/ProfileProvider';
-import { pickProfilePhoto } from '@/features/profile/photo-picker';
-import { saveProfile } from '@/features/profile/service';
-import { MenuGroup,MenuRow } from '@/features/settings/MenuUI';
-import { StopSharingCard } from '@/features/transfer-photos/StopSharingCard';
-import { config } from '@/lib/config';
-import { useTheme } from '@/theme/ThemeProvider';
-export default function ProfileScreen(){
-  const state=useProfile();
-  return <Screen><ScreenHeader title="Your profile" subtitle="Personal details and regional preferences" guideId="profile-page"/>{state?.profile?<ProfileEditor key={state.profile.id} profile={state.profile} refresh={state.refresh}/>:<Card><Text>{state?.error || 'Loading your profile…'}</Text>{state?.error?<Button label="Try again" onPress={()=>void state.refresh()}/>:null}</Card>}</Screen>;
+import Feather from "@expo/vector-icons/Feather";
+import { router, Stack } from "expo-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+
+import { Button, PressableScale, Screen, Text, TextField } from "@/components/ds";
+import { GuideAnchor } from "@/features/guides/GuideAnchor";
+import { Avatar } from "@/features/profile/Avatar";
+import { AvatarPicker, describeAvatar } from "@/features/profile/AvatarPicker";
+import { LanguageSwitch } from "@/features/profile/LanguageSwitch";
+import type { Avatar as AvatarValue, Profile } from "@/features/profile/model";
+import { pickProfilePhoto } from "@/features/profile/photo-picker";
+import { useProfile } from "@/features/profile/ProfileProvider";
+import { SAVED_MESSAGE_MS, SaveFooter } from "@/features/profile/SaveFooter";
+import { saveProfile } from "@/features/profile/service";
+import { MenuGroup, MenuRow, SignOutRow } from "@/features/settings/MenuUI";
+import { StopSharingCard } from "@/features/transfer-photos/StopSharingCard";
+import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
+import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
+
+/** Side padding of a menu group's rows; the fields and the picker line up with them. */
+const INSET = 18;
+const SCREEN_MAX_WIDTH = 480;
+
+export default function ProfileScreen() {
+  const state = useProfile();
+  const t = useMessages().account.profile;
+  if (state?.profile) return <ProfileEditor key={state.profile.id} profile={state.profile} refresh={state.refresh} />;
+  return (
+    <ProfileFrame>
+      <GuideAnchor id="profile-page">
+        <MenuGroup>
+          <GroupBody>
+            <Text>{state?.error || t.loading}</Text>
+            {state?.error ? <Button label={t.tryAgain} fullWidth onPress={() => void state.refresh()} /> : null}
+          </GroupBody>
+        </MenuGroup>
+      </GuideAnchor>
+    </ProfileFrame>
+  );
 }
-export function ProfileEditor({profile,refresh}:{profile:Profile;refresh():Promise<void>}){
-  const {colors}=useTheme();
-  const [first,setFirst]=useState(profile.firstName || (profile.name.includes('@')?'':profile.name.split(' ')[0]));
-  const [last,setLast]=useState(profile.lastName || (profile.firstName?'':profile.name.includes('@')?'':profile.name.split(' ').slice(1).join(' ')));
-  const [avatar,setAvatar]=useState<AvatarValue>(profile.avatar);
-  const [photo,setPhoto]=useState<{uri:string;base64:string}|null>(null),[picking,setPicking]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState<string|null>(null);
-  const saving=useRef(false);
-  const name=[first,last].filter(Boolean).join(' ') || profile.name;
-  const changeAvatar=(value:AvatarValue)=>{setAvatar(value);setMessage(null);};
-  async function choosePhoto(){
-    setPicking(true);setMessage(null);
-    try{const next=await pickProfilePhoto();if(next){setPhoto(next);setAvatar({...avatar,kind:'photo',path:null,sticker:null});}}
-    catch{setMessage('Could not open that photo. Please choose another image.');}
-    finally{setPicking(false);}
+
+const sameAvatar = (a: AvatarValue, b: AvatarValue) => a.kind === b.kind && a.color === b.color && a.sticker === b.sticker && a.path === b.path;
+
+export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(): Promise<void> }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const t = useMessages().account.profile;
+  const window = useWindowDimensions();
+  const [first, setFirst] = useState(profile.firstName || (profile.name.includes("@") ? "" : profile.name.split(" ")[0]));
+  const [last, setLast] = useState(profile.lastName || (profile.firstName ? "" : profile.name.includes("@") ? "" : profile.name.split(" ").slice(1).join(" ")));
+  const [avatar, setAvatar] = useState<AvatarValue>(profile.avatar);
+  const [photo, setPhoto] = useState<{ uri: string; base64: string } | null>(null);
+  const [saved, setSaved] = useState({ first, last, avatar });
+  const [picking, setPicking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  // A success is kept as a flag, so its sentence follows the chosen language.
+  const [outcome, setMessage] = useState<"saved" | string | null>(null);
+  const message = outcome === "saved" ? t.saved : outcome;
+  // The choices stay folded away until asked for, so the page opens short.
+  const [editingAvatar, setEditingAvatar] = useState(false);
+  const [measured, setMeasured] = useState<number | null>(null);
+  const saving = useRef(false);
+
+  const name = [first, last].filter(Boolean).join(" ") || profile.name;
+  const photoUrl = photo?.uri ?? profile.photoUrl;
+  const changed = first !== saved.first || last !== saved.last || !sameAvatar(avatar, saved.avatar) || (avatar.kind === "photo" && !!photo);
+  const succeeded = outcome === "saved";
+  // Good news clears itself; an error stays until something changes.
+  useEffect(() => {
+    if (!succeeded) return;
+    const timer = setTimeout(() => setMessage(null), SAVED_MESSAGE_MS);
+    return () => clearTimeout(timer);
+  }, [succeeded]);
+
+  // The same sum the layout does, so the first frame is already right; then the real measurement.
+  const width = measured ?? Math.min(window.width, SCREEN_MAX_WIDTH) - space[4] * 2 - INSET * 2;
+
+  async function choosePhoto() {
+    setPicking(true);
+    setMessage(null);
+    try {
+      const next = await pickProfilePhoto();
+      if (next) {
+        setPhoto(next);
+        setAvatar({ ...avatar, kind: "photo", path: null, sticker: null });
+      }
+    } catch {
+      setMessage(t.photoFailed);
+    } finally {
+      setPicking(false);
+    }
   }
-  async function save(){
-    if(saving.current)return;saving.current=true;setBusy(true);setMessage(null);
-    try{const saved=await saveProfile(profile.id,first,last,avatar,avatar.kind==='photo'?photo?.base64 ?? null:null);await refresh();setAvatar(saved);setPhoto(null);setMessage('Profile saved. Your avatar is updated throughout OneLedger.');}
-    catch(e){setMessage(e instanceof Error?e.message:'Could not save your profile. Try again.');}
-    finally{saving.current=false;setBusy(false);}
+
+  async function save() {
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const next = await saveProfile(profile.id, first, last, avatar, avatar.kind === "photo" ? (photo?.base64 ?? null) : null);
+      await refresh();
+      setAvatar(next);
+      setSaved({ first, last, avatar: next });
+      setPhoto(null);
+      setMessage("saved");
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : t.saveFailed);
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
   }
-  return <>
-    <Card style={{alignItems:'center',gap:8,paddingVertical:20}}>
-      <Avatar name={name} size={88} avatar={avatar} photoUrl={photo?.uri ?? profile.photoUrl}/>
-      <Text variant="title" style={{textAlign:'center'}}>{name}</Text>
-      <Text variant="caption" color="textMuted">{profile.email}</Text>
-    </Card>
-    <Card style={{gap:14}}>
-      <Text variant="heading">Make it yours</Text>
-      <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>{(['initials','sticker','photo'] as const).map(kind=><Chip key={kind} label={kind==='initials'?'Initials':kind==='sticker'?'Sticker':'Photo'} selected={avatar.kind===kind} onPress={()=>changeAvatar({...avatar,kind,sticker:kind==='sticker'?(avatar.sticker || 'sparkles'):null,path:kind==='photo'?profile.avatar.path:null})}/>)}</View>
-      {avatar.kind==='sticker'?<View accessibilityLabel="Choose a sticker" style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>{STICKERS.map(s=><Pressable key={s.id} accessibilityRole="button" accessibilityLabel={`${s.label} sticker`} accessibilityState={{selected:avatar.sticker===s.id}} onPress={()=>changeAvatar({...avatar,sticker:s.id})} style={{width:56,height:56,borderRadius:16,alignItems:'center',justifyContent:'center',backgroundColor:avatar.sticker===s.id?colors.accentBg:colors.background,borderWidth:avatar.sticker===s.id?2:0,borderColor:colors.accent}}><Text style={{fontSize:30,lineHeight:40,fontFamily:undefined}}>{s.glyph}</Text></Pressable>)}</View>:null}
-      {avatar.kind==='photo'?<><Button label={photo || profile.avatar.path?'Choose another photo':'Choose a photo'} variant="secondary" fullWidth loading={picking} disabled={busy} onPress={()=>void choosePhoto()}/><Text variant="caption" color="textMuted">Choose and crop one image. It uploads privately when you save.</Text></>:<View style={{flexDirection:'row',gap:12,flexWrap:'wrap'}}>{Object.entries(AVATAR_COLORS).map(([key,color])=><Pressable key={key} accessibilityRole="button" accessibilityLabel={`${key} background`} accessibilityState={{selected:avatar.color===key}} onPress={()=>changeAvatar({...avatar,color:key as AvatarValue['color']})} style={{width:44,height:44,borderRadius:22,backgroundColor:color.bg,alignItems:'center',justifyContent:'center',borderColor:color.ink,borderWidth:avatar.color===key?2:0}}>{avatar.color===key?<Feather name="check" size={18} color={color.ink}/>:null}</Pressable>)}</View>}
-      <Text variant="caption" color="textMuted">Your avatar appears on Home, More and Settings. Someone you pay sees your photo only if you choose to share it on that payment; removing the photo stops that on past payments too.</Text>
-    </Card>
-    <Card style={{gap:14}}><Text variant="heading">Personal details</Text>
-      <TextField label="First name" value={first} onChangeText={v=>{setFirst(v);setMessage(null);}} maxLength={80} autoComplete="given-name"/>
-      <TextField label="Last name" value={last} onChangeText={v=>{setLast(v);setMessage(null);}} maxLength={80} autoComplete="family-name"/>
-      <Button label="Save profile" fullWidth loading={busy} disabled={picking} onPress={()=>void save()}/>
-      {message?<Text variant="caption" accessibilityRole="alert" color={message.startsWith('Profile saved')?'moneyPositive':'attention'}>{message}</Text>:null}
-    </Card>
-    <StopSharingCard key={profile.avatar.kind}/>
-    <MenuGroup title="Your account">
-      <MenuRow label="Email" valueBelow value={profile.email} icon="mail"/>
-      <MenuRow label="Regional preferences" valueBelow value={[profile.country,profile.currency].filter(Boolean).join(' · ')} icon="globe" external onPress={()=>void Linking.openURL(`${config.apiBaseUrl}/settings/profile`).catch(()=>setMessage('Could not open regional preferences.'))}/>
-      <MenuRow label="App lock" icon="lock" onPress={()=>router.push('/security')}/>
-      <MenuRow label="Settings" icon="settings" onPress={()=>router.push('/settings')}/>
-    </MenuGroup>
-  </>;
+
+  // Floats beside Pay while there is something to save or report, so Save is in reach from any
+  // part of the page and stays well away from Sign out.
+  const footer = changed || busy || message ? (
+    <SaveFooter label={t.save} message={message} succeeded={succeeded} showSave={changed || busy} busy={busy} disabled={picking} onSave={() => void save()} />
+  ) : undefined;
+
+  return (
+    <ProfileFrame footer={footer}>
+      <GuideAnchor id="profile-page">
+        <View style={styles.hero}>
+          <View accessible accessibilityRole="image" accessibilityLabel={describeAvatar(avatar, !!photoUrl)} style={styles.ring}>
+            <Avatar name={name} size={112} avatar={avatar} photoUrl={photoUrl} />
+          </View>
+          <View style={styles.identity}>
+            <Text variant="title" color="menuText" accessibilityRole="header" style={styles.centered}>{name}</Text>
+            {name !== profile.email ? <Text selectable color="menuMuted" style={styles.centered}>{profile.email}</Text> : null}
+          </View>
+        </View>
+      </GuideAnchor>
+
+      <LanguageSwitch profile={profile} refresh={refresh} />
+
+      <MenuGroup
+        title={t.makeItYours}
+        footer={editingAvatar ? `${t.avatarFooter}${avatar.kind === "photo" || profile.avatar.kind === "photo" ? t.photoFooter : ""}` : undefined}
+      >
+        <PressableScale accessibilityRole="button" accessibilityState={{ expanded: editingAvatar }} onPress={() => setEditingAvatar((open) => !open)} style={styles.disclosure}>
+          <Text variant="bodyStrong" color="menuText">{editingAvatar ? t.doneAvatar : t.changeAvatar}</Text>
+          <Feather name={editingAvatar ? "chevron-up" : "chevron-down"} size={20} color={colors.menuMuted} />
+        </PressableScale>
+        {editingAvatar ? <GroupBody onWidth={setMeasured}>
+          <AvatarPicker
+            avatar={avatar}
+            onChange={(next) => { setAvatar(next); setMessage(null); }}
+            savedPath={profile.avatar.path}
+            hasPhoto={!!(photo || profile.avatar.path)}
+            picking={picking}
+            busy={busy}
+            onChoosePhoto={() => void choosePhoto()}
+            width={width}
+            bleed={INSET}
+          />
+        </GroupBody> : null}
+      </MenuGroup>
+
+      <MenuGroup title={t.personal}>
+        <GroupBody>
+          <TextField label={t.firstName} value={first} onChangeText={(v) => { setFirst(v); setMessage(null); }} maxLength={80} autoComplete="given-name" />
+          <TextField label={t.lastName} value={last} onChangeText={(v) => { setLast(v); setMessage(null); }} maxLength={80} autoComplete="family-name" />
+        </GroupBody>
+      </MenuGroup>
+
+      <MenuGroup title={t.regionGroup}>
+        <MenuRow
+          label={t.regional}
+          valueBelow
+          value={[profile.country, profile.currency].filter(Boolean).join(" · ") || undefined}
+          icon="globe"
+          role="link"
+          onPress={() => router.push("/regional-preferences")}
+        />
+        <MenuRow label={t.appLock} icon="lock" onPress={() => router.push("/security")} />
+        <MenuRow label={t.settings} icon="settings" onPress={() => router.push("/settings")} />
+      </MenuGroup>
+
+      <StopSharingCard key={profile.avatar.kind} />
+
+      <View style={styles.signOut}>
+        <SignOutRow title={null} />
+      </View>
+    </ProfileFrame>
+  );
 }
+
+function ProfileFrame({ footer, children }: { footer?: ReactNode; children: ReactNode }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const t = useMessages().account.profile;
+  return (
+    <Screen backgroundColor={colors.menuCanvas} contentStyle={styles.content} footer={footer}>
+      <Stack.Screen options={{ title: t.title, headerStyle: { backgroundColor: colors.menuCanvas } }} />
+      {children}
+    </Screen>
+  );
+}
+
+/** Free-form content inside a menu group, lined up with the group's title and rows. */
+function GroupBody({ children, onWidth }: { children: ReactNode; onWidth?: (width: number) => void }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.body}>
+      <View testID={onWidth ? "picker-width" : undefined} style={styles.fields} onLayout={onWidth ? ({ nativeEvent }) => { if (nativeEvent.layout.width > 0) onWidth(nativeEvent.layout.width); } : undefined}>{children}</View>
+    </View>
+  );
+}
+
+const useStyles = makeStyles((colors) => StyleSheet.create({
+  content: { gap: space[4] },
+  hero: { alignItems: "center", gap: space[3], paddingTop: space[2], paddingBottom: space[1] },
+  ring: { padding: space[1], borderRadius: radii.pill, backgroundColor: colors.surface },
+  identity: { alignSelf: "stretch", gap: space[1] },
+  centered: { textAlign: "center" },
+  disclosure: { minHeight: MIN_TOUCH_TARGET + space[2], flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: INSET },
+  body: { paddingHorizontal: INSET, paddingTop: space[3], paddingBottom: INSET },
+  fields: { gap: space[4] },
+  signOut: { marginTop: space[2] },
+}));

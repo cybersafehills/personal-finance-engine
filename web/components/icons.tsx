@@ -599,6 +599,27 @@ export function BookmarkIcon({ className }: { className?: string }) {
   );
 }
 
+/** Two arrows chasing each other round: something that comes round again. */
+export function RepeatIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M17 2l3 3-3 3" />
+      <path d="M4 11V9a4 4 0 0 1 4-4h12" />
+      <path d="M7 22l-3-3 3-3" />
+      <path d="M20 13v2a4 4 0 0 1-4 4H4" />
+    </svg>
+  );
+}
+
 export function HelpIcon({ className }: { className?: string }) {
   return (
     <svg

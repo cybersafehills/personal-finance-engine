@@ -17,6 +17,7 @@ const OFF: MoreGates = {
   feeCalculatorEnabled: false,
   paySplitsEnabled: false,
   statementsEnabled: false,
+  recurringEnabled: false,
   billsEnabled: false,
   ussdDirectoryEnabled: false,
   paymentTemplatesEnabled: false,

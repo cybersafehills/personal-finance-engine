@@ -9,6 +9,7 @@ import {
   type DirectionStrategy,
   guessMapping,
   normalizeStatementRows,
+  statementDay,
 } from "../lib/statement-import";
 import {
   importStatement,
@@ -54,6 +55,7 @@ const INPUT_CLASS =
   "min-h-11 rounded-control border border-border-strong bg-background px-3 py-2 text-sm text-text-primary";
 
 const DIRECTION_STRATEGIES: Array<{ value: DirectionStrategy; label: string }> = [
+  { value: "debit_credit", label: "Separate money-out and money-in columns" },
   { value: "sign", label: "The amount's sign (− is money out, + is money in)" },
   { value: "column", label: "A column that says debit / credit (or in / out)" },
   { value: "all_out", label: "Every row is money out" },
@@ -157,6 +159,7 @@ export function StatementImportFlow({
 
   function runImport() {
     if (!mapping || !normalized || normalized.rows.length === 0) return;
+    if (normalized.directionUnknown) return;
     setActionError(null);
     startTransition(async () => {
       const res = await importStatement(sourceId, normalized.rows);
@@ -271,12 +274,33 @@ export function StatementImportFlow({
                   ))}
                 </select>
               </label>
-              <ColumnSelect
-                label="Amount"
-                headers={headers}
-                value={mapping.amount}
-                onChange={(v) => setMap("amount", v ?? 0)}
-              />
+              {mapping.directionStrategy === "debit_credit"
+                ? (
+                  <>
+                    <ColumnSelect
+                      label="Money out (debit)"
+                      headers={headers}
+                      value={mapping.debitColumn ?? null}
+                      optional
+                      onChange={(v) => setMap("debitColumn", v)}
+                    />
+                    <ColumnSelect
+                      label="Money in (credit)"
+                      headers={headers}
+                      value={mapping.creditColumn ?? null}
+                      optional
+                      onChange={(v) => setMap("creditColumn", v)}
+                    />
+                  </>
+                )
+                : (
+                  <ColumnSelect
+                    label="Amount"
+                    headers={headers}
+                    value={mapping.amount}
+                    onChange={(v) => setMap("amount", v ?? 0)}
+                  />
+                )}
               <ColumnSelect
                 label="Description / counterparty (optional)"
                 headers={headers}
@@ -357,7 +381,7 @@ export function StatementImportFlow({
                           className="border-t border-border-subtle text-text-primary"
                         >
                           <td className="py-1.5 pr-3 whitespace-nowrap">
-                            {r.occurred_at.slice(0, 10)}
+                            {statementDay(r.occurred_at)}
                           </td>
                           <td className="py-1.5 pr-3">
                             {r.counterparty ?? "—"}
@@ -384,13 +408,21 @@ export function StatementImportFlow({
               )}
           </div>
 
+          {normalized.directionUnknown && (
+            <p role="alert" className="text-sm text-attention">
+              No amount has a minus sign or Dr/Cr, so we can&apos;t tell money
+              in from money out. Choose a different option above.
+            </p>
+          )}
+
           {actionError && (
             <p role="alert" className="text-sm text-attention">{actionError}</p>
           )}
 
           <button
             type="button"
-            disabled={isPending || normalized.rows.length === 0}
+            disabled={isPending || normalized.rows.length === 0 ||
+              normalized.directionUnknown}
             onClick={runImport}
             className="min-h-11 self-start rounded-control bg-accent px-4 text-sm font-medium text-accent-foreground disabled:opacity-50"
           >

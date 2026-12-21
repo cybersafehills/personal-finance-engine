@@ -18,7 +18,9 @@ export function budgetAlertMessage(
 ): string {
   switch (alert.kind) {
     case "allocation_watch":
-      return `${ALLOCATION_LABELS[alert.allocationType]} has used ${Math.round(alert.percentConsumed)}% of its target.`;
+      return alert.paceOnly
+        ? `${ALLOCATION_LABELS[alert.allocationType]} has used ${Math.round(alert.percentConsumed)}% of its target and is on pace to go over.`
+        : `${ALLOCATION_LABELS[alert.allocationType]} has used ${Math.round(alert.percentConsumed)}% of its target.`;
     case "allocation_at_risk":
       return `${ALLOCATION_LABELS[alert.allocationType]} is nearing its limit - ${Math.round(alert.percentConsumed)}% used.`;
     case "allocation_exceeded":

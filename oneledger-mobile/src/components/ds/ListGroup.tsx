@@ -15,6 +15,7 @@ import { SoftIconTile } from "./BrandIcon";
 import { fonts } from "@/theme/typography";
 import { withAlpha } from "@/theme/alpha";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { getMessages } from "@/i18n/messages";
 
 type FeatherName = React.ComponentProps<typeof Feather>["name"];
 
@@ -78,6 +79,7 @@ export function ListRow({
   variant = "default",
   selected,
   valueBelow = false,
+  expanded,
 }: {
   icon?: FeatherName;
   label: string;
@@ -102,6 +104,8 @@ export function ListRow({
   selected?: boolean;
   /** Long account values belong under the label, rather than a narrow trailing column. */
   valueBelow?: boolean;
+  /** A row that opens more rows below it: an up or down chevron, and the state is spoken. */
+  expanded?: boolean;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -131,18 +135,20 @@ export function ListRow({
         value
       )}
       {onToggle ? (
-        <Switch
-          value={!!toggle}
-          onValueChange={onToggle}
-          disabled={toggleDisabled}
-          accessibilityLabel={a11yLabel ?? label}
-          trackColor={{ true: colors.accentSolid }}
-          style={menu ? styles.switch : undefined}
-        />
+        // The height is on a wrapper: given to the switch itself, iOS draws it at the top of the box.
+        <View style={menu ? styles.switch : undefined}>
+          <Switch
+            value={!!toggle}
+            onValueChange={onToggle}
+            disabled={toggleDisabled}
+            accessibilityLabel={a11yLabel ?? label}
+            trackColor={{ true: colors.accentSolid }}
+          />
+        </View>
       ) : selected ? (
         <Feather name="check" size={20} color={colors.accent} />
       ) : onPress && !destructive && selected === undefined ? (
-        <Feather name={external ? "external-link" : "chevron-right"} size={menu ? 20 : external ? 14 : 16} color={menu ? colors.menuMuted : colors.textMuted} />
+        <Feather name={external ? "external-link" : expanded === undefined ? "chevron-right" : expanded ? "chevron-up" : "chevron-down"} size={menu ? 20 : external ? 14 : 16} color={menu ? colors.menuMuted : colors.textMuted} />
       ) : null}
       {divider && menu ? <View pointerEvents="none" style={[styles.insetDivider, { left: icon ? 66 : 18 }]} /> : null}
     </>
@@ -154,9 +160,9 @@ export function ListRow({
       <Pressable
         accessibilityRole={role}
         accessibilityLabel={a11yLabel ?? label}
-        accessibilityHint={menu && external ? "Opens in your browser" : hint}
+        accessibilityHint={menu && external ? getMessages().insights.ds.opensInBrowser : hint}
         accessibilityValue={typeof value === "string" ? { text: value } : undefined}
-        accessibilityState={selected !== undefined ? { selected, checked: selected } : undefined}
+        accessibilityState={selected !== undefined ? { selected, checked: selected } : expanded !== undefined ? { expanded } : undefined}
         onPress={onPress}
         style={({ pressed }) => [...frame, pressed && styles.pressed]}
       >
@@ -198,5 +204,5 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   menuHint: { color: colors.menuMuted, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, paddingTop: 2 },
   insetDivider: { position: "absolute", right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.menuSeparator },
   value: { flexShrink: 1, maxWidth: 110 },
-  switch: { minHeight: 44 },
+  switch: { minHeight: 44, justifyContent: "center" },
 }));

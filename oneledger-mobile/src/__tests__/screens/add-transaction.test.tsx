@@ -67,14 +67,18 @@ describe("Add transaction screen", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("switches to money in for a received type, with no fee field", async () => {
+  it("switches to money in, offering only money-in kinds, with no fee field", async () => {
     mockListAccounts.mockResolvedValue([momo]);
     mockCreate.mockResolvedValue("in-id");
     await render(<AddTransaction />);
 
     expect(await screen.findByLabelText("Fee (optional)")).toBeTruthy();
-    await fireEvent.press(screen.getByText("Received money"));
+    await fireEvent.press(screen.getByRole("radio", { name: "Money in" }));
     expect(screen.queryByLabelText("Fee (optional)")).toBeNull();
+    // The kind follows the direction, and the list only holds money-in kinds.
+    await fireEvent.press(screen.getByRole("button", { name: /What happened: Received money/ }));
+    expect(screen.getByRole("radio", { name: "Cash deposit" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "Paid a merchant" })).toBeNull();
 
     await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "5000");
     await fireEvent.press(screen.getByText("Add transaction"));
@@ -88,12 +92,25 @@ describe("Add transaction screen", () => {
     });
   });
 
+  it("shows direction as one segmented control and follows the chosen type", async () => {
+    mockListAccounts.mockResolvedValue([momo]);
+    await render(<AddTransaction />);
+    const out = await screen.findByRole("radio", { name: "Money out" });
+    expect(out.props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByRole("radio", { name: "Money in" }));
+    expect(screen.getByRole("radio", { name: "Money in" }).props.accessibilityState.selected).toBe(true);
+    expect(screen.queryByLabelText("Fee (optional)")).toBeNull();
+    // The 9 transaction types are one selector, not a cloud of pills.
+    expect(screen.queryByRole("button", { name: "Cash deposit" })).toBeNull();
+  });
+
   it("lets the person choose an account and uses its currency", async () => {
     mockListAccounts.mockResolvedValue([momo, euro]);
     mockCreate.mockResolvedValue("eur-id");
     await render(<AddTransaction />);
 
-    await fireEvent.press(await screen.findByText("Euro savings (EUR)"));
+    await fireEvent.press(await screen.findByRole("button", { name: /Account: MTN MoMo \(RWF\)/ }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Euro savings (EUR)" }));
     await fireEvent.changeText(screen.getByLabelText("Amount (EUR)"), "12.50");
     await fireEvent.press(screen.getByText("Add transaction"));
 

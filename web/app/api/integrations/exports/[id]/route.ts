@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mayDownloadSpaceFile } from "../../../../../lib/integrations/source-scope";
 import { getActiveWorkspaceId } from "../../../../../lib/queries";
 import { supabaseSession } from "../../../../../lib/supabase-session-server";
 import { supabaseServer } from "../../../../../lib/supabase-server";
@@ -23,7 +24,7 @@ export async function GET(
   const supabase = await supabaseSession();
   const { data: job, error } = await supabase
     .from("export_jobs")
-    .select("workspace_id, status, storage_path")
+    .select("workspace_id, status, storage_path, created_by")
     .eq("id", id)
     .maybeSingle();
   if (error || !job) {
@@ -38,6 +39,14 @@ export async function GET(
     p_capability: "integration.export",
   });
   if (allowed !== true) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+
+  const [{ data: space }, { data: { user } }] = await Promise.all([
+    supabase.from("workspaces").select("kind").eq("id", job.workspace_id).maybeSingle(),
+    supabase.auth.getUser(),
+  ]);
+  if (!mayDownloadSpaceFile(space?.kind, job.created_by, user?.id)) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 

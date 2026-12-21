@@ -1,14 +1,30 @@
 import type { PayConfig } from "./types";
+import { getMessages } from "@/i18n/messages";
 
 // What holding the centre Pay button does. A tap always opens the Pay sheet; a
 // hold (after a delay the user picks) jumps straight to one action. The default
 // is Scan to pay. Pure: the screen, the button and the tests all use this.
 
-export type HoldActionId = "scan" | "request" | "person" | "merchant" | "ussd" | "sheet";
+export type HoldActionId = "scan" | "request" | "person" | "merchant" | "ussd" | "my_banks" | "sheet";
 
 export type HoldTarget =
-  | { pathname: "/scan" | "/request-new" | "/ussd" }
+  | { pathname: "/scan" | "/request-new" | "/ussd" | "/my-banks" }
   | { pathname: "/pay-new"; params: { type: "pay_person" | "pay_merchant" } };
+
+/** Words are read when drawn, so they follow the chosen language. */
+function action(id: HoldActionId, target: HoldTarget | null, needs: keyof PayConfig | null): HoldActionDef {
+  return {
+    id,
+    target,
+    needs,
+    get label() {
+      return getMessages().pay.hold.actions[id].label;
+    },
+    get description() {
+      return getMessages().pay.hold.actions[id].description;
+    },
+  };
+}
 
 type HoldActionDef = {
   id: HoldActionId;
@@ -21,22 +37,22 @@ type HoldActionDef = {
 };
 
 export const HOLD_ACTIONS: readonly HoldActionDef[] = [
-  { id: "scan", label: "Scan to pay", description: "Open the camera to scan a merchant QR code.", target: { pathname: "/scan" }, needs: "scanToPay" },
-  { id: "request", label: "Request payment", description: "Ask someone to pay you with a link.", target: { pathname: "/request-new" }, needs: "paymentRequests" },
-  { id: "person", label: "Pay a person", description: "Start a payment to a phone number.", target: { pathname: "/pay-new", params: { type: "pay_person" } }, needs: "assistedPay" },
-  { id: "merchant", label: "Pay a merchant", description: "Start a payment to a merchant code.", target: { pathname: "/pay-new", params: { type: "pay_merchant" } }, needs: "assistedPay" },
-  { id: "ussd", label: "USSD directory", description: "Browse and dial USSD codes.", target: { pathname: "/ussd" }, needs: "ussdDirectory" },
-  { id: "sheet", label: "Nothing extra", description: "Holding does the same as a tap: it opens the Pay menu.", target: null, needs: null },
+  action("scan", { pathname: "/scan" }, "scanToPay"),
+  action("request", { pathname: "/request-new" }, "paymentRequests"),
+  action("person", { pathname: "/pay-new", params: { type: "pay_person" } }, "assistedPay"),
+  action("merchant", { pathname: "/pay-new", params: { type: "pay_merchant" } }, "assistedPay"),
+  action("my_banks", { pathname: "/my-banks" }, "ussdDirectory"),
+  action("ussd", { pathname: "/ussd" }, "ussdDirectory"),
+  action("sheet", null, null),
 ];
 
 /** How long the button must be held, in milliseconds. */
-export const HOLD_DURATIONS: readonly { ms: number; label: string }[] = [
-  { ms: 300, label: "0.3 seconds" },
-  { ms: 500, label: "0.5 seconds" },
-  { ms: 800, label: "0.8 seconds" },
-  { ms: 1000, label: "1 second" },
-  { ms: 1500, label: "1.5 seconds" },
-];
+export const HOLD_DURATIONS: readonly { ms: number; label: string }[] = ([300, 500, 800, 1000, 1500] as const).map((ms) => ({
+  ms,
+  get label() {
+    return getMessages().pay.hold.durations[ms];
+  },
+}));
 
 export type HoldPrefs = { action: HoldActionId; durationMs: number };
 
@@ -69,5 +85,6 @@ export function resolveHoldTarget(prefs: HoldPrefs, config: Partial<PayConfig> |
 
 export function holdHint(prefs: HoldPrefs, config: Partial<PayConfig> | null): string {
   const def = HOLD_ACTIONS.find((a) => a.id === prefs.action);
-  return def && resolveHoldTarget(prefs, config) ? `Tap for Pay and Services. Hold to ${def.label.toLowerCase()}.` : "Opens Pay and Services";
+  const words = getMessages().pay.hold;
+  return def && resolveHoldTarget(prefs, config) ? words.hint(def.id, def.label) : words.idleHint;
 }

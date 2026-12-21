@@ -1,0 +1,67 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { shortcutsXml, stringsXml } = require('../with-native-actions.cjs');
+const { XML } = require('expo/config-plugins');
+test('Android shortcuts encode only navigation, not a payment operation', async () => {
+  const xml = await XML.parseXMLAsync(shortcutsXml('me.oneledger.app'));
+  const shortcuts = xml.shortcuts.shortcut;
+  assert.equal(shortcuts.length, 4);
+  assert.equal(new Set(shortcuts.map(s => s.$['android:shortcutId'])).size, 4);
+  for (const s of shortcuts) {
+    assert.equal(s.intent[0].$['android:targetPackage'], 'me.oneledger.app');
+    assert.match(s.intent[0].$['android:data'], /^oneledger:\/\/actions\/[a-z-]+$/);
+    assert.equal(s.intent[0].$['android:action'], 'android.intent.action.VIEW');
+  }
+  const strings = await XML.parseXMLAsync(stringsXml());
+  assert.equal(strings.resources.string.length, shortcuts.length);
+  assert.throws(() => shortcutsXml('bad" android:data="evil'));
+});
+
+test('iOS intents expose only fixed protected navigation and require an unlocked device', () => {
+  const { swiftSource, ACTIONS } = require('../ios-native-actions.cjs');
+  const source = swiftSource();
+  assert.equal(ACTIONS.length, 16);
+  assert.equal((source.match(/struct OneLedger\w+Intent: AppIntent/g) ?? []).length, ACTIONS.length);
+  assert.equal((source.match(/AppShortcut\(intent:/g) ?? []).length, 10);
+  assert.equal((source.match(/requiresLocalDeviceAuthentication/g) ?? []).length, ACTIONS.length + 1);
+  assert.equal((source.match(/\.foreground\(\.immediate\)/g) ?? []).length, ACTIONS.length);
+  assert.equal((source.match(/\\\(\.applicationName\)/g) ?? []).length, 10);
+  assert.equal((source.match(/@Parameter\(/g) ?? []).length, 1);
+  assert.match(source, /var target: OneLedgerControlDestination/);
+  assert.doesNotMatch(source, /UserDefaults|balance|amount|https?:|tel:/);
+  for (const [, action] of ACTIONS) assert.ok(source.includes(`openLedgerAction("${action}")`));
+});
+
+test('unverified iOS integration stays off unless explicitly selected in native build config', () => {
+  const plugin = require('../with-native-actions.cjs');
+  const baseline = plugin({ name: 'OneLedger', slug: 'oneledger' });
+  assert.equal(baseline.mods?.ios, undefined);
+  const enabled = plugin({ name: 'OneLedger', slug: 'oneledger' }, { iosAppIntents: true });
+  assert.equal(typeof enabled.mods.ios.xcodeproj, 'function');
+});
+
+test('every user-visible iOS action string has French', () => {
+  const { swiftSource } = require('../ios-native-actions.cjs');
+  const { widgets, main } = require('../ios-widgets.cjs');
+  const { FR, localizable, appShortcuts, infoPlist } = require('../ios-actions-strings.cjs');
+  const swift = swiftSource() + widgets();
+  const patterns = [
+    /LocalizedStringResource = "([^"]+)"/g, /IntentDescription\("([^"]+)"\)/g, /DisplayRepresentation = "([^"]+)"/g,
+    /^\s+\.action\w+: "([^"]+)",$/gm, /@Parameter\(title: "([^"]+)"/g, /shortTitle: "([^"]+)"/g,
+    /Label\("([^"]+)", systemImage/g, /\.(?:displayName|description|configurationDisplayName)\("([^"]+)"\)/g,
+    /case \.action\w+: return "([^"]+)"$/gm,
+  ];
+  const shown = new Set(patterns.flatMap(re => [...swift.matchAll(re)].map(m => m[1])));
+  const icons = new Set(require('../ios-native-actions.cjs').ACTIONS.map(a => a[4]));
+  const missing = [...shown].filter(s => !icons.has(s) && !FR[s]);
+  assert.deepEqual(missing, []);
+  assert.ok(shown.size > 25);
+  for (const json of [localizable(), infoPlist(main.map(a => a[2]))]) {
+    const catalog = JSON.parse(json);
+    assert.equal(catalog.sourceLanguage, 'en');
+    for (const entry of Object.values(catalog.strings)) assert.ok(entry.localizations.fr.stringUnit.value);
+  }
+  const lines = appShortcuts().trim().split('\n');
+  assert.equal(lines.length, require('../ios-native-actions.cjs').ACTIONS.length);
+  for (const line of lines) assert.match(line, /^"[^"]+ \$\{applicationName\}" = "[^"]+ \$\{applicationName\}";$/);
+});

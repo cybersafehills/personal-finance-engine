@@ -21,7 +21,8 @@ test("the global Pay action opens the launcher and is fully keyboard-dismissable
   const pay = payButton(page);
   await expect(pay).toBeVisible();
 
-  await pay.click();
+  // Opened from the keyboard: Safari does not focus a button on a mouse click.
+  await pay.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Pay & Services" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Open USSD directory" })).toBeVisible();
@@ -37,7 +38,7 @@ test("the launcher closes from the pinned bottom control, not a header action", 
 }) => {
   await page.goto("/");
   const pay = payButton(page);
-  await pay.click();
+  await pay.press("Enter");
 
   const dialog = page.getByRole("dialog", { name: "Pay & Services" });
   await expect(dialog).toBeVisible();
@@ -201,7 +202,6 @@ test.describe("USSD Directory - mobile form focus and viewport stability", () =>
     for (const control of [
       page.getByLabel("Search services"),
       page.getByLabel("Category"),
-      page.getByLabel("Provider"),
     ]) {
       const px = await control.evaluate(
         (el) => parseFloat(getComputedStyle(el).fontSize),
@@ -241,5 +241,48 @@ test.describe("USSD Directory - mobile form focus and viewport stability", () =>
     expect(content).toContain("width=device-width");
     expect(content).not.toMatch(/user-scalable\s*=\s*no/i);
     expect(content).not.toMatch(/maximum-scale/i);
+  });
+});
+
+test.describe("choosing a provider by its logo", () => {
+  test("picking one shows its services, and 'All providers' goes back", async ({ page }) => {
+    await page.goto("/pay/ussd");
+    const picker = page.getByRole("region", { name: "Choose a provider" });
+    const equity = picker.getByRole("button", { name: "Equity Bank Rwanda" });
+    // The artwork really loads (no 404, no auth redirect), not just the tag.
+    await equity.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => equity.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+
+    await equity.click();
+    await expect(page).toHaveURL(/[?&]provider=equity-bank-rwanda/);
+    await expect(picker).toBeHidden();
+    // The number of services is directory data and grows, so check that the card
+    // and the list agree and that other providers' services are gone.
+    const services = page.locator('a[href^="/pay/ussd/"]');
+    const count = page.getByText(/^\d+ services?$/);
+    await expect(count).toBeVisible();
+    await expect(services).toHaveCount(parseInt((await count.textContent()) ?? "", 10));
+    expect(await services.count()).toBeGreaterThan(0);
+    await expect(page.locator('a[href="/pay/ussd/rra-menu"]')).toHaveCount(0);
+
+    await page.getByRole("button", { name: "All providers" }).click();
+    await expect(page).not.toHaveURL(/provider=/);
+    await expect(picker).toBeVisible();
+  });
+
+  test("'See all' groups every provider, and only offers ones with services", async ({ page }) => {
+    await page.goto("/pay/ussd");
+    const picker = page.getByRole("region", { name: "Choose a provider" });
+    await picker.getByRole("button", { name: "See all" }).click();
+    for (const heading of ["Mobile Money & telecoms", "Banks", "Microfinance & SACCOs", "Government services"]) {
+      await expect(picker.getByRole("heading", { name: heading })).toBeVisible();
+    }
+    // Listed as a provider, but it has no service code to open.
+    await expect(picker.getByRole("button", { name: "Chipper Cash" })).toHaveCount(0);
+
+    await page.getByLabel("Category").selectOption("taxes");
+    await expect(picker.getByRole("button", { name: "Equity Bank Rwanda" })).toHaveCount(0);
   });
 });

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import Setup from "@/app/setup";
-import { takeAfterSetupRoute } from "@/features/onboarding/after-setup";
+import { FIRST_BALANCE_ROUTE, takeAfterSetupRoute } from "@/features/onboarding/after-setup";
 import { Platform } from "react-native";
 
 const mockRefresh = jest.fn();
@@ -15,6 +15,8 @@ const mockHasAccount = jest.fn();
 const mockCreateAccount = ok("account");
 let mockLoading = false;
 const mockSaved = { step: "profile", firstName: "", lastName: "", countryCode: "RW", currency: null, timezone: null, locale: null, intent: null as string | null };
+// The earlier screens, which a build gets only with the journey turned off.
+jest.mock("@/features/journey/enabled", () => ({ journeyFlow: () => false }));
 jest.mock("@/features/capture/capture", () => ({ captureSupported: true }));
 
 jest.mock("@/features/onboarding/service", () => ({
@@ -31,6 +33,8 @@ jest.mock("@/features/onboarding/service", () => ({
     { value: "other", label: "Other", name: "My account" },
   ],
 }));
+const mockSignOut = jest.fn();
+jest.mock("@/features/auth/SessionProvider", () => ({ useSession: () => ({ signOut: () => mockSignOut() }) }));
 jest.mock("@/features/onboarding/SetupGate", () => ({
   useSetupGate: () => ({ loading: mockLoading, state: mockSaved, refresh: () => mockRefresh() }),
 }));
@@ -39,6 +43,7 @@ beforeEach(() => {
   calls.length = 0;
   [mockProfile, mockPrefs, mockIntent, mockComplete, mockRefresh, mockHasAccount, mockCreateAccount].forEach((m) => m.mockClear());
   mockHasAccount.mockResolvedValue(true);
+  mockSignOut.mockReset();
   mockLoading = false;
   mockSaved.step = "profile";
   mockSaved.intent = null;
@@ -129,12 +134,12 @@ describe("Account setup in the app", () => {
     expect(await saveProfile({ firstName: " ", lastName: "", countryCode: "RW", locale: "en" })).toEqual({ ok: false, message: "Enter a first name of 80 characters or fewer." });
   });
 
-  it("lets the person skip Automatic Tracking, and finishes", async () => {
+  it("lets the person skip Automatic Tracking, and finishes on the balance question", async () => {
     await toTracking();
     await fireEvent.press(screen.getByRole("button", { name: "Skip for now" }));
     await waitFor(() => expect(mockComplete).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
-    expect(takeAfterSetupRoute()).toBeNull();
+    expect(takeAfterSetupRoute()).toBe(FIRST_BALANCE_ROUTE);
   });
 
   it("opens the tracking setup after finishing when the person already has an account", async () => {
@@ -159,7 +164,7 @@ describe("Account setup in the app", () => {
     expect(takeAfterSetupRoute()).toBe("/shortcuts");
   });
 
-  it("lets the person skip at the account step too, and finishes", async () => {
+  it("lets the person skip at the account step too, and finishes on the balance question", async () => {
     mockHasAccount.mockResolvedValue(false);
     await toTracking();
     await fireEvent.press(screen.getByRole("button", { name: "Set up Automatic Tracking" }));
@@ -167,7 +172,7 @@ describe("Account setup in the app", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Skip for now" }));
     await waitFor(() => expect(mockComplete).toHaveBeenCalledTimes(1));
     expect(mockCreateAccount).not.toHaveBeenCalled();
-    expect(takeAfterSetupRoute()).toBeNull();
+    expect(takeAfterSetupRoute()).toBe(FIRST_BALANCE_ROUTE);
   });
 
   it("marks the chosen country, language and intent so the choice is clear", async () => {
@@ -204,5 +209,20 @@ describe("Account setup in the app", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Could not save your profile. Try again.")).toBeTruthy();
     expect(screen.queryByText("How should your money read?")).toBeNull();
+  });
+});
+
+describe("Setup is never a dead end", () => {
+  it("offers sign out on the first question, so a wrong account can be left", async () => {
+    await render(<Setup />);
+    await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers sign out while the spinner is up, in case the connection stalls", async () => {
+    mockLoading = true;
+    await render(<Setup />);
+    await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
   });
 });

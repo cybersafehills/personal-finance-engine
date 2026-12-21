@@ -3,6 +3,7 @@
 // takes only the structural subset of IntelligenceInsights it reads, so
 // it stays unit-testable under the deno harness.
 
+import { kigaliDateKey } from "../kigali-time.ts";
 import { aboutDays, runOutInDays } from "./run-out.ts";
 
 export type SummariseInput = {
@@ -27,7 +28,9 @@ export type SummariseInput = {
       monthsCompared: number;
     }
     | null;
-  anomalies: ReadonlyArray<{ counterpartyKey: string; timesTypical: number }>;
+  anomalies: ReadonlyArray<
+    { counterpartyKey: string; timesTypical: number; occurredAt?: string }
+  >;
   recurring: ReadonlyArray<unknown>;
 };
 
@@ -68,6 +71,10 @@ export function summariseInsights(
     base: baseline?.direction ?? null,
     anom: anomalies.length,
     rec: recurring.length,
+    // Which payments, not just how many: a new one replacing an old one is news.
+    ...(anomalies.length > 0
+      ? { at: anomalies.map((a) => a.occurredAt ?? "").sort().at(-1) }
+      : {}),
   });
 
   let headline: string;
@@ -94,7 +101,12 @@ export function summariseInsights(
         Math.round(forecast.projectedEnd.knownBalanceMinor).toLocaleString()
       } RWF after ${forecast.horizonDays} days. ` +
       `Money that arrives sooner would stretch it. ` +
-      `This is an estimate from recent spending, not a guaranteed outcome.`;
+      `This is an estimate from recent spending, not a guaranteed outcome.` +
+      (anomalies.length > 0
+        ? ` Also check a payment to ${
+          titleCase(anomalies[0].counterpartyKey)
+        }: about ${anomalies[0].timesTypical}× the usual.`
+        : "");
   } else if (anomalies.length > 0) {
     const a = anomalies[0];
     headline = `A payment to ${
@@ -111,7 +123,7 @@ export function summariseInsights(
     }% above your usual pace this month.`;
     body =
       `Measured over the same first ${
-        new Date().getUTCDate()
+        Number(kigaliDateKey(new Date().toISOString()).slice(8, 10))
       } days versus your last ` +
       `${baseline.monthsCompared} complete months.`;
   } else {

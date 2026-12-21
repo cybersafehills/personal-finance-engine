@@ -12,6 +12,9 @@ import { formatSignedRwf } from "../../../lib/format";
 import { loadOwnAccountCandidates } from "../../../lib/counterparties/directory-data";
 import { isCounterpartiesEnabledFor } from "../../../lib/counterparties/directory";
 import { topSourcesOfMoneyIn } from "../../../lib/counterparties/own-account-suggestions";
+import { getWorkspacePlanState, workspaceHasFeature } from "../../../lib/entitlements/gate";
+import { featureGate } from "../../../shared/plan-gate.ts";
+import { LockedFeature } from "../../../components/plan/LockedFeature";
 import { getActiveWorkspace } from "../../../lib/queries";
 import { supabaseSession } from "../../../lib/supabase-session-server";
 
@@ -36,6 +39,28 @@ export default async function ForecastPage() {
   // The "usual income" figure is built from money received. If one of the biggest
   // senders is really one of your own accounts, it inflates that figure - so ask.
   const workspace = await getActiveWorkspace();
+  // Advanced forecasting is VIP/Business. Inert until FEATURE_GATING_ENABLED is on.
+  if (!(await workspaceHasFeature(workspace?.id ?? null, "cash_flow_forecast"))) {
+    // Say what is locked and what the next plan gives, rather than bouncing to billing silently.
+    const plan = await getWorkspacePlanState(workspace?.id ?? null);
+    const gate = featureGate("cash_flow_forecast", plan.plan);
+    if (gate.state !== "locked") redirect("/settings/billing");
+    return (
+      <div>
+        <PageHeader title="Cash-flow forecast" subtitle="A conservative 30-day outlook for each wallet, from its own ledger" />
+        <LockedFeature
+          title="Cash-flow forecast is not in your plan"
+          description="See roughly when each wallet could run out, based on your recent pace. Your ledger and everything you have recorded stay exactly as they are."
+          includes={[
+            "A 30-day outlook for each wallet",
+            "When a wallet could run out at your recent pace",
+            "Your usual income, spending and large payments",
+          ]}
+          nextPlan={gate.nextPlan}
+        />
+      </div>
+    );
+  }
   let incomeSources: ReturnType<typeof topSourcesOfMoneyIn> = [];
   if (
     workspace && workspace.role !== "viewer" &&

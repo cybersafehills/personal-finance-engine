@@ -1,4 +1,5 @@
 import "server-only";
+import { owesReenrollment } from "./auth/step-up";
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -104,7 +105,10 @@ async function authenticate(
   );
   const { data, error } = await anon.auth.getUser(token);
   if (error || !data.user) return fail({ ok: false, error: "unauthorized" }, 401);
-  if (!mfaSatisfied(tokenAal(token), data.user.factors)) {
+  if (
+    !mfaSatisfied(tokenAal(token), data.user.factors) ||
+    owesReenrollment(token, data.user.app_metadata)
+  ) {
     return fail({ ok: false, error: "mfa_required" }, 403);
   }
   return { ok: true, token, userId: data.user.id };
@@ -135,10 +139,11 @@ export function mobileSessionFresh(token: string, maxMinutes: number): boolean {
 /** Thrown by a POST handler to answer with a specific status and code. */
 export class MobileApiError extends Error {
   constructor(
-    readonly status: 400 | 403 | 404 | 409 | 413 | 422 | 503,
+    readonly status: 400 | 403 | 404 | 409 | 413 | 422 | 429 | 503,
     readonly code: string,
     /** A safe, user-facing sentence (never raw database text); defaults to the code. */
     message: string = code,
+    readonly retryAfter?: number,
   ) {
     super(message);
   }
@@ -165,12 +170,14 @@ export async function mobilePost(
     body: unknown,
     ctx: MobilePostContext,
   ) => Promise<Record<string, unknown>>,
+  /** Only for a body that is legitimately larger, e.g. an Apple-signed transaction. */
+  maxBytes: number = MAX_BODY_BYTES,
 ): Promise<NextResponse> {
   const auth = await authenticate(request, name, 20, POST_METHODS);
   if (!auth.ok) return auth.response;
 
   const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) {
+  if (text.length > maxBytes) {
     return json(request, { ok: false, error: "too_large" }, 413, POST_METHODS);
   }
   let body: unknown;
@@ -191,7 +198,7 @@ export async function mobilePost(
     if (err instanceof MobileApiError) {
       return json(
         request,
-        { ok: false, error: err.code, message: err.message },
+        { ok: false, error: err.code, message: err.message, retryAfter: err.retryAfter },
         err.status,
         POST_METHODS,
       );

@@ -1,23 +1,24 @@
-import { toMinorUnits, type SupportedCurrency } from "@/lib/money";
+import { cleanAmountText, formatMoney, toMinorUnits, type SupportedCurrency } from "@/lib/money";
 
 import type { PaymentRequest, RequestStatus } from "./types";
+import { getMessages } from "@/i18n/messages";
 
 // Input helpers for creating a payment request. The server (and database)
 // re-validate everything; this is for early, friendly feedback only.
 
-export const EXPIRY_CHOICES = [
-  { hours: 24, label: "1 day" },
-  { hours: 72, label: "3 days" },
-  { hours: 168, label: "7 days" },
-  { hours: 720, label: "30 days" },
-  { hours: 2160, label: "90 days" },
-] as const;
+export const EXPIRY_CHOICES = ([24, 72, 168, 720, 2160] as const).map((hours) => ({
+  hours,
+  // Read when drawn, so it follows the chosen language.
+  get label() {
+    return getMessages().pay.requests.expiry[hours];
+  },
+}));
 
 export const CURRENCIES: readonly SupportedCurrency[] = ["RWF", "USD", "EUR"];
 
 /** Typed amount -> minor units, or null when not a positive plain decimal. */
 export function parseAmount(text: string, currency: SupportedCurrency): bigint | null {
-  const cleaned = text.replace(/[,\s]/g, "");
+  const cleaned = cleanAmountText(text);
   if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
   try {
     const v = toMinorUnits(cleaned, currency);
@@ -40,45 +41,50 @@ export function normalizeMsisdn(raw: string): string | null {
 
 export type CreateInput = {
   amountText: string;
+  openAmount?: boolean;
   currency: SupportedCurrency;
   destinationType: "momo_phone" | "merchant_code";
   destination: string;
   name: string;
   reference: string;
+  description?: string;
   expiresInHours: number;
 };
 
-export type FieldErrors = Partial<Record<"amount" | "destination" | "name" | "reference", string>>;
+export type FieldErrors = Partial<Record<"amount" | "destination" | "name" | "reference" | "description", string>>;
 
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 
 export function validateInput(i: CreateInput): FieldErrors {
   const e: FieldErrors = {};
-  if (parseAmount(i.amountText, i.currency) === null) e.amount = "Enter an amount greater than zero.";
+  if (!i.openAmount && parseAmount(i.amountText, i.currency) === null) e.amount = getMessages().pay.requests.amountPositive;
   const ok = i.destinationType === "momo_phone" ? normalizeMsisdn(i.destination) !== null : /^[0-9]{4,8}$/.test(i.destination.trim());
   if (!ok) {
     e.destination =
       i.destinationType === "momo_phone"
-        ? "Enter a Rwandan mobile number, like 0788 123 456."
-        : "Enter a merchant code of 4 to 8 digits.";
+        ? getMessages().pay.requests.badMobile
+        : getMessages().pay.requests.badMerchant;
   }
   const name = i.name.trim();
-  if (name.length < 1 || name.length > 80 || CONTROL.test(name)) e.name = "Enter the name the payer should see.";
-  if (i.reference.trim().length > 64 || CONTROL.test(i.reference)) e.reference = "Keep the reference under 64 characters.";
+  if (name.length < 1 || name.length > 80 || CONTROL.test(name)) e.name = getMessages().pay.requests.needName;
+  if (i.reference.trim().length > 64 || CONTROL.test(i.reference)) e.reference = getMessages().pay.requests.longReference;
+  if ((i.description ?? "").trim().length > 280 || CONTROL.test(i.description ?? "")) e.description = getMessages().pay.requests.longDescription;
   return e;
 }
 
 /** The exact JSON the server expects (amount as a digit string, never a float). */
 export function buildCreateBody(i: CreateInput, idempotencyKey: string): Record<string, unknown> | null {
-  const amount = parseAmount(i.amountText, i.currency);
-  if (amount === null) return null;
+  const amount = i.openAmount ? null : parseAmount(i.amountText, i.currency);
+  if (amount === null && !i.openAmount) return null;
   return {
-    amount_minor: amount.toString(),
+    amount_minor: amount?.toString() ?? null,
+    ...(i.openAmount ? { open_amount: true } : {}),
     currency: i.currency,
     destination_type: i.destinationType,
     destination_value: i.destination.trim(),
     recipient_display: i.name.trim(),
     reference: i.reference.trim() === "" ? null : i.reference.trim(),
+    ...(i.description?.trim() ? { description: i.description.trim() } : {}),
     expires_in_hours: i.expiresInHours,
     idempotency_key: idempotencyKey,
   };
@@ -92,17 +98,18 @@ export function newIdempotencyKey(random: (n: number) => Uint8Array): string {
 // ---------------------------- presentation ----------------------------
 
 export function statusBadge(status: RequestStatus): { label: string; variant: "neutral" | "attention" | "positive" | "accent" } {
+  const words = getMessages().pay.requests.badge;
   switch (status) {
     case "open":
-      return { label: "Open", variant: "accent" };
+      return { label: words.open, variant: "accent" };
     case "expired":
-      return { label: "Expired", variant: "neutral" };
+      return { label: words.expired, variant: "neutral" };
     case "cancelled":
-      return { label: "Cancelled", variant: "neutral" };
+      return { label: words.cancelled, variant: "neutral" };
     case "marked_paid_by_owner":
-      return { label: "Marked paid by you", variant: "attention" };
+      return { label: words.marked, variant: "attention" };
     case "matched":
-      return { label: "Matched to a payment", variant: "positive" };
+      return { label: words.matched, variant: "positive" };
   }
 }
 
@@ -115,7 +122,7 @@ export function destinationText(r: Pick<PaymentRequest, "destinationType" | "des
 
 /** The text sent with the link. Claims nothing about verification or payment. */
 export function shareMessage(o: { amountText: string; name: string; url: string }): string {
-  return `Payment request for ${o.amountText} from ${o.name}: ${o.url}`;
+  return getMessages().pay.requests.shareMessage(o.amountText, o.name, o.url);
 }
 
 /** Only a link of exactly this shape may be shared: https, our host, /r/<64 hex>. */
@@ -123,19 +130,26 @@ export function isShareableLink(url: unknown): url is string {
   return typeof url === "string" && /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?\/r\/[0-9a-f]{64}$/.test(url);
 }
 
-const ERRORS: readonly (readonly [RegExp, string])[] = [
-  [/rate_limited/, "You've created a lot of requests in the last hour. Please wait a bit and try again."],
-  [/too_many_open_requests/, "You have too many open requests. Cancel some before creating more."],
-  [/payment_request_expired/, "This request has already expired."],
-  [/invalid_state_transition/, "This request can no longer be changed."],
-  [/transaction_does_not_match/, "That isn't a settled, incoming payment of exactly this amount."],
-  [/transaction_already_linked/, "That payment is already linked to another request."],
-  [/not_found/, "That request couldn't be found."],
+type ErrorWords = keyof ReturnType<typeof getMessages>["pay"]["requests"]["errors"];
+const ERRORS: readonly (readonly [RegExp, ErrorWords])[] = [
+  [/rate_limited/, "rateLimited"],
+  [/too_many_open_requests/, "tooMany"],
+  [/payment_request_expired/, "expired"],
+  [/invalid_state_transition/, "locked"],
+  [/transaction_does_not_match/, "mismatch"],
+  [/transaction_already_linked/, "linked"],
+  [/not_found/, "notFound"],
 ];
 
 /** A fixed sentence for each database refusal; never raw text. */
 export function friendlyRequestError(raw: string | null | undefined): string {
   const s = raw ?? "";
-  for (const [re, msg] of ERRORS) if (re.test(s)) return msg;
-  return "Something went wrong. Please try again.";
+  const words = getMessages().pay.requests;
+  for (const [re, key] of ERRORS) if (re.test(s)) return words.errors[key];
+  return words.generic;
+}
+
+/** Open amounts are never formatted as zero. */
+export function requestAmountText(amount: bigint | null, currency: SupportedCurrency): string {
+  return amount === null ? getMessages().pay.requests.payerChoosesAmount(currency) : formatMoney(amount, currency);
 }

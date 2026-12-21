@@ -1,39 +1,34 @@
 import type { ScanModel } from "./types";
+import { getMessages } from "@/i18n/messages";
+import { getLocale } from "@/i18n/store";
+import { cleanAmountText, localizeAmount } from "@/lib/money";
 
 // Display rules for a classified scan, mirroring the web's review
 // (web/components/pay/ScanToPay.tsx and web/lib/ussd/messages.ts). Pure.
 
-export const CLASS_LABELS: Record<ScanModel["class"], string> = {
-  verified_ussd: "Verified USSD code",
-  provider_link: "Approved payment link",
-  oneledger_payment: "OneLedger merchant code",
-};
+// Words are read when used, so they follow the chosen language.
+function translated<K extends string>(keys: readonly K[], word: (key: K) => string): Record<K, string> {
+  const table = {} as Record<K, string>;
+  for (const key of keys) Object.defineProperty(table, key, { enumerable: true, get: () => word(key) });
+  return table;
+}
 
-export const REASON_MESSAGES: Record<string, string> = {
-  empty: "That code was empty.",
-  too_long: "That code is too large to be a payment instruction.",
-  control_chars: "That code contains characters a payment instruction never has.",
-  deceptive_unicode: "That code uses hidden text tricks and was rejected.",
-  unsafe_scheme: "That code tries to open something that isn't a payment. It was blocked.",
-  embedded_credentials: "That link hides sign-in details and was rejected.",
-  unknown_scheme: "OneLedger doesn't recognise this kind of code.",
-  malformed_ussd: "That looks like a USSD code but it's malformed.",
-  unknown_ussd: "That USSD code isn't in OneLedger's verified directory.",
-  provider_not_allowlisted: "That link isn't from a payment provider OneLedger has approved.",
-  lookalike_host: "That link imitates a known provider's address. It was blocked.",
-  oneledger_schema: "That OneLedger code is malformed.",
-  oneledger_expired: "That payment request has expired.",
-  oneledger_replay: "That payment request has already been used.",
-  amount_invalid: "That code's amount isn't valid.",
-  currency_invalid: "That code's currency isn't supported.",
-  emv_unsupported: "OneLedger doesn't support this merchant QR format yet.",
-  emv_malformed: "That merchant QR is malformed or was tampered with.",
-  multiple_codes: "More than one code was found. Try again with a single code.",
-  not_recognised: "OneLedger couldn't recognise this code as a payment instruction.",
-  needs_connection: "OneLedger needs a connection to check this code.",
-};
+export const CLASS_LABELS: Record<ScanModel["class"], string> = translated(
+  ["verified_ussd", "provider_link", "oneledger_payment"],
+  (key) => getMessages().pay.scan.classes[key],
+);
 
-export const FALLBACK_REASON = "OneLedger couldn't recognise this code as a payment instruction.";
+export const REASON_MESSAGES: Record<string, string> = translated(
+  [
+    "empty", "too_long", "control_chars", "deceptive_unicode", "unsafe_scheme", "embedded_credentials", "unknown_scheme",
+    "malformed_ussd", "unknown_ussd", "provider_not_allowlisted", "lookalike_host", "oneledger_schema", "oneledger_expired",
+    "oneledger_replay", "amount_invalid", "currency_invalid", "emv_unsupported", "emv_malformed", "multiple_codes",
+    "not_recognised", "needs_connection",
+  ] as const,
+  (key) => getMessages().pay.scan.reasons[key],
+);
+
+export const fallbackReason = (): string => getMessages().pay.scan.fallbackReason;
 
 export type ReviewRow = { label: string; value: string };
 
@@ -52,7 +47,8 @@ export type ScanReview = {
 
 export function formatScanAmount(amount: { minor: number; currency: string }): string {
   // Only whole-unit currencies (RWF) reach the app's hand-off; others are shown as given.
-  return `${amount.currency} ${amount.minor.toLocaleString("en-US")}`;
+  const figure = localizeAmount(amount.minor.toLocaleString("en-US"));
+  return getLocale() === "fr" ? `${figure}\u00a0${amount.currency}` : `${amount.currency} ${figure}`;
 }
 
 export function describeScan(model: ScanModel): ScanReview {
@@ -65,21 +61,22 @@ export function describeScan(model: ScanModel): ScanReview {
   const isActionable = isUssd || (isOneLedger && currency === "RWF");
   const needsAmount = isOneLedger && model.amountEditable;
 
-  const rows: ReviewRow[] = [{ label: "Opens", value: CLASS_LABELS[model.class] }];
-  if (model.providerLabel) rows.push({ label: "Provider", value: model.providerLabel });
-  if (model.recipientMasked) rows.push({ label: "Pays", value: model.recipientMasked });
-  if (model.amount) rows.push({ label: "Amount", value: formatScanAmount(model.amount) });
-  if (model.reference) rows.push({ label: "Reference", value: model.reference });
-  if (dial) rows.push({ label: "Code", value: dial });
+  const words = getMessages().pay.scan;
+  const rows: ReviewRow[] = [{ label: words.rows.opens, value: CLASS_LABELS[model.class] }];
+  if (model.providerLabel) rows.push({ label: words.rows.provider, value: model.providerLabel });
+  if (model.recipientMasked) rows.push({ label: words.rows.pays, value: model.recipientMasked });
+  if (model.amount) rows.push({ label: words.rows.amount, value: formatScanAmount(model.amount) });
+  if (model.reference) rows.push({ label: words.rows.reference, value: model.reference });
+  if (dial) rows.push({ label: words.rows.code, value: dial });
 
   const notices: string[] = [];
   if (model.warnings.includes("merchant_unverified")) {
-    notices.push("OneLedger can't confirm this merchant's identity. Check the details carefully before paying.");
+    notices.push(words.merchantUnverified);
   }
   if (model.warnings.includes("ussd_not_officially_verified")) {
-    notices.push("This USSD code is published but not officially verified.");
+    notices.push(words.notOfficial);
   }
-  if (isMenu) notices.push("This code opens a menu on your phone — it isn't a payment on its own.");
+  if (isMenu) notices.push(words.menuOnly);
 
   const blocked = isActionable ? null : isOneLedger && currency !== "RWF" ? "currency" : "route";
   return { rows, isMenu, isActionable, needsAmount, blocked, notices };
@@ -89,16 +86,14 @@ export type AmountCheck =
   | { ok: true; minor: number }
   | { ok: false; reason: "required" | "not_a_number" | "not_positive" | "too_large" };
 
-export const AMOUNT_ERRORS: Record<Exclude<AmountCheck, { ok: true }>["reason"], string> = {
-  required: "Enter an amount.",
-  not_a_number: "Enter a whole RWF amount, digits only.",
-  not_positive: "Enter an amount greater than zero.",
-  too_large: "That amount is too large.",
-};
+export const AMOUNT_ERRORS: Record<Exclude<AmountCheck, { ok: true }>["reason"], string> = translated(
+  ["required", "not_a_number", "not_positive", "too_large"],
+  (key) => getMessages().pay.scan.amountErrors[key],
+);
 
 /** A whole-RWF amount typed by the user ("5,000" or "5 000"). RWF has no decimals. */
 export function parseUserAmount(text: string): AmountCheck {
-  const cleaned = text.replace(/[,\s]/g, "");
+  const cleaned = cleanAmountText(text);
   if (cleaned === "") return { ok: false, reason: "required" };
   if (!/^\d+$/.test(cleaned)) return { ok: false, reason: "not_a_number" };
   const n = Number(cleaned);

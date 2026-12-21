@@ -58,6 +58,8 @@ export type ReceiverDefaults = {
   text?: string;
   choice?: ReceiverChoice;
   name?: string;
+  /** Whole RWF to start with ("Pay now" on a recurring payment); still editable. */
+  amount?: string;
 };
 
 /** Whole francs only: "5,000" and "5 000" are fine, "5000.5" is not. */
@@ -124,7 +126,7 @@ export function ReceiverPaymentForm({
   );
   const [letters, setLetters] = useState(false);
   const [name, setName] = useState(defaults.name ?? "");
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(() => (defaults.amount && /^[1-9]\d{0,11}$/.test(defaults.amount) ? defaults.amount : ""));
   const [note, setNote] = useState("");
   const [category, setCategory] = useState("");
   const [budgetId, setBudgetId] = useState(defaults.budgetId ?? "");

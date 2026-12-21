@@ -1,6 +1,7 @@
 import { normalizeAccountReference } from "@/features/ussd/ekash";
 
 import { normalizeRwandaMsisdn } from "./target";
+import { getMessages } from "@/i18n/messages";
 
 // The one place a receiver ID becomes a kind of payment, from who pays and what was
 // typed: a merchant code, a mobile number on the payer's own network (ordinary send),
@@ -44,7 +45,7 @@ const MERCHANT_TO = 12;
 /** The most eKash sends in one transfer. */
 export const EKASH_LIMIT_RWF = 10_000_000;
 
-const networkOf = (msisdn: string): Via => (/^2507[89]/.test(msisdn) ? "mtn" : "airtel");
+export const networkOf = (msisdn: string): Via => (/^2507[89]/.test(msisdn) ? "mtn" : "airtel");
 /** An unknown payer (no accounts loaded) is treated as MTN, whose menu both routes use. */
 const viaOf = (payer: PayerNetwork): Via => payer ?? "mtn";
 
@@ -118,18 +119,19 @@ export function readReceiver(text: string, payer: PayerNetwork, choice: Receiver
 /** The line that points out a possibly unfinished phone number, or null. */
 export function missingDigitsNote(r: Receiver): string | null {
   if (r.kind !== "merchant" || !r.missing) return null;
-  return `If this is a phone number, ${r.missing} digit${r.missing === 1 ? " is" : "s are"} missing.`;
+  return getMessages().pay.receiver.missingDigits(r.missing);
 }
 
 /** What the app took the receiver to be, in a few words; null while there is nothing to name. */
 export function receiverLabel(r: Receiver): string | null {
+  const words = getMessages().pay.receiver;
   switch (r.kind) {
-    case "momo": return `${networkOf(r.msisdn) === "mtn" ? "MTN" : "Airtel"} number`;
-    case "ekash_wallet": return `${networkOf(r.msisdn) === "mtn" ? "MTN" : "Airtel"} number · eKash`;
-    case "ekash_account": return "Bank account · eKash";
-    case "merchant": return "Merchant code";
-    case "ussd": return "Dial code";
-    case "incomplete": return "Keep typing";
+    case "momo": return words.numberLabel(networkOf(r.msisdn) === "mtn" ? "MTN" : "Airtel");
+    case "ekash_wallet": return words.ekashNumberLabel(networkOf(r.msisdn) === "mtn" ? "MTN" : "Airtel");
+    case "ekash_account": return words.bankEkash;
+    case "merchant": return words.merchantCode;
+    case "ussd": return words.dialCode;
+    case "incomplete": return words.keepTyping;
     default: return null;
   }
 }
@@ -137,12 +139,12 @@ export function receiverLabel(r: Receiver): string | null {
 /** Why nothing can be sent yet, in the person's words; null when the receiver is usable. */
 export function receiverProblem(r: Receiver): string | null {
   switch (r.kind) {
-    case "empty": return "Enter a phone number, bank account or merchant code.";
-    case "incomplete": return "Enter the full number.";
-    case "ambiguous": return "Say whether this is a phone number or a bank account.";
-    case "invalid": return "Enter a phone number, bank account or merchant code. To dial a code, start it with *.";
-    case "ussd": return r.complete ? null : "End the code with # to dial it.";
-    case "needs_mtn": return "Merchant codes are paid with MTN MoMo. Choose an MTN account.";
+    case "empty": return getMessages().pay.receiver.empty;
+    case "incomplete": return getMessages().pay.receiver.incomplete;
+    case "ambiguous": return getMessages().pay.receiver.ambiguous;
+    case "invalid": return getMessages().pay.receiver.invalid;
+    case "ussd": return r.complete ? null : getMessages().pay.receiver.endCode;
+    case "needs_mtn": return getMessages().pay.receiver.needsMtn;
     default: return null;
   }
 }

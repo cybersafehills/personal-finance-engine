@@ -144,6 +144,32 @@ Deno.test("computeAllocationActual: projects month-end spending from elapsedFrac
   assertEquals(result.projectedMinor, 500_000n);
 });
 
+Deno.test("computeAllocationActual: under 75% used but pacing over the target is watch, not healthy", () => {
+  // The App Store screenshot case: 14 December, 274,500 of 390,000 spent.
+  const result = computeAllocationActual(274_500n, 390_000n, 14 / 31);
+  assertEquals(result.projectedMinor, 607_821n);
+  assertEquals(result.status, "watch");
+});
+
+Deno.test("computeAllocationActual: a projection exactly at the target stays healthy", () => {
+  assertEquals(computeAllocationActual(250_000n, 500_000n, 0.5).status, "healthy");
+  assertEquals(computeAllocationActual(250_001n, 500_000n, 0.5).status, "watch");
+});
+
+Deno.test("computeAllocationActual: no forecast and no pace warning in the first days of a period", () => {
+  for (const day of [1, 2, 6]) {
+    const result = computeAllocationActual(60_000n, 390_000n, day / 31);
+    assertEquals(result.projectedMinor, null);
+    assertEquals(result.status, "healthy");
+  }
+  assertEquals(computeAllocationActual(100_000n, 390_000n, 7 / 31).status, "watch");
+});
+
+Deno.test("computeAllocationActual: pace never softens at_risk or exceeded", () => {
+  assertEquals(computeAllocationActual(460_000n, 500_000n, 0.5).status, "at_risk");
+  assertEquals(computeAllocationActual(600_000n, 500_000n, 0.5).status, "exceeded");
+});
+
 Deno.test("computeAllocationActual: elapsedFraction of exactly 0 yields no projection (would divide by zero)", () => {
   const result = computeAllocationActual(0n, 500_000n, 0);
   assertEquals(result.projectedMinor, null);

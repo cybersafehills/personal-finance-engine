@@ -131,6 +131,8 @@ test(
   "login page - visual regression (desktop)",
   { tag: "@visual" },
   async ({ page }) => {
+    // The scene follows the device clock (Day 06:00-17:59): pin it to Day.
+    await page.clock.setFixedTime(new Date(2026, 5, 15, 10, 0));
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     await expect(page).toHaveScreenshot("login-desktop.png", {
@@ -144,11 +146,34 @@ test(
   { tag: "@visual" },
   async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.setFixedTime(new Date(2026, 5, 15, 21, 0));
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     await expect(page).toHaveScreenshot("login-mobile.png", { fullPage: true });
   },
 );
+
+test("the sign-in scene is Day from 06:00 to 17:59 and Night otherwise, by the device clock", async ({ page }) => {
+  const scene = page.locator(".auth-scene");
+  const look = page.getByRole("switch", { name: "Night look" });
+
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 17, 59));
+  await page.goto("/login");
+  await expect(scene).toHaveAttribute("data-look", "day");
+  await expect(look).toHaveAttribute("aria-checked", "false");
+
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 18, 0));
+  await page.goto("/login");
+  await expect(scene).toHaveAttribute("data-look", "night");
+  await expect(look).toHaveAttribute("aria-checked", "true");
+
+  // The switch flips it for now, and the flip holds on the way to sign-up.
+  await look.click();
+  await expect(scene).toHaveAttribute("data-look", "day");
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await expect(page.getByRole("heading", { name: "Create your account." })).toBeVisible();
+  await expect(page.locator(".auth-scene")).toHaveAttribute("data-look", "day");
+});
 
 async function hasNoHorizontalOverflow(page: import("@playwright/test").Page) {
   return page.evaluate(() =>
@@ -189,4 +214,32 @@ test("login page renders correctly with prefers-reduced-motion and forced-colors
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
   expect(await hasNoHorizontalOverflow(page)).toBe(true);
+});
+
+
+test("onboarding configuration is public while adjacent API paths stay protected", async ({ request }) => {
+  const configuration = await request.get("/api/growth/configuration", { maxRedirects: 0 });
+  expect(configuration.status()).toBe(200);
+  expect(await configuration.json()).toEqual({ configuration: null });
+  for (const path of ["/api/growth/configuration/private", "/api/growth/profile"]) {
+    const protectedResponse = await request.get(path, { maxRedirects: 0 });
+    expect(protectedResponse.status()).toBe(307);
+    expect(protectedResponse.headers().location).toContain("/login?next=");
+  }
+  const post = await request.post("/api/growth/configuration", { maxRedirects: 0 });
+  expect(post.status()).toBe(307);
+});
+
+// The proxy sends every other signed-out request to /login (its matcher in proxy.ts).
+test("Apple's billing messages and guide clips are served without sign-in", async ({ request }) => {
+  const apple = await request.post("/api/billing/apple/notifications", { data: {}, maxRedirects: 0 });
+  // The route answers for itself: off here (404), or refusing an unsigned message (400).
+  expect([400, 404]).toContain(apple.status());
+
+  const clip = await request.get("/guides/app-experience-pay/clip.mp4", { maxRedirects: 0 });
+  expect(clip.status()).toBe(200);
+  expect(clip.headers()["content-type"]).toContain("video/mp4");
+
+  const page = await request.get("/transactions", { maxRedirects: 0 });
+  expect(page.status()).toBe(307);
 });

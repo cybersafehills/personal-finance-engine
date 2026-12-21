@@ -1,6 +1,6 @@
 import { setRequestedWorkspace } from "@/features/spaces/request-space";
 
-import { loadPayAgainOffer } from "../context";
+import { loadPayAgainOffer, preparePayAgain, resolvePayAgainOffer } from "../context";
 
 const mockConfig = jest.fn();
 const mockAccounts = jest.fn();
@@ -55,6 +55,21 @@ beforeEach(() => {
   setRequestedWorkspace(null);
 });
 afterEach(() => setRequestedWorkspace(null));
+
+describe("preparePayAgain / resolvePayAgainOffer", () => {
+  it("asks for the config and the payer accounts in the same tick, keyed by the transaction id alone", async () => {
+    const pending = preparePayAgain("t1");
+    expect(mockConfig).toHaveBeenCalledTimes(1);
+    expect(mockAccounts).toHaveBeenCalledTimes(1);
+    const prep = await pending;
+    expect(resolvePayAgainOffer(txn(), prep)?.account).toEqual({ id: "a1", name: "MTN MoMo" });
+  });
+
+  it("resolves to nothing without a prepared answer, or for a transaction that can't be paid again", async () => {
+    expect(resolvePayAgainOffer(txn(), null)).toBeNull();
+    expect(resolvePayAgainOffer(txn({ counterparty_reference: "REF-7" }), await preparePayAgain("t1"))).toBeNull();
+  });
+});
 
 describe("loadPayAgainOffer", () => {
   it("offers a person payment from the transaction's own account", async () => {

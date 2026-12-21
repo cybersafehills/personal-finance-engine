@@ -45,3 +45,17 @@ it("shows a retry when wallet activity fails",async()=>{
  mockTransactions.mockRejectedValue(new Error("offline"));
  await show();expect(await screen.findByText("Retry activity")).toBeTruthy();
 });
+it("holds the whole page's shape with skeletons while the wallet loads",async()=>{
+ mockWallets.mockReturnValue(new Promise(()=>{}));
+ await show();
+ expect(screen.getByTestId("wallet-skeleton",{includeHiddenElements:true})).toBeTruthy();
+ expect(screen.queryByText("Loading wallet…")).toBeNull();
+});
+it("shows the last wallet on the first frame of a repeat visit and refreshes quietly",async()=>{
+ const first=await show();await screen.findByText("RWF 14,416");
+ await first.unmount();
+ mockWallets.mockReturnValue(new Promise(()=>{}));
+ await show();
+ expect(screen.getByText("RWF 14,416")).toBeTruthy();
+ expect(screen.queryByTestId("wallet-skeleton",{includeHiddenElements:true})).toBeNull();
+});

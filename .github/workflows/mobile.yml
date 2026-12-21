@@ -43,6 +43,9 @@ jobs:
       - name: Unit tests
         run: npm test -- --ci
 
+      - name: Native action config plugin tests
+        run: node --test plugins/tests/native-actions.check.cjs
+
       # Catches SDK/dependency drift (wrong native module versions, bad
       # config plugins) before an EAS build would.
       - name: Expo Doctor

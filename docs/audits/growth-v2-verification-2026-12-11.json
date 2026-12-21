@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-11",
+  "timezone": "Africa/Kigali",
+  "branch": "codex/growth-v2-completion",
+  "baseCommit": "ec486fb6fd6eb514cc47703d0042b91d679c0c41",
+  "workingChangesCommitted": true,
+  "productionChanged": false,
+  "providerIntegrationEnabled": false,
+  "continuationMigrationsAppliedRemotely": false,
+  "mobile": {
+    "suites": 236,
+    "testsPassed": 2134,
+    "testsFailed": 0,
+    "typecheck": "passed",
+    "targetedLint": "passed",
+    "fullLint": "passed"
+  },
+  "disposablePostgres17": {
+    "checksPassed": 1638,
+    "checksFailed": 0
+  },
+  "console": {
+    "unitTestsPassed": 23,
+    "typecheck": "passed",
+    "targetedLint": "passed"
+  },
+  "web": {
+    "typecheck": "passed",
+    "targetedLint": "passed"
+  },
+  "marketing": {
+    "pricingAndStoreLinkTests": "passed",
+    "astroFilesChecked": 44,
+    "errors": 0,
+    "warnings": 0
+  },
+  "expoWebExports": {
+    "defaultBuild": "passed",
+    "internalOnboardingBuild": "passed"
+  },
+  "browser": {
+    "isolatedProfile": true,
+    "viewport": "375x667",
+    "reducedMotion": true,
+    "questionnaire": "passed",
+    "savedPersonalWeeklySelection": "passed",
+    "interruptedSignupResume": "passed",
+    "pageErrors": []
+  },
+  "physicalDeviceAcceptance": "not performed",
+  "billingProviderSandboxAcceptance": "not performed; provider integration remains disabled by owner instruction"
+}
