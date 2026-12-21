@@ -10,9 +10,32 @@ This is the only readiness document. Copy, screenshots and review notes live in
 
 **Verdict: ready to freeze once CI passes on the RC merge commit.** See "Freezing the SHA".
 
-**Superseded for source baseline on 20 December 2026: `1.0 SOURCE NOT YET CONSOLIDATED`.** See "Source consolidation, 20 December" below. The 17 December verdict above was written before `main` and a local testers branch moved on; it does not describe the current source.
+**Source baseline, 21 December 2026: `1.0 SOURCE CONSOLIDATED`** on `origin/claude/ios-1-0-second-build` at `721f5ddd` (PR #509), not yet merged into the RC. See "Second build, 21 December". The 17 December verdict above describes the RC at that time, not this source.
+
+## Second build, 21 December
+
+This is the source to audit for the next TestFlight build. Full record: [consolidation report](ios-1.0-consolidation-report-2026-12-20.md), section R.
+
+| Item | Value |
+|---|---|
+| Candidate | `721f5dddc5e4f1ff4879b680c3a478e9f3909d7c`, version 1.0.0, iOS build number 3 |
+| Contains | RC `5fb1b809` (the Thursday TestFlight build), testers branch `6ff59f5f`, all of main through `53d553be` (#502), #495, #412 |
+| RC branch | `5fb1b809`, unchanged. PR #509 is open and not merged |
+| CI | 12 of 12 pass, browser tests and Android included |
+| Local checks | Mobile Jest 3,374 of 3,374; migration harness 2,802 passed, 0 failed |
+| iOS build | Unsigned Release build for the simulator succeeded on `910982ab`; only mobile `src/` files and one Android test changed after it |
+| Commercial model | Four plans (#494). #487 dropped, its credits ledger kept. Plan enforcement off |
+| Widgets, Siri, Shortcuts, Control Center | On for iOS production builds (owner, 20 December) |
+
+**Before signing (owner):** create the App ID `me.oneledger.app.actions` and its App Store provisioning profile.
+
+**Not tested:** a signed build, a real iPhone, the widgets and shortcuts on any device, sandbox purchases on the four-plan model.
+
+**Still open:** approval to merge #509 into the RC and then main; twelve migrations not on main, which a merge to main applies to production automatically; App Store Connect subscriptions against the four-plan model; new screenshots and copy.
 
 ## Source consolidation, 20 December
+
+**Historical.** Replaced by "Second build, 21 December" above.
 
 Checked against live git (`git fetch --all`), GitHub PR state and CI on 20 December 2026. **Nothing was merged, pushed to `main` or the RC, deployed, or changed in App Store Connect, EAS or the database.** This section is the baseline the next release audit should inspect.
 
@@ -237,7 +260,7 @@ Integrations have a Space allowlist in production, so the features below are not
 | In-app support | SHIPPING, server | Both switches on in production. Request tested locally only |
 | Account deletion | PARTIAL | Fails for people who paired a phone until `20270314000000`. Never run for real |
 | Privacy and security controls, MFA, Face ID and app lock | SHIPPING | |
-| Subscriptions; Personal, VIP, Business | BLOCKED | `BILLING_APPLE_ENABLED` unset, database switches off, migrations missing |
+| Subscriptions; Personal, VIP, Business (17 December; the second build uses the four plans of #494) | BLOCKED | `BILLING_APPLE_ENABLED` unset, database switches off, migrations missing |
 | Free access given by staff | BLOCKED | Needs `20270316000000` |
 | Referral rewards | DARK | `REFERRALS_ENABLED` unset |
 | Account recovery | PARTIAL | Password reset and recovery codes open the website |
@@ -246,7 +269,7 @@ Integrations have a Space allowlist in production, so the features below are not
 | Exports | SHIPPING | |
 | Household and shared Spaces | SHIPPING, server | `SPACES_ENABLED` set |
 | Sponsored offers | DARK | The only approved offer ended 14 December |
-| Siri actions, widgets | NOT SHIPPING | |
+| Siri actions, widgets | IN THE SECOND BUILD | Not in the RC as of 17 December. Turned on for build 3 by the owner, 20 December. Not tested on a device |
 
 ### Classic and Express, and the #464 polish
 

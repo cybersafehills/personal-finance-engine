@@ -1,6 +1,8 @@
 # OneLedger iOS 1.0: consolidation report, 20 December 2026
 
-Verdict: **1.0 SOURCE NOT YET CONSOLIDATED.**
+Verdict (21 December 2026): **1.0 SOURCE CONSOLIDATED** on `origin/claude/ios-1-0-second-build` at `721f5dddc5e4f1ff4879b680c3a478e9f3909d7c` (PR #509). `release/ios-1.0-rc` itself has not been updated, and nothing has been built, signed or uploaded. See section R, which is the current state.
+
+Sections A to Q are the record as it stood on 20 December. Where they differ from section R, section R is right.
 
 Scope: read-only git and GitHub survey plus one docs-only ledger update (PR #503). No merges into `main` or the RC, no deploys, no App Store Connect, EAS, signing, flag or database changes. Companion record: [readiness ledger](ios-1.0-readiness-ledger.md), section "Source consolidation, 20 December".
 
@@ -166,3 +168,93 @@ Checks run: no duplicate 14-digit migration versions on the candidate. Mobile ty
 - #495, #501: owning sessions asked to merge the candidate and report new heads.
 - #412, #400: owners unidentified; the owner's direction is needed.
 - Full validation on the final merged SHA, after the above.
+
+## R. Second build: current state (21 December)
+
+### Head
+
+| Item | Value |
+|---|---|
+| Branch | `origin/claude/ios-1-0-second-build`, PR #509 into `release/ios-1.0-rc`. Not merged |
+| Head | `721f5dddc5e4f1ff4879b680c3a478e9f3909d7c` |
+| Version | 1.0.0, iOS build number 3, Android version code 12. Not changed by this work |
+| Contains | The Thursday build and RC `5fb1b809`; the testers branch `6ff59f5f`; all of `origin/main` through `53d553be` (#502) |
+
+### Decisions settled since section Q
+
+"Relayed" means the release audit session passed on the owner's answer.
+
+| Question | Decision | Source |
+|---|---|---|
+| Scope | The second build has the whole testers branch, every merged PR and those about to merge | Owner, direct |
+| Commercial model | Four plans, as in #494 | Owner, direct |
+| #487 | Dropped as a PR. Its credits ledger stays ("Keep the ledger"), because #495 builds on it | Owner, direct |
+| #412 and #400 | "Include both" | Relayed |
+| System actions in build 3 | "Turn them on" | Relayed |
+| Paywall | "Restore it" | Relayed |
+| Plan-screen motion (`50897848`, `ba0f9079`) | Keep for build 3 | Relayed |
+| #502 SMS verification | "Include #502" | Relayed |
+
+### What was integrated after section Q
+
+| Work | Result |
+|---|---|
+| #495 partner counts, referral credits | Merged with its follow-ups: Invite friends banner always shown, Minimal Pay hint, Save On sheet. The partners session reported the owner's approval for these |
+| #501, #505, #506, #507, #508, #502 | In, through their branch heads or main's squash commits |
+| #449 merchant posters | In |
+| #412 iOS system actions | Merged and switched on for iOS production builds only |
+| #400 Free allowances | Its migration (`20270210000000`) was already in through #405. The rest of the branch hard-codes limits that #494 replaced, so it was not merged. Free reads 1 wallet, 0 budgets and 0 goals from #494's policy. Enforcement is off |
+| Paywall restore and motion | In, from the TestFlight session |
+
+Conflicts resolved:
+
+- **#412 link routing.** Kept the build's Home-under-every-link behaviour and #412's dispatch gate, 2-minute expiry and repeat guard.
+- **main `38441154`.** Six files came back as main's squashes of work already in the build. The build's versions were kept.
+- **#495 migration.** `20270330000000_partner_offer_counts` shared a version with main's `notification_go_live`. It is now `20270332000000`.
+- **#502.** The harness counts were re-added: 231 tables, 320 functions callable by signed-in users. `JourneySetup.tsx` declared `signOut` twice, which git did not flag. One copy is kept.
+
+### iOS system actions: what changes in the binary
+
+`ONELEDGER_IOS_ACTIONS=1` is set in `eas.json` under production, iOS only. Android and the other profiles are unchanged, and a test checks this.
+
+| Target | Bundle ID | Minimum iOS | Entitlements |
+|---|---|---|---|
+| OneLedger | `me.oneledger.app` | 16.4 | `aps-environment` only, unchanged |
+| OneLedgerActions (WidgetKit extension) | `me.oneledger.app.actions` | 17.0 | None |
+
+- The app gains 16 App Intents, 10 of them automatic Shortcuts, and `UIApplicationShortcutItems` with four icon actions.
+- No App Group. The extension calls no required-reason API, so it has no privacy manifest of its own.
+- Every title, description and phrase has French. A check in CI fails if one is missing.
+
+**Needed in Apple before signing (owner, not done):** an App ID for `me.oneledger.app.actions` and an App Store provisioning profile for it. No extra capability.
+
+### Validation
+
+| Check | Head | Result |
+|---|---|---|
+| PR #509 CI, 12 of 12, including browser tests (59 min) and both Android builds | `721f5ddd` | Pass |
+| Mobile Jest, full | #502 merge | 3,374 of 3,374 |
+| Migration harness, local PostgreSQL 17 | #502 merge | 2,802 passed, 0 failed |
+| Mobile types; lint | #502 merge plus the `signOut` fix; #502 merge | Clean; 0 errors, 17 warnings |
+| Xcode 27.3 Release build for the simulator, unsigned, system actions on | `910982ab` code | Succeeded. Later mobile changes are under `src/`, plus one Android test |
+
+Not run: a signed build, a real iPhone, widgets, Siri, Shortcuts or Control Center on any device, a simulator walk of the merged app, sandbox purchases on the four-plan model.
+
+### Migrations
+
+No duplicate 14-digit versions. Twelve migrations are on the build branch and not on main: `20270320000000`, `20270321000000`, `20270322000000`, `20270323000000`, `20270325000000`, `20270325000100`, `20270325000200`, `20270325000300`, `20270325000400`, `20270327000000`, `20270331000000`, `20270332000000`.
+
+All twelve are dated before main's `20270401000000`–`20270401000005`, so production may already hold later versions when they arrive. The harness applies them in version order, not that late order. None of #502's 11 functions is defined or re-granted by the twelve, so the order should not matter, but it has not been tested.
+
+A merge to main applies them to production automatically: `deploy-supabase.yml` runs `supabase db push --include-all` once main's CI passes. Approving that merge therefore approves the twelve migrations.
+
+The audit session reported `20270330000000` applied in production and the `20270401` set not yet applied. Not checked here.
+
+### Still open
+
+1. Merge PR #509 into the RC, then the RC into main. Both need the owner's approval.
+2. The twelve migrations above must reach production, with the web code that uses them, before testers rely on recurring payments, credits or partner counts.
+3. App Store Connect still holds the Personal, VIP and Business subscriptions recorded on 17 December. They need checking against the four-plan model. Not read again.
+4. A session reported `BILLING_APPLE_ENABLED` and `BILLING_APPLE_ALLOW_SANDBOX` set in web production. Not verified.
+5. Store screenshots and copy predate the Black + lime icon, the Minimal style, French, and the widgets.
+6. #315, #316, #318 to #324, about 470 other unmerged branches, the dirty worktrees and the three stashes were listed, not assessed one by one. None is counted as part of 1.0, and nothing was deleted.
