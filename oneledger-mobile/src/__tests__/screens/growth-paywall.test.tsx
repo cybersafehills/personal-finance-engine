@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import PlanAndBilling from "@/app/(app)/plan-billing";
 import { connectFakeStore } from "@/test/fake-store";
 import { resetRouterMock, router, setParams } from "@/test/router-mock";
@@ -16,6 +16,12 @@ jest.mock("@/features/growth/profile",()=>({
   loadGrowthPresentation:async()=>null,
   markPaywallSeen:()=>mockMark(),saveGrowthProfile:(p:unknown)=>mockSave(p),
 }));
+/** Leaves nothing queued on the fake clock, or every later test waits for it. */
+const realTimers = async () => {
+  await screen.unmount();
+  await act(async () => { jest.runOnlyPendingTimers(); });
+  jest.useRealTimers();
+};
 beforeEach(()=>{mockSource="explicit";connectFakeStore();resetRouterMock();jest.clearAllMocks();});
 
 it("keeps an explicit Personal choice and normalizes its retired weekly interval instead of replacing it with the household recommendation",async()=>{
@@ -51,4 +57,57 @@ it("shows yearly when the saved monthly was only our suggestion",async()=>{
   setParams({context:"onboarding",activation:"ios_tracking"});
   await render(<PlanAndBilling/>);
   await waitFor(()=>expect(screen.getByRole("radio",{name:"Yearly, $26.99 per year"}).props.accessibilityState.checked).toBe(true));
+});
+
+it("opens on Personal whatever was recommended, and shows the X after 30 seconds with Continue with Free there from the start",async()=>{
+  mockSource="recommended";
+  setParams({context:"onboarding",activation:"first_balance"});
+  jest.useFakeTimers();
+  try{
+    await render(<PlanAndBilling/>);
+    const pass=(ms:number)=>act(async()=>{jest.advanceTimersByTime(ms);});
+    await pass(0);
+    expect(screen.getByRole("header",{name:"OneLedger Personal"})).toBeTruthy();
+    expect(screen.queryByRole("button",{name:"Close plans"})).toBeNull();
+    expect(screen.getByRole("button",{name:"Continue with Free"})).toBeTruthy();
+    await pass(29_900);
+    expect(screen.queryByRole("button",{name:"Close plans"})).toBeNull();
+    await pass(200);
+    await fireEvent.press(screen.getByRole("button",{name:"Close plans"}));
+    await pass(0);
+    // Closing goes on to the wallets, not straight into the app.
+    expect(router.replace).toHaveBeenCalledWith("/set-balance?first=1");
+  }finally{await realTimers();}
+});
+
+it("after 10 seconds on Personal a hand shows the page slides, and a touch ends it for good",async()=>{
+  setParams({context:"onboarding"});
+  jest.useFakeTimers();
+  try{
+    await render(<PlanAndBilling/>);
+    const pass=(ms:number)=>act(async()=>{jest.advanceTimersByTime(ms);});
+    const hint=()=>screen.queryAllByTestId("paywall-swipe-hint",{includeHiddenElements:true}).length;
+    await pass(9_900);
+    expect(hint()).toBe(0);
+    await pass(200);
+    expect(hint()).toBe(1);
+    expect(screen.getByText("Slide to see Personal Plus",{includeHiddenElements:true})).toBeTruthy();
+    await fireEvent(screen.getByTestId("paywall-plan-carousel"),"touchStart");
+    expect(hint()).toBe(0);
+    await pass(30_000);
+    expect(hint()).toBe(0);
+    // Still on Personal: the lean never changes the plan.
+    expect(screen.getByRole("header",{name:"OneLedger Personal"})).toBeTruthy();
+  }finally{await realTimers();}
+});
+
+it("shows no swipe hint and an X at once when opened from Settings",async()=>{
+  setParams({context:"settings"});
+  jest.useFakeTimers();
+  try{
+    await render(<PlanAndBilling/>);
+    expect(screen.getByRole("button",{name:"Close plans"})).toBeTruthy();
+    await act(async()=>{jest.advanceTimersByTime(12_000);});
+    expect(screen.queryAllByTestId("paywall-swipe-hint",{includeHiddenElements:true})).toHaveLength(0);
+  }finally{await realTimers();}
 });

@@ -52,7 +52,7 @@ function SwipeFrame({ role, distance, testID, style, children }: { role: Role; d
 /**
  * Which style and theme the preview shows, and its turns: the other style, then the other
  * theme. Holding the phone pauses them. Once a style is picked it stays, so a turn never
- * undoes a choice; only the theme alternates.
+ * undoes a choice; only the theme alternates, until a theme is picked too.
  */
 export function useStyleCarousel(start: AppExperience, paused = false) {
   const { isDark } = useTheme();
@@ -60,6 +60,7 @@ export function useStyleCarousel(start: AppExperience, paused = false) {
   // It starts as the app's theme and changes only the preview.
   const [look, setLook] = useState<Look>(isDark ? "dark" : "light");
   const [picked, setPicked] = useState(false);
+  const [lookPicked, setLookPicked] = useState(false);
   const [held, setHeld] = useState(false);
   const [triedHold, setTriedHold] = useState(false);
   const [screenReader, setScreenReader] = useState(false);
@@ -87,21 +88,26 @@ export function useStyleCarousel(start: AppExperience, paused = false) {
   }, [leaving, shown]);
 
   useEffect(() => {
-    if (!automatic || held || paused || leaving) return;
+    if (!automatic || held || paused || leaving || (picked && lookPicked)) return;
     const timer = setTimeout(() => {
       if (!picked) {
         if (choice === "classic") return setChoice("express");
         setChoice("classic");
       }
-      setLook((current) => (current === "light" ? "dark" : "light"));
+      if (!lookPicked) setLook((current) => (current === "light" ? "dark" : "light"));
     }, HOLD_MS);
     return () => clearTimeout(timer);
-  }, [automatic, held, paused, leaving, picked, choice, look]);
+  }, [automatic, held, paused, leaving, picked, lookPicked, choice, look]);
 
   return {
     choice,
     look,
-    setLook,
+    /** Picking a theme keeps it: the preview stops switching between light and dark. */
+    setLook: (value: Look) => {
+      setLookPicked(true);
+      setLook(value);
+    },
+    lookPicked,
     leaving,
     picked,
     held,

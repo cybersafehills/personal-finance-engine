@@ -3,7 +3,11 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 
 import ChooseStyleScreen from "@/app/(app)/choose-style";
 
+import { ThemeProvider } from "@/theme/ThemeProvider";
+
 import { loadDiscovery, resetDiscoveryForTests } from "../discovery";
+import { resetPromptsForTests } from "@/features/prompts/prompt-queue";
+
 import { StylePickerGate } from "../stylePicker";
 import { loadExperience, resetExperienceStoreForTests } from "../store";
 
@@ -40,6 +44,7 @@ jest.mock("@/api/supabase", () => ({
 
 beforeEach(() => {
   resetDiscoveryForTests();
+  resetPromptsForTests();
   resetExperienceStoreForTests();
   mockStore.clear();
   jest.clearAllMocks();
@@ -52,13 +57,17 @@ beforeEach(() => {
 async function openHome() {
   await loadExperience("u1");
   await loadDiscovery("u1");
+  jest.useFakeTimers();
   await render(<StylePickerGate />);
+  // Long enough for its turn to come (features/prompts).
+  await act(async () => { jest.advanceTimersByTime(5000); });
 }
+afterEach(() => jest.useRealTimers());
 
 describe("the first-login style question", () => {
   it("opens once for someone who has never chosen", async () => {
     await openHome();
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith("/choose-style"));
+    expect(mockRouter.push).toHaveBeenCalledWith("/choose-style");
     expect(mockRouter.push).toHaveBeenCalledTimes(1);
   });
 
@@ -123,6 +132,16 @@ describe("the first-login style question", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it("keeps a tapped theme too, and saves it only when they start", async () => {
+    await render(<ThemeProvider><ChooseStyleScreen /></ThemeProvider>);
+    await fireEvent.press(screen.getByText("Dark"));
+    expect([...mockStore.values()].some((value) => value.includes("dark"))).toBe(false);
+    await loadExperience("u1");
+    await fireEvent.press(screen.getByRole("radio", { name: "Minimal" }));
+    await fireEvent.press(screen.getByText("Start with Minimal"));
+    await waitFor(() => expect([...mockStore.values()].some((value) => value.includes("dark"))).toBe(true));
   });
 
   it("acts out holding and tapping until each has been tried", async () => {

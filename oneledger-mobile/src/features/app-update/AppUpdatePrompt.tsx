@@ -7,21 +7,27 @@ import { useMessages } from "@/i18n/messages";
 import { makeStyles } from "@/theme/ThemeProvider";
 import { radii, space } from "@/theme/tokens";
 
+import { usePromptTurn } from "@/features/prompts/prompt-queue";
+
 import { useAppUpdate } from "./useAppUpdate";
 
 /**
  * Asks the person to update the app from the store (GET /api/mobile/app-version).
  *   - required: covers the app with no way past it but Update (Android back does nothing).
  *   - optional: a card with Update and Later; Later is remembered until a newer build ships.
- * `visible` lets the root hold it back while the app lock is in front.
+ * `visible` lets the root hold it back while the app lock is in front; `quiet` holds back only the
+ * optional card, while someone is still setting up. The card also waits for its turn (features/prompts).
  */
-export function AppUpdatePrompt({ visible }: { visible: boolean }) {
+export function AppUpdatePrompt({ visible, quiet = false }: { visible: boolean; quiet?: boolean }) {
   const { decision, later } = useAppUpdate();
   const t = useMessages().account.appUpdate;
   const styles = useStyles();
   const insets = useSafeAreaInsets();
 
-  if (!visible || decision.kind === "none") return null;
+  usePromptTurn("update-required", visible && decision.kind === "required" ? "showing" : "idle");
+  const turn = usePromptTurn("update", visible && !quiet && decision.kind === "optional" ? "waiting" : "idle");
+
+  if (!visible || decision.kind === "none" || (decision.kind === "optional" && !turn)) return null;
   const openStore = () => {
     Linking.openURL(decision.storeUrl).catch(() => undefined);
   };

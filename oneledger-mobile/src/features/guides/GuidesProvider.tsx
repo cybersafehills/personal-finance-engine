@@ -6,6 +6,7 @@ import { AppState, Keyboard, Platform, View } from "react-native";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useLock } from "@/features/lock/LockProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
+import { TOUR_GAP_MS, usePromptTurn } from "@/features/prompts/prompt-queue";
 import { deviceStore } from "@/lib/device-store";
 import { GUIDE_REVISION, guideDefinitions, guideStepIndex, nextStepIndex, stepMatchesPath, type GuideStep } from "./definitions";
 import { GuidesContext, type Anchor } from "./context";
@@ -135,9 +136,20 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
     Keyboard.dismiss(); setRunning(null); setTarget(null); setMode("welcome"); offered.current = "orientation";
     update(previous => ({ ...previous, welcomeSeen: true }));
   }, [ready, blocked, update]);
+  // A tour that offers itself waits for its turn: after the first-run pages and any update card,
+  // and only once the person has had Home to themselves for a while. Offer future tours the same
+  // way (considerWelcome, then the turn), never straight from a screen.
+  const [considered, setConsidered] = useState(false);
   const considerWelcome = useCallback(() => {
-    if (ready && !blocked && pathname === "/" && !stateRef.current.welcomeSeen && canOfferWelcome(createdAt, Date.now())) offerWelcome();
-  }, [ready, blocked, pathname, createdAt, offerWelcome]);
+    if (canOfferWelcome(createdAt, Date.now())) setConsidered(true);
+  }, [createdAt]);
+  const due = considered && ready && !blocked && pathname === "/" && !state.welcomeSeen;
+  const open = !!mode || !!running;
+  const turn = usePromptTurn("tour", open ? "showing" : due ? "waiting" : "idle", TOUR_GAP_MS);
+  useEffect(() => {
+    if (!turn || !due || open) return;
+    const timer = setTimeout(offerWelcome, 0); return () => clearTimeout(timer);
+  }, [turn, due, open, offerWelcome]);
   useEffect(() => {
     const app = AppState.addEventListener("change", value => { if (value !== "active") pause(); });
     const keyboard = Keyboard.addListener("keyboardDidShow", pause);

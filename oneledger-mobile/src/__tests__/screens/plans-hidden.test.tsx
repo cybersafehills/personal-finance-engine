@@ -31,6 +31,7 @@ it("sends a deep link to the plan screen onwards instead", async () => {
 it("shows the same mascot plan screen when this device can't buy, with list prices and checkout switched off", async () => {
   await render(<PlanAndBilling />);
   expect(screen.getByTestId("paywall-plan-carousel")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Show Personal Plus" }));
   expect(screen.getByRole("radio", { name: "Monthly, $2.49 per month" })).toBeTruthy();
   expect(screen.getByRole("radio", { name: "Yearly, $24.99 per year" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Continue with Personal Plus" })).toBeDisabled();
