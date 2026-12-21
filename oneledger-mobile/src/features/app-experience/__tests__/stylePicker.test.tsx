@@ -134,6 +134,24 @@ describe("the first-login style question", () => {
     }
   });
 
+  // The button's name turns with the preview, so it can change just as a finger lands on it.
+  it.each([
+    ["the style shown before a turn, when pressed as it turns", 200, "classic"],
+    ["the style on show, once it has been there a moment", 1500, "express"],
+  ])("saves %s", async (_what, after, saved) => {
+    await loadExperience("u1");
+    jest.useFakeTimers();
+    try {
+      await render(<ChooseStyleScreen />);
+      await act(async () => { jest.advanceTimersByTime(8000); });
+      await act(async () => { jest.advanceTimersByTime(after); });
+      await fireEvent.press(screen.getByText("Start with Minimal"));
+      expect(mockRpc).toHaveBeenCalledWith("set_app_experience", { p_experience: saved });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("keeps a tapped theme too, and saves it only when they start", async () => {
     await render(<ThemeProvider><ChooseStyleScreen /></ThemeProvider>);
     await fireEvent.press(screen.getByText("Dark"));

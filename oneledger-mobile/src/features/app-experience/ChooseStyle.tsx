@@ -40,7 +40,7 @@ export function ChooseStyle({ onDone, onBack }: { onDone(): void; /** During set
 
   async function start() {
     if (!userId) return onDone();
-    if (!(await saveAccountExperience(userId, choice))) return setFailed(true);
+    if (!(await saveAccountExperience(userId, carousel.aimedAt()))) return setFailed(true);
     // Only a theme they tapped is saved; the preview changes by itself.
     if (carousel.lookPicked) setPreference(look);
     hideDiscovery("announcement");
