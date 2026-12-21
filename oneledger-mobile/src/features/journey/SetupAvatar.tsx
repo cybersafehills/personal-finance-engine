@@ -3,7 +3,7 @@
 // full choice when the picture is tapped. Nothing here is needed to go on.
 import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
+import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 
 import { Button, Text } from "@/components/ds";
 import { DynamicSheet } from "@/components/motion/DynamicSheet";
@@ -104,7 +104,7 @@ export function SetupAvatar({ state, gender, name, busy }: { state: SetupAvatarS
 
   return (
     <View testID="setup-avatar" style={styles.box}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t.changeAvatar} accessibilityHint={describeAvatar(avatar, !!photoUrl)} disabled={busy} onPress={() => setOpen(true)} hitSlop={6}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.changeAvatar} accessibilityHint={describeAvatar(avatar, !!photoUrl)} disabled={busy} onPress={() => { Keyboard.dismiss(); setOpen(true); }} hitSlop={6}>
         <Avatar name={name || "?"} size={48} avatar={avatar} photoUrl={photoUrl} />
         <View style={styles.pencil}><Feather name="edit-2" size={10} color={c.onAmber} /></View>
       </Pressable>
