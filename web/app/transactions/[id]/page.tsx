@@ -1,3 +1,4 @@
+import { settlementBadge } from "../../../lib/transaction-status";
 import { formatAmount } from "../../../shared/financial";
 import { notFound } from "next/navigation";
 import {
@@ -116,7 +117,7 @@ export default async function TransactionDetailPage({
         ? -transaction.amount_rwf
         : 0;
 
-  const isFailed = transaction.status !== "success";
+  const settlement = settlementBadge(transaction);
 
   // "Pay <name> again" - only when assisted Pay is on for the active
   // workspace and the transaction carries a reusable send target
@@ -150,7 +151,7 @@ export default async function TransactionDetailPage({
   // (RECURRING_PAYMENTS_ENABLED). The page re-reads the transaction within the
   // active Space; a failed or zero-amount one is not offered.
   const makeRepeatHref =
-    !isFailed && transaction.direction !== "neutral" && transaction.amount_rwf !== 0 &&
+    !settlement && transaction.direction !== "neutral" && transaction.amount_rwf !== 0 &&
       isRecurringPaymentsEnabled(activeWorkspaceId)
       ? `/recurring?new=1&from=${encodeURIComponent(transaction.id)}`
       : null;
@@ -173,18 +174,14 @@ export default async function TransactionDetailPage({
           <SenderFrom transactionId={transaction.id} rowName={displayName(transaction)} />
         </p>
         <div className="mt-2">
-          <MoneyAmount amountRwf={isFailed ? 0 : signedAmount} currency={transaction.currency} size="xl" />
+          <MoneyAmount amountRwf={signedAmount} currency={transaction.currency} size="xl" unsigned={settlement !== null} />
         </div>
         <p className="mt-2 text-sm text-text-muted">
           {formatFullDateTime(transaction.occurred_at)}
         </p>
-        {isFailed && (
+        {settlement && (
           <div className="mt-3">
-            <Badge variant="attention">
-              {transaction.status === "failed"
-                ? "Failed"
-                : transaction.status}
-            </Badge>
+            <Badge variant={settlement.variant}>{settlement.label}</Badge>
           </div>
         )}
       </section>
