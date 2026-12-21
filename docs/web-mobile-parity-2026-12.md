@@ -8,7 +8,9 @@ yet released.
 `c333c78` (30 Nov). From slice 5 the baseline is `main` at `8870061`, where the
 mobile code is current.
 
-**Status (10 December):** slices 1 to 6 are merged and live. Slice 7 is built, not merged.
+**Status (21 December):** slices 1 to 7 are merged and live. Slice 8 is the list
+of differences below. Items 1 to 9 are built on `claude/web-parity-slice8`
+(not merged or live). Items 10 to 46 wait for a choice.
 The "Web today" column below describes the web before slice 1.
 
 **Why the web looked old before slice 1:** production web was deployed on 30 Nov, so this is not
@@ -173,7 +175,7 @@ two can merge without conflicts.
    - Not copied: the split plan inside the success sheet (it stays on the
      page; close the sheet to reach it), choosing a category inside the sheet,
      and the profile-photo sharing control.
-5. **Wallet page and goals on Plan** (built, not merged or deployed).
+5. **Wallet page and goals on Plan** (merged and live).
    - New `/wallets/[id]`: the balance card, money in and out this month, the
      last 10 transactions and "Add transaction" with the wallet preselected.
      Wallet names and the Home wallet boxes open it.
@@ -212,7 +214,7 @@ two can merge without conflicts.
      the phone.
    - Not copied: sender photos in the review queue.
    - The phone's crop box is not copied (the middle square is used).
-7. **Guides and More search** (built, not merged or deployed).
+7. **Guides and More search** (merged and live).
    - **Not copied: the phone's on-screen tour.** The phone moves a highlight
      and a coach card across its screens. The web has written guides instead:
      numbered steps with a link to each page. Building the tour means marking
@@ -230,7 +232,7 @@ two can merge without conflicts.
      the Home "A good place to start" card and the one-off suggestion cards.
    - No appearance guide (the web has no theme choice). The phone's app-lock
      guide became "Protect your sign-in".
-8. Screen-by-screen layout comparison of the "on the web already" list.
+8. Screen-by-screen comparison: see "Slice 8: what still differs" at the end.
 
 ## Checks run on slice 1 (1 December)
 
@@ -341,3 +343,104 @@ two can merge without conflicts.
   not render.
 - **Not checked:** desktop-width layout by eye, dark theme, every guide's
   wording against a populated account, a real phone, production.
+
+## Slice 8: what still differs
+
+Compared at `main` `fd08a755` (21 December) by reading both apps' code. Nothing
+was run or viewed, so how screens look was not judged. The main claims were
+spot-checked in the web code; check an item's screens before building it.
+Open pull requests may change some of this: #332 and #333 (web sign-in and
+sign-up), #485 and #492 (recurring payments), #496 and #497 (French on the phone).
+
+Sizes: S is under a day of work, M a few days, L more. They are rough.
+
+### A. Fix first (wrong or risky today)
+
+Built on `claude/web-parity-slice8`. Not covered by item 2: the body of the
+forecast notification, which names an amount.
+
+1. Pending, reversed and cancelled transactions show as "Failed" with a zero
+   amount. S
+2. Full privacy mode leaves amounts visible on budgets, goals, forecast and
+   statements. M
+3. "Use" on a payment template fills in nothing. S
+4. Space members show as "Member 1a2b3c4d" instead of names. S
+5. No "are you sure" before: resume or stop sharing, archive an account or goal,
+   activate a budget, make someone owner, cancel an invite, remove a saved payee,
+   remove an authenticator, sign out other devices. S
+6. Admins see role and remove controls on owner rows, and can pick "Owner" for
+   someone; only an owner may do either. Admins do manage other members (the
+   database allows it, although the phone offers that to owners only). S
+7. You cannot create another Space while you are in a shared one. S
+8. Statement import offers non-franc accounts that will be refused, and imports
+   without a confirm step or money in and out totals. S
+9. The account filter (and a wallet's "Transactions" link from the wallet card)
+   misses manual entries. S
+
+### B. Pay
+
+10. No "Pay this person" on a person or merchant, and no saved contacts on
+    People. M
+11. The Pay sheet lacks Request payment (S), a standalone "Use eKash" screen (M)
+    and My Banks (M).
+12. Cannot pay someone's payment request inside the app, including from a
+    scanned request code. This also blocks "share my photo". L
+13. No balance while paying, and no "left after sending". S to M
+14. Airtime and electricity need a long form, not one tap to dial; Government
+    opens a form where the phone opens the USSD directory. M
+15. An unfinished payment is lost when you leave the page. M
+16. A USSD code typed into Pay cannot be dialled, named or saved. M
+17. "Pay again" opens the general form, not the short pay-again screen. S
+18. Saved payees cannot be marked trusted later. S
+19. The review page has no share, and the dial link stays live after use. M
+20. The Pay start screen and Classic form differ in layout; no Express
+    favourites; no Save On "no offer" line; older Save On page. L in total
+21. Scanning a merchant poster (text reading) is missing. L
+22. USSD directory: eKash not pinned first, no share, everything expanded. S
+23. The on-screen dial pad (your decision, open since slice 4). M
+
+### C. Transactions, Inbox, accounts
+
+24. Transactions stops at 100 rows, with no "Show more". S
+25. No period filter and no "To review" filter. S
+26. A transaction has no Reference row or clear review state. S
+27. Changing a category: no searchable list or "create"; the review queue never
+    saves a rule; Inbox suggestions lack "Pick another". M
+28. Rows have no initials or merchant logos, and surnames stay in capitals. M
+29. Notifications: opening one does not mark it read; support and forecast ones
+    are not clickable. S
+30. Adding an account or transaction has fewer guided choices (no Cash account,
+    free-text currency, no starting balance). M
+
+### D. Plan and reports
+
+31. The budget list shows no progress; you must open each budget. M
+32. Plan has no Recurring payments section. S
+33. Money outlook: no plain verdict, fixed 30 days, no wallet picker, less
+    detail. M to L
+34. Goals list: no monthly amount needed or finish date, and contributions only
+    on the detail page. M
+35. Statements list shows no totals or downloads. M
+36. Small Insights, Cash flow and Reports layout differences (period chips,
+    links to people and the outlook, "Open latest"). M
+
+### E. Account, settings, first run
+
+37. The web is English only; the phone has English and French. L
+38. No guided first run before sign-up, and a different set-up after it. L
+39. No dark theme, no Classic or Minimal look, no first-login style choice. L
+40. Invite friends, Help and Credits are not in More; Accounts, Statements,
+    Import and others are not there either. S
+41. Settings: no profile header or current values, no plan card, no legal links,
+    no sign-out, delete account buried. M
+42. No page to edit your sign-up answers or turn usage sharing off. M
+43. Sign-up has no "confirm password"; verify-email is a dead end if the address
+    was forgotten; no contact number outside Rwanda. S
+44. Credits and Invite friends: claimed bonus button stays, only the next expiry
+    is shown, no giveaway banner. S
+45. Plan page says paid plans are not available even to a subscriber (from code;
+    not tested with a subscription). S
+46. Old style on email confirmation and invite pages. S
+
+The web also has things the phone lacks (bill review, statement packs, bulk
+review, rules, fee estimate and more). They are left as they are.
