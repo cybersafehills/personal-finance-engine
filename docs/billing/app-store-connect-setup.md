@@ -61,7 +61,7 @@ Family Sharing: **off** for all eight (turning it on cannot be undone, and a pla
 
 ## Introductory offer (the trial)
 
-On each of the six Personal and VIP products: Introductory offer, **Free**, duration **1 week**, all territories where the product is sold, start today, no end date. None on Business.
+On all eight products: Introductory offer, **Free**, duration **1 week**, all territories where the product is sold, start today, no end date. Business was added by owner decision on 21 December 2026.
 
 Eligibility is Apple's: one introductory offer per Apple Account **per group**. Someone who used the Personal trial gets no VIP trial, and no second one by changing duration. An offer cannot be edited, only deleted and created again.
 
@@ -77,7 +77,7 @@ Eligibility is Apple's: one introductory offer per Apple Account **per group**. 
 
 ## Review information (paste into each product)
 
-> OneLedger subscriptions unlock a paid plan for one Space (a personal, household or business ledger). To find the purchase screen: sign in with the review account, open More, Settings, then "Explore plans". Choose a plan and a period, then Continue. The screen shows the price, period, automatic renewal, Restore Purchases, Terms and Privacy. A free 7-day trial appears on Personal and VIP for Apple Accounts that are eligible; Business has no trial. The plan is applied by our server after it verifies the App Store transaction.
+> OneLedger subscriptions unlock a paid plan for one Space (a personal, household or business ledger). To find the purchase screen: sign in with the review account, open More, Settings, then "Explore plans". Choose a plan and a period, then Continue. The screen shows the price, period, automatic renewal, Restore Purchases, Terms and Privacy. A free 7-day trial appears on every plan for Apple Accounts that are eligible. The plan is applied by our server after it verifies the App Store transaction.
 
 Review account: see `app-review-test-account.md`. During review its Space must be on the sandbox allowlist and the sandbox switches on, or the reviewer's purchase is recorded but gives no access.
 

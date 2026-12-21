@@ -10,6 +10,7 @@ import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-cont
 import { useNavigationChrome } from "@/components/shell/NavigationChromeContext";
 
 import { createPayIntent, fetchSaveOnOffer, fetchSaveOnPrefs, startSaveOn } from "@/api/mobile-api";
+import { openedWithValues } from "@/features/pay/opened-with";
 import { ReceiverField } from "@/features/pay/ReceiverField";
 import { Keypad } from "@/features/pay/Keypad";
 import { BlinkingCursor } from "@/features/pay/BlinkingCursor";
@@ -85,7 +86,7 @@ export const amountWidth = (text: string, fontScale: number) =>
 export default function PayNew() {
   const m = useMessages().pay;
   const { fontScale, width } = useWindowDimensions();
-  const params = useLocalSearchParams<{ type?: string; contact?: string; saved?: string; template?: string; to?: string; name?: string; merchantCode?: string; merchantName?: string }>();
+  const params = useLocalSearchParams<{ type?: string; contact?: string; saved?: string; template?: string; to?: string; name?: string; merchantCode?: string; merchantName?: string; amount?: string }>();
   // One screen for people, banks and merchants; the receiver decides which. A type this
   // screen can't handle shows nothing to pay.
   const supported = params.type === undefined || params.type === "pay_person" || params.type === "pay_merchant";
@@ -150,7 +151,7 @@ export default function PayNew() {
   const [restored, setRestored] = useState(false);
   const userId = useSessionUserId();
   const { activeId } = useActiveSpace();
-  const draft = usePaymentDraft(userId, activeId, !!(params.contact || params.to || params.saved || params.template || params.merchantCode), {
+  const draft = usePaymentDraft(userId, activeId, openedWithValues(params), {
     receiver: recipientText, name, amount: amountText, accountId,
     choice: receiverChoice?.text === recipientText ? receiverChoice.choice : null,
     request: tracker.snapshot(),
@@ -196,8 +197,10 @@ export default function PayNew() {
 
   // Opened from a person's page ("Pay this person"): their number or code and name, once.
   const [linkApplied, setLinkApplied] = useState(false);
-  if (!linkApplied && (params.to || params.name) && !params.saved && !params.template) {
+  if (!linkApplied && (params.to || params.name || params.amount) && !params.saved && !params.template) {
     setLinkApplied(true);
+    // "Pay now" on a recurring payment: the amount it was set up with, in whole RWF.
+    if (typeof params.amount === "string" && /^[1-9]\d{0,11}$/.test(params.amount)) setAmountText(params.amount);
     if (params.to) {
       setRecipientText(params.to);
       if (params.type === "pay_merchant") setReceiverChoice({ text: params.to, choice: "merchant" });
@@ -742,7 +745,8 @@ export default function PayNew() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   maxFontSizeMultiplier={MAX_FONT_SCALE}
-                  style={styles.whoInput}
+                  // The hint names all three kinds, so it is set a little smaller than what is typed.
+                  style={[styles.whoInput, !recipientText && styles.whoHint]}
                 />
               </View>
               {contactProblem || missingDigitsNote(receiver) || note ? <Text variant="caption" color="attention">{contactProblem ?? missingDigitsNote(receiver) ?? note}</Text> : null}
@@ -1175,6 +1179,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   // Minimal mode's steps.
   whoContent: { gap: 16, paddingTop: 4 },
   whoTitle: { fontSize: 30, lineHeight: 36, fontFamily: fonts.semibold, color: colors.textPrimary, letterSpacing: -0.4 },
+  whoHint: { fontSize: 19 },
   whoInput: { minHeight: 56, fontSize: 22, fontFamily: fonts.medium, color: colors.textPrimary, borderBottomWidth: 1.5, borderBottomColor: colors.textPrimary, paddingVertical: 8 },
   whoWays: { flexDirection: "row", gap: 10 },
   whoWay: { flex: 1, minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong },

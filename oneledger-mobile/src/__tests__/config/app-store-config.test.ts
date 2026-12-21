@@ -133,9 +133,17 @@ describe("EAS", () => {
   });
 
   it("offers phone alerts on iOS only, because Android has no Firebase credentials yet", () => {
-    expect(eas.build.production.ios.env).toEqual({ EXPO_PUBLIC_PUSH_ENABLED: "true" });
+    expect(eas.build.production.ios.env.EXPO_PUBLIC_PUSH_ENABLED).toBe("true");
     expect(eas.build.production.env.EXPO_PUBLIC_PUSH_ENABLED).toBeUndefined();
     expect(eas.build.production.android.env).toBeUndefined();
+  });
+
+  it("turns on widgets, shortcuts and controls for iOS production builds only (owner, 20 Dec)", () => {
+    expect(eas.build.production.ios.env).toEqual({ EXPO_PUBLIC_PUSH_ENABLED: "true", ONELEDGER_IOS_ACTIONS: "1" });
+    expect(eas.build.production.env.ONELEDGER_IOS_ACTIONS).toBeUndefined();
+    for (const [name, profile] of Object.entries(eas.build)) {
+      if (name !== "production") expect([name, JSON.stringify(profile).includes("ONELEDGER_IOS_ACTIONS")]).toEqual([name, false]);
+    }
   });
 
   it("keeps the build number under manual control (appVersionSource is local)", () => {

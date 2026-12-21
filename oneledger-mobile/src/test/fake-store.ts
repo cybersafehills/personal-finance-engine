@@ -13,7 +13,7 @@ export function connectFakeStore(o: { trialDays?: number | null; missing?: strin
     ready: jest.fn(() => true),
     offer: jest.fn(({ plan, interval }: { plan: string; interval: string }) => {
       const key = `${plan}_${interval}`;
-      return FAKE_PRICES[key] && !o.missing?.includes(key) ? { price: FAKE_PRICES[key], trialDays: plan === "business" ? null : trialDays } : null;
+      return FAKE_PRICES[key] && !o.missing?.includes(key) ? { price: FAKE_PRICES[key], trialDays } : null;
     }),
     purchase: jest.fn<Promise<PurchaseResult>, [unknown, string]>(async () => ({ status: "confirmed", trialEndsAt: null })),
     restore: jest.fn(async () => ({ restored: false, message: "We found no active subscription for this Apple Account." })),

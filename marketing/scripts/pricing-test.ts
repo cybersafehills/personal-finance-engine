@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PRICING_POLICY, PUBLIC_PLAN_IDS, priceUsdCents } from "../../web/shared/pricing-policy.ts";
+import { AI_PLAN_MONTHLY_LIMIT, CREDIT_COSTS, PRICING_POLICY, PUBLIC_PLAN_IDS, priceUsdCents } from "../../web/shared/pricing-policy.ts";
 import { PRICE_HISTORY_RWF, INTERVAL_ORDER, priceRwf, offeredIntervals, intervalFor, formatRwf, planUrl, PLANS, CATEGORIES } from "../src/data/plans.ts";
 
 const current = Object.fromEntries(
@@ -58,5 +58,24 @@ for (const plan of PUBLIC_PLAN_IDS) {
   assert.deepEqual(JSON.parse(counts), PRICING_POLICY[plan].counts);
   assert.deepEqual(JSON.parse(credits), PRICING_POLICY[plan].credits);
 }
+
+// Plan credits and costs (20270325000000): the database charges from credit_costs and
+// pricing_plan_policy.plan_credits; the UI mirrors must say the same.
+const creditsSql = readFileSync(new URL("../../supabase/migrations/20270325000000_oneledger_credits.sql", import.meta.url), "utf-8");
+const caseValues = (column: string) => {
+  const m = creditsSql.match(new RegExp(`${column} = case plan ([^\n]+) end`));
+  assert.ok(m, `Missing ${column}`);
+  return Object.fromEntries([...m[1].matchAll(/when '([a-z_]+)' then (\d+)/g)].map(([, plan, n]) => [plan, Number(n)]));
+};
+const planCredits = caseValues("plan_credits");
+const trialCredits = caseValues("trial_plan_credits");
+for (const plan of PUBLIC_PLAN_IDS) {
+  assert.equal(planCredits[planMapping[plan]], PRICING_POLICY[plan].planCredits, `plan credits of ${plan}`);
+  assert.equal(trialCredits[planMapping[plan]] ?? null, PRICING_POLICY[plan].trialPlanCredits, `trial credits of ${plan}`);
+}
+const costsInsert = creditsSql.slice(creditsSql.indexOf("insert into public.credit_costs"), creditsSql.indexOf(";", creditsSql.indexOf("insert into public.credit_costs")));
+const costs = Object.fromEntries([...costsInsert.matchAll(/\('([a-z_]+)', (\d+), (null|\d+)\)/g)].map(([, item, n, limit]) => [item, { n: Number(n), limit }]));
+for (const [item, n] of Object.entries(CREDIT_COSTS)) assert.equal(costs[item]?.n, n, `cost of ${item}`);
+assert.equal(costs.ai?.limit, String(AI_PLAN_MONTHLY_LIMIT));
 
 console.log("pricing tests passed");

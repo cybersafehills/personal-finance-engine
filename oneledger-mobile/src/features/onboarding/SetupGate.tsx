@@ -114,3 +114,8 @@ export function useSetupGate(): Gate {
   if (!value) throw new Error("useSetupGate must be used inside SetupGateProvider");
   return value;
 }
+
+/** What the person said the account is for, when setup has been read. Null anywhere else. */
+export function useOnboardingIntent(): string | null {
+  return useContext(SetupGateContext)?.state?.intent ?? null;
+}

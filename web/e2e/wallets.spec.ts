@@ -15,6 +15,14 @@ test.beforeAll(async () => {
 const firstWallet = (page: import("@playwright/test").Page) =>
   page.locator("section[aria-labelledby^='wallet-']").first();
 
+// A wallet with no balance yet opens its form by itself; one with a balance
+// needs "I checked my balance" first. Either way, end with the form open.
+async function openBalanceForm(wallet: import("@playwright/test").Locator) {
+  const button = wallet.getByRole("button", { name: /I checked my balance/ });
+  if (await button.isVisible()) await button.click();
+  await expect(wallet.getByLabel(/^Balance/)).toBeVisible();
+}
+
 test("every wallet shows a balance label and what it means", async ({ page }) => {
   await page.goto("/wallets");
   await expect(page.getByRole("heading", { name: "Wallets", level: 1 }))
@@ -47,7 +55,7 @@ test("Wallets explains itself, says how each balance stays current, and offers t
 test("an invalid balance is refused with a reason and nothing is saved", async ({ page }) => {
   await page.goto("/wallets");
   const wallet = firstWallet(page);
-  await wallet.getByRole("button", { name: /I checked my balance/ }).click();
+  await openBalanceForm(wallet);
   await wallet.getByLabel(/^Balance/).fill("12.5");
   await wallet.getByRole("button", { name: "Save balance" }).click();
   await expect(wallet.getByRole("alert")).toContainText("Enter a whole number");
@@ -57,7 +65,7 @@ test("an invalid balance is refused with a reason and nothing is saved", async (
 test("a typed balance is saved as the user's statement, never Confirmed", async ({ page }) => {
   await page.goto("/wallets");
   const wallet = firstWallet(page);
-  await wallet.getByRole("button", { name: /I checked my balance/ }).click();
+  await openBalanceForm(wallet);
   await wallet.getByLabel(/^Balance/).fill("78,900");
   await wallet.getByLabel(/^Note/).fill("e2e check");
   await wallet.getByRole("button", { name: "Save balance" }).click();
@@ -75,7 +83,7 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/wallets");
     await expect(firstWallet(page)).toBeVisible();
-    await firstWallet(page).getByRole("button", { name: /I checked my balance/ }).click();
+    await openBalanceForm(firstWallet(page));
     const results = await new AxeBuilder({ page }).analyze();
     const seriousOrWorse = results.violations.filter(
       (v) => v.impact === "serious" || v.impact === "critical",

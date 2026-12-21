@@ -10,7 +10,7 @@ const KINDS = ["brand", "agency", "organization", "financial_provider"];
 const CATS = ["Connectivity", "Learning", "Banking"];
 const DECISIONS = ["approve", "request_changes", "reject", "pause", "resume", "end"];
 const FORMATS = ["wide", "square", "tall", "bar"];
-const PLACEMENTS = ["home", "pay-person", "pay-merchant", "plan", "transactions"];
+const PLACEMENTS = ["home", "pay-person", "pay-merchant", "plan", "transactions", "more"];
 const str = (f: FormData, k: string, max = 1000) => String(f.get(k) ?? "").slice(0, max);
 
 export async function submitOffer(form: FormData) {
@@ -53,6 +53,13 @@ export async function setDelivery(form: FormData) {
   const enabled = str(form, "enabled", 5) === "true";
   const { error } = await session.supabase.rpc("console_partner_delivery_set", { p_enabled: enabled });
   back("/platform/partners/placements", error ? "err" : "ok", error ? friendlyError(error.message) : enabled ? "Delivery is ON. Approved offers can now reach users." : "Delivery is OFF. No sponsored content reaches users.");
+}
+
+export async function setMeasurement(form: FormData) {
+  const session = await requireSession();
+  const enabled = str(form, "enabled", 5) === "true";
+  const { error } = await session.supabase.rpc("console_partner_measurement_set", { p_enabled: enabled });
+  back("/platform/partners/placements", error ? "err" : "ok", error ? friendlyError(error.message) : enabled ? "Counting is ON. The apps now report anonymous totals." : "Counting is OFF. Nothing new is recorded.");
 }
 
 const BUCKET = "partner-creatives";

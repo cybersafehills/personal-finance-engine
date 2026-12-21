@@ -107,7 +107,13 @@ function AccountsInSpace() {
               onArchive={() => confirmArchive(account)}
             />
           ))}
-          {canAdd ? <AddAccount busy={busy} onAdd={(input) => change(() => addWallet(input))} /> : (
+          {canAdd ? <AddAccount busy={busy} onAdd={async (input) => {
+            // A new wallet has no balance yet: ask for it straight away, so it never sits at "—".
+            let id: string | null = null;
+            const saved = await change(async () => { const r = await addWallet(input); if (r.ok && "id" in r && r.id) id = r.id; return r; });
+            if (saved && id) router.push({ pathname: "/set-balance", params: { accountId: id } });
+            return saved;
+          }} /> : (
             <Text variant="label" color="textMuted">{t.ownerOnly}</Text>
           )}
           {archived.length ? (

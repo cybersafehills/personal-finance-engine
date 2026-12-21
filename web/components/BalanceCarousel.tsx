@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { setDefaultWalletAction } from "../app/wallets/actions";
 import { dateGroupLabel, formatTime } from "../lib/format";
-import type { HomeWalletCard } from "../lib/wallets/home-wallets";
+import { type HomeWalletCard, recordBalanceHref } from "../lib/wallets/home-wallets";
 import { WalletLogo } from "./brand/ProviderLogo";
 import { EyeIcon, EyeOffIcon } from "./icons";
 import { AnimatedAmount } from "./motion/AnimatedAmount";
@@ -50,10 +50,13 @@ export function BalanceCarousel({
 
   return (
     <section aria-label="Wallet balances">
+      {/* `relative` keeps absolutely positioned bits of off-screen cards (the
+          screen-reader text in "Add your balance", say) clipped by this row;
+          without it they hang off the page and the whole page scrolls sideways. */}
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {cards.map((c, i) => (
           <article
@@ -122,7 +125,17 @@ export function BalanceCarousel({
                 </p>
               )}
             </div>
-            <div className="mt-3 flex min-h-11 items-center gap-4 text-sm">
+            <div className="mt-3 flex min-h-11 flex-wrap items-center gap-4 text-sm">
+              {/* No balance yet, or an old one: one click to type it in. */}
+              {c.balancePrompt && (
+                <Link
+                  href={recordBalanceHref(c.id)}
+                  className="inline-flex min-h-11 items-center rounded-full bg-accent-foreground px-4 font-semibold text-accent hover:opacity-90"
+                >
+                  {c.balancePrompt === "add" ? "Add your balance" : "Update your balance"}
+                  <span className="sr-only">{" "}for {c.name}</span>
+                </Link>
+              )}
               <Link href="/wallets" className="underline underline-offset-2">
                 Details
               </Link>

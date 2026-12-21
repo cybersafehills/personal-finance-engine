@@ -85,7 +85,12 @@ export default function Scan() {
       } else if (reading.status === "unreadable" && shown) {
         setPhase({ step: "posterReview", poster: { merchantCode: "", name: reading.name }, source: "typed", photo: shown });
       } else {
-        setPhase({ step: "notice", message: reading.status === "foreign" ? m.scan.foreignPoster : m.scan.unclearPoster });
+        setPhase({
+          step: "notice",
+          message: reading.status === "foreign"
+            ? m.scan.foreignPoster
+            : m.scan.unclearPoster,
+        });
       }
     } catch {
       if (mounted.current) setPhase({ step: "notice", message: m.scan.posterFailed });
@@ -431,8 +436,8 @@ function ReviewStep({
 }
 
 function PosterReview({ poster, source, photo, onScanAgain }: Pick<Extract<Phase, { step: "posterReview" }>, "poster" | "source" | "photo"> & { onScanAgain: () => void }) {
-  const m = useMessages().pay;
   const { colors } = useTheme();
+  const m = useMessages().pay;
   const [code, setCode] = useState(poster.merchantCode);
   const [name, setName] = useState(poster.name);
   const recipient = parseRecipient("pay_merchant", code);
@@ -443,7 +448,7 @@ function PosterReview({ poster, source, photo, onScanAgain }: Pick<Extract<Phase
       {photo ? (
         <Image
           source={{ uri: photo.uri }}
-          accessibilityLabel={m.scan.posterPhoto}
+          accessibilityLabel={m.scan.yourPhoto}
           resizeMode="contain"
           style={{ width: "100%", aspectRatio: photo.width / photo.height, borderRadius: radii.card, backgroundColor: colors.surface }}
         />
@@ -451,7 +456,7 @@ function PosterReview({ poster, source, photo, onScanAgain }: Pick<Extract<Phase
       <Text>{m.scan.check[source]}</Text>
       <TextField
         label={m.common.merchantCode}
-        help={count ? m.scan.digitCount(count) : undefined}
+        help={count ? m.scan.digits(count) : undefined}
         value={code}
         onChangeText={setCode}
         keyboardType="number-pad"

@@ -10,12 +10,15 @@ import { Geist_700Bold } from "@expo-google-fonts/geist/700Bold";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { AppleStoreSession } from "@/features/plan/AppleStoreSession";
-import { useEffect, useState } from "react";
+import { AppleCreditsSession } from "@/features/credits/AppleCreditsSession";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AppState } from "react-native";
+import { canDispatchAction, clearNativeActions, pendingNativeAction, subscribeNativeActions } from "@/features/native-actions/routes";
 import { useOpenPendingLink } from "@/features/native-actions/useOpenPendingLink";
 
 import { SessionProvider, useSession } from "@/features/auth/SessionProvider";
 import { SessionStartupScreen } from "@/features/auth/SessionStartupScreen";
-import { ActiveSpaceProvider } from "@/features/spaces/ActiveSpaceProvider";
+import { ActiveSpaceProvider, useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { LockProvider, useLock } from "@/features/lock/LockProvider";
 import { LockOverlay } from "@/features/lock/LockOverlay";
 import { useLockOnlyWhenSignedIn } from "@/features/lock/useLockOnlyWhenSignedIn";
@@ -26,9 +29,10 @@ import { useWelcomeSeen } from "@/features/welcome/welcome-seen";
 import { WelcomeContext } from "@/features/welcome/WelcomeContext";
 import { journeyFlow } from "@/features/journey/enabled";
 import { AccountScreens } from "@/features/journey/AccountScreens";
-import { PrivacyProvider } from "@/features/privacy/PrivacyProvider";
+import { SessionPrivacyProvider } from "@/features/privacy/SessionPrivacyProvider";
 import { hydrateMoreFlags } from "@/features/more/flags-cache";
 import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate";
+import { AppUpdatePrompt } from "@/features/app-update/AppUpdatePrompt";
 
 // Which screens exist depends on the session:
 //   signed out, first time -> welcome
@@ -45,9 +49,32 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   useLockOnlyWhenSignedIn(!loading && !startupError && !session);
   const welcome = useWelcomeSeen();
   const setup = useSetupGate();
+  const { activeId } = useActiveSpace();
   const startupFailure = startupError ?? lock.startupError ?? null;
 
-  useOpenPendingLink(fontsReady && !loading && !lock.loading && !startupFailure && !!session && !mfaRequired && !setup.needed && !setup.loading && !lock.locked && !lock.obscured);
+  // A waiting page belongs to the person and Space it arrived for.
+  const userId = session?.user.id;
+  const previousScope = useRef({ userId, activeId });
+  useLayoutEffect(() => {
+    const previous = previousScope.current;
+    if ((previous.userId && previous.userId !== userId) || (previous.activeId && previous.activeId !== activeId)) {
+      clearNativeActions();
+    }
+    previousScope.current = { userId, activeId };
+  }, [userId, activeId]);
+
+  const foreground = useSyncExternalStore(subscribeAppState, isAppForeground, () => false);
+  const pending = useSyncExternalStore(subscribeNativeActions, pendingNativeAction, () => null);
+  useOpenPendingLink(!!session && canDispatchAction({
+    foreground: foreground && isAppForeground(),
+    ready: fontsReady && !loading && !lock.loading && !startupFailure,
+    expiresAt: session.expires_at,
+    mfaRequired,
+    setupPending: setup.needed || setup.loading,
+    locked: lock.locked,
+    obscured: lock.obscured,
+    hasScope: !!activeId || !!pending?.startsWith("/pair?"),
+  }));
 
   // The journey keeps the welcome "unseen" while an account is being made, so it is marked
   // here, the first time someone is signed in.
@@ -84,6 +111,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     <WelcomeContext.Provider value={welcome.markSeen}>
       <AccountScreens.Provider value={{ open: accountOpen, ask: () => setAccountAsked(true) }}>
       {session && !mfaRequired ? <AppleStoreSession key={session.user.id} /> : null}
+      {session && !mfaRequired ? <AppleCreditsSession key={`credits-${session.user.id}`} userId={session.user.id} /> : null}
       {config.growthOnboarding && !setup.loading ? <GrowthSession /> : null}
       <Stack
         screenOptions={{
@@ -121,9 +149,20 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       ) : signedIn && lock.obscured ? (
         <LockOverlay mode="cover" />
       ) : null}
+      {/* Above everything but the app lock: it waits until the person has unlocked. */}
+      <AppUpdatePrompt visible={!(signedIn && (lock.locked || lock.obscured))} />
       </AccountScreens.Provider>
     </WelcomeContext.Provider>
   );
+}
+
+function subscribeAppState(onChange: () => void) {
+  const subscription = AppState.addEventListener("change", onChange);
+  return () => subscription.remove();
+}
+
+function isAppForeground() {
+  return AppState.currentState === "active";
 }
 
 function SetupGateFromSession({ children }: { children: React.ReactNode }) {
@@ -162,7 +201,7 @@ export default function RootLayout() {
         <PushRevocationRetry />
         <SessionProvider>
           <LockProvider>
-            <PrivacyProvider>
+            <SessionPrivacyProvider>
               <OfflineFromSession>
                 <ActiveSpaceProvider>
                   <FirstSync />
@@ -171,7 +210,7 @@ export default function RootLayout() {
                   </SetupGateFromSession>
                 </ActiveSpaceProvider>
               </OfflineFromSession>
-            </PrivacyProvider>
+            </SessionPrivacyProvider>
           </LockProvider>
         </SessionProvider>
       </NavigationTheme>

@@ -10,7 +10,7 @@ import { LegalPage, LegalSection, legalBody, legalLink, legalList } from "./Lega
 // docs/policy-compliance/drafts/legal-review-brief.md and added only once approved.
 // Subscription wording must stay true to what billing does (docs/billing/subscription-group.md).
 
-export const TERMS_LAST_UPDATED = "15 December 2026";
+export const TERMS_LAST_UPDATED = "21 December 2026";
 
 export function TermsOfUse() {
   return (
@@ -66,10 +66,10 @@ export function TermsOfUse() {
             name, then Subscriptions, or from Plan &amp; billing in the app.
           </li>
           <li>
-            <strong>Free trial.</strong> Personal and Personal Plus offer a 7-day free trial to people who have not had one.
+            <strong>Free trial.</strong> Personal, Personal Plus and Business offer a 7-day free trial to people who have not had one.
             Apple decides if you are eligible: it allows one introductory offer per Apple Account for these plans, so
             switching between them does not start a second trial. When the trial ends, the price shown at sign-up is
-            charged and the plan renews until you cancel. Business has no free trial.
+            charged and the plan renews until you cancel.
           </li>
           <li>
             <strong>Changing plan.</strong> Moving to a higher plan takes effect straight away, and Apple credits the

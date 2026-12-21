@@ -49,3 +49,23 @@ it("keeps the approved ordering snapshot when an interrupted flow resumes",async
   await saveDraft({...emptyDraft(now),answers:{intent:"household"},step:"goals",questionOrder:["goals","challenges","habits","providers"],configurationId:"00000000-0000-4000-8000-000000000001"});
   expect(await loadDraft(now+1)).toMatchObject({step:"goals",questionOrder:["goals","challenges","habits","providers"]});
 });
+
+it("keeps the screen a skip came from, and only a real one", async () => {
+  const { parseDraft } = jest.requireActual("../draft");
+  const now = Date.now();
+  expect(parseDraft(JSON.stringify({ ...emptyDraft(now), introSkipped: true, introSkippedFrom: "value" }), now).introSkippedFrom).toBe("value");
+  expect(parseDraft(JSON.stringify({ ...emptyDraft(now), introSkipped: true, introSkippedFrom: "account" }), now).introSkippedFrom).toBeUndefined();
+});
+
+it("a consent given on another screen is saved and handed to whoever holds the draft", async () => {
+  const { onDraftConsent, setDraftConsent } = jest.requireActual("../draft");
+  const now = Date.now();
+  await saveDraft({ ...emptyDraft(now), step: "account", answers: { intent: "household" } });
+  const heard: boolean[] = [];
+  const stop = onDraftConsent((given: boolean) => heard.push(given));
+  await setDraftConsent(true, now + 1);
+  stop();
+  await setDraftConsent(false, now + 2);
+  expect(heard).toEqual([true]);
+  expect(await loadDraft(now + 3)).toMatchObject({ step: "account", answers: { intent: "household" }, analyticsConsent: false });
+});

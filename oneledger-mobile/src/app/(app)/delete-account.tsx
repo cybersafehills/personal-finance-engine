@@ -1,3 +1,4 @@
+import { firstOfMonth } from "@/lib/kigali-time";
 import { router, Stack } from "expo-router";
 import * as Linking from "expo-linking";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -22,7 +23,7 @@ import { getLocale, INTL_TAG } from "@/i18n";
 const REASON_MAX = 500;
 
 function longDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(INTL_TAG[getLocale()], { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Kigali" });
+  return firstOfMonth(new Date(iso).toLocaleDateString(INTL_TAG[getLocale()], { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Kigali" }));
 }
 
 export default function DeleteAccount() {

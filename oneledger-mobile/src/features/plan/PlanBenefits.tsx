@@ -2,21 +2,23 @@ import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
-import { useMessages } from "@/i18n/messages";
+import { useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { PAYWALL_BENEFITS, type PlanId } from "./catalog";
 import { PLAN_ROOM } from "./rooms";
+import { planBenefits } from "./words";
 
 /** The selected plan's four highlights, two to a row (one to a row with large text). */
 export function PlanBenefits({ plan, stacked }: { plan: PlanId; stacked: boolean }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { room, ink } = PLAN_ROOM[plan];
-  const words = (useMessages().plans.benefits as Record<string, readonly string[] | undefined>)[plan];
+  useMessages();
+  const labels = planBenefits(plan);
   return <View style={styles.grid}>{PAYWALL_BENEFITS[plan].map((benefit, i) =>
     <View key={benefit.label} accessible style={[styles.benefit, stacked ? styles.full : styles.half]}>
       <View style={[styles.icon, { backgroundColor: colors[room] }]}><Feather name={benefit.icon} size={15} color={colors[ink]}/></View>
-      <Text variant="caption" style={styles.text}>{words?.[i] ?? benefit.label}</Text>
+      <Text variant="caption" style={styles.text}>{labels[i]}</Text>
     </View>)}</View>;
 }
 const useStyles = makeStyles(c => StyleSheet.create({

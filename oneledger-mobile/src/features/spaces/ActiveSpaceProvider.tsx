@@ -14,10 +14,12 @@ import { AppState } from "react-native";
 import { useSession } from "@/features/auth/SessionProvider";
 import { deviceStore } from "@/lib/device-store";
 
+import { useMessages } from "@/i18n/messages";
+
 import { getSpaces } from "./queries";
 import { setRequestedWorkspace } from "./request-space";
 import { selectWorkspace } from "./selected-space";
-import { isSpaceKind, requestedWorkspaceId, resolveActiveSpace, storageKey, type Space } from "./spaces";
+import { isSpaceKind, requestedWorkspaceId, resolveActiveSpace, spaceName, storageKey, type Space } from "./spaces";
 
 type ActiveSpaceValue = {
   spaces: readonly Space[];
@@ -192,10 +194,16 @@ export function ActiveSpaceProvider({ children }: { children: ReactNode }) {
     return () => selectWorkspace(null);
   }, [selectedId]);
 
-  const value = useMemo(
-    () => ({ spaces, active, activeId: active?.id ?? null, setActive, activateCreated }),
-    [spaces, active, setActive, activateCreated],
-  );
+  // Screens get the names in the chosen language; what is saved and compared stays as stored.
+  const words = useMessages();
+  const value = useMemo(() => {
+    void words;
+    const named = (s: Space): Space => {
+      const name = spaceName(s);
+      return name === s.name ? s : { ...s, name };
+    };
+    return { spaces: spaces.map(named), active: active && named(active), activeId: active?.id ?? null, setActive, activateCreated };
+  }, [spaces, active, setActive, activateCreated, words]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

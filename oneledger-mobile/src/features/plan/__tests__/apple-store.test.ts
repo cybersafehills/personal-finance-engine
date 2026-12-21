@@ -54,10 +54,10 @@ describe("selling", () => {
   it("sells nothing when the App Store returns no products", async () => {
     expect((await open(phone({ products: jest.fn(async () => []) }))).store.ready()).toBe(false);
   });
-  it("shows only the App Store's price, and never a Business trial", async () => {
+  it("shows only the App Store's price and trial, on Business too", async () => {
     const { store } = await open();
     expect(store.offer(VIP)).toEqual({ price: "$3.99", trialDays: 7 });
-    expect(store.offer({ plan: "business", interval: "yearly" })).toEqual({ price: "$3.99", trialDays: null });
+    expect(store.offer({ plan: "business", interval: "yearly" })).toEqual({ price: "$3.99", trialDays: 7 });
     expect(store.offer({ plan: "business", interval: "weekly" })).toBeNull();
   });
   it.each([["a lost connection", { kind: "network" }], ["a 401", reply(401, {})], ["a 429", reply(429, {})], ["a 500", reply(500, {})]])("stays open through %s once it has loaded", async (_n, answer) => {

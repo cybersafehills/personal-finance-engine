@@ -5,7 +5,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Card, Text } from "@/components/ds";
+import { Button, Card, Text } from "@/components/ds";
 import type { Baseline } from "@/features/insights/intelligence";
 import { paceStory } from "@/features/insights/story";
 import type { CurrencyOverview } from "@/features/insights/types";
@@ -87,7 +87,7 @@ export function Spending({ current, available, message, scope }: { current: Curr
   const sum = slices.reduce((s, p) => s + p.amount, 0n);
   return <HomeSection guideId="home-spending" title={t.spendingBreakdown} subtitle={t.whereMoneyGoes} collapsible pinScope={scope} sectionId="spending" dense>
     {!available ? <Text color="textMuted">{message}</Text> : !rows.length ? <Text color="textMuted">{t.categoriesAfterExpense}</Text> : negative ? <><Text color="textMuted">{t.netIncludesRefunds}</Text>{rows.map((r) => <View key={r.category} style={styles.walletRow}><Text>{msg.categoryName(r.category)}</Text><Text>{amountsHidden ? "••••••" : formatMoney(r.amountMinor, currency)}</Text></View>)}</> : <View style={styles.breakdown}>
-      <Donut slices={slices.map((s, i) => ({ ...s, color: palette[i] }))} total={<><Text variant="heading" tabular>{amountsHidden ? "••••" : compactMoney(current?.moneyOutMinor ?? sum, currency).replace(currency + " ", "")}</Text><Text variant="caption" color="textMuted">{t.totalSpent}</Text></>} />
+      <Donut slices={slices.map((s, i) => ({ ...s, color: palette[i] }))} total={<><Text variant="heading" tabular>{amountsHidden ? "••••" : compactMoney(current?.moneyOutMinor ?? sum, currency).replace(currency + " ", "").replace("\u00a0" + currency, "")}</Text><Text variant="caption" color="textMuted">{t.totalSpent}</Text></>} />
       <View style={styles.categoryGrid}>{slices.map((s, i) => <Pressable key={s.label} accessibilityRole="button" accessibilityLabel={`${msg.categoryName(s.label)}, ${amountsHidden ? t.amountHidden : formatMoney(s.amount, currency)}`} onPress={() => router.navigate({ pathname: "/transactions", params: { focusSearch:"", category: s.category ?? "", accountId:"", walletName:"", period: "month", reset: String(Date.now()) } })} style={styles.category}>
         <View style={{flexDirection:"row",alignItems:"center",gap:4}}><View style={[styles.dot, { backgroundColor: palette[i] }]} /><Text variant="caption" numberOfLines={2} color="textMuted" style={{ flex: 1,fontSize:11,lineHeight:15 }}>{msg.categoryName(s.label)}</Text></View><Text variant="caption">{sum > 0n ? localizeAmount((Number(s.amount * 10000n / sum) / 100).toFixed(1)) : "0"}%</Text>
       </Pressable>)}</View>
@@ -100,8 +100,9 @@ export function WalletPanel({ wallets, message, manage = true }: { wallets: Wall
   const { amountsHidden } = usePrivacy();
   const styles = useStyles();
   const t = useMessages().activity.home;
+  const b = useMessages().balance;
   return <HomeSection guideId="home-wallets" title={t.yourWallets} action={manage ? <GuideAnchor id="home-wallets-manage"><HomeLink label={t.manage} onPress={() => router.push("/wallets")} /></GuideAnchor> : undefined}>
-    {wallets === null ? <Text color="textMuted">{message}</Text> : !wallets.length ? <Text color="textMuted">{t.noWallets}</Text> : wallets.map((w) => <Pressable accessibilityRole="button" accessibilityLabel={t.openWallet(w.name)} key={w.id} style={styles.walletRow} onPress={() => router.push({pathname:"/wallet/[id]",params:{id:w.id}})}>
+    {wallets === null ? <Text color="textMuted">{message}</Text> : !wallets.length ? <View style={{ gap: 10 }}><Text color="textMuted">{b.noWalletsHome}</Text><Button label={b.addWallet} variant="secondary" onPress={() => router.push("/set-balance")} /></View> : wallets.map((w) => <Pressable accessibilityRole="button" accessibilityLabel={t.openWallet(w.name)} key={w.id} style={styles.walletRow} onPress={() => router.push({pathname:"/wallet/[id]",params:{id:w.id}})}>
       <View style={styles.walletIcon}><Feather name={w.provider === "cash" ? "dollar-sign" : w.provider.includes("money") || w.provider.includes("momo") ? "smartphone" : "credit-card"} size={18} color={colors.accent} /></View>
       <View style={{ flex: 1, gap: 5 }}><View style={styles.walletTop}><Text variant="bodyStrong" numberOfLines={2} style={styles.walletName}>{w.name}</Text><Text variant="bodyStrong" tabular style={styles.walletAmount}>{amountsHidden ? "••••••" : w.balance.amountMinor === null ? "—" : formatMoney(w.balance.amountMinor, w.currency)}</Text></View><Text variant="caption" color="textMuted" style={styles.small}>{PROVIDER_LABEL[w.provider] ?? w.provider} · {STATUS_LABEL[w.balance.status]}</Text></View>
       <Feather name="chevron-right" size={15} color={colors.textMuted} />

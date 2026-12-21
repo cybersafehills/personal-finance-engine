@@ -27,6 +27,14 @@ export function kindLabel(kind: SpaceKind): string {
 }
 
 /**
+ * The name to show. Every account's own Space is created as "Personal" (a stored English word),
+ * so that default follows the chosen language; a name someone typed is shown as it is.
+ */
+export function spaceName(space: { name: string; kind: string | null }): string {
+  return space.kind === "personal" && space.name === "Personal" ? kindLabel("personal") : space.name;
+}
+
+/**
  * The Space to show: the stored choice if the user is still a member, else
  * their personal Space, else the first one. Mirrors the web's
  * `getActiveWorkspaceId` fallback for a revoked membership.

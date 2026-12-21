@@ -25,14 +25,19 @@ every Free workspace on deploy.
 
 | | Free | Personal (`personal_plus`) | VIP (`household`) | Business |
 | --- | --- | --- | --- | --- |
-| Active wallets | 2 | 5 | no limit | no limit |
-| Active budgets | 2 | 5 | no limit | no limit |
-| Active savings goals | 1 | 3 | no limit | no limit |
+| Active wallets | 1 | no limit | no limit | no limit |
+| Active budgets | 0 (monthly budgets are a Personal feature) | no limit | no limit | no limit |
+| Active savings goals | 1 | no limit | no limit | no limit |
 | People in a Space (owner included; pending invites count) | 1 | 1 | no limit | 3 |
+| Transactions | **no limit** | **no limit** | **no limit** | **no limit** |
 
-"No limit" is a missing rule row. Free's numbers were approved on 2026-12-10 (PR #400); Business
-counts the owner (approved 2026-12-09). The Free and Personal one-person rule is new here: it is how
-"Shared Space" is sold as VIP and Business only.
+"No limit" is a missing rule row. The 2027 catalogue (migration `20270325000000`, owner decisions of
+18 December 2026; see `docs/billing/credits.md`) set Free to 1 wallet and no budgets and
+removed Personal's caps. There is deliberately no transaction limit on any plan: upgrades are for more
+wallets, budgeting, advanced management and business features, never for recording more
+transactions. Earlier numbers (Free 2/2/1, Personal 5/5/3) were approved on 2026-12-10 (PR #400) and
+are superseded. Business counts the owner (approved 2026-12-09). The Free and Personal one-person rule is new here: it is how
+"Shared Space" is sold as Business only (VIP, which also had it, is no longer sold).
 
 ## Behaviour at the limit
 
@@ -57,7 +62,10 @@ members of a Space.
 
 ## Plan-gated features (server side, web routes)
 
-Moved to match the website: forecasting is VIP and Business only (it was in Personal Plus).
+2027 catalogue: the insight features below are Personal and up again (forecasting had briefly been VIP
+and Business only). Monthly budgets (`monthly_budgets`, web budget creation) and custom categories
+(`custom_categories`, adding a Space category) are Personal features, refused only at creation. All of
+these follow `FEATURE_GATING_ENABLED`, which is off.
 
 | Website row | Entitlement | Enforced at |
 | --- | --- | --- |
@@ -72,9 +80,10 @@ These hide an analysis, never the ledger beneath it.
 
 ## Customer-facing claims
 
-True once the switches are on: up to 5 wallets, 5 budgets and 3 goals on Personal; up to 3 authorised
+True once the switches are on: 1 wallet and no monthly budgets on Free; unlimited wallets, budgets and
+goals on Personal; unlimited transactions on every plan; up to 3 authorised
 users on Business (counting the owner); forecasting, trend and unusual-payment insights, custom
-analysis periods and Shared Space as VIP and Business only.
+analysis periods on Personal and up; Shared Space on Business (and legacy VIP).
 
 **Still not enforced (listing text is ahead of the product):**
 

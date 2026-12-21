@@ -186,3 +186,24 @@ select cron.unschedule('integration-export-jobs-tick');
 ```
 Leaves the helper function and all export data untouched; large exports
 queue again with no worker, small ones still run inline.
+
+## OneLedger Credits sweeps (`activate_credit_sweeps.sql`)
+
+Two pg_cron jobs that call database functions directly (no web route, no
+Vault secret). Both functions come from migration `20270325000000` and are
+idempotent.
+
+- `credit-hold-release-tick` (`*/15 * * * *`) → `public.credit_release_stale()`
+  — gives back holds left by a crashed request after an hour, and holds for a
+  queued statement that no worker settled within 7 days.
+- `credit-lot-expiry-tick` (`10 2 * * *`, daily) → `public.credit_expire_lots()`
+  — records the expiry of promotional and referral lots in the ledger.
+  Purchased credits never expire and are never touched.
+
+Run it by hand once the migration is applied and before credits are switched
+on (`credit_controls.enabled` and `CREDITS_ENABLED`). With credits off both
+jobs find nothing. Re-running is safe: it unschedules the two jobs only if
+they exist, then schedules them again.
+
+Rollback: run `deactivate_credit_sweeps.sql` (unschedules only; no credit
+data is touched).

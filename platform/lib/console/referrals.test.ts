@@ -59,13 +59,26 @@ test("the most a campaign can give counts every place and every reachable bonus"
 });
 
 test("a saved campaign opens in the form as it was, and bad input never throws", () => {
-  const row = { ...terms({ ends: "2027-01-20" }), id: "x", launched_at: null, starts_at: "2026-12-16T10:00:00Z" } as unknown as Campaign;
+  // The database keeps the later-friend credits as referral_credits and referral_credit_days.
+  const row = { ...terms({ ends: "2027-01-20" }), referral_credits: 5, referral_credit_days: 180, id: "x", launched_at: null, starts_at: "2026-12-16T10:00:00Z" } as unknown as Campaign;
   const v = toValues(row, new Date("2026-12-17T00:00:00Z"));
   assert.deepEqual(v, { ...base, ends: "2027-01-20" });
-  assert.equal(rewardLine(row), "Inviter 30 days, friend 14 days of Personal Plus");
+  assert.equal(rewardLine(row), "Inviter 14 days, friend 7 days of Personal Plus");
   for (const raw of ["", "null", "[]", "{\"milestones\":[null,3]}", "{\"name\":5}"]) assert.equal(toTerms(readValues(raw), false, NOW).ok, false);
 });
 
 test("campaign errors read as instructions", () => {
   for (const code of ["invalid_campaign", "invalid_milestones", "terms_locked", "campaign_ended", "campaign_already_live"]) assert.doesNotMatch(friendlyError(code), /Something went wrong/);
+});
+
+test("a credits campaign saves no days, caps each inviter at ten and previews what the apps say", () => {
+  const patch = { reward: "credits" as const, milestones: [{ friends: "3", days: "30" }] };
+  const t = terms(patch);
+  assert.deepEqual([t.reward_mode, t.reward_plan, t.referrer_days, t.friend_days, t.milestones], ["credits", null, 0, 0, []]);
+  assert.match(refused({ ...patch, max_rewards_per_referrer: "11" }), /10 friends/);
+  assert.equal(save({ ...patch, max_rewards_per_referrer: "11" }, true).ok, false);
+  const offer = app.parseOffer({ reward: "credits", credits: 25 })!;
+  assert.equal(offerTitle({ ...base, ...patch, credits: 25 }), app.offerTitle(offer));
+  assert.equal(maxFreeDays({ ...base, ...patch }), 0);
+  assert.doesNotMatch(friendlyError("credits_reward_off"), /Something went wrong/);
 });

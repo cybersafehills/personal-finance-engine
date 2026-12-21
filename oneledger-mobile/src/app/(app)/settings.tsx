@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
@@ -72,6 +73,17 @@ export default function Settings() {
           ))}
         </MenuGroup>
       ))}
+      {Platform.OS === "ios" && Constants.expoConfig?.extra?.iosSystemActions === true && (
+        <MenuGroup title={t.settings.systemActions.title}>
+          <MenuRow icon="smartphone" label={t.settings.systemActions.shortcuts.label} hint={t.settings.systemActions.shortcuts.hint} />
+          {Number.parseInt(String(Platform.Version), 10) >= 17 && (
+            <MenuRow icon="grid" label={t.settings.systemActions.screens.label} hint={t.settings.systemActions.screens.hint} />
+          )}
+          {Number.parseInt(String(Platform.Version), 10) >= 18 && (
+            <MenuRow icon="plus-circle" label={t.settings.systemActions.controls.label} hint={t.settings.systemActions.controls.hint} />
+          )}
+        </MenuGroup>
+      )}
       <SignOutRow />
       {/* Last on the page and apart from everything else, so it is never tapped by habit. */}
       <DeleteAccountRow onConfirm={() => router.push("/delete-account")} />

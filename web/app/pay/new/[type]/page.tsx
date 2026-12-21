@@ -130,6 +130,7 @@ export default async function NewPaymentPage({
           budgetId: param("budget"),
           ...prefill,
           name: param("name") ?? prefill.name,
+          amount: param("amount"),
         }}
         fromLink={!!(msisdn || merchant || param("name"))}
         canSavePayee={isTrustedRecipientsEnabled(workspaceId)}
