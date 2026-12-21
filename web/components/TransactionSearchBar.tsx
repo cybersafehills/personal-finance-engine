@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-type AccountOption = { sourceId: string; label: string };
+type AccountOption = { id: string; sourceId: string | null; label: string };
 
 const DIRECTIONS = [
   { value: "", label: "Any" },
@@ -14,7 +14,7 @@ const DIRECTIONS = [
 
 /**
  * Search + filter row for the transactions ledger. Every control is
- * URL-driven (?q, ?direction, ?currency, ?account, ?min, ?max) so the
+ * URL-driven (?q, ?direction, ?currency, ?wallet, ?min, ?max) so the
  * server component re-queries and deep links stay shareable. The `?category`
  * param set elsewhere is preserved.
  */
@@ -35,6 +35,7 @@ export function TransactionSearchBar({
       params.get("direction") ||
         params.get("currency") ||
         params.get("account") ||
+        params.get("wallet") ||
         params.get("min") ||
         params.get("max"),
     ),
@@ -68,9 +69,22 @@ export function TransactionSearchBar({
       params.get("direction") ||
       params.get("currency") ||
       params.get("account") ||
+      params.get("wallet") ||
       params.get("min") ||
       params.get("max"),
   );
+
+  // An old `?account=<source>` link shows as its wallet; picking one replaces it.
+  const selectedWallet = params.get("wallet") ??
+    accounts.find((a) => a.sourceId && a.sourceId === params.get("account"))?.id ?? "";
+
+  function setWallet(id: string) {
+    const next = new URLSearchParams(params.toString());
+    next.delete("account");
+    if (id) next.set("wallet", id);
+    else next.delete("wallet");
+    router.replace(next.toString() ? `${pathname}?${next}` : pathname, { scroll: false });
+  }
 
   const selectClass =
     "min-h-11 rounded-control border border-border-strong bg-background px-2 py-2 text-sm text-text-primary";
@@ -114,13 +128,13 @@ export function TransactionSearchBar({
           <label className="flex flex-col gap-1 text-xs font-medium text-text-secondary">
             Account
             <select
-              value={params.get("account") ?? ""}
-              onChange={(e) => setParam("account", e.target.value || null)}
+              value={selectedWallet}
+              onChange={(e) => setWallet(e.target.value)}
               className={selectClass}
             >
               <option value="">Any account</option>
               {accounts.map((a) => (
-                <option key={a.sourceId} value={a.sourceId}>{a.label}</option>
+                <option key={a.id} value={a.id}>{a.label}</option>
               ))}
             </select>
           </label>
@@ -173,7 +187,7 @@ export function TransactionSearchBar({
           onClick={() => {
             setText("");
             const next = new URLSearchParams(params.toString());
-            for (const k of ["q", "direction", "currency", "account", "min", "max"]) {
+            for (const k of ["q", "direction", "currency", "account", "wallet", "min", "max"]) {
               next.delete(k);
             }
             router.replace(

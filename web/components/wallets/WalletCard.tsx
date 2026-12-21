@@ -145,9 +145,9 @@ export function WalletCard({
             Open wallet<span className="sr-only">{" "}{w.name}</span>
           </Link>
         )}
-        {!onOwnPage && w.financialSourceId && (
+        {!onOwnPage && (
           <Link
-            href={`/transactions?account=${w.financialSourceId}`}
+            href={`/transactions?wallet=${w.id}`}
             className={link}
           >
             Transactions<span className="sr-only">{" "}for {w.name}</span>
