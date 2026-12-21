@@ -195,6 +195,36 @@ Read-only; same guard as the others.
 - It reports availability only; the endpoints it describes still enforce their
   own gates, so a stale `config` can never grant anything.
 
+## `GET /api/mobile/app-version?platform=ios|android`
+
+The update prompt (`oneledger-mobile/src/features/app-update`). **Public**: no
+token, because a required update must also reach someone who is signed out. It
+returns build numbers and a store link, nothing about any account. Dark (404)
+unless `MOBILE_API_ENABLED === "true"`; cached for 5 minutes.
+
+```json
+{ "ok": true, "platform": "android", "minBuild": 12, "latestBuild": 13,
+  "storeUrl": "https://play.google.com/store/apps/details?id=me.oneledger.companion" }
+```
+
+Set per platform in Vercel (web project), then redeploy:
+
+| Variable | Effect |
+| --- | --- |
+| `MOBILE_IOS_MIN_BUILD` / `MOBILE_ANDROID_MIN_BUILD` | Builds **below** this see a full-screen "Update OneLedger to continue" with only an Update button. |
+| `MOBILE_IOS_LATEST_BUILD` / `MOBILE_ANDROID_LATEST_BUILD` | Builds below this see a dismissible "new version available" card. "Later" is remembered on the phone until a higher latest build is set. Never below the minimum. |
+| `MOBILE_IOS_STORE_URL` / `MOBILE_ANDROID_STORE_URL` | Where Update goes (https only). iOS: `https://apps.apple.com/app/id6846672560`; Android: `https://play.google.com/store/apps/details?id=me.oneledger.companion`. |
+
+- Builds are the **native build numbers** (iOS `ios.buildNumber`, Android
+  `android.versionCode` in `oneledger-mobile/app.json`), not the `1.0.0` version
+  string, which several builds share. Bump them for every store build
+  (`eas.json` has `autoIncrement: false`).
+- Unset, malformed, unreachable or no store link means **no prompt**: the app
+  never blocks on a policy it cannot read. Development builds never check.
+- Only builds that include this code check. Builds made before it ignore every setting.
+- Raise the minimum only once the new build is live in the store for everyone
+  it would block, or they are locked out with nowhere to update from.
+
 ## `POST /api/mobile/pay/intents`
 
 Prepare a **draft payment** ("Pay X again") for the app. The first mobile
