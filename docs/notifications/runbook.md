@@ -48,7 +48,13 @@ provider, secret or paid dependency is introduced.
 - Per campaign: Pause or Cancel.
 - Scheduler: `select cron.unschedule('engagement-campaigns');`
 - Schema: the migrations are additive. `goal.milestone` can be stopped with
-  `drop trigger notify_goal_milestone on public.financial_goals;`. Reverting
+  `drop trigger notify_goal_milestone on public.financial_goals;`. The alerts
+  from `20270404000000` stop the same way: `notify_large_transaction_insert` and
+  `notify_large_transaction_settled` on `transactions`, `zz_notify_goal_contribution`
+  on `goal_contributions`, `notify_owner_change` on `workspace_memberships`,
+  `notify_source_sharing_change` on `source_space_links`,
+  `notify_daily_report_ready` on `report_runs`. Summaries:
+  `select cron.unschedule('period-summaries');`. Reverting
   `claim_notification_pushes` means re-applying its body from
   `20261221000000_push_devices.sql`. Do not drop columns on `notifications`
   in production; stop writing them instead.
