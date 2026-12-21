@@ -9,7 +9,7 @@ import { LegalPage, LegalSection, legalList, legalBody, legalLink, PrivacyEmail 
 // source of truth for the wording; docs/policy-compliance/ maps it to the
 // store forms. Change what is collected => change this text in the same PR.
 
-export const PRIVACY_LAST_UPDATED = "16 December 2026";
+export const PRIVACY_LAST_UPDATED = "21 December 2026";
 
 export function PrivacyPolicy() {
   return (
@@ -31,7 +31,16 @@ export function PrivacyPolicy() {
           <li>
             <strong>Account:</strong> your email address, password (stored only
             in protected form), two-step verification settings, display name,
-            preferences and, if you add one, a profile photo.
+            preferences, the avatar or sticker you choose and, if you add one, a
+            profile photo.
+          </li>
+          <li>
+            <strong>Gender (optional):</strong> in the phone apps you can tell
+            us you are male or female, during setup or in Profile, or leave it
+            blank. We use it only to choose an automatic avatar and which
+            stickers to offer you. We do not use it for pricing, limits, offers
+            or eligibility, and it is not shown to other users. You can change
+            or clear it in Profile.
           </li>
           <li>
             <strong>Mobile number (optional):</strong> if you add one, we store
@@ -117,6 +126,10 @@ export function PrivacyPolicy() {
         <ul className={legalList}>
           <li>To run your account and show your records, budgets and reports.</li>
           <li>To recognise, categorise and match transactions.</li>
+          <li>
+            To choose an automatic avatar and the stickers we offer you, if you
+            give your gender.
+          </li>
           <li>To send the alerts and emails you ask for, and account notices.</li>
           <li>To keep the service secure, prevent abuse and fix problems.</li>
           <li>

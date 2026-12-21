@@ -42,6 +42,28 @@ tracking"**.
 the former; account numbers are the latter. OneLedger receives no card numbers
 and no billing credentials.
 
+## Gender, build 4 (prepared 21 December 2026, owner to approve)
+
+Nothing has been entered or published. Publish before submitting build 4.
+
+| Question | Answer |
+|---|---|
+| Data type | **Other Data > Other Data Types** |
+| Collected | Yes. Optional in the app, but stored with the account, so Apple's optional-disclosure exception does not apply |
+| Purposes | App Functionality and Product Personalization |
+| Linked to the user | Yes |
+| Used for tracking | No |
+
+Apple names no gender type, and its "Sensitive Info" list (race or ethnicity,
+sexual orientation, pregnancy, disability, beliefs, union membership, politics,
+genetics, biometrics) does not include it. "Other Data Types" covers anything not
+named. Checked at developer.apple.com/app-store/app-privacy-details on
+21 December 2026.
+
+Sticker skin tone is part of the chosen avatar id, is used only to draw it, and
+is **not** declared as Sensitive Info. It must not be used to infer anything
+about a person. Owner to confirm this judgment.
+
 ## Not recommended
 
 | Type | Reason |

@@ -5,7 +5,7 @@ export type LegalDocument = { title: string; updated: string; sections: { title:
 export const PRIVACY_EMAIL = "privacy@cybersafehills.com";
 export const PRIVACY_POLICY = {
   "title": "OneLedger Privacy Policy",
-  "updated": "16 December 2026",
+  "updated": "21 December 2026",
   "sections": [
     {
       "title": null,
@@ -26,7 +26,12 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "Account:",
-          "text": " your email address, password (stored only in protected form), two-step verification settings, display name, preferences and, if you add one, a profile photo."
+          "text": " your email address, password (stored only in protected form), two-step verification settings, display name, preferences, the avatar or sticker you choose and, if you add one, a profile photo."
+        },
+        {
+          "kind": "bullet",
+          "term": "Gender (optional):",
+          "text": " in the phone apps you can tell us you are male or female, during setup or in Profile, or leave it blank. We use it only to choose an automatic avatar and which stickers to offer you. We do not use it for pricing, limits, offers or eligibility, and it is not shown to other users. You can change or clear it in Profile."
         },
         {
           "kind": "bullet",
@@ -100,6 +105,11 @@ export const PRIVACY_POLICY = {
           "kind": "bullet",
           "term": "",
           "text": "To recognise, categorise and match transactions."
+        },
+        {
+          "kind": "bullet",
+          "term": "",
+          "text": "To choose an automatic avatar and the stickers we offer you, if you give your gender."
         },
         {
           "kind": "bullet",
