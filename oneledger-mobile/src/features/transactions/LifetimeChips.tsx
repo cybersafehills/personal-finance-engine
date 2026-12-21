@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -27,12 +28,13 @@ export function LifetimeChips({
 }) {
   const styles = useStyles();
   const [open, setOpen] = useState<Kind | null>(null);
+  const t = useMessages().activity.txn;
   if (totals.count === 0) return null;
 
   const chip = (kind: Kind, amountRwf: number) => (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Total ${kind} through OneLedger: ${formatRwf(amountRwf)}. More information`}
+      accessibilityLabel={(kind === "sent" ? t.totalSent : t.totalReceived)(formatRwf(amountRwf))}
       accessibilityState={{ expanded: open === kind }}
       onPress={() => setOpen(open === kind ? null : kind)}
       hitSlop={hitSlopFor(22)}

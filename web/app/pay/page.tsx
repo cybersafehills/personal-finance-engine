@@ -18,6 +18,8 @@ import { statusLabel, statusTone } from "../../lib/pay/state";
 import { getActiveWorkspaceId, getUiPreferences } from "../../lib/queries";
 import { messages } from "../../lib/ussd/messages";
 import { APP_EXPERIENCE_COPY } from "../../shared/app-experience";
+import { phoneVerificationForSession } from "../../lib/phone-numbers/gate";
+import { listPhoneNumbers } from "../../lib/phone-numbers/service";
 
 export const dynamic = "force-dynamic";
 
@@ -39,10 +41,12 @@ export default async function PayHomePage() {
   const assisted = isAssistedPayEnabled(workspaceId);
   const directory = isUssdDirectoryEnabled(workspaceId);
   const activityOn = isPaymentIntentSurfaceEnabled(workspaceId);
-  const [prefs, contacts, activity] = await Promise.all([
+  const phoneCheck = await phoneVerificationForSession().catch(() => false);
+  const [prefs, contacts, activity, phones] = await Promise.all([
     getUiPreferences(),
     assisted ? getHomeQuickContacts() : Promise.resolve(null),
     activityOn ? getPaymentActivity({ limit: RECENT }) : Promise.resolve([]),
+    phoneCheck ? listPhoneNumbers().catch(() => []) : Promise.resolve([]),
   ]);
   const masked = prefs.privacyMode;
 
@@ -62,6 +66,16 @@ export default async function PayHomePage() {
         subtitle="Prepare a payment or find a USSD code."
         action={<OpenPayLauncherButton />}
       />
+
+      {phoneCheck && phones.length === 0 ? (
+        <Link
+          href="/settings/phone-numbers"
+          className="flex min-h-14 flex-col justify-center rounded-card border border-border-subtle bg-surface px-4 py-3 text-sm hover:border-accent focus-visible:border-accent"
+        >
+          <span className="font-medium text-text-primary">Add your mobile number</span>
+          <span className="text-xs text-text-muted">Verify the phone you pay with.</span>
+        </Link>
+      ) : null}
 
       <section aria-labelledby="pay-actions" className="flex flex-col gap-2">
         <h2 id="pay-actions" className="text-sm font-semibold text-text-primary">Payments and services</h2>

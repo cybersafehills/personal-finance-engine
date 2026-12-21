@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { buildTelHref, fillUssdTemplate, type ParamSpec } from "./capability";
 
 // The eKash transfer code: *182*1*2*<receiver's ID>*<amount>#. eKash is the national
@@ -23,7 +24,7 @@ export function normalizeAccountReference(value: string): string | null {
 
 export function buildEkashCode(receiver: string, amount: string): EkashCode {
   const normalized = normalizeAccountReference(receiver);
-  if (!normalized) return { ok: false, error: "Enter the phone or account number using letters, digits, dots, dashes, underscores or slashes. Do not include * or #." };
+  if (!normalized) return { ok: false, error: getMessages().connect.ussd.ekashBadNumber };
   // This route supports account formats beyond the directory's generic account_reference rule.
   const filled = fillUssdTemplate(EKASH_TEMPLATE.replace("{receiver}", normalized), { amount: amount.trim() }, SPECS);
   return filled.ok ? { ok: true, display: filled.display, telHref: buildTelHref(filled.dial) } : { ok: false, error: filled.error };
@@ -32,5 +33,5 @@ export function buildEkashCode(receiver: string, amount: string): EkashCode {
 /** What gets shared or copied: the code, and the user's own reference when they typed one. */
 export function ekashShareText(code: string, reference: string): string {
   const ref = reference.trim();
-  return ref ? `${code}\nReference: ${ref}` : code;
+  return ref ? `${code}\n${getMessages().connect.ussd.ekashReference(ref)}` : code;
 }

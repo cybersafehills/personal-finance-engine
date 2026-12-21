@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 export const PARTNER_CATEGORIES = ["Connectivity", "Learning", "Banking"] as const;
 export type PartnerCategory = typeof PARTNER_CATEGORIES[number];
 export type PartnerOffer = {
@@ -20,7 +21,7 @@ export const PREVIEW_OFFERS: readonly PartnerOffer[] = [
   { id: "example-bank", homeFeatured: true, brandId: "example-bank", brand: "Example Bank", category: "Banking", title: "Understand your account options", benefit: "Explore the provider’s account features, eligibility and fees.", eligibility: "Adults in Rwanda; provider identity and eligibility checks would apply.", terms: "Fictional financial promotion. No real account is offered. Review fees and eligibility before choosing a provider.", destination: "https://example.com/accounts", endsOn: "2026-12-31", country: "Rwanda", language: "English", financialDisclosure: "This paid placement is not a OneLedger recommendation or a guarantee. No return is promised. Financial-provider identity, authorization and claims require separate review before any real campaign can run.", brandColour: "#FFD400", brandText: "dark", website: "https://example.com" },
 ];
 export type PreviewScenario = "returning" | "first-visit" | "daily-cap" | "weekly-cap";
-export const PLACEMENT_IDS = ["home", "pay-person", "pay-merchant", "plan", "transactions"] as const;
+export const PLACEMENT_IDS = ["home", "pay-person", "pay-merchant", "plan", "transactions", "more"] as const;
 export type PlacementId = typeof PLACEMENT_IDS[number];
 /**
  * Creative formats, sized like Apple's own widgets so they sit naturally on iPhone:
@@ -38,6 +39,7 @@ export const PLACEMENT_LABELS: Record<PlacementId, { label: string; where: strin
   "pay-merchant": { label: "Pay a merchant", where: "Below the Prepare payment button" },
   plan: { label: "Plan", where: "Under the header" },
   transactions: { label: "Transactions", where: "Under the header, above the list" },
+  more: { label: "More", where: "Between the sections of the More tab" },
 };
 export const DEFAULT_ROTATION_SECONDS = 5;
 export const INTERVAL_CHOICES = [3, 5, 8, 12] as const;
@@ -46,7 +48,7 @@ export type PlacementPosition = "top" | "bottom";
 export type PlacementConfig = { enabled: boolean; format: PlacementFormat; mode: "static" | "carousel"; intervalSec: number; loop: boolean; offerIds: string[]; position: PlacementPosition };
 export function initialPlacements(): Record<PlacementId, PlacementConfig> {
   const base = (format: PlacementFormat): PlacementConfig => ({ enabled: true, format, mode: "carousel", intervalSec: DEFAULT_ROTATION_SECONDS, loop: true, offerIds: [], position: "bottom" });
-  return { home: base("wide"), "pay-person": base("square"), "pay-merchant": base("square"), plan: base("bar"), transactions: base("bar") };
+  return { home: base("wide"), "pay-person": base("square"), "pay-merchant": base("square"), plan: base("bar"), transactions: base("bar"), more: base("wide") };
 }
 export type PartnerPreviewState = {
   placements: Record<PlacementId, PlacementConfig>;
@@ -61,12 +63,13 @@ export function eligiblePreviewOffers(state: PartnerPreviewState, today: string,
   return catalog.filter(offer => offer.endsOn >= today && offer.language === state.language && !state.hiddenBrands.includes(offer.brandId));
 }
 export function previewHomeReason(state: PartnerPreviewState, today: string): string | null {
-  if (!state.enabled) return "Sponsored content is off.";
-  if (!state.homeEnabled) return "Home promotions are off. Offers & partners remains available.";
-  if (state.scenario === "first-visit") return "No Home promotion during the first three sessions.";
-  if (state.scenario === "daily-cap") return "Daily limit reached: no additional Home promotion today.";
-  if (state.scenario === "weekly-cap") return "Weekly limit reached: three Home exposures this week.";
-  if (state.dismissedUntil && state.dismissedUntil > today) return `Home promotions paused until ${state.dismissedUntil}.`;
+  const m = getMessages().growth.partners;
+  if (!state.enabled) return m.off;
+  if (!state.homeEnabled) return m.homeOff;
+  if (state.scenario === "first-visit") return m.homeFirstVisit;
+  if (state.scenario === "daily-cap") return m.homeDailyCap;
+  if (state.scenario === "weekly-cap") return m.homeWeeklyCap;
+  if (state.dismissedUntil && state.dismissedUntil > today) return m.homePaused(state.dismissedUntil);
   return null;
 }
 export function previewHomeOffer(state: PartnerPreviewState, today: string, catalog: readonly PartnerOffer[] = PREVIEW_OFFERS) {
@@ -81,12 +84,13 @@ export function sevenDaysAfter(day: string): string {
 
 /** Why a placement shows nothing right now, or null when it may show. Delivery states apply to every placement. */
 export function placementReason(state: PartnerPreviewState, id: PlacementId, today: string): string | null {
-  if (!state.enabled) return "Sponsored content is off.";
-  if (!state.placements[id].enabled) return `${PLACEMENT_LABELS[id].label} placement is switched off by the platform.`;
+  const m = getMessages().growth.partners;
+  if (!state.enabled) return m.off;
+  if (!state.placements[id].enabled) return m.placementOff(m.placements[id] ?? PLACEMENT_LABELS[id].label);
   if (id === "home") return previewHomeReason(state, today);
-  if (state.scenario === "first-visit") return "No promotions during the first three sessions.";
-  if (state.scenario === "daily-cap") return "Daily limit reached: no additional promotion today.";
-  if (state.scenario === "weekly-cap") return "Weekly limit reached: three exposures this week.";
+  if (state.scenario === "first-visit") return m.firstVisit;
+  if (state.scenario === "daily-cap") return m.dailyCap;
+  if (state.scenario === "weekly-cap") return m.weeklyCap;
   return null;
 }
 /** Offers a placement rotates through, in the owner's chosen order. Home keeps its featured-only rule. */
@@ -106,10 +110,11 @@ export function nextIndex(current: number, count: number, loop: boolean): number
 
 /** Fictional design-review offers carry an example- id and are labelled as examples; real approved offers are not. */
 export const isExampleOffer = (offer: PartnerOffer) => offer.id.startsWith("example-");
-export const sponsorLabel = (offer: PartnerOffer) => (isExampleOffer(offer) ? "Sponsored · example" : "Sponsored");
+export const sponsorLabel = (offer: PartnerOffer) => (isExampleOffer(offer) ? getMessages().growth.partners.sponsoredExample : getMessages().growth.partners.sponsored);
 
-export type PartnerFeed = { enabled: boolean; placements: Record<PlacementId, PlacementConfig>; offers: PartnerOffer[] };
-export const EMPTY_FEED: PartnerFeed = { enabled: false, placements: initialPlacements(), offers: [] };
+/** `measure`: the owner has switched on anonymous offer counts (shown, opened, tapped through; never who). */
+export type PartnerFeed = { enabled: boolean; measure: boolean; placements: Record<PlacementId, PlacementConfig>; offers: PartnerOffer[] };
+export const EMPTY_FEED: PartnerFeed = { enabled: false, measure: false, placements: initialPlacements(), offers: [] };
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown, max: number) => (typeof v === "string" && v.trim().length > 0 && v.length <= max ? v : null);
 const hexColour = (v: unknown) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : undefined);
@@ -150,5 +155,5 @@ export function parsePartnerFeed(raw: unknown): PartnerFeed {
     if (category === "Banking" && !disclosure) continue;
     offers.push({ id, brandId, brand, category, title, benefit, eligibility, terms, destination, endsOn, country: text(row.country, 60) ?? "Rwanda", language: text(row.language, 20) ?? "English", homeFeatured: row.homeFeatured === true, financialDisclosure: disclosure , brandColour: hexColour(row.brandColour), brandColourAlt: hexColour(row.brandColourAlt), brandText: row.brandText === "dark" ? "dark" : "light", logo: creativeUrl(row.logo), website: httpsLink(row.website), appUrl: httpsLink(row.appUrl), assets: parseAssets(row.assets) });
   }
-  return { enabled: true, placements, offers };
+  return { enabled: true, measure: raw.measure === true, placements, offers };
 }

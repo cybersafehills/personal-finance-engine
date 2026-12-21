@@ -1,4 +1,6 @@
+import { liveTable } from "@/features/spaces/live-words";
 import type { ServiceCodeListItem } from "@/features/ussd/types";
+import { getMessages } from "@/i18n/messages";
 
 // "My Banks": the USSD directory turned around, starting from the bank or wallet
 // you are paying with. Pure: everything comes from the published directory, so a
@@ -7,12 +9,9 @@ import type { ServiceCodeListItem } from "@/features/ussd/types";
 export type BankKind = "bank" | "mfi" | "mno";
 export type BankProvider = { slug: string; name: string; kind: BankKind; functions: ServiceCodeListItem[] };
 
-export const KIND_TITLES: Record<BankKind, string> = {
-  bank: "Banks",
-  mfi: "Savings & microfinance",
-  mno: "Mobile Money",
-};
-export const BANK_KINDS = Object.keys(KIND_TITLES) as BankKind[];
+export const BANK_KINDS: BankKind[] = ["bank", "mfi", "mno"];
+/** Read when used, so the titles follow the chosen language. */
+export const KIND_TITLES: Record<BankKind, string> = liveTable(BANK_KINDS, (w, kind) => w.banks.kind[kind]);
 
 /** Names people use that the directory's own names don't contain. */
 const ALIASES: Record<string, string> = {
@@ -58,11 +57,12 @@ export const hasMainMenu = (provider: BankProvider) => provider.functions.some((
 export const needsDetails = (code: ServiceCodeListItem) => code.acceptsParameters || code.template.includes("{");
 
 export function functionLabel(code: ServiceCodeListItem, provider: BankProvider): string {
-  if (code.intent === "open_menu") return `Open ${provider.name} menu`;
+  const words = getMessages().spaces.banks;
+  if (code.intent === "open_menu") return words.openMenu(provider.name);
   if (code.intent === "ekash_transfer") {
     // MTN has both: one that takes the receiver and amount, and the bare eKash menu.
     const alsoFilled = !needsDetails(code) && provider.functions.some((f) => f.intent === "ekash_transfer" && needsDetails(f));
-    return alsoFilled ? "Open the eKash menu" : "Send with eKash";
+    return alsoFilled ? words.openEkash : words.sendEkash;
   }
   return code.name;
 }

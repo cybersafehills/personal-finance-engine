@@ -4,12 +4,13 @@ import { Platform, StyleSheet, View } from "react-native";
 
 import { ProviderLogo } from "@/components/brand/ProviderLogo";
 import { PressableScale, Text } from "@/components/ds";
+import { useMessages } from "@/i18n/messages";
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { serviceLogo } from "../../../../web/shared/institutions";
 import { friendlyTemplate, spokenTemplate } from "./text";
-import { CATEGORY_LABELS, type ServiceCodeListItem } from "./types";
+import { categoryLabel, type ServiceCodeListItem } from "./types";
 
 /** One place every list of codes opens a code from: search results, favourites, recents. */
 export function openUssdCode(slug: string) {
@@ -39,12 +40,13 @@ export function UssdRow({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const words = useMessages().connect.ussd;
   return (
     <View style={[styles.row, !first && styles.divider]}>
       <PressableScale
         accessibilityRole="link"
         accessibilityLabel={code.name}
-        accessibilityHint={`${code.provider}. ${spokenTemplate(code.template)}. Opens the code`}
+        accessibilityHint={words.rowHint(code.provider, spokenTemplate(code.template))}
         disabled={readOnly}
         accessibilityState={{ disabled: readOnly }}
         onPress={() => openUssdCode(code.slug)}
@@ -58,7 +60,7 @@ export function UssdRow({
               <Text variant="caption" numberOfLines={1} style={styles.mono}>{friendlyTemplate(code.template)}</Text>
             </View>
             <Text variant="caption" color="textSecondary" numberOfLines={1} style={styles.sub}>
-              {[code.provider, CATEGORY_LABELS[code.category]].filter(Boolean).join(" · ")}
+              {[code.provider, categoryLabel(code.category)].filter(Boolean).join(" · ")}
             </Text>
           </View>
         </View>
@@ -66,7 +68,7 @@ export function UssdRow({
       {!readOnly ? (
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel={favourite ? `Remove ${code.name} from favourites` : `Add ${code.name} to favourites`}
+          accessibilityLabel={favourite ? words.removeNamed(code.name) : words.addNamed(code.name)}
           accessibilityState={{ selected: favourite }}
           onPress={() => onStar(code, favourite)}
           style={styles.star}

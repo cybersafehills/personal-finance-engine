@@ -1,29 +1,33 @@
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { TextInputInstance } from "react-native";
 
 import { AuthButton, AuthCompanyLine, AuthField, AuthLink, AuthNotice, AuthScene } from "@/features/auth/AuthScene";
 import { useSession } from "@/features/auth/SessionProvider";
 import { signInProblem, type SignInProblem } from "@/features/auth/sign-in-problem";
 import { useLock } from "@/features/lock/LockProvider";
 import { takePendingSignUp } from "@/features/welcome/pending-sign-up";
+import { getMessages, useMessages } from "@/i18n";
 import { config, isConfigured } from "@/lib/config";
-import { COMPANY_LINE } from "../../../web/shared/company";
 
 export default function SignIn() {
   // "Create account" on the welcome pages lands here first, then opens sign-up.
   useEffect(() => { if (takePendingSignUp()) router.push(config.growthOnboarding ? "/get-started" : "/sign-up"); }, []);
+  const m = useMessages();
+  const t = m.signIn;
   const { signIn } = useSession();
   const { releaseAfterSignIn } = useLock();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const passwordField = useRef<TextInputInstance>(null);
   const [problem, setProblem] = useState<SignInProblem | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit() {
     if (busy) return;
     if (!email.trim() || !password) {
-      setProblem({ kind: "inline", message: "Enter your email and password." });
+      setProblem({ kind: "inline", message: getMessages().signIn.missing });
       return;
     }
     setBusy(true);
@@ -34,7 +38,7 @@ export default function SignIn() {
       setPassword("");
       releaseAfterSignIn();
     } catch {
-      setProblem({ kind: "unreachable", title: "Couldn't sign in", message: "Check your connection and try again." });
+      setProblem({ kind: "unreachable", title: getMessages().signIn.unreachableTitle, message: getMessages().signIn.unreachable });
     } finally { setBusy(false); }
   }
 
@@ -44,18 +48,18 @@ export default function SignIn() {
 
   return (
     <AuthScene
-      title="Welcome back"
-      subtitle="Sign in to see your money."
-      footer={<AuthCompanyLine>{COMPANY_LINE}</AuthCompanyLine>}
+      title={t.title}
+      subtitle={t.sub}
+      footer={<AuthCompanyLine>{m.common.companyLine}</AuthCompanyLine>}
     >
       {!isConfigured ? (
-        <AuthNotice title="Not connected" message="This build isn't connected to OneLedger yet. Add the EXPO_PUBLIC_ values to .env.local and restart." tone="attention" />
+        <AuthNotice title={t.notConnectedTitle} message={t.notConnectedDev} tone="attention" />
       ) : null}
 
       {notice ? <AuthNotice title={notice.title} message={notice.message} tone={paused ? "attention" : "plain"} /> : null}
 
       <AuthField
-        label="Email"
+        label={m.common.email}
         value={email}
         onChangeText={setEmail}
         placeholder="you@example.com"
@@ -65,12 +69,15 @@ export default function SignIn() {
         keyboardType="email-address"
         textContentType="username"
         returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordField.current?.focus()}
       />
       <AuthField
-        label="Password"
+        ref={passwordField}
+        label={m.common.password}
         value={password}
         onChangeText={setPassword}
-        placeholder="Your password"
+        placeholder={t.passwordPlaceholder}
         secret
         autoCapitalize="none"
         autoComplete="current-password"
@@ -82,16 +89,16 @@ export default function SignIn() {
 
       {problem?.kind === "inline" && /not confirmed/i.test(problem.message) ? (
         <AuthLink
-          label="Enter the code from your email"
+          label={t.codeLabel}
           onPress={() => router.push({ pathname: "/verify-email", params: { email: email.trim().toLowerCase() } })}
         />
       ) : null}
 
       {/* The reset link only completes in the browser that asked for it, so this opens the web page. */}
-      {config.apiBaseUrl ? <AuthLink label="Forgot password?" align="end" onPress={() => open("/auth/reset-password")} /> : null}
+      {config.apiBaseUrl ? <AuthLink label={t.forgot} align="end" onPress={() => open("/auth/reset-password")} /> : null}
 
-      <AuthButton label={notice?.kind === "unreachable" ? "Try again" : "Sign in"} loading={busy} onPress={submit} />
-      <AuthLink lead="New here?" label="Create an account" onPress={() => router.push(config.growthOnboarding ? "/get-started" : "/sign-up")} />
+      <AuthButton label={notice?.kind === "unreachable" ? t.tryAgain : t.submit} loading={busy} onPress={submit} />
+      <AuthLink lead={t.newHere} label={t.create} onPress={() => router.push(config.growthOnboarding ? "/get-started" : "/sign-up")} />
     </AuthScene>
   );
 }

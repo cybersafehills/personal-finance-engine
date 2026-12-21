@@ -4,6 +4,7 @@ import "server-only";
 import { billingAppleEnabled } from "./billing/config";
 import { isFinancialStatementsEnabled } from "./financial-statements";
 import { isBillsEnabled } from "./bills/gate";
+import { isRecurringPaymentsEnabled } from "./recurring/gate";
 import { isBusinessSurfacesEnabled } from "./experience-mode/gate";
 import { isIntelligenceEnabled } from "./intelligence/insights";
 import { isDeveloperApiEnabled, isIntegrationsEnabled } from "./integrations/gate";
@@ -18,6 +19,9 @@ import {
 import { isSpacesEnabled } from "./spaces/gate";
 import { isAppExperienceEnabled } from "./app-experience/gate";
 import { isPaymentRequestsEnabledForWorkspace } from "./payment-requests/owner";
+import { isLenderSummaryEnabled } from "./lender-summary-flag";
+import { isAiAssessmentEnabled } from "./ai/assessment-flag";
+import { isCreditsEnabled } from "./credits/server";
 
 // Which optional surfaces are switched on for the caller's workspace, so the
 // mobile app can show a feature only when it will actually work (GET
@@ -35,6 +39,11 @@ export type MobileConfig = {
   pay: boolean;
   assistedPay: boolean;
   ussdDirectory: boolean;
+  /** The server prepares airtime and electricity payments and keeps meters.
+   *  An app talking to an older server falls back to the USSD directory. */
+  utilityPayments: boolean;
+  /** Mobile numbers can be verified by text message (/api/mobile/phones). */
+  phoneVerification: boolean;
   scanToPay: boolean;
   /** "Save On": a payment sent as several transfers. */
   paySplits: boolean;
@@ -46,6 +55,8 @@ export type MobileConfig = {
   statements: boolean;
   insights: boolean;
   bills: boolean;
+  /** Recurring payments and income. Dark unless RECURRING_PAYMENTS_ENABLED=true. */
+  recurring: boolean;
   spaces: boolean;
   integrations: boolean;
   developer: boolean;
@@ -54,9 +65,15 @@ export type MobileConfig = {
   subscriptions: boolean;
   /** App Experience (Classic / Express). Dark unless APP_EXPERIENCE_ENABLED=true. */
   appExperience: boolean;
+  /** Lender summary (paid, credits only). Dark unless LENDER_SUMMARY_ENABLED=true. */
+  lenderSummary: boolean;
+  /** On-demand AI assessment (paid, credits only). Dark unless AI_ASSESSMENT_ENABLED=true. */
+  aiAssessment: boolean;
+  /** OneLedger Credits (balance, history, Buy credits). Dark unless CREDITS_ENABLED=true. */
+  credits: boolean;
 };
 
-export function mobileConfig(workspaceId: string | null): MobileConfig {
+export function mobileConfig(workspaceId: string | null, phoneVerification = false): MobileConfig {
   return {
     fold: process.env.MOBILE_FOLD_ENABLED !== "false",
     wallets: isOneLedger3FlagEnabled(process.env, "BALANCE_PROVENANCE", workspaceId),
@@ -65,6 +82,8 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
     pay: isPayServicesEnabled(workspaceId),
     assistedPay: isAssistedPayEnabled(workspaceId),
     ussdDirectory: isUssdDirectoryEnabled(workspaceId),
+    utilityPayments: process.env.UTILITY_FIXED_CODES_ENABLED === "true" && isAssistedPayEnabled(workspaceId),
+    phoneVerification,
     scanToPay: isScanToPayEnabled(workspaceId),
     paySplits: isPaySplitsEnabled(workspaceId),
     trustedRecipients: isTrustedRecipientsEnabled(workspaceId),
@@ -80,6 +99,7 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
     statements: isFinancialStatementsEnabled(),
     insights: isIntelligenceEnabled(workspaceId),
     bills: isBillsEnabled(workspaceId),
+    recurring: isRecurringPaymentsEnabled(workspaceId),
     spaces: isSpacesEnabled(workspaceId),
     integrations: isIntegrationsEnabled(workspaceId),
     developer: isDeveloperApiEnabled(workspaceId),
@@ -87,5 +107,8 @@ export function mobileConfig(workspaceId: string | null): MobileConfig {
     // Selling needs both the switch and the certificate that verifies a payment.
     subscriptions: billingAppleEnabled() && Boolean(process.env.APPLE_ROOT_CA_PEM),
     appExperience: isAppExperienceEnabled(workspaceId),
+    lenderSummary: isLenderSummaryEnabled(),
+    aiAssessment: isAiAssessmentEnabled(),
+    credits: isCreditsEnabled(),
   };
 }

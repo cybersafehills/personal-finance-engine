@@ -2,22 +2,22 @@
 // workspace page, but follows what the database actually allows (the web shows
 // role and remove controls to admins too, and the database then refuses them).
 
+import { getMessages } from "@/i18n/messages";
+
+import { liveOption } from "./live-words";
+
 export type MemberRole = "owner" | "admin" | "member" | "viewer";
 export type InviteRole = "admin" | "member" | "viewer";
 
-export const ROLE_OPTIONS: readonly { value: MemberRole; label: string }[] = [
-  { value: "owner", label: "Owner" },
-  { value: "admin", label: "Admin" },
-  { value: "member", label: "Member" },
-  { value: "viewer", label: "Viewer" },
-];
+/** Labels are read when drawn, so they follow the chosen language. */
+export const ROLE_OPTIONS: readonly { value: MemberRole; label: string }[] = (["owner", "admin", "member", "viewer"] as const).map(
+  (role) => liveOption(role, (w) => w.spaces.members.role[role]),
+);
 
 /** What an invite can grant: never owner. */
-export const INVITE_ROLE_OPTIONS: readonly { value: InviteRole; label: string }[] = [
-  { value: "admin", label: "Admin" },
-  { value: "member", label: "Member" },
-  { value: "viewer", label: "Viewer" },
-];
+export const INVITE_ROLE_OPTIONS: readonly { value: InviteRole; label: string }[] = (["admin", "member", "viewer"] as const).map(
+  (role) => liveOption(role, (w) => w.spaces.members.role[role]),
+);
 
 export type Member = {
   membershipId: string;
@@ -44,7 +44,7 @@ export function asRole(value: unknown): MemberRole {
 }
 
 export function roleLabel(role: MemberRole): string {
-  return ROLE_OPTIONS.find((r) => r.value === role)?.label ?? "Viewer";
+  return getMessages().spaces.spaces.members.role[isRole(role) ? role : "viewer"];
 }
 
 /** Owners and admins can invite and cancel invites (has_space_capability members.manage). */
@@ -64,14 +64,16 @@ export function canEditRow(myRole: string | null | undefined, member: Pick<Membe
 
 /** "You", the directory's display name, or "Member 1a2b3c4d" as the web shows. */
 export function memberLabel(member: Member, names: ReadonlyMap<string, string>): string {
-  if (member.isSelf) return "You";
+  const words = getMessages().spaces.spaces.members;
+  if (member.isSelf) return words.you;
   const name = names.get(member.userId)?.trim();
-  return name ? name : `Member ${member.userId.slice(0, 8)}`;
+  return name ? name : words.memberId(member.userId.slice(0, 8));
 }
 
 /** Short sentence for the invite expiry line. */
 export function inviteExpiryLabel(invite: Pick<PendingInvite, "expired" | "expiresAt">, format: (iso: string) => string): string {
-  return invite.expired ? "Expired" : `Expires ${format(invite.expiresAt)}`;
+  const words = getMessages().spaces.spaces.members;
+  return invite.expired ? words.expired : words.expires(format(invite.expiresAt));
 }
 
 /** Same loose rule as the server; the invite email is the real check. */
@@ -82,7 +84,6 @@ export function isPlausibleEmail(input: string): boolean {
 
 /** What to tell the inviter once the server has created the invite. */
 export function inviteOutcomeText(email: string, emailSent: boolean): string {
-  return emailSent
-    ? `We emailed an invite to ${email}.`
-    : `We couldn't email ${email}. Share the link yourself; it won't be shown again.`;
+  const words = getMessages().spaces.spaces.members;
+  return emailSent ? words.emailed(email) : words.notEmailed(email);
 }

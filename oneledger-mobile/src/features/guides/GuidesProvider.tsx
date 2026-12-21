@@ -1,3 +1,5 @@
+import { useLocale } from "@/i18n/store";
+import { getMessages, useMessages } from "@/i18n/messages";
 import { router, usePathname, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState, Keyboard, Platform, View } from "react-native";
@@ -58,7 +60,10 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
   useEffect(() => { runningRef.current = running; }, [running]);
   const modeRef = useRef(mode);
   useEffect(() => { modeRef.current = mode; }, [mode]);
-  const definitions = useMemo(() => guideDefinitions(Platform.OS === "ios"), []);
+  const locale = useLocale();
+  const words = useMessages().insights.guides;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the words inside follow the locale
+  const definitions = useMemo(() => guideDefinitions(Platform.OS === "ios"), [locale]);
   const current = definitions.find(guide => guide.id === running?.id);
   const currentStep = current && running ? current.steps[running.index] : null;
 
@@ -69,14 +74,14 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
       const value = readGuides(raw);
       stateRef.current = value; setState(value); setReady(true);
     }).catch(() => {
-      if (!cancelled) { setReady(true); setNotice("Guide progress could not be loaded. You can still explore the guides."); }
+      if (!cancelled) { setReady(true); setNotice(getMessages().insights.guides.provider.loadFailed); }
     });
     return () => { cancelled = true; };
   }, [userId]);
   const update = useCallback((transform: (previous: GuideState) => GuideState) => {
     const next = transform(stateRef.current); stateRef.current = next; setState(next);
     writes.current = writes.current.then(() => deviceStore.set(guideStorageKey(userId), JSON.stringify(next))).catch(() => {
-      setNotice("Your guide progress is saved for this session. Device storage is unavailable.");
+      setNotice(getMessages().insights.guides.provider.saveFailed);
     });
   }, [userId]);
   const register = useCallback((id: string, entry: Anchor) => {
@@ -108,7 +113,7 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
     pendingNavigation.current = null; presented.current = false; setTransitioning(false);
     setRunning(null); setTarget(null); setMissing(false); setMode(null);
     visitedRoutes.current.clear();
-    if (runningRef.current || modeRef.current) setNotice("Guide paused. Resume in More → Guides & help.");
+    if (runningRef.current || modeRef.current) setNotice(getMessages().insights.guides.provider.paused);
   }, []);
   const start = useCallback((id: GuideId, replay = false) => {
     if (!ready || blocked) return;
@@ -189,7 +194,7 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
     if (!running || !current) return;
     update(previous => ({ ...previous, progress: { ...previous.progress, [running.id]: progressFor(current.steps, running.index, "completed") } }));
     setRunning(null); setTarget(null); setMissing(false); setMode(null); presented.current = false;
-    setNotice(`${current.title} complete. You can replay it in Guides & help.`);
+    setNotice(words.provider.complete(current.title));
   }
   function enter(index: number, follow?: () => void) {
     if (!running || !current) return;
@@ -218,7 +223,7 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
   function skipItem() {
     if (!running || !current) return;
     const index = nextStepIndex(current.steps, running.index);
-    if (index >= current.steps.length) { pause(); setNotice("This guide will be ready when the item is available."); }
+    if (index >= current.steps.length) { pause(); setNotice(words.provider.later); }
     else enter(index);
   }
   function back() {
@@ -243,12 +248,12 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
   const inIosSheet = Platform.OS === "ios" && currentStep?.route === "/pay-sheet";
   const spot = inIosSheet || target === WHOLE_PAGE ? null : target;
   const lastStep = !!running && !!current && running.index === current.steps.length - 1;
-  const action = mode === "welcome" ? "Show essentials" : missing ? "Skip item" : !target ? "Skip item" : lastStep ? "Done" : currentStep?.action ?? "Next";
-  const title = mode === "welcome" ? "Start with the essentials."
-    : missing ? "Nothing to show here yet" : !target ? "Finding the next item…" : currentStep?.title ?? "";
-  const body = mode === "welcome" ? "Three quick pointers to get started. Choose a short task guide whenever you need help later."
-    : missing ? current?.missing ?? "You can skip this item and return later."
-      : !target ? "Your place is saved." : currentStep?.body ?? "";
+  const action = mode === "welcome" ? words.showEssentials : missing || !target ? words.provider.skipItem : lastStep ? words.provider.done : currentStep?.action ?? words.provider.next;
+  const title = mode === "welcome" ? words.provider.startTitle
+    : missing ? words.provider.nothingTitle : !target ? words.provider.finding : currentStep?.title ?? "";
+  const body = mode === "welcome" ? words.provider.startBody
+    : missing ? current?.missing ?? words.provider.skipBody
+      : !target ? words.provider.saved : currentStep?.body ?? "";
 
   return <GuidesContext.Provider value={{ ready, state, definitions, active: !!running || !!mode, notice, register, start, offerWelcome, considerWelcome, pause, claimSuggestion, dismissSuggestion }}>
     <View style={{ flex: 1 }} accessibilityElementsHidden={overlayVisible} importantForAccessibility={overlayVisible ? "no-hide-descendants" : "auto"}>{children}</View>
@@ -256,7 +261,7 @@ function UserGuidesProvider({ userId, createdAt, children }: { userId: string; c
       visible={overlayVisible} onShow={() => { presented.current = true; }} onDismiss={flushNavigation}
       mode={mode ?? (missing ? "missing" : target ? "coach" : "loading")}
       title={title} body={body} action={action}
-      label={mode === "welcome" ? "Welcome to OneLedger" : current?.title ?? "Guide"}
+      label={mode === "welcome" ? words.provider.welcome : current?.title ?? words.provider.guide}
       step={running?.index ?? 0} total={current?.steps.length ?? 0} target={spot}
       onClose={() => { if (mode) { presented.current = false; setMode(null); } else pause(); }} onBack={back} onGuides={showGuides}
       onNext={() => {

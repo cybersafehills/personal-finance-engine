@@ -1,5 +1,8 @@
 import { supabase } from "@/api/supabase";
 import { isPlan, type Plan } from "../../../../web/shared/plans";
+import type { SpaceCreditStatus } from "./credit-balance";
+
+export type { SpaceCreditStatus } from "./credit-balance";
 
 export type PlanState = {
   /** The plan in force: the billed plan, or free access given by OneLedger if that is higher. */
@@ -31,4 +34,11 @@ export async function loadPlan(workspaceId: string, now: number = Date.now()): P
     onTrial: trialEndsAt !== null && Date.parse(trialEndsAt) > now,
     granted: isPlan(data.granted_plan) ? { plan: data.granted_plan, endsAt: (data.grant_expires_at as string | null) ?? null, earned: data.grant_source === "referral" } : null,
   };
+}
+
+export async function loadCredits(workspaceId: string): Promise<SpaceCreditStatus | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("pricing_credit_status", { p_workspace: workspaceId });
+  if (error || !data || typeof data !== "object") return null;
+  return data as SpaceCreditStatus;
 }

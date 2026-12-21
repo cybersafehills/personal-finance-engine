@@ -32,6 +32,6 @@ test("a product sold at one price has no previous price", () => {
 });
 
 test("labels and amounts", () => {
-  assert.equal(productName(product), "VIP · Monthly");
+  assert.equal(productName(product), "Personal Plus · Monthly");
   assert.equal(formatRwf(180000), "RWF 180,000");
 });

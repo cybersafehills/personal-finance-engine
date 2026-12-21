@@ -19,7 +19,7 @@ export async function getPayerServiceCode(
     const { data, error } = await supabaseServer()
       .from("service_codes")
       .select(
-        `ussd_template, accepts_parameters,
+        `state, ussd_template, accepts_parameters,
          parameters:service_code_parameters(key, kind, required, format_regex, min_length, max_length)`,
       )
       .eq("intent", intent)

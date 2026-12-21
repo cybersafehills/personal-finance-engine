@@ -2,7 +2,8 @@ import { Card, DataTable, EmptyState, ErrorState, KpiCard, PageHeader, Unavailab
 import { ShareBars } from "../../../../components/ui/charts";
 import { LiveRefresh } from "../../../../components/LiveRefresh";
 import { requireSession } from "../../../../lib/console/access";
-import { formatRwf, productName } from "../../../../lib/console/pricing";
+import { formatUsd } from "../../../../../web/shared/pricing-policy";
+import { productName } from "../../../../lib/console/pricing";
 import { ACTIVE_STATES, listValuePerMonth, PROVIDER_LABELS } from "../../../../lib/console/revenue";
 import { loadRevenue } from "../../../../lib/console/revenue-load";
 import { formatCount, humanizeAction } from "../../../../lib/format";
@@ -30,9 +31,9 @@ export default async function RevenueAnalyticsPage() {
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Verified subscriptions" value={formatCount(total)} hint="All states, provider-confirmed" />
         <KpiCard label="Active or trialing" value={formatCount(active)} hint={active ? "Paying or in a verified trial" : "None yet"} />
-        <KpiCard label="Recurring value at list price" value={value ? formatRwf(value.monthly) : <span className="text-xl text-text-3">No data</span>}
-          hint={value ? `per month, ${value.active} active · not cash collected` : "Needs at least one active verified subscription"}
-          help="Active verified subscriptions × today's list price, with weekly and yearly prices converted to a month. It is a recurring-value estimate, not money received." />
+        <KpiCard label="New USD list-price estimate" value={value ? formatUsd(value.monthlyCents) : <span className="text-xl text-text-3">No data</span>}
+          hint={value ? `per month, ${value.active} qualifying subscriptions` : "Needs at least one active verified subscription"}
+          help="Monthly and yearly active subscriptions at the new USD list price. Excludes legacy weekly subscriptions and does not represent collected funds." />
         <KpiCard label="Cash collected" value={<span className="text-xl text-text-3">Not connected</span>} hint="Providers settle payment; OneLedger does not see payouts"
           help="Apple, Google Play and Irembo pay out to the business. Settlement data is not fed into the console, so collected revenue is not reported." />
       </div>

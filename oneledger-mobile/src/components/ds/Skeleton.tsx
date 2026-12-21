@@ -2,6 +2,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { radii } from "@/theme/tokens";
 import { makeStyles } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
 // Placeholders that take the same space as the thing that will replace them, so a
 // screen has its full shape on the first frame and nothing shifts when data
@@ -30,8 +31,9 @@ export function SkeletonBlock({ height, width = "100%", radius = radii.control, 
 /** Grouped-list stand-in: one rounded surface per entry, `rows` rows tall (66pt, like a menu row). */
 export function SkeletonMenu({ groups, testID }: { groups: readonly number[]; testID?: string }) {
   const styles = useStyles();
+  const loading = useMessages().insights.ds.loading;
   return (
-    <View testID={testID} accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.menu}>
+    <View testID={testID} accessible accessibilityLabel={loading} accessibilityRole="progressbar" style={styles.menu}>
       {groups.map((rows, index) => (
         <SkeletonBlock key={index} height={rows * SKELETON_ROW_HEIGHT} radius={28} />
       ))}
@@ -42,8 +44,10 @@ export function SkeletonMenu({ groups, testID }: { groups: readonly number[]; te
 export const SKELETON_ROW_HEIGHT = 66;
 
 /** List stand-in: `count` rows of avatar + two text lines, `rowHeight` tall (64 matches a compact transaction row). */
-export function SkeletonRows({ count, rowHeight = 64, testID, label = "Loading" }: { count: number; rowHeight?: number; testID?: string; label?: string }) {
+export function SkeletonRows({ count, rowHeight = 64, testID, label: labelProp }: { count: number; rowHeight?: number; testID?: string; label?: string }) {
   const styles = useStyles();
+  const fallback = useMessages().insights.ds.loading;
+  const label = labelProp ?? fallback;
   return (
     <View testID={testID} accessible accessibilityLabel={label} accessibilityRole="progressbar" accessibilityState={{ busy: true }}>
       {Array.from({ length: count }, (_, index) => (

@@ -14,6 +14,7 @@ import {
 import { useSession } from "@/features/auth/SessionProvider";
 import { actionAvailableHere, LAUNCHER_ACTIONS } from "@/features/pay/launcher";
 import { MenuGroup, MenuRow, MenuScreen } from "@/features/settings/MenuUI";
+import { useMessages } from "@/i18n/messages";
 
 // Choose, order and remove the favourite services on Express's Pay home.
 // Reordering uses Move up / Move down buttons, so it never needs a drag
@@ -25,11 +26,12 @@ export default function ExpressFavorites() {
   const list = useFavorites();
   const { payConfig } = useNavigationChrome();
   const [error, setError] = useState<string | null>(null);
+  const m = useMessages().pay;
 
   async function update(next: FavoriteId[]) {
     if (!userId) return;
     setError(null);
-    if (!(await saveFavorites(userId, next))) setError("Couldn't save your favourites. Try again.");
+    if (!(await saveFavorites(userId, next))) setError(m.favorites.saveFailed);
   }
 
   const label = (id: FavoriteId) => LAUNCHER_ACTIONS.find((a) => a.id === id)?.label ?? id;
@@ -37,36 +39,36 @@ export default function ExpressFavorites() {
   const full = list.length >= MAX_FAVORITES;
 
   return (
-    <MenuScreen title="Favourite services" subtitle={`Pin up to ${MAX_FAVORITES} services to the top of Pay.`}>
+    <MenuScreen title={m.favorites.title} subtitle={m.favorites.subtitle(MAX_FAVORITES)}>
       {error ? (
         <Text color="attention" accessibilityRole="alert">
           {error}
         </Text>
       ) : null}
-      <MenuGroup title="Your favourites" footer={list.length ? "First in this list is first on Pay." : "None yet. Add one below."}>
+      <MenuGroup title={m.favorites.yours} footer={list.length ? m.favorites.yoursFooter : m.favorites.noneFooter}>
         {list.flatMap((id, i) => [
           <MenuRow key={`${id}-label`} icon="star" label={`${i + 1}. ${label(id)}`} />,
-          ...(i > 0 ? [<MenuRow key={`${id}-up`} icon="arrow-up" label="Move up" a11yLabel={`Move ${label(id)} up`} onPress={() => void update(moveFavorite(list, id, -1))} />] : []),
+          ...(i > 0 ? [<MenuRow key={`${id}-up`} icon="arrow-up" label={m.favorites.moveUp} a11yLabel={m.favorites.moveUpName(label(id))} onPress={() => void update(moveFavorite(list, id, -1))} />] : []),
           ...(i < list.length - 1
-            ? [<MenuRow key={`${id}-down`} icon="arrow-down" label="Move down" a11yLabel={`Move ${label(id)} down`} onPress={() => void update(moveFavorite(list, id, 1))} />]
+            ? [<MenuRow key={`${id}-down`} icon="arrow-down" label={m.favorites.moveDown} a11yLabel={m.favorites.moveDownName(label(id))} onPress={() => void update(moveFavorite(list, id, 1))} />]
             : []),
-          <MenuRow key={`${id}-remove`} icon="x" label="Remove" a11yLabel={`Remove ${label(id)} from favourites`} onPress={() => void update(removeFavorite(list, id))} />,
+          <MenuRow key={`${id}-remove`} icon="x" label={m.common.remove} a11yLabel={m.favorites.removeFrom(label(id))} onPress={() => void update(removeFavorite(list, id))} />,
         ])}
       </MenuGroup>
-      <MenuGroup title="Add a service" footer={full ? `You have ${MAX_FAVORITES} favourites. Remove one to add another.` : undefined}>
+      <MenuGroup title={m.favorites.addGroup} footer={full ? m.favorites.full(MAX_FAVORITES) : undefined}>
         {available.map((a) => (
           <MenuRow
             key={a.id}
             icon="plus"
             label={a.label}
-            a11yLabel={`Add ${a.label} to favourites`}
+            a11yLabel={m.favorites.addTo(a.label)}
             onPress={full ? undefined : () => void update(addFavorite(list, a.id))}
           />
         ))}
       </MenuGroup>
       {list.length ? (
         <MenuGroup>
-          <MenuRow icon="rotate-ccw" label="Clear all favourites" onPress={() => void update([])} />
+          <MenuRow icon="rotate-ccw" label={m.favorites.clear} onPress={() => void update([])} />
         </MenuGroup>
       ) : null}
     </MenuScreen>

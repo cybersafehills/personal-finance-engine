@@ -1,6 +1,8 @@
 // The choices the sign-up questions offer. They mirror the web app's lists
 // (web/lib/profile-onboarding.ts and web/lib/timezones.ts), because the same database
-// functions accept only these values.
+// functions accept only these values. The labels here are English; screens show them in the
+// current language with the *Options helpers at the end.
+import { lookup, LOCALE_FLAGS, LOCALE_NAMES, PICKER_LOCALES, type Locale, type Messages } from "@/i18n";
 
 export const COUNTRIES = [
   { value: "RW", label: "Rwanda", currency: "RWF", timezone: "Africa/Kigali" },
@@ -17,10 +19,8 @@ export const COUNTRIES = [
 
 export const CURRENCIES = ["RWF", "USD", "EUR", "GBP", "KES", "UGX", "TZS", "BIF", "CDF", "ZAR"] as const;
 
-export const LOCALES = [
-  { value: "en", label: "English" },
-  { value: "fr", label: "Français" },
-] as const;
+/** The languages a person can pick: each named in its own language. Kinyarwanda joins via PICKER_LOCALES. */
+export const LOCALES: readonly { value: Locale; label: string; mark: string }[] = PICKER_LOCALES.map((value) => ({ value, label: LOCALE_NAMES[value], mark: LOCALE_FLAGS[value] }));
 
 export const TIMEZONES: readonly { value: string; label: string }[] = [
   { value: "Africa/Kigali", label: "Kigali (Rwanda)" },
@@ -60,3 +60,11 @@ export type Intent = (typeof INTENTS)[number]["value"];
 const country = (code: string) => COUNTRIES.find((c) => c.value === code) ?? COUNTRIES[0];
 export const currencyForCountry = (code: string): string => country(code).currency;
 export const timezoneForCountry = (code: string): string => country(code).timezone;
+
+/** The lists above, labelled in the current language (from useMessages()). */
+export const countryOptions = (m: Messages) => COUNTRIES.map((c) => ({ ...c, label: lookup(m.options.countries, c.value) ?? c.label }));
+export const timezoneOptions = (m: Messages) => TIMEZONES.map((z) => ({ ...z, label: lookup(m.options.timezones, z.value) ?? z.label }));
+export const intentOptions = (m: Messages) => INTENTS.map((o) => {
+  const words = (m.options.intents as Record<string, { label: string; help: string } | undefined>)[o.value];
+  return { ...o, label: words?.label ?? o.label, help: words?.help ?? o.help };
+});

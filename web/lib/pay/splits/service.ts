@@ -4,7 +4,7 @@ import type { supabaseSession } from "../../supabase-session-server";
 import type { SplitErrorCode } from "../../mobile-splits";
 import { createPaymentIntent, type DraftInput } from "../create-intent";
 import { isPaymentNetworksEnabled, isPaySplitsEnabled } from "../gate";
-import { getSplitOffer, loadSplitPrefs, type SplitOffer, type SplitOfferInput, type SplitPrefs } from "./offer";
+import { getSingleTransferFee, getSplitOffer, loadSplitPrefs, type SingleTransferFee, type SplitOffer, type SplitOfferInput, type SplitPrefs } from "./offer";
 import { isSplitThreshold, type SplitThreshold } from "./split-math";
 import { getSplitPlan, nextPartStatus, type SplitPartRow } from "./plans";
 
@@ -108,8 +108,8 @@ export type OfferQuery = {
 export async function offerForPayment(
   ctx: SplitCtx,
   q: OfferQuery,
-): Promise<SplitResult<{ offer: SplitOffer | null }>> {
-  if (!isPaySplitsEnabled(ctx.workspaceId)) return { ok: true, offer: null };
+): Promise<SplitResult<{ offer: SplitOffer | null; fee: SingleTransferFee | null }>> {
+  if (!isPaySplitsEnabled(ctx.workspaceId)) return { ok: true, offer: null, fee: null };
   const acct = await accountFacts(ctx, q.sourceAccountId);
   if (!acct.found) return fail("invalid_account", "That account isn't available.");
   const input: SplitOfferInput = {
@@ -120,13 +120,17 @@ export async function offerForPayment(
     amountMinor: q.amountMinor,
     currency: acct.currency,
   };
-  const offer = await getSplitOffer({
-    supabase: ctx.supabase,
-    userId: ctx.userId,
-    paymentNetworksEnabled: isPaymentNetworksEnabled(ctx.workspaceId),
-    input,
-  });
-  return { ok: true, offer };
+  const [offer, fee] = await Promise.all([
+    getSplitOffer({
+      supabase: ctx.supabase,
+      userId: ctx.userId,
+      paymentNetworksEnabled: isPaymentNetworksEnabled(ctx.workspaceId),
+      input,
+    }),
+    // The one-transfer fee, for the app's "left after sending"; a failed lookup is just unknown.
+    getSingleTransferFee({ supabase: ctx.supabase, input }).catch(() => null),
+  ]);
+  return { ok: true, offer, fee };
 }
 
 // ---------------------------------------------------------------------------

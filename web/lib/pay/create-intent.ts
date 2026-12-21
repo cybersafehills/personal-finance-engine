@@ -1,7 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { getServiceCodeForPayment } from "../ussd/queries";
+import { getServiceCodeBySlug, getServiceCodeForPayment } from "../ussd/queries";
 import { type ParamSpec, redactUssdForAnalytics } from "../ussd/capability";
 import { supabaseSession } from "../supabase-session-server";
 import { paymentIntentTtlHours } from "./gate";
@@ -11,6 +11,7 @@ import {
   normalizeRwandaMsisdn,
   providerNetworkForAccount,
 } from "./phone";
+import { airtimeRoute, METER_RE, UTILITY_CODE_SLUGS } from "./utility";
 
 // Creating a draft payment intent, shared by the web server action
 // (app/pay/assisted-actions.ts, which adds the cookie MFA step-up, the feature
@@ -78,18 +79,18 @@ function recipientKindFor(type: string): string | null {
   }
 }
 
-/** The Space that owns `accountId`, or null if unknown / not readable. */
-async function workspaceOfAccount(
+/** The paying account's Space and network, or null if unknown / not readable. */
+async function payingAccount(
   supabase: Awaited<ReturnType<typeof supabaseSession>>,
   accountId: string | undefined,
-): Promise<string | null> {
+): Promise<{ workspace_id: string; provider: string | null } | null> {
   if (!accountId) return null;
   const { data } = await supabase
     .from("accounts")
-    .select("workspace_id")
+    .select("workspace_id, provider")
     .eq("id", accountId)
     .maybeSingle();
-  return (data?.workspace_id as string | undefined) ?? null;
+  return (data as { workspace_id: string; provider: string | null } | null) ?? null;
 }
 
 export async function createPaymentIntent(args: {
@@ -130,14 +131,32 @@ export async function createPaymentIntent(args: {
     };
   }
 
-  const providerGuess = input.provider ?? guessProvider(norm.normalized) ??
-    providerNetworkForAccount(accountProvider) ?? null;
+  const account = await payingAccount(supabase, input.sourceAccountId);
+  const utility = input.paymentType === "buy_airtime" ||
+    input.paymentType === "buy_electricity";
+
+  const meterNumber = input.meterNumber?.replace(/\s/g, "") || null;
+  if (input.paymentType === "buy_electricity" && !(meterNumber && METER_RE.test(meterNumber))) {
+    return { ok: false, error: "Enter your meter number (6 to 20 digits)." };
+  }
+
+  // Airtime and electricity are dialled on the paying SIM, so its network
+  // decides the code - never the receiver's number.
+  const providerGuess = utility
+    ? providerNetworkForAccount(account?.provider ?? accountProvider) ??
+      input.provider ?? "mtn"
+    : input.provider ?? guessProvider(norm.normalized) ??
+      providerNetworkForAccount(accountProvider) ?? null;
 
   // Give the intent a real USSD template to hand off with, resolved
   // from the published directory (never a hard-coded string). Only the
   // redacted template is persisted.
-  let serviceCodeId = input.serviceCodeId ?? null;
-  let ussdRedacted: string | null = input.ussdTemplate && input.ussdParamSpecs
+  // For airtime and electricity the code is always resolved afresh: a repeated
+  // payment or template may carry one that no longer fits the receiver.
+  let serviceCodeId = utility ? null : input.serviceCodeId ?? null;
+  let ussdRedacted: string | null = utility
+    ? null
+    : input.ussdTemplate && input.ussdParamSpecs
     ? redactUssdForAnalytics(input.ussdTemplate, input.ussdParamSpecs)
     : (input.ussdTemplate ?? null);
   // Map the payment type onto the published directory `intent` we can
@@ -145,18 +164,41 @@ export async function createPaymentIntent(args: {
   // service_code_id and the review screen can only ever say "no
   // verified USSD route" - the concatenated *182*8*1*code*amount# form
   // is generated from the resolved code, never hard-coded here.
-  const directoryIntent: string | null =
-    input.paymentType === "pay_person" || input.paymentType === "buy_airtime"
-      ? "send_money"
-      : input.paymentType === "pay_merchant"
-        ? "merchant_payment"
-        : null;
+  let directoryIntent: string | null = input.paymentType === "pay_person"
+    ? "send_money"
+    : input.paymentType === "pay_merchant"
+    ? "merchant_payment"
+    : input.paymentType === "buy_electricity"
+    ? "buy_electricity"
+    : null;
+  if (input.paymentType === "buy_airtime") {
+    const route = airtimeRoute({
+      recipient: norm.normalized,
+      primary: null,
+      payerNetwork: providerNetworkForAccount(account?.provider ?? accountProvider),
+      recipientNetwork: guessProvider(norm.normalized),
+    });
+    if (!route.ok) return { ok: false, error: route.error };
+    directoryIntent = route.intent;
+  }
   if (
     !serviceCodeId &&
     directoryIntent &&
     (providerGuess === "mtn" || providerGuess === "airtel")
   ) {
-    const code = await getServiceCodeForPayment(providerGuess, directoryIntent);
+    let code;
+    if (utility) {
+      // Published for MTN only.
+      const found = providerGuess === "mtn"
+        ? await getServiceCodeBySlug(UTILITY_CODE_SLUGS[directoryIntent as keyof typeof UTILITY_CODE_SLUGS])
+        : null;
+      code = found?.state === "published" &&
+          !(found.effective_to && Date.parse(found.effective_to) <= Date.now())
+        ? found
+        : null;
+    } else {
+      code = await getServiceCodeForPayment(providerGuess, directoryIntent);
+    }
     if (code) {
       serviceCodeId = code.id;
       ussdRedacted = redactUssdForAnalytics(
@@ -178,10 +220,7 @@ export async function createPaymentIntent(args: {
   // in the SAME workspace. Using the *active* Space instead (e.g. paying from a
   // Household Space while the MoMo account belongs to Personal) saved the intent
   // where its confirming SMS could never be matched, so it waited forever.
-  const intentWorkspaceId = await workspaceOfAccount(
-    supabase,
-    input.sourceAccountId,
-  ) ?? workspaceId;
+  const intentWorkspaceId = account?.workspace_id ?? workspaceId;
 
   const payload: Record<string, unknown> = {
     workspace_id: intentWorkspaceId,
@@ -197,7 +236,7 @@ export async function createPaymentIntent(args: {
       ? maskMsisdn(norm.normalized)
       : null,
     merchant_code: input.merchantCode ?? null,
-    meter_number: input.meterNumber ?? null,
+    meter_number: meterNumber,
     billing_reference: input.billingReference ?? null,
     government_reference: input.governmentReference ?? null,
     service_code_id: serviceCodeId,

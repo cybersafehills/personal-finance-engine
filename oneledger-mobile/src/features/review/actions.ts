@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { supabase } from "@/api/supabase";
 import { getLocalTransaction, setCategoryLocally } from "@/offline/local-store";
 import { localWritten, readableDb } from "@/offline/runtime";
@@ -19,13 +20,13 @@ type RpcName =
   | "merge_duplicate_transaction";
 
 async function callRpc(fn: RpcName, args: Record<string, string>) {
-  if (!supabase) throw new ReviewActionError("This build isn't connected to OneLedger yet.");
+  if (!supabase) throw new ReviewActionError(getMessages().common.notConnected);
   const { error } = await supabase.rpc(fn, args);
   if (error) {
     throw new ReviewActionError(
       error.message.includes("not_found_or_forbidden")
-        ? "You can't change this transaction."
-        : "Couldn't save that. Check your connection and try again.",
+        ? getMessages().activity.inbox.cannotChange
+        : getMessages().activity.inbox.saveFailedConnection,
     );
   }
 }
@@ -103,7 +104,7 @@ export async function correctCategory(
   saveAsRule: boolean,
 ): Promise<CorrectionResult> {
   const name = category.trim();
-  if (!name) throw new ReviewActionError("Choose a category first.");
+  if (!name) throw new ReviewActionError(getMessages().activity.inbox.chooseFirst);
   const sub = subcategory?.trim() || null;
 
   // Offline-capable path: saved on the device now, sent when possible. A
@@ -112,7 +113,7 @@ export async function correctCategory(
   if (await queueCategory(transactionId, () => ({ category: name, subcategory: sub }))) {
     return { ruleSaved: saveAsRule ? false : null, queued: true };
   }
-  if (!supabase) throw new ReviewActionError("This build isn't connected to OneLedger yet.");
+  if (!supabase) throw new ReviewActionError(getMessages().common.notConnected);
 
   const { data: updated, error } = await supabase.rpc("apply_manual_category_correction", {
     p_transaction_id: transactionId,
@@ -122,8 +123,8 @@ export async function correctCategory(
   if (error || !updated) {
     throw new ReviewActionError(
       error?.message.includes("not_found_or_forbidden")
-        ? "You can't change this transaction."
-        : "Couldn't save that. Check your connection and try again.",
+        ? getMessages().activity.inbox.cannotChange
+        : getMessages().activity.inbox.saveFailedConnection,
     );
   }
 

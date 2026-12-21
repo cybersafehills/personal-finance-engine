@@ -69,3 +69,16 @@ it("Back from the first question leaves the questionnaire without placeholder st
   expect(mockBack).toHaveBeenCalled();
   expect(screen.queryByText("What OneLedger helps you do")).toBeNull();
 });
+
+it("takes at most three challenges and rests the other choices", async () => {
+  mockStore.set("growth.onboarding.draft", JSON.stringify({ v: 1, step: "challenges", answers: { intent: "household" }, selection: null, attribution: {}, updatedAt: Date.now() }));
+  await render(<GetStarted />);
+  await waitFor(() => expect(screen.getByText("What is hardest to manage about your money?")).toBeTruthy());
+  expect(screen.getByText("Choose up to 3. You can skip this.")).toBeTruthy();
+  for (const name of ["Knowing where money goes", "Keeping track of mobile money transactions", "Managing several accounts"]) {
+    await fireEvent.press(screen.getByRole("checkbox", { name }));
+  }
+  expect(screen.getByRole("checkbox", { name: "Staying within a budget" }).props.accessibilityState).toMatchObject({ checked: false, disabled: true });
+  await fireEvent.press(screen.getByRole("checkbox", { name: "Staying within a budget" }));
+  await waitFor(() => expect(JSON.parse(mockStore.get("growth.onboarding.draft")!).answers.challenges).toHaveLength(3));
+});

@@ -3,6 +3,7 @@ import { PageHeader } from "../../../components/PageHeader";
 import { StepWizard } from "../../../components/ds/StepWizard";
 import { FinancialPreferencesOnboardingForm } from "../../../components/FinancialPreferencesOnboardingForm";
 import { getProfileOnboarding } from "../../../lib/queries";
+import { phoneVerificationForSession } from "../../../lib/phone-numbers/gate";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,10 @@ export default async function OnboardingPreferencesPage() {
         title="Set your financial preferences"
         subtitle="Confirm how OneLedger should format money, dates, and scheduled activity."
       />
-      <FinancialPreferencesOnboardingForm initial={profile} />
+      <FinancialPreferencesOnboardingForm
+        initial={profile}
+        nextHref={await phoneVerificationForSession().catch(() => false) ? "/onboarding/phone" : "/onboarding"}
+      />
     </StepWizard>
   );
 }

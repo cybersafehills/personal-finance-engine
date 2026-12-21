@@ -18,6 +18,8 @@ jest.mock("@/features/guides/GuideScrollView", () => {
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "w1", spaces: [], active: null }) }));
 jest.mock("@/features/insights/forecast", () => ({ ...jest.requireActual("@/features/insights/forecast"), fetchForecast: (...a: unknown[]) => mockForecast(...a) }));
 jest.mock("@/features/insights/intelligence", () => ({ ...jest.requireActual("@/features/insights/intelligence"), fetchIntelligence: (...a: unknown[]) => mockFacts(...a), notifyInsightChange: jest.fn() }));
+const mockSeen = jest.fn(async (): Promise<string | null> => "1");
+jest.mock("@/lib/device-store", () => ({ deviceStore: { get: () => mockSeen(), set: async () => {} } }));
 jest.mock("@/api/mobile-api", () => ({ fetchPeople: async () => ({ ok: false, reason: "unavailable", message: "off" }) }));
 
 const wallet = {
@@ -66,6 +68,15 @@ describe("the outlook page", () => {
     await render(<Forecast />);
     await screen.findByText(/Your money may run out in about 2 days/);
     await settle();
+    expect(screen.queryByText("What you can do here")).toBeNull();
+    expect(screen.getByText("What is this page?")).toBeTruthy();
+  });
+
+  it("closes the first-visit intro with its x", async () => {
+    mockSeen.mockResolvedValueOnce(null);
+    await render(<Forecast />);
+    await screen.findByText(/Your money may run out in about 2 days/);
+    await fireEvent.press(await screen.findByRole("button", { name: "Dismiss page introduction" }));
     expect(screen.queryByText("What you can do here")).toBeNull();
     expect(screen.getByText("What is this page?")).toBeTruthy();
   });

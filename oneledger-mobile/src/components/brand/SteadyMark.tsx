@@ -35,7 +35,7 @@ export function SteadyMark({ width, animated = false, onDark }: { width: number;
   const isDark = onDark ?? themeDark;
   const reduced = useMotionReduced();
   const height = width / STEADY_ASPECT;
-  const body = isDark ? colors.brandCream : colors.brandOlive;
+  const body = isDark ? colors.brandPaper : colors.brandInk;
   // Points per viewBox unit, to move the parts the same distance as on the web.
   const unit = width / 236;
   const moving = animated && !reduced && isBrandMotionEnabled();

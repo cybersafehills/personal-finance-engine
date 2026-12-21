@@ -31,7 +31,11 @@ describe("parseOfferResponse", () => {
     expect(r.ok && r.offer?.feeBasis).toBe("verified_tariff");
   });
   it("treats no offer as a normal answer, not a failure", () => {
-    expect(parseOfferResponse(200, { ok: true, offer: null })).toEqual({ ok: true, offer: null });
+    expect(parseOfferResponse(200, { ok: true, offer: null })).toEqual({ ok: true, offer: null, fee: null });
+  });
+  it("reads the one-transfer fee, and treats a missing or bad one as unknown", () => {
+    expect(parseOfferResponse(200, { ok: true, offer: null, fee: { feeMinor: "250", source: { label: "MTN tariff" } } })).toEqual({ ok: true, offer: null, fee: { feeMinor: "250", sourceLabel: "MTN tariff" } });
+    expect(parseOfferResponse(200, { ok: true, offer: null, fee: { feeMinor: "-1" } })).toEqual({ ok: true, offer: null, fee: null });
   });
   it("reports unreadable offers as a failed check rather than no savings", () => {
     expect(parseOfferResponse(200, { ok: true, offer: { ...offer, parts: [offer.parts[0]] } })).toMatchObject({ ok: false, code: "invalid_offer" });

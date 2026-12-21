@@ -2,6 +2,18 @@
 // staff member can act on. Unknown errors become a generic message; the raw
 // database text is never shown.
 const MESSAGES: Record<string, string> = {
+  // OneLedger Credits (20270325000000)
+  price_required: "Set a price in credits before switching this service on.",
+  credits_needed_to_enable: "Set how many credits the reward gives before switching it on.",
+  credits_disabled: "Credits are switched off for the whole platform. Nothing was changed.",
+  cannot_adjust_own_credits: "You cannot change your own credits. Ask another Platform Owner.",
+  insufficient_credits: "The customer does not have that many credits to take away.",
+  duplicate_adjustment: "The same adjustment was just made. Check the customer's activity before trying again.",
+  reservation_not_committed: "Only a charge that was completed can be refunded.",
+  reservation_not_found: "That charge no longer exists.",
+  unknown_customer: "No customer with that user ID.",
+  invalid_credit_amount: "Enter a whole number of credits between -10,000 and 10,000, not 0.",
+  invalid_credit_expiry: "The expiry date must be in the future.",
   not_authorized: "Your role does not allow this action.",
   mfa_required: "Your session needs multi-factor verification again. Sign in and verify.",
   not_found: "That record no longer exists.",
@@ -64,7 +76,7 @@ const MESSAGES: Record<string, string> = {
   verification_required: "Record at least two identity checks, including a call back, video or in-person check.",
   email_unverified: "This account has no confirmed email address, so it cannot be reset here.",
   rate_limited: "The reset limit has been reached. Raise it with the platform owner.",
-  invalid_plan: "Choose Personal, VIP or Business.",
+  invalid_plan: "Choose Personal, Personal Plus or Business.",
   invalid_access_end: "Choose an end date from today up to 10 years ahead, or choose no end date.",
   not_space_owner: "This customer does not own that Space.",
   access_not_active: "That free access has already ended.",
@@ -73,6 +85,8 @@ const MESSAGES: Record<string, string> = {
   terms_locked: "This campaign has started, so its reward and rules cannot change. End it and start a new one instead.",
   campaign_ended: "This campaign has ended, so it can no longer be changed.",
   campaign_already_live: "Another campaign is running. Pause or end it first.",
+  credits_reward_off: "Credits or the referral reward are off. Switch them on under Credits first.",
+  invalid_reference: "Name the feedback with 3 to 80 letters, numbers, dots or dashes.",
   not_open: "That reset has already been used or withdrawn.",
 };
 

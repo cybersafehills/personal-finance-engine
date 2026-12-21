@@ -1,7 +1,9 @@
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { formatAmount, type Currency } from "../../../../web/shared/financial";
+import { type Currency } from "../../../../web/shared/financial";
+import { useMessages } from "@/i18n/messages";
+import { amountText } from "@/features/bills/server-words";
 import { Button, Card, SegmentedControl, SelectField, Text, TextField } from "@/components/ds";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useQuery } from "@/hooks/useQuery";
@@ -17,7 +19,6 @@ import type { BudgetScope } from "./budget-session";
 import { periodLabel } from "./display";
 import { isPlanLimitOutcome, planLimitText } from "../plan/limit-message";
 
-const LABELS = { ESSENTIALS: "Essentials", INVESTING: "Investing", EMERGENCY: "Emergency savings", WANTS: "Wants" };
 const DEFAULT_INPUT: BudgetInput = {
   name: "", currency: "RWF", start: "", end: "", income: "", frequency: "monthly",
   allocation: { ESSENTIALS: "50", INVESTING: "15", EMERGENCY: "5", WANTS: "30" },
@@ -25,6 +26,7 @@ const DEFAULT_INPUT: BudgetInput = {
 
 export function BudgetDrafts({ scope, onActivated }: { scope: BudgetScope; onActivated(): void }) {
   const { userId, workspaceId } = scope;
+  const words = useMessages().planning.budgets;
   const load = useCallback(() => loadDraftBudgets({ userId, workspaceId }), [userId, workspaceId]);
   const drafts = useQuery(load, "budget-drafts");
 
@@ -38,11 +40,11 @@ export function BudgetDrafts({ scope, onActivated }: { scope: BudgetScope; onAct
       <DraftComposer scope={scope} onSaved={drafts.refresh} />
       {drafts.error ? (
         <View style={{ gap: space[1] }}>
-          <Text>Couldn’t load budget drafts.</Text>
-          <Button label="Retry drafts" variant="ghost" onPress={drafts.refresh} />
+          <Text>{words.draftsFailed}</Text>
+          <Button label={words.retryDrafts} variant="ghost" onPress={drafts.refresh} />
         </View>
       ) : null}
-      {drafts.data?.length ? <Text variant="heading">Budget drafts</Text> : null}
+      {drafts.data?.length ? <Text variant="heading">{words.drafts}</Text> : null}
       {drafts.data?.map((draft) => (
         <Card key={draft.id} style={{ gap: space[2] }}>
           <Text variant="bodyStrong">{draft.name}</Text>
@@ -56,6 +58,8 @@ export function BudgetDrafts({ scope, onActivated }: { scope: BudgetScope; onAct
 }
 
 function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void }) {
+  const m = useMessages();
+  const words = m.planning.budgets;
   const { fullPrivacy } = usePrivacy();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState(DEFAULT_INPUT);
@@ -78,7 +82,7 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
       setPending(await readPendingBudget(scope));
       setOpen(true);
     } catch {
-      setMessage("Couldn’t check for an unfinished budget save. Try again.");
+      setMessage(words.pendingCheckFailed);
     } finally {
       running.current = false;
       setBusy(false);
@@ -104,7 +108,7 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
         try {
           await storePendingBudget(scope, draft);
         } catch {
-          setMessage("Couldn’t prepare a safe retry on this device. Try saving again.");
+          setMessage(words.prepareFailed);
           return;
         }
         setPending(draft);
@@ -112,24 +116,24 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
 
       const result = await createDraftBudget(scope, draft);
       if (result === "unconfirmed") {
-        setMessage("Couldn’t confirm the save. Retry the same request to check whether the draft was created.");
+        setMessage(words.draftUnconfirmed);
         return;
       }
       if (result === "saved") onSaved();
       try {
         await clearPendingBudget(scope);
       } catch {
-        setMessage(result === "saved" ? "Draft saved. Retry to clear the pending request." : "Couldn’t clear the pending request.");
+        setMessage(result === "saved" ? words.draftSavedClear : words.clearPendingFailed);
         return;
       }
       setPending(null);
       if (result === "denied") {
-        setMessage("Couldn’t save the draft. Check the values and your access to this Space.");
+        setMessage(words.draftDenied);
         return;
       }
       setOpen(false);
       setInput(DEFAULT_INPUT);
-      setMessage("Budget draft saved.");
+      setMessage(words.draftSaved);
     } finally {
       running.current = false;
       setBusy(false);
@@ -138,7 +142,7 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
 
   if (!open) return (
     <View style={{ gap: space[1] }}>
-      <Button label="Create budget" onPress={openForm} loading={busy} />
+      <Button label={words.create} onPress={openForm} loading={busy} />
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
     </View>
   );
@@ -146,32 +150,32 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
   return (
     <Card style={{ gap: space[2] }}>
       {pending ? (
-        <Text>A budget save is awaiting confirmation. Retrying uses the original budget details.</Text>
+        <Text>{words.awaiting}</Text>
       ) : (
         <>
-          <TextField label="Budget name" value={input.name} maxLength={80} editable={editable} onChangeText={(value) => update("name", value)} />
-          <TextField label="Start date (YYYY-MM-DD)" value={input.start} maxLength={10} editable={editable} onChangeText={(value) => update("start", value)} />
-          <TextField label="End date (YYYY-MM-DD)" value={input.end} maxLength={10} editable={editable} onChangeText={(value) => update("end", value)} />
-          <Text variant="label">Currency</Text>
-          <SegmentedControl label="Currency" value={input.currency} disabled={!editable}
+          <TextField label={words.name} value={input.name} maxLength={80} editable={editable} onChangeText={(value) => update("name", value)} />
+          <TextField label={words.start} value={input.start} maxLength={10} editable={editable} onChangeText={(value) => update("start", value)} />
+          <TextField label={words.end} value={input.end} maxLength={10} editable={editable} onChangeText={(value) => update("end", value)} />
+          <Text variant="label">{m.planning.currency}</Text>
+          <SegmentedControl label={m.planning.currency} value={input.currency} disabled={!editable}
             onChange={(currency) => { if (editable) setInput((current) => ({ ...current, currency, income: "" })); }}
             options={(["RWF", "USD", "EUR"] as Currency[]).map((c) => ({ value: c, label: c }))} />
-          <TextField label={`Income (${input.currency})`} value={input.income} keyboardType="decimal-pad"
+          <TextField label={words.income(input.currency)} value={input.income} keyboardType="decimal-pad"
             editable={editable} maxLength={19} secureTextEntry={fullPrivacy} onChangeText={(value) => update("income", value)} />
-          <SelectField label="Income frequency" value={input.frequency} searchable={false} disabled={!editable}
+          <SelectField label={words.frequency} value={input.frequency} searchable={false} disabled={!editable}
             onChange={(frequency) => { if (editable && frequency) update("frequency", frequency as BudgetInput["frequency"]); }}
-            options={(Object.keys(FREQUENCIES) as BudgetInput["frequency"][]).map((f) => ({ value: f, label: FREQUENCIES[f] }))} />
-          <Text variant="label">Allocation percentages</Text>
+            options={(Object.keys(FREQUENCIES) as BudgetInput["frequency"][]).map((f) => ({ value: f, label: words.frequencies[f] }))} />
+          <Text variant="label">{words.percentagesTitle}</Text>
           {ALLOCATION_TYPES.map((type) => (
-            <TextField key={type} label={`${LABELS[type]} (%)`} value={input.allocation[type]}
+            <TextField key={type} label={words.percentField(words.allocations[type])} value={input.allocation[type]}
               keyboardType="decimal-pad" maxLength={6} editable={editable}
               onChangeText={(value) => setInput((current) => ({ ...current, allocation: { ...current.allocation, [type]: value } }))} />
           ))}
         </>
       )}
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
-      <Button label={pending ? "Retry draft save" : "Save as draft"} loading={busy} onPress={save} />
-      <Button label={pending ? "Close draft form" : "Cancel draft"} variant="ghost" disabled={busy}
+      <Button label={pending ? words.retryDraft : words.saveDraft} loading={busy} onPress={save} />
+      <Button label={pending ? words.closeDraft : words.cancelDraft} variant="ghost" disabled={busy}
         onPress={() => { setOpen(false); setMessage(null); }} />
     </Card>
   );
@@ -179,6 +183,8 @@ function DraftComposer({ scope, onSaved }: { scope: BudgetScope; onSaved(): void
 
 function ActivateDraft({ scope, draft, onRefresh }: { scope: BudgetScope; draft: DraftRow; onRefresh(): void }) {
   const { amountsHidden } = usePrivacy();
+  const m = useMessages();
+  const words = m.planning.budgets;
   const [plan, setPlan] = useState<AllocationSnapshot | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -193,14 +199,14 @@ function ActivateDraft({ scope, draft, onRefresh }: { scope: BudgetScope; draft:
     running.current = false;
     setBusy(false);
     if (result.kind !== "snapshot") {
-      setMessage("Couldn’t load the latest draft. Try again.");
+      setMessage(words.draftLoadFailed);
       return;
     }
     const fields = Object.fromEntries(result.value.allocations.map((allocation) => [
       allocation.type, String(allocation.percentage),
     ])) as AllocationFields;
     if (!allocationPercentages(fields)) {
-      setMessage("Edit the allocations so they total 100% before activating.");
+      setMessage(words.totalBeforeActivating);
       return;
     }
     setPlan(result.value);
@@ -220,13 +226,13 @@ function ActivateDraft({ scope, draft, onRefresh }: { scope: BudgetScope; draft:
     } else if (result === "saved") {
       onRefresh();
     } else if (result === "stale") {
-      setMessage("The draft changed. Review its latest allocations before activating.");
+      setMessage(words.draftChanged);
     } else if (result === "conflict") {
-      setMessage("This Space already has an active budget in this currency. Complete or archive it first.");
+      setMessage(words.activeExists);
     } else if (result === "denied") {
-      setMessage("Couldn’t activate this draft. Check your access and its allocations.");
+      setMessage(words.activateDenied);
     } else {
-      setMessage("Couldn’t confirm activation. Check the refreshed budgets.");
+      setMessage(words.activateUnconfirmed);
       onRefresh();
     }
   }
@@ -235,16 +241,16 @@ function ActivateDraft({ scope, draft, onRefresh }: { scope: BudgetScope; draft:
     <View style={{ gap: space[1] }}>
       {plan ? (
         <>
-          <Text variant="label">Activate this budget with these monthly targets?</Text>
+          <Text variant="label">{words.activateQuestion}</Text>
           {plan.allocations.map((allocation) => (
             <Text key={allocation.type} variant="caption">
-              {`${LABELS[allocation.type]} · ${allocation.percentage}% · ${amountsHidden ? "Amount hidden" : formatAmount(allocation.target_minor, plan.currency, false)}`}
+              {`${words.allocations[allocation.type]} · ${words.percent(allocation.percentage)} · ${amountsHidden ? m.planning.amountHidden : amountText(allocation.target_minor, plan.currency)}`}
             </Text>
           ))}
-          <Button label="Confirm activation" loading={busy} onPress={activate} />
-          <Button label="Cancel activation" variant="ghost" disabled={busy} onPress={() => setPlan(null)} />
+          <Button label={words.confirmActivation} loading={busy} onPress={activate} />
+          <Button label={words.cancelActivation} variant="ghost" disabled={busy} onPress={() => setPlan(null)} />
         </>
-      ) : <Button label="Review and activate" variant="secondary" loading={busy} onPress={review} />}
+      ) : <Button label={words.reviewActivate} variant="secondary" loading={busy} onPress={review} />}
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
     </View>
   );

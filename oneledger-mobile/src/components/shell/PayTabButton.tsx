@@ -3,17 +3,20 @@ import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
+import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { FLOATING_SHADOW } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
 
-// The raised, tracking-orange, round Pay button in the middle of the bottom bar (the web's
-// elevated centre trigger). A tap opens the Pay sheet. A hold, when one is set
+// The raised, round Pay button in the middle of the bottom bar (the web's elevated centre
+// trigger). Tracking orange in Classic; in Minimal it is the ink colour (black in light,
+// white in dark) with the icon reversed out. A tap opens the Pay sheet. A hold, when one is set
 // (`onHold`), jumps straight to the chosen action after `holdMs`.
 export function PayTabButton({
   onPress,
   onHold,
   holdMs = 500,
-  hint = "Opens Pay and Services",
+  hint: hintProp,
   floating = false,
 }: {
   onPress: () => void;
@@ -23,22 +26,24 @@ export function PayTabButton({
   floating?: boolean;
 }) {
   const styles = useStyles();
+  const t = useMessages().insights.shell;
   const { colors } = useTheme();
+  const minimal = useMinimalMode();
   return (
     <View style={floating ? styles.floatingSlot : styles.slot}>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel="Pay"
-        accessibilityHint={hint}
+        accessibilityLabel={t.pay}
+        accessibilityHint={hintProp ?? t.payHint}
         onPress={onPress}
         onLongPress={onHold}
         delayLongPress={holdMs}
-        style={(pressed) => [styles.circle, floating && styles.floatingCircle, pressed && { opacity: 0.88 }]}
+        style={(pressed) => [styles.circle, floating && styles.floatingCircle, minimal && { backgroundColor: colors.textPrimary }, pressed && { opacity: 0.88 }]}
       >
-        <Feather name="send" size={20} color={colors.onSolid} />
+        <Feather name="send" size={20} color={minimal ? colors.background : colors.onSolid} />
       </PressableScale>
       {floating ? null : <Text variant="caption" color="textPrimary" style={styles.label}>
-        Pay
+        {t.pay}
       </Text>}
     </View>
   );

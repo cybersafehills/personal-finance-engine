@@ -5,6 +5,7 @@ import { deviceStore } from "@/lib/device-store";
 import { allocationPercentages, type AllocationFields, type Percentages } from "./allocation-editor";
 import { budgetSession, type BudgetScope } from "./budget-session";
 import { planLimitOutcome } from "../plan/limit-message";
+import { getMessages } from "@/i18n/messages";
 
 export const FREQUENCIES = {
   monthly: "Monthly",
@@ -36,20 +37,21 @@ function isDate(value: string) {
 }
 
 export function parseBudgetInput(input: BudgetInput): { draft: Draft } | { error: string } {
+  const words = getMessages().planning.budgets;
   const name = input.name.trim();
-  if (!name || name.length > 80) return { error: "Give your budget a name of up to 80 characters." };
+  if (!name || name.length > 80) return { error: words.nameInvalid };
   if (!isDate(input.start) || !isDate(input.end) || input.end <= input.start) {
-    return { error: "Enter valid dates in YYYY-MM-DD format, with the end date after the start date." };
+    return { error: words.datesInvalid };
   }
   const match = /^(\d{1,16})(?:\.(\d{1,2}))?$/.exec(input.income.trim());
   const scale = CURRENCY_SCALE[input.currency];
   const fraction = match?.[2] ?? "";
-  if (!match || fraction.length > scale) return { error: `Enter income in ${input.currency} using the correct decimal places.` };
+  if (!match || fraction.length > scale) return { error: words.incomeInvalid(input.currency) };
   const income = BigInt(match[1] + fraction.padEnd(scale, "0"));
   const annualMultiplier = { monthly: 12n, weekly: 52n, biweekly: 26n, semimonthly: 24n, annual: 1n }[input.frequency];
-  if (income * annualMultiplier > BigInt(Number.MAX_SAFE_INTEGER)) return { error: "That income is too large to use in a budget." };
+  if (income * annualMultiplier > BigInt(Number.MAX_SAFE_INTEGER)) return { error: words.incomeTooLarge };
   const percentages = allocationPercentages(input.allocation);
-  if (!percentages) return { error: "Enter four percentages that add up to exactly 100%." };
+  if (!percentages) return { error: words.percentagesInvalid };
   return { draft: { name, currency: input.currency, start: input.start, end: input.end,
     frequency: input.frequency, incomeMinor: String(income), percentages } };
 }

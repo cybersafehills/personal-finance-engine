@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -11,7 +12,7 @@ import { SenderAvatar } from "@/features/transfer-photos/SenderAvatar";
 import type { SenderSlot } from "@/features/transfer-photos/service";
 import { displayName, isBusinessPayment, isFailed, isPending, needsReview, rowName } from "./display";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
-import { formatMoney, type SupportedCurrency } from "@/lib/money";
+import { formatMoney, localizeAmount, type SupportedCurrency } from "@/lib/money";
 import type { TransactionRow } from "./queries";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
@@ -36,25 +37,27 @@ export function TransactionItem({
   const styles = useStyles();
   const { colors } = useTheme();
   const name = displayName(transaction);
+  const { activity } = useMessages();
+  const t = activity.txn;
   const { amountsHidden } = usePrivacy();
   const hidden = masked ?? amountsHidden;
   const pending = isPending(transaction), failed = isFailed(transaction);
   const currency = transaction.currency.trim();
   const supported = ["RWF", "USD", "EUR"].includes(currency);
   const amount = Number(transaction.amount_rwf);
-  const formatted = !Number.isSafeInteger(amount) ? "Amount unavailable" : supported ? formatMoney(BigInt(Math.abs(amount)), currency as SupportedCurrency) : `${currency} ${Math.abs(amount).toLocaleString("en-US")}`;
+  const formatted = !Number.isSafeInteger(amount) ? t.amountUnavailable : supported ? formatMoney(BigInt(Math.abs(amount)), currency as SupportedCurrency) : `${currency} ${localizeAmount(Math.abs(amount).toLocaleString("en-US"))}`;
   const sign = pending || failed || transaction.direction === "neutral" ? "" : transaction.direction === "in" ? "+" : "−";
   // At most one status per row, the most urgent first. Everything else is on the detail screen.
   const status: { variant: "attention" | "neutral"; label: string } | null = failed
-    ? { variant: "attention", label: transaction.settlement_state === "reversed" || transaction.status === "reversed" ? "Reversed" : transaction.status === "cancelled" ? "Cancelled" : "Failed" }
+    ? { variant: "attention", label: transaction.settlement_state === "reversed" || transaction.status === "reversed" ? t.reversed : transaction.status === "cancelled" ? t.cancelled : t.failed }
     : pending
-      ? { variant: "neutral", label: transaction.status === "unknown" || transaction.settlement_state === "unknown" ? "Unconfirmed" : "Pending" }
+      ? { variant: "neutral", label: transaction.status === "unknown" || transaction.settlement_state === "unknown" ? t.unconfirmed : t.pending }
       : transaction.sync_state === "failed"
-        ? { variant: "attention", label: "Not sent" }
+        ? { variant: "attention", label: t.notSent }
         : transaction.sync_state && transaction.sync_state !== "synced"
-          ? { variant: "neutral", label: "Not synced" }
+          ? { variant: "neutral", label: t.notSynced }
           : needsReview(transaction)
-            ? { variant: "attention", label: "Review" }
+            ? { variant: "attention", label: t.review }
             : null;
   const shown = rowName(name);
   const business = isBusinessPayment(transaction);
@@ -63,7 +66,7 @@ export function TransactionItem({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={sender?.name && sender.name !== name ? `${name}, from ${sender.name}, open details` : `${name}, open details`}
+      accessibilityLabel={sender?.name && sender.name !== name ? t.openDetailsFrom(name, sender.name) : t.openDetails(name)}
       onPress={() =>
         router.push({ pathname: "/transaction/[id]", params: { id: transaction.id } })
       }
@@ -84,14 +87,14 @@ export function TransactionItem({
         <Text variant="bodyStrong" numberOfLines={1}>{shown}</Text>
         <View style={styles.meta}>
           <Text variant="caption" color="textMuted" numberOfLines={1} style={styles.metaText}>
-            {transaction.category ?? "Uncategorized"}
+            {activity.categoryName(transaction.category ?? "Uncategorized")}
           </Text>
-          {sender?.name && sender.name !== name ? <Text variant="caption" color="textMuted" numberOfLines={1} style={styles.metaText}>{` · From ${sender.name}`}</Text> : null}
+          {sender?.name && sender.name !== name ? <Text variant="caption" color="textMuted" numberOfLines={1} style={styles.metaText}>{t.fromSender(sender.name)}</Text> : null}
           {status ? <Badge variant={status.variant}>{status.label}</Badge> : null}
         </View>
       </View>
       <View style={styles.right}>
-        <Text variant="bodyStrong" tabular numberOfLines={1} color={pending || failed ? "textMuted" : transaction.direction === "in" ? "moneyPositive" : "textPrimary"} accessibilityLabel={hidden ? "Amount hidden" : undefined}>{hidden ? "••••••" : `${sign}${formatted}`}</Text>
+        <Text variant="bodyStrong" tabular numberOfLines={1} color={pending || failed ? "textMuted" : transaction.direction === "in" ? "moneyPositive" : "textPrimary"} accessibilityLabel={hidden ? activity.home.amountHiddenLabel : undefined}>{hidden ? "••••••" : `${sign}${formatted}`}</Text>
         <Text variant="caption" color="textMuted" numberOfLines={1}>{when}</Text>
       </View>
     </Pressable>

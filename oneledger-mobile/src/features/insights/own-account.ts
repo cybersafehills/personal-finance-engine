@@ -25,6 +25,3 @@ export function topIncomeSources(people: readonly Person[], max = 5): IncomeSour
     .sort((a, b) => (a.received === b.received ? a.name.localeCompare(b.name) : a.received > b.received ? -1 : 1))
     .slice(0, max);
 }
-
-export const SELF_EXPLANATION =
-  "Money moving between your own accounts is not income or spending. Marked this way, transactions with this name are left out of your totals, budgets and forecast.";

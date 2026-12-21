@@ -1,10 +1,13 @@
 // Five questions, five different ways to answer: stepping stones, rocks, a climb of flags,
 // pictures and coins. Each choice is a radio button or checkbox with its words as the label.
+import { useEffect, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { cancelAnimation, Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, Ellipse, G, Path, Polyline, Rect, Text as SvgText } from "react-native-svg";
 
 import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
+import { useMotionReduced } from "@/motion/preferences";
 import { journey as c } from "@/theme/journey-art";
 import { fonts } from "@/theme/typography";
 
@@ -88,7 +91,76 @@ function Coin({ id, on, small }: Mark) {
 const MARKS: Record<Question, (m: Mark) => React.ReactNode> = { intent: Stone, challenges: Rock, goals: Flag, habits: Habit, providers: Coin };
 const ZIG = [0, 40, 68, 40, 6, 34];
 
-export function AnswerChoices({ question, options, selected, onToggle }: { question: Question; options: readonly Option[]; selected: readonly string[]; onToggle(id: string): void }) {
+/** How long the line spends with each choice: drawing itself round it, then fading on to the next. */
+export const BECKON_MS = 1800;
+/** The fade from one choice to the next, at the end of each turn. */
+export const BECKON_MOVE_MS = 400;
+const TRACE = 1 - BECKON_MOVE_MS / BECKON_MS;
+/** The line round each choice. */
+export const BECKON_STROKE = 2.5;
+const BECKON_RADIUS = 18;
+
+/**
+ * Where the line is when the turn is at `phase`, which runs 0 to `count` and starts again. For
+ * choice `index`: `drawn` is how much of the loop round it is drawn (0 to 1), `shown` its opacity.
+ * On its turn the line draws itself all the way round, eased, then fades while the next begins.
+ */
+export function beckonTrace(phase: number, index: number, count: number): { drawn: number; shown: number } {
+  "worklet";
+  if (count < 1) return { drawn: 0, shown: 0 };
+  const at = Math.floor(phase) % count;
+  if (index !== at) return { drawn: 0, shown: 0 };
+  const f = phase - Math.floor(phase);
+  if (f >= TRACE) return { drawn: 1, shown: 1 - (f - TRACE) / (1 - TRACE) };
+  const x = f / TRACE;
+  return { drawn: x * x * (3 - 2 * x), shown: 1 };
+}
+
+/** Length of a rounded rectangle's outline. */
+export const outlineLength = (width: number, height: number, radius: number): number => {
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+  return 2 * (width + height) - 8 * r + 2 * Math.PI * r;
+};
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
+
+/**
+ * A thin amber line that draws itself round one choice, then moves on. Decorative: never
+ * touched, never read out. With reduced motion the first choice keeps a whole, still outline.
+ */
+function Beckon({ phase, index, count, still }: { phase: SharedValue<number>; index: number; count: number; still: boolean }) {
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const inset = BECKON_STROKE / 2;
+  const width = box ? Math.max(0, box.width - BECKON_STROKE) : 0;
+  const height = box ? Math.max(0, box.height - BECKON_STROKE) : 0;
+  const length = outlineLength(width, height, BECKON_RADIUS);
+  const fade = useAnimatedStyle(() => ({ opacity: still ? (index === 0 ? 1 : 0) : beckonTrace(phase.value, index, count).shown }));
+  const trace = useAnimatedProps(() => ({ strokeDashoffset: still ? 0 : length * (1 - beckonTrace(phase.value, index, count).drawn) }));
+  return (
+    <Animated.View
+      testID="beckon"
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; if (!box || box.width !== w || box.height !== h) setBox({ width: w, height: h }); }}
+      style={[styles.beckon, fade]}
+    >
+      {box && length > 0 ? (
+        <Svg width={box.width} height={box.height}>
+          {/* Starts along the top, by the left corner, and runs clockwise, like a pen going round. */}
+          <AnimatedRect x={inset} y={inset} width={width} height={height} rx={BECKON_RADIUS} ry={BECKON_RADIUS} fill="none" stroke={c.amber} strokeWidth={BECKON_STROKE} strokeLinecap="round" strokeDasharray={`${length} ${length}`} animatedProps={trace} />
+        </Svg>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+/**
+ * `full`: as many as allowed are chosen, so the others rest until one is removed.
+ * `beckon`: a line traces round each choice in turn to suggest tapping them, until one is
+ * chosen. With reduced motion it stays, whole and unmoving, round the first.
+ */
+export function AnswerChoices({ question, options, selected, full = false, beckon = false, onToggle }: { question: Question; options: readonly Option[]; selected: readonly string[]; full?: boolean; beckon?: boolean; onToggle(id: string): void }) {
   const { ink } = useJourneyInk();
   const { height, fontScale } = useWindowDimensions();
   const small = height < 700;
@@ -97,6 +169,15 @@ export function AnswerChoices({ question, options, selected, onToggle }: { quest
   const rows = question === "intent" || question === "goals";
   const grid = question === "challenges" || question === "habits";
   const row = small ? 44 : 50;
+  const still = useMotionReduced();
+  const phase = useSharedValue(0);
+  const count = options.length;
+  useEffect(() => {
+    if (!beckon || still || count < 2) return;
+    phase.value = 0;
+    phase.value = withRepeat(withTiming(count, { duration: count * BECKON_MS, easing: Easing.linear }), -1, false);
+    return () => cancelAnimation(phase);
+  }, [beckon, still, count, phase]);
 
   return (
     <View
@@ -111,19 +192,23 @@ export function AnswerChoices({ question, options, selected, onToggle }: { quest
       ) : null}
       {options.map((o, i) => {
         const on = selected.includes(o.id);
+        const resting = full && !on;
         return (
           <PressableScale
             key={o.id}
             accessibilityRole={role}
             accessibilityLabel={o.label}
-            accessibilityState={{ checked: on }}
+            accessibilityState={{ checked: on, disabled: resting }}
+            disabled={resting}
             onPress={() => onToggle(o.id)}
             style={[
+              resting && styles.resting,
               rows && [styles.row, { minHeight: row, marginLeft: question === "intent" ? ZIG[i % ZIG.length] : i * (small ? 12 : 17) }],
               grid && [styles.cell, { minHeight: small ? 82 : 96 }],
               question === "providers" && [styles.coin, { width: small ? 92 : 104 }],
             ]}
           >
+            {beckon ? <Beckon phase={phase} index={i} count={count} still={still} /> : null}
             {draw({ id: o.id, on, small })}
             <Text style={[styles.label, { color: ink }, { fontSize: rows ? (small ? 15 : 16) : small ? 13 : 14 }, rows ? styles.beside : styles.under, on && styles.on]}>{o.label}</Text>
           </PressableScale>
@@ -145,4 +230,6 @@ const styles = StyleSheet.create({
   beside: { flexShrink: 1 },
   under: { textAlign: "center" },
   on: { fontFamily: fonts.bold },
+  resting: { opacity: 0.4 },
+  beckon: { position: "absolute", top: -6, bottom: -6, left: -8, right: -8 },
 });

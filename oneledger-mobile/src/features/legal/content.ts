@@ -31,7 +31,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "Mobile number (optional):",
-          "text": " if you add one while setting up your account, we store it on your profile. We do not verify it by text message, and we do not use it to sign in, to make payments or to read your messages. It is removed when your account is deleted."
+          "text": " if you add one, we store it with your account. Where number verification is available, we text a one-time code to the number to check that it is yours, keep the numbers you have verified, and use your primary one as a payment preference. Verification establishes access to a number at the time of the code check. A subsequent successful verification by another account can remove a previous association. We do not use it to sign in or to read your messages. The number is removed when your account is deleted. To prevent SMS abuse and reconcile charges, we retain pseudonymous request and delivery records for a limited period, including until unresolved charges are reconciled."
         },
         {
           "kind": "bullet",
@@ -202,7 +202,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "Service providers",
-          "text": " who process data for us: Supabase (database, sign-in and files), Vercel (web hosting), Resend (email), and Expo, Apple and Google (alerts)."
+          "text": " who process data for us: Supabase (database, sign-in and files), Vercel (web hosting), Resend (email), Pindo (text messages in Rwanda: your number and the code), and Expo, Apple and Google (alerts)."
         },
         {
           "kind": "bullet",

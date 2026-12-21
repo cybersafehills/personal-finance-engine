@@ -5,6 +5,8 @@
 // and Transactions list/balance/totals queries. RLS remains the authorization
 // boundary; an explicit workspace filter keeps multiple memberships separate.
 
+import { getMessages } from "@/i18n/messages";
+
 export type SpaceKind = "personal" | "household" | "organization";
 
 export type Space = {
@@ -21,7 +23,15 @@ export function isSpaceKind(value: unknown): value is SpaceKind {
 }
 
 export function kindLabel(kind: SpaceKind): string {
-  return kind === "personal" ? "Personal" : kind === "household" ? "Household" : "Organization";
+  return getMessages().spaces.spaces.kind[kind];
+}
+
+/**
+ * The name to show. Every account's own Space is created as "Personal" (a stored English word),
+ * so that default follows the chosen language; a name someone typed is shown as it is.
+ */
+export function spaceName(space: { name: string; kind: string | null }): string {
+  return space.kind === "personal" && space.name === "Personal" ? kindLabel("personal") : space.name;
 }
 
 /**

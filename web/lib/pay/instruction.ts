@@ -12,6 +12,7 @@ import {
 } from "../ussd/capability.ts";
 
 export type InstructionIntent = {
+  payment_type: string;
   currency: string;
   amount_minor: number;
   recipient_msisdn_normalized: string | null;
@@ -22,6 +23,7 @@ export type InstructionIntent = {
 };
 
 export type InstructionServiceCode = {
+  state: string;
   ussd_template: string;
   accepts_parameters: boolean;
   parameters: {
@@ -52,7 +54,11 @@ export function buildUssdInstruction(
   intent: InstructionIntent,
   serviceCode: InstructionServiceCode | null,
 ): FillResult | null {
-  if (!serviceCode) return null;
+  if (!serviceCode || serviceCode.state !== "published") return null;
+  // Old saved airtime intents may reference a recipient-free self code even
+  // though a specific number was selected. Never expose a wrong-SIM dial link.
+  if (intent.payment_type === "buy_airtime" && intent.recipient_msisdn_normalized &&
+      !serviceCode.parameters.some((parameter) => parameter.kind === "phone")) return null;
   if (!serviceCode.accepts_parameters) {
     return {
       ok: true as const,

@@ -43,10 +43,10 @@ Deno.test("malformed parts of a summary are dropped, not shown", () => {
 
 Deno.test("the offer reads the same everywhere", () => {
   const offer = parseOffer(TERMS)!;
-  assertEquals(offerTitle(offer), "Give 14 days, get 30 days of VIP");
-  assertEquals(offerTitle({ ...offer, friendDays: 30 }), "30 days of VIP for you both");
-  assertEquals(offerTitle({ ...offer, friendDays: 0 }), "Get 30 days of VIP per friend");
-  assertEquals(offerTitle({ ...offer, referrerDays: 0, plan: "personal_plus" }), "Give friends 14 days of Personal");
+  assertEquals(offerTitle(offer), "Get 30 free days while your friend gets 14 free days");
+  assertEquals(offerTitle({ ...offer, friendDays: 30 }), "Get 30 free days, and so does your friend");
+  assertEquals(offerTitle({ ...offer, friendDays: 0 }), "Get 30 free days per friend");
+  assertEquals(offerTitle({ ...offer, referrerDays: 0, plan: "personal_plus" }), "Your friends get 14 free days");
   assertEquals(offerTitle({ ...offer, headline: "Bring a friend" }), "Bring a friend");
   assertEquals(qualifyText(offer), "record 5 transactions on 3 different days within 30 days of joining");
   assertEquals(qualifyText({ ...offer, qualifyTransactions: 1, qualifyActiveDays: 1, qualifyWithinDays: 1 }), "record 1 transaction within 1 day of joining");
@@ -54,21 +54,38 @@ Deno.test("the offer reads the same everywhere", () => {
   assertEquals(nextMilestone(offer, 10), null);
   const rules = offerRules({ ...offer, endsAt: "2027-03-01T00:00:00Z", reviewed: true }, date).join(" ");
   for (const part of ["within 14 days of confirming", "up to 10 friends", "ends on 2027-03-01", "checks each one", "cannot be exchanged for money"]) assertStringIncludes(rules, part);
+  const credited = offerRules({ ...offer, maxRewards: 1, creditsPerFriend: 5, creditValidMonths: 6 }, date).join(" ");
+  for (const part of ["free days for your first friend", "each friend who counts earns you 5 credits", "Credits last 6 months", "fake or duplicate accounts"]) assertStringIncludes(credited, part);
 });
 
 Deno.test("rewards and the friend's own progress are described by their state", () => {
   const base = { id: "1", kind: "milestone", milestone_friends: 3, plan: "household", days: 30, earned_at: "2026-12-01T00:00:00Z", starts_at: "2026-12-01T00:00:00Z", ends_at: "2026-12-31T00:00:00Z" };
   const { rewards } = parseReferralSummary({ rewards: ["running", "scheduled", "saved", "used", "revoked"].map((status) => ({ ...base, status })) }, null);
   assertEquals(rewards.map((r) => rewardState(r, date)), ["Running until 2026-12-31", "Starts 2026-12-01", "Saved until your current plan ends", "Used, ended 2026-12-31", "Taken back after a check"]);
-  assertEquals(rewardTitle(rewards[0]), "30 days of VIP, bonus for 3 friends");
+  assertEquals(rewardTitle(rewards[0]), "30 days of Personal Plus, bonus for 3 friends");
   assertEquals(earnedDays(rewards), 120);
   const { invitation } = parseReferralSummary({ invitation: { status: "attributed", rewards: true, plan: "household", days: 14 } }, null);
-  assertEquals(invitationText(invitation!).title, "14 days of VIP waiting for you");
+  assertEquals(invitationText(invitation!).title, "14 days of Personal Plus waiting for you");
   assertEquals(invitationText({ ...invitation!, rewards: false }).title, "Your invitation is recorded");
 });
 
 Deno.test("the shared message carries the gift, the code and the link, and nothing personal", () => {
   const text = shareMessage({ offer: parseOffer(TERMS), code: "K7MP2QXR", url: "https://oneledger.me/join/K7MP2QXR" });
-  for (const part of ["14 days of VIP", "K7MP2QXR", "https://oneledger.me/join/K7MP2QXR"]) assertStringIncludes(text, part);
+  for (const part of ["14 free days of Personal Plus", "K7MP2QXR", "https://oneledger.me/join/K7MP2QXR"]) assertStringIncludes(text, part);
   assert(!shareMessage({ offer: null, code: "a".repeat(32), url: null }).includes("free"));
+});
+
+Deno.test("a credits offer is worded in English and French, with no free days", () => {
+  const offer = parseOffer({ ...TERMS, plan: undefined, reward: "credits", credits: 25, credit_days: 180 })!;
+  assertEquals([offer.plan, offer.credits, offer.creditDays], [null, 25, 180]);
+  assertEquals(offerTitle(offer), "Get 25 OneLedger Credits per friend");
+  assertEquals(offerTitle(offer, "fr"), "Recevez 25 crédits OneLedger par ami");
+  const summary = { offer, code: "K7MP2QXR", url: null };
+  assertEquals(shareMessage(summary), "Join me on OneLedger, the simple way to see all your money in one place. My code is K7MP2QXR.");
+  assertStringIncludes(shareMessage(summary, "fr"), "Mon code est K7MP2QXR.");
+  for (const [lang, needle] of [["en", "25 OneLedger Credits"], ["fr", "25 crédits OneLedger"]] as const) {
+    const rules = offerRules(offer, date, lang).join(" ");
+    assertStringIncludes(rules, needle);
+    assert(!/VIP|Free days/.test(rules));
+  }
 });

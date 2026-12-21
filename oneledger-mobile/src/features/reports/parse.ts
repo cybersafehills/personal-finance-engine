@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
 import type { AllocationStatus, BudgetAllocation } from "@/features/budgets/types";
 
@@ -132,7 +133,7 @@ export function parseReportsResponse(status: number, body: unknown): ReportsResu
   if (status === 200 && isRecord(body) && body.ok === true && Array.isArray(body.reports)) {
     return { ok: true, reports: body.reports.map(parseListItem).filter((r): r is ReportListItem => r !== null) };
   }
-  if (status === 200) return { ok: false, reason: "error", message: "The reports response wasn't understood." };
+  if (status === 200) return { ok: false, reason: "error", message: getMessages().activity.reports.badList };
   return { ok: false, ...failureForStatus(status, "Your reports") };
 }
 
@@ -142,10 +143,10 @@ export type ReportResult =
 
 export function parseReportResponse(status: number, body: unknown): ReportResult {
   if (status === 200 && isRecord(body) && body.ok === true) {
-    if (body.report === null) return { ok: false, reason: "not_found", message: "That report couldn't be found." };
+    if (body.report === null) return { ok: false, reason: "not_found", message: getMessages().activity.reports.notFound };
     const report = parseReport(body.report);
     if (report) return { ok: true, report };
-    return { ok: false, reason: "error", message: "The report response wasn't understood." };
+    return { ok: false, reason: "error", message: getMessages().activity.reports.badReport };
   }
   const f = failureForStatus(status, "That report");
   return { ok: false, reason: f.reason, message: f.message };
@@ -155,12 +156,6 @@ export type ReportDownloadResult =
   | { ok: true; url: string }
   | { ok: false; reason: "not_found" | "not_ready" | "unauthorized" | "mfa_required" | "unavailable" | "error"; message: string };
 
-const DOWNLOAD_MESSAGES = {
-  not_found: "That report couldn't be found.",
-  not_ready: "That report hasn't been generated yet.",
-  failed: "Couldn't prepare the PDF. Try again.",
-} as const;
-
 /** A download link is only ever accepted over https. */
 export function parseReportDownloadResponse(status: number, body: unknown): ReportDownloadResult {
   if (status === 200 && isRecord(body) && body.ok === true) {
@@ -168,9 +163,9 @@ export function parseReportDownloadResponse(status: number, body: unknown): Repo
     if (isRecord(d) && str(d.url) && d.url.startsWith("https://")) return { ok: true, url: d.url };
     const reason = typeof body.reason === "string" ? body.reason : "";
     if (reason === "not_found" || reason === "not_ready") {
-      return { ok: false, reason, message: DOWNLOAD_MESSAGES[reason] };
+      return { ok: false, reason, message: reason === "not_found" ? getMessages().activity.reports.notFound : getMessages().activity.reports.notReady };
     }
-    return { ok: false, reason: "error", message: DOWNLOAD_MESSAGES.failed };
+    return { ok: false, reason: "error", message: getMessages().activity.reports.pdfFailed };
   }
   const f = failureForStatus(status, "That report");
   return { ok: false, reason: f.reason, message: f.message };

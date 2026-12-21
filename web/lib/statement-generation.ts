@@ -1,7 +1,9 @@
 import "server-only";
+import { creditError } from "./pricing-credits";
 import { allRows } from "./all-rows";
 import { supabaseSession } from "./supabase-session-server";
 import { supabaseServer } from "./supabase-server";
+import { statementPlanUnits } from "../shared/credits.ts";
 import {
   getActiveWorkspace,
   getSpaceMemberDirectory,
@@ -115,6 +117,7 @@ const MESSAGES: Record<StatementErrorKind, string> = {
   too_large:
     "This period has too many transactions for a single statement. Choose a shorter range.",
   query_failed: "We couldn't read your transactions just now.",
+  credits_exhausted: "You don't have enough credits for this statement. Check Plan & billing for your reset date.",
   persist_failed: "We couldn't save the statement. Please try again.",
   not_found: "That statement no longer exists.",
 };
@@ -784,6 +787,7 @@ export async function previewStatement(
     preview: {
       statementType: req.statementType,
       scope: a.scope,
+      planUnits: statementPlanUnits(req.statementType, a.sourceIds.length),
       period: {
         label: period.label,
         startDateKey: period.startDateKey,
@@ -815,6 +819,19 @@ export async function previewStatement(
       sampleTruncated: a.math.rows.length > PREVIEW_SAMPLE_ROWS,
     },
   };
+}
+
+/**
+ * The plan-allowance cost of a request, from the accounts it resolves to (the same list the stored
+ * row will carry). If it cannot be resolved, createStatement refuses the request, so nothing is held.
+ */
+export async function statementUnits(req: StatementRequest): Promise<1 | 2> {
+  if (req.statementType === "detailed") return 2;
+  if (!validateRequestShape(req).ok) return 1;
+  const ctxRes = await resolveContext();
+  if (!ctxRes.ok) return 1;
+  const scopeRes = await resolveScopeAndSources(ctxRes.ctx, { sourceIds: req.sourceIds, filters: req.filters });
+  return scopeRes.ok ? statementPlanUnits(req.statementType, scopeRes.scope.sourceIds.length) : 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -890,7 +907,7 @@ async function persistStatement(
 
     const { data, error } = await service
       .from("statements")
-      .insert(record)
+      .insert({ ...record, status: "preparing" })
       .select("id, statement_id")
       .single();
 
@@ -924,6 +941,11 @@ async function persistStatement(
       }
     }
 
+    if (creditError(error)) {
+      const { data: existing } = await service.from("statements").select("id,statement_id").eq("workspace_id", ctx.workspace.id).eq("client_token", params.clientToken).maybeSingle();
+      if (existing) return { ok: true, id: existing.id, statementId: existing.statement_id, deduped: true };
+      return err("credits_exhausted");
+    }
     console.error("persistStatement: parent insert failed:", error?.message);
     return err("persist_failed");
   }
@@ -946,6 +968,12 @@ async function persistStatement(
       await service.from("statements").delete().eq("id", parentId);
       return err("persist_failed");
     }
+  }
+
+  const { error: finalizeError } = await service.from("statements").update({ status: "ready" }).eq("id", parentId).eq("status", "preparing");
+  if (finalizeError) {
+    await service.from("statements").delete().eq("id", parentId);
+    return err("persist_failed");
   }
 
   // Operational monitoring: a finalized statement whose balances don't
@@ -1146,6 +1174,7 @@ async function queueStatement(
         id: data.id,
         statementId: data.statement_id,
         deduped: false,
+        queued: true,
       };
     }
 
@@ -1170,6 +1199,11 @@ async function queueStatement(
       if (msg.includes("statement_id") && attempt === 0) continue;
     }
 
+    if (creditError(error)) {
+      const { data: existing } = await service.from("statements").select("id,statement_id").eq("workspace_id", ctx.workspace.id).eq("client_token", params.clientToken).maybeSingle();
+      if (existing) return { ok: true, id: existing.id, statementId: existing.statement_id, deduped: true };
+      return err("credits_exhausted");
+    }
     console.error("queueStatement: insert failed:", error?.message);
     return err("persist_failed");
   }
@@ -1194,6 +1228,7 @@ type StatementJobRow = {
   id: string;
   workspace_id: string;
   created_by: string | null;
+  client_token: string | null;
   statement_type: StatementType;
   scope: StatementScope;
   account_ids: string[] | null;
@@ -1428,7 +1463,7 @@ export async function runStatementJobsTick(): Promise<
   const { data, error } = await service
     .from("statements")
     .select(
-      "id, workspace_id, created_by, statement_type, scope, account_ids, filters, period_start, period_end, timezone, notify_email, notified_at",
+      "id, workspace_id, created_by, client_token, statement_type, scope, account_ids, filters, period_start, period_end, timezone, notify_email, notified_at",
     )
     .eq("status", "generating")
     .lt("created_at", cutoff)
@@ -1446,7 +1481,7 @@ export async function runStatementJobsTick(): Promise<
   for (const job of jobs) {
     if (await finalizeStatementJob(service, job)) finalized += 1;
     else failed += 1;
-  }
+    }
   return { picked: jobs.length, finalized, failed };
 }
 

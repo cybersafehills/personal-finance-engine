@@ -9,6 +9,7 @@ import { Platform, View } from "react-native";
 
 import { useSession } from "@/features/auth/SessionProvider";
 import { PlanGoals } from "@/features/goals/PlanGoals";
+import { PlanRecurring } from "@/features/recurring/PlanRecurring";
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
 import { BudgetDrafts } from "./BudgetDrafts";
@@ -41,6 +42,9 @@ import { config } from "@/lib/config";
 import { formatMoney } from "@/lib/money";
 import { radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useMessages } from "@/i18n/messages";
+import { bearerText } from "@/features/bills/server-words";
+import { alertText, allocationText } from "./words";
 
 const money = (minor: number, currency: Budget["currency"]) =>
   formatMoney(BigInt(Math.round(minor)), currency);
@@ -51,6 +55,8 @@ const tone = (status: BudgetAllocation["status"]): ProgressTone =>
 // Your active budget, with how each part of it is going. The figures come
 // from the web's canonical budget actuals.
 export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
+  const m = useMessages();
+  const words = m.planning.budgets;
   const load = useCallback(() => fetchBudgets(), []);
   const { data, loading, error, refresh } = useQuery(load, { cacheKey: "budgets" });
   const { activeId } = useActiveSpace();
@@ -62,7 +68,7 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
   return (
     <Screen edges={embedded ? ["left", "right"] : undefined}>
       {/* As the Plan tab, its name is in the tab header. */}
-      {embedded ? null : <ScreenHeader title="Budget" subtitle="How this period is going" />}
+      {embedded ? null : <ScreenHeader title={words.title} subtitle={words.subtitle} guideId="page-budget" />}
       {showDrafts && activeId && session ? (
         <BudgetDrafts key={`${session.user.id}:${activeId}`} scope={{ userId: session.user.id, workspaceId: activeId }} onActivated={refresh} />
       ) : null}
@@ -73,13 +79,13 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
       {loading && !data ? (
         <SkeletonBlock testID="plan-skeleton" height={220} radius={radii.card} />
       ) : error ? (
-        <EmptyState title="Couldn’t load your budget." action={<Button label="Try again" variant="secondary" onPress={refresh} />} />
+        <EmptyState title={words.loadFailed} action={<Button label={m.common.tryAgain} variant="secondary" onPress={refresh} />} />
       ) : data && !data.ok ? (
         <EmptyState
-          title={data.message}
+          title={bearerText(data.message, "budget")}
           action={
             data.reason === "unavailable" ? undefined : (
-              <Button label="Try again" variant="secondary" onPress={refresh} />
+              <Button label={m.common.tryAgain} variant="secondary" onPress={refresh} />
             )
           }
         />
@@ -87,12 +93,12 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
         <EmptyState
           variant="setup"
           illustration={<FoldFigure pose="seated" height={104} />}
-          title="No active budget"
-          description={showDrafts ? "Activate a draft to track your spending here." : "Set one up on the web and its progress shows here."}
+          title={words.emptyTitle}
+          description={showDrafts ? words.emptyDrafts : words.emptyWeb}
           action={
             !showDrafts && config.apiBaseUrl ? (
               <Button
-                label="Create a budget on the web"
+                label={words.createOnWeb}
                 variant="secondary"
                 onPress={() => Linking.openURL(`${config.apiBaseUrl}/budgets/new`)}
               />
@@ -110,6 +116,7 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
       ) : null}
 
       {embedded && activeId ? <PlanGoals key={activeId} workspaceId={activeId} /> : null}
+      {embedded && activeId ? <PlanRecurring key={`recurring:${activeId}`} workspaceId={activeId} /> : null}
     </Screen>
   );
 }
@@ -118,6 +125,8 @@ function BudgetCard({ budget, children, guideEnabled = false }: { budget: Budget
   // Like the drafts above and Home's budget card: the eye hides amounts here too.
   // Status badges stay; bars and alert wording go, since both give amounts away.
   const { amountsHidden } = usePrivacy();
+  const m = useMessages();
+  const words = m.planning.budgets;
   const { colors } = useTheme();
   const shown = (minor: number) => (amountsHidden ? "••••••" : money(minor, budget.currency));
   const sum = totals(budget.allocations);
@@ -139,18 +148,18 @@ function BudgetCard({ budget, children, guideEnabled = false }: { budget: Budget
         </View>
         <Text variant="title" tabular>
           {shown(sum.actualMinor)}
-          <Text variant="label" color="textMuted">{` of ${shown(sum.targetMinor)}`}</Text>
+          <Text variant="label" color="textMuted">{words.of(shown(sum.targetMinor))}</Text>
         </Text>
-        {amountsHidden ? <Text variant="label" color="textMuted">Amounts hidden</Text> : <>
+        {amountsHidden ? <Text variant="label" color="textMuted">{m.planning.amountsHidden}</Text> : <>
           <ProgressBar
             fraction={sum.percentUsed === null ? 0 : sum.percentUsed / 100}
             tone={worst.variant === "attention" ? "attention" : "accent"}
-            label={`${budget.name} budget used`}
+            label={words.usedLabel(budget.name)}
           />
           <Text variant="label" color="textSecondary" tabular>
             {sum.remainingMinor >= 0
-              ? `${money(sum.remainingMinor, budget.currency)} left`
-              : `${money(-sum.remainingMinor, budget.currency)} over`}
+              ? words.left(money(sum.remainingMinor, budget.currency))
+              : words.over(money(-sum.remainingMinor, budget.currency))}
           </Text>
         </>}
         {children}
@@ -160,20 +169,20 @@ function BudgetCard({ budget, children, guideEnabled = false }: { budget: Budget
       {budget.alerts.length > 0 ? (
         <Card style={{ gap: space[2] }}>
           <Text variant="label" color="textSecondary">
-            Worth a look
+            {words.worthALook}
           </Text>
-          {amountsHidden ? <Text variant="label" color="textMuted">Show amounts to read the alerts.</Text> : budget.alerts.map((alert) => (
+          {amountsHidden ? <Text variant="label" color="textMuted">{words.showAmounts}</Text> : budget.alerts.map((alert) => (
             <Text
               key={alert.id}
               variant="label"
               color={alert.severity === "info" ? "textSecondary" : "attention"}
             >
-              {alert.message}
+              {alertText(alert)}
             </Text>
           ))}
           {budget.uncategorizedCount > 0 ? (
             <Button
-              label="Categorise transactions"
+              label={words.categorise}
               variant="secondary"
               onPress={() => router.push("/transactions")}
             />
@@ -187,24 +196,24 @@ function BudgetCard({ budget, children, guideEnabled = false }: { budget: Budget
           return (
             <View key={a.type} style={[{ gap: space[2] }, index > 0 && { borderTopWidth: 1, borderTopColor: colors.borderSubtle, paddingTop: space[3] }]}>
               <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space[2] }}>
-                <Text variant="bodyStrong">{a.label}</Text>
+                <Text variant="bodyStrong">{allocationText(a)}</Text>
                 <Badge variant={status.variant}>{status.label}</Badge>
               </View>
-              {amountsHidden ? <Text variant="label" color="textMuted">Amounts hidden</Text> : <>
+              {amountsHidden ? <Text variant="label" color="textMuted">{m.planning.amountsHidden}</Text> : <>
                 <ProgressBar
                   fraction={barFraction(a)}
                   tone={tone(a.status)}
-                  label={`${a.label} budget used`}
+                  label={words.usedLabel(allocationText(a))}
                 />
                 <Text variant="label" color="textSecondary" tabular>
-                  {money(a.actualMinor, budget.currency)} of {money(a.targetMinor, budget.currency)}
-                  {a.remainingMinor >= 0
-                    ? ` · ${money(a.remainingMinor, budget.currency)} left`
-                    : ` · ${money(-a.remainingMinor, budget.currency)} over`}
+                  {words.spentOf(money(a.actualMinor, budget.currency), money(a.targetMinor, budget.currency),
+                    a.remainingMinor >= 0
+                      ? words.left(money(a.remainingMinor, budget.currency))
+                      : words.over(money(-a.remainingMinor, budget.currency)))}
                 </Text>
                 {a.projectedMinor !== null ? (
                   <Text variant="caption" color="textMuted" tabular>
-                    On this pace you&apos;ll reach about {money(a.projectedMinor, budget.currency)}.
+                    {words.projection(money(a.projectedMinor, budget.currency))}
                   </Text>
                 ) : null}
               </>}

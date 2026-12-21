@@ -14,13 +14,13 @@ ne_q() { psql -d pfe_rls -t -A -c "$1" 2>&1 | tr -d '\n'; }
 ne_send() { ne_q "select public.send_engagement_notification('$1','$2','$3','{}'::jsonb,'$4'::timestamptz);"; }
 NE_NOON="2027-03-10 10:00:00+00"   # 12:00 in Kigali
 
-# --- shipped dark ---------------------------------------------------------
-if [ "$(ne_q "select count(*) from public.notification_campaigns where status <> 'draft';")" = "0" ] \
-   && [ "$(ne_q "select count(*) from public.notification_templates where status <> 'draft';")" = "0" ] \
-   && [ "$(ne_q "select count(*) from public.notification_controls where enabled and key in ('engagement','engagement_push') or enabled and key like 'capability.%';")" = "0" ]; then
-  pass "engagement: seeded library is draft-only and every switch ships off"
-else fail "engagement: something shipped active"; fi
-if [ "$(ne_q "select count(*) from public.notification_templates where locale='rw' and translation_reviewed;")" = "0" ]; then pass "engagement: Kinyarwanda drafts are unreviewed"; else fail "engagement: rw marked reviewed"; fi
+# --- go-live state (20270330000000): the English library is on, Kinyarwanda is held ---
+if [ "$(ne_q "select count(*) from public.notification_campaigns where campaign_key in ('money_moments','fold_says','first_steps','we_miss_you','spending_changes','life_after_182') and status = 'active';")" = "6" ] \
+   && [ "$(ne_q "select enabled::text from public.notification_controls where key = 'engagement';")" = "true" ] \
+   && [ "$(ne_q "select count(*) from public.notification_controls where enabled and key in ('engagement_push','subscription_notifications') or enabled and key like 'capability.%';")" = "0" ] \
+   && [ "$(ne_q "select count(*) from public.notification_templates where locale = 'rw' and status <> 'draft';")" = "0" ]; then
+  pass "go-live: six campaigns active, engagement on, push/subscription/capabilities off, Kinyarwanda held"
+else fail "go-live: library state is not what 20270330000000 sets"; fi
 
 # --- privilege boundaries -----------------------------------------------------
 check_console "engagement: clients cannot call the send function" "$(console_call "$NE_USER1" aal1 "select public.send_engagement_notification('$NE_USER1','money_moments','mm_money_story');")" "permission denied"
@@ -44,23 +44,16 @@ check_console "engagement: author cannot approve (no approve permission)" "$(con
 check_console "engagement: owner approves another person's template" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_template_decide('$NE_TPL','approve');")" "approved"
 NE_TPL_OWN="$(console_call "$CON_OWNER" aal2 "select public.console_notification_template_save('mm_owner_authored','en','money_moments','Owner draft','Open your overview.','overview','informative');" | uuid_of)"
 console_call "$CON_OWNER" aal2 "select public.console_notification_template_submit('$NE_TPL_OWN');" >/dev/null
-check_console "engagement: nobody approves their own template" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_template_decide('$NE_TPL_OWN','approve');")" "separation_of_duties"
+check_console "go-live: an owner may approve the template they submitted" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_template_decide('$NE_TPL_OWN','approve');")" "approved"
 
-# --- second person on content nobody authored (20270216000000) ---------------
-NE_SEED_TPL="$(ne_q "select id from public.notification_templates where campaign_key='money_moments' and status='draft' and created_by is null and locale='en' order by template_key desc limit 1;")"
+# --- single-owner approval (20270330000000): submitter may approve ----------
+ne_q "insert into public.notification_templates (template_key, locale, campaign_key, title, body, destination, style) values ('mm_go_live_probe','en','money_moments','Probe','Open your overview.','overview','informative');" >/dev/null
+NE_SEED_TPL="$(ne_q "select id from public.notification_templates where template_key = 'mm_go_live_probe';")"
 console_call "$CON_OWNER" aal2 "select public.console_notification_template_submit('$NE_SEED_TPL');" >/dev/null
-check_console "separation: the submitter cannot approve a seeded template" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_template_decide('$NE_SEED_TPL','approve');")" "separation_of_duties"
-check_console "separation: another owner approves the seeded template" "$(console_call "$CON_OWNER2" aal2 "select public.console_notification_template_decide('$NE_SEED_TPL','approve');")" "approved"
-ne_q "insert into public.notification_campaigns (campaign_key, series, name) values ('ne_sep_submit','financial_awareness','Separation submit'), ('ne_sep_edit','financial_awareness','Separation edit');" >/dev/null
+check_console "go-live: the owner who submitted may approve" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_template_decide('$NE_SEED_TPL','approve');")" "approved"
+ne_q "insert into public.notification_campaigns (campaign_key, series, name) values ('ne_sep_submit','financial_awareness','Go-live probe');" >/dev/null
 console_call "$CON_OWNER" aal2 "select public.console_notification_campaign_submit('ne_sep_submit');" >/dev/null
-check_console "separation: the submitter cannot approve an unauthored campaign" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_campaign_decide('ne_sep_submit','approve');")" "separation_of_duties"
-check_console "separation: the list marks it as not theirs to decide" "$(console_call "$CON_OWNER" aal2 "select c->>'created_by_me' from jsonb_array_elements(public.console_notification_campaigns()) c where c->>'campaign_key'='ne_sep_submit';")" "true"
-check_console "separation: another owner approves the unauthored campaign" "$(console_call "$CON_OWNER2" aal2 "select public.console_notification_campaign_decide('ne_sep_submit','approve');")" "approved"
-console_call "$CON_OWNER" aal2 "select public.console_notification_campaign_save('ne_sep_edit','financial_awareness','Separation edit',null,0,array['en'],null,1,72,'everyone');" >/dev/null
-console_call "$CON_ADMIN" aal2 "select public.console_notification_campaign_submit('ne_sep_edit');" >/dev/null
-check_console "separation: an editor cannot approve what someone else submitted" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_campaign_decide('ne_sep_edit','approve');")" "separation_of_duties"
-check_console "separation: the database refuses a contributor as approver" "$(ne_q "update public.notification_campaigns set approved_by='$CON_OWNER' where campaign_key='ne_sep_edit';")" "approver_not_contributor"
-console_call "$CON_OWNER2" aal2 "select public.console_notification_campaign_decide('ne_sep_edit','reject');" >/dev/null
+check_console "go-live: the owner who submitted a campaign may approve it" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_campaign_decide('ne_sep_submit','approve');")" "approved"
 check_console "engagement: approved template content is frozen" "$(ne_q "update public.notification_templates set body='changed' where id='$NE_TPL';")" "approved_template_is_immutable"
 check_console "engagement: approved template cannot be deleted" "$(ne_q "delete from public.notification_templates where id='$NE_TPL';")" "approved_template_is_immutable"
 NE_BAD="$(console_call "$CON_ADMIN" aal2 "select public.console_notification_template_save('mm_bad_var','en','money_moments','Hi {foo}','Body','overview','informative');" | uuid_of)" || true
@@ -73,13 +66,10 @@ check_console "engagement: a URL is not a valid destination" "$(console_call "$C
 check_console "engagement: protective copy cannot be Fold-voiced" "$(ne_q "insert into public.notification_templates(template_key,locale,campaign_key,title,body,style,fold_voiced) values('x_prot','en','fold_says','Security','Review','protective',true);")" "violates check constraint"
 check_console "engagement: non-English needs a reviewed translation to approve" "$(ne_q "update public.notification_templates set status='approved', approved_at=now() where template_key='mm_money_story' and locale='rw';")" "violates check constraint"
 check_console "engagement: campaign cannot go live without an approved template" "$(console_call "$CON_ADMIN" aal2 "select public.console_notification_campaign_set_status('fold_says','active');")" "invalid_transition"
-check_console_ok "engagement: author submits a campaign" "$(console_call "$CON_ADMIN" aal2 "select public.console_notification_campaign_submit('money_moments');")"
 check_console "engagement: admin cannot approve a campaign" "$(console_call "$CON_ADMIN" aal2 "select public.console_notification_campaign_decide('money_moments','approve');")" "not_authorized"
-check_console "engagement: owner approves the campaign" "$(console_call "$CON_OWNER" aal2 "select public.console_notification_campaign_decide('money_moments','approve');")" "approved"
-# Approve the remaining English money_moments templates (superuser shortcut for fixtures).
-psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.notification_templates set status='approved', approved_at=now() where campaign_key='money_moments' and locale='en' and status='draft' and template_key not like 'mm\_bad%';" >/dev/null
-check_console "engagement: campaign goes active once a template is approved" "$(console_call "$CON_ADMIN" aal2 "select public.console_notification_campaign_set_status('money_moments','active');")" "active"
+check_console "go-live: money_moments is active" "$(ne_q "select status from public.notification_campaigns where campaign_key='money_moments';")" "active"
 
+psql -d pfe_rls -v ON_ERROR_STOP=1 -c "update public.notification_controls set enabled=false where key='engagement';" >/dev/null  # gate tests start from off
 # --- the gate -----------------------------------------------------------------
 if [ "$(ne_send "$NE_USER1" money_moments mm_money_story "$NE_NOON")" = "engagement_disabled" ]; then pass "engagement: master switch off creates nothing"; else fail "engagement: master switch ignored"; fi
 check_console "engagement: admin cannot flip the master switch" "$(console_call "$CON_ADMIN" aal2 "select public.console_notification_set_control('engagement', true);")" "not_authorized"
@@ -199,11 +189,13 @@ check_console "experiments: only one experiment runs per campaign" "$(console_ca
 check_console "experiments: a running experiment cannot be edited" "$(console_call "$CON_ADMIN" aal2 "$NE_EXP_SAVE")" "invalid_transition"
 check_console "experiments: results are readable" "$(console_call "$CON_OWNER" aal2 "select jsonb_array_length(public.console_notification_experiments());")" " [1-9][0-9]* "
 check_console "experiments: a running experiment can be stopped" "$(console_call "$CON_ADMIN" aal2 "select public.console_notification_experiment_set_status('mm_console_exp','stopped');")" "stopped"
-check_console "experiments: draft with an unapproved variant cannot start" "$(console_call "$CON_ADMIN" aal2 "select public.console_notification_experiment_save('mm_unapproved','first_steps','Another hypothesis here','read_rate',null,10,'[{\"template_key\":\"fs_connect\",\"weight\":1}]'::jsonb); select public.console_notification_experiment_set_status('mm_unapproved','running');")" "template_not_approved"
+# fs_connect is approved at go-live, so the unapproved variant is a fresh draft.
+ne_q "insert into public.notification_templates (template_key, locale, campaign_key, title, body, destination, style) values ('fs_held_probe','en','first_steps','Probe','Open your overview.','overview','informative');" >/dev/null
+check_console "experiments: draft with an unapproved variant cannot start" "$(console_call "$CON_ADMIN" aal2 "select public.console_notification_experiment_save('mm_unapproved','first_steps','Another hypothesis here','read_rate',null,10,'[{\"template_key\":\"fs_held_probe\",\"weight\":1}]'::jsonb); select public.console_notification_experiment_set_status('mm_unapproved','running');")" "template_not_approved"
 check_console "experiments: lifecycle is audited" "$(ne_q "select string_agg(distinct action, ',' order by action) from public.console_audit_events where action like 'notification.experiment.%';")" "notification.experiment.running"
 
 # --- audiences + report-ready (phase 2) -------------------------------------------------------
-if [ "$(ne_q "select count(*) from public.notification_campaigns where campaign_key in ('first_steps','we_miss_you') and status='draft';")" = "2" ]; then pass "audiences: activation and re-engagement campaigns ship as drafts"; else fail "audiences: seeded campaigns not draft"; fi
+if [ "$(ne_q "select count(*) from public.notification_campaigns where campaign_key in ('first_steps','we_miss_you') and status='active';")" = "2" ]; then pass "audiences: activation and re-engagement campaigns are live after go-live"; else fail "audiences: first_steps / we_miss_you not active"; fi
 if [ "$(ne_q "select public.notification_user_in_audience('$NE_USER1','everyone');")" = "t" ]; then pass "audiences: everyone includes the user"; else fail "audiences: everyone"; fi
 if [ "$(ne_q "select public.notification_user_in_audience('$NE_USER1','not_activated');")" = "t" ]; then pass "audiences: a user with no transactions is not activated"; else fail "audiences: not_activated (empty)"; fi
 if [ "$(ne_q "select public.notification_user_in_audience('$NE_USER1','bogus');")" = "f" ]; then pass "audiences: an unknown audience matches nobody"; else fail "audiences: unknown audience matched"; fi

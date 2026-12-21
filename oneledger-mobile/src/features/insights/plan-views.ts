@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { bearerGet, failureForOutcome, failureForStatus, type BearerFailure } from "@/api/bearer";
 import type { SupportedCurrency } from "@/lib/money";
 
@@ -128,7 +129,7 @@ function businessCurrency(r: Raw): BusinessCurrency {
 }
 
 function parseView<T>(what: string, status: number, body: unknown, workspaceId: string, read: (body: Raw, shown: Raw[]) => T): ViewResult<T> {
-  if (status === 422) return { ok: false, reason: "error", message: "That period has too many transactions to summarise. Try a shorter period." };
+  if (status === 422) return { ok: false, reason: "error", message: getMessages().insights.errors.tooManyPeriod };
   if (status !== 200) return { ok: false, ...failureForStatus(status, what, body) };
   try {
     const b = rec(body);
@@ -143,12 +144,12 @@ function parseView<T>(what: string, status: number, body: unknown, workspaceId: 
 }
 
 export const parseWalletsView = (status: number, body: unknown, workspaceId: string) =>
-  parseView("All wallets together", status, body, workspaceId, (b, shown) => ({
+  parseView(getMessages().insights.errors.whatAllWallets, status, body, workspaceId, (b, shown) => ({
     currencies: shown.map(walletsCurrency),
     forecast: orNull(b.forecast, forecast),
   }));
 export const parseBusinessView = (status: number, body: unknown, workspaceId: string) =>
-  parseView("Business cash flow", status, body, workspaceId, (_b, shown) => ({ currencies: shown.map(businessCurrency) }));
+  parseView(getMessages().insights.errors.whatBusiness, status, body, workspaceId, (_b, shown) => ({ currencies: shown.map(businessCurrency) }));
 
 const query = (p: ChosenPeriod) => {
   const q = new URLSearchParams({ from: p.from, to: p.to, tz: "Africa/Kigali" });
@@ -160,11 +161,11 @@ export async function fetchWalletsView(workspaceId: string, period: ChosenPeriod
   const r = await bearerGet(`/api/mobile/insights/wallets?${query(period)}`);
   return r.kind === "response"
     ? parseWalletsView(r.status, r.body, workspaceId)
-    : { ok: false as const, ...failureForOutcome(r, "All wallets together") };
+    : { ok: false as const, ...failureForOutcome(r, getMessages().insights.errors.whatAllWallets) };
 }
 export async function fetchBusinessView(workspaceId: string, period: ChosenPeriod) {
   const r = await bearerGet(`/api/mobile/insights/business?${query(period)}`);
   return r.kind === "response"
     ? parseBusinessView(r.status, r.body, workspaceId)
-    : { ok: false as const, ...failureForOutcome(r, "Business cash flow") };
+    : { ok: false as const, ...failureForOutcome(r, getMessages().insights.errors.whatBusiness) };
 }

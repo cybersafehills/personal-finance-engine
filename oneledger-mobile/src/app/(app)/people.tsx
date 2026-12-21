@@ -11,20 +11,18 @@ import type { PersonKind } from "@/features/people/types";
 import { getTrustedRecipients } from "@/features/pay/recipients";
 import { formatLocalMsisdn } from "@/features/pay/target";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n/messages";
 import { space } from "@/theme/tokens";
 
 // People and merchants you have paid or been paid by, grouped from your
 // transactions. Grouping is by phone number or merchant code where there is
 // one; otherwise by name only, and we say so.
 
-const FILTERS: { id: PersonKind | "all"; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "person", label: "People" },
-  { id: "merchant", label: "Merchants" },
-  { id: "unknown", label: "Not sure yet" },
-];
+const FILTERS = ["all", "person", "merchant", "unknown"] as const;
 
 export default function People() {
+  const m = useMessages().spaces;
+  const t = m.people.list;
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<PersonKind | "all">("all");
@@ -68,26 +66,26 @@ export default function People() {
     setSorting(false);
     if (!res.ok) return setSortError(res.message);
     const n = res.value.linked;
-    setSortDone(n > 0 ? `Sorted ${n} ${n === 1 ? "transaction" : "transactions"} into people and merchants.` : "Nothing more could be sorted.");
+    setSortDone(n > 0 ? t.sorted(n) : t.nothingSorted);
     refresh();
   }
 
   return (
     <Screen>
-      <ScreenHeader title="People and merchants" subtitle="Who you pay and who pays you" />
+      <ScreenHeader title={t.title} subtitle={t.subtitle} />
 
-      <TextField label="Search" value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
-      <FilterBar label="Show" allLabel={null} options={FILTERS.map((f) => ({ value: f.id, label: f.label }))} value={kind} onChange={(v) => v && setKind(v as typeof kind)} showLabel={false} />
+      <TextField label={t.search} value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
+      <FilterBar label={t.show} allLabel={null} options={FILTERS.map((f) => ({ value: f, label: t.filter[f] }))} value={kind} onChange={(v) => v && setKind(v as typeof kind)} showLabel={false} />
 
       {saved.length > 0 ? (
-        <ListGroup title="Saved contacts" footer="Saved from the Pay form. Tap one to pay again.">
+        <ListGroup title={t.savedTitle} footer={t.savedFooter}>
           {saved.map((r) => (
             <ListRow
               key={r.id}
               icon={r.kind === "phone" ? "user" : "shopping-bag"}
               label={r.name}
-              hint={r.msisdn ? formatLocalMsisdn(r.msisdn) : `Merchant code ${r.merchantCode}`}
-              value={<Badge variant={r.kind === "phone" ? "accent" : "neutral"}>{r.kind === "phone" ? "Person" : "Merchant"}</Badge>}
+              hint={r.msisdn ? formatLocalMsisdn(r.msisdn) : t.merchantCode(r.merchantCode ?? "")}
+              value={<Badge variant={r.kind === "phone" ? "accent" : "neutral"}>{r.kind === "phone" ? t.person : t.merchant}</Badge>}
               onPress={() =>
                 router.push({ pathname: "/pay-new", params: { type: r.kind === "phone" ? "pay_person" : "pay_merchant", saved: r.id } })
               }
@@ -97,20 +95,20 @@ export default function People() {
       ) : null}
 
       {(loading && !data) || switching ? (
-        <SkeletonRows count={5} label="Loading…" />
+        <SkeletonRows count={5} label={t.loading} />
       ) : result && !result.ok ? (
         <EmptyState
-          title={result.message}
-          action={result.reason === "unavailable" ? undefined : <Button label="Try again" variant="secondary" onPress={refresh} />}
+          title={m.bearer(result.message)}
+          action={result.reason === "unavailable" ? undefined : <Button label={t.tryAgain} variant="secondary" onPress={refresh} />}
         />
       ) : result && result.ok ? (
         <>
           {result.sortable > 0 ? (
             <Card style={{ gap: space[2] }}>
               <Text variant="label" color="textSecondary">
-                {result.sortable} {result.sortable === 1 ? "transaction isn't" : "transactions aren't"} sorted into people yet.
+                {t.notSorted(result.sortable)}
               </Text>
-              <Button label="Sort them now" variant="secondary" loading={sorting} onPress={() => sortNow(result.workspaceId)} />
+              <Button label={t.sortNow} variant="secondary" loading={sorting} onPress={() => sortNow(result.workspaceId)} />
               {sortError ? (
                 <Text variant="caption" color="attention" accessibilityRole="alert">
                   {sortError}
@@ -125,16 +123,15 @@ export default function People() {
           ) : null}
           {result.unresolved - result.sortable > 0 ? (
             <Text variant="caption" color="textMuted">
-              {result.unresolved - result.sortable} {result.unresolved - result.sortable === 1 ? "transaction has" : "transactions have"} no name or number
-              (fees or imported rows, for example), so {result.unresolved - result.sortable === 1 ? "it" : "they"} can&apos;t be grouped into people.
+              {t.noName(result.unresolved - result.sortable)}
             </Text>
           ) : null}
 
           {result.people.length === 0 ? (
             <EmptyState
               variant="setup"
-              title={q || kind !== "all" ? "No matches" : "No people or merchants yet"}
-              description={q || kind !== "all" ? "Try a different search or filter." : "They appear here once your transactions have been sorted."}
+              title={q || kind !== "all" ? t.noMatches : t.noPeople}
+              description={q || kind !== "all" ? t.tryDifferent : t.appearOnce}
             />
           ) : (
             <>
@@ -142,7 +139,7 @@ export default function People() {
                 <Pressable
                   key={p.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${personSummary(p)}. Open.`}
+                  accessibilityLabel={t.open(personSummary(p))}
                   onPress={() => router.push({ pathname: "/person/[id]", params: { id: p.id } })}
                 >
                   <Card style={{ gap: space[1] }}>
@@ -159,15 +156,14 @@ export default function People() {
                       </Text>
                     ))}
                     <Text variant="caption" color="textMuted">
-                      {p.txnCount} {p.txnCount === 1 ? "transaction" : "transactions"}
-                      {p.confidence === "low" ? " · matched by name only" : ""}
+                      {t.count(p.txnCount, p.confidence === "low")}
                     </Text>
                   </Card>
                 </Pressable>
               ))}
               {result.total > result.people.length ? (
                 <Text variant="caption" color="textMuted">
-                  Showing the first {result.people.length} of {result.total}. Search to find others.
+                  {t.showingFirst(result.people.length, result.total)}
                 </Text>
               ) : null}
             </>

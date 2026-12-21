@@ -1,4 +1,4 @@
-import { intervalFor, priceRwf, type Interval, type PlanId } from "../../marketing/src/data/plans";
+import { intervalFor, type Interval, type PlanId } from "../../marketing/src/data/plans";
 
 // What a marketing link tells us. It states intent, never a price or an entitlement:
 // the plan and interval are checked against the catalogue and nothing else is trusted.
@@ -27,8 +27,8 @@ export function parseHandoff(urlOrQuery: string, entry?: string): Handoff {
   if (plan && (PLANS as readonly string[]).includes(plan)) {
     const planId = plan as PlanId;
     const interval = wanted && (INTERVALS as readonly string[]).includes(wanted) ? (wanted as Interval) : "monthly";
-    // A combination the catalogue does not sell (Business weekly) falls back to monthly.
-    selection = priceRwf(planId, interval) === null ? { plan: planId, interval: intervalFor(planId, interval) } : { plan: planId, interval };
+    // Retired weekly selections and links normalize to the currently offered monthly plan.
+    selection = { plan: planId, interval: intervalFor(planId, interval) };
   }
   const attribution: Attribution = {};
   const set = (key: keyof Attribution, value: string | undefined) => { if (value) attribution[key] = value; };

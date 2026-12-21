@@ -12,7 +12,7 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 export const HEADER_CONTROL = MIN_TOUCH_TARGET;
 
 /** A round top-bar button. The count sits on the circle's edge and never moves the icon. */
-export function HeaderButton({ icon, label, hint, count = 0, selected = false, role = "button", onPress }: {
+export function HeaderButton({ icon, label, hint, count = 0, selected = false, role = "button", onPress, onLongPress, delayLongPress }: {
   icon: ComponentProps<typeof Feather>["name"];
   label: string;
   hint?: string;
@@ -21,6 +21,9 @@ export function HeaderButton({ icon, label, hint, count = 0, selected = false, r
   selected?: boolean;
   role?: "button" | "link";
   onPress(): void;
+  /** A held press (after `delayLongPress` ms). It replaces the tap: onPress does not also fire. */
+  onLongPress?: () => void;
+  delayLongPress?: number;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -32,6 +35,8 @@ export function HeaderButton({ icon, label, hint, count = 0, selected = false, r
       accessibilityHint={hint}
       accessibilityState={{ selected }}
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={delayLongPress}
       style={(pressed) => [styles.button, (pressed || selected) && styles.active]}
     >
       <Feather name={icon} size={20} color={selected ? colors.accent : colors.textPrimary} />

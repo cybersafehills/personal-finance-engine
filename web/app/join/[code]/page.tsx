@@ -4,7 +4,15 @@ import { supabaseSession } from "../../../lib/supabase-session-server";
 import { daysOf, parseOffer, qualifyText, REFERRAL_CODE, rewardPlanLabel, spacedCode } from "../../../shared/referrals";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Join OneLedger", robots: { index: false, follow: false }, referrer: "no-referrer" as const };
+// The card a chat app shows for a shared invitation. It names no code or person, and no offer, which can change.
+const PREVIEW = { title: "You’re invited to OneLedger", description: "All your money in one place: mobile money, bank and cash.", images: [{ url: "/brand/oneledger/invite-card.png", width: 1200, height: 630, alt: "You’re invited to OneLedger" }] };
+// Chat apps need the picture's full address; SITE_URL is the public origin (see .env.local.example).
+const base = (() => { try { const u = new URL(process.env.SITE_URL ?? ""); return u.protocol === "https:" ? new URL(u.origin) : undefined; } catch { return undefined; } })();
+export const metadata = {
+  metadataBase: base, title: "Join OneLedger", robots: { index: false, follow: false }, referrer: "no-referrer" as const,
+  openGraph: { ...PREVIEW, siteName: "OneLedger", type: "website" as const },
+  twitter: { card: "summary_large_image" as const, ...PREVIEW },
+};
 
 // Says what the running offer is, never whose code this is or whether it exists.
 export default async function JoinPage({ params }: { params: Promise<{ code: string }> }) {

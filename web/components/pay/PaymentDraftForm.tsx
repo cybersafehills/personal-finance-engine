@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createDraftIntent } from "../../app/pay/assisted-actions";
+import Link from "next/link";
+import { createDraftIntent, saveMeter } from "../../app/pay/assisted-actions";
 import { messages } from "../../lib/ussd/messages";
 import {
   guessProvider,
@@ -34,8 +35,6 @@ const field =
   "w-full rounded-control border border-border-subtle bg-surface px-3 py-2.5 text-sm text-text-primary outline-none focus:border-accent";
 const labelText = "mb-1 block text-sm font-medium text-text-secondary";
 
-const NEEDS_MSISDN: PaymentType[] = ["buy_airtime"];
-const NEEDS_METER: PaymentType[] = ["buy_electricity"];
 const NEEDS_BILL_REF: PaymentType[] = ["pay_bill"];
 const NEEDS_GOV_REF: PaymentType[] = ["government"];
 
@@ -45,6 +44,9 @@ export function PaymentDraftForm({
   budgets,
   trustedRecipients,
   recentRecipients,
+  meters,
+  phones,
+  canVerifyPhone,
   defaults,
 }: {
   /** People and merchants use ReceiverPaymentForm instead. */
@@ -53,6 +55,9 @@ export function PaymentDraftForm({
   budgets: Budget[];
   trustedRecipients: TrustedRecipient[];
   recentRecipients: RecentRecipient[];
+  meters: { id: string; name: string; meter: string; isDefault: boolean }[];
+  phones: { id: string; msisdn: string; display: string; isPrimary: boolean }[];
+  canVerifyPhone: boolean;
   defaults: {
     accountId?: string;
     budgetId?: string;
@@ -74,25 +79,40 @@ export function PaymentDraftForm({
   const [recipientId, setRecipientId] = useState(defaults.recipientId ?? "");
   const [recipientName, setRecipientName] = useState(defaults.recipientName ?? "");
   const [msisdn, setMsisdn] = useState(defaults.msisdn ?? "");
+  const isAirtime = type === "buy_airtime";
+  const isElectricity = type === "buy_electricity";
+  // The code for yourself tops up the SIM that dials, which is an MTN one here:
+  // a primary number on another network cannot be that SIM.
+  const primary = phones.find((p) => p.isPrimary && guessProvider(p.msisdn) === "mtn");
+  // A link naming somebody else's number opens on "Someone else".
+  const [forSelf, setForSelf] = useState(
+    !defaults.recipientId &&
+      !defaults.msisdn,
+  );
+  const [meterId, setMeterId] = useState(
+    meters.find((m) => m.id === defaults.recipientId)?.id ?? meters.find((m) => m.isDefault)?.id ?? meters[0]?.id ?? "",
+  );
   const [meterNumber, setMeterNumber] = useState("");
+  const [meterName, setMeterName] = useState("");
+  const [keepMeter, setKeepMeter] = useState(true);
+  const [mainMeter, setMainMeter] = useState(meters.length === 0);
+  const meter = meters.find((m) => m.id === meterId);
   const [billingReference, setBillingReference] = useState(defaults.billingReference ?? "");
   const [governmentReference, setGovernmentReference] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [category, setCategory] = useState("");
   const [budgetId, setBudgetId] = useState(defaults.budgetId ?? "");
-  const selectedRecipient = trustedRecipients.find((r) => r.id === recipientId);
-  const effectiveMsisdn = selectedRecipient?.normalized_msisdn ?? msisdn;
+  const phoneRecipients = trustedRecipients.filter((r) => r.kind === "phone");
+  const selectedRecipient = phoneRecipients.find((r) => r.id === recipientId);
+  const effectiveMsisdn = forSelf ? "" : selectedRecipient?.normalized_msisdn ?? msisdn;
   const norm = normalizeRwandaMsisdn(effectiveMsisdn);
 
   const account = accounts.find((a) => a.id === accountId);
   const currency = account?.currency ?? "RWF";
 
-  // Recipient's network drives a send-money code; for a merchant / bill /
-  // meter payment there's no recipient number, so fall back to the
-  // paying account's own network (that's the SIM the USSD is dialled on).
-  const providerGuess =
-    guessProvider(norm.normalized) ?? providerNetworkForAccount(account?.provider);
+  // These are dialled on the paying SIM, so the paying account's network counts.
+  const providerGuess = providerNetworkForAccount(account?.provider);
 
   function parsedAmountMinor(): number | null {
     const amountNumber = Number(amount.replace(/[,\s]/g, ""));
@@ -107,12 +127,14 @@ export function PaymentDraftForm({
       sourceAccountId: accountId || undefined,
       provider: providerGuess ?? undefined,
       amountMinor,
-      recipientName:
-        selectedRecipient?.display_name || recipientName.trim() || undefined,
-      recipientMsisdn: NEEDS_MSISDN.includes(type)
-        ? selectedRecipient?.normalized_msisdn ?? (msisdn.trim() || undefined)
-        : undefined,
-      meterNumber: NEEDS_METER.includes(type) ? meterNumber.trim() || undefined : undefined,
+      recipientName: isAirtime
+        ? forSelf ? "This phone" : selectedRecipient?.display_name || recipientName.trim() || undefined
+        : isElectricity
+        ? meter?.name || meterName.trim() || undefined
+        : trustedRecipients.find((r) => r.id === recipientId)?.display_name || recipientName.trim() || undefined,
+      // No number means "this phone", which dials the code for yourself.
+      recipientMsisdn: isAirtime ? effectiveMsisdn.trim() || undefined : undefined,
+      meterNumber: isElectricity ? meter?.meter ?? (meterNumber.trim() || undefined) : undefined,
       billingReference: NEEDS_BILL_REF.includes(type)
         ? billingReference.trim() || undefined
         : undefined,
@@ -122,7 +144,9 @@ export function PaymentDraftForm({
       note: note.trim() || undefined,
       category: category.trim() || undefined,
       budgetId: budgetId || undefined,
-      trustedRecipientId: recipientId || undefined,
+      trustedRecipientId: isAirtime
+        ? (!forSelf && recipientId) || undefined
+        : isElectricity ? meterId || undefined : recipientId || undefined,
       idempotencyKey,
     };
   }
@@ -138,8 +162,26 @@ export function PaymentDraftForm({
       return;
     }
 
+    if (isAirtime && !forSelf && !norm.normalized) {
+      setError("Enter the receiver's mobile number.");
+      return;
+    }
+
     setPending(true);
-    const res = await createDraftIntent(buildDraft(amountMinor));
+    let savedMeterId: string | undefined;
+    if (isElectricity && !meter && keepMeter) {
+      const saved = await saveMeter({ meterNumber, name: meterName, makeDefault: mainMeter });
+      if (!saved.ok) {
+        setPending(false);
+        setError(saved.error);
+        return;
+      }
+      savedMeterId = saved.id;
+    }
+    const draft = buildDraft(amountMinor);
+    const res = await createDraftIntent(
+      savedMeterId ? { ...draft, trustedRecipientId: savedMeterId } : draft,
+    );
     setPending(false);
 
     if (!res.ok) {
@@ -165,80 +207,151 @@ export function PaymentDraftForm({
         </label>
       )}
 
-      {NEEDS_MSISDN.includes(type) && (
+      {isAirtime && (
         <fieldset className="flex flex-col gap-2">
-          <legend className={labelText}>{t.recipient}</legend>
-          {trustedRecipients.length > 0 && (
-            <select
-              value={recipientId}
-              onChange={(e) => setRecipientId(e.target.value)}
-              className={field}
-              aria-label={t.recipient}
-            >
-              <option value="">Someone else…</option>
-              {trustedRecipients.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.display_name}
-                  {r.trust_status === "trusted_by_user" ? " (trusted by you)" : ""}
-                </option>
-              ))}
-            </select>
-          )}
-          {!recipientId && (
-            <>
-              <input
-                type="text"
-                value={recipientName}
-                onChange={(e) => setRecipientName(e.target.value)}
-                placeholder="Name (optional)"
-                className={field}
-              />
-              {NEEDS_MSISDN.includes(type) && (
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  value={msisdn}
-                  onChange={(e) => setMsisdn(e.target.value)}
-                  placeholder="Phone number, e.g. 0781234567"
-                  className={field}
-                />
-              )}
-            </>
-          )}
-          {NEEDS_MSISDN.includes(type) && norm.normalized && (
+          <legend className={labelText}>Who is the airtime for?</legend>
+          <label className="flex min-h-11 items-center gap-2 text-sm text-text-primary">
+            <input type="radio" name="airtime-for" checked={forSelf} onChange={() => setForSelf(true)} />
+            This phone (the SIM that dials)
+          </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm text-text-primary">
+            <input type="radio" name="airtime-for" checked={!forSelf} onChange={() => setForSelf(false)} />
+            Another number
+          </label>
+          {forSelf && !primary && canVerifyPhone && (
             <p className="text-xs text-text-muted">
-              Reads as {norm.normalized}
-              {providerGuess ? ` · looks like ${providerGuess.toUpperCase()}` : ""}
+              <Link href="/settings/phone-numbers" className="font-medium text-accent">Add your mobile number</Link>{" "}
+              so it shows here.
             </p>
           )}
-          {recentRecipients.length > 0 && !recipientId && (
-            <div className="flex flex-wrap gap-1.5">
-              {recentRecipients.map((r, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setRecipientName(r.name)}
-                  className="rounded-full border border-border-subtle px-2.5 py-1 text-xs text-text-secondary hover:bg-background"
+          {!forSelf && (
+            <>
+              {(phoneRecipients.length > 0 || phones.length > 0) && (
+                <select
+                  value={recipientId}
+                  onChange={(e) => {
+                    const own = phones.find((p) => p.id === e.target.value);
+                    setRecipientId(own ? "" : e.target.value);
+                    if (own) {
+                      setMsisdn(own.msisdn);
+                      setRecipientName("My other number");
+                    }
+                  }}
+                  className={field}
+                  aria-label="Choose a saved number"
                 >
-                  {r.name}
-                </button>
-              ))}
-            </div>
+                  <option value="">A new number…</option>
+                  {phones.map((p) => (
+                    <option key={p.id} value={p.id}>{p.isPrimary ? "My primary number" : "My other number"} · {p.display}</option>
+                  ))}
+                  {phoneRecipients.map((r) => (
+                    <option key={r.id} value={r.id}>{r.display_name}</option>
+                  ))}
+                </select>
+              )}
+              {!recipientId && (
+                <>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    value={msisdn}
+                    onChange={(e) => setMsisdn(e.target.value)}
+                    placeholder="Receiver's number, e.g. 0781234567"
+                    aria-label="Receiver's number"
+                    className={field}
+                  />
+                  <input
+                    type="text"
+                    value={recipientName}
+                    onChange={(e) => setRecipientName(e.target.value)}
+                    placeholder="Name (optional)"
+                    aria-label="Receiver's name"
+                    className={field}
+                  />
+                </>
+              )}
+              {recentRecipients.length > 0 && !recipientId && (
+                <div className="flex flex-wrap gap-1.5">
+                  {recentRecipients.map((r, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setRecipientName(r.name)}
+                      className="rounded-full border border-border-subtle px-2.5 py-1 text-xs text-text-secondary hover:bg-background"
+                    >
+                      {r.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </fieldset>
       )}
 
-      {NEEDS_METER.includes(type) && (
-        <label>
-          <span className={labelText}>Meter number</span>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={meterNumber}
-            onChange={(e) => setMeterNumber(e.target.value)}
-            className={field}
-          />
-        </label>
+      {isElectricity && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className={labelText}>Meter</legend>
+          {meters.length > 0 && (
+            <select value={meterId} onChange={(e) => setMeterId(e.target.value)} className={field} aria-label="Saved meter">
+              {meters.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} · {m.meter}{m.isDefault ? " (main)" : ""}
+                </option>
+              ))}
+              <option value="">Another meter…</option>
+            </select>
+          )}
+          {meter && !meter.isDefault && (
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await saveMeter({ meterNumber: meter.meter, makeDefault: true });
+                if (!res.ok) return setError(res.error);
+                router.refresh();
+              }}
+              className="min-h-11 self-start text-sm font-medium text-accent"
+            >
+              Make this my main meter
+            </button>
+          )}
+          {!meter && (
+            <>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={meterNumber}
+                onChange={(e) => setMeterNumber(e.target.value)}
+                placeholder="Meter number"
+                aria-label="Meter number"
+                className={field}
+                required
+              />
+              <label className="flex min-h-11 items-center gap-2 text-sm text-text-primary">
+                <input type="checkbox" checked={keepMeter} onChange={(e) => setKeepMeter(e.target.checked)} />
+                Remember this meter
+              </label>
+              {keepMeter && (
+                <>
+                  <input
+                    type="text"
+                    value={meterName}
+                    onChange={(e) => setMeterName(e.target.value)}
+                    placeholder="Name it, e.g. Home (optional)"
+                    aria-label="Meter name"
+                    className={field}
+                  />
+                  {meters.length > 0 && (
+                    <label className="flex min-h-11 items-center gap-2 text-sm text-text-primary">
+                      <input type="checkbox" checked={mainMeter} onChange={(e) => setMainMeter(e.target.checked)} />
+                      Make it my main meter
+                    </label>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </fieldset>
       )}
       {NEEDS_BILL_REF.includes(type) && (
         <label>

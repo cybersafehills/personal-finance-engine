@@ -1,3 +1,4 @@
+import { getMessages } from "@/i18n/messages";
 import { useSyncExternalStore } from "react";
 
 import { supabase } from "@/api/supabase";
@@ -29,12 +30,14 @@ export type ExperienceSnapshot = {
   device: DeviceExperienceSetting;
   /** The locally cached values have been read for this user. */
   loaded: boolean;
+  /** The server has answered for this user, so a null `account` really means "never chosen". */
+  confirmed: boolean;
   /** A save is in flight / failed (for honest Settings feedback). */
   saving: boolean;
   error: string | null;
 };
 
-const EMPTY: ExperienceSnapshot = { userId: null, account: null, device: "account", loaded: false, saving: false, error: null };
+const EMPTY: ExperienceSnapshot = { userId: null, account: null, device: "account", loaded: false, confirmed: false, saving: false, error: null };
 
 let snapshot: ExperienceSnapshot = EMPTY;
 const listeners = new Set<() => void>();
@@ -71,8 +74,11 @@ export async function refreshAccountExperience(userId: string): Promise<void> {
     const { data, error } = await supabase.from("profiles").select("app_experience").eq("id", userId).single();
     if (error || !data || snapshot.userId !== userId) return;
     const account = parseAppExperience((data as { app_experience?: unknown }).app_experience);
-    if (account === snapshot.account) return;
-    set({ account });
+    if (account === snapshot.account) {
+      if (!snapshot.confirmed) set({ confirmed: true });
+      return;
+    }
+    set({ account, confirmed: true });
     await (account ? deviceStore.set(accountKey(userId), account) : deviceStore.remove(accountKey(userId)));
   } catch {
     // Offline or an older server without the column: the cached value stands.
@@ -94,7 +100,7 @@ export async function saveAccountExperience(userId: string, next: AppExperience)
     return true;
   } catch {
     if (snapshot.userId === userId) {
-      set({ account: previous, saving: false, error: "Couldn't save your choice. Check your connection and try again." });
+      set({ account: previous, saving: false, error: getMessages().insights.experienceScreen.saveFailed });
     }
     return false;
   }
@@ -108,7 +114,7 @@ export async function saveDeviceExperience(userId: string, next: DeviceExperienc
     await (next === "account" ? deviceStore.remove(deviceKey(userId)) : deviceStore.set(deviceKey(userId), next));
     return true;
   } catch {
-    if (snapshot.userId === userId) set({ device: previous, error: "Couldn't save this phone's setting. Try again." });
+    if (snapshot.userId === userId) set({ device: previous, error: getMessages().insights.experienceScreen.deviceFailed });
     return false;
   }
 }

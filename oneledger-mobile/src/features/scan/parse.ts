@@ -1,6 +1,7 @@
 import { failureForStatus, type BearerFailure } from "@/api/bearer";
 
 import type { ClassifyResult, PrepareOutcome, ScanModel } from "./types";
+import { getMessages } from "@/i18n/messages";
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown): string | null => (typeof v === "string" ? v : null);
@@ -50,7 +51,8 @@ export function parseClassifyResponse(status: number, body: unknown): ClassifyRe
     }
   }
   const disabled = status === 403 && isRecord(body) && body.error === "feature_disabled";
-  return { ok: false, disabled, ...failureForStatus(status, "That code") };
+  const f = failureForStatus(status, "That code");
+  return { ok: false, disabled, reason: f.reason, message: getMessages().pay.failure(f.reason, f.message, "thatCode") };
 }
 
 const STATUSES = ["prepared", "info_only", "unsupported", "amount_required", "currency_unsupported", "feature_disabled", "error"] as const;
@@ -71,5 +73,6 @@ export function parsePrepareResponse(status: number, body: unknown): PrepareResp
       return { ok: true, outcome: { status: s as Exclude<PrepareOutcome["status"], "prepared" | "info_only"> } };
     }
   }
-  return { ok: false, ...failureForStatus(status, "That payment") };
+  const f = failureForStatus(status, "That payment");
+  return { ok: false, reason: f.reason, message: getMessages().pay.failure(f.reason, f.message, "thatPayment") };
 }

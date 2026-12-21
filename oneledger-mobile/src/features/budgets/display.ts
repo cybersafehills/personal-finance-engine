@@ -1,17 +1,20 @@
+import { getMessages } from "@/i18n/messages";
+import { dayNumber, monthShort } from "@/lib/kigali-time";
+
 import type { AllocationStatus, BudgetAllocation } from "./types";
 
 export type StatusDisplay = { label: string; variant: "positive" | "neutral" | "attention" };
 
-const STATUS_DISPLAY: Record<AllocationStatus, StatusDisplay> = {
-  healthy: { label: "On track", variant: "positive" },
-  watch: { label: "Watch", variant: "attention" },
-  at_risk: { label: "Nearing limit", variant: "attention" },
-  exceeded: { label: "Over budget", variant: "attention" },
-  insufficient_data: { label: "Not enough data yet", variant: "neutral" },
+const STATUS_VARIANT: Record<AllocationStatus, StatusDisplay["variant"]> = {
+  healthy: "positive",
+  watch: "attention",
+  at_risk: "attention",
+  exceeded: "attention",
+  insufficient_data: "neutral",
 };
 
 export function statusDisplay(status: AllocationStatus): StatusDisplay {
-  return STATUS_DISPLAY[status];
+  return { label: getMessages().planning.budgets.statuses[status], variant: STATUS_VARIANT[status] };
 }
 
 const SEVERITY_RANK: Record<AllocationStatus, number> = {
@@ -47,11 +50,9 @@ export function totals(allocations: readonly BudgetAllocation[]) {
   };
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 function dayMonth(dateKey: string): string {
   const [, month, day] = dateKey.split("-");
-  return `${Number(day)} ${MONTHS[Number(month) - 1] ?? ""}`.trim();
+  return `${dayNumber(Number(day))} ${monthShort(Number(month) - 1)}`.trim();
 }
 
 /** "1 Nov – 30 Nov" (the year only when the period crosses years). */
@@ -65,5 +66,5 @@ export function periodLabel(startKey: string, endKey: string): string {
 /** "62% of the period has passed", or null outside the period. */
 export function paceLabel(elapsedFraction: number | null): string | null {
   if (elapsedFraction === null) return null;
-  return `${Math.round(elapsedFraction * 100)}% of the period has passed`;
+  return getMessages().planning.budgets.elapsed(Math.round(elapsedFraction * 100));
 }

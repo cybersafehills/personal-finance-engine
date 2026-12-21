@@ -143,6 +143,7 @@ export class MobileApiError extends Error {
     readonly code: string,
     /** A safe, user-facing sentence (never raw database text); defaults to the code. */
     message: string = code,
+    readonly retryAfter?: number,
   ) {
     super(message);
   }
@@ -197,7 +198,7 @@ export async function mobilePost(
     if (err instanceof MobileApiError) {
       return json(
         request,
-        { ok: false, error: err.code, message: err.message },
+        { ok: false, error: err.code, message: err.message, retryAfter: err.retryAfter },
         err.status,
         POST_METHODS,
       );

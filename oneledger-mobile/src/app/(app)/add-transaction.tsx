@@ -1,3 +1,4 @@
+import { lookup, useMessages } from "@/i18n/messages";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
@@ -36,6 +37,8 @@ export default function AddTransaction() {
     return listManualAccounts();
   }, []);
   const offline = useOffline();
+  const msg = useMessages();
+  const t = msg.activity.manual;
   const { data: accounts, loading, error, refresh } = useQuery(loadAccounts);
 
   const params = useLocalSearchParams<{accountId?:string;entry?:string}>();
@@ -57,11 +60,11 @@ export default function AddTransaction() {
     return (
       <Screen>
         {loading ? (
-          <SkeletonRows count={4} label="Loading accounts" />
+          <SkeletonRows count={4} label={t.loadingAccounts} />
         ) : (
           <EmptyState
-            title={error ?? "Couldn't load your accounts."}
-            action={<Button label="Try again" variant="secondary" onPress={refresh} />}
+            title={error ?? t.loadFailed}
+            action={<Button label={msg.common.tryAgain} variant="secondary" onPress={refresh} />}
           />
         )}
       </Screen>
@@ -72,8 +75,8 @@ export default function AddTransaction() {
       <Screen>
         <EmptyState
           variant="setup"
-          title="Add an account first"
-          description="A transaction has to belong to an account. Add one on the web, then come back."
+          title={t.addAccountFirst}
+          description={t.addAccountDetail}
         />
       </Screen>
     );
@@ -83,12 +86,12 @@ export default function AddTransaction() {
 
   // Only the kinds that fit the chosen direction are offered ("Other" fits both), so
   // the list is short and the two choices can never disagree.
-  const typesFor = (dir: "in" | "out") => MANUAL_TYPES.filter((t) => t.direction === dir || t.key === "other");
-  const typeOptions = typesFor(direction).map((t) => ({ value: t.key, label: t.label }));
+  const typesFor = (dir: "in" | "out") => MANUAL_TYPES.filter((kind) => kind.direction === dir || kind.key === "other");
+  const typeOptions = typesFor(direction).map((kind) => ({ value: kind.key, label: lookup(t.types, kind.key) ?? kind.label }));
 
   function chooseDirection(next: "in" | "out") {
     setDirection(next);
-    if (!typesFor(next).some((t) => t.key === type)) setType(typesFor(next)[0].key);
+    if (!typesFor(next).some((kind) => kind.key === type)) setType(typesFor(next)[0].key);
   }
 
   async function save() {
@@ -135,27 +138,27 @@ export default function AddTransaction() {
       const id = await createManualTransaction(built.args);
       router.replace({ pathname: "/transaction/[id]", params: { id } });
     } catch (e) {
-      setFormError(e instanceof ManualEntryError ? e.message : "Couldn't save that. Try again.");
+      setFormError(e instanceof ManualEntryError ? e.message : t.saveFailed);
       setSaving(false);
     }
   }
 
   return (
     <Screen>
-      <ScreenHeader title="Add a transaction" subtitle="Record one by hand" />
+      <ScreenHeader title={t.title} subtitle={t.subtitle} guideId="page-add-a-transaction" />
 
       {/* The money: which way, how much, and any fee, together at the top. */}
       <Card style={{ gap: space[3] }}>
         <SegmentedControl
-          label="Direction"
+          label={t.direction}
           value={direction}
           onChange={chooseDirection}
-          options={[{ value: "out", label: "Money out" }, { value: "in", label: "Money in" }]}
+          options={[{ value: "out", label: t.moneyOut }, { value: "in", label: t.moneyIn }]}
         />
         <View style={{ flexDirection: "row", gap: space[2] }}>
           <View style={{ flex: 2, minWidth: 0 }}>
             <TextField
-              label={`Amount (${account.currency})`}
+              label={t.amount(account.currency)}
               value={amountText}
               onChangeText={setAmountText}
               keyboardType="decimal-pad"
@@ -164,7 +167,7 @@ export default function AddTransaction() {
           </View>
           {direction === "out" ? (
             <View style={{ flex: 1, minWidth: 0 }}>
-              <TextField label="Fee (optional)" value={feeText} onChangeText={setFeeText} keyboardType="decimal-pad" placeholder="0" />
+              <TextField label={t.fee} value={feeText} onChangeText={setFeeText} keyboardType="decimal-pad" placeholder="0" />
             </View>
           ) : null}
         </View>
@@ -173,14 +176,14 @@ export default function AddTransaction() {
       {/* What it was and who with. */}
       <Card style={{ gap: space[3] }}>
         <SelectField
-          label="What happened"
+          label={t.whatHappened}
           value={type}
           onChange={(key) => key && setType(key as ManualTransactionType)}
           options={typeOptions}
           searchable={false}
         />
         <TextField
-          label={direction === "in" ? "From whom (optional)" : "Who or what (optional)"}
+          label={direction === "in" ? t.fromWhom : t.whoOrWhat}
           value={counterparty}
           onChangeText={setCounterparty}
           autoCapitalize="words"
@@ -191,20 +194,20 @@ export default function AddTransaction() {
       <Card style={{ gap: space[3] }}>
         <View style={{ gap: space[1] }}>
           <Text variant="label" color="textSecondary">
-            When
+            {t.when}
           </Text>
           <SegmentedControl
-            label="When"
+            label={t.when}
             value={whenKind}
             onChange={setWhenKind}
-            options={[{ value: "now", label: "Just now" }, { value: "yesterday", label: "Yesterday" }, { value: "custom", label: "Pick a date" }]}
+            options={[{ value: "now", label: t.justNow }, { value: "yesterday", label: t.yesterday }, { value: "custom", label: t.pickDate }]}
           />
         </View>
         {whenKind === "custom" ? (
           <View style={{ flexDirection: "row", gap: space[2] }}>
             <View style={{ flex: 3, minWidth: 0 }}>
               <TextField
-                label="Date (YYYY-MM-DD)"
+                label={t.date}
                 value={dateText}
                 onChangeText={setDateText}
                 placeholder={kigaliDateKey(new Date().toISOString())}
@@ -214,26 +217,26 @@ export default function AddTransaction() {
             </View>
             <View style={{ flex: 2, minWidth: 0 }}>
               <TextField
-                label="Time (optional)"
+                label={t.time}
                 value={timeText}
                 onChangeText={setTimeText}
                 placeholder="14:30"
                 autoCapitalize="none"
                 autoCorrect={false}
-                help="Kigali, 24-hour"
+                help={t.timeHelp}
               />
             </View>
           </View>
         ) : null}
         {accounts.length > 1 ? (
           <SelectField
-            label="Account"
+            label={t.account}
             value={account.id}
             onChange={(id) => id && setAccountId(id)}
             options={accounts.map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` }))}
           />
         ) : null}
-        <TextField label="Note (optional)" value={notes} onChangeText={setNotes} multiline />
+        <TextField label={t.note} value={notes} onChangeText={setNotes} multiline />
       </Card>
 
       {formError ? (
@@ -241,7 +244,7 @@ export default function AddTransaction() {
           {formError}
         </Text>
       ) : null}
-      <Button label="Add transaction" fullWidth loading={saving} onPress={save} />
+      <Button label={t.submit} fullWidth loading={saving} onPress={save} />
     </Screen>
   );
 }

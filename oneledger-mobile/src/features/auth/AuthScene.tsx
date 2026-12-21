@@ -4,8 +4,8 @@
 import Feather from "@expo/vector-icons/Feather";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useContext, useId, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, InputAccessoryView, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputProps, type ScrollViewInstance } from "react-native";
+import { useContext, useId, useRef, useState, type ReactNode, type Ref } from "react";
+import { ActivityIndicator, InputAccessoryView, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type TextInputProps, type ScrollViewInstance } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
@@ -16,8 +16,9 @@ import { Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { LookSwitch } from "@/features/journey/JourneyFrame";
 import { useJourneyLook } from "@/features/journey/look";
-import { useFocusedFieldInView } from "@/hooks/useFocusedFieldInView";
+import { RevealFocusedField, useFocusedFieldInView } from "@/hooks/useFocusedFieldInView";
 import { authScenes, journey } from "@/theme/journey-art";
+import { getMessages, useMessages } from "@/i18n";
 import { fonts, MAX_FONT_SCALE } from "@/theme/typography";
 
 export const SCENES = authScenes;
@@ -54,7 +55,7 @@ export function AuthScene({ title, subtitle, children, footer }: { title: string
   const look = useJourneyLook();
   const { width, height } = useWindowDimensions();
   const page = useRef<ScrollViewInstance>(null);
-  useFocusedFieldInView(page);
+  const reveal = useFocusedFieldInView(page);
   return (
     <View style={[styles.screen, { backgroundColor: s.sky }]}>
       {/* iOS takes the status bar's colour from the screen; Android takes it from StatusBar. */}
@@ -70,7 +71,9 @@ export function AuthScene({ title, subtitle, children, footer }: { title: string
             </View>
             <Text accessibilityRole="header" style={[styles.title, { color: s.ink }]}>{title}</Text>
             <Text style={[styles.subtitle, { color: s.soft }]}>{subtitle}</Text>
-            <View style={styles.form}>{children}</View>
+            <RevealFocusedField.Provider value={reveal}>
+              <View style={styles.form}>{children}</View>
+            </RevealFocusedField.Provider>
             <View style={styles.grow} />
             {footer}
           </ScrollView>
@@ -81,21 +84,30 @@ export function AuthScene({ title, subtitle, children, footer }: { title: string
 }
 
 /** A labelled field drawn for the scene: dark by night, paper by day. */
-export function AuthField({ label, help, error, secret, style, ...input }: TextInputProps & { label: string; help?: string; error?: string | null; secret?: boolean }) {
+export function AuthField({ label, help, error, secret, style, ref, onFocus, ...input }: TextInputProps & { label: string; help?: string; error?: string | null; secret?: boolean; ref?: Ref<TextInputInstance> }) {
   const s = useScene();
   const [shown, setShown] = useState(false);
   const id = useId();
+  const reveal = useContext(RevealFocusedField);
+  const m = useMessages();
+  const confirming = label === m.common.confirmPassword;
+  const eyeLabel = shown ? (confirming ? m.common.hideConfirmPassword : m.common.hidePassword) : confirming ? m.common.showConfirmPassword : m.common.showPassword;
   // iPhone's number pad has no Return key, so it gets a "Done" bar, as TextField does.
-  const doneBar = Platform.OS === "ios" && input.keyboardType === "number-pad";
+  const doneBar = Platform.OS === "ios" && (input.keyboardType === "number-pad" || input.keyboardType === "phone-pad");
   return (
     <View style={styles.field}>
       <Text variant="label" style={{ color: s.ink }}>{label}</Text>
       <View>
         <TextInput
+          ref={ref}
+          // With the keyboard already up, moving here sends no keyboard event, so the page is told.
+          onFocus={(e) => { onFocus?.(e); if (reveal) setTimeout(reveal, 60); }}
           accessibilityLabel={label}
           accessibilityHint={error ?? help}
           aria-invalid={!!error}
           maxFontSizeMultiplier={MAX_FONT_SCALE}
+          // Android number pads close with their own Done key, as TextField sets.
+          returnKeyType="done"
           inputAccessoryViewID={doneBar ? `${id}-done` : undefined}
           placeholderTextColor={s.hint}
           selectionColor={journey.amber}
@@ -104,7 +116,7 @@ export function AuthField({ label, help, error, secret, style, ...input }: TextI
           {...input}
         />
         {secret ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={shown ? "Hide password" : "Show password"} onPress={() => setShown(!shown)} style={styles.eye}>
+          <Pressable accessibilityRole="button" accessibilityLabel={eyeLabel} onPress={() => setShown(!shown)} style={styles.eye}>
             <Feather name={shown ? "eye-off" : "eye"} size={20} color={s.soft} />
           </Pressable>
         ) : null}
@@ -112,8 +124,8 @@ export function AuthField({ label, help, error, secret, style, ...input }: TextI
       {doneBar ? (
         <InputAccessoryView nativeID={`${id}-done`}>
           <View style={[styles.doneBar, { backgroundColor: s.field, borderTopColor: s.fieldBorder }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Done" onPress={Keyboard.dismiss} hitSlop={8} style={styles.done}>
-              <Text variant="bodyStrong" style={{ color: s.fieldText }}>Done</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={getMessages().common.done} onPress={Keyboard.dismiss} hitSlop={8} style={styles.done}>
+              <Text variant="bodyStrong" style={{ color: s.fieldText }}>{getMessages().common.done}</Text>
             </Pressable>
           </View>
         </InputAccessoryView>

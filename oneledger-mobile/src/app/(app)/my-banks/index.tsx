@@ -10,6 +10,7 @@ import { usePins, type Pin } from "@/features/my-banks/pins";
 import { BANK_KINDS, bankProviders, KIND_TITLES, searchProviders } from "@/features/my-banks/providers";
 import { getDirectorySnapshot } from "@/features/ussd/queries";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n/messages";
 import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -21,8 +22,9 @@ export default function MyBanks() {
   const { data, loading, error, refresh } = useQuery(getDirectorySnapshot);
   const { pins, toggle } = usePins();
   const [query, setQuery] = useState("");
+  const t = useMessages().spaces.banks;
 
-  const header = <ScreenHeader title="My Banks" subtitle="Choose your bank or Mobile Money to open its USSD menu." />;
+  const header = <ScreenHeader title={t.title} subtitle={t.subtitle} />;
 
   // Codes must be current before they are dialed, so without a connection the
   // pinned banks are only named.
@@ -31,16 +33,16 @@ export default function MyBanks() {
       <Screen>
         {header}
         {!data && loading ? (
-          <Text variant="label" color="textMuted">Loading…</Text>
+          <Text variant="label" color="textMuted">{t.loading}</Text>
         ) : (
           <>
             <EmptyState
-              title={data ? "You're offline" : (error ?? "Couldn't load your banks")}
-              description={data ? "Connect to the internet to load your banks' USSD menus." : undefined}
-              action={<Button label="Try again" variant="secondary" onPress={refresh} />}
+              title={data ? t.offline : (error ?? t.loadFailed)}
+              description={data ? t.offlineBody : undefined}
+              action={<Button label={t.tryAgain} variant="secondary" onPress={refresh} />}
             />
             {pins.length > 0 ? (
-              <Section title="Pinned">
+              <Section title={t.pinned}>
                 {pins.map((p, i) => (
                   <Row key={p.slug} pin={p} first={i === 0} />
                 ))}
@@ -58,7 +60,7 @@ export default function MyBanks() {
   const pinned = (slug: string) => pins.some((p) => p.slug === slug);
   const mine = searching ? [] : pins.flatMap((p) => all.find((x) => x.slug === p.slug) ?? []);
   const sections = [
-    { title: "Pinned", items: mine },
+    { title: t.pinned, items: mine },
     // A pinned bank is listed once, at the top; a search looks through everything.
     ...BANK_KINDS.map((kind) => ({
       title: KIND_TITLES[kind],
@@ -69,14 +71,14 @@ export default function MyBanks() {
   return (
     <Screen>
       {header}
-      <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Bank name or code" autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
+      <TextField label={t.search} value={query} onChangeText={setQuery} placeholder={t.searchPlaceholder} autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
       {mine.length === 0 && !searching && all.length > 0 ? (
-        <Text variant="label" color="textMuted">Tap the star next to the banks you use to keep them at the top.</Text>
+        <Text variant="label" color="textMuted">{t.starHint}</Text>
       ) : null}
       {sections.length === 0 ? (
         <EmptyState
-          title={searching ? "No matching bank" : "No banks yet"}
-          description={searching ? "Try another name, or the code you usually dial." : "No bank codes are published yet. Check back soon."}
+          title={searching ? t.noMatch : t.noBanks}
+          description={searching ? t.tryAnother : t.noneYet}
         />
       ) : null}
       {sections.map((section) => (

@@ -7,7 +7,7 @@ import { resetRouterMock, router } from "@/test/router-mock";
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "s1", active: { name: "Personal", kind: "personal" } }) }));
 const mockLoad = jest.fn();
-jest.mock("@/features/plan/queries", () => ({ loadPlan: (id: string) => mockLoad(id) }));
+jest.mock("@/features/plan/queries", () => ({ loadPlan: (id: string) => mockLoad(id), loadCredits: async () => null }));
 
 const IPHONE = { width: 390, height: 844, scale: 3, fontScale: 1 };
 const setWindow = (window: typeof IPHONE) => Dimensions.set({ window, screen: window });
@@ -21,16 +21,16 @@ beforeEach(() => {
   mockLoad.mockResolvedValue({ plan: "free", storedPlan: "free", granted: null, trialEndsAt: null, onTrial: false });
 });
 
-const openTimeline = async () => fireEvent.press(await screen.findByRole("button", { name: "Try VIP for free" }));
+const openTimeline = async () => fireEvent.press(await screen.findByRole("button", { name: "Try Personal Plus for free" }));
 const start = async () => fireEvent.press(screen.getByRole("button", { name: "Start my 7-day free trial" }));
 
 describe("Free trial screens", () => {
   it("offer no trial when the App Store says this person has had one", async () => {
     connectFakeStore({ trialDays: null });
     await render(<PlanAndBilling />);
-    expect(screen.getByRole("button", { name: "Continue with VIP" })).toBeTruthy();
-    expect(screen.getByText("$3.99 per month. Renews until you cancel.")).toBeTruthy();
-    expect(screen.queryByText(/free/i)).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue with Personal Plus" })).toBeTruthy();
+    expect(screen.getByText("$39.99 per year. Renews until you cancel.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try Personal Plus for free" })).toBeNull();
   });
 
   it("offer the trial with the price, then show the timeline and go back", async () => {
@@ -45,7 +45,7 @@ describe("Free trial screens", () => {
     expect(screen.queryByText(/remind/i)).toBeNull();
     for (const name of ["Terms of Use", "Privacy notice"]) expect(screen.getByRole("link", { name })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Back to plan choice" }));
-    expect(screen.getByRole("button", { name: "Try VIP for free" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try Personal Plus for free" })).toBeTruthy();
     expect(store.purchase).not.toHaveBeenCalled();
   });
 
@@ -58,8 +58,8 @@ describe("Free trial screens", () => {
     expect(await screen.findByText(/Couldn't complete that/)).toBeTruthy();
     expect(screen.queryByText(/trial has started/)).toBeNull();
     await start();
-    expect(await screen.findByRole("header", { name: "Your VIP trial has started" })).toBeTruthy();
-    expect(screen.getByText("Free until 16 December. Then $3.99 every month until you cancel.")).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Your Personal Plus trial has started" })).toBeTruthy();
+    expect(screen.getByText("Free until 16 December. Then $39.99 every year until you cancel.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Explore OneLedger" }));
     expect(router.navigate).toHaveBeenCalledWith("/");
   });
@@ -69,7 +69,7 @@ describe("Free trial screens", () => {
     await render(<PlanAndBilling />);
     await openTimeline();
     await start();
-    expect(await screen.findByText(/You're on OneLedger VIP/)).toBeTruthy();
+    expect(await screen.findByText(/You're on OneLedger Personal Plus/)).toBeTruthy();
     expect(screen.queryByText(/trial has started/)).toBeNull();
   });
 
@@ -83,11 +83,10 @@ describe("Free trial screens", () => {
     expect(screen.getByTestId("trial-timeline")).not.toContainElement(screen.getByRole("button", { name: "Start my 7-day free trial" }));
   });
 
-  it("never offer Business a trial", async () => {
+  it("offer Business the trial too", async () => {
     await render(<PlanAndBilling />);
     await waitFor(() => expect(mockLoad).toHaveBeenCalled());
-    await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
-    expect(screen.queryByRole("button", { name: "Try Business for free" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Continue with Business" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "For a business? See Business" }));
+    expect(screen.getByRole("button", { name: "Try Business for free" })).toBeTruthy();
   });
 });

@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { GreetingScreenWatcher } from "@/features/brand/SignInGreeting";
 import { GuidesProvider } from "@/features/guides/GuidesProvider";
 import { PartnerPreviewProvider } from "@/features/partners/PartnerPreviewProvider";
@@ -8,6 +9,7 @@ import { View,Platform } from "react-native";
 
 import { AfterSetupRoute } from "@/features/onboarding/AfterSetupRoute";
 import { ExperienceLaunch } from "@/features/app-experience/ExperienceLaunch";
+import { StylePickerGate } from "@/features/app-experience/stylePicker";
 import { PushBridge } from "@/features/push/PushBridge";
 import { LiveUpdates } from "@/features/realtime/LiveUpdates";
 import { fonts } from "@/theme/typography";
@@ -15,7 +17,6 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 // Signed-in area: the tab shell, with detail and setup screens pushed on top.
 export default function AppLayout() {
-  const { colors, isDark } = useTheme();
   return (
     <ProfileProvider><PartnerPreviewProvider><GuidesProvider><NavigationChromeProvider><View style={{flex:1}}>
       <PushBridge />
@@ -23,6 +24,17 @@ export default function AppLayout() {
       <GreetingScreenWatcher />
       <AfterSetupRoute />
       <ExperienceLaunch />
+      <StylePickerGate />
+      <AppStack />
+    </View></NavigationChromeProvider></GuidesProvider></PartnerPreviewProvider></ProfileProvider>
+  );
+}
+
+// Inside NavigationChromeProvider, so headers and page grounds take Minimal's palette when it applies.
+function AppStack() {
+  const { colors, isDark } = useTheme();
+  const t = useMessages().activity.nav;
+  return (
       <Stack
         screenOptions={{
           // Pushed screens get a native navigation header: back arrow, title and
@@ -42,20 +54,23 @@ export default function AppLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         {/* Screens whose body has no ScreenHeader get their title here. */}
-        <Stack.Screen name="transaction/[id]" options={{ title: "Transaction" }} />
-        <Stack.Screen name="cash-flow" options={{ title: "Cash flow" }} />
-        <Stack.Screen name="category/[id]" options={{ title: "Choose a category" }} />
-        <Stack.Screen name="shortcuts" options={{ title: "Automatic Tracking" }} />
-        <Stack.Screen name="delete-account" options={{ title: "Delete account" }} />
-        <Stack.Screen name="app-experience" options={{ title: "App Experience" }} />
-        <Stack.Screen name="express-favorites" options={{ title: "Favourite services" }} />
-        <Stack.Screen name="accounts" options={{ title: "Financial accounts" }} />
-        <Stack.Screen name="growth-preferences" options={{ title: "Goals & preferences" }} />
-        <Stack.Screen name="privacy" options={{ title: "Balances & data" }} />
-        <Stack.Screen name="sign-in-security" options={{ title: "Sign-in & security" }} />
-        <Stack.Screen name="account-sharing" options={{ title: "Account sharing" }} />
-        <Stack.Screen name="import-statement" options={{ title: "Import a statement" }} />
-        <Stack.Screen name="plan-billing" options={{ title: "Plan & billing", headerShown: false }} />
+        <Stack.Screen name="transaction/[id]" options={{ title: t.transaction }} />
+        <Stack.Screen name="cash-flow" options={{ title: t.cashFlow }} />
+        <Stack.Screen name="category/[id]" options={{ title: t.chooseCategory }} />
+        <Stack.Screen name="shortcuts" options={{ title: t.shortcuts }} />
+        <Stack.Screen name="delete-account" options={{ title: t.deleteAccount }} />
+        {/* Asked once on a new account; it closes with its own button. */}
+        <Stack.Screen name="choose-style" options={{ headerShown: false, gestureEnabled: false, presentation: "fullScreenModal" }} />
+        <Stack.Screen name="app-experience" options={{ title: t.appExperience }} />
+        <Stack.Screen name="express-favorites" options={{ title: t.expressFavorites }} />
+        <Stack.Screen name="accounts" options={{ title: t.accounts }} />
+        <Stack.Screen name="phone-numbers" options={{ title: t.phoneNumbers }} />
+        <Stack.Screen name="growth-preferences" options={{ title: t.growthPreferences }} />
+        <Stack.Screen name="privacy" options={{ title: t.privacy }} />
+        <Stack.Screen name="sign-in-security" options={{ title: t.signInSecurity }} />
+        <Stack.Screen name="account-sharing" options={{ title: t.accountSharing }} />
+        <Stack.Screen name="import-statement" options={{ title: t.importStatement }} />
+        <Stack.Screen name="plan-billing" options={{ title: t.planBilling, headerShown: false }} />
         <Stack.Screen name="connect" options={{ presentation: "modal", headerShown: false }} />
         {/* The Pay button's launcher: a native bottom sheet (grabber, drag to dismiss, two detents). */}
         <Stack.Screen
@@ -72,6 +87,5 @@ export default function AppLayout() {
           }}
         />
       </Stack>
-    </View></NavigationChromeProvider></GuidesProvider></PartnerPreviewProvider></ProfileProvider>
   );
 }

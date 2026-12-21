@@ -8,6 +8,8 @@ import { ListGroup, ListRow, Text } from "@/components/ds";
 import { useSession } from "@/features/auth/SessionProvider";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { TrackingRing } from "@/features/ios-shortcuts/TrackingRing";
+import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
+import { BalanceIsland } from "@/features/pay/BalanceIsland";
 import { getUnreadNotificationCount } from "@/features/notifications/queries";
 import { AccountAvatar } from "@/features/profile/Avatar";
 import { ThemeCycleButton } from "@/features/settings/ThemeCycleButton";
@@ -21,6 +23,7 @@ import { radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 
 import { HEADER_CONTROL, HeaderButton } from "./HeaderButton";
+import { useMessages } from "@/i18n/messages";
 
 // The one bar at the top of every tab.
 //
@@ -33,7 +36,6 @@ import { HEADER_CONTROL, HeaderButton } from "./HeaderButton";
 // and title) instead.
 
 export type TabPage = "index" | "pay" | "transactions" | "plan" | "inbox" | "more";
-const TITLES: Record<Exclude<TabPage, "index">, string> = { pay: "Pay", transactions: "Transactions", plan: "Plan", inbox: "Inbox", more: "More" };
 const REFRESH = { refreshIntervalMs: 60_000 };
 
 function searchTransactions() {
@@ -41,29 +43,41 @@ function searchTransactions() {
   router.navigate({ pathname: "/transactions", params: { focusSearch: request, reset: request, accountId: "", walletName: "", category: "", period: "all" } });
 }
 
-const ACTIONS: Partial<Record<TabPage, ReactNode>> = {
-  index: <HeaderButton icon="search" label="Search transactions" onPress={searchTransactions} />,
-  transactions: <HeaderButton icon="plus" label="Add transaction" onPress={() => router.push("/add-transaction")} />,
-  more: <ThemeCycleButton />,
-};
+function actions(t: ReturnType<typeof useMessages>["insights"]["shell"]): Partial<Record<TabPage, ReactNode>> {
+  return {
+    index: <HeaderButton icon="search" label={t.searchTransactions} onPress={searchTransactions} />,
+    transactions: <HeaderButton icon="plus" label={t.addTransaction} onPress={() => router.push("/add-transaction")} />,
+    more: <ThemeCycleButton />,
+  };
+}
 
 export function TabHeader({ page }: { page: TabPage }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const t = useMessages().insights.shell;
+  const islandHere = useMinimalMode() && page === "index";
   // Read again while the tab is showing: a notification that arrives in the app changes the count without any navigation.
   const { data: unread } = useQuery(getUnreadNotificationCount, { ...REFRESH, cacheKey: "shell:unread" });
 
   return (
     <View testID="tab-header" style={{ paddingTop: insets.top, backgroundColor: page === "more" ? colors.menuCanvas : colors.background }}>
       <View style={styles.row}>
-        <View style={styles.start}>{page === "index" ? <You /> : <PageName page={page} />}</View>
-        {ACTIONS[page]}
+        {islandHere ? (
+          <>
+            {/* Minimal Home: picture and tracking on the left, the balance island in the middle. */}
+            <View style={styles.startTight}><You /></View>
+            <View style={styles.middle}><BalanceIsland stacked testID="home-balance-island" /></View>
+          </>
+        ) : (
+          <View style={styles.start}>{page === "index" ? <You /> : <PageName page={page} />}</View>
+        )}
+        {actions(t)[page]}
         {page === "index" || page === "more" ? null : <InboxButton selected={page === "inbox"} />}
         <HeaderButton
           role="link"
           icon="bell"
-          label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+          label={unread ? t.notificationsUnread(unread) : t.notifications}
           count={unread ?? 0}
           onPress={() => router.push("/notifications")}
         />
@@ -84,12 +98,13 @@ function InboxButton({ selected }: { selected: boolean }) {
 /** Home: your picture, the tracking invitation while it is needed, and sync news. */
 function You() {
   const styles = useStyles();
+  const t = useMessages().insights.shell;
   const { session } = useSession();
   const meta = session?.user.user_metadata;
-  const name = [meta?.full_name, meta?.name].find((value): value is string => typeof value === "string") ?? "there";
+  const name = [meta?.full_name, meta?.name].find((value): value is string => typeof value === "string") ?? t.you;
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push("/profile")} style={styles.avatar}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.profile} onPress={() => router.push("/profile")} style={styles.avatar}>
         <AccountAvatar fallbackName={name} size={HEADER_CONTROL} />
       </Pressable>
       <TrackingRing />
@@ -100,16 +115,18 @@ function You() {
 
 function PageName({ page }: { page: Exclude<TabPage, "index"> }) {
   const styles = useStyles();
+  const t = useMessages().insights.shell;
+  const minimal = useMinimalMode();
   const { colors } = useTheme();
   const { spaces, active } = useActiveSpace();
   const [open, setOpen] = useState(false);
   return (
     <>
       <GuideAnchor id={`page-${page}`} style={styles.shrink}>
-        <Text variant="title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{TITLES[page]}</Text>
+        <Text variant="title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{minimal && page === "transactions" ? t.activity : t[page]}</Text>
         {/* Which Space this page is about, only when there is more than one. More is not about a Space. */}
         {page !== "more" && spaces.length > 1 && active ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Space: ${active.name}. Change Space`} hitSlop={{ top: 4, bottom: 10, left: 8, right: 8 }} onPress={() => setOpen(true)} style={styles.spaceLink}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.spaceA11y(active.name)} hitSlop={{ top: 4, bottom: 10, left: 8, right: 8 }} onPress={() => setOpen(true)} style={styles.spaceLink}>
             <Text variant="caption" color="accent" numberOfLines={1} style={styles.shrink}>{active.name}</Text>
             <Feather name="chevron-down" size={14} color={colors.accent} />
           </Pressable>
@@ -123,14 +140,15 @@ function PageName({ page }: { page: Exclude<TabPage, "index"> }) {
 
 function SpaceSheet({ visible, onClose }: { visible: boolean; onClose(): void }) {
   const styles = useStyles();
+  const t = useMessages().insights.shell;
   const { spaces, active, setActive } = useActiveSpace();
   const go = (path: "/create-space" | "/space-members") => { onClose(); router.push(path); };
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close menu">
+      <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel={t.closeMenu}>
         {/* Taps inside the sheet must not reach the scrim. */}
         <Pressable style={styles.sheet} onPress={() => {}}>
-          <Text variant="heading" accessibilityRole="header">Choose a Space</Text>
+          <Text variant="heading" accessibilityRole="header">{t.chooseSpace}</Text>
           <View style={styles.spaces} accessibilityRole="radiogroup">
             {spaces.map((item) => {
               const selected = item.id === active?.id;
@@ -150,8 +168,8 @@ function SpaceSheet({ visible, onClose }: { visible: boolean; onClose(): void })
             })}
           </View>
           <ListGroup>
-            <ListRow icon="users" label="Space & members" onPress={() => go("/space-members")} />
-            <ListRow icon="plus-circle" label="Create a Space" onPress={() => go("/create-space")} />
+            <ListRow icon="users" label={t.spaceMembers} onPress={() => go("/space-members")} />
+            <ListRow icon="plus-circle" label={t.createSpace} onPress={() => go("/create-space")} />
           </ListGroup>
         </Pressable>
       </Pressable>
@@ -162,6 +180,8 @@ function SpaceSheet({ visible, onClose }: { visible: boolean; onClose(): void })
 const useStyles = makeStyles((colors) => StyleSheet.create({
   row: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4], paddingVertical: space[2], width: "100%", maxWidth: 480, alignSelf: "center" },
   start: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space[2] },
+  startTight: { flexShrink: 0, flexDirection: "row", alignItems: "center", gap: space[2] },
+  middle: { flex: 1, minWidth: 0, alignItems: "center" },
   shrink: { flexShrink: 1, minWidth: 0 },
   avatar: { width: HEADER_CONTROL, height: HEADER_CONTROL, borderRadius: HEADER_CONTROL / 2 },
   spaceLink: { flexDirection: "row", alignItems: "center", gap: 2 },

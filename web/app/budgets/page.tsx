@@ -1,3 +1,5 @@
+import { getWorkspacePlanState } from "../../lib/entitlements/gate";
+import { getActiveWorkspaceId } from "../../lib/queries";
 import Link from "next/link";
 import { getBudgets, getGoals, type GoalRow } from "../../lib/queries";
 import { PlanGoals } from "../../components/plan/PlanGoals";
@@ -8,10 +10,14 @@ import { formatMoney, isSupportedCurrency } from "../../lib/money";
 import { BudgetEndedCard } from "../../components/BudgetEndedCard";
 import { budgetPeriodState, monthPeriodFor } from "../../lib/budget-period";
 import { kigaliDateKey } from "../../lib/kigali-time";
+import { limitState } from "../../shared/plan-gate.ts";
+import { PRICING_POLICY, publicPlanForStored } from "../../shared/pricing-policy.ts";
 
 export const dynamic = "force-dynamic";
 
 export default async function BudgetsPage() {
+  const plan = await getWorkspacePlanState(await getActiveWorkspaceId());
+  const upgradeRequired = plan.fourPlanEnabled && plan.plan === "free";
   const [budgets, goals] = await Promise.all([
     getBudgets(),
     // A goals failure must not take the budgets list down with it.
@@ -19,6 +25,11 @@ export default async function BudgetsPage() {
   ]);
   const todayKey = kigaliDateKey(new Date().toISOString());
   // An "active" budget whose month is over: offer the one-tap roll-over here too.
+  // Active budgets against what the plan includes. Nothing is locked or hidden; this only warns.
+  // A plan that includes none (0) is already offered an upgrade above, so it gets no count notice.
+  const budgetLimit = plan.fourPlanEnabled ? PRICING_POLICY[publicPlanForStored(plan.plan)].counts.budgets : null;
+  const activeBudgetCount = budgets.filter((b) => b.status === "active").length;
+  const budgetAllowance = plan.fourPlanEnabled && budgetLimit !== 0 ? limitState(activeBudgetCount, budgetLimit) : null;
   const endedActive = budgets.find(
     (b) => b.status === "active" && budgetPeriodState(b.period_start, b.period_end, todayKey) === "ended",
   );
@@ -43,15 +54,26 @@ export default async function BudgetsPage() {
               Categories
             </Link>
             <Link
-              href="/budgets/new"
+              href={upgradeRequired ? "/settings/billing" : "/budgets/new"}
               className="min-h-11 rounded-control bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground"
             >
-              New budget
+              {upgradeRequired ? "Upgrade to Personal" : "New budget"}
             </Link>
           </div>
         }
       />
 
+      {budgetAllowance?.state === "near" && (
+        <p className="mb-3 text-sm text-text-muted">
+          You have {budgetAllowance.used} of the {budgetAllowance.limit} active budgets your plan includes.
+        </p>
+      )}
+      {budgetAllowance?.state === "exhausted" && (
+        <p className="mb-3 text-sm text-text-muted">
+          You&apos;ve reached the {budgetAllowance.limit} active budgets your plan includes. Existing budgets stay as they are.{" "}
+          <Link href="/settings/billing" className="underline">See plans</Link>.
+        </p>
+      )}
       {endedActive && (
         <div className="mb-3">
           <BudgetEndedCard

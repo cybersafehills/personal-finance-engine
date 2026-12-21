@@ -43,8 +43,13 @@ describe('people stickers',()=>{
     expect(stickerForKey('Aline Uwase').id).toBe(stickerForKey('  aline uwase ').id);
     expect(hashKey('a')).toBe(hashKey('a'));
     const used=new Set(Array.from({length:200},(_,i)=>stickerForKey(`078${String(1000000+i)}`).id));
-    expect(used.size).toBeGreaterThan(60);
+    expect(used.size).toBeGreaterThan(25);
     expect(stickerForKey('x').category).not.toBe('fun');
+  });
+  it('only ever auto-assigns gender-neutral people, never a man, woman, boy, girl or activity pose',()=>{
+    const neutral=/^(person|child|older-person|blond|curly-hair|white-hair|red-hair)(-t[1-5])?$/;
+    for(let i=0;i<500;i++) expect(stickerForKey(`key-${i}`).id).toMatch(neutral);
+    expect(stickerForKey('Kigali Fresh').id).toMatch(neutral);
   });
   it('gives a user who never chose an avatar a stable sticker, and respects any choice',()=>{
     const a=resolveAvatar(DEFAULT_AVATAR,id),b=resolveAvatar({...DEFAULT_AVATAR},id);

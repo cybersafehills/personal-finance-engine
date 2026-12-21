@@ -9,6 +9,7 @@ export type PushTarget =
   | { pathname: "/support/[id]"; params: { id: string } }
   | { pathname: "/support" }
   | { pathname: "/forecast" }
+  | { pathname: "/recurring" }
   | { pathname: "/notifications" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,6 +33,8 @@ export function pushTarget(data: unknown): PushTarget {
     if (resourceType === "payment_request" && typeof resourceId === "string" && UUID.test(resourceId)) {
       return { pathname: "/request/[id]", params: { id: resourceId } };
     }
+    // "Rent is due tomorrow" (recurring.due): the Recurring page, where it is paid or marked paid.
+    if (resourceType === "recurring_payment") return { pathname: "/recurring" };
     // "Your forecast has been updated" (insight.forecast_update) carries no id.
     if (resourceType === "forecast") return { pathname: "/forecast" };
     if (

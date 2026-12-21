@@ -28,6 +28,10 @@ const PRELAUNCH_URL = `http://127.0.0.1:${PRELAUNCH_PORT}`;
 // Kept separate so the flag never changes Home/Settings for the visual baselines.
 const APP_EXPERIENCE_PORT = 3422;
 const APP_EXPERIENCE_URL = `http://127.0.0.1:${APP_EXPERIENCE_PORT}`;
+// Fourth server for phone-numbers.spec.ts: same build, number verification on.
+// Pindo is pointed at a stand-in the spec listens on (port 3424): no SMS is sent.
+const PHONE_PORT = 3423;
+const PHONE_URL = `http://127.0.0.1:${PHONE_PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -157,6 +161,30 @@ export default defineConfig({
     // MOBILE_API_ENABLED: the phone app (guide clips) talks to this server too.
     env: { PORT: String(APP_EXPERIENCE_PORT), APP_EXPERIENCE_ENABLED: "true", MOBILE_API_ENABLED: "true" },
   },
+  {
+    command: `npm run start -- -p ${PHONE_PORT}`,
+    url: PHONE_URL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    env: {
+      PORT: String(PHONE_PORT),
+      MOBILE_API_ENABLED: "true",
+      PHONE_VERIFICATION_ENABLED: "true",
+      UTILITY_FIXED_CODES_ENABLED: "true",
+      PHONE_OTP_SECRET: "e2e-phone-otp-secret-not-for-live-use",
+      PHONE_RATE_LIMIT_SECRET: "e2e-phone-rate-secret-not-for-live-use",
+      PHONE_VERIFICATION_USER_ALLOWLIST: "*",
+      PHONE_SMS_TRANSPORT: "stand-in",
+      PINDO_SENDER_ID: "OneLedger",
+      PINDO_COST_MINOR_SCALE: "1",
+      PINDO_COST_CURRENCY: "RWF",
+      PINDO_DLR_SECRET: "e2e-phone-delivery-secret-not-for-live-use",
+      REPORT_CRON_SECRET: "e2e-phone-health-secret",
+      PINDO_NONCHARGE_HTTP_STATUSES: "400",
+      PINDO_API_TOKEN: "e2e-stand-in",
+      PINDO_BASE_URL: "http://127.0.0.1:3424",
+    },
+  },
   // The phone app's web export, only when recording guide clips
   // (.github/workflows/record-guide-clips.yml sets GUIDE_PHONE_APP_DIR).
   ...(process.env.GUIDE_PHONE_APP_DIR
@@ -217,6 +245,20 @@ export default defineConfig({
       dependencies: ["setup"],
     },
 
+    // Number verification: its own server with the flag on.
+    {
+      name: "phone-verification",
+      testMatch: /phone-numbers\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: PHONE_URL,
+        trace: "off", video: "off", screenshot: "off",
+        viewport: { width: 1280, height: 900 },
+        storageState: AUTH_STORAGE_STATE_PATH,
+      },
+      dependencies: ["setup"],
+    },
+
     {
       name: "unauthenticated",
       testMatch: /(unauthenticated|brand-splash)\.spec\.ts/,
@@ -230,7 +272,7 @@ export default defineConfig({
     // not apply the saved session on its own.
     {
       name: "chromium-desktop",
-      testIgnore: /(unauthenticated|brand-splash|prelaunch|app-experience)\.spec\.ts/,
+      testIgnore: /(unauthenticated|brand-splash|prelaunch|app-experience|phone-numbers)\.spec\.ts/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 900 },
@@ -266,7 +308,7 @@ export default defineConfig({
     {
       name: "chrome-android",
       testIgnore:
-        /(unauthenticated|brand-splash|prelaunch|app-experience|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch|app-experience|phone-numbers|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: { ...devices["Pixel 7"], storageState: AUTH_STORAGE_STATE_PATH },
       dependencies: ["setup"],
     },
@@ -276,7 +318,7 @@ export default defineConfig({
     {
       name: "webkit-desktop",
       testIgnore:
-        /(unauthenticated|brand-splash|prelaunch|app-experience|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch|app-experience|phone-numbers|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: {
         ...devices["Desktop Safari"],
         viewport: { width: 1280, height: 900 },
@@ -291,7 +333,7 @@ export default defineConfig({
     {
       name: "mobile-safari",
       testIgnore:
-        /(unauthenticated|brand-splash|prelaunch|app-experience|pay-scan|visual|integrations-import)\.spec\.ts/,
+        /(unauthenticated|brand-splash|prelaunch|app-experience|phone-numbers|pay-scan|visual|integrations-import)\.spec\.ts/,
       use: { ...devices["iPhone 14"], storageState: AUTH_STORAGE_STATE_PATH },
       dependencies: ["setup"],
     },

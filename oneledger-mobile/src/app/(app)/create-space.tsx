@@ -14,6 +14,7 @@ import {
   type CreatableKind,
 } from "@/features/spaces/create";
 import { useQuery } from "@/hooks/useQuery";
+import { useMessages } from "@/i18n/messages";
 import { MIN_TOUCH_TARGET, radii, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -22,6 +23,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 // organization always is. The creator becomes the Space's only owner.
 export default function CreateSpace() {
   const { colors } = useTheme();
+  const t = useMessages().spaces.spaces.create;
   const { activateCreated } = useActiveSpace();
   const load = useCallback(() => fetchSpacesEnabled(), []);
   const { data: spacesEnabled, loading } = useQuery(load);
@@ -49,14 +51,14 @@ export default function CreateSpace() {
       await activateCreated(id);
       router.replace("/");
     } catch (e) {
-      setError(e instanceof CreateSpaceError ? e.message : "Couldn't create that Space. Try again.");
+      setError(e instanceof CreateSpaceError ? e.message : t.failed);
       setSaving(false);
     }
   }
 
   return (
     <Screen>
-      <ScreenHeader title="Create a Space" subtitle="Personal stays yours alone. A shared Space is for working together." />
+      <ScreenHeader title={t.title} subtitle={t.subtitle} />
 
       {kinds.length > 1 ? (
         <View accessibilityRole="radiogroup" style={{ gap: space[2] }}>

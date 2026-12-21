@@ -1,3 +1,4 @@
+import { firstOfMonth } from "@/lib/kigali-time";
 import { router, Stack } from "expo-router";
 import * as Linking from "expo-linking";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -16,16 +17,19 @@ import { saveExport } from "@/features/account/save-export";
 import { config } from "@/lib/config";
 import { radii, space } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
+import { getMessages, useMessages } from "@/i18n/messages";
+import { getLocale, INTL_TAG } from "@/i18n";
 
 const REASON_MAX = 500;
 
 function longDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Kigali" });
+  return firstOfMonth(new Date(iso).toLocaleDateString(INTL_TAG[getLocale()], { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Kigali" }));
 }
 
 export default function DeleteAccount() {
   const styles = useStyles();
   const { colors } = useTheme();
+  const t = useMessages().account.deletion;
   const [result, setResult] = useState<DeletionResult | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -67,18 +71,18 @@ export default function DeleteAccount() {
       const next = await fetchExport();
       if (!next.ok) { setExportNote(next.message); return; }
       try {
-        if (await saveExport(next.filename, next.json)) setExportNote("Your export is ready where you saved or sent it.");
-      } catch { setExportNote("Couldn't save the file. Please try again."); }
+        if (await saveExport(next.filename, next.json)) setExportNote(t.exportReady);
+      } catch { setExportNote(t.saveFailed); }
     });
 
   const openWebsite = async () => {
     try { await Linking.openURL(`${config.apiBaseUrl}/settings/privacy/data`); }
-    catch { setError("Couldn't open your browser. Please try again."); }
+    catch { setError(getMessages().account.menu.openBrowserFailed); }
   };
 
   const frame = (children: React.ReactNode) => (
     <Screen contentStyle={styles.content}>
-      <Stack.Screen options={{ title: "Delete account", headerTitle: "", headerStyle: { backgroundColor: colors.background } }} />
+      <Stack.Screen options={{ title: t.title, headerTitle: "", headerStyle: { backgroundColor: colors.background } }} />
       {children}
       {error ? <Text color="danger" accessibilityRole="alert">{error}</Text> : null}
     </Screen>
@@ -93,21 +97,21 @@ export default function DeleteAccount() {
 
   const exportBlock = (
     <View style={styles.block}>
-      <Button label="Export my data" variant="secondary" fullWidth loading={busy === "export"} disabled={!!busy} onPress={() => void exportData()} />
+      <Button label={t.exportData} variant="secondary" fullWidth loading={busy === "export"} disabled={!!busy} onPress={() => void exportData()} />
       {exportNote ? <Text variant="label" color="textSecondary" accessibilityRole="alert">{exportNote}</Text> : null}
     </View>
   );
 
-  if (!result) return frame(<ActivityIndicator accessibilityLabel="Loading" color={colors.accent} />);
+  if (!result) return frame(<ActivityIndicator accessibilityLabel={t.loading} color={colors.accent} />);
 
   if (!result.ok) {
     return frame(
       <>
-        {heading("Delete your account", result.message)}
+        {heading(t.heading, result.message)}
         {result.reason === "not_ready" ? (
-          <Button label="Continue on the website" variant="secondary" fullWidth onPress={() => void openWebsite()} />
+          <Button label={t.continueWeb} variant="secondary" fullWidth onPress={() => void openWebsite()} />
         ) : (
-          <Button label="Try again" fullWidth onPress={() => void load()} />
+          <Button label={t.tryAgain} fullWidth onPress={() => void load()} />
         )}
       </>,
     );
@@ -118,10 +122,10 @@ export default function DeleteAccount() {
   if (scheduledFor) {
     return frame(
       <>
-        {heading(`Deletion scheduled for ${longDate(scheduledFor)}`, "Your account and its data will be permanently removed on that date. You can cancel any time before then.")}
-        <Button label="Cancel deletion" fullWidth loading={busy === "change"} disabled={!!busy} onPress={() => void change(cancelDeletion)} />
+        {heading(t.scheduledFor(longDate(scheduledFor)), t.scheduledBody)}
+        <Button label={t.cancel} fullWidth loading={busy === "change"} disabled={!!busy} onPress={() => void change(cancelDeletion)} />
         {exportBlock}
-        <Button label="Done" variant="ghost" fullWidth onPress={() => router.back()} />
+        <Button label={t.done} variant="ghost" fullWidth onPress={() => router.back()} />
       </>,
     );
   }
@@ -129,7 +133,7 @@ export default function DeleteAccount() {
   if (!enabled) {
     return frame(
       <>
-        {heading("Delete your account", "Account deletion isn't available yet. You can still export your data.")}
+        {heading(t.heading, t.notAvailable)}
         {exportBlock}
       </>,
     );
@@ -137,29 +141,29 @@ export default function DeleteAccount() {
 
   return frame(
     <>
-      {heading("Delete your account", "This schedules permanent deletion of your account and its data in 30 days. You can cancel within the 30 days.")}
+      {heading(t.heading, t.intro)}
       <View style={styles.notice}>
-        <Text variant="label" color="attention">Export your data first if you want to keep it.</Text>
+        <Text variant="label" color="attention">{t.exportFirst}</Text>
       </View>
       <View style={styles.notice}>
-        <Text variant="label">Deleting your account does not cancel an App Store subscription. Cancel it in Settings &gt; your name &gt; Subscriptions, or you will keep being charged.</Text>
+        <Text variant="label">{t.appStore}</Text>
       </View>
       {exportBlock}
-      <TextField label="Reason (optional)" value={reason} onChangeText={setReason} maxLength={REASON_MAX} placeholder="Tell us why you're leaving" />
+      <TextField label={t.reason} value={reason} onChangeText={setReason} maxLength={REASON_MAX} placeholder={t.reasonPlaceholder} />
       <View style={styles.block}>
         <HoldToConfirmButton
-          label="Schedule deletion"
+          label={t.schedule}
           loading={busy === "change"}
           disabled={!!busy}
           confirmation={{
-            title: "Schedule account deletion?",
-            message: "Your account and its data will be permanently removed in 30 days. You can cancel before then.",
-            confirmLabel: "Schedule deletion",
-            cancelLabel: "Keep my account",
+            title: t.confirmTitle,
+            message: t.confirmBody,
+            confirmLabel: t.schedule,
+            cancelLabel: t.keep,
           }}
           onConfirm={() => change(() => scheduleDeletion(reason))}
         />
-        <Button label="Keep my account" variant="secondary" fullWidth disabled={!!busy} onPress={() => router.back()} />
+        <Button label={t.keep} variant="secondary" fullWidth disabled={!!busy} onPress={() => router.back()} />
       </View>
     </>,
   );

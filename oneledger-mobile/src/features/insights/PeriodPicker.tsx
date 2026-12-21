@@ -1,3 +1,4 @@
+import { useMessages } from "@/i18n/messages";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 
@@ -43,6 +44,8 @@ export function PeriodPicker({ choice }: { choice: ReturnType<typeof usePeriodCh
   const [from, setFrom] = useState(() => kigaliDateKey(new Date(openedAt.getTime() - 30 * 86_400_000).toISOString()));
   const [to, setTo] = useState(() => kigaliDateKey(openedAt.toISOString()));
   const [error, setError] = useState<string | null>(null);
+  const t = useMessages().insights.period;
+  const presetLabel: Record<PeriodId, string> = { this_month: t.thisMonth, last_month: t.lastMonth, last_30_days: t.last30 };
 
   function submit() {
     try {
@@ -50,28 +53,28 @@ export function PeriodPicker({ choice }: { choice: ReturnType<typeof usePeriodCh
       apply({ from: window.from, to: window.to, custom: true });
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Check your dates.");
+      setError(e instanceof Error ? e.message : t.checkDates);
     }
   }
 
   return (
     <>
       <FilterBar
-        label="Period"
+        label={t.label}
         allLabel={null}
         showLabel={false}
-        options={[...periods.map((p) => ({ value: p.id, label: p.label })), { value: "custom", label: "Custom dates" }]}
+        options={[...periods.map((p) => ({ value: p.id, label: presetLabel[p.id] })), { value: "custom", label: t.custom }]}
         value={selected}
         onChange={(v) => v && select(v as Choice)}
       />
       {selected === "custom" ? (
         <Card style={{ gap: space[3] }}>
           <View style={{ flexDirection: "row", gap: space[3] }}>
-            <View style={{ flex: 1 }}><TextField label="From date" placeholder="YYYY-MM-DD" value={from} onChangeText={setFrom} autoCapitalize="none" /></View>
-            <View style={{ flex: 1 }}><TextField label="To date" placeholder="YYYY-MM-DD" value={to} onChangeText={setTo} autoCapitalize="none" /></View>
+            <View style={{ flex: 1 }}><TextField label={t.fromDate} placeholder={t.datePlaceholder} value={from} onChangeText={setFrom} autoCapitalize="none" /></View>
+            <View style={{ flex: 1 }}><TextField label={t.toDate} placeholder={t.datePlaceholder} value={to} onChangeText={setTo} autoCapitalize="none" /></View>
           </View>
           {error ? <Text variant="label" color="attention" accessibilityLiveRegion="polite">{error}</Text> : null}
-          <Button label="Show these dates" variant="secondary" onPress={submit} />
+          <Button label={t.show} variant="secondary" onPress={submit} />
         </Card>
       ) : null}
     </>

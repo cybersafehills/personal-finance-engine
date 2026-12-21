@@ -4,7 +4,7 @@ import { supabaseSession } from "../../../lib/supabase-session-server";
 import { siteUrl } from "../../../lib/site-url";
 import { referralUrl } from "../../../lib/referrals/links";
 import {
-  daysOf, earnedDays, invitationText, nextMilestone, offerRules, offerTitle, parseReferralSummary, qualifyText,
+  CREDITS_USE, creditsLine, creditsOf, creditSteps, daysOf, earnedDays, invitationText, nextMilestone, offerBlurb, offerRules, offerTitle, parseReferralSummary, qualifyText,
   referralCodeFrom, rewardPlanLabel, rewardState, rewardTitle, shareMessage, spacedCode,
 } from "../../../shared/referrals";
 import { claimReferral } from "./actions";
@@ -50,7 +50,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
   const notice = invitation ? invitationText(invitation) : null;
 
   return <div>
-    <PageHeader backHref="/settings" title="Invite friends" subtitle={offer ? "Free days for you and the people you bring." : "Bring someone you know to OneLedger."} />
+    <PageHeader backHref="/settings" title="Invite friends" subtitle={offer?.credits ? "OneLedger Credits for the friends you bring." : offer ? "Free days for you and the people you bring." : "Bring someone you know to OneLedger."} />
     <div className="flex flex-col gap-4">
       {result ? <p role="status" className={`${card} text-sm`}>{result}</p> : null}
 
@@ -76,14 +76,17 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
       {s.available && s.code ? <section className={`${card} flex flex-col gap-4`}>
         <div>
           <h2 className="text-lg font-semibold text-text-primary">{offer ? offerTitle(offer) : "Share OneLedger"}</h2>
-          <p className="mt-1 text-sm text-text-secondary">{offer?.message ?? (offer ? "When a friend gets going, the free days are added for you." : "Pass your invitation to someone who wants to see where their money goes.")}</p>
+          <p className="mt-1 text-sm text-text-secondary">{offer?.message ?? (offer ? offerBlurb(offer) : "Pass your invitation to someone who wants to see where their money goes.")}</p>
         </div>
         <ReferralShare url={s.url} code={s.code} text={shareMessage(s)} />
-        {offer ? <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-text-secondary">
+        {offer?.credits ? <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-text-secondary">
+          {creditSteps(offer).map(([title, detail]) => <li key={title}>{detail}</li>)}
+        </ol> : offer ? <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-text-secondary">
           <li>Share your code or link.</li>
           <li>Your friend joins and adds your code.</li>
           <li>They {qualifyText(offer)}.</li>
           <li>The free days are added. There is nothing to claim.</li>
+          {creditsLine(offer) ? <li>{creditsLine(offer)} {CREDITS_USE}</li> : null}
         </ol> : null}
       </section> : <section className={card}>
         <h2 className="font-semibold text-text-primary">No offer running right now</h2>
@@ -97,6 +100,8 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
             <dt className="text-sm text-text-secondary">{label}</dt><dd className="text-2xl font-semibold tabular-nums text-text-primary">{n}</dd>
           </div>)}
         </dl>
+        {s.credits.earned > 0 ? <p className="mt-4 text-sm text-text-secondary"><span className="font-semibold text-text-primary">{creditsOf(s.credits.remaining)} to use.</span>{" "}
+          {s.credits.remaining > 0 && s.credits.nextExpiry ? `For statements, reports and more. The next expire on ${formatDate(s.credits.nextExpiry)}.` : `You've earned ${creditsOf(s.credits.earned)} from friends.`}</p> : null}
         {bonus ? <div className="mt-4"><Progress label={`Bonus: ${daysOf(bonus.days)} more at ${bonus.friends} friends`} value={s.counted} of={bonus.friends} /></div> : null}
         <p className="mt-3 text-sm text-text-muted">We never tell you who joined or what they do with their money.</p>
       </section> : null}

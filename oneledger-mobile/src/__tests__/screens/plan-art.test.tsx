@@ -15,8 +15,9 @@ it("selects the snapped plan after a user swipe, without treating programmatic s
   await fireEvent(carousel, "scrollBeginDrag");
   await fireEvent(carousel, "momentumScrollEnd", end);
   expect(select).toHaveBeenCalledWith("vip");
-  await fireEvent.press(screen.getByRole("button", { name: "Show Business" }));
-  expect(select).toHaveBeenLastCalledWith("business");
+  await fireEvent.press(screen.getByRole("button", { name: "Show Personal Plus" }));
+  expect(select).toHaveBeenLastCalledWith("vip");
+  expect(screen.queryByRole("button", { name: "Show Business" })).toBeNull();
 });
 
 it("keeps plan navigation usable when an image fails or the brand is switched off", async () => {
@@ -46,8 +47,8 @@ it("can retry an asset error without dropping the selected plan", async () => {
   const select = jest.fn();
   await render(<PlanCardCarousel tileSize={234} selected="vip" onSelect={select} width={390} />);
   await fireEvent(screen.getByTestId("paywall-art-vip"), "error", {});
-  expect(screen.getByRole("header", { name: "OneLedger VIP" })).toBeTruthy();
-  await fireEvent.press(screen.getByRole("button", { name: "Retry VIP illustration" }));
+  expect(screen.getByRole("header", { name: "OneLedger Personal Plus" })).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Retry Personal Plus illustration" }));
   expect(screen.getByTestId("paywall-art-vip")).toBeTruthy();
   expect(select).not.toHaveBeenCalled();
 });

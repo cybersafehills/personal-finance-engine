@@ -55,7 +55,9 @@ resolved before submission, **P2** follow up.
 
 Not found, and checked: third-party analytics, crash or advertising SDKs in the
 mobile dependencies (Sentry and PostHog are **PLANNED** only); impression or
-click logging for partner offers in the mobile code or schema; partner images
+click logging for partner offers in the mobile code or schema (**update 20 December 2026:** anonymous
+daily totals per offer were added behind an owner switch that is OFF; no user, device or session is
+stored. See `docs/partner-offer-counts.md` before turning it on); partner images
 loaded from any host other than OneLedger's own storage.
 
 ### Verification run (14 December 2026, this branch)

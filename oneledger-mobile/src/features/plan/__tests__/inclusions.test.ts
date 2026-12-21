@@ -1,0 +1,28 @@
+import { resetLocaleForTests, setLocale } from "@/i18n";
+import { planInclusions } from "../inclusions";
+
+afterEach(() => resetLocaleForTests());
+
+const texts = (plan: "personal" | "vip" | "business") => planInclusions(plan).map(i => i.text);
+
+it("lists what Personal includes, from the pricing policy", () => {
+  expect(texts("personal").slice(0, 3)).toEqual(["Up to 5 wallets", "5 budgets · 3 savings goals", "250 credits a month for reports and statements"]);
+  expect(texts("personal")).toContain("Unlimited transaction history");
+});
+
+it("adds AI Insights, sharing and forecasting on Personal Plus, and team tools on Business", () => {
+  expect(texts("vip")).toEqual(expect.arrayContaining(["Unlimited wallets, budgets and savings goals", "Share with up to 5 people", "Cash-flow forecasting", "Shared Space with a partner or family"]));
+  expect(texts("vip").join(" ")).toMatch(/1,200 credits a month for .*AI Insights/);
+  expect(texts("business")).toEqual(expect.arrayContaining(["Up to 3 people, including you", "Business approvals and reconciliation", "Role-based access"]));
+  expect(texts("business").join(" ")).toMatch(/^.*2,500 credits a month/);
+});
+
+it("never lists something a plan does not include", () => {
+  for (const plan of ["personal", "vip", "business"] as const) for (const t of texts(plan)) expect(t).not.toMatch(/\b0\b|not included/i);
+  expect(texts("personal")).not.toContain("Cash-flow forecasting");
+});
+
+it("speaks French", () => {
+  setLocale("fr", { persist: false });
+  expect(texts("personal").slice(0, 3)).toEqual(["Jusqu'à 5 portefeuilles", "5 budgets · 3 objectifs d'épargne", "250\u00a0crédits par mois pour les rapports et les relevés"]);
+});

@@ -2,6 +2,8 @@ import { buildGrowthEvent, setGrowthSink, trackGrowth } from "../analytics";
 import { mergeFirstTouch, parseHandoff } from "../attribution";
 import { draftStep, emptyDraft, parseDraft, reconcileWithAccount, updateDraft } from "../draft";
 import { FLOW_VERSION, INTENT_OPTIONS, STEPS, canLeave, dbIntent, nextStep, optionsFor, previousStep, resumeStep, sanitizeAnswers, visibleSteps } from "../flow";
+import { setLocale } from "@/i18n";
+
 import { recommendPlan, resolveSelection } from "../recommendation";
 
 jest.mock("@/lib/device-store", () => ({ deviceStore: { get: jest.fn(), set: jest.fn(), remove: jest.fn() } }));
@@ -47,6 +49,25 @@ describe("flow", () => {
   });
 });
 
+describe("skipping the questions", () => {
+  it("resumes at the account, not the intent question, once Skip to sign-up was chosen", () => {
+    const skipped = updateDraft(emptyDraft(NOW), { step: "account", introSkipped: true, answers: { habits: ["bank_app"] } }, NOW);
+    const back = parseDraft(JSON.stringify(skipped), NOW + 1)!;
+    expect(back.introSkipped).toBe(true);
+    expect(back.answers).toEqual({ habits: ["bank_app"] });
+    expect(draftStep(back, false)).toBe("account");
+    expect(draftStep({ ...back, introSkipped: undefined }, false)).toBe("intent");
+    expect(resumeStep("verify", {}, { signedIn: false, introSkipped: true })).toBe("verify");
+  });
+  it("drops a forged flag that is not exactly true", () => {
+    expect(parseDraft(JSON.stringify({ ...emptyDraft(NOW), introSkipped: "yes" }), NOW)!.introSkipped).toBeUndefined();
+  });
+  it("suggests the default plan, yearly, when no question was answered", () => {
+    expect(recommendPlan({}).plan).toBe("personal");
+    expect(resolveSelection({ explicit: null, marketing: null, answers: {} })).toMatchObject({ plan: "personal", interval: "yearly", source: "recommended" });
+  });
+});
+
 describe("recommendation", () => {
   it("follows the approved mapping", () => {
     expect(recommendPlan({ intent: "personal_finances" }).plan).toBe("personal");
@@ -58,20 +79,20 @@ describe("recommendation", () => {
   });
   it("never replaces an explicit or marketing choice, and says what it would suggest", () => {
     const r = resolveSelection({ explicit: { plan: "personal", interval: "weekly" }, marketing: { plan: "vip", interval: "yearly" }, answers: { intent: "household" } });
-    expect(r).toMatchObject({ plan: "personal", interval: "weekly", source: "explicit" });
+    expect(r).toMatchObject({ plan: "personal", interval: "monthly", source: "explicit" });
     expect(r.alternative?.plan).toBe("vip");
     const m = resolveSelection({ explicit: null, marketing: { plan: "vip", interval: "yearly" }, answers: { intent: "personal_finances" } });
     expect(m).toMatchObject({ plan: "vip", interval: "yearly", source: "marketing" });
   });
-  it("defaults to monthly and never offers weekly Business", () => {
-    expect(resolveSelection({ explicit: null, marketing: null, answers: { intent: "business" } })).toMatchObject({ plan: "business", interval: "monthly", source: "recommended" });
+  it("defaults to yearly and never offers weekly Business", () => {
+    expect(resolveSelection({ explicit: null, marketing: null, answers: { intent: "business" } })).toMatchObject({ plan: "business", interval: "yearly", source: "recommended" });
     expect(resolveSelection({ explicit: { plan: "business", interval: "weekly" }, marketing: null, answers: {} }).interval).toBe("monthly");
   });
 });
 
 describe("attribution", () => {
   it("validates plan and interval against the catalogue", () => {
-    expect(parseHandoff("https://x/signup?plan=personal&interval=weekly").selection).toEqual({ plan: "personal", interval: "weekly" });
+    expect(parseHandoff("https://x/signup?plan=personal&interval=weekly").selection).toEqual({ plan: "personal", interval: "monthly" });
     expect(parseHandoff("plan=business&interval=weekly").selection).toEqual({ plan: "business", interval: "monthly" });
     expect(parseHandoff("plan=gold&interval=weekly").selection).toBeNull();
     expect(parseHandoff("plan=vip&interval=daily").selection).toEqual({ plan: "vip", interval: "monthly" });
@@ -138,4 +159,10 @@ describe("analytics", () => {
     expect(() => trackGrowth("onboarding_started", {}, "b")).not.toThrow();
     setGrowthSink(null);
   });
+});
+
+test("gives the plan reason in the chosen language", () => {
+  setLocale("fr", { persist: false });
+  expect(recommendPlan({ intent: "household" }).reason).toBe("Personal Plus comprend un Espace partagé avec un partenaire ou la famille.");
+  expect(resolveSelection({ explicit: { plan: "business", interval: "monthly" }, marketing: null, answers: { intent: "personal_finances" } }).reason).toBe("Vous avez choisi Business.");
 });

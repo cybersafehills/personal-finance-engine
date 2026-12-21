@@ -13,7 +13,7 @@ const base: Pick<
 };
 
 const sendMoney = {
-  ussd_template: "*182*1*1*{phone}*{amount}#",
+  state: "published", ussd_template: "*182*1*1*{phone}*{amount}#",
   accepts_parameters: true,
   parameters: [
     { key: "phone", kind: "phone" as const, required: true, format_regex: "^07[0-9]{8}$", min_length: null, max_length: null },
@@ -52,7 +52,7 @@ Deno.test("merchant code uses the merchant template", () => {
       destination: { type: "merchant_code", display: "093011", value: "093011" },
     },
     {
-      ussd_template: "*182*8*1*{merchant}*{amount}#",
+      state: "published", ussd_template: "*182*8*1*{merchant}*{amount}#",
       accepts_parameters: true,
       parameters: [
         { key: "merchant", kind: "merchant_code", required: true, format_regex: null, min_length: null, max_length: null },

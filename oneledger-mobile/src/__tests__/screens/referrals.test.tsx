@@ -15,8 +15,8 @@ const mockFlags = jest.fn(), mockRemembered = jest.fn();
 jest.mock("@/api/mobile-api", () => ({ fetchMoreFlags: () => mockFlags() }));
 jest.mock("@/features/more/flags-cache", () => ({ useMoreFlags: () => mockRemembered() }));
 
-const offer = { headline: null, message: null, plan: "household", referrerDays: 30, friendDays: 14, milestones: [{ friends: 3, days: 30 }], qualifyTransactions: 5, qualifyActiveDays: 3, qualifyWithinDays: 30, claimWindowDays: 14, maxRewards: 10, reviewed: false, endsAt: null };
-const live = { available: true, campaign: "Launch", code: "K7MP2QXR", url: "https://oneledger.me/join/K7MP2QXR", offer, canApply: false, joined: 2, waiting: 1, counted: 1, rewards: [], invitation: null };
+const offer = { headline: null, message: null, plan: "household", referrerDays: 30, friendDays: 14, milestones: [{ friends: 3, days: 30 }], qualifyTransactions: 5, qualifyActiveDays: 3, qualifyWithinDays: 30, claimWindowDays: 14, maxRewards: 10, reviewed: false, endsAt: null, creditsPerFriend: 0, creditValidMonths: 6, credits: 0, creditDays: null };
+const live = { available: true, campaign: "Launch", code: "K7MP2QXR", url: "https://oneledger.me/join/K7MP2QXR", offer, canApply: false, joined: 2, waiting: 1, counted: 1, rewards: [], credits: { remaining: 0, earned: 0, nextExpiry: null }, invitation: null };
 const reward = { id: "r1", kind: "referrer", friends: null, plan: "household", days: 30, status: "running", startsAt: "2026-12-01T00:00:00Z", endsAt: "2026-12-31T00:00:00Z", earnedAt: "2026-12-01T00:00:00Z" };
 const show = async (summary: object) => { mockLoad.mockResolvedValue({ ...live, ...summary }); await render(<Referrals />); };
 
@@ -25,14 +25,21 @@ beforeEach(() => { resetRouterMock(); clearQueryCache(); mockLoad.mockReset(); m
 it("leads with the offer, the code and a ready-made message", async () => {
   const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
   await show({});
-  expect(await screen.findByText("Give 14 days, get 30 days of VIP")).toBeTruthy();
+  expect(await screen.findByText("Get 30 free days while your friend gets 14 free days")).toBeTruthy();
+  // The giveaway banner leads; the code card below it does not repeat the offer.
+  expect(screen.getByTestId("giveaway-banner")).toBeTruthy();
+  expect(screen.getAllByText("Get 30 free days while your friend gets 14 free days")).toHaveLength(1);
+  expect(screen.getByText("Your invitation")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
   expect(screen.getByText("K7MP 2QXR")).toBeTruthy();
   expect(screen.getByLabelText("Joined: 2")).toBeTruthy();
   expect(screen.getByLabelText("Bonus: 30 days more at 3 friends, 1 of 3")).toBeTruthy();
   expect(screen.queryByText("Did someone invite you?")).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: "Share invitation" }));
-  expect(share.mock.calls[0][0]).toEqual({ message: expect.stringContaining("https://oneledger.me/join/K7MP2QXR") });
+  // iOS gets the link on its own, so the share sheet shows it as a card; Android gets it in the text.
+  const sent = share.mock.calls[0][0] as { message: string; url?: string };
+  expect(sent.url ?? sent.message).toContain("https://oneledger.me/join/K7MP2QXR");
+  expect(sent.message).toContain("K7MP2QXR");
   await fireEvent.press(screen.getByRole("button", { name: "Show a QR code" }));
   expect(screen.getByLabelText("QR code for your OneLedger invitation")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "The rules" }));
@@ -42,6 +49,7 @@ it("leads with the offer, the code and a ready-made message", async () => {
 it("with no offer running it is still useful, and earned days stay in sight", async () => {
   const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
   await show({ available: false, offer: null, code: null, url: null, rewards: [reward] });
+  expect(screen.queryByTestId("giveaway-banner")).toBeNull();
   await fireEvent.press(await screen.findByRole("button", { name: "Share OneLedger" }));
   expect(share).toHaveBeenLastCalledWith({ message: expect.stringContaining("https://www.oneledger.me") });
   expect(screen.getByText("Free days earned: 30")).toBeTruthy();
@@ -60,7 +68,7 @@ it("a new person adds a friend's code, and sees why a wrong one fails", async ()
   mockLoad.mockResolvedValue({ ...live, invitation: { status: "attributed", rewards: true, plan: "household", days: 14, transactions: 2, transactionsNeeded: 5, activeDays: 1, activeDaysNeeded: 3, until: "2027-01-15T00:00:00Z" } });
   await fireEvent.changeText(box, "k7mp 2qxr");
   await fireEvent.press(screen.getByRole("button", { name: "Use code" }));
-  expect(await screen.findByText("14 days of VIP waiting for you")).toBeTruthy();
+  expect(await screen.findByText("14 days of Personal Plus waiting for you")).toBeTruthy();
   expect(screen.getByLabelText("Transactions recorded, 2 of 5")).toBeTruthy();
   expect(screen.getByText("You have until 15 January 2027.")).toBeTruthy();
   expect(screen.queryByText("Did someone invite you?")).toBeNull();
@@ -123,4 +131,18 @@ it("a remembered off does not shut out someone once invitations are on", async (
   mockRemembered.mockReturnValue({ referrals: false });
   await show({});
   expect(await screen.findByText("K7MP 2QXR")).toBeTruthy();
+});
+
+it("says what friends past the free-days limit earn, and shows the credits", async () => {
+  await show({ offer: { ...offer, maxRewards: 1, creditsPerFriend: 5 }, credits: { remaining: 4, earned: 5, nextExpiry: "2027-06-20T10:00:00Z" } });
+  expect(await screen.findByText(/Every friend after your first earns you 5 credits\. Use them for statements, reports and more/)).toBeTruthy();
+  expect(screen.getByText("4 credits to use")).toBeTruthy();
+  expect(screen.getByText(/The next expire on 20 June 2027/)).toBeTruthy();
+  expect(screen.getByText("+5 credits")).toBeTruthy();
+});
+
+it("still opens with a summary saved before credits existed", async () => {
+  await show({ credits: undefined });
+  expect(await screen.findByLabelText("Joined: 2")).toBeTruthy();
+  expect(screen.queryByText(/credits to use/)).toBeNull();
 });
