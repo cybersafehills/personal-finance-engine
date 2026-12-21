@@ -105,7 +105,8 @@ describe("privacy manifest", () => {
     for (const row of rows) {
       expect(row.NSPrivacyCollectedDataTypeLinked).toBe(true);
       expect(row.NSPrivacyCollectedDataTypeTracking).toBe(false);
-      const personal = row.NSPrivacyCollectedDataType === "NSPrivacyCollectedDataTypeOtherFinancialInfo";
+      const personal = ["NSPrivacyCollectedDataTypeOtherFinancialInfo", "NSPrivacyCollectedDataTypeOtherDataTypes"]
+        .includes(String(row.NSPrivacyCollectedDataType));
       expect(row.NSPrivacyCollectedDataTypePurposes).toEqual([
         "NSPrivacyCollectedDataTypePurposeAppFunctionality",
         ...(personal ? ["NSPrivacyCollectedDataTypePurposeProductPersonalization"] : []),
