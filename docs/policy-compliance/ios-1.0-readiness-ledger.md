@@ -193,11 +193,12 @@ The small fixes below were nice to have and are now done (decision 6):
 4. **Decided 21 Dec: #495's referral rules are final** (5 credits a friend after the first, 6-month expiry). `20270331000000` replacing #487's `referral_award` and `referral_terms` is intended.
 5. **Decided and done 21 Dec: primary category Finance, secondary Productivity.** Saved in App Store Connect and read back.
 6. **Decided 21 Dec: the small French fixes go into build 3.** Done on the build branch: copy hint, the default "Personal" Space name, "1er" dates, and the server's raw "fetch failed" at sign-in.
+7. **Decided 21 Dec: #511 (ask people to update from the store) is in build 3.** Only builds that contain it can show the prompt. It is off until `MOBILE_IOS_MIN_BUILD`, `MOBILE_IOS_LATEST_BUILD` and `MOBILE_IOS_STORE_URL` are set on the web project and web is deployed; any failed check shows nothing. Leave them unset through App Review. Not yet seen on a device.
 
 ### Next actions, in order
 
-1. Owner decisions: all six decided on 21 Dec.
-2. The Business trial and French fixes are on `claude/ios-1-0-second-build` (on top of `721f5ddd`). CI green on the new head, then freeze the SHA.
+1. Owner decisions: all seven decided on 21 Dec.
+2. **The candidate is now `c4abc77e`** on `claude/ios-1-0-second-build`: `721f5ddd` plus the Business trial, the French fixes and #511. CI green on it, then freeze the SHA.
 3. Merge #509 into `release/ios-1.0-rc` (owner approval). Merge the build's unmerged PRs to `main` (owner approval).
 4. Deploy Supabase applies the 13 migrations (the 12 above and `20270402000000`). **Deploy web immediately afterwards** (the `pricing_reserve_credit` change). Then set the recurring, credits and referral switches the owner wants for testing (owner approval). Then switch on `four_plan_enabled` (owner approval; see decision 2).
 5. Create the App ID `me.oneledger.app.actions` and its App Store provisioning profile (or let EAS create them interactively). APNs key in EAS if push is to be tested.
