@@ -59,7 +59,7 @@ it("shows yearly when the saved monthly was only our suggestion",async()=>{
   await waitFor(()=>expect(screen.getByRole("radio",{name:"Yearly, $26.99 per year"}).props.accessibilityState.checked).toBe(true));
 });
 
-it("opens on Personal whatever was recommended, and shows the X after 30 seconds with Continue with Free there from the start",async()=>{
+it("opens on Personal whatever was recommended, and shows the X after 15 seconds with Continue with Free there from the start",async()=>{
   mockSource="recommended";
   setParams({context:"onboarding",activation:"first_balance"});
   jest.useFakeTimers();
@@ -70,7 +70,7 @@ it("opens on Personal whatever was recommended, and shows the X after 30 seconds
     expect(screen.getByRole("header",{name:"OneLedger Personal"})).toBeTruthy();
     expect(screen.queryByRole("button",{name:"Close plans"})).toBeNull();
     expect(screen.getByRole("button",{name:"Continue with Free"})).toBeTruthy();
-    await pass(29_900);
+    await pass(14_900);
     expect(screen.queryByRole("button",{name:"Close plans"})).toBeNull();
     await pass(200);
     await fireEvent.press(screen.getByRole("button",{name:"Close plans"}));
@@ -109,5 +109,30 @@ it("shows no swipe hint and an X at once when opened from Settings",async()=>{
     expect(screen.getByRole("button",{name:"Close plans"})).toBeTruthy();
     await act(async()=>{jest.advanceTimersByTime(12_000);});
     expect(screen.queryAllByTestId("paywall-swipe-hint",{includeHiddenElements:true})).toHaveLength(0);
+  }finally{await realTimers();}
+});
+
+it("slides between Personal and Personal Plus on the page itself, where the hand points",async()=>{
+  setParams({context:"onboarding"});
+  jest.useFakeTimers();
+  try{
+  await render(<PlanAndBilling/>);
+  await act(async()=>{jest.advanceTimersByTime(0);});
+  const slide=async(dx:number,dy=0)=>{
+    const page=screen.getByTestId("paywall-page");
+    const at=(x:number,y:number,timestamp:number)=>({nativeEvent:{pageX:x,pageY:y,timestamp}});
+    page.props.onStartShouldSetResponderCapture(at(300,400,0));
+    const claimed=page.props.onMoveShouldSetResponder(at(300+dx,400+dy,16));
+    if(claimed) await act(async()=>{page.props.onResponderGrant(at(300+dx,400+dy,16));page.props.onResponderRelease(at(300+dx,400+dy,32));});
+    return claimed;
+  };
+  // Reading down the page is not a slide, and there is nothing before the first plan.
+  expect(await slide(-20,-120)).toBe(false);
+  await slide(120);
+  expect(screen.getByRole("header",{name:"OneLedger Personal"})).toBeTruthy();
+  await slide(-120);
+  expect(screen.getByRole("header",{name:"OneLedger Personal Plus"})).toBeTruthy();
+  await slide(120);
+  expect(screen.getByRole("header",{name:"OneLedger Personal"})).toBeTruthy();
   }finally{await realTimers();}
 });

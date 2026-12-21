@@ -28,23 +28,24 @@ const MOVES = {
       "100%": { opacity: 0, transform: [{ scale: 1.4 }] },
     },
   },
-  // Arrive, press, slide to the left the way a finger turns a page, lift.
+  // Arrive, press, slide to the left the way a finger turns a page, lift. It starts
+  // where it is placed, so it can stand at the edge of a page.
   swipe: {
     hand: {
-      "0%": { opacity: 0, transform: [{ translateX: 46 }, { translateY: 14 }, { scale: 1 }] },
-      "18%": { opacity: 1, transform: [{ translateX: 40 }, { translateY: 0 }, { scale: 1 }] },
-      "28%": { opacity: 1, transform: [{ translateX: 40 }, { translateY: 0 }, { scale: 0.86 }] },
-      "66%": { opacity: 1, transform: [{ translateX: -40 }, { translateY: 0 }, { scale: 0.86 }] },
-      "78%": { opacity: 1, transform: [{ translateX: -40 }, { translateY: 0 }, { scale: 1 }] },
-      "100%": { opacity: 0, transform: [{ translateX: -40 }, { translateY: 0 }, { scale: 1 }] },
+      "0%": { opacity: 0, transform: [{ translateX: 6 }, { translateY: 14 }, { scale: 1 }] },
+      "18%": { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] },
+      "28%": { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 0.86 }] },
+      "66%": { opacity: 1, transform: [{ translateX: -80 }, { translateY: 0 }, { scale: 0.86 }] },
+      "78%": { opacity: 1, transform: [{ translateX: -80 }, { translateY: 0 }, { scale: 1 }] },
+      "100%": { opacity: 0, transform: [{ translateX: -80 }, { translateY: 0 }, { scale: 1 }] },
     },
     ring: {
-      "0%": { opacity: 0, transform: [{ translateX: 40 }, { scale: 0.6 }] },
-      "24%": { opacity: 0, transform: [{ translateX: 40 }, { scale: 0.6 }] },
-      "32%": { opacity: 0.9, transform: [{ translateX: 40 }, { scale: 0.9 }] },
-      "66%": { opacity: 0.9, transform: [{ translateX: -40 }, { scale: 0.9 }] },
-      "78%": { opacity: 0, transform: [{ translateX: -40 }, { scale: 1.4 }] },
-      "100%": { opacity: 0, transform: [{ translateX: -40 }, { scale: 1.4 }] },
+      "0%": { opacity: 0, transform: [{ translateX: 0 }, { scale: 0.6 }] },
+      "24%": { opacity: 0, transform: [{ translateX: 0 }, { scale: 0.6 }] },
+      "32%": { opacity: 0.9, transform: [{ translateX: 0 }, { scale: 0.9 }] },
+      "66%": { opacity: 0.9, transform: [{ translateX: -80 }, { scale: 0.9 }] },
+      "78%": { opacity: 0, transform: [{ translateX: -80 }, { scale: 1.4 }] },
+      "100%": { opacity: 0, transform: [{ translateX: -80 }, { scale: 1.4 }] },
     },
   },
   tap: {
