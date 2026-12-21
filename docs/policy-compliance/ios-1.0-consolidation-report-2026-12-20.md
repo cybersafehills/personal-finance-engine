@@ -49,7 +49,7 @@ Main-only since the RC (11 commits): #484 (marketing hold), #488 (Black and lime
 | #316, #318, #321–#324 Home, Transactions, Pay redesign | PRs | Open | OWNER DECISION | No | None |
 | #449 merchant posters | PR, in build 3 | Open | POST-1.0 per ledger | No | None |
 | #486 Android ring | PR | Open | Not iOS 1.0 | No | None |
-| ~470 other unmerged branches | Git | Not individually assessed | Unassessed | No | None |
+| ~470 other unmerged branches | Git | Compared with the build on 21 December | See section S | No | None |
 
 ## D. Stranded and uncommitted work
 
@@ -257,4 +257,25 @@ The audit session reported `20270330000000` applied in production and the `20270
 3. App Store Connect still holds the Personal, VIP and Business subscriptions recorded on 17 December. They need checking against the four-plan model. Not read again.
 4. A session reported `BILLING_APPLE_ENABLED` and `BILLING_APPLE_ALLOW_SANDBOX` set in web production. Not verified.
 5. Store screenshots and copy predate the Black + lime icon, the Minimal style, French, and the widgets.
-6. #315, #316, #318 to #324, about 470 other unmerged branches, the dirty worktrees and the three stashes were listed, not assessed one by one. None is counted as part of 1.0, and nothing was deleted.
+6. Older branches and uncommitted work: reviewed later on 21 December, see section S.
+
+## S. Leftover work reviewed, 21 December 2026
+
+454 unmerged branch names are 323 distinct tips. 226 are finished work: already in, or merged earlier. The other 97 or so were compared with the build, and the likely candidates were read closely. Old designs and web-only branches were not read line by line.
+
+Two things were missing and ready. Both are in build 3 (PR #509, `22286ec5`): the update prompt (#511, off until its web settings exist) and saving the hide-amounts choice for each person.
+
+Decisions, taken on the owner's instruction to follow the recommendations:
+
+| Item | Decision | Why |
+|---|---|---|
+| Launch-day opening (#413) | Refreshed as #513, waiting for merge | Without it, countdown sign-ups cannot get in after the cutoff. Web only |
+| Sign-in and sign-up limits, uptime check (#409) | Refreshed as #514, waiting for merge | Useful before launch. Web only. Merging applies migration `20270403000000` to production |
+| Console billing pages (#309) | Hold | Predates the current billing engine and plans, and its migration number is taken. Rebuild if still wanted |
+| Partner revenue, Irembo checkout | Hold | Changes billing. Needs its own review |
+| Early-access invitations | Hold | Uncommitted, and its migration number is taken |
+| Adverts cannot be turned off (#315) | Do not add | The app now lets people hide brands. Changing that is a product decision |
+| Institution logos | After 1.0 | Unfinished, on older code. The build already shows provider logos |
+| Library updates (#445 and others) | After 1.0 | A React change just before release adds risk for no user benefit |
+
+Uncommitted work and the three stashes are saved as 33 local branches under `backup/uncommitted-2026-12-21/` on the owner's Mac, not pushed. Files over 2 MB were left where they are. Nothing was deleted and no pull request was closed.
