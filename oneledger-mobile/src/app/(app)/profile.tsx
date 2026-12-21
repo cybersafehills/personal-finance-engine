@@ -3,12 +3,13 @@ import { router, Stack } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 
-import { Button, PressableScale, Screen, Text, TextField } from "@/components/ds";
+import { Button, Chip, PressableScale, Screen, Text, TextField } from "@/components/ds";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import { Avatar } from "@/features/profile/Avatar";
 import { AvatarPicker, describeAvatar } from "@/features/profile/AvatarPicker";
 import { LanguageSwitch } from "@/features/profile/LanguageSwitch";
-import type { Avatar as AvatarValue, Profile } from "@/features/profile/model";
+import { saveGender, type Gender } from "@/features/profile/gender";
+import { avatarForGender, type Avatar as AvatarValue, type Profile } from "@/features/profile/model";
 import { pickProfilePhoto } from "@/features/profile/photo-picker";
 import { useProfile } from "@/features/profile/ProfileProvider";
 import { SAVED_MESSAGE_MS, SaveFooter } from "@/features/profile/SaveFooter";
@@ -52,7 +53,8 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
   const [last, setLast] = useState(profile.lastName || (profile.firstName ? "" : profile.name.includes("@") ? "" : profile.name.split(" ").slice(1).join(" ")));
   const [avatar, setAvatar] = useState<AvatarValue>(profile.avatar);
   const [photo, setPhoto] = useState<{ uri: string; base64: string } | null>(null);
-  const [saved, setSaved] = useState({ first, last, avatar });
+  const [gender, setGender] = useState<Gender | null>(profile.gender ?? null);
+  const [saved, setSaved] = useState({ first, last, avatar, gender });
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   // A success is kept as a flag, so its sentence follows the chosen language.
@@ -65,7 +67,7 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
 
   const name = [first, last].filter(Boolean).join(" ") || profile.name;
   const photoUrl = photo?.uri ?? profile.photoUrl;
-  const changed = first !== saved.first || last !== saved.last || !sameAvatar(avatar, saved.avatar) || (avatar.kind === "photo" && !!photo);
+  const changed = first !== saved.first || last !== saved.last || gender !== saved.gender || !sameAvatar(avatar, saved.avatar) || (avatar.kind === "photo" && !!photo);
   const succeeded = outcome === "saved";
   // Good news clears itself; an error stays until something changes.
   useEffect(() => {
@@ -99,10 +101,14 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
     setBusy(true);
     setMessage(null);
     try {
+      if (gender !== saved.gender) {
+        await saveGender(profile.id, gender);
+        setSaved((now) => ({ ...now, gender }));
+      }
       const next = await saveProfile(profile.id, first, last, avatar, avatar.kind === "photo" ? (photo?.base64 ?? null) : null);
       await refresh();
       setAvatar(next);
-      setSaved({ first, last, avatar: next });
+      setSaved({ first, last, avatar: next, gender });
       setPhoto(null);
       setMessage("saved");
     } catch (e) {
@@ -146,6 +152,7 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
         {editingAvatar ? <GroupBody onWidth={setMeasured}>
           <AvatarPicker
             avatar={avatar}
+            gender={gender}
             onChange={(next) => { setAvatar(next); setMessage(null); }}
             savedPath={profile.avatar.path}
             hasPhoto={!!(photo || profile.avatar.path)}
@@ -162,6 +169,21 @@ export function ProfileEditor({ profile, refresh }: { profile: Profile; refresh(
         <GroupBody>
           <TextField label={t.firstName} value={first} onChangeText={(v) => { setFirst(v); setMessage(null); }} maxLength={80} autoComplete="given-name" />
           <TextField label={t.lastName} value={last} onChangeText={(v) => { setLast(v); setMessage(null); }} maxLength={80} autoComplete="family-name" />
+          <View style={styles.gender}>
+            <Text variant="label" color="textSecondary">{t.gender}</Text>
+            <View style={styles.genderChoices}>
+              {(["male", "female"] as const).map((value) => (
+                <Chip key={value} label={t.genders[value]} selected={gender === value} onPress={() => {
+                  // A second tap takes the answer back: it is optional.
+                  const next = gender === value ? null : value;
+                  setAvatar((now) => avatarForGender(now, profile.id, gender, next));
+                  setGender(next);
+                  setMessage(null);
+                }} />
+              ))}
+            </View>
+            <Text variant="caption" color="menuMuted">{t.genderHelp}</Text>
+          </View>
         </GroupBody>
       </MenuGroup>
 
@@ -218,5 +240,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   disclosure: { minHeight: MIN_TOUCH_TARGET + space[2], flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: INSET },
   body: { paddingHorizontal: INSET, paddingTop: space[3], paddingBottom: INSET },
   fields: { gap: space[4] },
+  gender: { gap: space[2] },
+  genderChoices: { flexDirection: "row", gap: space[2] },
   signOut: { marginTop: space[2] },
 }));

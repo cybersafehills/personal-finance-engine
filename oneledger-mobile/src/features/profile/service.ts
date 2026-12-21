@@ -1,20 +1,22 @@
 import * as Crypto from 'expo-crypto';
 import { supabase } from '@/api/supabase';
 import { parseAvatar, profilePatch, resolveAvatar, type Avatar, type Profile } from './model';
+import { loadGender } from './gender';
 import { getMessages } from "@/i18n/messages";
 const BUCKET='profile-avatars';
 export async function getProfile(userId: string, email: string): Promise<Profile> {
   if (!supabase) throw new Error(words().notConnected);
+  const gender=loadGender(userId);
   const {data,error}=await supabase.from('profiles').select('id,first_name,last_name,display_name,country_code,preferred_currency,timezone,locale,profile_avatar').eq('id',userId).single();
   if(error || !data) throw new Error(words().loadFailed);
   const stored=parseAvatar(data.profile_avatar,userId);
-  const avatar=resolveAvatar(stored,userId);
+  const avatar=resolveAvatar(stored,userId,await gender);
   let photoUrl:string|null=null;
   if(avatar.kind==='photo' && avatar.path){
     const signed=await supabase.storage.from(BUCKET).createSignedUrl(avatar.path,3600);
     photoUrl=signed.data?.signedUrl ?? null;
   }
-  return {id:userId,firstName:data.first_name ?? '',lastName:data.last_name ?? '',name:data.display_name || [data.first_name,data.last_name].filter(Boolean).join(' ') || email,email,country:data.country_code ?? '',currency:data.preferred_currency,timezone:data.timezone,locale:data.locale,avatar,photoUrl};
+  return {id:userId,firstName:data.first_name ?? '',lastName:data.last_name ?? '',name:data.display_name || [data.first_name,data.last_name].filter(Boolean).join(' ') || email,email,country:data.country_code ?? '',currency:data.preferred_currency,timezone:data.timezone,locale:data.locale,avatar,photoUrl,gender:await gender};
 }
 /** JPEG bytes come from the resized image, not the original photo or its metadata. */
 export function decodePhoto(base64:string):ArrayBuffer {

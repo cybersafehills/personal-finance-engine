@@ -239,6 +239,12 @@ const fr: Messages = {
     codeFailed: "Nous n'avons pas pu vérifier ce code. Réessayez.",
   },
 
+  notFound: {
+    title: "Cette page n’existe pas",
+    body: "Elle a peut-être été déplacée, ou elle demande une version plus récente de l’application. Vos données sont en sécurité.",
+    home: "Aller à l’Accueil",
+  },
+
   setup: {
     nameHint: "Saisissez votre prénom pour continuer.",
     leaveTitle: "Quitter la configuration\u00a0?",
@@ -580,6 +586,7 @@ const fr: Messages = {
       retry: (plan) => `Recharger l'illustration ${plan}`,
       reload: "Recharger l'image",
       show: (plan) => `Afficher ${plan}`,
+      swipeHint: (plan) => `Glissez pour voir ${plan}`,
     },
     paywall: {
       screenTitle: "Formules",

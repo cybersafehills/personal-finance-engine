@@ -28,6 +28,25 @@ const MOVES = {
       "100%": { opacity: 0, transform: [{ scale: 1.4 }] },
     },
   },
+  // Arrive, press, slide to the left the way a finger turns a page, lift.
+  swipe: {
+    hand: {
+      "0%": { opacity: 0, transform: [{ translateX: 46 }, { translateY: 14 }, { scale: 1 }] },
+      "18%": { opacity: 1, transform: [{ translateX: 40 }, { translateY: 0 }, { scale: 1 }] },
+      "28%": { opacity: 1, transform: [{ translateX: 40 }, { translateY: 0 }, { scale: 0.86 }] },
+      "66%": { opacity: 1, transform: [{ translateX: -40 }, { translateY: 0 }, { scale: 0.86 }] },
+      "78%": { opacity: 1, transform: [{ translateX: -40 }, { translateY: 0 }, { scale: 1 }] },
+      "100%": { opacity: 0, transform: [{ translateX: -40 }, { translateY: 0 }, { scale: 1 }] },
+    },
+    ring: {
+      "0%": { opacity: 0, transform: [{ translateX: 40 }, { scale: 0.6 }] },
+      "24%": { opacity: 0, transform: [{ translateX: 40 }, { scale: 0.6 }] },
+      "32%": { opacity: 0.9, transform: [{ translateX: 40 }, { scale: 0.9 }] },
+      "66%": { opacity: 0.9, transform: [{ translateX: -40 }, { scale: 0.9 }] },
+      "78%": { opacity: 0, transform: [{ translateX: -40 }, { scale: 1.4 }] },
+      "100%": { opacity: 0, transform: [{ translateX: -40 }, { scale: 1.4 }] },
+    },
+  },
   tap: {
     hand: {
       "0%": { opacity: 0, transform: [{ translateX: 18 }, { translateY: 18 }, { scale: 1 }] },
@@ -47,9 +66,12 @@ const MOVES = {
   },
 };
 
+/** How long one turn of a gesture takes. */
+export const HAND_LOOP_MS = 2500;
+
 /** A small hand that acts out a gesture. Decoration only: touches and screen readers pass it by. */
 export function HandHint({ gesture, label, onDark, style }: { gesture: keyof typeof MOVES; label: string; /** The preview underneath is the dark one, so the label turns white. */ onDark: boolean; style?: StyleProp<ViewStyle> }) {
-  const loop = { animationDuration: 2500, animationIterationCount: "infinite" as const, animationTimingFunction: EASE };
+  const loop = { animationDuration: HAND_LOOP_MS, animationIterationCount: "infinite" as const, animationTimingFunction: EASE };
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.root, style]}>
       <View style={styles.stage}>

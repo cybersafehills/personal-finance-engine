@@ -10,6 +10,7 @@ import { curve, duration } from "@/motion/tokens";
 import { lookup, useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
+import { HAND_LOOP_MS, HandHint } from "@/features/app-experience/HandHint";
 import { PLANS, type PlanId } from "./catalog";
 import { familyOf } from "./family";
 import { PLAN_ROOM } from "./rooms";
@@ -43,9 +44,19 @@ function Tile({ position, x, stride, style, children, ...rest }: {
   return <Animated.View {...rest} style={[style, motion]}>{children}</Animated.View>;
 }
 
+/** Left alone on the first plan this long, a hand shows that the row slides. */
+export const SWIPE_HINT_MS = 10_000;
+/** The hand's turns before it leaves by itself, and how far and how long the row leans to show the next plan. */
+const HINT_LOOPS = 4;
+const PEEK_SHARE = 0.35;
+const PEEK_START_MS = HAND_LOOP_MS * 0.28;
+const PEEK_MS = 1000;
+
 /** Swipeable mascot boxes, one per plan of the same family, with the neighbour peeking in. */
-export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
+export function PlanCardCarousel({ selected, onSelect, width, tileSize, swipeHint = false }: {
   selected: PlanId; onSelect(id: PlanId): void; width: number; tileSize: number;
+  /** Show, once, that there is another plan beside the first. */
+  swipeHint?: boolean;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -66,6 +77,23 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
   useEffect(() => {
     scroll.current?.scrollTo({ x: index * stride, animated: !reduced && isBrandMotionEnabled() });
   }, [index, stride, reduced]);
+  // Any touch, or another plan, means the person knows: the hint never comes back.
+  const [hint, setHint] = useState<"waiting" | "showing" | "done">("waiting");
+  const canHint = swipeHint && !reduced && index === 0 && shown.length > 1;
+  const endHint = () => { if (hint !== "done") setHint("done"); };
+  if (hint !== "done" && swipeHint && index > 0) setHint("done");
+  useEffect(() => {
+    if (!canHint || hint === "done") return;
+    if (hint === "waiting") {
+      const wait = setTimeout(() => setHint("showing"), SWIPE_HINT_MS);
+      return () => clearTimeout(wait);
+    }
+    // The row leans with the hand's first slide, then settles back where it was.
+    const lean = setTimeout(() => scroll.current?.scrollTo({ x: stride * PEEK_SHARE, animated: true }), PEEK_START_MS);
+    const back = setTimeout(() => scroll.current?.scrollTo({ x: 0, animated: true }), PEEK_START_MS + PEEK_MS);
+    const leave = setTimeout(() => setHint("done"), HAND_LOOP_MS * HINT_LOOPS);
+    return () => { clearTimeout(lean); clearTimeout(back); clearTimeout(leave); if (!dragging.current) scroll.current?.scrollTo({ x: 0, animated: true }); };
+  }, [canHint, hint, stride]);
   function align() {
     x.set(index * stride);
     scroll.current?.scrollTo({ x: index * stride, animated: false });
@@ -81,7 +109,7 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
       style={{ height: tileSize, flexGrow: 0, flexShrink: 0 }} nestedScrollEnabled directionalLockEnabled
       snapToInterval={stride} decelerationRate="fast" contentOffset={{ x: index * stride, y: 0 }}
       onContentSizeChange={align} onLayout={align}
-      onScrollBeginDrag={() => { dragging.current = true; }} onMomentumScrollEnd={settled}
+      onScrollBeginDrag={() => { dragging.current = true; endHint(); }} onTouchStart={endHint} onMomentumScrollEnd={settled}
       onScrollEndDrag={event => { if (Math.abs(event.nativeEvent.velocity?.x ?? 1) < 0.01) settled(event); }}
       contentContainerStyle={[styles.deck, { paddingHorizontal: Math.max(0, (width - tileSize) / 2) }]}>
       {shown.map((plan, i) => { const art = artIndex(plan.id); return <Tile key={plan.id} testID={`paywall-card-${plan.id}`} position={i} x={x} stride={stride}
@@ -99,6 +127,7 @@ export function PlanCardCarousel({ selected, onSelect, width, tileSize }: {
           </View>}
       </Tile>; })}
     </Animated.ScrollView>
+    {canHint && hint === "showing" ? <View testID="paywall-swipe-hint" pointerEvents="none" style={[styles.hint, { top: tileSize * 0.5 }]}><HandHint gesture="swipe" label={w.swipeHint(shown[1].name)} onDark={false} style={styles.hintHand}/></View> : null}
     <View style={styles.name} accessible accessibilityRole="header" accessibilityLabel={`OneLedger ${shown[index].name}`}>
       <Text style={styles.wordmark}>OneLedger</Text>
       <Animated.View key={selected} entering={reduced ? undefined : FadeIn.duration(duration.expressive).easing(Easing.bezier(...curve.enter)).reduceMotion(ReduceMotion.System)} style={[styles.tag, { backgroundColor: colors[ink] }]}><Text variant="label" color={room}>{shown[index].name}</Text></Animated.View>
@@ -112,6 +141,7 @@ const useStyles = makeStyles(c => StyleSheet.create({
   deck: { gap: GAP, alignItems: "center" },
   tile: { overflow: "hidden", backgroundColor: c.insightBg, borderCurve: "continuous" },
   fallback: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8, padding: 12 }, center: { textAlign: "center" },
+  hint: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 2 }, hintHand: { position: "relative" },
   retry: { minHeight: 44, paddingHorizontal: 12, borderRadius: 22, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: c.surface },
   name: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 8, paddingHorizontal: 20 },
   wordmark: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 30, letterSpacing: -0.8 },

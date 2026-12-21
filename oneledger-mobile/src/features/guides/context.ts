@@ -8,6 +8,7 @@ export type GuidesContextValue = {
   register(id: string, entry: Anchor): () => void;
   start(id: GuideId, replay?: boolean): void;
   offerWelcome(): void;
+  /** Home is ready: the welcome tour may be offered, when its turn comes (features/prompts). */
   considerWelcome(): void;
   pause(): void;
   claimSuggestion(id: GuideId): boolean;

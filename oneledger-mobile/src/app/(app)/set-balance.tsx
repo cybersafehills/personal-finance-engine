@@ -1,52 +1,45 @@
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
 
-import { fetchWallets } from "@/api/mobile-api";
 import { WalletLogo } from "@/components/brand/ProviderLogo";
-import { Button, Card, Chip, Screen, ScreenHeader, SegmentedControl, SkeletonBlock, Text, TextField } from "@/components/ds";
+import { Button, Card, Chip, Screen, ScreenHeader, SkeletonBlock, Text, TextField } from "@/components/ds";
 import { buildTelHref } from "@/features/ussd/capability";
-import { addWallet } from "@/features/wallets/actions";
 import { balanceCheckCode, pickBalanceTarget } from "@/features/wallets/balance-prompt";
-import { balanceText, PROVIDER_LABEL, parseBalanceInput } from "@/features/wallets/display";
+import { balanceText, parseBalanceInput } from "@/features/wallets/display";
 import { recordBalance } from "@/features/wallets/record";
-import { useQuery } from "@/hooks/useQuery";
+import { missingKinds, useWalletSetupData } from "@/features/wallets/setup-data";
+import { WalletSetup } from "@/features/wallets/WalletSetup";
+import { plansVisible } from "@/features/plan/visibility";
 import { getMessages, useMessages } from "@/i18n/messages";
 import { radii, space } from "@/theme/tokens";
 
 // "What's your balance right now?" - one short screen that gets a new person
 // from "—" to a number. It reuses the wallet's own "I checked my balance"
-// statement (append-only, never shown as Confirmed) and, when there is no
-// wallet yet, adds one first. Opened from Home's balance card, from a new
-// account, and once after setup for anyone who skipped Automatic Tracking.
-
-/** Labels: the catalog's balance.kinds, read when drawn. */
-const NEW_WALLET_KINDS = [{ value: "mtn_momo" }, { value: "airtel_money" }, { value: "bank" }, { value: "cash" }] as const;
+// statement (append-only, never shown as Confirmed). With no wallet yet, or when
+// adding another, it is WalletSetup: any mix of MTN, Airtel, bank and cash.
+// Opened from Home's balance card and from a new account, and once after setup
+// when its wallets page could not load.
 
 export default function SetBalance() {
   const params = useLocalSearchParams<{ accountId?: string; first?: string }>();
   const accountId = typeof params.accountId === "string" && params.accountId ? params.accountId : null;
   const firstRun = params.first === "1";
   const w = useMessages().balance;
-  const load = useCallback(() => fetchWallets(), []);
-  // No cached list: an old "no wallets" answer would offer to add a second one.
-  const wallets = useQuery(load);
-  const list = wallets.data?.ok ? wallets.data.wallets : null;
+  const { list, extras, failed, message, refresh } = useWalletSetupData();
 
   const [chosenId, setChosenId] = useState<string | null>(accountId);
-  const [kind, setKind] = useState<(typeof NEW_WALLET_KINDS)[number]["value"]>("mtn_momo");
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // A wallet made on an earlier try is reused, so a retry never adds a second one.
-  const [createdId, setCreatedId] = useState<string | null>(null);
+  // Kept once decided: the list grows while wallets are saved, and the page must stay.
+  const [adding, setAdding] = useState(false);
+  if (!adding && list && extras && !accountId && (list.length === 0 || (firstRun && missingKinds(extras.said, list).length > 0))) setAdding(true);
 
   const target = list ? pickBalanceTarget(list, chosenId) : null;
-  // A wallet is only ever added when none exists and none was named.
-  const creating = !!list && list.length === 0 && !accountId && !createdId;
   const missing = !!list && !!accountId && !target;
-  const provider = target?.provider ?? kind;
+  const provider = target?.provider;
   const currency = target?.currency ?? "RWF";
   const decimals = currency === "RWF" ? 0 : 2;
   const code = balanceCheckCode(provider);
@@ -70,19 +63,8 @@ export default function SetBalance() {
     setBusy(true);
     setError(null);
     try {
-      let id = target?.id ?? createdId;
-      if (!id && !creating) { setError(w.walletMissing); return; }
-      if (!id) {
-        const label = PROVIDER_LABEL[kind] ?? w.myWallet;
-        const made = await addWallet({ name: label, provider: kind, currency: "RWF" });
-        if (!made.ok || !("id" in made) || !made.id) {
-          setError(("message" in made && made.message) || w.addFailed);
-          return;
-        }
-        id = made.id;
-        setCreatedId(id);
-      }
-      const res = await recordBalance({ accountId: id, amountMinor: minor });
+      if (!target) { setError(w.walletMissing); return; }
+      const res = await recordBalance({ accountId: target.id, amountMinor: minor });
       if (!res.ok) { setError(res.message); return; }
       done();
     } catch {
@@ -92,19 +74,29 @@ export default function SetBalance() {
     }
   }
 
-  const failed = wallets.error || (wallets.data && !wallets.data.ok);
   return (
     <Screen>
       <ScreenHeader
-        title={w.title}
-        subtitle={firstRun ? w.subtitleFirst : w.subtitle}
+        title={adding ? w.setupTitle : w.title}
+        subtitle={adding ? w.setupBody : firstRun ? w.subtitleFirst : w.subtitle}
       />
-      {failed ? (
+      {adding && list && extras ? (
+        <WalletSetup
+          existing={list}
+          said={extras.said}
+          free={extras.free}
+          finish={firstRun}
+          skipLabel={firstRun ? w.skip : w.notNow}
+          onDone={done}
+          onSkip={done}
+          onSeePlans={plansVisible() ? () => router.push("/plan-billing") : undefined}
+        />
+      ) : failed ? (
         <Card style={{ gap: space[2] }}>
-          <Text color="attention">{wallets.error ?? (wallets.data && !wallets.data.ok ? wallets.data.message : w.unavailable)}</Text>
-          <Button label={w.tryAgain} variant="secondary" onPress={wallets.refresh} />
+          <Text color="attention">{message ?? w.unavailable}</Text>
+          <Button label={w.tryAgain} variant="secondary" onPress={refresh} />
         </Card>
-      ) : !list ? (
+      ) : !list || (!extras && !accountId && !list.length) ? (
         <SkeletonBlock height={220} radius={radii.card} />
       ) : missing ? (
         <Card style={{ gap: space[2] }}>
@@ -113,13 +105,7 @@ export default function SetBalance() {
         </Card>
       ) : (
         <View style={{ gap: space[4] }}>
-          {creating ? (
-            <View style={{ gap: space[2] }}>
-              <Text variant="label" color="textSecondary">{w.whichWallet}</Text>
-              <SegmentedControl label={w.kindOfWallet} value={kind} onChange={(v) => setKind(v)} options={NEW_WALLET_KINDS.map((k) => ({ value: k.value, label: w.kinds[k.value] }))} />
-              <Text variant="caption" color="textMuted">{w.addedAsWallet}</Text>
-            </View>
-          ) : list.length > 1 && !accountId ? (
+          {list.length > 1 && !accountId ? (
             <View style={{ gap: space[2] }}>
               <Text variant="label" color="textSecondary">{w.wallet}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
@@ -156,6 +142,7 @@ export default function SetBalance() {
             help={w.help}
           />
           <Button label={w.save} fullWidth loading={busy} disabled={!text.trim()} onPress={() => void save()} />
+          {accountId ? null : <Button label={w.addAnother} variant="secondary" fullWidth disabled={busy} onPress={() => setAdding(true)} />}
           <Button label={firstRun ? w.skip : w.notNow} variant="ghost" fullWidth disabled={busy} onPress={done} />
         </View>
       )}
