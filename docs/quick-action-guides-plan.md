@@ -55,6 +55,15 @@ Design: `oneledger-mobile/design-previews/quick-actions-redesign.html`. The guid
 - The small widget has two buttons, Send and USSD by default. Both can be changed by editing the widget, and the same two lead the medium and large sizes.
 - "Left to spend" (budget widget) is a later build. It needs an App Group, opt-in, redaction while locked, a last-updated time, and clearing on sign-out and Space change.
 
+### Simulator results, 22 December (iOS 27.2, Xcode 27.3, Release, signed out)
+
+- The app and extension compile, and Xcode accepts all 16 symbols.
+- All four controls show their icons in the Control Center gallery. Small icons were drawn too large there; fixed in `ios-icons.cjs`.
+- All three widget sizes appear in the gallery; small and large were also added to the Home Screen and checked in light and dark.
+- Each half of the small widget opened its own link with the app closed, in about 3 seconds, the same as a plain link.
+- The icon hold menu shows its four icons.
+- Not covered: signed-in screens, a locked phone, controls added to Control Center or the Lock Screen, tinted and clear modes, French, and updating a widget from the old version.
+
 ### Check on a real iPhone
 
 - Xcode accepts the custom symbols, and all four controls show their icon in Control Center and on the Lock Screen.

@@ -8,10 +8,14 @@ const OUTLINES = require('./icons/outlines.json');
 const INFO = { info: { author: 'xcode', version: 1 } };
 const HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
 
+// Control Center enlarges a symbol until its ink fills the button, so a small icon such as the
+// expense arrow came out oversized. Specks too small to see give every icon the same extent.
+const EXTENT = 'M1 1L1.05 1L1.05 1.05L1 1.05ZM22.95 22.95L23 22.95L23 23L22.95 23Z';
+
 /** SF Symbols template. One drawing serves every weight; iOS derives the M and L scales. */
 function symbolSvg(name) {
   const scale = 4; // a 24-unit icon is 96 units tall beside 70.459-unit capitals, like Apple's own
-  const scaled = OUTLINES[name].replace(/-?[\d.]+/g, n => String(Math.round(n * scale * 1000) / 1000));
+  const scaled = (OUTLINES[name] + EXTENT).replace(/-?[\d.]+/g, n => String(Math.round(n * scale * 1000) / 1000));
   const [baseline, capline] = [696, 625.541];
   const top = (baseline + capline) / 2 - 12 * scale;
   const weights = [['Ultralight', 559.711], ['Regular', 1449.84], ['Black', 2933.4]];
