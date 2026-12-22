@@ -4260,7 +4260,7 @@ echo "=== Phase T PR1: notification-preference resolution ==="
 T_NONMEMBER="$(as_user "$USER_B" "select public.should_notify('$Q_HH', '$USER_B', 'budget.exceeded', 'in_app');")"
 # A member with no stored preference gets the event/channel default.
 T_DEFAULT_ON="$(as_user "$USER_E" "select public.should_notify('$Q_HH', '$USER_E', 'budget.exceeded', 'in_app');")"
-T_DEFAULT_OFF="$(as_user "$USER_E" "select public.should_notify('$Q_HH', '$USER_E', 'report.daily', 'in_app');")"
+T_DEFAULT_OFF="$(as_user "$USER_E" "select public.should_notify('$Q_HH', '$USER_E', 'budget.threshold_75', 'in_app');")"
 if [ "$T_NONMEMBER" = "f" ] && [ "$T_DEFAULT_ON" = "t" ] && [ "$T_DEFAULT_OFF" = "f" ]; then
   pass "Phase T PR1: should_notify is false for a non-member, and follows the event/channel default for a member with no stored preference"
 else
@@ -12084,6 +12084,7 @@ source "$SCRIPT_DIR/mfa_database_enforcement.sh"
 source "$SCRIPT_DIR/app_experience.sh"
 source "$SCRIPT_DIR/four_plan_pricing.sh"
 source "$SCRIPT_DIR/recurring_payments.sh"
+source "$SCRIPT_DIR/missing_alerts.sh"
 source "$SCRIPT_DIR/phone_numbers.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
