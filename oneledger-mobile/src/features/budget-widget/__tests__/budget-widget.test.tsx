@@ -25,7 +25,8 @@ let mockSpace = "space-1";
 jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => mockUser }));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: mockSpace, active: { id: mockSpace, name: "Personal" } }) }));
 let mockHidden = false;
-jest.mock("@/features/privacy/PrivacyProvider", () => ({ usePrivacy: () => ({ amountsHidden: mockHidden }) }));
+let mockPrivacyLoading = false;
+jest.mock("@/features/privacy/PrivacyProvider", () => ({ usePrivacy: () => ({ amountsHidden: mockHidden, loading: mockPrivacyLoading }) }));
 const mockSaved = new Map<string, string>();
 let mockSaveFails = false;
 jest.mock("@/lib/device-store", () => ({ deviceStore: {
@@ -51,7 +52,7 @@ const ios = (n: string) => Object.defineProperty(Platform, "Version", { configur
 
 beforeEach(() => {
   jest.useFakeTimers({ now: at, doNotFake: ["nextTick", "queueMicrotask", "setImmediate"] });
-  mockFile = null; mockAvailable = true; mockUser = "user-1"; mockSpace = "space-1"; mockHidden = false; mockSaveFails = false;
+  mockFile = null; mockAvailable = true; mockUser = "user-1"; mockSpace = "space-1"; mockHidden = false; mockPrivacyLoading = false; mockSaveFails = false;
   mockSaved.clear(); mockWrite.mockClear();
   mockBudgets.mockReset().mockResolvedValue({ ok: true, budgets: [budget()] });
   mockWallets.mockReset().mockResolvedValue({ ok: true, wallets: [{ isPrimary: true, currency: "USD" }] });
@@ -135,6 +136,28 @@ describe("keeping it current and private", () => {
     mockHidden = true;
     await view.rerender(<BudgetWidgetSync />);
     expect(file()).toEqual({ scope: "user-1.space-1", lang: "en", state: "hidden" });
+  });
+
+  it("covers a figure saved earlier when amounts are hidden, even if the budget cannot be loaded", async () => {
+    mockSaved.set(KEY, "on");
+    mockFile = JSON.stringify({ scope: "user-1.space-1", state: "ready", figures: { amount: "84,500" } });
+    mockBudgets.mockResolvedValue({ ok: false, message: "offline" });
+    mockHidden = true;
+    await render(<BudgetWidgetSync />);
+    await waitFor(() => expect(file()).toEqual({ scope: "user-1.space-1", lang: "en", state: "hidden" }));
+  });
+
+  it("leaves the saved figure alone while the hide-amounts choice is still being read", async () => {
+    mockSaved.set(KEY, "on");
+    mockFile = JSON.stringify({ scope: "user-1.space-1", state: "ready", figures: { amount: "84,500" } });
+    mockBudgets.mockResolvedValue({ ok: false, message: "offline" });
+    mockHidden = true;
+    mockPrivacyLoading = true;
+    const view = await render(<BudgetWidgetSync />);
+    await act(async () => {});
+    mockHidden = mockPrivacyLoading = false;
+    await view.rerender(<BudgetWidgetSync />);
+    expect(file()).toMatchObject({ state: "ready", figures: { amount: "84,500" } });
   });
 
   it("clears another Space's figure on switching, and starts off there", async () => {

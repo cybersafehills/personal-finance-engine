@@ -34,6 +34,14 @@ import { SessionPrivacyProvider } from "@/features/privacy/SessionPrivacyProvide
 import { hydrateMoreFlags } from "@/features/more/flags-cache";
 import { SetupGateProvider, useSetupGate } from "@/features/onboarding/SetupGate";
 import { AppUpdatePrompt } from "@/features/app-update/AppUpdatePrompt";
+import { AppRecovery, FatalErrors, ScreenRecovery } from "@/features/recovery/Recovery";
+import { installFatalRecovery } from "@/features/recovery/fatal";
+
+installFatalRecovery();
+
+/** An error in any page shows the recovery page there; one in this layout replaces the whole app with it. */
+export const unstable_settings = { screenErrorBoundary: ScreenRecovery };
+export { AppRecovery as ErrorBoundary };
 
 // Which screens exist depends on the session:
 //   signed out, first time -> welcome
@@ -199,6 +207,7 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
+      <FatalErrors />
       <NavigationTheme>
         <PushRevocationRetry />
         <SessionProvider>

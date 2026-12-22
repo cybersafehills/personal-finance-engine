@@ -8,7 +8,7 @@ import { useLocale } from "@/i18n/store";
 import { kigaliDateKey } from "@/lib/kigali-time";
 
 import { closeWidget, closeWidgetUnless, openWidget, writeWidget } from "./native";
-import { widgetSnapshot } from "./snapshot";
+import { hiddenSnapshot, widgetSnapshot } from "./snapshot";
 import { useBudgetWidget } from "./useBudgetWidget";
 
 /** Keeps the Left to spend widget current while the app is open. Draws nothing. */
@@ -17,8 +17,7 @@ export function BudgetWidgetSync() {
   useEffect(() => {
     if (!scope) return;
     if (on === null) closeWidgetUnless(scope);
-    else if (on) openWidget(scope);
-    else closeWidget();
+    else if (!on) closeWidget();
   }, [scope, on]);
   return scope && on ? <Writer key={scope} scope={scope} /> : null;
 }
@@ -36,11 +35,16 @@ async function loadBudget() {
 }
 
 function Writer({ scope }: { scope: string }) {
-  const { amountsHidden } = usePrivacy();
+  const { amountsHidden, loading } = usePrivacy();
   const locale = useLocale();
   const { data } = useQuery(useCallback(() => loadBudget(), []));
+  // Before the first write below: a scope that is not open may not write.
+  useEffect(() => openWidget(scope), [scope]);
   useEffect(() => {
+    if (loading) return;
     if (data) writeWidget(scope, widgetSnapshot(data.budget, amountsHidden, data.at));
-  }, [scope, data, amountsHidden, locale]);
+    // Without a fresh budget (offline, say) a figure saved earlier must still be covered.
+    else if (amountsHidden) writeWidget(scope, hiddenSnapshot());
+  }, [scope, data, amountsHidden, loading, locale]);
   return null;
 }
