@@ -9,7 +9,7 @@ Nothing here has been run on the live project. The owner runs it, by hand.
 | `billing-reprocess` | every 10 minutes | Tries again to apply Apple messages that were kept aside | `BILLING_REPROCESS_ENABLED=true` |
 | `billing-reconcile` | daily 03:10 | Compares our records with Apple's. Reports only, changes no plan | `BILLING_RECONCILE_ENABLED=true` |
 
-Until `billing-expire` runs, a missed Apple "expired" message leaves a paid plan on for ever.
+Without `billing-expire`, a missed Apple "expired" message leaves the paid plan on the Space's record. While plan enforcement is off, the Space then keeps that plan with no end date.
 
 ## 1. Rehearse
 
