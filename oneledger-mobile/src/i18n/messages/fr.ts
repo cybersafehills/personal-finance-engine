@@ -8,6 +8,7 @@ import spaces from "../areas/spaces";
 import growth from "../areas/growth";
 import recurring from "../areas/recurring";
 import balance from "../areas/balance";
+import quickActions from "../areas/quickActions";
 import { COMPANY_NAME } from "../../../../web/shared/company";
 import type { Messages } from "./en";
 
@@ -29,6 +30,7 @@ const fr: Messages = {
   growth: growth.fr,
   recurring: recurring.fr,
   balance: balance.fr,
+  quickActions: quickActions.fr,
   common: {
     companyLine: `OneLedger est un produit de ${COMPANY_NAME}.`,
     back: "Retour",

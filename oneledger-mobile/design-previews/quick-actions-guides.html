@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Shortcut and widget guides</title>
+<meta name="claude:search" content="A working preview of three in-app tutorial pages: App shortcuts, Home and Lock Screens, and Controls. Pick a guide, watch an animated iPhone show each step, pause or tap a step. The build plan sits below. Black, white and lime, like an app walkthrough or onboarding prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e11);--ink:light-dark(#111,#f3f4f6);--mut:light-dark(#4a4a50,#b8bbc6);--can:light-dark(#efeff4,#181a20);--card:light-dark(#fff,#23262e);--line:light-dark(#dcdce2,#343842);--sel:light-dark(#111,#bed742);--on:light-dark(#fff,#111);--lime:#bed742;--tint:light-dark(#eaf0d0,#2b3515);--olive:light-dark(#384717,#d8ea7e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.03em;font-weight:600;margin:0 0 14px;text-wrap:balance}
+h2{font-size:clamp(25px,3vw,34px);line-height:1.1;letter-spacing:-.02em;font-weight:600;margin:0 0 20px}
+h3{font-size:18px;line-height:1.3;margin:0 0 6px;font-weight:600}p{margin:0 0 12px;max-width:66ch}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}button:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1120px;margin:auto}
+.lime{background:var(--lime);color:#111}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:48px;align-items:start}
+.pick{display:grid;gap:8px;margin:26px 0}.pick button{text-align:left;padding:14px 18px;border-radius:18px;background:rgba(255,255,255,.42);min-height:44px}
+.pick b{display:block;font-weight:600;font-size:18px}.pick span{font-size:15px}
+.pick [aria-pressed=true]{background:#111;color:#fff}.lime button:focus-visible{outline-color:#111}
+/* the app page */
+.app{background:var(--can);color:var(--ink);border-radius:36px;padding:18px 16px 20px;box-shadow:0 18px 50px rgba(20,30,0,.28);width:100%;max-width:390px;margin:auto}
+.back{width:42px;height:42px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+.app h2{font-size:30px;margin:12px 0 4px}.app>p{font-size:15px;color:var(--mut)}
+.seg{display:flex;background:var(--line);border-radius:14px;padding:3px;margin:12px 0}.seg button{flex:1;min-height:44px;border-radius:11px;font-size:14px;font-weight:500;padding:4px;line-height:1.2}.seg [aria-pressed=true]{background:var(--card)}
+.card{background:var(--card);border-radius:26px;padding:16px}
+.play{display:flex;gap:4px;margin:14px 0 6px}.play i{flex:1;height:4px;border-radius:4px;background:var(--line);overflow:hidden}.play i::before{content:"";display:block;height:100%;width:0;background:var(--olive)}.play .done::before{width:100%}.play .now::before{animation:fill var(--d) linear forwards}.paused .now::before{animation-play-state:paused}
+@keyframes fill{to{width:100%}}
+.cap{min-height:78px}.cap b{display:block;font-size:17px;line-height:1.3;font-weight:600}.cap span{font-size:15px;color:var(--mut);display:block;line-height:1.4;margin-top:3px}
+.ctl{display:flex;gap:8px;margin-top:8px}.ctl button{min-height:44px;border-radius:22px;padding:0 16px;background:var(--can);font-weight:500;font-size:15px}.ctl .main{flex:1;background:var(--sel);color:var(--on)}.ctl button:disabled{opacity:.4}
+.use{margin-top:14px}.use h3{font-size:16px}.use div{padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4}.use div b{display:block;font-weight:600}.use div:first-of-type{border:0}
+/* iPhone */
+.ph{position:relative;width:222px;height:452px;margin:0 auto;border-radius:44px;background:#1b1c1f;padding:7px;box-shadow:inset 0 0 0 1.5px #5b5d63,0 10px 24px rgba(0,0,0,.22)}
+.ph:before,.ph:after{content:"";position:absolute;width:3px;border-radius:2px;background:#55575d}.ph:before{left:-3px;top:88px;height:22px}.ph:after{right:-3px;top:130px;height:56px}
+.ph.act:before{background:var(--lime);box-shadow:0 0 0 5px rgba(190,215,66,.35)}
+.sc{position:relative;width:208px;height:438px;border-radius:38px;overflow:hidden;background:#24471f;color:#fff;font-size:10px;line-height:1.25}
+.lay{position:absolute;inset:0;animation:in .38s cubic-bezier(.2,0,0,1)}@keyframes in{from{opacity:0;transform:scale(.97)}}
+.isl{position:absolute;top:8px;left:73px;width:62px;height:17px;border-radius:10px;background:#000;z-index:9}
+.st{position:absolute;top:10px;left:22px;right:18px;display:flex;justify-content:space-between;font-size:10px;font-weight:600;z-index:8}
+.wall{background:linear-gradient(165deg,#6d8a2f,#2c5226 48%,#14301a)}.wall:after{content:"";position:absolute;width:330px;height:330px;border-radius:50%;left:-120px;bottom:-190px;background:#bed742;opacity:.28}
+.grid{position:absolute;left:14px;right:14px;top:40px;display:grid;grid-template-columns:repeat(4,1fr);gap:11px 10px;z-index:1}
+.ic{height:37px;border-radius:9px;background:var(--c,#fff)}.ol{background:#111 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M27 37A17 17 0 1 0 57 49' fill='none' stroke='%23fff' stroke-width='5.6'/%3E%3Crect x='30' y='47.500' width='21' height='9' rx='4.500' fill='%23bed742'/%3E%3Cpath d='M64 37v25h14' fill='none' stroke='%23fff' stroke-width='5.6' stroke-linecap='round'/%3E%3C/svg%3E") center/126%}
+.dock{position:absolute;left:8px;right:8px;bottom:9px;height:52px;border-radius:25px;background:rgba(255,255,255,.25);display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:7.5px 9px;z-index:1}
+.jig .ic{animation:j .24s infinite alternate}@keyframes j{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+.dim{position:absolute;inset:0;background:rgba(5,14,5,.5);z-index:2}
+.menu{position:absolute;z-index:4;background:#f4f4f2;color:#111;border-radius:15px;overflow:hidden}.menu div{display:flex;gap:7px;align-items:center;padding:8px 11px;border-bottom:.5px solid #cfcfca;font-size:11px;white-space:nowrap}.menu div:last-child{border:0}.hot{background:var(--lime)!important;color:#111!important}
+.menu svg,.w svg,.cc svg,.row svg{width:14px;height:14px;flex:none}svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.w{background:#f2f6ec;color:#16210e;border-radius:17px;padding:9px}.w small{font-size:8.5px;font-weight:700;opacity:.65;display:block;margin-bottom:5px}.w4{display:grid;grid-template-columns:1fr 1fr;gap:5px}.w4 span{display:flex;gap:4px;align-items:center;background:#d5ecd3;border-radius:9px;padding:5px;min-height:32px;font-size:9px;font-weight:600;line-height:1.1}
+.pill{position:absolute;z-index:4;background:rgba(255,255,255,.9);color:#111;border-radius:14px;padding:5px 11px;font-weight:600;font-size:10px}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:62px;background:#f1f1ef;color:#111;border-radius:22px 22px 0 0;padding:14px;z-index:4}.sheet h4{margin:0 0 9px;font-size:13px}
+.srch{background:#dfdfdc;border-radius:9px;padding:6px 9px;margin-bottom:9px}.row{display:flex;gap:8px;align-items:center;padding:7px;border-radius:11px;background:#fff;margin-bottom:6px;font-size:11px;font-weight:500}.row .ic{width:22px;height:22px;border-radius:6px}
+.blue{background:#111;color:#fff;border-radius:14px;padding:9px;text-align:center;font-weight:600;font-size:11px;margin-top:10px}
+.clock{position:absolute;top:58px;left:0;right:0;text-align:center;font-size:54px;line-height:1;font-weight:600;z-index:1;letter-spacing:-.03em}.date{position:absolute;top:42px;left:0;right:0;text-align:center;font-size:11px;font-weight:500;z-index:1}
+.lw{position:absolute;top:120px;left:24px;right:24px;height:44px;border-radius:12px;display:flex;gap:7px;align-items:center;justify-content:center;z-index:1;font-weight:600;font-size:11px}.lw svg{width:17px;height:17px}.slot{border:1.5px solid rgba(255,255,255,.75)}.glass{background:rgba(255,255,255,.24)}
+.lb{position:absolute;bottom:26px;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.42);display:grid;place-items:center;z-index:1}.lb svg{width:17px;height:17px}
+.cc{position:absolute;inset:0;background:#33402f}.cg{position:absolute;top:52px;left:14px;right:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.cg i{height:38px;border-radius:19px;background:rgba(255,255,255,.17);display:grid;place-items:center;font-style:normal}.cg .big{grid-column:span 2;grid-row:span 2;height:85px;border-radius:24px}.cg svg{width:17px;height:17px}
+.scr{background:#faf7ef;color:#18181b;padding:42px 14px}.scr h4{font-size:17px;margin:0 0 12px;letter-spacing:-.02em}.box{background:#fff;border:1px solid #e2dfd0;border-radius:11px;padding:9px;margin-bottom:8px;font-size:11px}.box small{display:block;color:#484850;font-size:9px}.go{background:#384717;color:#fff;border-radius:18px;text-align:center;padding:10px;font-weight:600;font-size:12px}
+.cam{background:#20231e;color:#fff;padding:42px 14px}.cam h4{font-size:15px;margin:0;text-align:center}.fr{width:128px;height:128px;margin:66px auto 20px;border:3px solid var(--lime);border-radius:20px;display:grid;place-items:center}.fr svg{width:74px;height:74px;stroke-width:1.5}.cam p{text-align:center;font-size:11px}
+.siri{position:absolute;z-index:4;left:14px;right:14px;bottom:22px;border-radius:20px;background:#fff;color:#111;padding:13px;font-size:13px;font-weight:600;text-align:center}
+.tch{position:absolute;z-index:20;width:34px;height:34px;margin:-17px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid #fff;box-shadow:0 2px 9px rgba(0,0,0,.45);pointer-events:none}
+.tap{animation:tap 1.1s .7s both}.hold{animation:hold 1.7s .4s both}.down{animation:down 1.5s .5s both}
+@keyframes tap{0%{opacity:0;transform:scale(1.5)}40%{opacity:1;transform:scale(1)}60%{transform:scale(.7)}100%{opacity:.85;transform:scale(1)}}
+@keyframes hold{0%{opacity:0;transform:scale(1.5)}20%,100%{opacity:1;transform:scale(.8);box-shadow:0 0 0 0 rgba(255,255,255,.7)}85%{box-shadow:0 0 0 16px rgba(255,255,255,.16)}}
+@keyframes down{0%{opacity:0}20%{opacity:1;transform:none}100%{opacity:0;transform:translate(-16px,150px)}}
+.paused .tch{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.lay,.tch,.jig .ic,.play .now::before{animation:none}.play .now::before{width:100%}}
+.every{display:grid;gap:22px;margin-top:40px}.every p{margin:0}
+.dec{background:var(--can)}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.two .card{padding:24px}.two .best{background:#111;color:#fff}.two p{margin:0}.tag{display:inline-block;background:var(--lime);color:#111;border-radius:12px;padding:3px 11px;font-size:14px;font-weight:600;margin-bottom:12px}
+ol{margin:0;padding:0;list-style:none}ol li{display:grid;grid-template-columns:200px minmax(0,1fr);gap:6px 28px;padding:16px 0;border-top:1px solid var(--line)}ol li b{font-weight:600}
+a{color:inherit}.note{font-size:14px;color:var(--mut);margin-top:22px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr);gap:24px}.two{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){ol li{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<section class="band lime"><div class="in top"><div>
+<h1>Three guides that show it, step by step</h1>
+<p>Each row in Settings opens its own page. An iPhone on the page performs the steps, then shows what the shortcut opens. Pick a guide and try it.</p>
+<div class="pick" id="pick"></div><div class="every"><div><h3>A moving iPhone</h3><p>One clear action at a time, with a finger showing where to touch. People can pause, go back or replay.</p></div>
+<div><h3>Everyday uses</h3><p>Paying at a shop counter, noting a cash expense, opening a USSD service. Each one names the shortcut to use.</p></div>
+<div><h3>Honest limits</h3><p>Shortcuts and widgets open the right screen. They never send money on their own, and widgets show no amounts.</p></div></div></div>
+<div class="app" id="app"></div></div></section>
+
+
+<section class="band dec"><div class="in"><h2>Draw the iPhone in the app, not on video</h2><div class="two">
+<div class="card best"><span class="tag">Recommended</span><h3>Drawn and animated</h3><p>Works in English and French, follows light and dark mode, stays sharp, works offline and needs no new package. When a step changes, we edit it like any other screen.</p></div>
+<div class="card"><h3>Real screen recordings</h3><p>Looks exactly like the phone. Needs someone to record on an iPhone in both languages, a video player added to the app, and new recordings whenever iOS changes its look.</p></div>
+</div></div></section>
+
+<section class="band"><div class="in"><h2>How it gets built</h2><ol>
+<li><b>Open the rows</b><span>The three rows in Settings become links with an arrow and a one-line summary. The long text moves into the pages.</span></li>
+<li><b>Build the player</b><span>One shared iPhone, finger and step player, using the animation and drawing tools already in the app.</span></li>
+<li><b>Add the seven walkthroughs</b><span>Three for shortcuts, two for widgets, two for controls, in English and French.</span></li>
+<li><b>Match each phone</b><span>Widgets appear from iOS 17 and controls from iOS 18, as today. The Action Button walkthrough says which phones have one.</span></li>
+<li><b>Make it work for everyone</b><span>With Reduce Motion on, nothing plays by itself and people step through stills. VoiceOver reads every step.</span></li>
+<li><b>Check on a real iPhone</b><span>Follow every walkthrough on a phone with the new build and correct any step that differs.</span></li>
+</ol>
+<p class="note">This is a preview of the design, with sample screens. iOS steps come from Apple’s guides for <a href="https://support.apple.com/guide/iphone/add-edit-and-remove-widgets-iphb8f1bf206/ios">widgets</a>, <a href="https://support.apple.com/guide/iphone/use-and-customize-control-center-iph59095ec58/ios">Control Center</a>, the <a href="https://support.apple.com/guide/iphone/create-a-custom-lock-screen-iph4d0e6c351/ios">Lock Screen</a> and the <a href="https://support.apple.com/guide/shortcuts/run-shortcuts-with-the-action-button-apdfea15680b/ios">Action Button</a>. They have not been followed on a phone yet.</p>
+</div></section>
+<script>
+{
+const P={send:'<path d="M7 17 17 7M8 7h9v9"/>',scan:'<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8h3v3H8zM13 13h3v3h-3zM13 8h3M8 14v2"/>',ussd:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',exp:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',plus:'<path d="M12 5v14M5 12h14"/>',torch:'<path d="M8 3h8v4l-2 3v11h-4V10L8 7z"/>',cam:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/>',wifi:'<path d="M4 10a12 12 0 0 1 16 0M7.500 14a7 7 0 0 1 9 0M12 18h.01"/>',back:'<path d="m15 5-7 7 7 7"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1"/>'};
+const I=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
+const A=[['send','Send money'],['scan','Scan a payment code'],['ussd','Quick USSD'],['exp','Record an expense']];
+const st='<div class="st"><span>9:41</span><span>5G</span></div>';
+const C=['#5fb0ee','#f7ad66','#fff','#e07a6b','#8372bd','#3bbac6','#f5c518','#cfd4da','#7fae5a','#fff','#cf4770'];
+const ic=(n,o=-1)=>Array.from({length:n},(_,i)=>i==o?'<div class="ic ol"></div>':`<div class="ic" style="--c:${C[i%11]}"></div>`).join('');
+const dock=`<div class="dock">${ic(4)}</div>`;
+const wid='<div class="w"><small>OneLedger</small><div class="w4">'+A.map(a=>`<span>${I(a[0])}${a[1]}</span>`).join('')+'</div></div>';
+const home=(x='',c='')=>`<div class="lay wall ${c}">${st}<div class="grid">${ic(12,9)}</div>${dock}${x}</div>`;
+const homeW=(c='',x='')=>`<div class="lay wall ${c}">${st}<div class="grid"><div style="grid-column:1/-1">${wid}</div>${ic(8,5)}</div>${dock}${x}</div>`;
+const lock=(w='',l='torch',x='')=>`<div class="lay wall"><div class="date">Tuesday 22 December</div><div class="clock">9:41</div>${w}<div class="lb" style="left:20px">${I(l)}</div><div class="lb" style="right:20px">${I('cam')}</div>${x}</div>`;
+const lw=`<div class="lw glass">${I('ussd')}Quick USSD</div>`;
+const sh=(t,b)=>`<div class="sheet"><h4>${t}</h4>${b}</div>`;
+const row=(i,t,h='')=>`<div class="row ${h}">${i}${t}</div>`;const olr='<div class="ic ol"></div>';const oth=c=>`<div class="ic" style="--c:${c}"></div>`;
+const cc=(x='',extra='')=>`<div class="lay cc">${st}<div class="cg"><i class="big">${I('wifi')}</i><i class="big">9:41</i><i>${I('torch')}</i><i>${I('cam')}</i><i>${I('sun')}</i>${extra}</div>${x}</div>`;
+const scan=`<div class="lay cam">${st}<h4>Scan</h4><div class="fr">${I('scan')}</div><p>Point at the merchant’s code</p></div>`;
+const form=(t,f,b)=>`<div class="lay scr">${st}<h4>${t}</h4>${f.map(x=>`<div class="box"><small>${x[0]}</small>${x[1]}</div>`).join('')}<div class="go">${b}</div></div>`;
+const send=form('Send money',[['Send to','Phone number or merchant code'],['Amount','RWF']],'Review');
+const exp=form('Record an expense',[['Amount','RWF 2,000'],['Category','Transport'],['Wallet','Cash']],'Save');
+const ussd=form('Quick USSD',[['Mobile money','Send, pay and check'],['Airtime and data','Buy for any number'],['Utilities','Electricity and water']],'Choose a service');
+const menu=(h)=>`<div class="dim"></div><div class="ic ol" style="position:absolute;z-index:4;left:62px;top:136px;width:38px"></div><div class="menu" style="left:26px;top:184px">${A.map((a,i)=>`<div class="${i==h?'hot':''}">${I(a[0])}${a[1]}</div>`).join('')}</div>`;
+const S=(t,d,h,g,x,y)=>({t,d,h,g,x,y});
+const G=[
+{n:'App shortcuts',i:'Hold the icon, Action Button and Siri',s:'Jump straight to a task without looking for it in the app.',w:[
+ ['Hold the icon',[S('Touch and hold OneLedger','Find the icon on your Home Screen.',home(),'hold',80,155),S('Choose what to do','Four quick actions appear.',home(menu(1)),'tap',176,238),S('Scan opens straight away','Check the payment before you confirm it.',scan)]],
+ ['Action Button',[S('Open Settings, then Action Button','On iPhone 15 Pro and other phones that have this button.',`<div class="lay" style="background:#f1f1ef;color:#111;padding:42px 12px">${st}<h4 style="font-size:17px;margin:0 0 12px">Settings</h4>${row(oth('#5fb0ee'),'Wi-Fi')}${row(oth('#7fae5a'),'Battery')}${row(oth('#356bb1'),'Action Button','hot')}${row(oth('#8372bd'),'Focus')}</div>`,'tap',178,177),S('Swipe to Shortcut','Then tap Choose a Shortcut.',`<div class="lay" style="background:#15171b">${st}<div style="text-align:center;margin-top:190px;font-size:17px;font-weight:600">Shortcut</div><div class="blue hot" style="margin:14px 26px">Choose a Shortcut</div></div>`,'tap',172,241),S('Pick OneLedger, then Send money','You only set this up once.',`<div class="lay" style="background:#15171b">${sh('OneLedger',A.map((a,i)=>row(I(a[0]),a[1],i?'':'hot')).join(''))}</div>`,'tap',178,116),S('Press and hold the button','Send money opens. You still review and confirm.',send,'press')]],
+ ['Ask Siri',[S('Call Siri','Say “Siri”, or hold the side button.',home('<div class="siri">Listening…</div>')),S('Say what you want','No setup needed.',home('<div class="siri">“Record an expense in OneLedger”</div>')),S('Fill in the expense','Handy right after paying in cash.',exp)]]],
+ u:[['At a shop counter','Hold the icon, choose Scan, point at the code.'],['Sending money to family','Set the Action Button to Send money.'],['Just paid cash','Ask Siri to record it before you forget.']],b:'Open Shortcuts'},
+{n:'Home and Lock Screens',i:'Add a widget and choose what it opens',s:'Keep the things you do most one tap away.',w:[
+ ['Home Screen',[S('Touch and hold an empty spot','Wait until the icons shake.',home(),'hold',104,300),S('Tap Edit, then Add Widget','Edit is at the top of the screen.',home('<div class="pill" style="left:14px;top:30px">Edit</div><div class="menu" style="left:14px;top:60px"><div class="hot">Add Widget</div><div>Customize</div></div>','jig'),'tap',96,75),S('Search for OneLedger','Swipe to pick a size, then Add Widget.',`<div class="lay wall">${st}${sh('Widgets','<div class="srch">OneLedger</div>'+wid+'<div class="blue hot">Add Widget</div>')}</div>`,'tap',172,265),S('Tap Done','The medium size holds four actions. Large holds eight.',homeW('jig','<div class="pill" style="right:12px;top:26px">Done</div>'),'tap',192,46),S('Tap Record an expense','OneLedger opens on that page.',homeW(),'tap',178,126),S('Ready to fill in','No searching through the app.',exp)]],
+ ['Lock Screen',[S('Touch and hold the Lock Screen','Then tap Customize.',lock('','torch','<div class="pill" style="left:69px;bottom:32px">Customize</div>'),'tap',140,404),S('Tap Add Widgets','It is the space under the clock.',lock('<div class="lw slot">Add Widgets</div>'),'tap',172,146),S('Choose OneLedger','Tap the widget to add it.',`<div class="lay wall">${st}${sh('Add Widgets',row(oth('#5fb0ee'),'Weather')+row(oth('#f7ad66'),'Calendar')+row(olr,'OneLedger','hot'))}</div>`,'tap',178,191),S('Choose what it opens','Tap the new widget, pick Quick USSD, then tap Done.',`<div class="lay wall">${st}${sh('Primary action',A.map((a,i)=>row(I(a[0]),a[1],i==2?'hot':'')).join(''))}</div>`,'tap',178,182),S('Tap it whenever you need it','It sits under the clock.',lock(lw),'tap',172,146),S('Quick USSD opens','Unlock your phone first if it asks.',ussd)]]],
+ u:[['Every evening','Tap Record an expense and note the day’s cash.'],['Airtime running low','Tap Quick USSD from the Lock Screen.'],['Someone looking over your shoulder','Widgets never show amounts or balances.']]},
+{n:'Controls',i:'Buttons in Control Center and on the Lock Screen',s:'Reach OneLedger from any app, or from a locked phone.',w:[
+ ['Control Center',[S('Swipe down from the top right','This opens Control Center.',home(),'down',182,22),S('Tap the plus button','It is at the top left.',cc(`<div class="pill" style="left:14px;top:27px;padding:3px 7px">＋</div>`),'tap',36,46),S('Tap Add a Control','It is at the bottom of the screen.',cc('<div class="pill hot" style="left:62px;bottom:28px">Add a Control</div>'),'tap',150,406),S('Search for OneLedger','Choose Scan a payment code.',`<div class="lay cc">${sh('Controls','<div class="srch">OneLedger</div>'+A.map((a,i)=>row(I(a[0]),a[1],i==1?'hot':'')).join(''))}</div>`,'tap',182,190),S('Tap it from anywhere','Swipe down and it is there, in any app.',cc('',`<i class="hot">${I('scan')}</i>`),'tap',174,165),S('Scan opens','Check the payment before you confirm it.',scan)]],
+ ['Lock Screen button',[S('Touch and hold the Lock Screen','Tap Customize, then Lock Screen.',lock('','torch','<div class="pill" style="left:69px;bottom:32px">Customize</div>'),'tap',140,404),S('Remove the torch or camera','Tap the minus on the button you don’t need.',lock('','torch','<div class="pill" style="left:12px;bottom:52px;padding:0 6px;font-size:14px">−</div>'),'tap',14,386),S('Tap the plus, choose OneLedger','Then pick Send money and tap Done.',`<div class="lay wall">${sh('Controls','<div class="srch">OneLedger</div>'+A.map((a,i)=>row(I(a[0]),a[1],i?'':'hot')).join(''))}</div>`,'tap',178,150),S('Use it from the Lock Screen','Your phone asks for Face ID or your passcode first.',lock('','send'),'hold',39,393),S('Send money opens','You still review and confirm.',send)]]],
+ u:[['Paying while on a call','Swipe down and tap Scan. The call carries on.'],['Quick transfer','Hold the Lock Screen button, unlock, send.'],['Left the torch unused?','Give that spot to the action you use most.']]}];
+let g=0,w=0,s=0,on=!matchMedia('(prefers-reduced-motion:reduce)').matches,tm;const D=3400,$=i=>document.getElementById(i);
+const steps=()=>G[g].w[w][1];
+function pick(){$('pick').innerHTML=G.map((x,i)=>`<button id="g${i}" aria-pressed="${i==g}"><b>${x.n}</b><span>${x.i}</span></button>`).join('');G.forEach((_,i)=>$('g'+i).onclick=()=>{g=i;w=s=0;pick();page()})}
+function page(){const x=G[g];$('app').innerHTML=`<div class="back">${I('back').replace('<svg','<svg width="20"')}</div><h2>${x.n}</h2><p>${x.s}</p><div class="seg">${x.w.map((a,i)=>`<button id="w${i}" aria-pressed="${i==w}">${a[0]}</button>`).join('')}</div><div class="card"><div class="ph" id="ph" aria-hidden="true"><div class="sc" id="sc"></div></div><div class="play" id="bar"></div><div class="cap" id="cap" aria-live="polite"></div><div class="ctl"><button id="prev">Back</button><button class="main" id="pp"></button><button id="next">Next</button></div></div><div class="card use"><h3>When it helps</h3>${x.u.map(a=>`<div><b>${a[0]}</b>${a[1]}</div>`).join('')}</div>${x.b?`<div class="ctl"><button class="main" id="ops" disabled style="opacity:1;cursor:default">${x.b}</button></div>`:''}`;
+x.w.forEach((_,i)=>$('w'+i).onclick=()=>{w=i;s=0;page()});$('prev').onclick=()=>{on=false;s--;step()};$('next').onclick=()=>{on=false;s++;step()};$('pp').onclick=()=>{if(!on&&s==steps().length-1)s=0;on=!on;step()};step()}
+function step(){clearTimeout(tm);const a=steps(),c=a[s],end=s==a.length-1;if(end)on=false;
+$('sc').innerHTML='<div class="isl"></div>'+c.h+(c.x?`<div class="tch ${c.g}" style="left:${c.x}px;top:${c.y}px"></div>`:'');$('ph').className='ph'+(c.g=='press'?' act':'');
+$('bar').style.setProperty('--d',D+'ms');$('bar').className='play';$('bar').innerHTML=a.map((_,i)=>`<i class="${i<s||end?'done':i==s?(on?'now':'done'):''}"></i>`).join('');
+$('cap').innerHTML=`<b>${c.t}</b><span>${c.d}</span>`;$('prev').disabled=!s;$('next').disabled=end;$('pp').textContent=on?'Pause':end?'Watch again':'Play';if(on)tm=setTimeout(()=>{s++;step()},D)}
+pick();page();
+}
+</script></body></html>
