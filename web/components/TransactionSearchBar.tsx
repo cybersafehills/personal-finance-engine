@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { TRANSACTION_PERIODS } from "../lib/transaction-period";
 
 type AccountOption = { id: string; sourceId: string | null; label: string };
 
@@ -36,6 +37,8 @@ export function TransactionSearchBar({
         params.get("currency") ||
         params.get("account") ||
         params.get("wallet") ||
+        params.get("period") ||
+        params.get("review") ||
         params.get("min") ||
         params.get("max"),
     ),
@@ -59,6 +62,7 @@ export function TransactionSearchBar({
     const next = new URLSearchParams(params.toString());
     if (value) next.set(key, value);
     else next.delete(key);
+    next.delete("limit");
     router.replace(next.toString() ? `${pathname}?${next}` : pathname, {
       scroll: false,
     });
@@ -70,6 +74,8 @@ export function TransactionSearchBar({
       params.get("currency") ||
       params.get("account") ||
       params.get("wallet") ||
+      params.get("period") ||
+      params.get("review") ||
       params.get("min") ||
       params.get("max"),
   );
@@ -83,6 +89,7 @@ export function TransactionSearchBar({
     next.delete("account");
     if (id) next.set("wallet", id);
     else next.delete("wallet");
+    next.delete("limit");
     router.replace(next.toString() ? `${pathname}?${next}` : pathname, { scroll: false });
   }
 
@@ -123,6 +130,29 @@ export function TransactionSearchBar({
                 <option key={d.value} value={d.value}>{d.label}</option>
               ))}
             </select>
+          </label>
+
+          <label className="flex flex-col gap-1 text-xs font-medium text-text-secondary">
+            Period
+            <select
+              value={params.get("period") ?? ""}
+              onChange={(e) => setParam("period", e.target.value || null)}
+              className={selectClass}
+            >
+              {TRANSACTION_PERIODS.map((p) => (
+                <option key={p.value} value={p.value}>{p.label}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex min-h-11 items-center gap-2 self-end text-sm font-medium text-text-secondary">
+            <input
+              type="checkbox"
+              checked={params.get("review") === "1"}
+              onChange={(e) => setParam("review", e.target.checked ? "1" : null)}
+              className="h-5 w-5"
+            />
+            To review
           </label>
 
           <label className="flex flex-col gap-1 text-xs font-medium text-text-secondary">
@@ -187,7 +217,7 @@ export function TransactionSearchBar({
           onClick={() => {
             setText("");
             const next = new URLSearchParams(params.toString());
-            for (const k of ["q", "direction", "currency", "account", "wallet", "min", "max"]) {
+            for (const k of ["q", "direction", "currency", "account", "wallet", "period", "review", "limit", "min", "max"]) {
               next.delete(k);
             }
             router.replace(

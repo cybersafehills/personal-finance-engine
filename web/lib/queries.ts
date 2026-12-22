@@ -255,6 +255,10 @@ export type TransactionListFilters = {
   accountSourceId?: string;
   amountMin?: number;
   amountMax?: number;
+  /** ISO instant: only transactions at or after it (the Period filter). */
+  since?: string;
+  /** Only transactions still waiting on a category decision (the review queue's). */
+  needsReview?: boolean;
 };
 
 export async function getTransactions(
@@ -270,6 +274,8 @@ export async function getTransactions(
     accountSourceId,
     amountMin,
     amountMax,
+    since,
+    needsReview,
   }: TransactionListFilters = {},
 ): Promise<TransactionRow[]> {
   const supabase = await supabaseSession();
@@ -306,6 +312,8 @@ export async function getTransactions(
   } else if (accountId) {
     query = query.eq("account_id", accountId);
   }
+  if (since) query = query.gte("occurred_at", since);
+  if (needsReview) query = query.in("category_decision_status", REVIEW_QUEUE_STATUSES);
   if (typeof amountMin === "number") query = query.gte("amount_rwf", amountMin);
   if (typeof amountMax === "number") query = query.lte("amount_rwf", amountMax);
 

@@ -11,6 +11,10 @@ import { TransactionSearchBar } from "../../components/TransactionSearchBar";
 import { LifetimeFlowBadge } from "../../components/LifetimeFlowBadge";
 import { PageHeader } from "../../components/PageHeader";
 import { countOpenReceipts } from "../../lib/utility-receipts";
+import { parseTransactionPeriod, periodStartIso } from "../../lib/transaction-period";
+
+const PAGE_SIZE = 100;
+const MAX_ROWS = 1000;
 
 export const dynamic = "force-dynamic";
 
@@ -39,16 +43,25 @@ export default async function TransactionsPage({
   // source) are included. `?account=<source>` is still honoured for old links.
   const wallet = str(sp.wallet);
   const walletId = wallet && /^[0-9a-f-]{36}$/i.test(wallet) ? wallet : undefined;
+  const period = parseTransactionPeriod(str(sp.period));
+  const needsReview = str(sp.review) === "1";
+  // "Show more" asks for another page; one extra row tells us whether there is one.
+  const requested = Math.floor(Number(str(sp.limit)));
+  const limit = Number.isFinite(requested)
+    ? Math.min(MAX_ROWS, Math.max(PAGE_SIZE, requested))
+    : PAGE_SIZE;
   const amountMin = parseAmount(sp.min);
   const amountMax = parseAmount(sp.max);
 
   const accounts = await getAccounts();
   const walletSourceId = accounts.find((a) => a.id === walletId)?.financial_source_id ?? undefined;
 
-  const [transactions, reviewQueueCount, lifetimeFlow, openReceiptCount] = await Promise
+  const [fetched, reviewQueueCount, lifetimeFlow, openReceiptCount] = await Promise
     .all([
       getTransactions({
-        limit: 100,
+        limit: limit + 1,
+        since: period ? periodStartIso(period, new Date()) : undefined,
+        needsReview,
         category: categoryFilter,
         q,
         direction,
@@ -64,6 +77,13 @@ export default async function TransactionsPage({
       countOpenReceipts(),
     ]);
 
+  const hasMore = fetched.length > limit;
+  const transactions = hasMore ? fetched.slice(0, limit) : fetched;
+  const moreParams = new URLSearchParams(
+    Object.entries(sp).flatMap(([k, v]) => typeof v === "string" && k !== "limit" ? [[k, v]] : []),
+  );
+  moreParams.set("limit", String(limit + PAGE_SIZE));
+
   const accountOptions = accounts.map((a) => ({
     id: a.id,
     sourceId: a.financial_source_id,
@@ -73,7 +93,7 @@ export default async function TransactionsPage({
   const currencies = Array.from(new Set(accounts.map((a) => a.currency))).sort();
 
   const hasSearch = Boolean(
-    q || direction || currency || sourceId || walletId ||
+    q || direction || currency || sourceId || walletId || period || needsReview ||
       amountMin !== undefined || amountMax !== undefined,
   );
 
@@ -127,8 +147,8 @@ export default async function TransactionsPage({
 
       {hasSearch && (
         <p className="mb-3 text-sm text-text-muted">
-          {transactions.length === 100
-            ? "Showing the first 100 matches"
+          {hasMore
+            ? `Showing the latest ${transactions.length} matches`
             : `${transactions.length} match${transactions.length === 1 ? "" : "es"}`}
         </p>
       )}
@@ -145,6 +165,23 @@ export default async function TransactionsPage({
           }
         />
       </SenderPhotosScope>
+
+      {hasMore && limit < MAX_ROWS && (
+        <div className="mt-4 flex justify-center">
+          <Link
+            href={`/transactions?${moreParams}`}
+            scroll={false}
+            className="flex min-h-11 items-center rounded-control border border-border-strong px-4 text-sm font-medium text-text-primary hover:bg-surface"
+          >
+            Show more
+          </Link>
+        </div>
+      )}
+      {hasMore && limit >= MAX_ROWS && (
+        <p className="mt-4 text-center text-xs text-text-muted">
+          Showing the latest {MAX_ROWS}. Narrow it with a search, period or account to see the rest.
+        </p>
+      )}
     </div>
   );
 }

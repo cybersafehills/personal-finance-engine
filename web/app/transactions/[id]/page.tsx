@@ -316,6 +316,9 @@ export default async function TransactionDetailPage({
             label="Type"
             value={transaction.transaction_type.replaceAll("_", " ")}
           />
+          {transaction.counterparty_reference?.trim() && (
+            <Row label="Reference" value={transaction.counterparty_reference.trim()} />
+          )}
         </dl>
       </section>
 
@@ -331,8 +334,19 @@ export default async function TransactionDetailPage({
             {transaction.category ?? "Uncategorized"}
             {transaction.subcategory ? ` · ${transaction.subcategory}` : ""}
           </p>
-          {!transaction.category && <Badge variant="attention">Needs review</Badge>}
+          {(!transaction.category ||
+            ["provisional", "suggested", "conflict"].includes(transaction.category_decision_status)) && (
+            <Badge variant="attention">Needs review</Badge>
+          )}
         </div>
+        {transaction.category_decision_status === "suggested" && transaction.suggested_category && (
+          <p className="mt-1 text-sm text-text-secondary">
+            Suggested category: {transaction.suggested_category}. Use the box below to accept it or pick another.
+          </p>
+        )}
+        {transaction.category_decision_status === "conflict" && (
+          <p className="mt-1 text-sm text-text-secondary">Your rules disagree about this one.</p>
+        )}
         <p className="mt-1 text-sm text-text-muted">
           {latestDecision?.decision_reason ??
             reasonToSentence(transaction.category_source)}
