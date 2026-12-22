@@ -139,6 +139,11 @@ export async function listLocalTransactions(
   );
 }
 
+/** Takes a transaction the server just voided off this device. One still being uploaded stays. */
+export async function removeSyncedTransaction(db: SqlDb, id: string): Promise<void> {
+  await db.run(`DELETE FROM transactions WHERE id = ? AND sync_state NOT IN ${UNSYNCED}`, [id]);
+}
+
 export function getLocalTransaction(db: SqlDb, id: string): Promise<LocalTransaction | null> {
   return db.get<LocalTransaction>(`SELECT ${COLUMNS} FROM transactions WHERE id = ?`, [id]);
 }

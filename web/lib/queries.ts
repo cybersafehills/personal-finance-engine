@@ -339,6 +339,7 @@ export async function getReviewQueueTransactions(): Promise<TransactionRow[]> {
     .select(TRANSACTION_COLUMNS)
     .eq("workspace_id", workspaceId)
     .in("category_decision_status", REVIEW_QUEUE_STATUSES)
+    .neq("dedupe_state", "merged")
     .order("occurred_at", { ascending: false })
     .limit(REVIEW_QUEUE_LIMIT);
 
@@ -357,7 +358,8 @@ export async function getReviewQueueCount(): Promise<number> {
     .from("transactions")
     .select("id", { count: "exact", head: true })
     .eq("workspace_id", workspaceId)
-    .in("category_decision_status", REVIEW_QUEUE_STATUSES);
+    .in("category_decision_status", REVIEW_QUEUE_STATUSES)
+    .neq("dedupe_state", "merged");
 
   if (error) {
     console.error("getReviewQueueCount failed:", error.message);
@@ -576,6 +578,7 @@ export async function getNeedsAttributionTransactions(): Promise<
       "id, occurred_at, amount_rwf, direction, counterparty_name, workspaces(name)",
     )
     .eq("allocation_status", "needs_attribution")
+    .neq("dedupe_state", "merged")
     .order("occurred_at", { ascending: false })
     .limit(50);
 
@@ -2639,7 +2642,7 @@ export async function getCategorizationInsights(): Promise<
   ] = await Promise.all([
     read<{ id: string; category_decision_status: string }>((after) =>
       supabase.from("transactions").select("id, category_decision_status")
-        .eq("workspace_id", workspaceId).gt("id", after).order("id").limit(1000)
+        .eq("workspace_id", workspaceId).neq("dedupe_state", "merged").gt("id", after).order("id").limit(1000)
     ),
     read<{ id: string; name: string; category: string; is_active: boolean; usage_count: number }>((after) =>
       supabase.from("categorization_policies").select("id, name, category, is_active, usage_count")

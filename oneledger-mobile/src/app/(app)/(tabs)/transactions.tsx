@@ -228,6 +228,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
             {stats && !accountId ? <LifetimeChips totals={stats.lifetime} accountCreatedIso={stats.lifetime.accountCreatedIso} /> : null}
             {/* Where categories are made and applied to past and new transactions. Review items live in Inbox (header). */}
             <Button label={t.manageCategories} variant="secondary" fullWidth onPress={() => router.push("/categories")} />
+            <Button label={msg.activity.voiding.listTitle} variant="ghost" fullWidth onPress={() => router.push("/voided-transactions")} />
           </View>
         } /></GuideAnchor>
             </View>

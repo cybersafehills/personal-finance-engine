@@ -166,6 +166,12 @@ export default async function TransactionsPage({
         />
       </SenderPhotosScope>
 
+      <p className="mt-4 text-center text-sm">
+        <Link href="/transactions/voided" className="font-medium text-accent hover:underline">
+          Voided entries
+        </Link>
+      </p>
+
       {hasMore && limit < MAX_ROWS && (
         <div className="mt-4 flex justify-center">
           <Link

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createManualTransaction } from "../app/transactions/actions";
 import type { AccountRow } from "../lib/queries";
+import type { ManualTransactionDraft } from "../lib/transaction-void-rules";
 
 const TRANSACTION_TYPE_OPTIONS = [
   { value: "merchant_payment", label: "Merchant payment" },
@@ -17,8 +18,8 @@ const TRANSACTION_TYPE_OPTIONS = [
   { value: "other", label: "Other" },
 ] as const;
 
-function nowLocalDatetimeValue(): string {
-  const now = new Date();
+function localDatetimeValue(iso?: string): string {
+  const now = iso ? new Date(iso) : new Date();
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
   return now.toISOString().slice(0, 16);
 }
@@ -27,24 +28,27 @@ export function ManualTransactionForm({
   accounts,
   categorySuggestions = [],
   defaultAccountId,
+  draft,
 }: {
   accounts: AccountRow[];
   defaultAccountId?: string;
   categorySuggestions?: string[];
+  /** Starting values, when correcting an entry that was voided. */
+  draft?: ManualTransactionDraft;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [accountId, setAccountId] = useState(defaultAccountId ?? accounts[0]?.id ?? "");
-  const [direction, setDirection] = useState<"in" | "out">("out");
-  const [transactionType, setTransactionType] = useState("merchant_payment");
-  const [amountText, setAmountText] = useState("");
-  const [feeText, setFeeText] = useState("");
-  const [occurredAt, setOccurredAt] = useState(nowLocalDatetimeValue());
-  const [counterpartyName, setCounterpartyName] = useState("");
-  const [category, setCategory] = useState("");
-  const [notes, setNotes] = useState("");
+  const [direction, setDirection] = useState<"in" | "out">(draft?.direction ?? "out");
+  const [transactionType, setTransactionType] = useState(draft?.transactionType ?? "merchant_payment");
+  const [amountText, setAmountText] = useState(draft?.amountText ?? "");
+  const [feeText, setFeeText] = useState(draft?.feeText ?? "");
+  const [occurredAt, setOccurredAt] = useState(() => localDatetimeValue(draft?.occurredAt));
+  const [counterpartyName, setCounterpartyName] = useState(draft?.counterpartyName ?? "");
+  const [category, setCategory] = useState(draft?.category ?? "");
+  const [notes, setNotes] = useState(draft?.notes ?? "");
 
   const selectedAccount = accounts.find((a) => a.id === accountId);
 
