@@ -1,12 +1,25 @@
-// Node 24, no Expo installation required. Covers source generation, not iOS execution.
+// Runs on plain Node (22.15 or newer), no Expo installation required. Covers source generation, not iOS execution.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire, registerHooks } from 'node:module';
 import { ACTIONS, swiftSource } from '../ios-native-actions.cjs';
 import { widgets, main, iconDelegate } from '../ios-widgets.cjs';
-import {
+
+// The app's own files import each other without ".ts", which Metro and TypeScript accept and Node does not.
+registerHooks({
+  resolve(specifier, context, next) {
+    try {
+      return next(specifier, context);
+    } catch (error) {
+      if (error.code !== 'ERR_MODULE_NOT_FOUND' || !specifier.startsWith('.')) throw error;
+      return next(`${specifier}.ts`, context);
+    }
+  },
+});
+const {
   NATIVE_ACTIONS, canDispatchAction, clearNativeActions, nativeActionPath, receiveNativeAction, takePendingNativeAction,
-} from '../../src/features/native-actions/routes.ts';
+} = await import('../../src/features/native-actions/routes.ts');
 
 beforeEach(clearNativeActions);
 test('every native identifier resolves to one fixed destination', () => {
@@ -73,6 +86,8 @@ test('existing pairing and detail links retain only allowed fields', () => {
 });
 test('default build retains baseline and opt-in matches extension identifier', async () => {
   const config = JSON.parse(readFileSync(new URL('../../app.json', import.meta.url))).expo;
+  // Expo loads app.config.ts as CommonJS, where require exists; Node loads it here as a module.
+  globalThis.require = createRequire(new URL('../../app.config.ts', import.meta.url));
   const { default: configure } = await import('../../app.config.ts');
   delete process.env.ONELEDGER_IOS_ACTIONS;
   assert.deepEqual(configure({ config }).plugins, config.plugins);
@@ -84,6 +99,12 @@ test('default build retains baseline and opt-in matches extension identifier', a
   assert.equal(budget.bundleIdentifier, config.ios.bundleIdentifier + '.budget');
   assert.deepEqual(budget.entitlements['com.apple.security.application-groups'], ['group.' + config.ios.bundleIdentifier]);
   assert.equal(result.plugins.filter(p => Array.isArray(p) && p[1]?.iosWidgets).length, 1);
+  // EAS signs what is declared here; the Xcode targets come from actions-target.rb. They must be the same.
+  const installer = readFileSync(new URL('../actions-target.rb', import.meta.url), 'utf8');
+  const built = [...installer.matchAll(/  name = '(\w+)'[^]*?"#\{identifier\}(\.\w+)"/g)].map(m => [m[1], config.ios.bundleIdentifier + m[2]]);
+  assert.deepEqual(built, [actions, budget].map(e => [e.targetName, e.bundleIdentifier]));
+  const { build } = JSON.parse(readFileSync(new URL('../../eas.json', import.meta.url)));
+  assert.equal(build.production.ios.env.ONELEDGER_IOS_ACTIONS, '1');
 });
 test('only foreground, authenticated, scoped and unobscured workflows can dispatch', () => {
   const valid = { foreground: true, ready: true, expiresAt: Date.now()/1000 + 60,
