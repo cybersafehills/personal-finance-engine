@@ -36,12 +36,20 @@ export async function clearIosDeviceCredentialId(): Promise<void> {
 // reopens on "You're all set" and not on the last step.
 const DONE_KEY = "oneledger.ios.setupDoneFor";
 
+const doneListeners = new Set<() => void>();
+/** Told when the person finishes the last step, so onboarding can go on from there. */
+export function onIosSetupDone(listener: () => void): () => void {
+  doneListeners.add(listener);
+  return () => { doneListeners.delete(listener); };
+}
+
 export async function saveIosSetupDone(id: string): Promise<void> {
   try {
     await deviceStore.set(DONE_KEY, id);
   } catch {
     // Not remembered: the guide reopens on the last step.
   }
+  doneListeners.forEach((listener) => listener());
 }
 
 export async function loadIosSetupDone(): Promise<string | null> {

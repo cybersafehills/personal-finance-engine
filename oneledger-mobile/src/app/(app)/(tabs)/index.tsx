@@ -7,6 +7,8 @@ import { PartnerHomePlacement } from "@/features/partners/PartnerOfferCard";
 import { useDockClearance } from "@/components/shell/dockClearance";
 import { GuideScrollView } from "@/features/guides/GuideScrollView";
 import { GuidesHomeCard } from "@/features/guides/GuidesHomeCard";
+import { RecordingCard } from "@/features/guides/tutorial/RecordingCard";
+import { useRecordingTutorial } from "@/features/guides/tutorial/useRecordingTutorial";
 import { MinimalPay } from "@/features/app-experience/MinimalPay";
 import { useMinimalMode } from "@/features/app-experience/MinimalTheme";
 import { TrialHomeCard } from "@/features/plan/TrialHomeCard";
@@ -43,6 +45,8 @@ import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import type { SupportedCurrency } from "@/lib/money";
 import { kigaliDateKey } from "@/lib/kigali-time";
 
+const PAGE_GUTTER = 20;
+
 /** Home: Minimal mode's start screen (search, Scan to pay, recent people) or the Classic dashboard. */
 export default function Home() {
   return useMinimalMode() ? <MinimalPay /> : <ClassicHome />;
@@ -60,6 +64,7 @@ function ClassicHome() {
   const { colors } = useTheme();
   const { session } = useSession();
   const { activeId } = useActiveSpace();
+  const recording = useRecordingTutorial();
   const offline = useOffline();
   const syncNow = offline.syncNow;
   const [now, setNow] = useState(() => new Date());
@@ -121,15 +126,18 @@ function ClassicHome() {
   if (!activeId) return <SafeAreaView style={styles.safe} edges={["left", "right"]}><View style={styles.content}><Text color="textMuted">{text.loadingWorkspace}</Text></View></SafeAreaView>;
   return <SafeAreaView style={styles.safe} edges={["left", "right"]}>
     <GuideScrollView testID="home-content-scroll" style={{flex:1}} onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={[styles.content, { paddingBottom: 24 + dock }]} refreshControl={<RefreshControl refreshing={balanceQuery.refreshing || walletsQuery.refreshing || recentQuery.refreshing || analytics.refreshing} onRefresh={() => void refresh()} tintColor={colors.accent} />}>
+      <RecordingCard tutorial={recording} gutter={PAGE_GUTTER} />
       <SignInGreeting />
       {offline.status.kind === "offline" ? <Text variant="caption" color="attention">{text.offline}</Text> : null}
       {walletsQuery.error && wallets ? <Text variant="caption" color="attention">{text.staleWallets}</Text> : null}
       {analytics.error && analytics.data ? <Text variant="caption" color="attention">{text.staleAnalytics}</Text> : null}
       {currencyOptions.length > 1 ? <View style={styles.currencies}>{currencyOptions.map((c) => <Chip key={c} label={c} selected={currency === c} onPress={() => setChoice({ space: activeId, currency: c })} />)}</View> : null}
       <HeroBalance key={`${session?.user.id}:${activeId}`} preferenceScope={`${session?.user.id ?? "unknown"}.${activeId}`} wallets={wallets} currency={currency} fallback={balanceQuery.data ?? null} loading={!wallets && balanceQuery.loading} hideAdd={quickOn} onWalletChange={setShownWallet} cornerCurrency={currency} corner={<BudgetRing result={budget.data} currency={currency} now={now} error={budget.error} />} />
-      {/* New here: the tour comes straight after the setup step, above today's figures. */}
-      {config.growthOnboarding ? <GrowthHomeCard /> : null}
-        <GuidesHomeCard loaded={!walletsQuery.loading && !recentQuery.loading && !walletsQuery.error && !recentQuery.error} />
+      {/* New here: Automatic Tracking first, on its own. Once it is set up or its card is closed, the next steps and the tour. */}
+      {recording.first ? null : <>
+        {config.growthOnboarding ? <GrowthHomeCard /> : null}
+        <GuidesHomeCard loaded={!recording.closedNow && !walletsQuery.loading && !recentQuery.loading && !walletsQuery.error && !recentQuery.error} />
+      </>}
       <TodayStats currency={currency} today={currencyBlock(insights?.today,currency)} available={insights?.today.ok === true} pending={merged.todayPending && !analytics.error} />
       {session ? <ReportBanner userId={session.user.id} spaceId={activeId} /> : null}
       {plansVisible() && session ? <TrialHomeCard userId={session.user.id} spaceId={activeId} /> : null}
@@ -152,7 +160,7 @@ function ClassicHome() {
 }
 const useStyles = makeStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.background },
-  content: { paddingHorizontal: 20, paddingTop: 0, paddingBottom: 24, gap: 12, maxWidth: 480, width: "100%", alignSelf: "center" },
+  content: { paddingHorizontal: PAGE_GUTTER, paddingTop: 0, paddingBottom: 24, gap: 12, maxWidth: 480, width: "100%", alignSelf: "center" },
   currencies: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   period: { minHeight: 44, padding: 8, borderWidth: 1, borderColor: c.borderSubtle, borderRadius: 10, justifyContent: "center" },
 }));

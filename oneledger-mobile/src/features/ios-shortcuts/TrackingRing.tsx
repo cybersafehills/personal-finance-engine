@@ -1,20 +1,16 @@
 import Feather from "@expo/vector-icons/Feather";
 import { router } from "expo-router";
-import { Platform, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
 
 import { PressableScale } from "@/components/ds/PressableScale";
 import { HEADER_CONTROL } from "@/components/shell/HeaderButton";
-import { captureSupported, getCaptureHealth } from "@/features/capture/capture";
-import { healthDisplay } from "@/features/capture/health-display";
-import { useQuery } from "@/hooks/useQuery";
+import { useRecordingTutorial } from "@/features/guides/tutorial/useRecordingTutorial";
 import { useMotionReduced } from "@/motion/preferences";
 import { withAlpha } from "@/theme/alpha";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useMessages } from "@/i18n/messages";
-
-import { useTrackingDevice } from "./IosStatusCard";
 
 const SIZE = HEADER_CONTROL;
 const STROKE = 3;
@@ -26,28 +22,16 @@ const TURN = { from: { transform: [{ rotate: "0deg" }] }, to: { transform: [{ ro
  * Home's invitation to set up Automatic Tracking: a round button beside the
  * profile picture with a line running around it. The same on iPhone and
  * Android. Gone once tracking is set, and not shown while that is unknown,
- * so it never nags someone who is done.
+ * so it never nags someone who is done. Someone new is shown what it is first
+ * (the animated tutorial), then goes straight to setup.
  */
 export function TrackingRing() {
-  if (Platform.OS === "ios") return <IosRing />;
-  if (captureSupported) return <AndroidRing />;
-  return null;
+  const { setup, explain } = useRecordingTutorial();
+  if (setup.status !== "needed" && setup.status !== "started") return null;
+  return <Ring onPress={explain ?? (() => router.push(setup.route))} />;
 }
 
-function IosRing() {
-  const { data, loading, error } = useTrackingDevice();
-  if (loading || error || !data || (data.device?.status === "active" && data.finished)) return null;
-  return <Ring route="/shortcuts" />;
-}
-
-/** Android asks the capture engine itself; delivery trouble is shown on the status screen. */
-function AndroidRing() {
-  const { data, loading, error } = useQuery(getCaptureHealth);
-  if (loading || error || !data || healthDisplay(data.state).action === "none") return null;
-  return <Ring route="/connect" />;
-}
-
-function Ring({ route }: { route: "/shortcuts" | "/connect" }) {
+function Ring({ onPress }: { onPress(): void }) {
   const { colors } = useTheme();
   const reduced = useMotionReduced();
   const m = useMessages();
@@ -57,7 +41,7 @@ function Ring({ route }: { route: "/shortcuts" | "/connect" }) {
       accessibilityRole="button"
       accessibilityLabel={m.connect.tracking.ringLabel}
       accessibilityHint={m.connect.tracking.ringHint}
-      onPress={() => router.push(route)}
+      onPress={onPress}
       style={[styles.button, { backgroundColor: withAlpha(colors.brandAmber, 0.12) }]}
     >
       <Svg width={SIZE} height={SIZE} style={StyleSheet.absoluteFill} accessible={false}>

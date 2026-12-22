@@ -19,11 +19,11 @@ export const STEP_MS = 4200;
 const FILL = { from: { width: "0%" as const }, to: { width: "100%" as const } };
 
 /** Plays one walkthrough. Mount it with a new `key` to start another from its first step. */
-export function StepPlayer({ scenes, steps, words }: { scenes: Scene[]; steps: Step[]; words: QuickActionWords }) {
+export function StepPlayer({ scenes, steps, words, start = 0, onStep }: { scenes: Scene[]; steps: Step[]; words: QuickActionWords; /** The step to open on, for someone coming back. */ start?: number; /** Told each step as it is shown, so a place can be kept. */ onStep?: (index: number) => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const reduced = useMotionReduced();
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(start);
   const [wanted, setWanted] = useState(true);
   const [focused, setFocused] = useState(true);
   const [spoken, setSpoken] = useState(false);
@@ -47,6 +47,8 @@ export function StepPlayer({ scenes, steps, words }: { scenes: Scene[]; steps: S
     const timer = setTimeout(() => setIndex((now) => Math.min(now + 1, steps.length - 1)), STEP_MS);
     return () => clearTimeout(timer);
   }, [playing, index, take, steps.length]);
+
+  useEffect(() => { onStep?.(index); }, [index, onStep]);
 
   const go = (to: number) => { setWanted(false); setPressed(false); setIndex(to); };
   const toggle = () => {
