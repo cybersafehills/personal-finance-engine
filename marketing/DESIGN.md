@@ -47,7 +47,12 @@ Owner direction, 2026-12-08: after the walkthrough the home page has three scree
 sections: Save On (`#save-on`: offer, split detail, settings), sending (`#send`: one
 recipient field, QR and merchant poster in text; there is no camera screenshot) and
 payment links (`#get-paid`). Never publish a real or scannable request link or QR.
-Choosing "payer enters the amount" is web-only until the phone app ships it.
+"Payer enters the amount" is in both the web and phone apps (2026-12-21).
+
+Owner direction, 2026-12-21: the home page also presents the Minimal app style
+(`#minimal`, `iphone-minimal-*`) as a choice beside Classic with the same records,
+never as a separate product. It is phone only. Balances, totals and lists in every
+capture must show real figures: no hidden amounts, loading states or empty cards.
 
 ## Composition
 

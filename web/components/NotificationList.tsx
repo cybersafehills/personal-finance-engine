@@ -32,6 +32,9 @@ function hrefFor(n: NotificationRow): string | null {
       return n.resourceId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(n.resourceId)
         ? `/recurring#recurring-${n.resourceId}`
         : "/recurring";
+    case "report":
+      // A daily report opens itself; weekly and monthly summaries have no page of their own.
+      return n.resourceId ? `/reports/${n.resourceId}` : "/reports";
     case "campaign":
       return webPathForDestination(n.destination);
     default:

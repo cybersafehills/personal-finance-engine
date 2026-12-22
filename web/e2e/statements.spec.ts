@@ -5,6 +5,7 @@ import {
   ensureWorkspaceAndAccount,
   seedTransaction,
 } from "./seed";
+import { chooseAllAccounts } from "./statement-form";
 
 // PR5: the /reports/statements area - a landing/history list, a staged
 // generate flow (account -> period -> type -> preview -> generate), and a
@@ -74,10 +75,7 @@ test("generate a statement end to end, then find and download it", async ({ page
   // row, which flips the flow's default to a single account. The seeded
   // transactions are workspace-scoped and sourceless, so pick "All accounts"
   // explicitly (the radio only renders when >= 1 source exists).
-  const allAccounts = page.getByRole("radio", {
-    name: "All accounts (consolidated)",
-  });
-  if (await allAccounts.count()) await allAccounts.check();
+  await chooseAllAccounts(page);
 
   await page.getByLabel("Statement period").selectOption("this_month");
   await page.getByRole("button", { name: "Preview statement" }).click();

@@ -103,6 +103,12 @@ All user-linked rows cascade on account deletion (erasure test included).
 
 | Event key | Producer | State |
 |---|---|---|
+| `transaction.large` | triggers on `transactions` (each person's `alert_large_transaction_rwf`, RWF 100,000 by default; no imports, history, suspected duplicates or payments you typed in) | implemented, default in-app |
+| `goal.contribution` | trigger on `goal_contributions`; never the person who added it, and not on top of `goal.milestone` | implemented, default in-app |
+| `owner.transferred` | trigger on `workspace_memberships.role`, to or from Owner | implemented, always on |
+| `source.sharing_changed` | trigger on `source_space_links`; household members other than the account's owner | implemented, always on |
+| `report.daily` | trigger on `report_runs` for people with scheduled daily reports | implemented, default in-app |
+| `report.weekly`, `report.monthly` | `/api/cron/period-summaries`, needs `supabase/scheduling/activate_period_summaries.sql` | implemented, default in-app |
 | `goal.milestone` | trigger on `financial_goals.current_amount_minor` (25/50/75/90/100, highest crossed, once per goal+threshold) | implemented, in default in-app set |
 | `engagement.campaign` | campaign run | implemented, dark |
 | existing keys | unchanged | unchanged |
