@@ -84,5 +84,9 @@
         "buildFromSource": ["expo-image-manipulator"]
       }
     }
+  },
+  "overrides": {
+    "plist": "^5.0.1",
+    "parse5": "^8.1.1"
   }
 }
