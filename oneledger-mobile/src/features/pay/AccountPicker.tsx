@@ -114,7 +114,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   card: { minHeight: 64, paddingVertical: 10, borderColor: c.borderSubtle, backgroundColor: c.background },
   single: { textAlign: "center" },
   grow: { flex: 1, minWidth: 0 },
-  field: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 48, paddingHorizontal: 14, borderRadius: radii.card, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface },
+  field: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 48, paddingHorizontal: 14, borderRadius: radii.card, borderWidth: 1, borderColor: c.fieldBorder, backgroundColor: c.surface },
   pressed: { backgroundColor: c.accentBg },
   scrim: { flex: 1, justifyContent: "center", backgroundColor: "rgba(0,0,0,0.4)", padding: space[6] },
   menu: { width: "100%", maxWidth: 420, maxHeight: "70%", alignSelf: "center", padding: space[4], gap: space[2], borderRadius: 20, backgroundColor: c.surface },

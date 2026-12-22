@@ -63,7 +63,7 @@ export function JourneyVerifyEmail() {
       <Problem>{problem}</Problem>
       {note ? <Text variant="label" style={sky} accessibilityLiveRegion="polite">{note}</Text> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={resendLabel} accessibilityState={{ disabled: offResend }} disabled={offResend} onPress={resend} style={styles.resend}>
-        <Text variant="label" style={offResend ? sky : styles.link}>{resendLabel}</Text>
+        <Text variant="label" style={offResend ? sky : [styles.link, sky]}>{resendLabel}</Text>
       </Pressable>
     </JourneyFrame>
   );
@@ -71,10 +71,11 @@ export function JourneyVerifyEmail() {
 
 const styles = StyleSheet.create({
   code: { flexDirection: "row", gap: 6, marginTop: 18 },
-  box: { flex: 1, minHeight: 50, borderRadius: 10, borderWidth: 1.5, borderColor: c.sand, backgroundColor: c.paper, alignItems: "center", justifyContent: "center" },
+  box: { flex: 1, minHeight: 50, borderRadius: 10, borderWidth: 1.5, borderColor: c.edge, backgroundColor: c.paper, alignItems: "center", justifyContent: "center" },
   next: { borderColor: c.amber, borderWidth: 2 },
   digit: { color: c.paperInk, fontFamily: fonts.bold, fontSize: 20, lineHeight: 26 },
   input: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, opacity: HIDDEN_FIELD_OPACITY, color: "transparent", backgroundColor: "transparent", fontSize: 1, letterSpacing: 0 },
-  link: { color: c.amber },
+  // The sky's own ink: amber is too faint on the pale morning.
+  link: { textDecorationLine: "underline" },
   resend: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
 });

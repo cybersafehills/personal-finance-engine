@@ -211,7 +211,7 @@ function SetupForm() {
               <View style={styles.list}>
                 {(Platform.OS === "android" ? m.androidSteps : m.iosSteps).map((t, i) => (
                   <View key={t} style={styles.stepRow}>
-                    <View style={styles.num}><Text variant="caption" color="onSolid">{i + 1}</Text></View>
+                    <View style={styles.num}><Text variant="caption" color="onAmber">{i + 1}</Text></View>
                     <Text variant="bodyStrong" style={styles.flex}>{t}</Text>
                   </View>
                 ))}
@@ -280,11 +280,11 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   list: { gap: space[2] },
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
   zoneRow: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 60, paddingHorizontal: space[4], borderRadius: radii.card, borderWidth: 1.5, borderColor: colors.borderSubtle, backgroundColor: colors.surface },
-  // Dark orange text on a pale orange pill: readable, and the same orange as the button below.
+  // Dark brown on a pale orange pill: the button's own orange is too faint for small text here.
   badge: { alignSelf: "flex-start", paddingHorizontal: space[3], paddingVertical: 6, borderRadius: 999, backgroundColor: colors.moneyRequestBg },
-  badgeText: { color: colors.moneyRequest },
+  badgeText: { color: colors.insightInk },
   stepRow: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[4], borderRadius: radii.card, backgroundColor: colors.background },
-  num: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.moneyRequestSolid },
+  num: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.brandAmber },
   footer: { paddingHorizontal: space[6], paddingTop: space[3], paddingBottom: space[2], gap: space[1], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle, backgroundColor: colors.surface, maxWidth: 560, width: "100%", alignSelf: "center" },
 }));
 
