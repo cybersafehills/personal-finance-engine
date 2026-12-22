@@ -59,7 +59,7 @@ it("shows yearly when the saved monthly was only our suggestion",async()=>{
   await waitFor(()=>expect(screen.getByRole("radio",{name:"Yearly, $26.99 per year"}).props.accessibilityState.checked).toBe(true));
 });
 
-it("opens on Personal whatever was recommended, and shows the X after 15 seconds with Continue with Free there from the start",async()=>{
+it("opens on Personal whatever was recommended, with the X and Continue with Free there from the start",async()=>{
   mockSource="recommended";
   setParams({context:"onboarding",activation:"first_balance"});
   jest.useFakeTimers();
@@ -68,11 +68,7 @@ it("opens on Personal whatever was recommended, and shows the X after 15 seconds
     const pass=(ms:number)=>act(async()=>{jest.advanceTimersByTime(ms);});
     await pass(0);
     expect(screen.getByRole("header",{name:"OneLedger Personal"})).toBeTruthy();
-    expect(screen.queryByRole("button",{name:"Close plans"})).toBeNull();
     expect(screen.getByRole("button",{name:"Continue with Free"})).toBeTruthy();
-    await pass(14_900);
-    expect(screen.queryByRole("button",{name:"Close plans"})).toBeNull();
-    await pass(200);
     await fireEvent.press(screen.getByRole("button",{name:"Close plans"}));
     await pass(0);
     // Closing goes on to the wallets, not straight into the app.

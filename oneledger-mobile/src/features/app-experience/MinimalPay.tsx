@@ -11,6 +11,8 @@ import { getPaymentActivity, paymentHint, type PaymentRow } from "@/features/pay
 import { launchPayAction } from "@/features/pay/launch-action";
 import { actionAvailableHere, LAUNCHER_ACTIONS, type LauncherAction } from "@/features/pay/launcher";
 import { FoldFigure } from "@/components/brand/FoldFigure";
+import { RecordingCard } from "@/features/guides/tutorial/RecordingCard";
+import { useRecordingTutorial } from "@/features/guides/tutorial/useRecordingTutorial";
 import { HomeLink, HomeSection } from "@/features/home/HomeCards";
 import { PartnerHomePlacement } from "@/features/partners/PartnerOfferCard";
 import { loadQuickContacts, type QuickContact } from "@/features/pay/quick-contacts";
@@ -22,6 +24,7 @@ import { useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { useQuery } from "@/hooks/useQuery";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/typography";
+import { space } from "@/theme/tokens";
 import { useMessages } from "@/i18n/messages";
 
 import { useFavorites } from "./favorites";
@@ -85,6 +88,7 @@ export function MinimalPay() {
   const { colors } = useTheme();
   const { payConfig, configLoaded, assistedOn } = useNavigationChrome();
   const { activeId } = useActiveSpace();
+  const recording = useRecordingTutorial();
   const favorites = useFavorites();
   const { amountsHidden } = usePrivacy();
   const msg = useMessages();
@@ -106,6 +110,7 @@ export function MinimalPay() {
   if (!payConfig) {
     return (
       <Screen edges={["left", "right"]}>
+        <RecordingCard tutorial={recording} gutter={space[4]} top={space[3]} />
         {!configLoaded ? (
           <Text variant="label" color="textMuted" accessibilityRole="alert">
             {msg.common.loading}
@@ -133,6 +138,7 @@ export function MinimalPay() {
 
   return (
     <Screen edges={["left", "right"]}>
+      <RecordingCard tutorial={recording} gutter={space[4]} top={space[3]} />
       {/* No search or Scan here: the orange Pay button opens both, one tap away. Home is for paying again.
           Sections stand apart with room between them: Minimal is about space, not density. */}
       <View style={styles.page}>

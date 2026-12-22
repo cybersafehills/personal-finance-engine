@@ -53,6 +53,12 @@ export function hitSlopFor(visualHeight: number) {
 /** User-selected avatar backgrounds keep a fixed accessible ink pairing in both themes. */
 export const AVATAR_COLORS = { indigo: { bg: '#E9EEFF', ink: '#334D9F' }, mint: { bg: '#DFF5EC', ink: '#176952' }, peach: { bg: '#FFF0DE', ink: '#9B520B' }, rose: { bg: '#FCE7EF', ink: '#993658' }, lilac: { bg: '#EFE7FF', ink: '#6540A3' } } as const;
 export const NAVIGATION_DIVIDER = "#000000";
+/** Apple's Shortcuts app as drawn in the tracking setup. A picture of Apple's light screen, so it looks the same in both themes. */
+export const APPLE_SHORTCUTS = {
+  page: "#F2F2F7", card: "#FFFFFF", button: "#FAFAFC", ink: "#000000", grey: "#8A8A8E", line: "#DEDEE2", dash: "#D3D3D8", banner: "#E3E3E8",
+  green: "#34C759", off: "#BDBDC2", bubbleOff: "#B4B4B8", blue: "#0A84FF", pill: "#E9F5FF", icon: "#AA8E6F", frame: "#1B1C1F", press: "rgba(17, 17, 17, 0.12)",
+  orange: "#FF9500", mail: "#5AC8FA", tile: "#87929B", folder: "#BE7FF0", panel: "#EDEDEF", field: "#D1D1D3", shade: "rgba(0, 0, 0, 0.22)", chevron: "#C4C4C7",
+} as const;
 /** The style picker's gesture hint sits on screenshots of both themes, so it keeps a fixed white and black. */
 export const HINT_LIGHT = "#FFFFFF";
 export const HINT_INK = "#111111";

@@ -119,6 +119,29 @@ describe("buying", () => {
     const { store } = await open(phone({ purchase: jest.fn(async () => ({ status: "purchased", transaction: tx({ productId: "me.oneledger.vip.yearly" }) })) }));
     expect(await store.purchase(VIP, "s")).toEqual({ status: "scheduled" });
   });
+  describe("when Apple answers with the subscription that is still running", () => {
+    const running = () => phone({ purchase: jest.fn(async () => ({ status: "purchased", transaction: tx({ productId: "me.oneledger.vip.yearly" }) })) });
+    it("says it changes at renewal when the server already holds that subscription", async () => {
+      submit = reply(200, { ok: true, status: "duplicate", detail: "purchase" });
+      expect(await (await open(running())).store.purchase(VIP, "s")).toEqual({ status: "scheduled" });
+    });
+    it("says the payment is held, not that the plan changes at renewal, when the server stored nothing", async () => {
+      submit = reply(200, { ok: true, status: "skipped", detail: "sandbox_space_not_allowed" });
+      expect(await (await open(running())).store.purchase(VIP, "s")).toMatchObject({ status: "processing", message: expect.stringMatching(/couldn't add it to this Space/) });
+    });
+    it("says the subscription belongs to another account", async () => {
+      submit = reply(409, { ok: false, error: "belongs_to_another_account" });
+      expect(await (await open(running())).store.purchase(VIP, "s")).toMatchObject({ status: "processing", message: expect.stringMatching(/different OneLedger account/) });
+    });
+    it("still says it changes at renewal while the server cannot be reached", async () => {
+      submit = { kind: "network" };
+      expect(await (await open(running())).store.purchase(VIP, "s")).toEqual({ status: "scheduled" });
+    });
+  });
+  it("says a payment for another account belongs to that account", async () => {
+    submit = reply(409, { ok: false, error: "belongs_to_another_account" });
+    expect(await (await open()).store.purchase(VIP, "s")).toMatchObject({ status: "processing", message: expect.stringMatching(/different OneLedger account/) });
+  });
   it("says so when a payment is held for review instead of calling it active", async () => {
     submit = reply(200, { ok: true, status: "skipped", detail: "duplicate_subscription_for_space" });
     expect(await (await open()).store.purchase(VIP, "s")).toMatchObject({ status: "processing", message: expect.stringMatching(/Contact support/) });
