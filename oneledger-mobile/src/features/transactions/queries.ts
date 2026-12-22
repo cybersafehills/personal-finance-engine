@@ -251,8 +251,14 @@ export async function getTransactionById(id: string): Promise<TransactionRow | n
   const local = readableDb();
   if (local) {
     const row = await getLocalTransaction(local, id);
-    return row ? fromLocal(row) : null;
+    if (row) return fromLocal(row);
+    // Merged and voided rows are not kept on the phone, but can still be opened.
+    return getServerTransaction(id).catch(() => null);
   }
+  return getServerTransaction(id);
+}
+
+async function getServerTransaction(id: string): Promise<TransactionRow | null> {
   const { data, error } = await client()
     .from("transactions")
     .select(COLUMNS)
@@ -285,6 +291,7 @@ export async function getReviewQueue(): Promise<TransactionRow[]> {
     .from("transactions")
     .select(COLUMNS)
     .in("category_decision_status", REVIEW_STATUSES)
+    .neq("dedupe_state", "merged")
     .order("occurred_at", { ascending: false })
     .limit(100);
   if (error) throw new QueryError(error.message);

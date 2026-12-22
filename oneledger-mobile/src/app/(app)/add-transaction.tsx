@@ -15,6 +15,7 @@ import {
   type ManualTransactionType,
   type When,
 } from "@/features/manual/input";
+import { getCorrectionDraft } from "@/features/transactions/void";
 import { useQuery } from "@/hooks/useQuery";
 import { listLocalAccounts, recordManualTransaction } from "@/offline/local-store";
 import { useOffline } from "@/offline/offline-context";
@@ -42,7 +43,7 @@ export default function AddTransaction() {
   const t = msg.activity.manual;
   const { data: accounts, loading, error, refresh } = useQuery(loadAccounts);
 
-  const params = useLocalSearchParams<{accountId?:string;entry?:string}>();
+  const params = useLocalSearchParams<{accountId?:string;entry?:string;correct?:string}>();
   const [accountId, setAccountId] = useState<string | null>(typeof params.accountId === "string" ? params.accountId : null);
   const [type, setType] = useState<ManualTransactionType>(params.entry === "income" ? "money_received" : "merchant_payment");
   const [direction, setDirection] = useState<"in" | "out">(params.entry === "income" ? "in" : "out");
@@ -58,11 +59,29 @@ export default function AddTransaction() {
   const inFlight = useRef(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // "Add it again, corrected": the form starts from the voided entry, once.
+  const correctId = typeof params.correct === "string" ? params.correct : null;
+  const loadDraft = useCallback(async () => (correctId ? getCorrectionDraft(correctId) : null), [correctId]);
+  const { data: draft, loading: draftLoading } = useQuery(loadDraft);
+  const [draftUsed, setDraftUsed] = useState(false);
+  if (draft && !draftUsed) {
+    setDraftUsed(true);
+    setAccountId(draft.accountId);
+    setDirection(draft.direction);
+    setType(draft.transactionType);
+    setAmountText(draft.amountText);
+    setFeeText(draft.feeText);
+    setWhenKind("custom");
+    setDateText(draft.dateText);
+    setTimeText(draft.timeText);
+    setCounterparty(draft.counterpartyName);
+    setNotes(draft.notes);
+  }
 
-  if (!accounts) {
+  if (!accounts || (correctId && draftLoading && !draft)) {
     return (
       <Screen>
-        {loading ? (
+        {loading || accounts ? (
           <SkeletonRows count={4} label={t.loadingAccounts} />
         ) : (
           <EmptyState

@@ -57,6 +57,7 @@ function AppStack() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         {/* Screens whose body has no ScreenHeader get their title here. */}
         <Stack.Screen name="transaction/[id]" options={{ title: t.transaction }} />
+        <Stack.Screen name="voided-transactions" />
         <Stack.Screen name="cash-flow" options={{ title: t.cashFlow }} />
         <Stack.Screen name="category/[id]" options={{ title: t.chooseCategory }} />
         <Stack.Screen name="shortcuts" options={{ title: t.shortcuts }} />

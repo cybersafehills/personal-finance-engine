@@ -33,6 +33,8 @@ import {
   getWorkspaceTags,
 } from "../../../lib/transaction-tags";
 import { TransactionDuplicateSection } from "../../../components/TransactionDuplicateSection";
+import { TransactionVoidSection } from "../../../components/TransactionVoidSection";
+import { getTransactionVoidState } from "../../../lib/transaction-void";
 import { UtilityTokenReveal } from "../../../components/UtilityTokenReveal";
 import { getUtilityTokenMeta, utilityTokenFeatureOn } from "../../../lib/sensitive/utility-token";
 
@@ -104,8 +106,10 @@ export default async function TransactionDetailPage({
     if (userId === selfUserId) return "You";
     return "A member";
   };
+  const voidState = await getTransactionVoidState(id);
+  const voided = voidState?.voided != null;
   const needsAttention =
-    spaceContext != null && spaceContext.allocationStatus !== "allocated";
+    !voided && spaceContext != null && spaceContext.allocationStatus !== "allocated";
   const transactionEffectMinor = canSplit
     ? Math.abs(Number(transaction.principal_effect_rwf) + Number(transaction.fee_effect_rwf))
     : 0;
@@ -117,7 +121,9 @@ export default async function TransactionDetailPage({
         ? -transaction.amount_rwf
         : 0;
 
-  const settlement = settlementBadge(transaction);
+  const settlement = voided
+    ? { label: "Voided", variant: "neutral" as const }
+    : settlementBadge(transaction);
 
   // "Pay <name> again" - only when assisted Pay is on for the active
   // workspace and the transaction carries a reusable send target
@@ -139,7 +145,7 @@ export default async function TransactionDetailPage({
     }
   })();
   const payAgainHref =
-    payAgainTarget && isAssistedPayEnabled(await getActiveWorkspaceId())
+    payAgainTarget && !voided && isAssistedPayEnabled(await getActiveWorkspaceId())
       ? `/pay/new/${payAgainTarget.type}?${payAgainTarget.param}${
           transaction.counterparty_name
             ? `&name=${encodeURIComponent(transaction.counterparty_name)}`
@@ -185,6 +191,10 @@ export default async function TransactionDetailPage({
           </div>
         )}
       </section>
+
+      {voided && voidState && (
+        <TransactionVoidSection transactionId={transaction.id} state={voidState} />
+      )}
 
       {payAgainHref && (
         <Link
@@ -351,13 +361,13 @@ export default async function TransactionDetailPage({
           {latestDecision?.decision_reason ??
             reasonToSentence(transaction.category_source)}
         </p>
-        <CategoryCorrectionForm
+        {!voided && <CategoryCorrectionForm
           transactionId={transaction.id}
           currentCategory={transaction.category}
           currentSubcategory={transaction.subcategory}
           counterpartyName={transaction.counterparty_name}
           categorySuggestions={categorySuggestions}
-        />
+        />}
         {categoryHistory.length > 1 && (
           <div className="mt-3 border-t border-border-subtle pt-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
@@ -409,7 +419,7 @@ export default async function TransactionDetailPage({
         />
       </section>
 
-      {isHousehold && spaceContext && (
+      {isHousehold && spaceContext && !voided && (
         <section
           aria-label="Attribution"
           className="rounded-card border border-border-subtle bg-surface p-4"
@@ -452,6 +462,10 @@ export default async function TransactionDetailPage({
             existingSplits={splits}
           />
         </section>
+      )}
+
+      {!voided && voidState && (
+        <TransactionVoidSection transactionId={transaction.id} state={voidState} />
       )}
     </div>
     </SenderPhotosScope>

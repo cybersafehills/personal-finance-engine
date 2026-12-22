@@ -119,6 +119,8 @@ export async function getTransaction(
     )
     .eq("workspace_id", workspaceId)
     .eq("id", id)
+    // As in the list: merged and voided rows are not transactions any more.
+    .neq("dedupe_state", "merged")
     .maybeSingle();
   return data ? txnRow(data) : null;
 }
