@@ -216,3 +216,13 @@ with two more days to catch up. Needs migration `20270408000000`, the deployed
 route and `call_report_cron_route`. One alert per person, Space and period.
 
 Rollback: `select cron.unschedule('period-summaries');`
+
+## Phone push alerts (`activate_push_notifications.sql`)
+
+One tick (`push-notifications-tick`, every minute) that POSTs the
+`send-push-notifications` Edge Function through its own helper,
+`call_push_sender()`, with the `notification_cron_secret` Vault entry. The function
+sends nothing until `PUSH_NOTIFICATIONS_ENABLED=true`. Follow the full order in
+`docs/mobile-push.md`; `send_test_push.sql` sends one test alert to one account.
+
+Rollback: run `deactivate_push_notifications.sql`.
