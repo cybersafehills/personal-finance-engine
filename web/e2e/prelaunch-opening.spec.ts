@@ -6,9 +6,9 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import { assertNotProductionSupabaseUrl } from "./production-guard";
 
-// Launch-day rehearsal for the pre-launch hold: someone who signed up DURING
-// the countdown (server A, hold active) can, after the cutoff (server B, the
-// same database with only the launch instant moved into the past), receive a
+// Launch rehearsal for the pre-launch hold: someone who signed up DURING
+// the hold can, after the launch switch is flipped (setLaunched below, the
+// row the console's Launch page changes; both servers read it uncached), receive a
 // real confirmation email, verify, and enter their ORIGINAL account and
 // workspace - with no second signup. Verification mail comes from Supabase
 // Auth's own SMTP (local mail catcher); countdown mail from the Resend
@@ -118,11 +118,23 @@ const runOpening = (query = "") =>
     async (r) => ({ status: r.status, body: (await r.json()) as Record<string, unknown> }),
   );
 
-test.beforeEach(() => {
+// The console's launch switch (public.platform_launch_state). Both servers read it uncached.
+async function setLaunched(launched: boolean) {
+  const { error } = await admin().from("platform_launch_state").update({
+    launched,
+    launched_at: launched ? new Date().toISOString() : null,
+    updated_at: new Date().toISOString(),
+  }).eq("singleton", true);
+  expect(error).toBeNull();
+}
+
+test.beforeEach(async () => {
   countdownMail.length = 0;
+  await setLaunched(false);
 });
 
 test.afterAll(async () => {
+  await setLaunched(false);
   const db = admin();
   for (const email of created) {
     const user = await findUser(email);
@@ -152,9 +164,10 @@ test("a countdown signup verifies after the cutoff and enters the SAME account a
   await page.goto(`${BEFORE}/`);
   await expect(page).toHaveURL(/\/login/);
 
-  // The job refuses to send while the hold is still active (server A).
+  // The job refuses to send until someone flips the launch switch.
   const early = await fetch(`${BEFORE}/api/cron/prelaunch-opening`, { method: "POST", headers: CRON });
   expect(early.status).toBe(409);
+  await setLaunched(true);
 
   // After the cutoff: unauthenticated callers are refused; a dry run lists but sends nothing.
   expect((await fetch(`${AFTER}/api/cron/prelaunch-opening`, { method: "POST" })).status).toBe(401);
@@ -207,6 +220,7 @@ test("a held account that signs in after launch gets a fresh confirmation and ca
   const email = newEmail();
   await signUpOnCountdown(page, email);
   const before = (await findUser(email))!;
+  await setLaunched(true);
 
   // Never received the opening email: sign in with the right password.
   await page.goto(`${AFTER}/login`);
@@ -227,6 +241,7 @@ test("a held account that signs in after launch gets a fresh confirmation and ca
 test("a wrong link is recoverable and a wrong password gets no email", async ({ page }) => {
   const email = newEmail();
   await signUpOnCountdown(page, email);
+  await setLaunched(true);
 
   await page.goto(`${AFTER}/auth/confirm?token_hash=not-a-real-token&type=email`);
   await page.getByRole("button", { name: "Confirm my email" }).click();
@@ -241,6 +256,7 @@ test("a wrong link is recoverable and a wrong password gets no email", async ({ 
 });
 
 test("existing verified users and fresh post-cutoff signups still work", async ({ page }) => {
+  await setLaunched(true);
   const db = admin();
   const verified = newEmail();
   const { error } = await db.auth.admin.createUser({ email: verified, password: PASSWORD, email_confirm: true });

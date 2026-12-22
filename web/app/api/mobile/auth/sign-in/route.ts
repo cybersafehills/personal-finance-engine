@@ -1,7 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 
-import { isHeldAccount, isPrelaunchHoldActive } from "../../../../../lib/prelaunch";
+import { prelaunchHoldActive } from "../../../../../lib/launch-state";
+import { isHeldAccount } from "../../../../../lib/prelaunch";
 import { passwordSignIn } from "../../../../../lib/auth/password-sign-in";
 import {
   allowedCorsOrigin,
@@ -93,9 +94,9 @@ export async function POST(request: NextRequest) {
   // Pre-launch hold (lib/prelaunch.ts): a held account gets a clear refusal,
   // not an "email not confirmed" message and never a token.
   if (
-    isPrelaunchHoldActive() &&
     ((!result.ok && /not confirmed/i.test(result.error)) ||
-      (result.ok && isHeldAccount(result.session?.user.app_metadata)))
+      (result.ok && isHeldAccount(result.session?.user.app_metadata))) &&
+    await prelaunchHoldActive()
   ) {
     return json(request, {
       ok: false,
