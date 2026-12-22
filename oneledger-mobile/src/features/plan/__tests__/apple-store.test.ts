@@ -121,6 +121,10 @@ describe("buying", () => {
   });
   describe("when Apple answers with the subscription that is still running", () => {
     const running = () => phone({ purchase: jest.fn(async () => ({ status: "purchased", transaction: tx({ productId: "me.oneledger.vip.yearly" }) })) });
+    it("says it changes at renewal when the server already holds that subscription", async () => {
+      submit = reply(200, { ok: true, status: "duplicate", detail: "purchase" });
+      expect(await (await open(running())).store.purchase(VIP, "s")).toEqual({ status: "scheduled" });
+    });
     it("says the payment is held, not that the plan changes at renewal, when the server stored nothing", async () => {
       submit = reply(200, { ok: true, status: "skipped", detail: "sandbox_space_not_allowed" });
       expect(await (await open(running())).store.purchase(VIP, "s")).toMatchObject({ status: "processing", message: expect.stringMatching(/couldn't add it to this Space/) });
