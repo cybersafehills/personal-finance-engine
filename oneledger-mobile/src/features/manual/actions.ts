@@ -36,15 +36,23 @@ export async function listManualAccounts(): Promise<ManualAccount[]> {
     }));
 }
 
+/** Chosen once per entry and sent again unchanged on every retry of it. */
+export type ManualEntryIds = { opId: string; transactionId: string };
+
 /**
- * Creates the transaction through create_manual_transaction and returns its
- * id. Signed-in users cannot INSERT into `transactions` directly (ingestion is
+ * Creates the transaction through sync_create_manual_transaction and returns its
+ * id. The ids make a retry safe: if the first try reached the server and only
+ * the answer was lost, the server returns that same entry instead of a second one. Signed-in users cannot INSERT into `transactions` directly (ingestion is
  * the only writer); this function is the one audited path. It checks the
  * caller owns the account's workspace and re-validates every field.
  */
-export async function createManualTransaction(args: ManualTransactionArgs): Promise<string> {
+export async function createManualTransaction(args: ManualTransactionArgs, ids: ManualEntryIds): Promise<string> {
   if (!supabase) throw new ManualEntryError(getMessages().account.manual.notConnected);
-  const { data, error } = await supabase.rpc("create_manual_transaction", args);
+  const { data, error } = await supabase.rpc("sync_create_manual_transaction", {
+    p_op_id: ids.opId,
+    p_id: ids.transactionId,
+    ...args,
+  });
   if (error || !data) {
     const message = error?.message ?? "";
     throw new ManualEntryError(
@@ -55,5 +63,5 @@ export async function createManualTransaction(args: ManualTransactionArgs): Prom
           : getMessages().account.manual.saveFailed,
     );
   }
-  return data as string;
+  return ids.transactionId;
 }

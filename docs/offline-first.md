@@ -59,7 +59,8 @@ Screens → queries.ts / add-transaction (domain functions)
 Local balance semantics (`offline/balance.ts`): **confirmed** (provider
 `balance_after` on the newest *synced* row) is shown separately from the
 **pending effect** of unsynced local entries; the Home card labels the sum as an
-estimate. Failed entries are excluded; each row counts once. No confirmed balance
+estimate. A category edit on a record the server already has is not a pending
+effect. Failed entries are excluded; each row counts once. No confirmed balance
 → no estimate (never a made-up zero).
 
 Pay / USSD / scan-to-pay screens are untouched and remain online: a payment
@@ -168,8 +169,10 @@ No last-write-wins anywhere.
   locally once the server records them and the next pull runs. A message
   captured offline therefore does not change local totals until delivered.
   iOS offers no inbox access; Shortcuts remain the compliant path.
-* **Hard deletes** on the server aren't in the feed (merges are). A periodic full
-  reconcile is the follow-up; "reset cursor" exists.
+* **Hard deletes** on the server aren't in the feed (merges are). After a complete
+  pull, at most every 15 minutes, the device asks `sync_visible_transaction_ids`
+  which of its synced records still exist and removes the rest. A failed or partial
+  check removes nothing, and a record with a waiting change is always kept.
 * **Key loss / reinstall** loses unsynced entries (the key is deliberately
   device-only). Mitigation: sync runs on every save when online.
 * **Cannot run in Expo Go.** Needs a development/preview build (new native

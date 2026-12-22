@@ -19,6 +19,16 @@ describe("sumLifetimeFlow", () => {
   });
 });
 
+it("OL-IOS-030: leaves out moves between the person's own wallets, like the web", () => {
+  expect(
+    sumLifetimeFlow([
+      { direction: "out", principal_effect_rwf: -1000, fee_effect_rwf: 0, is_own_transfer: false },
+      { direction: "out", principal_effect_rwf: -5000, fee_effect_rwf: 0, is_own_transfer: true },
+      { direction: "in", principal_effect_rwf: 5000, fee_effect_rwf: 0, is_own_transfer: true },
+    ]),
+  ).toEqual({ sentRwf: 1000, receivedRwf: 0, count: 1 });
+});
+
 describe("dates and info text", () => {
   it("formats DD/MM/YYYY and rejects bad input", () => {
     expect(formatDdMmYyyy("2026-09-04T08:00:00Z")).toBe("04/09/2026");

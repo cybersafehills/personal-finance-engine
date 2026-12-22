@@ -283,6 +283,26 @@ export async function applyServerPage(
   return { stored, removed, skippedLocal };
 }
 
+/** Records the server is known to have and this device owes nothing on. */
+export async function listSyncedIds(db: SqlDb): Promise<string[]> {
+  return (await db.all<{ id: string }>("SELECT id FROM transactions WHERE sync_state = 'synced' ORDER BY id")).map((r) => r.id);
+}
+
+/** Drops records the server no longer has. One with a change still waiting is kept for the person to decide. */
+export async function removeMissing(db: SqlDb, ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0;
+  let removed = 0;
+  await db.transaction(async (tx) => {
+    for (const id of ids) {
+      const row = await tx.get<{ id: string }>("SELECT id FROM transactions WHERE id = ? AND sync_state = 'synced'", [id]);
+      if (!row) continue;
+      await tx.run("DELETE FROM transactions WHERE id = ?", [id]);
+      removed += 1;
+    }
+  });
+  return removed;
+}
+
 export type Cursor = { updatedAt: string | null; id: string | null; lastSyncedAt: string | null; complete: boolean };
 
 export async function getCursor(db: SqlDb, stream: string): Promise<Cursor> {

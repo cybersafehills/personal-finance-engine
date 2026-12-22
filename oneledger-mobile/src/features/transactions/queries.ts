@@ -5,7 +5,7 @@ import { kigaliDateKey, kigaliDayBoundsUtc } from "@/lib/kigali-time";
 import { NO_FILTERS, periodStartUtc, type TransactionFilters } from "./filters";
 import { sumLifetimeFlow, type LifetimeFlow, type LifetimeRow } from "./lifetime";
 import { pickPlausibleBalance, safeSearchTerm, sumTodayTotals } from "./display";
-import { computeLocalBalance } from "@/offline/balance";
+import { computeLocalBalance, serverHasRecord } from "@/offline/balance";
 import { getLocalTransaction, listLocalTransactions, type LocalTransaction } from "@/offline/local-store";
 import { readableDb } from "@/offline/runtime";
 
@@ -94,13 +94,13 @@ export async function getCurrentBalance(workspaceId?: string | null): Promise<Cu
   if (local) {
     const rows = await local.all<{
       id: string; occurred_at: string; balance_after_rwf: number | null; principal_effect_rwf: number | null;
-      fee_effect_rwf: number | null; settlement_state: string | null; sync_state: string; direction: string; dedupe_state: string;
+      fee_effect_rwf: number | null; settlement_state: string | null; sync_state: string; server_updated_at: string | null; direction: string; dedupe_state: string;
     }>(
-      `SELECT id, occurred_at, balance_after_rwf, principal_effect_rwf, fee_effect_rwf, settlement_state, sync_state, direction, dedupe_state FROM transactions WHERE dedupe_state <> 'merged' AND currency = 'RWF' ${workspaceId ? "AND workspace_id = ?" : ""} ORDER BY occurred_at DESC, id DESC`,
+      `SELECT id, occurred_at, balance_after_rwf, principal_effect_rwf, fee_effect_rwf, settlement_state, sync_state, server_updated_at, direction, dedupe_state FROM transactions WHERE dedupe_state <> 'merged' AND currency = 'RWF' ${workspaceId ? "AND workspace_id = ?" : ""} ORDER BY occurred_at DESC, id DESC`,
       workspaceId ? [workspaceId] : [],
     );
     const confirmedRows = rows
-      .filter((r) => r.sync_state === "synced" && r.balance_after_rwf !== null)
+      .filter((r) => serverHasRecord(r) && r.balance_after_rwf !== null)
       .slice(0, 5)
       .map((r) => ({ ...r, balance_after_rwf: r.balance_after_rwf as number }));
     const confirmed = pickPlausibleBalance(confirmedRows);
@@ -308,7 +308,9 @@ export type LifetimeTotals = LifetimeFlow & { accountCreatedIso: string | null }
 
 /**
  * All-time totals sent and received (web `getLifetimeFlowTotals`): settled
- * transactions, merged duplicates excluded. Read a page at a time because the
+ * transactions, merged duplicates and moves between the person's own wallets
+ * excluded. The view, not the table: only it says which rows are such moves.
+ * Read a page at a time because the
  * API returns at most 1,000 rows per request; summing one request would
  * silently stop at 1,000 transactions.
  */
@@ -317,8 +319,8 @@ export async function getLifetimeFlowTotals(workspaceId?: string | null): Promis
   const db = client();
   const rows = await readAllById<LifetimeRow>((after) => {
     let query = db
-      .from("transactions")
-      .select("id, direction, principal_effect_rwf, fee_effect_rwf")
+      .from("financial_activity_v")
+      .select("id, direction, principal_effect_rwf, fee_effect_rwf, is_own_transfer")
       .eq("settlement_state", "settled")
       .eq("currency", "RWF")
       .neq("dedupe_state", "merged")
