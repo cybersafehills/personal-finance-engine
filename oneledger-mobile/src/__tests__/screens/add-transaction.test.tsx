@@ -17,6 +17,9 @@ jest.mock("@/features/manual/actions", () => {
   };
 });
 
+const mockSimilar = jest.fn();
+jest.mock("@/features/manual/similar", () => ({ findSimilarEntries: (...args: unknown[]) => mockSimilar(...args) }));
+
 const momo = { id: "acct-1", name: "MTN MoMo", workspaceId: "w1", currency: "RWF" };
 const euro = { id: "acct-2", name: "Euro savings", workspaceId: "w1", currency: "EUR" };
 
@@ -24,6 +27,8 @@ beforeEach(() => {
   resetRouterMock();
   mockListAccounts.mockReset();
   mockCreate.mockReset();
+  mockSimilar.mockReset();
+  mockSimilar.mockResolvedValue([]);
 });
 
 describe("Add transaction screen", () => {
@@ -156,5 +161,45 @@ describe("Add transaction screen", () => {
     mockListAccounts.mockRejectedValue(new Error("network"));
     await render(<AddTransaction />);
     expect(await screen.findByText("Try again")).toBeTruthy();
+  });
+
+  describe("when the payment may already be recorded", () => {
+    const captured = { id: "sms-1", counterparty: "KIGALI FRESH", source: "mtn_momo", occurredAt: "2026-12-01T10:00:00.000Z" };
+
+    async function submitWithMatch() {
+      mockListAccounts.mockResolvedValue([momo]);
+      mockCreate.mockResolvedValue("new-txn-id");
+      mockSimilar.mockResolvedValue([captured]);
+      await render(<AddTransaction />);
+      await fireEvent.changeText(await screen.findByLabelText("Amount (RWF)"), "5000");
+      await fireEvent.press(screen.getByText("Add transaction"));
+      expect(await screen.findByText("This may already be recorded")).toBeTruthy();
+    }
+
+    it("asks before saving and can open the recorded one", async () => {
+      await submitWithMatch();
+      expect(mockCreate).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole("button", { name: /^Open KIGALI FRESH/ }));
+      expect(router.push).toHaveBeenCalledWith({ pathname: "/transaction/[id]", params: { id: "sms-1" } });
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
+
+    it("saves once when the person says it is a different one", async () => {
+      await submitWithMatch();
+      await fireEvent.press(screen.getByText("It's a different one, add it"));
+      await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+      expect(mockCreate.mock.calls[0][0]).toMatchObject({ p_amount_minor: 5000 });
+      expect(mockSimilar).toHaveBeenCalledTimes(1);
+    });
+
+    it("drops the warning when the amount changes, and checks again", async () => {
+      await submitWithMatch();
+      mockSimilar.mockResolvedValue([]);
+      await fireEvent.changeText(screen.getByLabelText("Amount (RWF)"), "6000");
+      expect(screen.queryByText("This may already be recorded")).toBeNull();
+      await fireEvent.press(screen.getByText("Add transaction"));
+      await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+      expect(mockSimilar).toHaveBeenCalledTimes(2);
+    });
   });
 });
