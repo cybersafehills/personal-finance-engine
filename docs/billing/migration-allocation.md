@@ -34,3 +34,4 @@ Verification of the combined chain: `main` + #421, #422, #423, #428 and #433's m
 | Version | What it does | State |
 | --- | --- | --- |
 | `20270412000000` | Renewing a plan reopens the budgets and goals its lapse archived (014). Must be live **before** `billing-expire` is scheduled. | Not applied |
+| `20270412000100` | Sandbox credit packs only for a test account on `billing_sandbox_spaces` (037). | Not applied |
