@@ -56,6 +56,14 @@ describe("selling", () => {
   it("sells nothing when the App Store returns no products", async () => {
     expect((await open(phone({ products: jest.fn(async () => []) }))).store.ready()).toBe(false);
   });
+  it("can still restore when the App Store returns no products, but not when the server does not sell", async () => {
+    const native = phone({ products: jest.fn(async () => []), entitlements: jest.fn(async () => [tx()]) });
+    const { store } = await open(native);
+    expect(store.canRestore!()).toBe(true);
+    expect(await store.restore()).toMatchObject({ restored: true });
+    mockGet.mockResolvedValue(reply(200, { ok: true, config: { subscriptions: false } }));
+    expect((await open()).store.canRestore!()).toBe(false);
+  });
   it("shows only the App Store's price and trial, on Business too", async () => {
     const { store } = await open();
     expect(store.offer(VIP)).toEqual({ price: "$3.99", trialDays: 7 });

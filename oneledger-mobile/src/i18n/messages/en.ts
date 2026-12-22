@@ -785,9 +785,9 @@ const en = {
       sources: (n: number) => n === 1 ? "1 connected source" : `Up to ${n} connected sources`,
     },
     /** The plan screen when this device can't buy (no store connected). */
-    checkoutSoon: "Checkout coming soon · No payment today",
+    cannotBuy: "You can't buy or change a plan here right now. Your current plan and your records stay as they are.",
     billingTitle: "Billing details",
-    billingNoStore: "Subscriptions can't be bought on this device yet. Prices shown are USD list prices. Nothing is charged.",
+    billingNoStore: "Plans can't be bought on this device right now. Nothing is charged.",
     /** A full plan (features/plan/limit-message.ts). English uses web/shared/plan-limits.ts. */
     limit: {
       nouns: { wallets: { one: "wallet", many: "wallets" }, budgets: { one: "active budget", many: "active budgets" }, goals: { one: "active savings goal", many: "active savings goals" }, members: { one: "person, including the owner", many: "people, including the owner" }, sources: { one: "connected source", many: "connected sources" }, rules: { one: "custom rule", many: "custom rules" }, schedules: { one: "statement schedule", many: "statement schedules" }, templates: { one: "import template", many: "import templates" }, email_recipients: { one: "report email recipient", many: "report email recipients" } },

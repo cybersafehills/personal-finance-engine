@@ -146,6 +146,7 @@ export function createAppleStore(native: NativeStore, opts: {
 
   const store: AppleStore = {
     ready: () => serverSells && loaded.size > 0,
+    canRestore: () => serverSells,
     offer(selection) {
       const p = find(selection);
       return p ? { price: p.displayPrice, trialDays: planHasTrial(selection.plan) ? p.trialDays : null } : null;

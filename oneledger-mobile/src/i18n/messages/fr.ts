@@ -755,9 +755,9 @@ const fr: Messages = {
       history: "Historique des transactions illimité",
       sources: (n) => n === 1 ? "1 source connectée" : `Jusqu'à ${n} sources connectées`,
     },
-    checkoutSoon: "Paiement bientôt disponible · Rien à payer aujourd'hui",
+    cannotBuy: "Vous ne pouvez pas acheter ou changer de formule ici pour le moment. Votre formule actuelle et vos données ne changent pas.",
     billingTitle: "Détails de facturation",
-    billingNoStore: "Les abonnements ne peuvent pas encore être achetés sur cet appareil. Les prix affichés sont les prix catalogue en dollars US. Rien n'est facturé.",
+    billingNoStore: "Les formules ne peuvent pas être achetées sur cet appareil pour le moment. Rien n'est facturé.",
     limit: {
       nouns: { wallets: { one: "portefeuille", many: "portefeuilles" }, budgets: { one: "budget actif", many: "budgets actifs" }, goals: { one: "objectif d'épargne actif", many: "objectifs d'épargne actifs" }, members: { one: "personne, propriétaire compris", many: "personnes, propriétaire compris" }, sources: { one: "source connectée", many: "sources connectées" }, rules: { one: "règle personnalisée", many: "règles personnalisées" }, schedules: { one: "relevé programmé", many: "relevés programmés" }, templates: { one: "modèle d'import", many: "modèles d'import" }, email_recipients: { one: "destinataire de rapports par e-mail", many: "destinataires de rapports par e-mail" } },
       reached: (many) => `Vous avez atteint la limite de votre formule pour les ${many}.`,

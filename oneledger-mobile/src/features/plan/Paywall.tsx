@@ -14,7 +14,7 @@ import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-cont
 import { Button, Text } from "@/components/ds";
 import { PressableScale } from "@/components/ds/PressableScale";
 import { DynamicSheet } from "@/components/motion/DynamicSheet";
-import { billingAvailable, manageSubscription, purchasePlan, restorePurchases, storeOffer } from "@/features/plan/billing";
+import { billingAvailable, manageSubscription, purchasePlan, restoreAvailable, restorePurchases, storeOffer } from "@/features/plan/billing";
 import { useBilling } from "@/features/plan/use-billing";
 import { SUBSCRIPTIONS_PAGE, subscriptionDisclosure } from "@/features/plan/disclosure";
 import { CurrentPlanDetails } from "@/features/plan/CurrentPlanDetails";
@@ -23,7 +23,7 @@ import { PlanIncludes } from "@/features/plan/PlanIncludes";
 import { HandHint } from "@/features/app-experience/HandHint";
 import { useDrag } from "@/motion/useDrag";
 import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
-import { formatUsd, intervalFor, offeredIntervals, PLANS, priceUsdCents, type Interval, type PlanId } from "@/features/plan/catalog";
+import { intervalFor, offeredIntervals, PLANS, type Interval, type PlanId } from "@/features/plan/catalog";
 import { loadPlan, loadCredits } from "@/features/plan/queries";
 import { FIRST_BALANCE_ROUTE } from "@/features/onboarding/after-setup";
 import { PLAN_ROOM } from "@/features/plan/rooms";
@@ -42,12 +42,6 @@ import { fullDateTime as formatFullDateTime, intervalLabel, intervalNote, interv
 
 /** Height of everything on the plans screen except the mascot box, at ordinary text size. */
 const BESIDE_TILE = 618;
-
-/** The store's price when it has one; otherwise the USD list price (#494). */
-const listPrice = (plan: PlanId, interval: Interval): string => {
-  const cents = priceUsdCents(plan, interval);
-  return cents === null ? "—" : formatUsd(cents);
-};
 
 /** Set when the screen is a step of setup: where to go back to, and what comes next. */
 export type InSetup = { onBack(): void; onDone(): Promise<string | null> };
@@ -229,11 +223,11 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   const blend = (enter: boolean) => reduced ? undefined : (enter ? FadeIn : FadeOut).duration(SWITCH).easing(SOFT).reduceMotion(ReduceMotion.System);
   const pill = { backgroundColor: withAlpha(colors.textPrimary, 0.07) };
   // With large text or a very short window the price cards scroll, so the button stays on screen.
-  // A store that is connected but lacks a product shows no price; with no store at all, the USD list price.
+  // Only the store's own price is ever shown. With nothing to buy there are no prices and no button.
   const canBuy = billingAvailable();
-  const shownPrice = (option: Interval): string | null => storeOffer({ plan: selected, interval: option })?.price ?? (canBuy ? null : listPrice(selected, option));
+  const shownPrice = (option: Interval): string | null => storeOffer({ plan: selected, interval: option })?.price ?? null;
   const pinPrices = !largeText && usableHeight >= 560;
-  const choices = <View style={[styles.prices, largeText && styles.pricesStacked]}>{offeredIntervals(selected).map(option => {
+  const choices = !canBuy ? null : <View style={[styles.prices, largeText && styles.pricesStacked]}>{offeredIntervals(selected).map(option => {
       const on = interval === option;
       const label = intervalLabel(option), unit = intervalUnit(option), note = intervalNote(option);
       const deal = storeOffer({ plan: selected, interval: option });
@@ -249,15 +243,15 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   // A few small words at the foot of the page; hitSlop keeps them easy to touch.
   const links = <View style={styles.links}>
     <Pressable accessibilityRole="button" accessibilityLabel={words.billingTitle} onPress={() => setSheet("billing")} hitSlop={10} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{w.billingShort}</Text></Pressable>
-    {canBuy ? <Pressable accessibilityRole="button" accessibilityLabel={w.restore} onPress={() => void restore()} hitSlop={10} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{w.restore}</Text></Pressable> : null}
+    {restoreAvailable() ? <Pressable accessibilityRole="button" accessibilityLabel={w.restore} onPress={() => void restore()} hitSlop={10} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{w.restore}</Text></Pressable> : null}
     <Pressable accessibilityRole="link" accessibilityLabel={words.common.privacyNotice} onPress={() => void legal("privacy")} hitSlop={10} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{words.common.privacy}</Text></Pressable>
     <Pressable accessibilityRole="link" accessibilityLabel={words.common.termsOfUse} onPress={() => void legal("terms")} hitSlop={10} style={styles.link}><Text variant="caption" color="textMuted" style={styles.fine}>{words.common.terms}</Text></Pressable>
   </View>;
   const cta = offerTrial ? w.tryFree(plan.name) : w.continueWith(plan.name);
   const disclosure = offer ? subscriptionDisclosure({ plan: selected, interval }, offer) : null;
   // The price, the period and the automatic renewal always sit beside the button.
-  // When this device can't buy at all, one honest line instead of a banner.
-  const terms = disclosure ? disclosure.headline : canBuy ? w.notInStore : words.checkoutSoon;
+  // When this device can't buy at all, one honest line instead of prices and a button.
+  const terms = disclosure ? disclosure.headline : canBuy ? w.notInStore : words.cannotBuy;
   const badge = offerTrial ? w.badgeTrial : w.badgeSecure;
   return <View testID="paywall-room" style={[styles.safe, { backgroundColor: colors[room] }]}>
   {/* The last plan's colour, laid over the new one and faded away. */}
@@ -293,8 +287,8 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
       </View>
       <View testID="paywall-action-bar" style={styles.footer}>
         {pinPrices ? choices : null}
-        <PressableScale accessibilityRole="button" accessibilityLabel={cta} accessibilityState={{ disabled: !offer }} disabled={!offer} onPress={() => { setStartError(null); setNotice(null); if (offerTrial) { setStep({ name: "timeline", now: Date.now() }); } else setSheet("selection"); }} style={() => [styles.cta, !offer && styles.ctaOff]}><Text variant="bodyStrong" color="onSolid">{cta}</Text></PressableScale>
-        <View style={styles.badge}><Feather name="check-circle" size={13} color={colors.textPrimary}/><Text variant="caption" style={styles.badgeText}>{badge}</Text></View>
+        {canBuy ? <><PressableScale accessibilityRole="button" accessibilityLabel={cta} accessibilityState={{ disabled: !offer }} disabled={!offer} onPress={() => { setStartError(null); setNotice(null); if (offerTrial) { setStep({ name: "timeline", now: Date.now() }); } else setSheet("selection"); }} style={() => [styles.cta, !offer && styles.ctaOff]}><Text variant="bodyStrong" color="onSolid">{cta}</Text></PressableScale>
+        <View style={styles.badge}><Feather name="check-circle" size={13} color={colors.textPrimary}/><Text variant="caption" style={styles.badgeText}>{badge}</Text></View></> : null}
         <Text variant="caption" color="textSecondary" style={[styles.center, styles.fine]}>{terms}</Text>
         {context === "onboarding" || data?.plan === "free" ? <Pressable accessibilityRole="button" accessibilityLabel={words.free.continue} onPress={() => void closePlans()} hitSlop={8} style={styles.free}><Text variant="caption" color="textMuted">{words.free.continue}</Text></Pressable> : null}
         {pinPrices ? links : null}
@@ -314,8 +308,8 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
         </> : sheet === "billing" ? <>
           <Text variant="heading" accessibilityRole="header">{words.billingTitle}</Text>
           <Text variant="title">{w.oneLedgerPlan(plan.name)}</Text>
-          <View style={styles.summary}><Text>{period.label}</Text><Text variant="bodyStrong" tabular>{shownPrice(interval) ? w.perSlash(shownPrice(interval)!, period.unit) : w.notAvailable}</Text></View>
-          {disclosure ? disclosure.details.map(line => <Text key={line} variant="caption" color="textSecondary">{line}</Text>) : <Text variant="caption" color="textSecondary">{words.billingNoStore}</Text>}
+          {canBuy ? <View style={styles.summary}><Text>{period.label}</Text><Text variant="bodyStrong" tabular>{shownPrice(interval) ? w.perSlash(shownPrice(interval)!, period.unit) : w.notAvailable}</Text></View> : null}
+          {disclosure ? disclosure.details.map(line => <Text key={line} variant="caption" color="textSecondary">{line}</Text>) : <Text variant="caption" color="textSecondary">{canBuy ? w.notInStore : words.billingNoStore}</Text>}
           {canBuy ? <Button label={w.manage} variant="secondary" onPress={() => void manage()}/> : null}
         </> : <>
           <Text variant="heading" accessibilityRole="header">{w.selection}</Text><Text variant="title">{w.oneLedgerPlan(plan.name)}</Text>
