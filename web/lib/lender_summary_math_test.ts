@@ -98,6 +98,13 @@ Deno.test("transfers between own wallets are neither income nor spending", () =>
   assertEquals(f.transactionCount, 1);
 });
 
+Deno.test("OL-IOS-028: the fee paid on a transfer between own wallets is spending", () => {
+  const out = spend("2026-10-01T10:00:00Z", 50_000, 250, { id: "leg-out" });
+  const inn = income("2026-10-01T10:05:00Z", 50_000, { id: "leg-in" });
+  const f = figures([out, inn], 3, ["leg-out", "leg-in"]);
+  assertEquals(f.totals, { incomeMinor: 0, spendingMinor: 250, netMinor: -250 });
+});
+
 Deno.test("other currencies are left out of every total and listed", () => {
   const f = figures([
     income("2026-10-01T10:00:00Z", 10_000),

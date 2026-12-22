@@ -31,6 +31,7 @@ import { SenderAvatar } from "@/features/transfer-photos/SenderAvatar";
 import { candidateIds, useSenderSlots } from "@/features/transfer-photos/useSenderSlots";
 import { AttributionPanel } from "@/features/transactions/AttributionPanel";
 import { DuplicatesCard } from "@/features/transactions/DuplicatesCard";
+import { MoveCard } from "@/features/transactions/MoveCard";
 import { TransactionTags } from "@/features/transactions/TransactionTags";
 import {
   attentionMessage,
@@ -227,6 +228,8 @@ export default function TransactionDetail() {
         reviewAction={duplicateReviewAction}
         onOpen={(txnId) => router.push({ pathname: "/transaction/[id]", params: { id: txnId } })}
       />
+
+      <MoveCard key={`move:${transaction.id}`} transactionId={transaction.id} />
 
       {extrasLoading && !extras ? <SkeletonBlock testID="detail-skeleton-where" height={104} radius={radii.card} /> : null}
       {where.length > 0 ? (

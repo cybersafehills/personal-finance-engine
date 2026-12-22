@@ -6,7 +6,7 @@ export type LifetimeRow = {
   direction: string;
   principal_effect_rwf: number | string | null;
   fee_effect_rwf: number | string | null;
-  /** A move between the person's own wallets: neither sent nor received. */
+  /** A move between the person's own wallets: only its fee counts, as sent. */
   is_own_transfer?: boolean;
 };
 
@@ -20,15 +20,17 @@ export type LifetimeFlow = {
 /**
  * Sent = sum of |principal + fee| on outgoing rows; received = sum of
  * (principal + fee) on incoming rows. Neutral rows and moves between the
- * person's own wallets count towards neither.
+ * person's own wallets (their fee aside) count towards neither.
  */
 export function sumLifetimeFlow(rows: readonly LifetimeRow[]): LifetimeFlow {
   let sentRwf = 0;
   let receivedRwf = 0;
   let count = 0;
   for (const row of rows) {
-    if (row.is_own_transfer) continue;
-    const effect = Number(row.principal_effect_rwf ?? 0) + Number(row.fee_effect_rwf ?? 0);
+    const fee = Number(row.fee_effect_rwf ?? 0);
+    // A move's money is not sent or received, but its fee is spent (web `ownTransferFee`).
+    if (row.is_own_transfer && (row.direction !== "out" || fee === 0)) continue;
+    const effect = (row.is_own_transfer ? 0 : Number(row.principal_effect_rwf ?? 0)) + fee;
     if (!Number.isFinite(effect)) continue;
     if (row.direction === "out") sentRwf += Math.abs(effect);
     else if (row.direction === "in") receivedRwf += effect;

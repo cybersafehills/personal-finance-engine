@@ -1700,9 +1700,9 @@ export async function getBudgetActuals(
     ...transferLinksData.map((l) => l.in_transaction_id),
     ...ownIds,
   ]);
-  const outRows = outData.filter((row) =>
-    !linkedOutIds.has(row.id)
-  );
+  // A move's fee stays as spending (excludeLinkedTransfers). Any split of the
+  // moved amount does not: it would bring that amount back.
+  const outRows = excludeLinkedTransfers(outData, linkedOutIds);
   const inRows = inData.filter((row) =>
     !linkedInIds.has(row.id)
   );
@@ -1726,7 +1726,7 @@ export async function getBudgetActuals(
       ),
       occurredAtDateKey: kigaliDateKey(row.occurred_at),
     })),
-    splitsData.map((row) => ({
+    splitsData.filter((row) => !linkedOutIds.has(row.transaction_id)).map((row) => ({
       transactionId: row.transaction_id,
       allocationType: row.allocation_type as AllocationType,
       amountMinor: BigInt(row.amount_minor),
