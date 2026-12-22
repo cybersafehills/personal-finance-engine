@@ -21,6 +21,12 @@ const FEATURE_ICONS: Record<string, string> = {
  * screen (App Review 2.3, 3.1.2). Take a name out once the app can open it.
  */
 export const WEB_ONLY_USES: ReadonlySet<CreditKind> = new Set(["packs", "accountant"]);
+/**
+ * What build 4 cannot give a subscriber, so it is not sold or priced on the plan screens (App Review
+ * 2.3): reading a bill needs the outside AI service, which is off for 1.0, and AI Insights is not
+ * open to everyone yet. Take a name out when the feature is on for every subscriber.
+ */
+export const NOT_OFFERED_USES: ReadonlySet<CreditKind> = new Set(["ai", "extractions"]);
 export const WEB_ONLY_LIMITS: ReadonlySet<CountKind> = new Set(["schedules", "templates"]);
 const WEB_ONLY_FEATURES = new Set<string>(["Bill and invoice review and matching", "Business approvals and reconciliation"]);
 const CREDIT_ROW_NAMES = new Set<string>([...Object.values(CREDIT_LABELS), "Credits"]);
@@ -44,7 +50,7 @@ export function planInclusions(plan: PublicPlanId): Inclusion[] {
     if (counts.wallets !== null && counts.wallets > 0) out.push({ icon: "credit-card", text: w.wallets(counts.wallets) });
     if ((counts.budgets ?? 1) > 0 || (counts.goals ?? 1) > 0) out.push({ icon: "target", text: w.budgetsGoals(counts.budgets, counts.goals) });
   }
-  const uses = planCreditUses(plan).filter(kind => !WEB_ONLY_USES.has(kind));
+  const uses = planCreditUses(plan).filter(kind => !WEB_ONLY_USES.has(kind) && !NOT_OFFERED_USES.has(kind));
   if (uses.length) out.push({ icon: "zap", text: w.credits(planMonthlyCredits(plan), joined(uses.map(kind => w.uses[kind]))) });
   if (counts.members !== null && counts.members > 1) out.push({ icon: "users", text: plan === "business" ? w.team(counts.members) : w.share(counts.members) });
   out.push({ icon: "clock", text: w.history });

@@ -14,13 +14,13 @@ export const PAYWALL_BENEFITS = {
     { icon: "layers", label: "Unlimited wallets, budgets & goals" },
     { icon: "users", label: "Share with up to 5 people" },
     { icon: "pie-chart", label: "1,200 credits a month" },
-    { icon: "trending-up", label: "AI Insights & invoice scans" },
+    { icon: "clock", label: "Unlimited transaction history" },
   ],
   business: [
     { icon: "layers", label: "Business cash-flow analysis" },
     { icon: "bar-chart-2", label: "2,500 credits a month" },
     { icon: "users", label: "Up to 3 people, including you" },
-    { icon: "briefcase", label: "Invoice scans" },
+    { icon: "clock", label: "Unlimited transaction history" },
   ],
 } as const;
 

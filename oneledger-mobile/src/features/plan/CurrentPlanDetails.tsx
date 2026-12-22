@@ -6,7 +6,7 @@ import { useMessages } from "@/i18n";
 import { makeStyles, useTheme } from "@/theme/ThemeProvider";
 import { COUNT_LABELS, PRICING_POLICY, publicPlanForStored, shownCosts } from "../../../../web/shared/pricing-policy";
 import { creditsLeft, planCreditUses, planMonthlyCredits, type SpaceCreditStatus } from "./credit-balance";
-import { planInclusions, WEB_ONLY_LIMITS, WEB_ONLY_USES } from "./inclusions";
+import { NOT_OFFERED_USES, planInclusions, WEB_ONLY_LIMITS, WEB_ONLY_USES } from "./inclusions";
 import { fullDateTime } from "./words";
 
 // Which limit each inclusion line already gives, by its icon.
@@ -19,7 +19,7 @@ export function CurrentPlanDetails({ stored, credits }: { stored: string; credit
   const words = useMessages().paid;
   const w = words.allowances;
   const plan = publicPlanForStored(stored);
-  const uses = planCreditUses(plan);
+  const uses = planCreditUses(plan).filter(kind => !NOT_OFFERED_USES.has(kind));
   const { costs, aiLimit } = shownCosts(credits);
   const left = creditsLeft(credits);
   // One row per thing credits buy, with what one costs.
