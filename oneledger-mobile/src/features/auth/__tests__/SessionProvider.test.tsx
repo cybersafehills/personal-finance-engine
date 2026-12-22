@@ -444,11 +444,20 @@ describe("SessionProvider: creating an account", () => {
     expect(auth.verifyOtp).toHaveBeenCalledWith({ type: "email", email: "a@b.co", token: "123456" });
   });
 
+  it("confirms the address with an 8-digit code, whole", async () => {
+    auth.verifyOtp.mockResolvedValue({ error: null });
+    await mountSession();
+    let result: unknown;
+    await act(async () => { result = await ctx.verifySignupCode("a@b.co", "1234 5678"); });
+    expect(result).toEqual({ ok: true });
+    expect(auth.verifyOtp).toHaveBeenCalledWith({ type: "email", email: "a@b.co", token: "12345678" });
+  });
+
   it("does not ask the server about a code of the wrong length", async () => {
     await mountSession();
     let result: unknown;
     await act(async () => { result = await ctx.verifySignupCode("a@b.co", "1234"); });
-    expect(result).toEqual({ ok: false, message: "Enter the 6-digit code from the email." });
+    expect(result).toEqual({ ok: false, message: "Enter the whole code from the email." });
     expect(auth.verifyOtp).not.toHaveBeenCalled();
   });
 

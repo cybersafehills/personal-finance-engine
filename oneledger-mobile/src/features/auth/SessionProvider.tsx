@@ -14,7 +14,7 @@ import { getLocale } from "@/i18n/store";
 import { signInWithPassword } from "@/api/mobile-api";
 import { config } from "@/lib/config";
 import { clearPendingSignup, savePendingSignup } from "./pending-signup";
-import { cleanCode, codeErrorMessage, registrationErrorMessage, SIGNUP_CODE_LENGTH, validateRegistration } from "./registration";
+import { cleanCode, codeErrorMessage, isSignupCode, registrationErrorMessage, validateRegistration } from "./registration";
 import { supabase } from "@/api/supabase";
 import { armGreeting, endGreeting } from "@/features/brand/signin-greeting";
 import { clearLocalUserState } from "./sign-out-cleanup";
@@ -197,7 +197,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const verifySignupCode = useCallback(async (email: string, code: string): Promise<ActionResult> => {
     if (!supabase) return notConfigured();
     const token = cleanCode(code);
-    if (token.length !== SIGNUP_CODE_LENGTH) return { ok: false, message: getMessages().account.session.codeLength(SIGNUP_CODE_LENGTH) };
+    if (!isSignupCode(token)) return { ok: false, message: getMessages().account.session.wholeCode };
     const client = supabase;
     const { error } = await expectSession(() => client.auth.verifyOtp({ type: "email", email, token }), (verified) => !verified.error);
     if (error) {

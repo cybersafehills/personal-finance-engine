@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
+  isSignupCode,
   normalizeRegistrationEmail,
   passwordError,
   registrationErrorMessage,
@@ -53,5 +54,12 @@ Deno.test("registration maps provider errors to safe user-facing messages", () =
   assertEquals(
     registrationErrorMessage("database unavailable"),
     "We couldn't create your account right now. Please try again.",
+  );
+});
+
+Deno.test("a sign-up code may have 6 to 8 digits, whichever the server is set to send", () => {
+  assertEquals(
+    ["12345", "123456", "1234567", "12345678", "123456789", "12345a"].map(isSignupCode),
+    [false, true, true, true, false, false],
   );
 });

@@ -16,8 +16,8 @@ import {
 } from "../../lib/pending-verification";
 import { internalRedirectPath } from "../../lib/internal-redirect";
 import {
+  isSignupCode,
   registrationErrorMessage,
-  SIGNUP_CODE_LENGTH,
 } from "../../lib/registration";
 import { siteUrl } from "../../lib/site-url";
 import { supabaseSession } from "../../lib/supabase-session-server";
@@ -37,10 +37,10 @@ export async function verifySignupCode(
   rawCode: string,
 ): Promise<VerifyCodeResult> {
   const code = rawCode.replace(/\D/g, "").trim();
-  if (code.length !== SIGNUP_CODE_LENGTH) {
+  if (!isSignupCode(code)) {
     return {
       ok: false,
-      error: `Enter the ${SIGNUP_CODE_LENGTH}-digit code from the email.`,
+      error: "Enter the whole code from the email.",
     };
   }
 
