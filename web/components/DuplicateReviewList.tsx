@@ -24,6 +24,9 @@ function sourceLabel(source: string): string {
       return "MTN MoMo";
     case "manual":
       return "Manual entry";
+    case "statement":
+    case "import":
+      return "Imported statement";
     default:
       return source;
   }

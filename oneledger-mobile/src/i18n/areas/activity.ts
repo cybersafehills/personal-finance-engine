@@ -580,6 +580,10 @@ const en = {
     note: "Note (optional)",
     saveFailed: "Couldn't save that. Try again.",
     submit: "Add transaction",
+    similarTitle: "This may already be recorded",
+    similarDetail: "OneLedger already has an entry for the same amount around that time. If it is the same one, you don't need to add it.",
+    openSimilar: (entry: string) => `Open ${entry}`,
+    saveAnyway: "It's a different one, add it",
   },
 
   reports: {
@@ -1412,6 +1416,10 @@ const fr: typeof en = {
     note: "Note (facultatif)",
     saveFailed: "Impossible d'enregistrer. Réessayez.",
     submit: "Ajouter la transaction",
+    similarTitle: "C'est peut-être déjà enregistré",
+    similarDetail: "OneLedger a déjà une opération du même montant vers ce moment-là. Si c'est la même, inutile de l'ajouter.",
+    openSimilar: (entry) => `Ouvrir ${entry}`,
+    saveAnyway: "C'en est une autre, l'ajouter",
   },
 
   reports: {

@@ -17,6 +17,8 @@ import {
   type When,
 } from "@/features/manual/input";
 import { getCorrectionDraft } from "@/features/transactions/void";
+import { findSimilarEntries, type SimilarEntry } from "@/features/manual/similar";
+import { SimilarNotice } from "@/features/manual/SimilarNotice";
 import { useQuery } from "@/hooks/useQuery";
 import { getLocalTransaction, listLocalAccounts, recordManualTransaction } from "@/offline/local-store";
 import { useOffline } from "@/offline/offline-context";
@@ -80,6 +82,8 @@ export default function AddTransaction() {
   }
   // Trying the same entry again must not record it twice, so it keeps its ids until something in it changes.
   const attempt = useRef<{ entry: string; ids: ManualEntryIds } | null>(null);
+  // Entries that may already be this one, and the form they were found for.
+  const [similar, setSimilar] = useState<{ form: string; entries: SimilarEntry[] } | null>(null);
 
   if (!accounts || (correctId && draftLoading && !draft)) {
     return (
@@ -119,7 +123,11 @@ export default function AddTransaction() {
     if (!typesFor(next).some((kind) => kind.key === type)) setType(typesFor(next)[0].key);
   }
 
-  async function save() {
+  // Editing any of these makes an earlier warning out of date.
+  const similarForm = [account.id, direction, amountText, whenKind, dateText, timeText].join("|");
+  const warning = similar?.form === similarForm ? similar : null;
+
+  async function save(checked = false) {
     if (inFlight.current) return;
     const when: When =
       whenKind === "custom"
@@ -151,6 +159,16 @@ export default function AddTransaction() {
     setSaving(true);
     setFormError(null);
     try {
+      if (!checked) {
+        const entries = await findSimilarEntries(built.args, readableDb());
+        if (entries.length > 0) {
+          setSimilar({ form: similarForm, entries });
+          // Nothing was saved, so "add it" and a changed entry must be able to save.
+          inFlight.current = false;
+          setSaving(false);
+          return;
+        }
+      }
       // Only once the first download is done, so the saved entry is visible in the lists.
       const local = readableDb();
       if (local && offline.available) {
@@ -279,7 +297,16 @@ export default function AddTransaction() {
           {formError}
         </Text>
       ) : null}
-      <Button label={t.submit} fullWidth loading={saving} onPress={save} />
+      {warning ? (
+        <SimilarNotice
+          entries={warning.entries}
+          saving={saving}
+          onOpen={(id) => router.push({ pathname: "/transaction/[id]", params: { id } })}
+          onSaveAnyway={() => void save(true)}
+        />
+      ) : (
+        <Button label={t.submit} fullWidth loading={saving} onPress={() => void save()} />
+      )}
     </Screen>
   );
 }
