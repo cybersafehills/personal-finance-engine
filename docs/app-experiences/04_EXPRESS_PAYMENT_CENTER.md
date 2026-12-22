@@ -15,7 +15,7 @@
 
 Availability is computed from the same server gates as the Pay sheet
 (`actionAvailableHere`, `opensInApp`; web `lib/pay/gate.ts`). Unavailable
-actions show "Coming later", never a dead button. No USSD code, provider or
+actions are left out in the app and show "Coming later" on the web, never a dead button. No USSD code, provider or
 institution was added.
 
 ## Favourite services (mobile)

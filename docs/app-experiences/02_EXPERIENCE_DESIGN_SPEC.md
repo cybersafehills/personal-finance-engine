@@ -40,7 +40,7 @@ Order (mobile `features/app-experience/ExpressHome.tsx`, web `app/pay/page.tsx`)
 1. Title "Pay" + "Prepare a payment or find a USSD code."
 2. Favourites (mobile): up to four pinned services; "Add"/"Edit".
 3. The existing Pay launcher content, embedded: Scan to pay, Request payment,
-   My Banks, the six service tiles (with "Coming later" where unavailable),
+   My Banks, the six service tiles (only the available ones in the app),
    "Open USSD directory". Web: the six actions + directory link + "More ways
    to pay" (opens the existing launcher for Scan/requests).
 4. People you pay (existing quick contacts; tap → payment form prefilled with
