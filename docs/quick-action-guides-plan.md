@@ -1,11 +1,11 @@
 # Shortcut, widget and control guides (iPhone)
 
-Status: planned, 22 December 2026. Not built.
-Working preview: `oneledger-mobile/design-previews/quick-actions-guides.html`.
+Status: built 22 December 2026. Needs the iPhone check below.
+Early preview, with the old icons and names: `oneledger-mobile/design-previews/quick-actions-guides.html`.
 
 ## Goal
 
-The three rows under Settings › Widgets & quick actions are plain text today. Each becomes a link to its own page, where an animated iPhone shows how to add the shortcut, how to use it and when it helps.
+The three rows under Settings › Widgets & quick actions were plain text. Each is now a link to its own page, where an animated iPhone shows how to add the shortcut, how to use it and when it helps.
 
 ## Pages
 
@@ -14,21 +14,21 @@ Route: `/quick-actions/[guide]`, with `shortcuts`, `screens` and `controls`. `/s
 | Page | Walkthroughs | Shown from |
 | --- | --- | --- |
 | App shortcuts | Hold the icon; Action Button; Ask Siri | Any supported iOS |
-| Home and Lock Screens | Home Screen widget; Lock Screen widget | iOS 17 |
+| Home and Lock Screens | Home Screen widget; change its buttons; Lock Screen widget | iOS 17 |
 | Controls | Control Center; Lock Screen button | iOS 18 |
 
 The existing `iosSystemActions` build switch still hides the whole group. A page opened on an unsupported version or on Android returns to Settings.
 
-## Decision to confirm: drawn animation or recordings
+## Drawn animation, not recordings
 
-Recommended: drawn in the app with Reanimated and react-native-svg, both already installed. It supports English and French, both themes and offline use, and adds no native package. Recordings need `expo-video`, an iPhone recording per language, and new recordings when iOS changes. The recorded merchant-code tutor stays a separate, deferred item.
+Drawn in the app with Reanimated and react-native-svg, both already installed. It supports English and French, both themes and offline use, and adds no native package. Recordings need `expo-video`, an iPhone recording per language, and new recordings when iOS changes. The recorded merchant-code tutor stays a separate, deferred item.
 
-## Build
+## Where it lives
 
-1. `settings.tsx`: give the rows `onPress`, a link role and a one-line hint. Move the long text into the pages.
-2. `src/features/quick-action-guides/`: `PhoneStage` (frame and touch marker), `StepPlayer` (play, pause, back, next, replay) and one step list per walkthrough. Use `MenuScreen`, theme tokens and `useMotionReduced`.
+1. `settings.tsx`: one link per page this phone and build can use (`guides.ts`).
+2. `src/features/quick-action-guides/`: `PhoneStage` (frame and touch marker), `StepPlayer` (play, pause, back, next, replay) and one step list per walkthrough. Pictures are in `scenes.tsx`, in the same order as the words.
 3. `src/app/(app)/quick-actions/[guide].tsx`: version check, page and everyday uses. "Open Shortcuts" uses the existing `SHORTCUTS_APP_URL`.
-4. English and French copy in the i18n catalogs. Action names must match `plugins/ios-native-actions.cjs` and `ios-actions-strings.cjs`; add a test for this.
+4. `src/i18n/areas/quickActions.ts`: English and French. A test keeps action names equal to `plugins/ios-native-actions.cjs` and `ios-actions-strings.cjs`. Apple's French button names were read from iOS 27.2.
 
 ## Rules
 
@@ -41,8 +41,8 @@ Recommended: drawn in the app with Reanimated and react-native-svg, both already
 ## Checks
 
 - Unit tests: rows navigate, version limits, player controls, Reduce Motion, both languages.
-- Typecheck, lint, full Jest suite, and web-export screenshots in both themes and with larger text.
-- On a real iPhone with the new build, follow all seven walkthroughs. The iOS steps were taken from summaries of Apple's support pages and have not been tried on a phone. The Action Button needs an iPhone that has one.
+- Typecheck, lint and full Jest suite. Every step was viewed in the simulator in English and French, light and dark. Larger text has not been viewed.
+- On a real iPhone with the new build, follow all eight walkthroughs. In the iOS 27.2 simulator, these real screens were compared with the guides: adding and editing a widget, opening Control Center and adding a control, and the Lock Screen editor. The Action Button, Siri, choosing a Lock Screen widget and using a Lock Screen button were not. The Action Button needs an iPhone that has one.
 
 ## First: redesign the shortcuts (built 22 December, needs a test build)
 
