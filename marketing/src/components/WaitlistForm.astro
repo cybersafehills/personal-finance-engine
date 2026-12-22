@@ -1,6 +1,6 @@
 ---
 import { WAITLIST_QUESTIONS } from "../data/waitlist";
-import { LAUNCH_DATE_LABEL, SITE_URL, WAITLIST_URL } from "../config";
+import { SITE_URL, WAITLIST_URL } from "../config";
 interface Props { idPrefix: string; }
 const { idPrefix } = Astro.props;
 const shareUrl = `${SITE_URL}/waitlist?src=friend`;
@@ -28,7 +28,7 @@ const shareUrl = `${SITE_URL}/waitlist?src=friend`;
   </form>
   <div class="waitlist-done" data-waitlist-done tabindex="-1" hidden>
     <h3>You’re on the early-access list.</h3>
-    <p>We’ll email you an invitation to use OneLedger before the public launch on {LAUNCH_DATE_LABEL}.</p>
+    <p>We’ll email you an invitation to use OneLedger before the public launch.</p>
     <p>Know someone who would like early access?</p>
     <div class="waitlist-share">
       <a class="btn btn-outline" href={`https://wa.me/?text=${encodeURIComponent(`I asked for early access to the OneLedger app. ${SITE_URL}/waitlist?src=whatsapp`)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>

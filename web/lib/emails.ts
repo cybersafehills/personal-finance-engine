@@ -217,28 +217,26 @@ export async function sendInviteEmail(params: {
 
 /**
  * Sent in place of the confirmation email while the pre-launch hold is on
- * (lib/prelaunch.ts). Tells the person their account is saved and how long
- * until the apps open. Best-effort like every send here.
+ * (lib/prelaunch.ts). Tells the person their account is saved and that we
+ * will email them when OneLedger opens. No date: opening is a manual switch.
+ * Best-effort like every send here.
  */
-export async function sendPrelaunchWelcomeEmail(
-  to: string,
-  countdown: { phrase: string; dateLabel: string },
-): Promise<{ ok: boolean }> {
-  const subject = `You're in - OneLedger opens ${countdown.dateLabel}`;
+export async function sendPrelaunchWelcomeEmail(to: string): Promise<{ ok: boolean }> {
+  const subject = "You're in - OneLedger is launching soon";
   const { html, text } = compose({
     subject,
-    preheader: `${countdown.phrase} until OneLedger launches.`,
-    heading: `${countdown.phrase} until launch`,
+    preheader: "Your account is saved. We'll email you the moment OneLedger opens.",
+    heading: "Launching soon",
     blocks: [
       {
         type: "p",
         html:
-          `Thanks for creating your OneLedger account. We're still putting the finishing touches on the apps, so you can't sign in just yet. OneLedger opens on <strong>${esc(countdown.dateLabel)}</strong>.`,
+          "Thanks for creating your OneLedger account. We're still putting the finishing touches on the apps, so you can't sign in just yet.",
       },
       {
         type: "p",
         html:
-          "Your account is saved. We'll email you the moment it's ready, and there's nothing else you need to do until then.",
+          "Your account is saved. We'll email you the moment it opens, and there's nothing else you need to do until then.",
       },
       {
         type: "note",

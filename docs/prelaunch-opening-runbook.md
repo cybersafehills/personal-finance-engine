@@ -1,31 +1,63 @@
-# Launch-day opening: let countdown sign-ups in
+# Launch: open OneLedger and let early sign-ups in
 
-Accounts created during the pre-launch hold (`web/lib/prelaunch.ts`) are
-**unconfirmed**. At the cutoff (`PRELAUNCH_LAUNCH_AT`, default
-`2027-01-01T00:00:00+02:00` = `2026-12-31T22:00:00Z`) the hold lifts by itself,
-but nothing is emailed until the opening job runs. The job sends each held
-account a real "confirm your email" message (Supabase Auth resend), so proof of
-inbox ownership is kept and the person lands in their original account and
+There is **no launch date**. While `PRELAUNCH_HOLD_ENABLED=true` (web), new
+web sign-ups are held (`web/lib/prelaunch.ts`) and everyone sees "Launching
+soon": the app's `/prelaunch` page, the welcome email, and the marketing site.
+The hold ends only when a Platform Owner flips the **launch switch** in the
+platform console (**Platform > Launch**, table `public.platform_launch_state`,
+migration `20270409000000`).
+
+Launching does the public launch set and nothing else:
+- ends the hold: new sign-ups go through the normal confirm-your-email flow;
+- the marketing site's start buttons switch from "Get early access"
+  (`/waitlist`) to "Get started" (sign-up) and "Launching soon" disappears
+  (the site asks `GET https://app.oneledger.me/api/launch-status`);
+- it does **not** touch any other feature flag (billing, ad counting, credits
+  and so on stay as they are).
+
+Accounts created during the hold are **unconfirmed**. Nothing is emailed to
+them until someone sends the opening batches (below). Each gets a real
+"confirm your email" message (Supabase Auth resend), so proof of inbox
+ownership is kept and the person lands in their original account and
 workspace. Nothing is bulk-confirmed.
 
 ## Who / when
-- **Trigger:** the on-call operator, as soon as the cutoff has passed. Monitor
-  until `remaining` is 0, then once an hour for the first day.
-- **Hold the announcement** until a held test account (yours, created during the
-  countdown) has received the email, confirmed, and reached Home.
+- **Who:** a Platform Owner (only `platform_owner` has `manage_launch`;
+  Platform Administrators can see the page and the count). Two-step sign-in
+  is required, as for every console action.
+- **Before:** the web deploy with this change and the migration are live, and
+  the marketing site was last published with `PUBLIC_WAITLIST_ENABLED=true`.
+- **Hold the announcement** until a held test account (yours, created during
+  the hold) has received the email, confirmed, and reached Home.
 
-## Run it
+## Launch
+1. Console > Platform > Launch. Type `LAUNCH`, press **Launch**. Audited as
+   `launch.opened`.
+2. Web servers notice within 30 seconds (`LAUNCH_STATE_CACHE_MS`); the
+   marketing site's `/api/launch-status` answer is cached up to a minute.
+3. Press **Send next batch** (default 25, max 100) until "Still to email" is 0.
+   Each batch is audited as `launch.opening_batch`. Then check once an hour for
+   the first day.
+
+**Undo launch:** type `HOLD`, press **Go back on hold** (audited as
+`launch.held`). New sign-ups are held again and the websites say "Launching
+soon". People who already confirmed keep their access.
+
+## Same job from the command line
+The console button calls `POST /api/console/launch-opening` with the staff
+member's own token. The cron route does the same with the cron secret:
 ```bash
-# 1. Dry run (allowed any time). Counts only, no addresses.
+# Dry run (allowed any time). Counts only, no addresses.
 curl -s -X POST -H "x-report-cron-secret: $REPORT_CRON_SECRET" \
   "https://app.oneledger.me/api/cron/prelaunch-opening?dry_run=1"
 
-# 2. Send, in batches (default 25, max 100). Repeat until "remaining": 0.
+# Send, in batches. Repeat until "remaining": 0.
 curl -s -X POST -H "x-report-cron-secret: $REPORT_CRON_SECRET" \
   "https://app.oneledger.me/api/cron/prelaunch-opening?batch=25"
 ```
-Returns `409 hold_active` before the cutoff. Response: `eligible`, `sent`,
-`failed`, `remaining`, and per-account outcomes by id prefix only.
+Both return `409 not_launched` until the switch is flipped. Response:
+`eligible`, `sent`, `failed`, `remaining` (the cron route also returns
+per-account outcomes by id prefix only). Neither ever returns an address.
 
 ## Retry and failure
 - Safe to re-run: an account already sent is skipped; a failed send is **not**
@@ -33,10 +65,13 @@ Returns `409 hold_active` before the cutoff. Response: `eligible`, `sent`,
   is retried on the next run. Overlapping runs skip an account claimed in the
   last 15 minutes.
 - If `failed` > 0 (usually the Auth email rate limit or SMTP outage): wait,
-  re-run. Lower `batch` if it is rate limiting.
+  send again. Use a smaller batch if it is rate limiting.
 - Self-serve fallback: a held person who signs in with the right password after
   launch gets a fresh confirmation and the verify page (code, link, resend).
   Links and codes last one hour.
+- If the web app cannot read the switch, it treats OneLedger as **not**
+  launched (the hold stays on). The marketing site keeps "Get early access"
+  if the app cannot be reached.
 
 ## Separate tracks
 - **Web activation** (this job) is independent of the **waitlist**

@@ -18,7 +18,7 @@ const benefits = [
     <h1 id="download-title">Your money.<br /><span class="text-muted">Wherever life takes you.</span></h1>
     <p class="page-lead">A purchase on the go. A plan for the weekend. A clearer view of the month. Keep your everyday money together with OneLedger.</p>
     <StoreBadges />
-    <a href={START_URL} class="text-link">{WAITLIST_ENABLED ? "Get early access" : "Get started on the web"} <span aria-hidden="true">↗</span></a>
+    <a href={START_URL} data-start="label" data-start-text="Get started on the web" class="text-link">{WAITLIST_ENABLED ? "Get early access" : "Get started on the web"} <span aria-hidden="true">↗</span></a>
   </section>
   <DownloadLinks />
   <section class="container-x app-showcase" aria-labelledby="pocket-title">
@@ -26,5 +26,5 @@ const benefits = [
     <div class="pocket-stage"><Device screen="iphone-home" alt="OneLedger on iPhone: wallet balance, recent people to pay and recent transactions" class="pocket-phone" /><p class="mt-5 text-center text-sm text-muted">The OneLedger home screen, shown with made-up data.</p></div>
   </section>
   <section class="container-x section-space"><div class="steps-grid">{benefits.map(b=><article><h3>{b.title}</h3><p class="mt-4 text-muted">{b.text}</p></article>)}</div></section>
-  <section class="container-x section-space closing"><h2>Your next step is a clearer one.</h2><p>Create your account or pick up where you left off on the web.</p><div class="flex flex-wrap justify-center gap-4"><a href={START_URL} class="btn btn-primary">{START_ACCOUNT_LABEL}</a><a href={LOGIN_URL} class="btn btn-secondary">Sign in</a></div></section>
+  <section class="container-x section-space closing"><h2>Your next step is a clearer one.</h2><p>Create your account or pick up where you left off on the web.</p><div class="flex flex-wrap justify-center gap-4"><a href={START_URL} data-start="account" class="btn btn-primary">{START_ACCOUNT_LABEL}</a><a href={LOGIN_URL} class="btn btn-secondary">Sign in</a></div></section>
 </Base>

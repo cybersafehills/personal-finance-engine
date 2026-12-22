@@ -789,7 +789,8 @@ TABLES_WITHOUT_RLS="$(psql -d pfe_h -t -A -c "select string_agg(relname, ',' ord
 # SMS readiness (#502, 20270401000000) adds four server-only tables: 227 + 4 = 231.
 # Shared rate limiter (20270403000000): rate_limit_buckets (RLS on, service_role only): 232.
 # Partner self-service (20270406000000): partner_enquiries and partner_invites (RLS on, service_role only): 234.
-if [ "$TABLE_COUNT" = "234" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
+# Launch switch (20270409000000): platform_launch_state (RLS on, service_role read only): 235.
+if [ "$TABLE_COUNT" = "235" ] && [ "$TABLES_WITHOUT_RLS" = "auth_login_attempts" ]; then
   pass "RLS enabled on all tables except the one documented, intentional exception (auth_login_attempts)"
 else
   fail "RLS gap regression: $RLS_COUNT of $TABLE_COUNT public tables have RLS enabled; tables without RLS: '$TABLES_WITHOUT_RLS' (expected only 'auth_login_attempts')"
@@ -1248,10 +1249,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Partner self-service (20270406000000): six console_partner_enquiry_* / _invite_* RPCs, console_assert-gated;
 # the partner_portal_* functions are service_role only. 320 + 6 = 326.
 # 20270407000000 adds console_partner_link_email_begin/_sent. 326 + 2 = 328.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "328" ]; then
-  pass "authenticated holds EXECUTE on exactly the 328 functions expected, no more"
+# Launch switch (20270409000000): console_launch_overview, _set, _opening_begin. 328 + 3 = 331.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "331" ]; then
+  pass "authenticated holds EXECUTE on exactly the 331 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 328 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 331 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -12069,6 +12071,27 @@ else
   fail "Source-share direct writes: columns without an authenticated update grant are '$DW_LOCKED_COLS', want 'visibility_mode'"
 fi
 rm -f $ARTIFACT_DIR/pfe_dw.log
+
+# Launch switch (20270409000000).
+LS_ROW="$(psql -d pfe_rls -t -A -c "select count(*) || '/' || bool_or(launched)::text from public.platform_launch_state;")"
+if [ "$LS_ROW" = "1/false" ]; then pass "Launch switch: one row, not launched"; else fail "Launch switch: expected 1/false, got $LS_ROW"; fi
+check_console "a customer cannot read the launch switch" "$(console_call "$USER_A" aal1 "select launched from public.platform_launch_state;")" "permission denied"
+check_console "support cannot see the launch switch" "$(console_call "$CON_SUPPORT" aal2 "select public.console_launch_overview();")" "not_authorized"
+check_console "an administrator sees the launch switch" "$(console_call "$CON_ADMIN" aal2 "select public.console_launch_overview();")" '"launched": false'
+check_console "an administrator cannot launch" "$(console_call "$CON_ADMIN" aal2 "select public.console_launch_set(true, 'LAUNCH');")" "not_authorized"
+check_console "launching needs the second step" "$(console_call "$CON_OWNER" aal1 "select public.console_launch_set(true, 'LAUNCH');")" "mfa_required"
+check_console "launching needs the typed word" "$(console_call "$CON_OWNER" aal2 "select public.console_launch_set(true, 'launch');")" "confirmation_mismatch"
+check_console "held accounts cannot be emailed before launch" "$(console_call "$CON_OWNER" aal2 "select public.console_launch_opening_begin(false);")" "not_launched"
+check_console "a count is allowed before launch" "$(console_call "$CON_ADMIN" aal2 "select public.console_launch_opening_begin(true);")" '"launched": false'
+check_console "the owner launches" "$(console_call "$CON_OWNER" aal2 "select public.console_launch_set(true, 'LAUNCH');")" '"launched": true'
+check_console "an administrator cannot email held accounts" "$(console_call "$CON_ADMIN" aal2 "select public.console_launch_opening_begin(false);")" "not_authorized"
+check_console "the owner may email held accounts after launch" "$(console_call "$CON_OWNER" aal2 "select public.console_launch_opening_begin(false);")" '"launched": true'
+LS_AUDIT="$(psql -d pfe_rls -t -A -c "select string_agg(action, ',' order by action collate \"C\") from public.console_audit_events where target_type = 'platform_launch';")"
+if [ "$LS_AUDIT" = "launch.opened,launch.opening_batch" ]; then pass "Launch switch: launching and emailing are audited"; else fail "Launch switch: audit rows '$LS_AUDIT'"; fi
+check_console "going back on hold needs HOLD" "$(console_call "$CON_OWNER" aal2 "select public.console_launch_set(false, 'LAUNCH');")" "confirmation_mismatch"
+check_console "the owner puts the hold back" "$(console_call "$CON_OWNER" aal2 "select public.console_launch_set(false, 'HOLD');")" '"launched": false'
+LS_ROW="$(psql -d pfe_rls -t -A -c "select launched::text || '/' || (launched_at is null)::text from public.platform_launch_state;")"
+if [ "$LS_ROW" = "false/true" ]; then pass "Launch switch: back on hold clears the launch time"; else fail "Launch switch: expected false/true, got $LS_ROW"; fi
 
 source "$SCRIPT_DIR/growth_v2.sh"
 source "$SCRIPT_DIR/mfa_recovery.sh"

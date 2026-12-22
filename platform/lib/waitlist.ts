@@ -1,7 +1,6 @@
 // Labels and CSV for the pre-launch waitlist (pure, unit-tested). Values come
-// from marketing/src/data/waitlist.ts; LAUNCH_AT matches marketing/src/config.ts.
-
-export const LAUNCH_AT = "2027-01-01T00:00:00+02:00";
+// from marketing/src/data/waitlist.ts. There is no launch date: OneLedger opens
+// from Platform > Launch.
 
 export const HEARD_FROM: Record<string, string> = {
   website: "Our website",
@@ -34,10 +33,6 @@ export type WaitlistExportRow = {
   created_at: string;
 };
 
-export function daysToLaunch(now: Date = new Date()): number {
-  // Whole days, the same figure the website countdown shows.
-  return Math.max(0, Math.floor((Date.parse(LAUNCH_AT) - now.getTime()) / 86_400_000));
-}
 
 // Quote every cell, and neutralise values a spreadsheet would run as a formula
 // (an address such as "=cmd@x.com" is accepted by the form).

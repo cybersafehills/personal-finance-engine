@@ -28,7 +28,7 @@ const count = CATEGORIES.reduce((n,c) => n + c.rows.length,0);
     <div id="feature-empty" class="py-20 text-center" hidden><h2 class="text-2xl">No matching features.</h2><p class="mt-4 text-muted">Try another search, or reset it to see everything.</p><button type="button" id="feature-reset" class="btn btn-secondary mt-6">Reset search</button></div>
     {PRICING_PUBLISHED && <p class="mt-12 text-muted">Plan limits vary. <a href="/pricing" class="underline underline-offset-4 text-ink">Compare plans and pricing</a>.</p>}
   </section>
-  <section class="container-x closing pt-12"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2>Start with a clearer picture.</h2><p>Your wallets, spending and plans. In one place.</p><a class="btn btn-primary btn-large" href={START_URL}>{START_LABEL}</a></section>
+  <section class="container-x closing pt-12"><FoldMascot pose="guide" height={140} class="mx-auto mb-7" /><h2>Start with a clearer picture.</h2><p>Your wallets, spending and plans. In one place.</p><a class="btn btn-primary btn-large" href={START_URL} data-start="label">{START_LABEL}</a></section>
   <script>
     const search = document.getElementById("feature-search") as HTMLInputElement;
     function filter() {

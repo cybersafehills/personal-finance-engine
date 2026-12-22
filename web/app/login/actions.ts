@@ -20,7 +20,8 @@ import {
   VERIFICATION_RESEND_COOLDOWN_SECONDS,
 } from "../../lib/pending-verification";
 import { siteUrl } from "../../lib/site-url";
-import { isHeldAccount, isPrelaunchHoldActive, PRELAUNCH_PATH } from "../../lib/prelaunch";
+import { prelaunchHoldActive } from "../../lib/launch-state";
+import { isHeldAccount, PRELAUNCH_PATH } from "../../lib/prelaunch";
 
 export type AuthActionResult = { ok: true } | { ok: false; error: string };
 
@@ -38,25 +39,26 @@ export async function signIn(
   // Lockout, attempt log and security emails live in the shared helper so
   // the mobile API (app/api/mobile/auth/sign-in) behaves identically.
   const result = await passwordSignIn(supabase, email, password);
+  const held = await prelaunchHoldActive();
   if (!result.ok) {
     // Pre-launch hold: a held account's address is unconfirmed, and Supabase
-    // only says so once the password was right. Show the countdown instead of
+    // only says so once the password was right. Show "Launching soon" instead of
     // an "email not confirmed" error. Wrong passwords still get the normal error.
-    if (isPrelaunchHoldActive() && /not confirmed/i.test(result.error)) {
+    if (held && /not confirmed/i.test(result.error)) {
       redirect(PRELAUNCH_PATH);
     }
     // After launch: a held account that never got (or lost) its opening email
     // signs in with the right password and is told to confirm. Send a fresh
     // confirmation and land on the verify page, whose code/link/resend UI is
     // the supported way in. Only reachable with the correct password.
-    if (!isPrelaunchHoldActive() && /not confirmed/i.test(result.error)) {
+    if (!held && /not confirmed/i.test(result.error)) {
       await startVerification(supabase, email, safeNextFor(next));
     }
     return { ok: false, error: result.error };
   }
 
   // Backstop: a held account that somehow has a session never reaches the app.
-  if (isPrelaunchHoldActive()) {
+  if (held) {
     const { data } = await supabase.auth.getUser();
     if (isHeldAccount(data.user?.app_metadata)) {
       await supabase.auth.signOut();

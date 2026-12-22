@@ -65,9 +65,12 @@ function admin(): SupabaseClient {
 let email = "";
 const password = "e2e-Passw0rd-prelaunch";
 
-test.beforeEach(() => {
+test.beforeEach(async () => {
   email = `e2e-prelaunch-${randomUUID()}@oneledger.test`;
   sent.length = 0;
+  // Nobody has flipped the console's launch switch (prelaunch-opening.spec.ts flips and resets it).
+  const { error } = await admin().from("platform_launch_state").update({ launched: false, launched_at: null }).eq("singleton", true);
+  expect(error).toBeNull();
 });
 
 test.afterEach(async () => {
@@ -98,8 +101,8 @@ test("signing up creates a held account and shows the countdown, not sign-in", a
   await expect(page).toHaveURL(/\/prelaunch$/);
   const banner = page.getByTestId("prelaunch-banner");
   await expect(banner).toBeVisible();
-  await expect(page.getByTestId("prelaunch-countdown")).toHaveText(/\d+ days? to go|Less than a day to go/);
-  await expect(banner).toContainText("1 January 2027");
+  await expect(page.getByTestId("prelaunch-countdown")).toHaveText("Launching soon");
+  await expect(banner).not.toContainText(/January|2027|days? to go/);
   await expect(page.getByRole("button", { name: /sign in/i })).toHaveCount(0);
 
   // The account really exists (so the platform console can list it), is held
@@ -116,9 +119,9 @@ test("signing up creates a held account and shows the countdown, not sign-in", a
   // Exactly one email, and it is the countdown one - no confirmation code or link.
   await expect.poll(() => sent.filter((m) => m.to.includes(email)).length).toBe(1);
   const mail = sent.find((m) => m.to.includes(email))!;
-  expect(mail.subject).toContain("OneLedger opens 1 January 2027");
-  expect(mail.text).toMatch(/\d+ days? to go|Less than a day to go/);
-  expect(mail.text).toContain("1 January 2027");
+  expect(mail.subject).toContain("OneLedger is launching soon");
+  expect(mail.text).toContain("We'll email you the moment it opens");
+  expect(mail.html + mail.text).not.toMatch(/January|2027|days? to go/);
   expect(mail.html + mail.text).not.toMatch(/token_hash|auth\/confirm|\b\d{8}\b/);
 });
 
