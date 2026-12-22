@@ -640,6 +640,16 @@ const en = {
       tryFree: (plan: string) => `Try ${plan} for free`,
       continueWith: (plan: string) => `Continue with ${plan}`,
       notInStore: "This option isn't available in the App Store right now.",
+      /** A plan the open Space can't have, said before Subscribe (features/plan/plan-space.ts). */
+      space: {
+        businessSwitch: "Business is for an organization Space. Switch to yours to subscribe for it.",
+        businessCreate: "Business is for an organization Space, and you don't have one yet. Create it first, then subscribe for it. This Space stays as it is.",
+        businessInSetup: "Business is for an organization Space. Finish setup first, then create one in More, under Spaces & members.",
+        plusNote: "Personal Plus is for a personal or household Space. Switch to yours to subscribe for it.",
+        switchTo: (name: string) => `Switch to ${name}`,
+        choose: "Choose a Space",
+        create: "Create an organization Space",
+      },
       backToChoice: "Back to plan choice",
       close: "Close plans",
       viewCurrent: "View your current plan",

@@ -10,7 +10,8 @@ import { LaunchPaletteScope } from "@/theme/ThemeProvider";
 
 // A connected store with its own prices; plans-hidden.test.tsx covers having none.
 jest.mock("expo-router", () => jest.requireActual("@/test/router-mock"));
-jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "s1", active: { name: "Personal", kind: "personal" } }) }));
+let mockKind = "personal";
+jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "s1", active: { name: "Personal", kind: mockKind }, spaces: [] }) }));
 const mockLoad = jest.fn();
 jest.mock("@/features/plan/queries", () => ({ loadPlan: (id: string) => mockLoad(id), loadCredits: async () => null }));
 const mockOpen = jest.fn();
@@ -30,7 +31,7 @@ const renderPlus = async (page = <PlanAndBilling />) => {
 
 let store: ReturnType<typeof connectFakeStore>;
 beforeEach(() => {
-  store = connectFakeStore();
+  store = connectFakeStore(); mockKind = "personal";
   resetRouterMock(); jest.clearAllMocks(); setWindow(IPHONE); mockOpen.mockResolvedValue(undefined);
   mockLoad.mockResolvedValue({ plan: "free", storedPlan: "free", granted: null, trialEndsAt: null, onTrial: false });
 });
@@ -100,7 +101,11 @@ describe("Native plan paywall", () => {
 });
 
   it("keeps the selected card, billing amount and continuation summary synchronized", async () => {
-    await renderPlus();
+    // Business is bought in an organization Space, where the page opens on it.
+    mockKind = "organization";
+    await render(<PlanAndBilling />);
+    await fireEvent.press(screen.getByRole("button", { name: "See the personal plans" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Show Personal Plus" }));
     await fireEvent.press(screen.getByRole("radio", { name: "Yearly, $39.99 per year" }));
     await fireEvent.press(screen.getByRole("button", { name: "For a business? See Business" }));
     expect(screen.getByRole("header", { name: "OneLedger Business" })).toBeTruthy();

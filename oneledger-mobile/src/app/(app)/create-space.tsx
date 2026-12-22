@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -25,11 +25,13 @@ export default function CreateSpace() {
   const { colors } = useTheme();
   const t = useMessages().spaces.spaces.create;
   const { activateCreated } = useActiveSpace();
+  // The plan screen asks for an organization, and takes the person back to Business afterwards.
+  const params = useLocalSearchParams<{ kind?: string; from?: string }>();
   const load = useCallback(() => fetchSpacesEnabled(), []);
   const { data: spacesEnabled, loading } = useQuery(load);
 
   const kinds = creatableKinds(spacesEnabled === true);
-  const [picked, setPicked] = useState<CreatableKind | null>(null);
+  const [picked, setPicked] = useState<CreatableKind | null>(params.kind === "organization" ? "organization" : null);
   // If the picked kind is no longer offered (the flag resolved), use the first.
   const kind: CreatableKind = picked && kinds.includes(picked) ? picked : kinds[0];
   const copy = KIND_COPY[kind];
@@ -49,7 +51,8 @@ export default function CreateSpace() {
     try {
       const id = await createSpace(kind, check.name);
       await activateCreated(id);
-      router.replace("/");
+      if (params.from === "plans" && router.canGoBack()) router.back();
+      else router.replace("/");
     } catch (e) {
       setError(e instanceof CreateSpaceError ? e.message : t.failed);
       setSaving(false);

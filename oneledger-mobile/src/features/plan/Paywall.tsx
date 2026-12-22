@@ -26,6 +26,7 @@ import { PlanCardCarousel } from "@/features/plan/PlanCardCarousel";
 import { intervalFor, offeredIntervals, PLANS, type Interval, type PlanId } from "@/features/plan/catalog";
 import { loadPlan, loadCredits } from "@/features/plan/queries";
 import { FIRST_BALANCE_ROUTE } from "@/features/onboarding/after-setup";
+import { planFitsSpace } from "@/features/plan/plan-space";
 import { PLAN_ROOM } from "@/features/plan/rooms";
 import { familyOf, PERSONAL_PLANS } from "@/features/plan/family";
 import { TrialStarted, TrialTimeline } from "@/features/plan/TrialScreens";
@@ -84,13 +85,13 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   // The box gives up room first, so all four benefits stay in view above the pinned prices.
   const tileRoom = short ? usableHeight * 0.19 : Math.max(usableHeight * 0.19, Math.min(usableHeight * 0.26, usableHeight - BESIDE_TILE));
   const tileSize = Math.round(Math.min(frameWidth * 0.6, tileRoom));
-  const { activeId, active } = useActiveSpace();
+  const { activeId, active, spaces, setActive } = useActiveSpace();
   const [selected, setSelected] = useState<PlanId>(active?.kind === "organization" && context !== "onboarding" ? "business" : "personal");
   const [interval, setInterval] = useState<Interval>("yearly");
   /** The plan the hand points to while it shows; any slide of the page ends it for good. */
   const [hintFor, setHintFor] = useState<string | null>(null);
   const [hintDone, setHintDone] = useState(false);
-  const [sheet, setSheet] = useState<"current" | "selection" | "billing" | null>(null);
+  const [sheet, setSheet] = useState<"current" | "selection" | "billing" | "space" | null>(null);
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null);
   const setLinkError = (text: string | null) => setNotice(text ? { text, bad: true } : null);
   const billing = useBilling();
@@ -252,6 +253,15 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
   // The price, the period and the automatic renewal always sit beside the button.
   // When this device can't buy at all, one honest line instead of prices and a button.
   const terms = disclosure ? disclosure.headline : canBuy ? w.notInStore : words.cannotBuy;
+  // A plan this kind of Space can't have is explained here, before Subscribe, with the way to a Space that can.
+  const wrongSpace = canBuy && !!active && !planFitsSpace(selected, active.kind);
+  const fitting = wrongSpace && !setup ? spaces.filter(s => s.role === "owner" && planFitsSpace(selected, s.kind)) : [];
+  const spaceNote = selected !== "business" ? w.space.plusNote : setup ? w.space.businessInSetup : fitting.length ? w.space.businessSwitch : w.space.businessCreate;
+  const spaceAction = setup ? null
+    : fitting.length === 1 ? { label: w.space.switchTo(fitting[0].name), go: () => setActive(fitting[0].id) }
+    : fitting.length > 1 ? { label: w.space.choose, go: () => setSheet("space") }
+    // Comes back here once the Space exists, with Business still chosen.
+    : selected === "business" ? { label: w.space.create, go: () => router.push({ pathname: "/create-space", params: { kind: "organization", from: "plans" } }) } : null;
   const badge = offerTrial ? w.badgeTrial : w.badgeSecure;
   return <View testID="paywall-room" style={[styles.safe, { backgroundColor: colors[room] }]}>
   {/* The last plan's colour, laid over the new one and faded away. */}
@@ -287,7 +297,10 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
       </View>
       <View testID="paywall-action-bar" style={styles.footer}>
         {pinPrices ? choices : null}
-        {canBuy ? <><PressableScale accessibilityRole="button" accessibilityLabel={cta} accessibilityState={{ disabled: !offer }} disabled={!offer} onPress={() => { setStartError(null); setNotice(null); if (offerTrial) { setStep({ name: "timeline", now: Date.now() }); } else setSheet("selection"); }} style={() => [styles.cta, !offer && styles.ctaOff]}><Text variant="bodyStrong" color="onSolid">{cta}</Text></PressableScale>
+        {wrongSpace ? <>
+          <Text variant="caption" testID="paywall-space-note" accessibilityLiveRegion="polite" style={styles.center}>{spaceNote}</Text>
+          {spaceAction ? <PressableScale accessibilityRole="button" accessibilityLabel={spaceAction.label} onPress={spaceAction.go} style={() => styles.cta}><Text variant="bodyStrong" color="onSolid" style={styles.center}>{spaceAction.label}</Text></PressableScale> : null}
+        </> : canBuy ? <><PressableScale accessibilityRole="button" accessibilityLabel={cta} accessibilityState={{ disabled: !offer }} disabled={!offer} onPress={() => { setStartError(null); setNotice(null); if (offerTrial) { setStep({ name: "timeline", now: Date.now() }); } else setSheet("selection"); }} style={() => [styles.cta, !offer && styles.ctaOff]}><Text variant="bodyStrong" color="onSolid">{cta}</Text></PressableScale>
         <View style={styles.badge}><Feather name="check-circle" size={13} color={colors.textPrimary}/><Text variant="caption" style={styles.badgeText}>{badge}</Text></View></> : null}
         <Text variant="caption" color="textSecondary" style={[styles.center, styles.fine]}>{terms}</Text>
         {context === "onboarding" || data?.plan === "free" ? <Pressable accessibilityRole="button" accessibilityLabel={words.free.continue} onPress={() => void closePlans()} hitSlop={8} style={styles.free}><Text variant="caption" color="textMuted">{words.free.continue}</Text></Pressable> : null}
@@ -311,6 +324,9 @@ function PlanRooms({ setup }: { setup?: InSetup }) {
           {canBuy ? <View style={styles.summary}><Text>{period.label}</Text><Text variant="bodyStrong" tabular>{shownPrice(interval) ? w.perSlash(shownPrice(interval)!, period.unit) : w.notAvailable}</Text></View> : null}
           {disclosure ? disclosure.details.map(line => <Text key={line} variant="caption" color="textSecondary">{line}</Text>) : <Text variant="caption" color="textSecondary">{canBuy ? w.notInStore : words.billingNoStore}</Text>}
           {canBuy ? <Button label={w.manage} variant="secondary" onPress={() => void manage()}/> : null}
+        </> : sheet === "space" ? <>
+          <Text variant="heading" accessibilityRole="header">{w.space.choose}</Text><Text color="textSecondary">{spaceNote}</Text>
+          {fitting.map(s => <Button key={s.id} label={s.name} variant="secondary" fullWidth onPress={() => { setActive(s.id); setSheet(null); }}/>)}
         </> : <>
           <Text variant="heading" accessibilityRole="header">{w.selection}</Text><Text variant="title">{w.oneLedgerPlan(plan.name)}</Text>
           <View style={styles.summary}><Text>{period.label}</Text><Text variant="bodyStrong" tabular>{offer ? w.perSlash(offer.price, period.unit) : w.notAvailable}</Text></View>
