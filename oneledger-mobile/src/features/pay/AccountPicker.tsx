@@ -73,9 +73,10 @@ export function AccountPicker({
         <Feather name="chevron-down" size={compact ? 14 : 20} color={compact ? colors.onSolid : colors.accent} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable accessibilityRole="button" accessibilityLabel={m.picker.close} style={styles.scrim} onPress={() => setOpen(false)}>
-          {/* Taps inside the list must not close it. */}
-          <Pressable accessible={false} style={styles.menu} onPress={() => {}}>
+        <View style={styles.scrim} onAccessibilityEscape={() => setOpen(false)}>
+          {/* Behind the list, never around it: iOS reads a button and everything inside it as one item. */}
+          <Pressable accessibilityRole="button" accessibilityLabel={m.picker.close} style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />
+          <View style={styles.menu}>
             <Text variant="heading" accessibilityRole="header">{m.picker.title}</Text>
             <ScrollView style={styles.list}>
               {accounts.map((a) => {
@@ -99,8 +100,8 @@ export function AccountPicker({
                 );
               })}
             </ScrollView>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </>
   );
