@@ -22,6 +22,12 @@ const setWindow = (window: typeof IPHONE) => Dimensions.set({ window, screen: wi
 const original = Dimensions.get("window");
 afterAll(() => Dimensions.set({ window: original, screen: original }));
 
+/** The page opens on Personal; these tests are about Personal Plus. */
+const renderPlus = async (page = <PlanAndBilling />) => {
+  await render(page);
+  await fireEvent.press(screen.getByRole("button", { name: "Show Personal Plus" }));
+};
+
 let store: ReturnType<typeof connectFakeStore>;
 beforeEach(() => {
   store = connectFakeStore();
@@ -31,7 +37,7 @@ beforeEach(() => {
 
 describe("Native plan paywall", () => {
   it("shows the store's prices and says what is bought before anything is charged", async () => {
-    await render(<PlanAndBilling />);
+    await renderPlus();
     await waitFor(() => expect(mockLoad).toHaveBeenCalledWith("s1"));
     // The two personal plans are swiped through; Business is apart, behind its own link.
     for (const plan of ["Personal", "Personal Plus"]) expect(screen.getByRole("button", { name: `Show ${plan}` })).toBeTruthy();
@@ -94,7 +100,7 @@ describe("Native plan paywall", () => {
 });
 
   it("keeps the selected card, billing amount and continuation summary synchronized", async () => {
-    await render(<PlanAndBilling />);
+    await renderPlus();
     await fireEvent.press(screen.getByRole("radio", { name: "Yearly, $39.99 per year" }));
     await fireEvent.press(screen.getByRole("button", { name: "For a business? See Business" }));
     expect(screen.getByRole("header", { name: "OneLedger Business" })).toBeTruthy();
@@ -104,14 +110,14 @@ describe("Native plan paywall", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Back to plans" }));
     expect(screen.queryByRole("button", { name: /^Show / })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "See the personal plans" }));
-    expect(screen.getByRole("header", { name: "OneLedger Personal Plus" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Yearly, $39.99 per year" })).toBeChecked();
+    expect(screen.getByRole("header", { name: "OneLedger Personal" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Yearly, $26.99 per year" })).toBeChecked();
   });
 
 it("pins the price choices and continuation outside the scroller with a dark status bar that is never hidden", async () => {
   const stack = jest.spyOn(Stack, "Screen");
   try {
-    await render(<PlanAndBilling />);
+    await renderPlus();
     const scroll = screen.getByTestId("paywall-details-scroll");
     expect(scroll.props.scrollEnabled).toBe(true);
     expect(scroll.props.nestedScrollEnabled).toBe(true);
@@ -139,7 +145,7 @@ it("says payment is secure and cancellable below the button, and lays the curren
 });
 
 it("tints the page with the selected plan's colour", async () => {
-  await render(<PlanAndBilling />);
+  await renderPlus();
   const room = () => screen.getByTestId("paywall-room");
   expect(room()).toHaveStyle({ backgroundColor: lightColors.planVipRoom });
   await fireEvent.press(screen.getByRole("button", { name: "Show Personal" }));
@@ -147,7 +153,7 @@ it("tints the page with the selected plan's colour", async () => {
 });
 
 it("keeps the pale plan colours in night mode", async () => {
-  await render(<LaunchPaletteScope><PlanAndBilling /></LaunchPaletteScope>);
+  await renderPlus(<LaunchPaletteScope><PlanAndBilling /></LaunchPaletteScope>);
   expect(screen.getByTestId("paywall-room")).toHaveStyle({ backgroundColor: lightColors.planVipRoom });
 });
 
@@ -156,7 +162,7 @@ it.each([
   ["a very short window", { ...IPHONE, width: 844, height: 390 }],
 ])("scrolls the price cards with %s so only the button and notice stay pinned", async (_case, window) => {
   setWindow(window);
-  await render(<PlanAndBilling />);
+  await renderPlus();
   const scroll = within(screen.getByTestId("paywall-details-scroll"));
   expect(scroll.getByRole("radio", { name: "Monthly, $3.99 per month" })).toBeTruthy();
   expect(scroll.getByRole("link", { name: "Privacy notice" })).toBeTruthy();
@@ -164,20 +170,20 @@ it.each([
 });
 
 it("sizes the mascot box from the space left between the notch and the home bar", async () => {
-  await render(<SafeAreaInsetsContext.Provider value={{ top: 59, bottom: 34, left: 0, right: 0 }}><PlanAndBilling /></SafeAreaInsetsContext.Provider>);
+  await renderPlus(<SafeAreaInsetsContext.Provider value={{ top: 59, bottom: 34, left: 0, right: 0 }}><PlanAndBilling /></SafeAreaInsetsContext.Provider>);
   // (844 - 59 - 34) * 0.19: the four benefits need the rest.
   expect(screen.getByTestId("paywall-card-vip")).toHaveStyle({ width: 143, height: 143 });
 });
 
 it("gives the mascot box more room on a taller phone, up to its full share", async () => {
   setWindow({ ...IPHONE, width: 440, height: 956 });
-  await render(<SafeAreaInsetsContext.Provider value={{ top: 62, bottom: 34, left: 0, right: 0 }}><PlanAndBilling /></SafeAreaInsetsContext.Provider>);
+  await renderPlus(<SafeAreaInsetsContext.Provider value={{ top: 62, bottom: 34, left: 0, right: 0 }}><PlanAndBilling /></SafeAreaInsetsContext.Provider>);
   // (956 - 62 - 34) * 0.26
   expect(screen.getByTestId("paywall-card-vip")).toHaveStyle({ width: 224, height: 224 });
 });
 
 it("offers monthly and yearly plans and retains the interval when switching paid tiers", async () => {
-  await render(<PlanAndBilling />);
+  await renderPlus();
   expect(screen.getByRole("radio", { name: "Yearly, $39.99 per year" })).toBeChecked();
   expect(screen.getByText("Recommended")).toBeTruthy();
   expect(screen.queryByRole("radio", { name: /^Weekly/ })).toBeNull();
@@ -204,7 +210,7 @@ it.each([
   ["refused", { status: "failed", message: "Only the owner of this Space can subscribe for it." }, /Only the owner/],
 ] as const)("tells the person when a purchase is %s", async (_name, result, text) => {
   store.purchase.mockResolvedValue(result);
-  await render(<PlanAndBilling />);
+  await renderPlus();
   await subscribe();
   expect(await screen.findByText(text)).toBeTruthy();
   expect(store.purchase).toHaveBeenCalledWith({ plan: "vip", interval: "yearly" }, "s1");
@@ -212,7 +218,7 @@ it.each([
 
 it("says nothing and changes nothing when Apple's sheet is cancelled", async () => {
   store.purchase.mockResolvedValue({ status: "cancelled" });
-  await render(<PlanAndBilling />);
+  await renderPlus();
   await subscribe();
   await waitFor(() => expect(store.purchase).toHaveBeenCalled());
   expect(screen.getByRole("button", { name: "Subscribe to Personal Plus" })).toBeTruthy();
@@ -230,7 +236,7 @@ it("always offers Restore Purchases and a way to cancel", async () => {
 
 it("shows no price and no working button for a product the App Store did not return", async () => {
   connectFakeStore({ missing: ["vip_yearly"] });
-  await render(<PlanAndBilling />);
+  await renderPlus();
   expect(screen.getByRole("radio", { name: "Yearly, not available right now" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Continue with Personal Plus" })).toBeDisabled();
   expect(screen.queryByText(/RWF/)).toBeNull();

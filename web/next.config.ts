@@ -44,6 +44,8 @@ const nextConfig: NextConfig = {
   // (package.json overrides) mentions an optional AWS package we don't install,
   // which the bundler would try, and fail, to resolve.
   serverExternalPackages: ["exceljs"],
+  // Advertisers upload banners of up to 2 MB through a server action (default 1 MB).
+  experimental: { serverActions: { bodySizeLimit: "3mb" } },
   // Payment-request links carry a secret token in the path: never cache the
   // page, never index it, and never send it as a Referer to another site.
   async headers() {
@@ -64,6 +66,17 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "no-store, max-age=0" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
           { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+      {
+        // An advertiser's submission link carries its secret in the path too.
+        // same-origin: "no-referrer" would send Origin: null and Next would
+        // then refuse the page's own form posts.
+        source: "/advertiser/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "same-origin" },
         ],
       },
     ];

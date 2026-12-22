@@ -39,3 +39,8 @@ export const LAUNCH_DATE_LABEL = "1 January";
 // Posted straight to the app (not through the /api rewrite), so the app sees the
 // visitor's own address for rate limiting.
 export const WAITLIST_URL = import.meta.env.PUBLIC_WAITLIST_URL || `${APP_URL}/api/waitlist`;
+
+// Off unless set at build time. Switch on only once POST /api/partner-enquiries
+// and its table are live, so an earlier publish never shows a form that cannot save.
+export const ADVERTISE_ENABLED = import.meta.env.PUBLIC_ADVERTISE_ENABLED === "true";
+export const ADVERTISE_URL = import.meta.env.PUBLIC_ADVERTISE_URL || `${APP_URL}/api/partner-enquiries`;

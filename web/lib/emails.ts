@@ -12,6 +12,8 @@ import {
   renderText,
 } from "./email/layout";
 import { isFoldEnabled } from "./brand/flags";
+import { CONTACT_EMAIL } from "../shared/company";
+import { linkEmail } from "./partners/link-email";
 
 // Every function here is best-effort: a failed or skipped send is logged
 // and swallowed, never thrown back to the caller. None of these emails
@@ -63,7 +65,7 @@ function logSend(
  * alternative), since it's long enough that an auto-stripped fallback
  * would read poorly.
  */
-type SendMeta = { category: string; workspaceId?: string | null; idempotencyKey?: string };
+type SendMeta = { category: string; workspaceId?: string | null; idempotencyKey?: string; replyTo?: string };
 
 async function send(
   to: string,
@@ -116,6 +118,7 @@ async function send(
       subject,
       html,
       text,
+      ...(meta.replyTo ? { replyTo: meta.replyTo } : {}),
     }, meta.idempotencyKey ? { idempotencyKey: meta.idempotencyKey } : undefined);
     if (error) throw error;
     logSend(subject, to, "sent", { messageId: data?.id ?? null });
@@ -563,4 +566,43 @@ export async function sendTwoStepResetNoticeEmail(to: string, kind: ResetNoticeK
     reason: "This is a security notice for your OneLedger account.",
   });
   return (await send(to, subject, html, text, { category: "security", idempotencyKey: noticeId ? `security-notice/${noticeId}` : undefined })).ok;
+}
+
+/**
+ * Tells our own team mailbox that an advertiser wrote in or submitted an ad.
+ * Everything in `rows` came from a stranger, so it is escaped here (the layout
+ * trusts row markup) and nothing in it is turned into a link.
+ */
+export async function sendPartnerTeamNotice(params: {
+  subject: string;
+  heading: string;
+  rows: { label: string; value: string }[];
+  consolePath: string;
+}): Promise<void> {
+  const { html, text } = compose({
+    subject: params.subject,
+    preheader: params.heading,
+    heading: params.heading,
+    blocks: [
+      { type: "rows", rows: params.rows.map((r) => ({ label: r.label, value: esc(r.value) })) },
+      { type: "button", label: "Open the console", href: `https://platform.oneledger.me${params.consolePath}` },
+    ],
+    reason: "You get this because it is sent to OneLedger's advertising contact.",
+    mascot: null,
+  });
+  await send(CONTACT_EMAIL, params.subject, html, text, { category: "partner_notice" });
+}
+
+/** An advertiser's private link, sent by staff from the console. Replies reach the contact mailbox. */
+export async function sendPartnerLinkEmail(params: {
+  to: string;
+  advertiser: string;
+  contact: string | null;
+  url: string;
+  expiresAt: string;
+}): Promise<{ ok: boolean }> {
+  const spec = linkEmail(params);
+  const { html, text } = compose({ ...spec, mascot: null });
+  const result = await send(params.to, spec.subject, html, text, { category: "partner_link", replyTo: CONTACT_EMAIL });
+  return { ok: result.ok };
 }

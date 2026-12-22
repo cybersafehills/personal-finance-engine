@@ -13,7 +13,9 @@ export async function makeDefaultWallet(accountId: string) {
 export async function addWallet(input: { name: string; provider: string; currency: string }) {
   if (!supabase) return { ok: false, message: errors().notConnected };
   const { data, error } = await supabase.rpc("create_supported_wallet", { p_workspace_id: selectedWorkspaceId(), p_name: input.name.trim(), p_provider: input.provider, p_currency: input.currency });
-  return error ? { ok: false, message: planLimitOutcome(error) ? planLimitText(planLimitOutcome(error)!.error) : errors().addFailed } : { ok: true, id: data as string };
+  if (!error) return { ok: true, id: data as string };
+  const limit = planLimitOutcome(error);
+  return { ok: false, planLimit: !!limit, message: limit ? planLimitText(limit.error) : errors().addFailed };
 }
 
 type WalletEdit =

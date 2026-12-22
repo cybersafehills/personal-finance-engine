@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 
@@ -23,6 +23,8 @@ const SCREEN_RATIO = 644 / 1400;
 /** Each screen rests for HOLD_MS, then SWIPE_MS passes while the next takes its place. */
 export const HOLD_MS = 8000;
 export const SWIPE_MS = 2000;
+/** A press this soon after a turn was aimed at the style shown before it. */
+export const TURN_GRACE_MS = 1000;
 
 type Role = "still" | "enter" | "leave";
 
@@ -52,7 +54,7 @@ function SwipeFrame({ role, distance, testID, style, children }: { role: Role; d
 /**
  * Which style and theme the preview shows, and its turns: the other style, then the other
  * theme. Holding the phone pauses them. Once a style is picked it stays, so a turn never
- * undoes a choice; only the theme alternates.
+ * undoes a choice; only the theme alternates, until a theme is picked too.
  */
 export function useStyleCarousel(start: AppExperience, paused = false) {
   const { isDark } = useTheme();
@@ -60,6 +62,8 @@ export function useStyleCarousel(start: AppExperience, paused = false) {
   // It starts as the app's theme and changes only the preview.
   const [look, setLook] = useState<Look>(isDark ? "dark" : "light");
   const [picked, setPicked] = useState(false);
+  const [lookPicked, setLookPicked] = useState(false);
+  const turnedAt = useRef(0);
   const [held, setHeld] = useState(false);
   const [triedHold, setTriedHold] = useState(false);
   const [screenReader, setScreenReader] = useState(false);
@@ -87,21 +91,32 @@ export function useStyleCarousel(start: AppExperience, paused = false) {
   }, [leaving, shown]);
 
   useEffect(() => {
-    if (!automatic || held || paused || leaving) return;
+    if (!automatic || held || paused || leaving || (picked && lookPicked)) return;
     const timer = setTimeout(() => {
       if (!picked) {
+        turnedAt.current = Date.now();
         if (choice === "classic") return setChoice("express");
         setChoice("classic");
       }
-      setLook((current) => (current === "light" ? "dark" : "light"));
+      if (!lookPicked) setLook((current) => (current === "light" ? "dark" : "light"));
     }, HOLD_MS);
     return () => clearTimeout(timer);
-  }, [automatic, held, paused, leaving, picked, choice, look]);
+  }, [automatic, held, paused, leaving, picked, lookPicked, choice, look]);
 
   return {
     choice,
     look,
-    setLook,
+    /** The style to save when the start button is pressed, whose name turns with the preview. */
+    aimedAt: (): AppExperience => {
+      if (picked || Date.now() - turnedAt.current >= TURN_GRACE_MS) return choice;
+      return choice === "classic" ? "express" : "classic";
+    },
+    /** Picking a theme keeps it: the preview stops switching between light and dark. */
+    setLook: (value: Look) => {
+      setLookPicked(true);
+      setLook(value);
+    },
+    lookPicked,
     leaving,
     picked,
     held,

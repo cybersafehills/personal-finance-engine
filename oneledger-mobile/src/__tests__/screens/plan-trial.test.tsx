@@ -14,6 +14,12 @@ const setWindow = (window: typeof IPHONE) => Dimensions.set({ window, screen: wi
 const original = Dimensions.get("window");
 afterAll(() => Dimensions.set({ window: original, screen: original }));
 
+/** The page opens on Personal; these tests are about Personal Plus. */
+const renderPlus = async (page = <PlanAndBilling />) => {
+  await render(page);
+  await fireEvent.press(screen.getByRole("button", { name: "Show Personal Plus" }));
+};
+
 let store: ReturnType<typeof connectFakeStore>;
 beforeEach(() => {
   resetRouterMock(); jest.clearAllMocks(); setWindow(IPHONE);
@@ -27,14 +33,14 @@ const start = async () => fireEvent.press(screen.getByRole("button", { name: "St
 describe("Free trial screens", () => {
   it("offer no trial when the App Store says this person has had one", async () => {
     connectFakeStore({ trialDays: null });
-    await render(<PlanAndBilling />);
+    await renderPlus();
     expect(screen.getByRole("button", { name: "Continue with Personal Plus" })).toBeTruthy();
     expect(screen.getByText("$39.99 per year. Renews until you cancel.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Try Personal Plus for free" })).toBeNull();
   });
 
   it("offer the trial with the price, then show the timeline and go back", async () => {
-    await render(<PlanAndBilling />);
+    await renderPlus();
     await fireEvent.press(await screen.findByRole("radio", { name: "Yearly, $39.99 per year, 7 days free" }));
     expect(screen.getByText("7 days free, then $39.99 per year. Renews until you cancel.")).toBeTruthy();
     await openTimeline();
@@ -52,7 +58,7 @@ describe("Free trial screens", () => {
   it("allow a retry after a failed start and confirm only a successful one", async () => {
     store.purchase.mockRejectedValueOnce(new Error("offline"));
     store.purchase.mockResolvedValueOnce({ status: "confirmed", trialEndsAt: "2026-12-16T08:00:00Z" });
-    await render(<PlanAndBilling />);
+    await renderPlus();
     await openTimeline();
     await start();
     expect(await screen.findByText(/Couldn't complete that/)).toBeTruthy();
@@ -66,7 +72,7 @@ describe("Free trial screens", () => {
 
   it("never call a paid plan a trial", async () => {
     store.purchase.mockResolvedValueOnce({ status: "confirmed", trialEndsAt: null });
-    await render(<PlanAndBilling />);
+    await renderPlus();
     await openTimeline();
     await start();
     expect(await screen.findByText(/You're on OneLedger Personal Plus/)).toBeTruthy();
@@ -78,7 +84,7 @@ describe("Free trial screens", () => {
     ["large text", { width: 390, height: 844, scale: 3, fontScale: 2 }],
   ])("keep the start button outside the scrolling area on %s", async (_name, window) => {
     setWindow(window);
-    await render(<PlanAndBilling />);
+    await renderPlus();
     await openTimeline();
     expect(screen.getByTestId("trial-timeline")).not.toContainElement(screen.getByRole("button", { name: "Start my 7-day free trial" }));
   });

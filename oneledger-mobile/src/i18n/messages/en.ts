@@ -252,6 +252,13 @@ const en = {
     codeFailed: "We couldn't check that code. Try again.",
   },
 
+  /** A link to a page this version doesn't have (app/+not-found.tsx). */
+  notFound: {
+    title: "This page isn't here",
+    body: "It may have moved, or it needs a newer version of the app. Your records are safe.",
+    home: "Go to Home",
+  },
+
   setup: {
     nameHint: "Enter your first name to continue.",
     leaveTitle: "Leave setup?",
@@ -604,6 +611,7 @@ const en = {
       retry: (plan: string) => `Retry ${plan} illustration`,
       reload: "Reload image",
       show: (plan: string) => `Show ${plan}`,
+      swipeHint: (plan: string) => `Slide to see ${plan}`,
     },
     paywall: {
       screenTitle: "Plans",

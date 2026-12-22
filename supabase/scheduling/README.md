@@ -208,6 +208,15 @@ they exist, then schedules them again.
 Rollback: run `deactivate_credit_sweeps.sql` (unschedules only; no credit
 data is touched).
 
+## Weekly and monthly summaries (`activate_period_summaries.sql`)
+
+Daily at 06:15 UTC (08:15 Kigali), `POST /api/cron/period-summaries`. Sends each
+member "Your week in money" on Monday and "Your <month> in money" on the 1st,
+with two more days to catch up. Needs migration `20270408000000`, the deployed
+route and `call_report_cron_route`. One alert per person, Space and period.
+
+Rollback: `select cron.unschedule('period-summaries');`
+
 ## Phone push alerts (`activate_push_notifications.sql`)
 
 One tick (`push-notifications-tick`, every minute) that POSTs the

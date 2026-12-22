@@ -65,7 +65,7 @@ jest.mock("@/lib/device-store", () => ({
     remove: async (k: string) => { mockStore.delete(k); },
   },
 }));
-jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ signUp: (e: string, p: string) => mockSignUp(e, p), verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: jest.fn(), signOut: () => mockSignOut() }) }));
+jest.mock("@/features/auth/SessionProvider", () => ({ useSessionUserId: () => "u1", useSession: () => ({ session: { user: { id: "u1" } }, signUp: (e: string, p: string) => mockSignUp(e, p), verifySignupCode: (e: string, c: string) => mockVerify(e, c), resendSignupCode: jest.fn(), signOut: () => mockSignOut() }) }));
 jest.mock("@/features/auth/pending-signup", () => ({ loadPendingSignupDetails: async () => null, savePendingSignup: async () => {} }));
 jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ ...mockLock, setEnabled: (v: boolean) => mockSetLock(v), releaseAfterSignIn: jest.fn() }) }));
 jest.mock("@/features/capture/capture", () => ({ captureSupported: true }));
@@ -80,6 +80,18 @@ jest.mock("@/features/onboarding/service", () => ({
   createFirstAccount: (x: unknown) => mockAccount(x),
 }));
 jest.mock("@/features/onboarding/phone-verification", () => ({ sendPhoneCode: async () => ({ kind: "unavailable" }), checkPhoneCode: jest.fn(), makePhonePrimary: jest.fn() }));
+const mockGender = jest.fn(async (..._a: unknown[]) => {});
+jest.mock("@/features/profile/gender", () => ({ loadGender: async () => null, saveGender: (...a: unknown[]) => mockGender(...a) }));
+jest.mock("@/features/profile/service", () => ({ getProfile: async () => { throw new Error("offline"); }, saveProfile: jest.fn() }));
+let mockStyleOn = false;
+jest.mock("@/features/pay/launcher", () => ({ showPayButton: () => true }));
+jest.mock("@/api/mobile-api", () => ({ fetchPayConfig: async () => ({ ok: true, appExperience: mockStyleOn }), fetchWallets: async () => ({ ok: true, wallets: [] }) }));
+const mockSaveStyle = jest.fn(async (..._a: unknown[]) => { calls.push("style"); return true; });
+jest.mock("@/features/app-experience/store", () => ({ loadExperience: async () => {}, getExperienceSnapshot: () => ({ account: null }), useExperienceSnapshot: () => ({ saving: false, error: null }), saveAccountExperience: (...a: unknown[]) => mockSaveStyle(...a) }));
+jest.mock("@/features/app-experience/discovery", () => ({ hideDiscovery: jest.fn(), recordDiscovery: jest.fn(async () => {}) }));
+const mockAddWallet = jest.fn(async (..._a: unknown[]) => { calls.push("wallet"); return { ok: true, id: "w1" }; });
+jest.mock("@/features/wallets/actions", () => ({ addWallet: (...a: unknown[]) => mockAddWallet(...a) }));
+jest.mock("@/features/wallets/record", () => ({ recordBalance: async () => { calls.push("balance"); return { ok: true }; } }));
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "space-1" }) }));
 jest.mock("@/features/growth/profile", () => ({ loadGrowthProfile: async () => mockGrowth, loadGrowthPresentation: async () => null, saveGrowthProfile: (x: unknown) => mockSaveGrowth(x), markPaywallSeen: () => mockMarkSeen() }));
 jest.mock("@/features/plan/queries", () => ({ loadPlan: async () => ({ plan: mockPlan }), loadCredits: async () => null }));
@@ -88,6 +100,8 @@ jest.mock("@/features/plan/visibility", () => ({ plansVisible: () => mockPlansVi
 
 beforeEach(() => {
   mockStore.clear();
+  mockStyleOn = false;
+  [mockGender, mockSaveStyle, mockAddWallet].forEach((m) => m.mockClear());
   calls.length = 0;
   [mockProfile, mockPhone, mockPrefs, mockIntent, mockComplete, mockAccount, mockMarkSeen, mockSaveGrowth, mockPush].forEach((m) => m.mockClear());
   mockSignUp.mockReset().mockResolvedValue({ ok: true, needsCode: true });
@@ -104,6 +118,14 @@ beforeEach(() => {
 
 const header = (name: string) => waitFor(() => expect(screen.getByRole("header", { name })).toBeTruthy());
 const press = async (name: string) => fireEvent.press(await screen.findByRole("button", { name }));
+/** Leaves nothing queued on the fake clock, or every later test waits for it. */
+const realTimers = async () => {
+  await screen.unmount();
+  await act(async () => { jest.runOnlyPendingTimers(); });
+  jest.useRealTimers();
+};
+/** The last page of setup. */
+const skipWallets = async () => { await header("Add your wallets"); await press("Skip for now"); };
 const offered = () => ({ userId: "u1", answers: { intent: "household" }, selection: { plan: "vip", interval: "monthly" }, source: "recommended", paywallSeen: false, acquisition: {}, analyticsConsent: false });
 
 test("creates the account and asks for the code", async () => {
@@ -332,7 +354,8 @@ test("saves name and money settings, shows camp and finishes without plans", asy
   await header(COPY.preferences.title);
   await press(COPY.preferences.cta);
   await header("Aline, you've reached camp");
-  await press("Continue to my finances");
+  await press("Continue");
+  await skipWallets();
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(calls).toEqual(["profile", "phone", "preferences", "complete"]);
   expect(mockPhone).toHaveBeenCalledWith("+250788123456");
@@ -365,24 +388,62 @@ test("shows the plans screen before finishing, keeps a changed choice and marks 
   mockSaved.step = "setup";
   mockGrowth = offered();
   await render(<Setup />);
-  await press(COPY.ready.cta);
-  await header("OneLedger Personal Plus");
+  await press("Continue");
+  await header("OneLedger Personal");
   expect(mockComplete).not.toHaveBeenCalled();
   await press("For a business? See Business");
   await press("Continue with Free");
+  await skipWallets();
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(calls).toEqual(["choice", "seen", "complete"]);
   expect(mockSaveGrowth).toHaveBeenCalledWith(expect.objectContaining({ selection: { plan: "business", interval: "yearly" }, source: "explicit" }));
 });
 
-test("opens the Business screen when the account is for a business", async () => {
+test("the plans open on Personal even when the account is for a business", async () => {
   mockSaved.step = "setup";
   mockSaved.intent = "business";
   mockGrowth = null;
   await render(<Setup />);
-  await press(COPY.ready.cta);
-  await header("OneLedger Business");
-  expect(screen.getByRole("button", { name: "See the personal plans" })).toBeTruthy();
+  await press("Continue");
+  await header("OneLedger Personal");
+  expect(screen.getByRole("button", { name: "For a business? See Business" })).toBeTruthy();
+});
+
+test("asks for the style and theme, then the plans, then the wallets, and only then opens the app", async () => {
+  mockStyleOn = true;
+  mockSaved.step = "setup";
+  mockGrowth = { ...offered(), answers: { intent: "household", providers: ["mtn_momo", "airtel_money"] } };
+  await render(<Setup />);
+  await press("Continue");
+  await header("How should OneLedger look?");
+  await fireEvent.press(screen.getByRole("radio", { name: "Minimal" }));
+  await press("Start with Minimal");
+  await header("OneLedger Personal");
+  expect(mockSaveStyle).toHaveBeenCalledWith("u1", "express");
+  await press("Continue with Free");
+  await header("Add your wallets");
+  expect(mockComplete).not.toHaveBeenCalled();
+  await fireEvent.changeText(await screen.findByLabelText("MTN MoMo balance now (RWF)"), "1000");
+  await fireEvent.changeText(screen.getByLabelText("Airtel Money balance now (RWF)"), "2000");
+  await press("Save my wallets");
+  await waitFor(() => expect(mockComplete).toHaveBeenCalled());
+  expect(calls).toEqual(["style", "seen", "wallet", "balance", "wallet", "balance", "complete"]);
+  // Nothing is left to ask once the app opens.
+  expect(takeAfterSetupRoute()).toBeNull();
+});
+
+test("asks Male or Female beside the name, saves the answer, and never needs one", async () => {
+  await render(<Setup />);
+  await header(COPY.name.title);
+  await fireEvent.changeText(screen.getByLabelText("First name"), "Yves");
+  expect(screen.getByRole("button", { name: COPY.name.cta }).props.accessibilityState.disabled).toBe(false);
+  expect(screen.getByRole("radio", { name: "Female" })).toBeTruthy();
+  await fireEvent.press(screen.getByRole("radio", { name: "Male" }));
+  mockGender.mockRejectedValueOnce(new Error("offline"));
+  await press(COPY.name.cta);
+  // A gender that couldn't be saved holds nobody back.
+  await header(COPY.phone.title);
+  expect(mockGender).toHaveBeenCalledWith("u1", "male");
 });
 
 test("never shows plans while they cannot be bought", async () => {
@@ -391,7 +452,8 @@ test("never shows plans while they cannot be bought", async () => {
   mockGrowth = offered();
   await render(<Setup />);
   await header("You've reached camp");
-  await press("Continue to my finances");
+  await press("Continue");
+  await skipWallets();
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(screen.queryByRole("header", { name: /^OneLedger/ })).toBeNull();
   expect(mockMarkSeen).not.toHaveBeenCalled();
@@ -402,10 +464,11 @@ test("subscribing inside setup finishes setup once", async () => {
   mockSaved.step = "setup";
   mockGrowth = offered();
   await render(<Setup />);
-  await press(COPY.ready.cta);
-  await header("OneLedger Personal Plus");
-  await press("Continue with Personal Plus");
-  await press("Subscribe to Personal Plus");
+  await press("Continue");
+  await header("OneLedger Personal");
+  await press("Continue with Personal");
+  await press("Subscribe to Personal");
+  await skipWallets();
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(store.purchase).toHaveBeenCalledTimes(1);
   expect(mockMarkSeen).toHaveBeenCalledTimes(1);
@@ -417,7 +480,8 @@ test("never shows plans to a paid Space", async () => {
   mockGrowth = offered();
   mockPlan = "household";
   await render(<Setup />);
-  await press("Continue to my finances");
+  await press("Continue");
+  await skipWallets();
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(mockMarkSeen).not.toHaveBeenCalled();
 });
@@ -429,6 +493,7 @@ test("adds the MTN account first when recording is chosen, then opens the connec
   await press("Set up automatic recording");
   await header("Which account are your messages for?");
   await press("Add account and continue");
+  await skipWallets();
   await waitFor(() => expect(mockComplete).toHaveBeenCalled());
   expect(mockAccount).toHaveBeenCalledWith({ name: "MTN MoMo (Primary)", provider: "mtn_momo", currency: "RWF" });
   expect(takeAfterSetupRoute()).toMatch(/^\/(shortcuts|connect)$/);
@@ -492,4 +557,24 @@ test("in French, leaving setup is asked in French", async () => {
   expect(alert).toHaveBeenCalledWith(fr.setup.leaveTitle, fr.setup.leaveMessage, expect.any(Array));
   expect((alert.mock.calls[0][2] as { text: string }[]).map((b) => b.text)).toEqual([fr.setup.stay, fr.setup.leave]);
   alert.mockRestore();
+});
+
+// Last in the file: it runs on a fake clock, which React's queue doesn't fully leave behind.
+test("the X on the plans goes on to the wallets, not into the app", async () => {
+  mockSaved.step = "setup";
+  mockGrowth = offered();
+  jest.useFakeTimers();
+  try {
+    await render(<Setup />);
+    await header("You've reached camp");
+    const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await wait(0);
+    expect(screen.queryByRole("button", { name: "Close plans" })).toBeNull();
+    await wait(30_100);
+    await fireEvent.press(screen.getByRole("button", { name: "Close plans" }));
+    await wait(0);
+    expect(screen.getByRole("header", { name: "Add your wallets" })).toBeTruthy();
+    expect(mockComplete).not.toHaveBeenCalled();
+  } finally { await realTimers(); }
 });

@@ -162,3 +162,27 @@ export function stickerForKey(key: string): StickerEntry {
   // A second multiplier spreads similar keys (phone numbers) across the set.
   return ASSIGNABLE[(Math.imul(hashKey(normalized), 2654435761) >>> 0) % ASSIGNABLE.length];
 }
+
+/**
+ * Whether a sticker fits this gender: a man is never offered or given a woman, and the other
+ * way round. Stickers that show no gender fit everyone. `null` (not answered) fits everything.
+ */
+// Read from the id, which may end in a skin tone ("headscarf-t3").
+const isFemale = (id: string) => /(^|-)(woman|girl|headscarf|veil)(-|$)/.test(id);
+const isMale = (id: string) => /(^|-)(man|boy|bearded)(-|$)/.test(id);
+export function stickerFits(id: string, gender: "male" | "female" | null): boolean {
+  if (!gender) return true;
+  return gender === "male" ? !isFemale(id) : !isMale(id);
+}
+
+/** Adults who read as a man or a woman at a glance, in the five skin tones. */
+const OWN_ROLES = {
+  male: ["man", "bearded", "man-office", "man-technologist", "man-teacher", "man-farmer", "man-cook", "man-artist"],
+  female: ["woman", "woman-office", "woman-technologist", "woman-teacher", "woman-farmer", "woman-cook", "woman-artist"],
+} as const;
+
+/** The automatic sticker for someone who told us their gender. Only ever for their own avatar. */
+export function stickerForSelf(key: string, gender: "male" | "female"): StickerEntry {
+  const pool = STICKER_ROLES.filter((r) => (OWN_ROLES[gender] as readonly string[]).includes(r.slug)).flatMap((r) => SKIN_TONES.slice(1).map((t) => build(r, t.index)));
+  return pool[(Math.imul(hashKey(key.trim().toLowerCase()), 2654435761) >>> 0) % pool.length];
+}

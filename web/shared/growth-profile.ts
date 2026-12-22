@@ -57,10 +57,11 @@ export function handoffQuery(raw: Record<string, unknown>): string {
 }
 
 /** Suppress completed actions using genuine records; suggestions never create records. */
+/** Steps for the phone app's Home. Every route must be a screen of the phone app (checked by src/__tests__/routes.test.ts). */
 export function activationTasks(answers: Answers, facts: { wallets: number; transactions: number; budgets: number; goals: number }) {
   const tasks: { title: string; detail: string; route: string }[] = [];
   if (facts.wallets === 0) tasks.push({ title: "Add your first wallet", detail: answers.providers?.includes("mtn_momo") ? "Start with your MTN MoMo wallet." : answers.providers?.includes("bank") ? "Start with a bank wallet." : "Choose an account you use. Add only a balance you know.", route: "/wallets" });
-  else if (facts.transactions === 0) tasks.push({ title: "Record your first transaction", detail: "Record real income or spending to start your financial picture.", route: "/record" });
+  else if (facts.transactions === 0) tasks.push({ title: "Record your first transaction", detail: "Record real income or spending to start your financial picture.", route: "/add-transaction" });
   if (facts.budgets === 0 && (answers.challenges?.includes("stay_in_budget") || answers.goals?.includes("spend_intentionally"))) tasks.push({ title: "Make your first budget", detail: "Set an amount that works for you.", route: "/budgets" });
   if (facts.goals === 0 && (answers.goals?.includes("save_more") || answers.challenges?.includes("save_consistently"))) tasks.push({ title: "Set a savings goal", detail: "Choose a goal and your own target.", route: "/goals" });
   return tasks.slice(0, 3);

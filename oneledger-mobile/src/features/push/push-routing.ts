@@ -10,6 +10,8 @@ export type PushTarget =
   | { pathname: "/support" }
   | { pathname: "/forecast" }
   | { pathname: "/recurring" }
+  | { pathname: "/report/[id]"; params: { id: string } }
+  | { pathname: "/reports" }
   | { pathname: "/notifications" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,6 +37,12 @@ export function pushTarget(data: unknown): PushTarget {
     }
     // "Rent is due tomorrow" (recurring.due): the Recurring page, where it is paid or marked paid.
     if (resourceType === "recurring_payment") return { pathname: "/recurring" };
+    // A daily report opens itself; weekly and monthly summaries have no page of their own.
+    if (resourceType === "report") {
+      return typeof resourceId === "string" && UUID.test(resourceId)
+        ? { pathname: "/report/[id]", params: { id: resourceId } }
+        : { pathname: "/reports" };
+    }
     // "Your forecast has been updated" (insight.forecast_update) carries no id.
     if (resourceType === "forecast") return { pathname: "/forecast" };
     if (
