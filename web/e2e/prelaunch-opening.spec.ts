@@ -109,6 +109,7 @@ async function signUpOnCountdown(page: Page, email: string) {
   await page.goto(`${BEFORE}/signup`);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirm password").fill(PASSWORD);
   await page.getByRole("button", { name: /sign up|create account/i }).click();
   await expect(page).toHaveURL(/\/prelaunch$/);
 }
@@ -256,6 +257,7 @@ test("existing verified users and fresh post-cutoff signups still work", async (
   await page.goto(`${AFTER}/signup`);
   await page.getByLabel("Email").fill(fresh);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirm password").fill(PASSWORD);
   await page.getByRole("button", { name: /sign up|create account/i }).click();
   await expect(page).toHaveURL(/\/verify-email$/); // ordinary flow, not the countdown
   const u = (await findUser(fresh))!;

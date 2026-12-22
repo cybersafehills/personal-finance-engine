@@ -26,6 +26,7 @@ export function SignUpForm({ next, handoff = "" }: { next: string; handoff?: str
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -38,6 +39,10 @@ export function SignUpForm({ next, handoff = "" }: { next: string; handoff?: str
       onSubmit={(event) => {
         event.preventDefault();
         setError(null);
+        if (confirm !== password) {
+          setError("The two passwords don't match. Check them and try again.");
+          return;
+        }
         startTransition(async () => {
           const result = await signUp(email, password, next, handoff);
           if (!result.ok) {
@@ -121,6 +126,22 @@ export function SignUpForm({ next, handoff = "" }: { next: string; handoff?: str
         <span id="password-requirement" className="text-xs text-text-muted">
           {PASSWORD_REQUIREMENT_HINT} You can paste from a password manager.
         </span>
+      </div>
+
+      <div className="flex flex-col gap-2 text-sm">
+        <label htmlFor="signup-confirm-password" className={AUTH_LABEL}>
+          Confirm password
+        </label>
+        <input
+          id="signup-confirm-password"
+          type={showPassword ? "text" : "password"}
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(event) => setConfirm(event.target.value)}
+          required
+          maxLength={256}
+          className={AUTH_INPUT}
+        />
       </div>
 
       {error && (

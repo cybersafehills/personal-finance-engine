@@ -6,6 +6,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   decodePendingValue,
+  encodePendingValue,
   PENDING_VERIFICATION_EMAIL_COOKIE,
   PENDING_VERIFICATION_NEXT_COOKIE,
   pendingVerificationCookieOptions,
@@ -87,13 +88,16 @@ export async function verifySignupCode(
   redirect(next);
 }
 
-export async function resendVerificationEmail(): Promise<
-  ResendVerificationResult
-> {
+export async function resendVerificationEmail(
+  typedEmail?: string,
+): Promise<ResendVerificationResult> {
   const cookieStore = await cookies();
+  // The address remembered from sign-up; when it is gone (cookie expired, other
+  // browser) the person can type it instead of being sent back to the start.
+  const typed = typedEmail?.trim().toLowerCase() ?? "";
   const email = decodePendingValue(
     cookieStore.get(PENDING_VERIFICATION_EMAIL_COOKIE)?.value,
-  );
+  ) ?? (/^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/.test(typed) && typed.length <= 254 ? typed : null);
   const resendAvailableAt = Number(
     cookieStore.get(VERIFICATION_RESEND_AT_COOKIE)?.value ?? 0,
   );
@@ -140,6 +144,13 @@ export async function resendVerificationEmail(): Promise<
   }
 
   const nextResendAt = Date.now() + VERIFICATION_RESEND_COOLDOWN_SECONDS * 1000;
+  if (!decodePendingValue(cookieStore.get(PENDING_VERIFICATION_EMAIL_COOKIE)?.value)) {
+    cookieStore.set(
+      PENDING_VERIFICATION_EMAIL_COOKIE,
+      encodePendingValue(email),
+      pendingVerificationCookieOptions((await headers()).get("host")),
+    );
+  }
   cookieStore.set(
     VERIFICATION_RESEND_AT_COOKIE,
     String(nextResendAt),

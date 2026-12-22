@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import {
   resendVerificationEmail,
   verifySignupCode,
 } from "../app/verify-email/actions";
 import { AlertIcon } from "./auth/AuthIcon";
-import { AUTH_BUTTON, AUTH_LINK } from "./auth/AuthStage";
+import { AUTH_BUTTON, AUTH_INPUT, AUTH_LABEL, AUTH_LINK } from "./auth/AuthStage";
 import { CodeInput } from "./auth/CodeInput";
 import { SIGNUP_CODE_LENGTH } from "../lib/registration";
 
@@ -45,6 +46,8 @@ export function VerifyEmailPanel({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  const router = useRouter();
+  const [typedEmail, setTypedEmail] = useState("");
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
   const [isVerifying, startVerify] = useTransition();
@@ -145,9 +148,42 @@ export function VerifyEmailPanel({
             </button>
           )
           : (
-            <Link href="/signup" className={AUTH_BUTTON}>
-              Return to sign up
-            </Link>
+            <form
+              className="flex w-full flex-col gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setNotice(null);
+                setError(null);
+                startTransition(async () => {
+                  const result = await resendVerificationEmail(typedEmail);
+                  if (!result.ok) {
+                    setError(result.error);
+                    return;
+                  }
+                  setResendAvailableAt(result.resendAvailableAt);
+                  setNow(Date.now());
+                  setNotice("A fresh verification email is on its way.");
+                  router.refresh();
+                });
+              }}
+            >
+              <label htmlFor="verify-email-address" className={AUTH_LABEL}>
+                Email address you signed up with
+              </label>
+              <input
+                id="verify-email-address"
+                type="email"
+                autoComplete="email"
+                required
+                value={typedEmail}
+                onChange={(event) => setTypedEmail(event.target.value)}
+                className={AUTH_INPUT}
+                placeholder="you@example.com"
+              />
+              <button type="submit" disabled={isPending} className={AUTH_BUTTON}>
+                {isPending ? "Sending…" : "Send me a new email"}
+              </button>
+            </form>
           )}
 
         <Link href="/signup" className={`inline-flex min-h-11 items-center ${AUTH_LINK}`}>
