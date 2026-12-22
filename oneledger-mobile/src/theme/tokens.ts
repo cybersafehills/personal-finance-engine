@@ -56,3 +56,13 @@ export const NAVIGATION_DIVIDER = "#000000";
 /** The style picker's gesture hint sits on screenshots of both themes, so it keeps a fixed white and black. */
 export const HINT_LIGHT = "#FFFFFF";
 export const HINT_INK = "#111111";
+/** The drawn iPhone in the widget and shortcut guides. A picture of a phone, so it looks the same in both themes. */
+export const PHONE_ART = {
+  frame: "#1B1C1F", frameEdge: "#5B5D63", black: "#000000", ink: "#111111", paper: "#FFFFFF", muted: "#5A5A60",
+  sheet: "#F1F1EF", line: "#DCDCD8", cream: "#FAF7EF", lime: "#BED742", limeGlow: "rgba(190, 215, 66, 0.35)", olive: "#384717", orange: "#E07B26",
+  /** The small widget's rings, as in plugins/ios-widgets.cjs. */
+  ring: "#EEF3D6",
+  wallTop: "#6D8A2F", wallMiddle: "#2C5226", wallBottom: "#14301A", controls: "#33402F",
+  glass: "rgba(255, 255, 255, 0.24)", glassLine: "rgba(255, 255, 255, 0.75)", shade: "rgba(5, 14, 5, 0.5)", finger: "rgba(255, 255, 255, 0.55)",
+  apps: ["#5FB0EE", "#F7AD66", "#FFFFFF", "#E07A6B", "#8372BD", "#3BBAC6", "#F5C518", "#CFD4DA", "#7FAE5A", "#FFFFFF", "#CF4770"],
+} as const;

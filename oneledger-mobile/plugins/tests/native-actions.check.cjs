@@ -48,11 +48,11 @@ test('every user-visible iOS action string has French', () => {
   const patterns = [
     /LocalizedStringResource = "([^"]+)"/g, /IntentDescription\("([^"]+)"\)/g, /DisplayRepresentation = "([^"]+)"/g,
     /^\s+\.action\w+: "([^"]+)",$/gm, /@Parameter\(title: "([^"]+)"/g, /shortTitle: "([^"]+)"/g,
-    /Label\("([^"]+)", systemImage/g, /\.(?:displayName|description|configurationDisplayName)\("([^"]+)"\)/g,
+    /Label\("([^"]+)", image/g, /\.(?:displayName|description|configurationDisplayName)\("([^"]+)"\)/g,
     /case \.action\w+: return "([^"]+)"$/gm,
   ];
   const shown = new Set(patterns.flatMap(re => [...swift.matchAll(re)].map(m => m[1])));
-  const icons = new Set(require('../ios-native-actions.cjs').ACTIONS.map(a => a[4]));
+  const icons = new Set(require('../ios-native-actions.cjs').ACTIONS.map(a => `ledger.${a[5]}`));
   const missing = [...shown].filter(s => !icons.has(s) && !FR[s]);
   assert.deepEqual(missing, []);
   assert.ok(shown.size > 25);
@@ -64,4 +64,34 @@ test('every user-visible iOS action string has French', () => {
   const lines = appShortcuts().trim().split('\n');
   assert.equal(lines.length, require('../ios-native-actions.cjs').ACTIONS.length);
   for (const line of lines) assert.match(line, /^"[^"]+ \$\{applicationName\}" = "[^"]+ \$\{applicationName\}";$/);
+});
+
+test('widgets, controls and the icon menu use the app icons, and every one exists', () => {
+  const { ACTIONS } = require('../ios-native-actions.cjs');
+  const { widgets, main } = require('../ios-widgets.cjs');
+  const { OUTLINES, symbolSvg, menuSvg, menuName } = require('../ios-icons.cjs');
+  const source = widgets();
+  assert.doesNotMatch(source, /systemImage|systemName/);
+  assert.equal(new Set(ACTIONS.map(a => a[5])).size, ACTIONS.length);
+  for (const [, , , , , icon] of ACTIONS) {
+    assert.ok(OUTLINES[icon], icon);
+    const svg = symbolSvg(icon);
+    for (const id of ['Ultralight-S', 'Regular-S', 'Black-S', 'left-margin-Regular-S', 'right-margin-Regular-S', 'Baseline-S', 'Capline-S']) {
+      assert.equal(svg.split(`id="${id}"`).length, 2, id);
+    }
+    assert.doesNotMatch(svg + menuSvg(icon), /NaN|undefined|<path[^>]*stroke/);
+  }
+  for (const [, , title, , , icon] of main) assert.ok(source.includes(`Label("${title}", image: "ledger.${icon}")`));
+  const plugin = require('../with-native-actions.cjs');
+  assert.equal(typeof plugin, 'function');
+  assert.equal(menuName('send'), 'LedgerMenu-send');
+});
+
+test('the small widget pairs two different actions, Send and USSD by default', () => {
+  const { ACTIONS } = require('../ios-native-actions.cjs');
+  const source = require('../ios-widgets.cjs').widgets();
+  assert.match(source, /title: "Primary action", default: \.actionSendMoney/);
+  assert.match(source, /title: "Second action", default: \.actionServices/);
+  assert.match(source, /where !unique\.contains\(action\)/);
+  for (const [id] of ACTIONS) assert.ok(source.includes(`case .action${id}: Button(intent: OneLedger${id}Intent(), label: content)`));
 });
