@@ -1,4 +1,4 @@
-import { Dimensions } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { Stack } from "expo-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
@@ -6,6 +6,7 @@ import PlanAndBilling from "@/app/(app)/plan-billing";
 import { resetRouterMock, router } from "@/test/router-mock";
 import { connectFakeStore } from "@/test/fake-store";
 import { lightColors } from "@/theme/colors";
+import { contrastRatio } from "@/theme/contrast";
 import { LaunchPaletteScope } from "@/theme/ThemeProvider";
 
 // A connected store with its own prices; plans-hidden.test.tsx covers having none.
@@ -245,4 +246,28 @@ it("shows no price and no working button for a product the App Store did not ret
   expect(screen.getByRole("radio", { name: "Yearly, not available right now" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Continue with Personal Plus" })).toBeDisabled();
   expect(screen.queryByText(/RWF/)).toBeNull();
+});
+
+describe("easy to see and touch", () => {
+  const links = [["button", "Billing details"], ["button", "Restore purchases"], ["link", "Privacy notice"], ["link", "Terms of Use"], ["button", "Continue with Free"], ["button", "For a business? See Business"]] as const;
+  it.each([
+    ["an ordinary iPhone", IPHONE],
+    ["a small iPhone", { width: 375, height: 667, scale: 2, fontScale: 1 }],
+    ["large text", { ...IPHONE, fontScale: 2 }],
+  ])("gives every small link 44 points on %s, with the price, period and renewal in view", async (_name, window) => {
+    setWindow(window);
+    await render(<PlanAndBilling />);
+    await screen.findByRole("button", { name: "Continue with Free" });
+    for (const [role, name] of links) expect(StyleSheet.flatten(screen.getByRole(role, { name }).props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(within(screen.getByTestId("paywall-action-bar")).getByText("$26.99 per year. Renews until you cancel.")).toBeTruthy();
+  });
+
+  it("outlines an unchosen price at 3:1 or more on its card and on every plan room", async () => {
+    await render(<PlanAndBilling />);
+    const drawn = String(StyleSheet.flatten(screen.getByRole("radio", { name: /^Monthly/ }).props.style).borderColor);
+    const [r, g, b, a] = drawn.match(/[\d.]+/g)!.map(Number);
+    // The outline is drawn over the card, which is white.
+    const hex = "#" + [r, g, b].map((v) => Math.round(v * a + 255 * (1 - a)).toString(16).padStart(2, "0")).join("");
+    for (const ground of [lightColors.surface, lightColors.planPersonalRoom, lightColors.planVipRoom, lightColors.planBusinessRoom]) expect(contrastRatio(hex, ground)).toBeGreaterThanOrEqual(3);
+  });
 });
