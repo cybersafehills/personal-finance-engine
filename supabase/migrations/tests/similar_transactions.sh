@@ -116,3 +116,38 @@ wait "$ST_BG"
 st_check "a message and a typed entry saved at the same moment are matched" "$(st_cards)" "$ST_PAIR"
 
 st_check "the check itself cannot be called by a signed-in user" "$(psql -d pfe_rls -t -A -c "select has_function_privilege('authenticated', 'public.flag_similar_transaction()', 'EXECUTE') || ',' || has_function_privilege('anon', 'public.flag_similar_transaction()', 'EXECUTE');")" "false,false"
+
+# --- Statement import over captured messages (20270410000100, OL-IOS-029) ---
+st_line() { echo "{\"occurred_at\":\"$1\",\"amount_minor\":$2,\"direction\":\"${4:-out}\",\"counterparty\":\"Statement name\",\"external_ref\":\"$3\"}"; }
+st_space
+st_capture 5000 '2026-08-10T09:57:00Z' 12000000001 100 >/dev/null
+st_capture 7000 '2026-08-11T09:57:00Z' 12000000002 >/dev/null
+ST_FILE="[$(st_line 2026-08-10T00:00:00Z 5000 12000000001),$(st_line 2026-08-10T00:00:00Z 100 12000000001),$(st_line 2026-08-11T00:00:00Z 7000 ' 12000000002 ')]"
+st_check "an overlapping import with the same numbers adds nothing" "$(st_import "$ST_FILE") $(st_total)" "0,0,3 2,-12100"
+st_check "and nothing when imported again" "$(st_import "$ST_FILE") $(st_total)" "0,0,3 2,-12100"
+st_check "a fee included in the amount is the same payment too" "$(st_import "[$(st_line 2026-08-10T00:00:00Z 5100 12000000001)]")" "0,0,1"
+st_check "the same number with another amount is saved and flagged" "$(st_import "[$(st_line 2026-08-10T00:00:00Z 4900 12000000001)]") $(st_cards)" "1,1,0 mtn_momo:unique+statement:possible_duplicate"
+st_check "money back under the same number is a separate entry" "$(st_import "[$(st_line 2026-08-10T00:00:00Z 5000 12000000001 in)]")" "1,0,0"
+st_check "a different number is a different payment" "$(st_import "[$(st_line 2026-08-10T00:00:00Z 5000 12000000009)]")" "1,0,0"
+
+st_space
+st_capture 5000 '2026-08-10T09:57:00Z' 12000000003 >/dev/null
+st_capture 5000 '2026-08-10T15:00:00Z' 12000000004 >/dev/null
+ST_FILE='[{"occurred_at":"2026-08-10T00:00:00Z","amount_minor":5000,"direction":"out","counterparty":"X"},{"occurred_at":"2026-08-10T00:00:00Z","amount_minor":5000,"direction":"out","counterparty":"X"},{"occurred_at":"2026-08-12T00:00:00Z","amount_minor":5000,"direction":"out","counterparty":"X"}]'
+ST_SPAIR='mtn_momo:unique+statement:possible_duplicate'
+st_check "lines with no number are saved and flagged against one message each" "$(st_import "$ST_FILE") $(st_cards)" "3,2,0 $ST_SPAIR $ST_SPAIR"
+st_check "importing that file again adds nothing" "$(st_import "$ST_FILE") $(st_total)" "0,0,3 5,-25000"
+
+st_space
+st_import "[$(st_line 2026-08-10T00:00:00Z 5000 12000000005)]" >/dev/null
+st_capture 5000 '2026-08-10T09:57:00Z' 12000000005 >/dev/null
+st_check "a message that arrives after the import is flagged, not dropped" "$(st_cards) $(st_total)" "$ST_SPAIR 2,-10000"
+
+st_space
+st_typed 5000 '2026-08-10T10:00:00Z' >/dev/null
+st_check "a typed entry then imported is flagged" "$(st_import "[$(st_line 2026-08-10T00:00:00Z 5000 12000000006)]") $(st_cards)" "1,0,0 manual:possible_duplicate+statement:unique"
+
+st_space
+st_import "[$(st_line 2026-08-10T10:00:00Z 5000 A),$(st_line 2026-08-10T18:00:00Z 5000 B)]" >/dev/null
+st_capture 5000 '2026-08-10T10:01:00Z' 12000000007 >/dev/null
+st_check "a line with a time only matches a message near that time" "$(st_cards)" "$ST_SPAIR"
