@@ -88,7 +88,7 @@ select public.erase_account((select id from rehearsal_ids where what = 'account'
 
 -- Kept on purpose: the deletion log; files waiting to be removed; what staff did (append-only); and the
 -- sign-in service's own log, which Supabase writes and clears.
-\set kept '{public.account_deletion_log.deleted_user_id,public.storage_purge_queue.object_path,public.console_audit_events.target_id,public.console_audit_events.metadata,public.console_approval_requests.target_user_id,public.console_approval_requests.target_email,auth.audit_log_entries.payload,auth.flow_state.user_id}'
+\set kept '{public.account_deletion_log.deleted_user_id,public.storage_purge_queue.object_path,public.console_audit_events.target_id,public.console_audit_events.metadata,auth.audit_log_entries.payload,auth.flow_state.user_id}'
 select set_config('rehearsal.kept', :'kept', true) \g /dev/null
 create temp table rehearsal_left on commit drop as select * from pg_temp.rehearsal_find();
 \echo '--- Kept on purpose'
