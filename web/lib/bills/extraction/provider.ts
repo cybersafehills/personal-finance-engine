@@ -9,6 +9,7 @@ import type {
   ExtractionCallResult,
   ExtractionProviderName,
 } from "./types.ts";
+import type { BillReadingAllowed } from "../reading-consent.ts";
 
 // The one network boundary for document classification + extraction
 // (master prompt §17). Provider is pluggable via AI_PROVIDER
@@ -42,6 +43,8 @@ function base64(bytes: Uint8Array): string {
 export async function classifyAndExtract(input: {
   bytes: Uint8Array;
   mimeType: string;
+  /** The uploader's consent, from lib/bills/reading-consent.ts. */
+  allowed: BillReadingAllowed;
 }): Promise<ExtractionCallResult | null> {
   const provider = resolveExtractionProvider();
   const model =

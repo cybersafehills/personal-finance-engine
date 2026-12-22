@@ -232,7 +232,7 @@ export const PRIVACY_POLICY = {
         {
           "kind": "bullet",
           "term": "An external AI provider",
-          "text": " (Anthropic or OpenAI), only if you use an AI feature. Report commentary, which you switch on, sends the figures and category names in your report. It does not send the names of people or businesses you pay, phone numbers or message text; a category you named yourself is sent as you wrote it. Where reading of uploaded bills is available, the document you upload is sent."
+          "text": " (Anthropic or OpenAI), only if you use an AI feature. Report commentary, which you switch on, sends the figures and category names in your report. It does not send the names of people or businesses you pay, phone numbers or message text; a category you named yourself is sent as you wrote it. A bill you upload is not sent unless you have agreed to have it read this way."
         },
         {
           "kind": "bullet",
