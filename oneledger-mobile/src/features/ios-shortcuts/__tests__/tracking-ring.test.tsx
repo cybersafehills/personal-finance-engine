@@ -12,7 +12,7 @@ const mockDone = jest.fn();
 const mockCapture = jest.fn();
 const mockEngine = { supported: false };
 jest.mock("@/features/capture/capture", () => ({ get captureSupported() { return mockEngine.supported; }, getCaptureHealth: () => mockCapture() }));
-jest.mock("../store", () => ({ loadIosDeviceCredentialId: () => mockId(), loadIosSetupDone: () => mockDone() }));
+jest.mock("../store", () => ({ ...jest.requireActual("../store"), loadIosDeviceCredentialId: () => mockId(), loadIosSetupDone: () => mockDone() }));
 jest.mock("@/features/pairing/pairing", () => ({ getDeviceStatus: () => mockDevice(), getShortcutDeliveryStatus: () => mockDelivery() }));
 beforeEach(() => { mockId.mockReset(); mockDevice.mockReset(); mockDone.mockReset(); mockDelivery.mockReset().mockResolvedValue(null); router.push.mockReset(); mockCapture.mockReset().mockResolvedValue(null); mockEngine.supported = false; });
 

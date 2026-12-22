@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { fetchWallets } from "@/api/mobile-api";
 import { Button, EmptyState, Screen, ScreenHeader, Text } from "@/components/ds";
 import { useActiveSpace } from "@/features/spaces/ActiveSpaceProvider";
+import { GuideSuggestion } from "@/features/guides/GuideSuggestion";
 import { WalletList } from "@/features/wallets/WalletList";
 import { useQuery } from "@/hooks/useQuery";
 import { useMessages } from "@/i18n/messages";
@@ -20,6 +21,7 @@ function WalletsInSpace() {
   const m = all.spaces;
   const t = m.wallets.screen;
   return <Screen><ScreenHeader title={t.title} subtitle={t.subtitle} guideId="page-wallets" />
+    <GuideSuggestion id="wallets" enabled={data?.ok === true} />
     {data?.ok ? <>
       {error ? <Text variant="caption" color="attention">{t.refreshFailed}</Text> : null}
       {data.wallets.length ? <WalletList wallets={data.wallets} /> : <EmptyState title={t.noneTitle} description={all.balance.noWalletsBody} action={<Button label={all.balance.addWallet} onPress={() => router.push("/set-balance")} />} />}

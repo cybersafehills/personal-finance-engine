@@ -196,7 +196,7 @@ function TransactionsList({ category, initialPeriod, accountId, walletName, focu
         }
         ListHeaderComponent={
           <View style={{ gap: space[2] }}>
-            <GuideSuggestion id={stats && stats.reviewCount > 0 && !accountId ? "inbox" : "transaction"} enabled={!loading && !error && displayedRows.length > 0} />
+            <GuideSuggestion id="transaction" enabled={!loading && !error} />
             {error && displayedRows.length > 0 ? <View style={{ gap: 8 }}><Text color="attention">{error} {t.showingPrevious}</Text><Button label={msg.common.tryAgain} onPress={() => void loadFirstPage(true)} variant="secondary" /></View> : null}
             {/* Search and filters sit under the sponsored banner. */}
             <View style={{ gap: space[2], paddingTop: space[1] }}>

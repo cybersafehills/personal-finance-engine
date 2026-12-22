@@ -86,7 +86,7 @@ async function mailFor(to: string): Promise<Array<{ ID: string }>> {
   return list.filter((m) => m.To.some((t) => t.Address.toLowerCase() === to.toLowerCase()));
 }
 
-/** Waits for the Nth message to `to` and returns its token_hash link and 8-digit code. */
+/** Waits for the Nth message to `to` and returns its token_hash link and 6-digit code. */
 async function confirmationMail(to: string, count = 1) {
   for (let i = 0; i < 25; i++) {
     const list = await mailFor(to);
@@ -97,7 +97,7 @@ async function confirmationMail(to: string, count = 1) {
       };
       const body = `${msg.HTML ?? ""}\n${msg.Text ?? ""}`.replace(/&amp;/g, "&");
       const hash = body.match(/token_hash=([^&"'\s<>]+)/)?.[1];
-      const code = (msg.Text ?? "").match(/\b(\d{8})\b/)?.[1];
+      const code = (msg.Text ?? "").match(/\b(\d{6})\b/)?.[1];
       if (hash) return { tokenHash: hash, code };
     }
     await new Promise((r) => setTimeout(r, 1000));

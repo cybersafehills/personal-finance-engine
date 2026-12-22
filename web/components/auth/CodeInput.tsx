@@ -13,7 +13,7 @@ export function CodeInput({
 }: {
   id: string;
   label: string;
-  /** The sign-up code (8) or an authenticator code (6). */
+  /** Digits in the code: 6 for both the sign-up and the authenticator code. */
   length: 6 | 8;
   value: string;
   onChange: (digits: string) => void;

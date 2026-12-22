@@ -6,7 +6,6 @@ import { SignInGreeting } from "@/features/brand/SignInGreeting";
 import { PartnerHomePlacement } from "@/features/partners/PartnerOfferCard";
 import { useDockClearance } from "@/components/shell/dockClearance";
 import { GuideScrollView } from "@/features/guides/GuideScrollView";
-import { GuidesHomeCard } from "@/features/guides/GuidesHomeCard";
 import { RecordingCard } from "@/features/guides/tutorial/RecordingCard";
 import { useRecordingTutorial } from "@/features/guides/tutorial/useRecordingTutorial";
 import { MinimalPay } from "@/features/app-experience/MinimalPay";
@@ -133,11 +132,8 @@ function ClassicHome() {
       {analytics.error && analytics.data ? <Text variant="caption" color="attention">{text.staleAnalytics}</Text> : null}
       {currencyOptions.length > 1 ? <View style={styles.currencies}>{currencyOptions.map((c) => <Chip key={c} label={c} selected={currency === c} onPress={() => setChoice({ space: activeId, currency: c })} />)}</View> : null}
       <HeroBalance key={`${session?.user.id}:${activeId}`} preferenceScope={`${session?.user.id ?? "unknown"}.${activeId}`} wallets={wallets} currency={currency} fallback={balanceQuery.data ?? null} loading={!wallets && balanceQuery.loading} hideAdd={quickOn} onWalletChange={setShownWallet} cornerCurrency={currency} corner={<BudgetRing result={budget.data} currency={currency} now={now} error={budget.error} />} />
-      {/* New here: Automatic Tracking first, on its own. Once it is set up or its card is closed, the next steps and the tour. */}
-      {recording.first ? null : <>
-        {config.growthOnboarding ? <GrowthHomeCard /> : null}
-        <GuidesHomeCard loaded={!recording.closedNow && !walletsQuery.loading && !recentQuery.loading && !walletsQuery.error && !recentQuery.error} />
-      </>}
+      {/* New here: Automatic Tracking first, on its own; then the next steps. Each page offers its own guide when it is opened. */}
+      {config.growthOnboarding && !recording.first ? <GrowthHomeCard /> : null}
       <TodayStats currency={currency} today={currencyBlock(insights?.today,currency)} available={insights?.today.ok === true} pending={merged.todayPending && !analytics.error} />
       {session ? <ReportBanner userId={session.user.id} spaceId={activeId} /> : null}
       {plansVisible() && session ? <TrialHomeCard userId={session.user.id} spaceId={activeId} /> : null}

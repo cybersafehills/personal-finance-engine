@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import { useTrackingSetup, type TrackingSetup } from "@/features/tracking/useTrackingSetup";
 
 import { useGuides } from "../context";
@@ -12,8 +10,6 @@ export type RecordingTutorial = {
   stage: RecordingStage | null;
   /** The card is up, or may be about to be: Home's other suggestions wait for their turn. */
   first: boolean;
-  /** The person closed the card since Home opened, so nothing else should open by itself now. */
-  closedNow: boolean;
   /** Opens the tutorial: set while someone new has not seen it to the end. */
   explain: (() => void) | null;
   watch(): void;
@@ -28,7 +24,6 @@ export type RecordingTutorial = {
 export function useRecordingTutorial(): RecordingTutorial {
   const setup = useTrackingSetup();
   const guides = useGuides();
-  const [closedNow, setClosedNow] = useState(false);
   const progress = guides?.state.progress.recording?.status;
   const offered = !!guides?.isNew && !guides.state.dismissed.includes("recording");
   const left = setup.status === "needed" || setup.status === "started";
@@ -37,9 +32,9 @@ export function useRecordingTutorial(): RecordingTutorial {
       : progress === "completed" ? "ready" : progress === "paused" ? "resume" : "fresh";
   const watch = () => guides?.start("recording");
   return {
-    setup, stage, closedNow, watch,
+    setup, stage, watch,
     first: !!stage || (offered && (!guides.ready || setup.status === "checking")),
     explain: guides?.isNew && guides.ready && setup.status === "needed" && progress !== "completed" ? watch : null,
-    close: () => { setClosedNow(true); guides?.dismissSuggestion("recording"); },
+    close: () => guides?.dismissSuggestion("recording"),
   };
 }

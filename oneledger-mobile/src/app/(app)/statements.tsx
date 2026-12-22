@@ -7,6 +7,8 @@ import { View } from "react-native";
 import { fetchStatementDownload, fetchStatements } from "@/api/mobile-api";
 import { Badge, Button, Card, EmptyState, Screen, Text } from "@/components/ds";
 import type { DownloadFormat, Statement } from "@/features/statements/types";
+import { GuideAnchor } from "@/features/guides/GuideAnchor";
+import { GuideSuggestion } from "@/features/guides/GuideSuggestion";
 import {usePrivacy} from "@/features/privacy/PrivacyProvider";
 import { useQuery } from "@/hooks/useQuery";
 import {DocumentsHeader,DocumentHero} from "@/features/documents/DocumentUI";
@@ -30,8 +32,9 @@ export default function Statements() {
   return (
     <Screen>
       <DocumentsHeader tab="statements" />
+      <GuideSuggestion id="statements" enabled={data?.ok === true && data.enabled} />
       <CreditNotice kind="statements" />
-      {data?.ok&&data.enabled ? <DocumentHero title={words.createTitle} detail={words.createDetail} action={words.createAction} onPress={()=>router.push('/statement-create')}/> : null}
+      {data?.ok&&data.enabled ? <GuideAnchor id="page-statements"><DocumentHero title={words.createTitle} detail={words.createDetail} action={words.createAction} onPress={()=>router.push('/statement-create')}/></GuideAnchor> : null}
       <Text variant="bodyStrong">{words.yours}</Text>
 
       {loading && !data ? (

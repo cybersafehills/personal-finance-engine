@@ -75,7 +75,7 @@ export function BudgetsView({ embedded = false }: { embedded?: boolean }) {
 
       {/* A slim sponsored bar right under the header, where it is seen without scrolling. */}
       {embedded ? <PartnerPlacement id="plan" ready={data?.ok === true && data.budgets.length > 0}/> : null}
-      <GuideSuggestion id="plan" enabled={data?.ok === true && data.budgets.length > 0} />
+      <GuideSuggestion id="plan" enabled={data?.ok === true} />
       {loading && !data ? (
         <SkeletonBlock testID="plan-skeleton" height={220} radius={radii.card} />
       ) : error ? (

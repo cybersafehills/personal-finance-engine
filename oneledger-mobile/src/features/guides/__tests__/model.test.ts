@@ -1,4 +1,4 @@
-import { canOfferWelcome, coachPlacement, emptyGuides, guidePanelLimits, guideStorageKey, readGuides } from "../model";
+import { isNewAccount, coachPlacement, emptyGuides, guidePanelLimits, guideStorageKey, readGuides } from "../model";
 import { GUIDE_GROUPS, GUIDE_REVISION, guideDefinitions, guideStepIndex, nextStepIndex } from "../definitions";
 describe("task guide structure and progress", () => {
   const definitions = guideDefinitions(false);
@@ -38,8 +38,8 @@ describe("task guide structure and progress", () => {
   it("isolates identity and only automatically invites new accounts", () => {
     expect(guideStorageKey("a")).not.toBe(guideStorageKey("b"));
     const now=Date.parse("2026-11-22T10:00:00Z");
-    expect(canOfferWelcome("2026-11-21T10:00:00Z",now)).toBe(true);
-    for(const date of [undefined,"bad","2020-01-01","2030-01-01"]) expect(canOfferWelcome(date,now)).toBe(false);
+    expect(isNewAccount("2026-11-21T10:00:00Z",now)).toBe(true);
+    for(const date of [undefined,"bad","2020-01-01","2030-01-01"]) expect(isNewAccount(date,now)).toBe(false);
   });
   it("skips a detail pointer if no actual record can be opened", () => {
     const detail = definitions.find(g=>g.id==='details')!;

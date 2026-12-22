@@ -29,7 +29,7 @@ export function JourneyVerifyEmail() {
   const codeField = useRef<TextInputInstance>(null);
   // Not a controlled field: pushing `value` back on every key raced fast typing on iOS, which
   // dropped digits (and could show them twice). The field keeps its own text; it is only
-  // corrected when cleaning changed it, such as a pasted "1742 9954".
+  // corrected when cleaning changed it, such as a pasted "174 299".
   const typeCode = (t: string) => {
     const clean = enterCode(t);
     if (clean !== t) codeField.current?.setNativeProps?.({ text: clean });

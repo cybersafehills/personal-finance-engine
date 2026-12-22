@@ -1,5 +1,4 @@
 import { usePartnerPreview } from "@/features/partners/PartnerPreviewProvider";
-import { GuideSuggestion } from "@/features/guides/GuideSuggestion";
 import { GuideAnchor } from "@/features/guides/GuideAnchor";
 import Feather from "@expo/vector-icons/Feather";
 import * as Linking from "expo-linking";
@@ -63,7 +62,6 @@ export default function More() {
       <TextField compact appearance="menu" label={t.more.search} placeholder={t.more.search} value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} returnKeyType="search" leading={<Feather name="search" size={19} color={colors.textMuted} />} />
       {message ? <Text color="attention" accessibilityRole="alert">{message}</Text> : null}
       {showSettings ? <MenuGroup><GuideAnchor id="tool-/settings"><MenuRow role="link" icon="settings" label={t.more.settings} onPress={() => router.push("/settings")} /></GuideAnchor></MenuGroup> : null}
-      <GuideSuggestion id="documents" enabled={flags?.statements === true && !query} />
       {!ready ? <SkeletonMenu testID="more-skeleton" groups={[6, 2, 3, 2]} /> : null}
       {ready && invite ? <MenuGroup><GuideAnchor id="tool-/referrals"><InviteRow label={invite.label} hint={invite.hint} onPress={() => router.push(invite.route as "/referrals")} /></GuideAnchor></MenuGroup> : null}
       {/* A banner a little way down, after the first section: partner offers and OneLedger's own promotions. */}

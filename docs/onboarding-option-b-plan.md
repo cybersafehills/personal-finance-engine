@@ -18,7 +18,7 @@ These are corrections to the design, found in the code. They apply whatever we d
 
 | Preview shows | The app today | What we build |
 | --- | --- | --- |
-| 6-digit email code | 8 digits (`SIGNUP_CODE_LENGTH`) | 8 boxes |
+| 6-digit email code | 6 digits since 2026-12-22 (`SIGNUP_CODE_LENGTH`; it was 8) | 6 boxes |
 | "Continue on Free" | Leaving the current paywall reads "Continue to my finances". Free allowances were approved on 2026-12-10, but the paywall does not advertise a Free plan | Same wording as today |
 | "Start 7-day free trial" | `billing.ts` always says trials are not available; `trialPaywall` must stay off | List prices and "Checkout isn't available yet" |
 | No analytics choice | The questions carry an opt-in, off by default | Keep it, as a quiet toggle on step 3 |

@@ -8,14 +8,15 @@ export type GuidesContextValue = {
   /** In the account's first week, when it may be shown first steps. */
   isNew: boolean;
   register(id: string, entry: Anchor): () => void;
-  start(id: GuideId, replay?: boolean): void;
+  /** `here`: begin at the step for the page now open, for a page offering its own guide. */
+  start(id: GuideId, replay?: boolean, here?: boolean): void;
+  /** Whether this guide has a step on the page now open: a view can also be open under another address. */
+  coversPage(id: GuideId): boolean;
+  /** The introduction, only when asked for in Guides & help. */
   offerWelcome(): void;
-  /** Home is ready: the welcome tour may be offered, when its turn comes (features/prompts). */
-  considerWelcome(): void;
   pause(): void;
   /** An animated tutorial's place. The last step completes it, and a replay never undoes that. */
   saveStep(id: GuideId, index: number): void;
-  claimSuggestion(id: GuideId): boolean;
   dismissSuggestion(id: GuideId): void;
 };
 export const GuidesContext = createContext<GuidesContextValue | null>(null);

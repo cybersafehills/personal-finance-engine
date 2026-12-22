@@ -20,7 +20,7 @@ export function readGuides(raw: string | null): GuideState {
     return next;
   } catch { return emptyGuides(); }
 }
-export function canOfferWelcome(createdAt: string | undefined, now: number): boolean {
+export function isNewAccount(createdAt: string | undefined, now: number): boolean {
   const created = createdAt ? Date.parse(createdAt) : NaN;
   return Number.isFinite(created) && created <= now && now - created < 7 * 86400000;
 }

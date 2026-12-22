@@ -32,7 +32,7 @@ jest.mock("@/features/lock/LockProvider", () => ({ useLock: () => ({ locked: fal
 jest.mock("@/features/spaces/ActiveSpaceProvider", () => ({ useActiveSpace: () => ({ activeId: "s1", spaces: [] }) }));
 jest.mock("@/lib/device-store", () => ({ deviceStore: { get: async (key: string) => mockStore.get(key) ?? null, set: async (key: string, value: string) => { mockStore.set(key, value); } } }));
 jest.mock("@/features/capture/capture", () => ({ get captureSupported() { return mockEngine.supported; }, getCaptureHealth: () => mockCapture() }));
-jest.mock("@/features/ios-shortcuts/store", () => ({ loadIosDeviceCredentialId: async () => "device", loadIosSetupDone: () => mockDone() }));
+jest.mock("@/features/ios-shortcuts/store", () => ({ ...jest.requireActual("@/features/ios-shortcuts/store"), loadIosDeviceCredentialId: async () => "device", loadIosSetupDone: () => mockDone() }));
 jest.mock("@/features/pairing/pairing", () => ({ getDeviceStatus: () => mockDevice(), getShortcutDeliveryStatus: () => mockDelivery() }));
 
 const t = en.tutorials.recording;
@@ -65,7 +65,7 @@ describe("the card on Home", () => {
     expect(tutorial.first).toBe(true);
     await fireEvent.press(button(t.card.fresh.action));
     expect(router.navigate).toHaveBeenCalledWith("/tutorial/recording");
-    // The welcome tour is still to come.
+    // No tour is opened or marked as seen by it.
     expect(guides.state.welcomeSeen).toBe(false);
   });
 
@@ -73,11 +73,11 @@ describe("the card on Home", () => {
     const view = await home();
     await fireEvent.press(button(t.card.close));
     expect(screen.queryByText(t.card.fresh.title)).toBeNull();
-    expect(tutorial).toMatchObject({ first: false, closedNow: true });
+    expect(tutorial).toMatchObject({ first: false });
     await waitFor(() => expect(saved().dismissed).toEqual(["recording"]));
     await view.unmount();
     await home();
-    expect(tutorial).toMatchObject({ stage: null, first: false, closedNow: false });
+    expect(tutorial).toMatchObject({ stage: null, first: false });
     await fireEvent.press(button(en.connect.tracking.ringLabel));
     expect(router.navigate).toHaveBeenCalledWith("/tutorial/recording");
   });

@@ -9,6 +9,8 @@ import { fetchReports } from "@/api/mobile-api";
 import { Badge, Button, Card, EmptyState, Screen, Text, SkeletonRows } from "@/components/ds";
 import { useQuery } from "@/hooks/useQuery";
 import {DocumentsHeader,DocumentHero} from "@/features/documents/DocumentUI";
+import { GuideAnchor } from "@/features/guides/GuideAnchor";
+import { GuideSuggestion } from "@/features/guides/GuideSuggestion";
 import { SaveOnSavingsCard } from "@/features/save-on/SaveOnSavingsCard";
 import { space } from "@/theme/tokens";
 
@@ -39,8 +41,9 @@ export default function Reports() {
   return (
     <Screen>
       <DocumentsHeader tab="reports" />
+      <GuideSuggestion id="documents" enabled={data?.ok === true} />
       <CreditNotice kind="reports" />
-      <DocumentHero title={t.heroTitle} detail={t.heroDetail} action={data?.ok&&data.reports.length ? t.openLatest : t.manageDaily} onPress={()=>data?.ok&&data.reports.length?router.push({pathname:"/report/[id]",params:{id:data.reports[0].id}}):router.push("/report-settings")} />
+      <GuideAnchor id="page-reports"><DocumentHero title={t.heroTitle} detail={t.heroDetail} action={data?.ok&&data.reports.length ? t.openLatest : t.manageDaily} onPress={()=>data?.ok&&data.reports.length?router.push({pathname:"/report/[id]",params:{id:data.reports[0].id}}):router.push("/report-settings")} /></GuideAnchor>
       <Button label={t.generate} loading={generating} disabled={generating} onPress={generate} />
       {generationMessage && <Text color="attention" accessibilityLiveRegion="polite">{generationMessage}</Text>}
       {/* Save On: fees saved by sending in parts, as its own section. Absent when Save On is off. */}

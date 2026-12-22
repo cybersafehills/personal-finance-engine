@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import { Platform } from "react-native";
 
 import { captureSupported, getCaptureHealth, type CaptureHealth } from "@/features/capture/capture";
 import { healthDisplay } from "@/features/capture/health-display";
 import { loadTrackingDevice, TRACKING_DEVICE_QUERY } from "@/features/ios-shortcuts/IosStatusCard";
+import { onIosSetupDone } from "@/features/ios-shortcuts/store";
 import { useQuery } from "@/hooks/useQuery";
 
 /**
@@ -33,6 +35,8 @@ function read(answer: Answer): TrackingSetup["status"] {
 /** The one answer behind the ring, Home's card and the tutorial, so they never disagree. */
 export function useTrackingSetup(): TrackingSetup {
   const ios = Platform.OS === "ios";
-  const { data, loading, error } = useQuery<Answer>(ios ? loadTrackingDevice : captureSupported ? getCaptureHealth : nothing, ios ? TRACKING_DEVICE_QUERY : NO_OPTIONS);
+  const { data, loading, error, refresh } = useQuery<Answer>(ios ? loadTrackingDevice : captureSupported ? getCaptureHealth : nothing, ios ? TRACKING_DEVICE_QUERY : NO_OPTIONS);
+  // Setup was just finished: ask again, so a check already under way cannot bring the old answer back.
+  useEffect(() => onIosSetupDone(refresh), [refresh]);
   return { status: error ? "unknown" : loading ? "checking" : read(data), route: ios ? "/shortcuts" : "/connect" };
 }

@@ -24,6 +24,7 @@ import {
   transactionIdFromHref,
   webUrl,
 } from "@/features/inbox/display";
+import { GuideSuggestion } from "@/features/guides/GuideSuggestion";
 import { groupInbox, type InboxGroup } from "@/features/inbox/grouping";
 import type { InboxInlineAction, InboxItem } from "@/features/inbox/types";
 import { useForecastEnabled } from "@/features/insights/useForecastEnabled";
@@ -117,6 +118,7 @@ export default function Inbox() {
         }
         ListHeaderComponent={
           <View style={{ paddingTop: space[4], gap: space[3], marginBottom: space[3] }}>
+            <GuideSuggestion id="inbox" enabled={data?.ok === true} />
             {forecastEnabled ? (
               <Card style={{ gap: space[1] }}>
                 <Text variant="bodyStrong">{t.outlookTitle}</Text>

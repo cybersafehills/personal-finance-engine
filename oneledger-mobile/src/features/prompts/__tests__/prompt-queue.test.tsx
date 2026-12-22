@@ -1,7 +1,8 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
 
-import { DECIDE_LIMIT_MS, PROMPT_GAP_MS, resetPromptsForTests, TOUR_GAP_MS, usePromptsQuiet, usePromptTurn, type PromptId, type PromptWish } from "../prompt-queue";
+import { DECIDE_LIMIT_MS, PROMPT_GAP_MS, resetPromptsForTests, usePromptsQuiet, usePromptTurn, type PromptId, type PromptWish } from "../prompt-queue";
+const TOUR_GAP_MS = 8000;
 
 function Prompt({ id, wish, gap }: { id: PromptId; wish: PromptWish; gap?: number }) {
   return usePromptTurn(id, wish, gap) ? <Text>{id}</Text> : null;

@@ -283,9 +283,11 @@ secure_password_change = true
 # only meant to fix the Site URL/redirect allow-list.
 max_frequency = "1m0s"
 # Number of characters used in the email OTP.
-# Matches the value already live on production (8), not this repo's
-# stale scaffold default (6) - restored for the same reason as above.
-otp_length = 8
+# Every emailed code (sign-up, sign-in, re-check) has this many digits. The apps
+# expect the same number: SIGNUP_CODE_LENGTH in web/lib/registration.ts and
+# oneledger-mobile/src/features/auth/registration.ts. The hosted project does not
+# read this file: set Authentication > Email > "Email OTP length" to match by hand.
+otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 3600
 

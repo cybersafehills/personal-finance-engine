@@ -76,7 +76,7 @@ const fr: Messages = {
     habits: { title: "Comment suivez-vous votre argent aujourd'hui\u00a0?", sub: "Jusqu'à 3 choix. Il n'y a pas de mauvaise réponse.", cta: "Continuer" },
     providers: { title: "Où se trouve votre argent\u00a0?", sub: "Nous demandons seulement le type. Ni numéros, ni soldes.", cta: "Continuer" },
     account: { title: "Gardez ce que vous nous avez\u00a0dit", sub: "Créez votre compte pour conserver vos réponses.", cta: "Créer mon compte" },
-    verify: { title: "Vérifiez votre e-mail", sub: "Saisissez le code à huit chiffres que nous vous avons envoyé.", cta: "Confirmer l'e-mail" },
+    verify: { title: "Vérifiez votre e-mail", sub: "Saisissez le code à six chiffres que nous vous avons envoyé.", cta: "Confirmer l'e-mail" },
     name: { title: "Comment devons-nous vous appeler\u00a0?", sub: "Et où êtes-vous\u00a0? Cela définit des réglages adaptés.", cta: "C'est moi" },
     phone: { title: "Ajoutez votre numéro de mobile", sub: "Il complète votre profil. Il n'active pas l'enregistrement automatique.", cta: "Enregistrer mon numéro", skip: "Plus tard" },
     preferences: { title: "Comment afficher votre argent\u00a0?", sub: "Réglé selon votre pays. Modifiez ce qui ne convient pas.", cta: "C'est correct" },

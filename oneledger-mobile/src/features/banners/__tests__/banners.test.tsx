@@ -5,7 +5,6 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { ExperienceDiscoveryCard } from "@/features/app-experience/ExperienceDiscoveryCard";
 import { GrowthHomeCard } from "@/features/growth/GrowthHomeCard";
 import { GuideSuggestion } from "@/features/guides/GuideSuggestion";
-import { GuidesHomeCard } from "@/features/guides/GuidesHomeCard";
 import { GuidesProvider } from "@/features/guides/GuidesProvider";
 import { ReportBanner } from "@/features/home/ReportBanner";
 import { PlanPreviewCard } from "@/features/settings/PlanPreviewCard";
@@ -13,7 +12,9 @@ import { TrackingConsole } from "@/features/tracking/TrackingConsole";
 import { resetRouterMock, router } from "@/test/router-mock";
 
 let mockUser = "u1";
-jest.mock("expo-router", () => ({ ...jest.requireActual("@/test/router-mock"), usePathname: () => "/" }));
+// The reports page: the guide suggestion under test belongs to it.
+const mockPath = "/reports";
+jest.mock("expo-router", () => ({ ...jest.requireActual("@/test/router-mock"), usePathname: () => mockPath }));
 jest.mock("@/features/auth/SessionProvider", () => ({
   useSession: () => ({ session: { user: { id: mockUser, created_at: "2020-01-01" } } }),
   useSessionUserId: () => mockUser,
@@ -81,8 +82,7 @@ const banners: [string, () => ReactElement, string, string][] = [
   ["next steps", () => <GrowthHomeCard />, "Your next steps", "Dismiss next steps"],
   ["tracking invitation on More", () => <TrackingConsole />, "Automatic Tracking", "Dismiss Automatic Tracking"],
   ["plans", () => <PlanPreviewCard />, "Explore plans", "Dismiss plans card"],
-  ["first essentials", () => inGuides(<GuidesHomeCard loaded />), "A good place to start", "Dismiss introduction card"],
-  ["guide suggestion", () => inGuides(<GuideSuggestion id="documents" />), "Want a quick pointer\\?", "Dismiss suggestion"],
+  ["guide suggestion", () => inGuides(<GuideSuggestion id="documents" />), "quick look around", "Dismiss suggestion"],
 ];
 
 describe.each(banners)("the %s banner", (_name, make, text, label) => {
