@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import appConfig from "../../../app.config";
+
 // Guards the App Store Connect-facing configuration (docs/policy-compliance/ios-1.0-readiness-ledger.md).
 const root = join(__dirname, "..", "..", "..");
 const read = (file: string) => JSON.parse(readFileSync(join(root, file), "utf8"));
@@ -54,6 +56,42 @@ describe("permission purpose strings", () => {
     text(options("expo-local-authentication").faceIDPermission);
     text(options("expo-secure-store").faceIDPermission);
     text(options("expo-image-picker").photosPermission);
+  });
+
+  it("says each of them in French too", () => {
+    const keys: Record<string, string> = {
+      cameraPermission: "NSCameraUsageDescription",
+      contactsPermission: "NSContactsUsageDescription",
+      faceIDPermission: "NSFaceIDUsageDescription",
+      photosPermission: "NSPhotoLibraryUsageDescription",
+    };
+    const french = read(app.locales.fr).ios;
+    const asked = (app.plugins as Plugin[])
+      .flatMap((p) => (Array.isArray(p) ? Object.entries(p[1]) : []))
+      .filter(([name, value]) => name.endsWith("Permission") && typeof value === "string");
+    expect(asked.length).toBeGreaterThan(3);
+    // A new permission without French fails here.
+    for (const [name, english] of asked) {
+      text(french[keys[name]]);
+      expect(french[keys[name]]).not.toBe(english);
+    }
+    expect(Object.keys(french).sort()).toEqual(Object.values(keys).sort());
+  });
+
+  it("keeps them in the App Store build, in the same French file as the icon menu's titles", () => {
+    const before = process.env.ONELEDGER_IOS_ACTIONS;
+    process.env.ONELEDGER_IOS_ACTIONS = "1";
+    try {
+      const built = appConfig({ config: app } as unknown as Parameters<typeof appConfig>[0]);
+      const { ios } = built.locales!.fr as { ios: Record<string, string> };
+      expect(ios).toMatchObject(read(app.locales.fr).ios);
+      expect(ios["Send money"] ?? ios.Pay).toBeTruthy();
+    } finally {
+      if (before === undefined) delete process.env.ONELEDGER_IOS_ACTIONS;
+      else process.env.ONELEDGER_IOS_ACTIONS = before;
+    }
+    // Two sources for fr.lproj/InfoPlist.strings would clash in Xcode.
+    expect(readFileSync(join(root, "plugins/with-native-actions.cjs"), "utf8")).not.toContain("InfoPlist.xcstrings");
   });
 
   // false makes this plugin remove the camera permission from the whole Android app, scanning included.

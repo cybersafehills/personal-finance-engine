@@ -41,7 +41,8 @@ Still English, on purpose or because the server writes it:
   headlines, support replies, sharing safety sentences.
 - Labels iOS writes itself (the back button, busy and switch states) follow the phone's language
   for the languages in `ios.infoPlist.CFBundleLocalizations` (en, fr), from the next native build.
-- Native permission prompts and Shortcuts: need Expo `locales` and a native build. The French
+- Native permission prompts: `locales/fr.json` (Expo `locales`), from the next native build.
+- Shortcuts: need a native build. The French
   names of Apple Shortcuts and Android settings controls in the connect guides are best guesses.
 - Development-only screens (motion lab).
 

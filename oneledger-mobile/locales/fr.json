@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Autorisez OneLedger à lire les codes QR de paiement et les affiches des commerçants. Les photos d’affiches sont traitées sur votre téléphone et supprimées après lecture.",
+    "NSPhotoLibraryUsageDescription": "Choisissez une photo de profil pour votre compte OneLedger.",
+    "NSContactsUsageDescription": "OneLedger ouvre vos contacts seulement quand vous touchez un bouton de contact, pour choisir une personne à payer ou enregistrer un nouveau contact. L’application ne lit pas et ne garde pas votre carnet d’adresses.",
+    "NSFaceIDUsageDescription": "Autorisez OneLedger à utiliser Face ID pour déverrouiller l’application."
+  }
+}
