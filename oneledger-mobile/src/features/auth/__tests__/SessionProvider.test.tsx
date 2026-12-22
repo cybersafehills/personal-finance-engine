@@ -1,4 +1,5 @@
 import { act, render, waitFor } from "@testing-library/react-native";
+import { Alert } from "react-native";
 import { useEffect } from "react";
 import { AUTH_TIMEOUT_MS } from "@/lib/with-timeout";
 
@@ -6,6 +7,7 @@ import { supabase } from "@/api/supabase";
 
 import { endGreeting, getGreeting } from "@/features/brand/signin-greeting";
 
+import { rememberDeletion } from "../offline-data";
 import { SessionProvider, useSession } from "../SessionProvider";
 
 const mockSignInWithPassword = jest.fn();
@@ -36,6 +38,10 @@ jest.mock("@/lib/device-store", () => { const m = new Map<string, string>(); ret
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "https://app.example.test" }, isConfigured: true }));
 jest.mock("@/features/push/push", () => ({ disablePush: () => mockDisablePush(), releasePushToken: async () => undefined, clearShownNotifications: async () => undefined }));
 
+const mockUnsent = jest.fn();
+const mockDestroy = jest.fn();
+jest.mock("@/offline/expo-db", () => ({ countUnsent: (id: string) => mockUnsent(id), destroyUserDatabase: (id: string, losing: number) => mockDestroy(id, losing) }));
+
 const auth = (supabase as any).auth;
 const SESSION = { access_token: "a", refresh_token: "r", user: { id: "u1", email: "me@example.com" } };
 
@@ -64,6 +70,8 @@ beforeEach(() => {
   mockDisablePush.mockReset().mockImplementation(async () => {
     order.push("disablePush");
   });
+  mockUnsent.mockReset().mockResolvedValue(0);
+  mockDestroy.mockReset().mockResolvedValue(true);
   auth.getSession.mockReset().mockResolvedValue({ data: { session: null } });
   auth.setSession.mockReset().mockResolvedValue({ error: null });
   auth.signOut.mockReset().mockImplementation(async () => {
@@ -419,12 +427,14 @@ describe("SessionProvider: creating an account", () => {
     expect(auth.signUp).not.toHaveBeenCalled();
   });
 
-  it("says so when the address already has an account", async () => {
-    auth.signUp.mockResolvedValue({ data: { user: { id: "x", identities: [] }, session: null }, error: null });
+  it("answers the same whether or not the address already has an account", async () => {
     await mountSession();
-    let result: unknown;
-    await act(async () => { result = await ctx.signUp("old@example.com", "abcd1234"); });
-    expect(result).toEqual({ ok: false, message: "That address already has an account. Sign in instead." });
+    const answers: unknown[] = [];
+    for (const identities of [[], [{}]]) {
+      auth.signUp.mockResolvedValue({ data: { user: { id: "x", identities }, session: null }, error: null });
+      await act(async () => { answers.push(await ctx.signUp("old@example.com", "abcd1234")); });
+    }
+    expect(answers).toEqual([{ ok: true, needsCode: true }, { ok: true, needsCode: true }]);
   });
 
   it("needs no code when the server returns a session straight away", async () => {
@@ -444,11 +454,20 @@ describe("SessionProvider: creating an account", () => {
     expect(auth.verifyOtp).toHaveBeenCalledWith({ type: "email", email: "a@b.co", token: "123456" });
   });
 
+  it("confirms the address with an 8-digit code, whole", async () => {
+    auth.verifyOtp.mockResolvedValue({ error: null });
+    await mountSession();
+    let result: unknown;
+    await act(async () => { result = await ctx.verifySignupCode("a@b.co", "1234 5678"); });
+    expect(result).toEqual({ ok: true });
+    expect(auth.verifyOtp).toHaveBeenCalledWith({ type: "email", email: "a@b.co", token: "12345678" });
+  });
+
   it("does not ask the server about a code of the wrong length", async () => {
     await mountSession();
     let result: unknown;
     await act(async () => { result = await ctx.verifySignupCode("a@b.co", "1234"); });
-    expect(result).toEqual({ ok: false, message: "Enter the 6-digit code from the email." });
+    expect(result).toEqual({ ok: false, message: "Enter the whole code from the email." });
     expect(auth.verifyOtp).not.toHaveBeenCalled();
   });
 
@@ -577,4 +596,76 @@ describe("SessionProvider: after Sign out, only a new sign-in brings a session",
     await announce("TOKEN_REFRESHED", SESSION);
     expect(ctx.session).toBeNull();
   });
+});
+
+describe("SessionProvider: the offline copy on this phone", () => {
+  const signedIn = async () => {
+    auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+    await mountSession();
+  };
+  const serverEnds = () => act(async () => { auth.onAuthStateChange.mock.calls[0][0]("SIGNED_OUT", null); });
+  let alert: jest.SpyInstance;
+  beforeEach(() => { alert = jest.spyOn(Alert, "alert").mockImplementation(() => {}); });
+  afterEach(() => alert.mockRestore());
+  const answer = (label: string) => act(async () => {
+    const buttons = alert.mock.calls[0][2] as { text: string; onPress(): void }[];
+    buttons.find((b) => b.text === label)!.onPress();
+  });
+
+  it("goes with a sign-out, without a question when nothing is waiting", async () => {
+    await signedIn();
+    await act(async () => ctx.signOut());
+    expect(alert).not.toHaveBeenCalled();
+    expect(ctx.session).toBeNull();
+    expect(mockDestroy.mock.calls).toEqual([["u1", 0]]);
+  });
+
+  it("warns when entries are waiting, and staying changes nothing", async () => {
+    mockUnsent.mockResolvedValue(2);
+    await signedIn();
+    let done!: Promise<void>;
+    await act(async () => { done = ctx.signOut(); });
+    await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
+    expect(alert.mock.calls[0][1]).toMatch(/^2 entries are saved only on this phone/);
+    await answer("Stay signed in");
+    await act(async () => done);
+    expect(ctx.session).toBe(SESSION);
+    expect(order).toEqual([]);
+    expect(mockDestroy).not.toHaveBeenCalled();
+  });
+
+  it("signs out and removes them once the person agrees", async () => {
+    mockUnsent.mockResolvedValue(1);
+    await signedIn();
+    let done!: Promise<void>;
+    await act(async () => { done = ctx.signOut(); });
+    await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
+    await answer("Sign out and lose them");
+    await act(async () => done);
+    expect(ctx.session).toBeNull();
+    expect(mockDestroy.mock.calls).toEqual([["u1", 1]]);
+  });
+
+  it("is kept when what is waiting can't be counted, and signing out still works", async () => {
+    mockUnsent.mockRejectedValue(new Error("unreadable"));
+    await signedIn();
+    await act(async () => ctx.signOut());
+    expect(ctx.session).toBeNull();
+    expect(mockDestroy).not.toHaveBeenCalled();
+  });
+
+  it("when the server ends the session, goes only if nothing is waiting", async () => {
+    await signedIn();
+    await serverEnds();
+    await waitFor(() => expect(mockDestroy.mock.calls).toEqual([["u1", 0]]));
+  });
+
+  it.each([["passed", -1000, Infinity], ["not come", 86_400_000, 0]])(
+    "when the server ends the session and the deletion date has %s", async (_when, offset, losing) => {
+      await rememberDeletion("u1", new Date(Date.now() + offset).toISOString());
+      await signedIn();
+      await serverEnds();
+      await waitFor(() => expect(mockDestroy.mock.calls).toEqual([["u1", losing]]));
+      await rememberDeletion("u1", null);
+    });
 });

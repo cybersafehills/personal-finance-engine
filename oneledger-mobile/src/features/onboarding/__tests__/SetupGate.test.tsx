@@ -47,6 +47,16 @@ it("still opens setup when the first read after sign-up fails", async () => {
   expect(mockApply).toHaveBeenCalledWith(at("profile"), "user-1");
 });
 
+it("opens at once when started without a connection, and still opens setup once it can be read", async () => {
+  mockLoad.mockResolvedValue(at("profile"));
+  await render(<SetupGateProvider userId="user-1" offline><Probe /></SetupGateProvider>);
+  await wait(0);
+  expect(screen.getByText("app")).toBeTruthy();
+  expect(mockLoad).not.toHaveBeenCalled();
+  await wait(10_000);
+  expect(screen.getByText("setup")).toBeTruthy();
+});
+
 it("still opens setup when only the read after saving the answers fails", async () => {
   mockLoad.mockResolvedValueOnce(at("profile")).mockResolvedValue(null);
   await mount();

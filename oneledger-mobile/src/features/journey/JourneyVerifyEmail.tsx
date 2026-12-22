@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from "react-native";
 
 import { Text } from "@/components/ds";
-import { SIGNUP_CODE_LENGTH } from "@/features/auth/registration";
+import { isSignupCode, SIGNUP_CODE_MAX, signupCodeBoxes } from "@/features/auth/registration";
 import { useVerifyEmail } from "@/features/auth/useVerifyEmail";
 import { journey as c } from "@/theme/journey-art";
 import { fonts } from "@/theme/typography";
@@ -39,15 +39,15 @@ export function JourneyVerifyEmail() {
       step={place}
       progress={place}
       title={copy.title}
-      subtitle={saved ? m.verify.sentTo(SIGNUP_CODE_LENGTH, saved) : m.verify.fromEmail}
-      primary={{ label: copy.cta, onPress: () => void verify(), loading: busy, disabled: resending || code.length !== SIGNUP_CODE_LENGTH || !email }}
+      subtitle={saved ? m.account.session.codeSentTo(saved) : m.verify.fromEmail}
+      primary={{ label: copy.cta, onPress: () => void verify(), loading: busy, disabled: resending || !isSignupCode(code) || !email }}
       hint={m.verify.hint}
       secondary={{ label: m.verify.usedLink, onPress: () => router.dismissTo("/sign-in") }}
       onBack={busy ? undefined : () => (router.canGoBack() ? router.back() : router.replace("/sign-up"))}
     >
       {!saved ? <JourneyField label={m.common.email} value={typed} onChangeText={setTyped} placeholder={m.common.emailPlaceholder} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => codeField.current?.focus()} /> : null}
       <View style={styles.code}>
-        {Array.from({ length: SIGNUP_CODE_LENGTH }, (_, i) => (
+        {Array.from({ length: signupCodeBoxes(code) }, (_, i) => (
           <View key={i} style={[styles.box, i === code.length && styles.next]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             <Text style={styles.digit} maxFontSizeMultiplier={1.3}>{code[i] ?? ""}</Text>
           </View>
@@ -56,7 +56,7 @@ export function JourneyVerifyEmail() {
             Its own text is hidden by near-zero opacity, not a transparent colour: iOS can draw the
             typed or autofilled digits anyway, which showed every digit twice. It stays just above
             0.01, below which iOS stops sending it taps. */}
-        <TextInput ref={codeField} inputAccessoryViewID={Platform.OS === "ios" ? "verify-code-done" : undefined} testID="verification-code-input" accessibilityLabel={m.verify.codeLabel} editable={!busy && !resending} defaultValue={code} onChangeText={typeCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={SIGNUP_CODE_LENGTH} onSubmitEditing={verify} caretHidden selectionColor="transparent" style={styles.input} />
+        <TextInput ref={codeField} inputAccessoryViewID={Platform.OS === "ios" ? "verify-code-done" : undefined} testID="verification-code-input" accessibilityLabel={m.verify.codeLabel} editable={!busy && !resending} defaultValue={code} onChangeText={typeCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={SIGNUP_CODE_MAX} onSubmitEditing={verify} caretHidden selectionColor="transparent" style={styles.input} />
       </View>
       {/* The number pad has no Return key on iPhone. */}
       <DoneBar id="verify-code-done" />

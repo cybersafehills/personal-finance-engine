@@ -20,7 +20,11 @@ describe("account responses", () => {
   it("maps failures to something the screen can act on", () => {
     expect(parseDeletionResponse(reply(404, null))).toMatchObject({ ok: false, reason: "not_ready" });
     expect(parseDeletionResponse(reply(403, { error: "mfa_required" }))).toMatchObject({ reason: "mfa_required" });
-    expect(parseDeletionResponse(reply(409, { error: "shared_space_owner", message: "Transfer ownership first" }))).toMatchObject({ reason: "rejected", message: "Transfer ownership first" });
+    // The two refusals the database can give, in its own words.
+    const owner = parseDeletionResponse(reply(409, { error: "shared_space_owner", message: "Transfer ownership or remove the other members of your shared Spaces before deleting your account" }));
+    expect(owner).toMatchObject({ reason: "rejected", blocker: "only_owner", message: expect.stringMatching(/only owner[^]*Make another member an owner, or remove the other members/) });
+    const sharing = parseDeletionResponse(reply(409, { error: "shared_space_owner", message: "Stop sharing your accounts with your shared Spaces before deleting your account" }));
+    expect(sharing).toMatchObject({ reason: "rejected", blocker: "sharing", message: expect.stringMatching(/Open Account sharing/) });
     expect(parseDeletionResponse(reply(500, { error: "server_error" }))).toMatchObject({ reason: "network" });
     expect(parseDeletionResponse({ kind: "network" })).toMatchObject({ reason: "network" });
   });

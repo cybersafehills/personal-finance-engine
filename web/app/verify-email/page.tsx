@@ -7,7 +7,6 @@ import {
   VERIFICATION_RESEND_AT_COOKIE,
   VERIFICATION_RESEND_COOLDOWN_SECONDS,
 } from "../../lib/pending-verification";
-import { SIGNUP_CODE_LENGTH } from "../../lib/registration";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +36,7 @@ export default async function VerifyEmailPage({
           <>
             We sent an email to{" "}
             <strong className="font-semibold text-text-primary">{email}</strong>. Tap the link in it,
-            or type its {SIGNUP_CODE_LENGTH}-digit code here if it shows one.
+            or type its code here if it shows one.
           </>
         )
         : "Open the verification email from OneLedger to continue."}

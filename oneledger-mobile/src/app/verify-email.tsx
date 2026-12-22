@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import { Button, Screen, Text, TextField } from "@/components/ds";
-import { SIGNUP_CODE_LENGTH } from "@/features/auth/registration";
+import { isSignupCode, SIGNUP_CODE_MAX } from "@/features/auth/registration";
 import { useVerifyEmail } from "@/features/auth/useVerifyEmail";
 import { journeyFlow } from "@/features/journey/enabled";
 import { JourneyVerifyEmail } from "@/features/journey/JourneyVerifyEmail";
@@ -28,7 +28,7 @@ function PlainVerifyEmail() {
       <View style={styles.header}>
         <Text variant="title" accessibilityRole="header" style={styles.heading}>{m.checkEmail}</Text>
         <Text color="textSecondary">
-          {saved ? all.verify.sentTo(SIGNUP_CODE_LENGTH, saved) : all.verify.fromEmail}
+          {saved ? all.account.session.codeSentTo(saved) : all.verify.fromEmail}
         </Text>
       </View>
 
@@ -41,18 +41,18 @@ function PlainVerifyEmail() {
         editable={!busy && !resending}
         value={code}
         onChangeText={enterCode}
-        placeholder={"12345678".slice(0, SIGNUP_CODE_LENGTH)}
+        placeholder="123456"
         keyboardType="number-pad"
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
-        maxLength={SIGNUP_CODE_LENGTH}
+        maxLength={SIGNUP_CODE_MAX}
         returnKeyType="go"
         onSubmitEditing={verify}
         error={problem ?? undefined}
       />
       {note ? <Text variant="label" color="textSecondary" accessibilityLiveRegion="polite">{note}</Text> : null}
 
-      <Button label={m.verifyContinue} fullWidth loading={busy} disabled={resending || code.length !== SIGNUP_CODE_LENGTH || !email} onPress={verify} />
+      <Button label={m.verifyContinue} fullWidth loading={busy} disabled={resending || !isSignupCode(code) || !email} onPress={verify} />
       <Button label={wait > 0 ? all.verify.resendIn(wait) : all.verify.resend} variant="secondary" fullWidth loading={resending} disabled={!email || wait > 0 || busy} onPress={resend} />
 
       <View style={styles.grow} />

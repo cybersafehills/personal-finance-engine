@@ -1,9 +1,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { AppState, Platform } from "react-native";
 
-import { createChunkedStorage } from "@/lib/chunked-storage";
+import { authStorage, keepSessionFetch } from "@/features/auth/stored-session";
 import { config, isConfigured } from "@/lib/config";
-import { deviceStore } from "@/lib/device-store";
 
 // The app's Supabase client. Every query runs as the signed-in user under
 // Row Level Security, exactly like the web's session client. The session is
@@ -14,11 +13,12 @@ import { deviceStore } from "@/lib/device-store";
 export const supabase: SupabaseClient | null = isConfigured
   ? createClient(config.supabaseUrl, config.supabaseAnonKey, {
       auth: {
-        storage: createChunkedStorage(deviceStore),
+        storage: authStorage,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: false,
       },
+      global: { fetch: keepSessionFetch((input, init) => fetch(input, init)) },
     })
   : null;
 

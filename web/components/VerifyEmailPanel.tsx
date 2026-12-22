@@ -10,7 +10,7 @@ import {
 import { AlertIcon } from "./auth/AuthIcon";
 import { AUTH_BUTTON, AUTH_INPUT, AUTH_LABEL, AUTH_LINK } from "./auth/AuthStage";
 import { CodeInput } from "./auth/CodeInput";
-import { SIGNUP_CODE_LENGTH } from "../lib/registration";
+import { isSignupCode, SIGNUP_CODE_LENGTH, SIGNUP_CODE_MAX } from "../lib/registration";
 
 type VerificationStatus = "expired" | "invalid" | "missing" | null;
 
@@ -83,6 +83,7 @@ export function VerifyEmailPanel({
             id="verify-code"
             label="Verification code"
             length={SIGNUP_CODE_LENGTH}
+            maxLength={SIGNUP_CODE_MAX}
             value={code}
             onChange={setCode}
           />
@@ -91,7 +92,7 @@ export function VerifyEmailPanel({
               {codeError}
             </p>
           )}
-          <button type="submit" disabled={isVerifying || code.length < SIGNUP_CODE_LENGTH} className={AUTH_BUTTON}>
+          <button type="submit" disabled={isVerifying || !isSignupCode(code)} className={AUTH_BUTTON}>
             {isVerifying ? "Verifying…" : "Confirm email"}
           </button>
         </form>

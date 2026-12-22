@@ -1,8 +1,12 @@
-import { cleanCode, confirmAfterPasswordChange, confirmPasswordError, mfaDigits, passwordError, registrationErrorMessage, registrationReady, SIGNUP_CODE_LENGTH, validateRegistration } from "../registration";
+import { cleanCode, isSignupCode, signupCodeBoxes, confirmAfterPasswordChange, confirmPasswordError, mfaDigits, passwordError, registrationErrorMessage, registrationReady, SIGNUP_CODE_LENGTH, validateRegistration } from "../registration";
 
 describe("sign-up rules", () => {
-  it("expects the 6-digit code the server is set to send", () => {
+  it("takes a code of 6 to 8 digits, whichever length the server is set to send", () => {
     expect(SIGNUP_CODE_LENGTH).toBe(6);
+    expect(["12345", "123456", "1234567", "12345678"].map(isSignupCode)).toEqual([false, true, true, true]);
+  });
+  it("draws six boxes until a longer code is typed", () => {
+    expect(["", "123456", "1234567", "12345678"].map(signupCodeBoxes)).toEqual([6, 6, 7, 8]);
   });
   it("cleans the email and checks its shape", () => {
     expect(validateRegistration("  Me@Example.COM ", "abcd1234")).toEqual({ email: "me@example.com", emailError: null, passwordError: null });
@@ -12,7 +16,8 @@ describe("sign-up rules", () => {
     expect(passwordError(password)).toMatch(message);
   });
   it("keeps only the digits of a pasted code, up to its length", () => {
-    expect(cleanCode("123 456 99")).toBe("123456");
+    expect(cleanCode("123 456")).toBe("123456");
+    expect(cleanCode("1234 5678 99")).toBe("12345678");
   });
   it("words server refusals", () => {
     expect(registrationErrorMessage("email rate limit exceeded")).toMatch(/Too many/);

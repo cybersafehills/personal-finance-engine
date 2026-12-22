@@ -311,7 +311,8 @@ create table if not exists auth.mfa_factors (
 -- reset or email change was last asked for.
 alter table auth.users
   add column if not exists recovery_sent_at timestamptz,
-  add column if not exists email_change_sent_at timestamptz;
+  add column if not exists email_change_sent_at timestamptz,
+  add column if not exists raw_app_meta_data jsonb;
 create table if not exists auth.sessions (
   id uuid primary key default extensions.gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -1253,10 +1254,11 @@ AUTHENTICATED_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_p
 # Void (20270409000000): void_transaction and restore_transaction (transaction writers only). 328 + 2 = 330.
 # Launch switch (20270414000000): console_launch_overview, _set, _opening_begin. 330 + 3 = 333.
 # 20270412000200 takes credit_release away from authenticated (credit_release_for is service_role only): 333 - 1 = 332.
-if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "332" ]; then
-  pass "authenticated holds EXECUTE on exactly the 332 functions expected, no more"
+# 20270413000000 takes EXECUTE away from authenticated on should_notify: 332 - 1 = 331.
+if [ "$AUTHENTICATED_FN_EXEC_COUNT" = "331" ]; then
+  pass "authenticated holds EXECUTE on exactly the 331 functions expected, no more"
 else
-  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 332 - review for unintended privilege expansion"
+  fail "authenticated holds EXECUTE on $AUTHENTICATED_FN_EXEC_COUNT function(s), expected exactly 331 - review for unintended privilege expansion"
 fi
 
 SERVICE_ROLE_FN_EXEC_COUNT="$(psql -d pfe_h -t -A -c "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname='set_updated_at' and has_function_privilege('service_role', p.oid, 'EXECUTE');")"
@@ -4261,11 +4263,14 @@ rm -f $ARTIFACT_DIR/pfe_d_lastowner.log
 # ===========================================================================
 echo "=== Phase T PR1: notification-preference resolution ==="
 
+# should_notify is server-only since 20270413000000 (auth_session.sh checks the refusal).
+as_server() { psql -d pfe_rls -t -A -q -c "set role service_role; $1" | tail -1; }
+
 # A non-member is never notified.
-T_NONMEMBER="$(as_user "$USER_B" "select public.should_notify('$Q_HH', '$USER_B', 'budget.exceeded', 'in_app');")"
+T_NONMEMBER="$(as_server "select public.should_notify('$Q_HH', '$USER_B', 'budget.exceeded', 'in_app');")"
 # A member with no stored preference gets the event/channel default.
-T_DEFAULT_ON="$(as_user "$USER_E" "select public.should_notify('$Q_HH', '$USER_E', 'budget.exceeded', 'in_app');")"
-T_DEFAULT_OFF="$(as_user "$USER_E" "select public.should_notify('$Q_HH', '$USER_E', 'budget.threshold_75', 'in_app');")"
+T_DEFAULT_ON="$(as_server "select public.should_notify('$Q_HH', '$USER_E', 'budget.exceeded', 'in_app');")"
+T_DEFAULT_OFF="$(as_server "select public.should_notify('$Q_HH', '$USER_E', 'budget.threshold_75', 'in_app');")"
 if [ "$T_NONMEMBER" = "f" ] && [ "$T_DEFAULT_ON" = "t" ] && [ "$T_DEFAULT_OFF" = "f" ]; then
   pass "Phase T PR1: should_notify is false for a non-member, and follows the event/channel default for a member with no stored preference"
 else
@@ -4274,7 +4279,7 @@ fi
 
 # A stored preference overrides the default.
 as_user "$USER_E" "insert into public.space_member_notification_prefs (workspace_id, user_id, event_key, channel, enabled) values ('$Q_HH', '$USER_E', 'budget.exceeded', 'in_app', false);" >/dev/null
-T_OVERRIDE="$(as_user "$USER_E" "select public.should_notify('$Q_HH', '$USER_E', 'budget.exceeded', 'in_app');")"
+T_OVERRIDE="$(as_server "select public.should_notify('$Q_HH', '$USER_E', 'budget.exceeded', 'in_app');")"
 if [ "$T_OVERRIDE" = "f" ]; then
   pass "Phase T PR1: a member's stored preference overrides the default"
 else
@@ -4282,9 +4287,9 @@ else
 fi
 
 # A security-notable event cannot be suppressed - even with a disabling row.
-T_SEC_DEFAULT="$(as_user "$USER_E" "select public.should_notify('$Q_HH', '$USER_E', 'owner.transferred', 'email');")"
+T_SEC_DEFAULT="$(as_server "select public.should_notify('$Q_HH', '$USER_E', 'owner.transferred', 'email');")"
 as_user "$USER_E" "insert into public.space_member_notification_prefs (workspace_id, user_id, event_key, channel, enabled) values ('$Q_HH', '$USER_E', 'owner.transferred', 'email', false);" >/dev/null
-T_SEC_FORCED="$(as_user "$USER_E" "select public.should_notify('$Q_HH', '$USER_E', 'owner.transferred', 'email');")"
+T_SEC_FORCED="$(as_server "select public.should_notify('$Q_HH', '$USER_E', 'owner.transferred', 'email');")"
 if [ "$T_SEC_DEFAULT" = "t" ] && [ "$T_SEC_FORCED" = "t" ]; then
   pass "Phase T PR1: a security-notable event stays on regardless of a disabling preference row"
 else
@@ -12181,6 +12186,7 @@ source "$SCRIPT_DIR/account_erasure_email.sh"
 source "$SCRIPT_DIR/account_deletion_rehearsal.sh"
 source "$SCRIPT_DIR/billing_workers_schedule.sh"
 source "$SCRIPT_DIR/similar_transactions.sh"
+source "$SCRIPT_DIR/auth_session.sh"
 
 echo "=== summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
 if [ "$FAIL_COUNT" -ne 0 ]; then

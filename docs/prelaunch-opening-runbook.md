@@ -78,3 +78,15 @@ per-account outcomes by id prefix only). Neither ever returns an address.
   (`waitlist_signups`): the waitlist stores contacts only, sends nothing, and
   creates no account. Inviting it is a manual export/campaign.
 - Mobile store availability is announced only after each listing is confirmed.
+
+## App Review during the hold
+The hold never applies to an account whose email is confirmed and whose
+`app_metadata` has no `prelaunch_hold` (`isSignInHeld` in `web/lib/prelaunch.ts`,
+proved in `prelaunch_test.ts`). To prepare the reviewer's account:
+1. Create it **in the app** (Create account, then the emailed code). Do not create
+   it on the website: the website marks new accounts as held.
+2. In Supabase > Authentication > Users, open it and check that the email is
+   confirmed and that `app_metadata` has no `prelaunch_hold`.
+3. If it was made on the website, delete it and make it again in the app.
+4. Leave two-step verification off for it. Sign out, then sign in again on a
+   real iPhone with the hold still on. This is the final proof.

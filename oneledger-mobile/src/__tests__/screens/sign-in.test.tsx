@@ -113,6 +113,16 @@ describe("Sign-in screen", () => {
     expect(mockOpenUrl).not.toHaveBeenCalled();
   });
 
+  it("tells someone held before opening day that their account is saved, with nothing to fix", async () => {
+    mockSignIn.mockResolvedValue({ ok: false, code: "prelaunch_hold", message: "x" });
+    await render(<SignIn />);
+    await fill("me@example.com", "hunter2");
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText("Your account is saved")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Enter the code from your email" })).toBeNull();
+    expect(mockRelease).not.toHaveBeenCalled();
+  });
+
   it("offers the code screen when the address is not confirmed yet", async () => {
     mockSignIn.mockResolvedValue({ ok: false, code: "invalid_credentials", message: "Email not confirmed" });
     await render(<SignIn />);
