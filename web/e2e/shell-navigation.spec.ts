@@ -71,7 +71,7 @@ test("the header More button opens the grouped More sheet", async ({ page, isMob
   await expect(sheet.getByRole("button", { name: "Settings" })).toBeVisible();
   // Grouped, not a flat list.
   await expect(sheet.getByText("Manage money")).toBeVisible();
-  await expect(sheet.getByText("Account")).toBeVisible();
+  await expect(sheet.getByText("Account", { exact: true })).toBeVisible();
 });
 
 test("More lists Goals, and /plan and /goals land on real pages instead of a 404", async ({ page, isMobile }) => {

@@ -183,6 +183,9 @@ export function VerifyEmailPanel({
               <button type="submit" disabled={isPending} className={AUTH_BUTTON}>
                 {isPending ? "Sending…" : "Send me a new email"}
               </button>
+              <Link href="/signup" className={`inline-flex min-h-11 items-center justify-center ${AUTH_LINK}`}>
+                Return to sign up
+              </Link>
             </form>
           )}
 

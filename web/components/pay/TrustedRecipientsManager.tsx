@@ -178,10 +178,10 @@ export function TrustedRecipientsManager({ initial }: { initial: Recipient[] }) 
             <button
               type="button"
               onClick={() => setTrust(r.id, r.trust_status === "trusted_by_user" ? "saved" : "trusted_by_user")}
+              aria-label={`${r.trust_status === "trusted_by_user" ? "Remove trust from" : "Mark as trusted:"} ${r.display_name}`}
               className="min-h-11 text-xs font-medium text-accent hover:underline"
             >
               {r.trust_status === "trusted_by_user" ? "Remove trust" : "Mark as trusted"}
-              <span className="sr-only">{" "}{r.display_name}</span>
             </button>
             <DestructiveConfirm
               triggerLabel="Remove"
