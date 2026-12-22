@@ -18,6 +18,7 @@ import { useMoreFlagsState } from "@/features/more/flags-cache";
 import { useQuery } from "@/hooks/useQuery";
 import { useMessages } from "@/i18n/messages";
 import { getLocale } from "@/i18n/store";
+import { amountKeyboard, amountReading } from "@/lib/amount-input";
 import { space } from "@/theme/tokens";
 import { CURRENCY_SCALE, isCurrency } from "../../../../web/shared/financial";
 import { addDays, isIsoDate, startingDueDate, upcomingDates } from "../../../../web/shared/recurrence";
@@ -179,7 +180,8 @@ function RecurringForm({ loaded }: { loaded: Loaded }) {
         />
       ) : null}
       <TextField label={f.amount(draft.currency)} value={draft.amount} onChangeText={(v) => set("amount", v)}
-        keyboardType="decimal-pad" placeholder={f.amountPlaceholder} />
+        keyboardType={amountKeyboard(draft.currency)} placeholder={f.amountPlaceholder}
+        help={isCurrency(draft.currency) ? amountReading(draft.amount, draft.currency) : undefined} />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
         <Text variant="body" style={{ flex: 1 }}>{f.varies}</Text>
         <Switch value={draft.amountVaries} onValueChange={(v) => set("amountVaries", v)}

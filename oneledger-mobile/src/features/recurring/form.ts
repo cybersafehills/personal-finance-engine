@@ -1,10 +1,9 @@
 // The "add / edit a recurring payment" form: presets, and turning what was typed
 // into a row. Pure, so it is tested without a screen.
+import { readAmount } from "../../../../web/shared/amount-input";
 import { CURRENCY_SCALE, isCurrency } from "../../../../web/shared/financial";
 import { isIsoDate, startingDueDate, type Cadence } from "../../../../web/shared/recurrence";
-import { parseBalanceInput } from "@/features/wallets/display";
 import { getMessages } from "@/i18n/messages";
-import { cleanAmountText } from "@/lib/money";
 
 /** The schedules people actually pick. Anything else stays editable on the web. Labels: howOftenLabel. */
 export const HOW_OFTEN = [
@@ -87,12 +86,14 @@ export function parseRecurringDraft(
   if (!name) return { error: e.nameRequired };
   if (name.length > 80) return { error: e.nameTooLong };
   if (!isCurrency(d.currency)) return { error: e.currency };
-  const minor = parseBalanceInput(d.amount, CURRENCY_SCALE[d.currency]);
-  if (minor === null || minor <= 0n) {
-    // "12,50" in French (or "12.50") for a currency without cents, like RWF: say why, never read it as 1250.
-    if (CURRENCY_SCALE[d.currency] === 0 && /^\d+\.\d+$/.test(cleanAmountText(d.amount))) return { error: e.wholeAmount(d.currency) };
-    return { error: e.amount };
+  const typed = readAmount(d.amount, CURRENCY_SCALE[d.currency]);
+  if (!typed.ok) {
+    // "12,50" or "12.50" for a currency without cents, like RWF: say why, never read it as 1250.
+    if (typed.reason === "fraction") return { error: e.wholeAmount(d.currency) };
+    return { error: typed.reason === "unclear" ? getMessages().amounts.unclear : e.amount };
   }
+  const minor = typed.minor;
+  if (minor <= 0n) return { error: e.amount };
   if (minor > BigInt(Number.MAX_SAFE_INTEGER)) return { error: e.amountTooLarge };
   const preset = HOW_OFTEN.find((h) => h.value === d.howOften);
   const cadence = d.custom?.cadence ?? preset?.cadence;

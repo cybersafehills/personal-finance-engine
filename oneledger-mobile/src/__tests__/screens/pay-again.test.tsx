@@ -74,6 +74,16 @@ describe("Pay again screen", () => {
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
+  it("shows 5.000 as 5,000 before preparing, and refuses 12,50", async () => {
+    setParams({ txn: "t1" });
+    await render(<PayAgain />);
+    const field = await screen.findByLabelText("Amount (RWF)");
+    await fireEvent.changeText(field, "5.000");
+    expect(screen.getByText("Amount: RWF 5,000")).toBeTruthy();
+    await fireEvent.changeText(field, "12,50");
+    expect(screen.queryByText(/^Amount: /)).toBeNull();
+  });
+
   it("prepares a draft and opens the review, sending a request id", async () => {
     mockCreate.mockResolvedValue(created);
     await render(<PayAgain />);

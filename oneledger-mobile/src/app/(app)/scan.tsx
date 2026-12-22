@@ -22,6 +22,7 @@ import { preparePosterPhoto, type PosterPhoto } from "@/features/scan/poster-pho
 import { readMerchantPoster, type MerchantPoster } from "@/features/scan/poster";
 import { parseRecipient } from "@/features/pay/new-form";
 import { requestTokenFromLink } from "@/features/transfer-photos/link";
+import { amountReading } from "@/lib/amount-input";
 import { config } from "@/lib/config";
 import type { ClassifyResult, ScanModel } from "@/features/scan/types";
 import { radii, space } from "@/theme/tokens";
@@ -407,7 +408,7 @@ function ReviewStep({
       {review.needsAmount ? (
         <TextField
           label={m.scan.amountToPay}
-          help={m.scan.amountHelp}
+          help={amountReading(amountText, "RWF") ?? m.scan.amountHelp}
           value={amountText}
           onChangeText={(t) => {
             setAmountText(t);

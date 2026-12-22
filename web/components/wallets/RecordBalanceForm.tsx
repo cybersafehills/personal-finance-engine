@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { recordBalanceAction } from "../../app/wallets/actions";
+import { amountReading } from "../../lib/typed-amount";
 
 /**
  * "I checked my balance" for one wallet. Collapsed to a single button until
@@ -108,6 +109,7 @@ export function RecordBalanceForm({
           placeholder={wholeUnitsOnly ? "78,900" : "78,900.50"}
           className="min-h-11 rounded-control border border-border-subtle bg-surface px-3 py-2 text-base tabular-nums text-text-primary"
         />
+        {amountReading(amount, currency) && <span className="text-text-muted">{amountReading(amount, currency)}</span>}
       </label>
       <label htmlFor={noteId} className="flex flex-col gap-1 text-xs font-medium text-text-secondary">
         Note (optional)

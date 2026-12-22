@@ -7,6 +7,7 @@ import { asOfText, balanceText, PROVIDER_LABEL, parseBalanceInput, reasonText, S
 import { recordBalance } from "@/features/wallets/record";
 import type { Wallet } from "@/features/wallets/types";
 import { useMessages } from "@/i18n/messages";
+import { amountKeyboard, amountReading, amountRefusal } from "@/lib/amount-input";
 import { space } from "@/theme/tokens";
 
 import { usePrivacy } from "@/features/privacy/PrivacyProvider";
@@ -24,7 +25,7 @@ export function WalletCard({ wallet: w, onSaved }: { wallet: Wallet; onSaved: ()
   async function save() {
     const minor = parseBalanceInput(text, decimals);
     if (minor === null) {
-      setError(decimals === 0 ? t.wholeNumber : t.amountExample);
+      setError(decimals === 0 ? t.wholeNumber : amountRefusal(text, w.currency, t.amountExample));
       return;
     }
     setBusy(true);
@@ -76,10 +77,10 @@ export function WalletCard({ wallet: w, onSaved }: { wallet: Wallet; onSaved: ()
         <View style={{ gap: space[2], marginTop: space[2] }}>
           <TextField
             label={t.yourBalance(w.currency)}
-            help={t.help}
+            help={amountReading(text, w.currency) ?? t.help}
             value={text}
             onChangeText={setText}
-            keyboardType="decimal-pad"
+            keyboardType={amountKeyboard(w.currency)}
             autoComplete="off"
             error={error ?? undefined}
           />

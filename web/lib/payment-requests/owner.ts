@@ -2,7 +2,8 @@
 // error mapping, amount parsing, share text. No I/O. (The database and
 // payment-request.ts remain the authority on validation; this is UX glue.)
 
-import { formatMoney, isSupportedCurrency, toMinorUnits } from "../money.ts";
+import { formatMoney, isSupportedCurrency } from "../money.ts";
+import { readTypedAmount } from "../typed-amount.ts";
 
 // ------------------------------- enablement --------------------------------
 
@@ -84,20 +85,14 @@ export function friendlyRequestError(raw: string | null | undefined): string {
 
 // ------------------------------ amount parsing -----------------------------
 
-/** Typed amount -> integer minor units, or null when not a positive plain decimal. */
+/** Typed amount -> integer minor units, or null when not a positive amount read with certainty. */
 export function parseAmountMinor(
   text: string,
   currency: string,
 ): bigint | null {
   if (!isSupportedCurrency(currency)) return null;
-  const cleaned = text.replace(/[,\s]/g, "");
-  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
-  try {
-    const v = toMinorUnits(cleaned, currency);
-    return v > 0n ? v : null;
-  } catch {
-    return null;
-  }
+  const read = readTypedAmount(text, currency);
+  return read.ok && read.minor > 0n ? read.minor : null;
 }
 
 export const EXPIRY_CHOICES_HOURS = [24, 72, 168, 720, 2160] as const;

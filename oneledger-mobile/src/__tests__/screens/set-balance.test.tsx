@@ -42,6 +42,21 @@ it("records the typed balance for the wallet without one, then goes back", async
   expect(router.back).toHaveBeenCalled();
 });
 
+it("reads a comma as cents in a dollar wallet, shows it, and refuses an unclear amount", async () => {
+  mockWallets.mockResolvedValue({ ok: true, workspaceId: "space-1", wallets: [bank] });
+  await render(<SetBalance />);
+  await screen.findByText("Savings");
+  const field = screen.getByLabelText("Your balance now (USD)");
+  await fireEvent.changeText(field, "5,000");
+  await fireEvent.press(screen.getByRole("button", { name: "Save my balance" }));
+  expect(await screen.findByText(/can be read two ways/)).toBeTruthy();
+  expect(mockRecord).not.toHaveBeenCalled();
+  await fireEvent.changeText(field, "12,50");
+  expect(screen.getByText("Amount: $12.50")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Save my balance" }));
+  await waitFor(() => expect(mockRecord).toHaveBeenCalledWith({ accountId: "w2", amountMinor: 1250n }));
+});
+
 it("opens the dialer on MTN's balance code", async () => {
   await render(<SetBalance />);
   await fireEvent.press(await screen.findByRole("button", { name: "Dial *182*6*1#" }));
