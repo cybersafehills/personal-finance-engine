@@ -9,6 +9,7 @@ import growth from "../areas/growth";
 import recurring from "../areas/recurring";
 import balance from "../areas/balance";
 import quickActions from "../areas/quickActions";
+import amounts from "../areas/amounts";
 import tutorials from "../areas/tutorials";
 import { COMPANY_NAME } from "../../../../web/shared/company";
 import type { Messages } from "./en";
@@ -31,6 +32,7 @@ const fr: Messages = {
   growth: growth.fr,
   recurring: recurring.fr,
   balance: balance.fr,
+  amounts: amounts.fr,
   quickActions: quickActions.fr,
   tutorials: tutorials.fr,
   common: {

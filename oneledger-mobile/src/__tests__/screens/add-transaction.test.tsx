@@ -56,6 +56,19 @@ describe("Add transaction screen", () => {
     );
   });
 
+  it("shows francs typed with a dot as thousands before saving, on a whole-number keypad", async () => {
+    mockListAccounts.mockResolvedValue([momo]);
+    mockCreate.mockResolvedValue("new-txn-id");
+    await render(<AddTransaction />);
+
+    const field = await screen.findByLabelText("Amount (RWF)");
+    expect(field.props.keyboardType).toBe("number-pad");
+    await fireEvent.changeText(field, "5.000");
+    expect(screen.getByText("Amount: RWF 5,000")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Add transaction"));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ p_amount_minor: 5000 })));
+  });
+
   it("explains a missing amount and does not call the server", async () => {
     mockListAccounts.mockResolvedValue([momo]);
     await render(<AddTransaction />);

@@ -19,6 +19,7 @@ import { useQuery } from "@/hooks/useQuery";
 import { listLocalAccounts, recordManualTransaction } from "@/offline/local-store";
 import { useOffline } from "@/offline/offline-context";
 import { readableDb } from "@/offline/runtime";
+import { amountKeyboard, amountReading } from "@/lib/amount-input";
 import { kigaliDateKey } from "@/lib/kigali-time";
 import { space } from "@/theme/tokens";
 
@@ -161,13 +162,14 @@ export default function AddTransaction() {
               label={t.amount(account.currency)}
               value={amountText}
               onChangeText={setAmountText}
-              keyboardType="decimal-pad"
+              keyboardType={amountKeyboard(account.currency)}
               placeholder="0"
+              help={amountReading(amountText, account.currency)}
             />
           </View>
           {direction === "out" ? (
             <View style={{ flex: 1, minWidth: 0 }}>
-              <TextField label={t.fee} value={feeText} onChangeText={setFeeText} keyboardType="decimal-pad" placeholder="0" />
+              <TextField label={t.fee} value={feeText} onChangeText={setFeeText} keyboardType={amountKeyboard(account.currency)} placeholder="0" help={amountReading(feeText, account.currency)} />
             </View>
           ) : null}
         </View>

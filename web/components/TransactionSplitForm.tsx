@@ -6,6 +6,8 @@ import { clearTransactionSplits, setTransactionSplits } from "../app/transaction
 import { ALLOCATION_TYPES, AllocationType } from "../lib/budget-math";
 import { formatMoney, SupportedCurrency } from "../lib/money";
 import type { TransactionSplitRow } from "../lib/queries";
+import { minorToInput } from "../lib/recurring/recurring-display";
+import { readTypedAmount } from "../lib/typed-amount";
 
 const ALLOCATION_LABELS: Record<AllocationType, string> = {
   ESSENTIALS: "Essentials",
@@ -34,7 +36,7 @@ export function TransactionSplitForm({
     existingSplits.length > 0
       ? existingSplits.map((s) => ({
         allocationType: s.allocation_type,
-        amountText: String(s.amount_minor),
+        amountText: minorToInput(BigInt(s.amount_minor), currency),
       }))
       : [{ allocationType: "ESSENTIALS", amountText: "" }],
   );
@@ -121,7 +123,10 @@ export function TransactionSplitForm({
     );
   }
 
-  const total = rows.reduce((sum, r) => sum + (Number(r.amountText) || 0), 0);
+  const total = rows.reduce((sum, r) => {
+    const read = readTypedAmount(r.amountText, currency);
+    return read.ok ? sum + read.minor : sum;
+  }, 0n);
 
   return (
     <div className="mt-3 flex flex-col gap-3">
@@ -166,7 +171,7 @@ export function TransactionSplitForm({
       )}
 
       <p className="text-xs text-text-muted">
-        Total: {formatMoney(BigInt(Math.round(total)), currency)} of{" "}
+        Total: {formatMoney(total, currency)} of{" "}
         {formatMoney(BigInt(transactionEffectMinor), currency)}
       </p>
 
