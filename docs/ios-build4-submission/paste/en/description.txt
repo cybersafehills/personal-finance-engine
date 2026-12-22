@@ -1,0 +1,30 @@
+OneLedger helps you keep a clear record of your money: what you spend, what you receive and where it goes.
+
+It keeps records. It is not a bank or a mobile money service. It does not hold your money and it does not send payments for you.
+
+WITH THE FREE PLAN
+- One wallet and unlimited transactions
+- Add spending and income by hand
+- Import past transactions from a CSV file into a Rwandan franc account
+- Sort transactions into categories and search them
+- Hide amounts on screen, and lock the app with Face ID or your passcode
+- Turn on two-step verification
+- Export your data, or delete your account from the app
+
+WITH A PAID PLAN
+- Personal: up to 5 wallets, 5 budgets and 3 savings goals
+- Personal Plus: no limit on wallets, budgets and savings goals, and a Space shared by up to 5 people
+- Business: for an organization Space, with no limit on wallets, budgets and savings goals, and up to 3 people
+
+Budgets and savings goals are not in the Free plan.
+
+RECORD MTN MOMO MESSAGES (OPTIONAL)
+You can add an Apple Shortcut that sends the text of your mobile money messages to your OneLedger account, where it becomes a record. It covers MTN MoMo messages in Rwandan francs and needs a one-time setup. The app cannot read your messages by itself, and everything else works without this.
+
+ABOUT PAID PLANS
+Paid plans are optional auto-renewing subscriptions, monthly or yearly, billed to your Apple Account. They renew until you cancel, at least 24 hours before the end of the period, in your Apple Account settings. The price is shown in the app before you subscribe. Each plan covers one Space.
+
+You need an account to use OneLedger. OneLedger is for people aged 18 or older.
+
+Terms of Use: https://app.oneledger.me/legal/terms
+Privacy Policy: https://app.oneledger.me/legal/privacy
