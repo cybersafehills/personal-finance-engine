@@ -137,12 +137,11 @@ Owner direction: a small native element, not a banner. It is framed as early
 access: people are invited to use OneLedger before the public launch (owner,
 2026-12-09), so the copy promises an invitation and no spot counts. The route and
 database keep the name "waitlist". The home hero carries one
-countdown chip (`WaitlistTeaser.astro`) that opens the form in a native dialog;
-The launch it counts to is the mobile apps reaching the App Store and Google Play
-(owner, 2026-12-08), and the copy says so. `/waitlist` is the shareable page (`?src=instagram` and the like tag the link).
-"Get started" stays the hero's one filled action. The launch instant lives in
-`src/config.ts` (`LAUNCH_AT`); at zero the figures read "Launching now". Remove the
-chip, page and footer link once launched.
+small chip (`WaitlistTeaser.astro`) that opens the form in a native dialog. It says
+"Launching soon": no countdown and no date anywhere on the site (2026-12-22), and
+`scripts/qa.mjs` fails the build check if one returns. `/waitlist` is the shareable page
+(`?src=instagram` and the like tag the link). "Get early access" stays the hero's one
+filled action. Remove the chip, page and footer link once launched.
 While the chip is present, the hero mascot is smaller on screens up to 860px tall so
 the store badges stay on the first screen (very small phones, 568px tall, still scroll).
 All of it is off unless the build sets `PUBLIC_WAITLIST_ENABLED=true`.

@@ -4,6 +4,7 @@ import PricingCards from "../components/PricingCards.astro";
 import PageIntro from "../components/PageIntro.astro";
 import { PRICING_PUBLISHED, WAITLIST_ENABLED } from "../config";
 import { CATEGORIES } from "../data/plans";
+import { QUESTIONS } from "../data/questions";
 const description = "OneLedger Free, Personal $0.99/month, Personal Plus $2.49/month and Business $5.99/month. Plans for personal, household and business money.";
 const cols = ["free", "personal", "vip", "business"] as const;
 const names = { free: "Free", personal: "Personal", vip: "Personal Plus", business: "Business" };
@@ -19,8 +20,10 @@ const faqs = [
 ];
 ---
 {!PRICING_PUBLISHED ? (
-<Base title="Pricing — OneLedger" description="OneLedger plans and prices are being finalised and will be published before any payment is taken." noindex>
-  <PageIntro eyebrow="Pricing" title="Plans and prices are on their way." description="We’re finalising OneLedger’s plans. They will be published here before OneLedger opens and before any payment is taken."><div class="page-actions">{WAITLIST_ENABLED && <a href="/waitlist" class="btn btn-primary">Get early access</a>}<a href="/features" class="text-link">Explore every feature</a></div></PageIntro>
+<Base title="Pricing — OneLedger" description="How OneLedger plans work: see each plan and its price in the app before you choose, and cancel when you like." noindex>
+  <PageIntro eyebrow="Pricing" title="See the price before you choose." description="There are plans for personal, shared and business money. The app shows what each one includes and what it costs, so you can decide with everything in front of you."><div class="page-actions">{WAITLIST_ENABLED && <a href="/waitlist" data-start="label" class="btn btn-primary">Get early access</a>}<a href="/features" class="text-link">Explore every feature</a></div></PageIntro>
+  <section class="container-x pb-20" aria-labelledby="plans-work"><h2 id="plans-work" class="text-center">How plans work.</h2><div class="steps-grid"><article><h3>Compare in the app</h3><p class="mt-4 text-muted">Open Plan & billing to see each plan, what it includes and its limits.</p></article><article><h3>Confirm the price</h3><p class="mt-4 text-muted">In the iPhone app, the App Store shows the price in your currency. Nothing is charged until you confirm.</p></article><article><h3>Cancel when you like</h3><p class="mt-4 text-muted">Manage or cancel in your iPhone’s Settings. The records you already have are kept.</p></article></div></section>
+  <section class="container-x reading-width pb-24" aria-labelledby="plan-questions"><h2 id="plan-questions" class="text-center">Questions about plans.</h2><div class="faq-list">{QUESTIONS.filter(f => f.topic === "Plans").map(f => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}</div><p class="mt-8 text-center"><a href="/help#contact" class="text-link">Contact us</a></p></section>
 </Base>
 ) : (
 <Base title="Pricing — OneLedger" description={description}>
