@@ -3,11 +3,48 @@ import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { createChunkedStorage } from "@/lib/chunked-storage";
 import { deviceStore } from "@/lib/device-store";
 
+import { detectFirstRun, finishFirstRun } from "./first-run";
+
 // The session as this phone keeps it, read without asking the server. The auth client deletes it
 // only when the server really refuses it, so "still here" means "still signed in".
 
+/** This launch is the first since the app was installed (again). Read once, before anything is saved. */
+const isFirstRun = detectFirstRun();
+
+const keychain = createChunkedStorage(deviceStore);
+
+let leftover: Promise<boolean> | null = null;
+
+/** Removes the session of whoever used the app before it was deleted. True when there was one. */
+async function removeLeftover(key: string): Promise<boolean> {
+  const raw = await keychain.getItem(key);
+  let found = false;
+  if (raw) {
+    try {
+      const userId = (JSON.parse(raw) as Partial<Session>).user?.id;
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { hasOfflineKey } = require("@/offline/expo-db") as typeof import("@/offline/expo-db");
+      found = !!userId && (await hasOfflineKey(userId));
+    } catch {
+      // Not proven to be a leftover: keep it.
+    }
+  }
+  if (found) await keychain.removeItem(key);
+  finishFirstRun();
+  return found;
+}
+
+/** Whether this launch removed a leftover session, once the auth client has looked for one. */
+export const leftoverRemoved = async (): Promise<boolean> => (await leftover?.catch(() => false)) ?? false;
+
 /** Where the auth client keeps its session. */
-export const authStorage = createChunkedStorage(deviceStore);
+export const authStorage: typeof keychain = {
+  ...keychain,
+  async getItem(key) {
+    if (isFirstRun && key.endsWith("-auth-token")) await (leftover ??= removeLeftover(key));
+    return keychain.getItem(key);
+  },
+};
 
 /** How long a launch waits for the server before opening with the session kept on this phone. */
 export const OFFLINE_START_WAIT_MS = 4_000;

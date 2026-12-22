@@ -55,6 +55,8 @@ const live = new Map<string, Set<OpenedDb>>();
 
 const fileOf = (slug: string) => `ol-${slug}.db`;
 const keyOf = (slug: string) => `ol.offline.key.${slug}`;
+/** Whether this phone still holds the key to a user's offline database. */
+export const hasOfflineKey = async (userId: string): Promise<boolean> => (await deviceStore.get(keyOf(await userSlug(userId)))) !== null;
 /** Set while a removal is unfinished: what is left can't be read any more and must go before a new start. */
 const wipeOf = (slug: string) => `ol.offline.wipe.${slug}`;
 

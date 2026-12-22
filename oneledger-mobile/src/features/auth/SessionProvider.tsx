@@ -17,7 +17,7 @@ import { clearPendingSignup, savePendingSignup } from "./pending-signup";
 import { cleanCode, codeErrorMessage, isSignupCode, registrationErrorMessage, validateRegistration } from "./registration";
 import { supabase } from "@/api/supabase";
 import { armGreeting, endGreeting } from "@/features/brand/signin-greeting";
-import { clearStoredSession, OFFLINE_START_WAIT_MS, readStoredSession, storedMfaRequired } from "./stored-session";
+import { clearStoredSession, leftoverRemoved, OFFLINE_START_WAIT_MS, readStoredSession, storedMfaRequired } from "./stored-session";
 import { confirmLosing, removeAfterServerSignOut, removeOfflineData, unsentEntries } from "./offline-data";
 import { clearLocalUserState } from "./sign-out-cleanup";
 import { disablePush } from "@/features/push/push";
@@ -112,6 +112,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     void (async () => {
       const stored = await readStoredSession(client);
+      // A reinstall: the last person's saved codes and drafts are in the Keychain too.
+      if (restoreAttempt === 0 && (await leftoverRemoved())) await clearLocalUserState();
       try {
         const result = await withTimeout(async () => {
           const { data, error } = await client.auth.getSession();
