@@ -74,8 +74,9 @@ export async function clearStoredSession(client: AuthClient): Promise<void> {
  * closed. The database checks the level again on every read.
  */
 export function storedMfaRequired(session: Session): boolean {
-  const payload = session.access_token.split(".")[1] ?? "";
-  const { aal } = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { aal?: unknown };
+  const payload = (session.access_token.split(".")[1] ?? "").replace(/-/g, "+").replace(/_/g, "/");
+  // Tokens leave out the "=" padding, which atob may insist on.
+  const { aal } = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "="))) as { aal?: unknown };
   if (aal !== "aal1" && aal !== "aal2") throw new Error("Could not check sign-in assurance");
   return aal === "aal1" && (session.user.factors ?? []).some((factor) => factor.status === "verified");
 }
