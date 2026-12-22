@@ -427,12 +427,14 @@ describe("SessionProvider: creating an account", () => {
     expect(auth.signUp).not.toHaveBeenCalled();
   });
 
-  it("says so when the address already has an account", async () => {
-    auth.signUp.mockResolvedValue({ data: { user: { id: "x", identities: [] }, session: null }, error: null });
+  it("answers the same whether or not the address already has an account", async () => {
     await mountSession();
-    let result: unknown;
-    await act(async () => { result = await ctx.signUp("old@example.com", "abcd1234"); });
-    expect(result).toEqual({ ok: false, message: "That address already has an account. Sign in instead." });
+    const answers: unknown[] = [];
+    for (const identities of [[], [{}]]) {
+      auth.signUp.mockResolvedValue({ data: { user: { id: "x", identities }, session: null }, error: null });
+      await act(async () => { answers.push(await ctx.signUp("old@example.com", "abcd1234")); });
+    }
+    expect(answers).toEqual([{ ok: true, needsCode: true }, { ok: true, needsCode: true }]);
   });
 
   it("needs no code when the server returns a session straight away", async () => {

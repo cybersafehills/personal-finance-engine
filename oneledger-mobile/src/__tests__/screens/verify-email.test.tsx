@@ -45,7 +45,7 @@ describe("Verify email screen", () => {
   });
   it("says where the code was sent, without promising a length", async () => {
     await render(<VerifyEmail />);
-    expect(screen.getByText("We sent a code to me@example.com.")).toBeTruthy();
+    expect(screen.getByText("Check me@example.com for a code. No email? You may already have an account, so try signing in.")).toBeTruthy();
   });
 
   it("keeps Verify off until all 6 digits are in, then verifies and lifts the lock", async () => {
@@ -121,5 +121,5 @@ it("does not use another email's saved cooldown for the current verification", a
   mockPending = { email: "other@example.com", at: Date.now() - 90_000 };
   await render(<VerifyEmail />);
   await waitFor(() => expect(screen.getByRole("button", { name: /Send a new code in/ }).props.accessibilityState.disabled).toBe(true));
-  expect(screen.getByText("We sent a code to me@example.com.")).toBeTruthy();
+  expect(screen.getByText("Check me@example.com for a code. No email? You may already have an account, so try signing in.")).toBeTruthy();
 });

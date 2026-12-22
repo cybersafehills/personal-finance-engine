@@ -21,3 +21,9 @@ comment on function public.prelaunch_hold_for_email(text) is
 
 revoke all on function public.prelaunch_hold_for_email(text) from public, anon, authenticated;
 grant execute on function public.prelaunch_hold_for_email(text) to service_role;
+
+-- 2. should_notify answers for any user in any Space, so a signed-in person could
+--    learn who belongs to a Space and what they chose to be told about. Only the
+--    server and other SECURITY DEFINER functions (which run as the owner) use it.
+revoke execute on function public.should_notify(uuid, uuid, text, text) from public, anon, authenticated;
+grant execute on function public.should_notify(uuid, uuid, text, text) to service_role;

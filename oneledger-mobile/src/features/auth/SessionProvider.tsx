@@ -225,10 +225,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       options: { data: { locale: getLocale() }, ...(config.apiBaseUrl ? { emailRedirectTo: `${config.apiBaseUrl}/auth/confirm` } : {}) },
     }), (created) => !!created.data.session);
     if (error) return { ok: false, message: registrationErrorMessage(error.message) };
-    // An address that already has an account comes back as a user with no identities, and no email is sent.
-    if (data.user && (data.user.identities?.length ?? 1) === 0) {
-      return { ok: false, message: getMessages().account.session.taken };
-    }
+    // An address that already has an account comes back the same way, and no email is sent. It gets the
+    // same answer, as on the web: saying so would tell anyone who has an account. The code screen
+    // tells everybody what to do when no email comes.
     if (data.session) return { ok: true, needsCode: false };
     await savePendingSignup(checked.email);
     return { ok: true, needsCode: true };
