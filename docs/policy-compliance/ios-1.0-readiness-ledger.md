@@ -10,6 +10,95 @@ This is the only readiness document. Copy, screenshots and review notes live in
 
 **Verdict: ready to freeze once CI passes on the RC merge commit.** See "Freezing the SHA".
 
+**Source baseline, 21 December 2026: `1.0 SOURCE CONSOLIDATED` and frozen** at `22286ec5` (PR #509), merged into the RC as `f81d422b` and into main as `1c364f9f`. See "Second build, 21 December". The 17 December verdict above describes the RC at that time, not this source.
+
+## Second build, 21 December
+
+This is the source to audit for the next TestFlight build. Full record: [consolidation report](ios-1.0-consolidation-report-2026-12-20.md), section R.
+
+| Item | Value |
+|---|---|
+| Build 3 source | `22286ec5`, version 1.0.0, iOS build number 3, Android version code 12. It is `721f5ddd` plus the Business 7-day trial (migration `20270402000000`), French fixes, the update prompt (#511) and saving hide-amounts for each person |
+| Contains | RC `5fb1b809` (the Thursday TestFlight build), testers branch `6ff59f5f`, all of main through `53d553be` (#502), #495, #412 |
+| RC branch | `f81d422b`: PR #509 merged 21 December, 07:14 UTC |
+| main | `1c364f9f`: PR #512 merged the RC into main 21 December, 07:32 UTC. Its `oneledger-mobile/` is identical to `22286ec5` |
+| CI | PR #509 on `22286ec5`: 12 of 12 pass, browser tests and Android included |
+| Local checks | On `721f5ddd`, not repeated on `22286ec5`: mobile Jest 3,374 of 3,374; migration harness 2,802 passed, 0 failed |
+| Production database | Deploy Supabase run 50759332589 on `1c364f9f` succeeded (08:22 UTC) and applied 13 migrations, `20270320000000` to `20270402000000` |
+| iOS build 3 | EAS build `a7ba333e`, production profile, from `22286ec5`. The release audit session reports it uploaded with the owner's approval, processed by Apple and in both internal TestFlight groups; see "Final release audit, 21 December". Not submitted for review |
+| Android 1.0.0 (12) | Built on EAS from `1c364f9f` on 21 December: Play bundle `98741d96` (production profile) and tester APK `aff73afb` (preview profile). Both files checked: version 12, existing upload key, live service, no test addresses. Not run on a phone, not uploaded to Google Play |
+| Commercial model | Four plans (#494). #487 dropped, its credits ledger kept. Plan limits (`four_plan_enabled`) switched on 21 December with the owner's approval |
+| Widgets, Siri, Shortcuts, Control Center | On for iOS production builds (owner, 20 December). The App ID `me.oneledger.app.actions` and its App Store profile now exist |
+
+**Not tested:** a real iPhone running the widgets and shortcuts, sandbox purchases on the four-plan model, either Android 12 file on a phone.
+
+**Still open:** App Store Connect subscriptions against the four-plan model; new screenshots and copy; the Android "draw over other apps" permission, which comes from the React Native template and is unused, so it can be removed before Google Play in a build 13; uploading Android 12 to Google Play (owner).
+
+## Source consolidation, 20 December
+
+**Historical.** Replaced by "Second build, 21 December" above.
+
+Checked against live git (`git fetch --all`), GitHub PR state and CI on 20 December 2026. **Nothing was merged, pushed to `main` or the RC, deployed, or changed in App Store Connect, EAS or the database.** This section is the baseline the next release audit should inspect.
+
+| Item | Value |
+|---|---|
+| Final RC SHA (`origin/release/ios-1.0-rc`) | `5fb1b809db4d3791c47a5e1c059509548d095660` (PR #481). Unchanged; no integration done |
+| `origin/main` | `a38c27a8626ec69256cfa40edb12c5d509e0ab9a` (PR #499). RC is an ancestor; main has **11 commits the RC lacks**: #484, #488, #494, #499, plus the Android tracking merges (`90d63454`–`ccd81707`) and the `339b8590` merge |
+| Local `release/ios-1.0-rc` | `060f8c85`, **153 commits behind origin**, checked out in a worktree with an untracked file. Stale; not the RC |
+| Previous TestFlight SHA | **Not established from a distributed build.** The newest build record is commit `85e207ce` ("Testers build: iOS build 3, Android version code 12", 20 Dec 14:18 +0200). It sits on the **local-only** branch `claude/testers-1.0.0-build-3` (tip `82c949b8`), is **not on any remote**, and is not an ancestor of `main` or the RC. Whether build 3 was uploaded to App Store Connect or TestFlight was not checked (no EAS or App Store Connect read was made). The 17 December ledger recorded no TestFlight builds |
+| Migrations | No duplicate 14-digit versions on `main` or on the testers branch. Testers branch adds 12 migrations `main` lacks |
+| CI on RC `5fb1b809` | CI, Mobile App and Security: success |
+| CI on `main` `a38c27a8` | CI, Mobile App: success; Deploy Supabase success |
+
+### What testers' build 3 contains that the RC does not
+
+`85e207ce` is a combined branch, not a reviewed release candidate. It merges these open or recently merged pull requests into `main` plus local work: #449 (merchant posters), #482 and #483, #485, #492, #497 (recurring payments and balance in French), #486 (Android tracking ring), #487 (**draft**, three plans and OneLedger Credits, owner terms of 20 December), #489 (**draft**, onboarding polish), #490 (French), #491 (SMS verification, airtime and electricity USSD), #493 (black and lime logo), #495 (partner offer counts), plus `#499` from main. It has a parallel French catalogue and a 12-migration set not on `main`.
+
+Treat build 3 as **unreviewed mixed work**. Do not use it as the TestFlight baseline for the next audit until its contents are decided.
+
+### Main-only commits and the RC
+
+| Change | Class | Note |
+|---|---|---|
+| #484 marketing hold and early-access sign-up | OWNER DECISION REQUIRED | Website. Reverses plan and price visibility, consistent with the pricing hold |
+| #488 Black + lime app icon | OWNER DECISION REQUIRED | Changes the iOS icon. The ledger's "Store materials" still refers to the earlier icon. Needs store-asset refresh |
+| #494 four-plan pricing and entitlements (`Free / Personal / Business`, Credits) | **OWNER DECISION REQUIRED** | Conflicts with the RC's commercial model (Personal, VIP, Business; subscriptions BLOCKED). The RC was not changed to match. Do not finalise StoreKit products against either model until decided. Same tension as draft #487 |
+| #499 minimal app style, first-login style picker, Home updates | OWNER DECISION REQUIRED | 130 mobile files differ from the RC. Overlaps the RC's sign-in, lock screen, Home and More top-bar work (#472, #478, #479, #481). Needs a side-by-side decision, not a mechanical merge |
+| Android tracking merges (`90d63454`–`ccd81707`) | Android, not iOS 1.0 | Excluded from the iOS candidate |
+
+### Open pull requests that would change the iOS app and are not in the RC
+
+Not assessed one by one. Every open PR below targets `main` (or another open PR), so none is in the RC. Each needs a decision:
+
+- Commercial and billing: #487 (draft), #400 (Free plan allowances, enforcement off)
+- Pay and ads: #315 (ads cannot be disabled), #319 and #320 (Pay states)
+- System features: #412 (iOS system actions, App Intents, widgets, controls). The ledger lists Siri actions and widgets as NOT SHIPPING
+- Recurring payments: #483, #485, #492, #496, #497, #482
+- Language: #490, #496, #497, #498, #500
+- Verification and USSD: #491, #502 (SMS verification readiness)
+- Onboarding: #489 (draft)
+- Brand: #493 (Black + lime everywhere; overlaps #488 already on main)
+- Partners and ads: #495, #501
+- Other iOS-facing: #316, #318, #321–#324 (Home, Transactions, Pay redesign), #449, #486 (Android)
+
+### Stranded and uncommitted work
+
+- **Local-only commits:** `claude/testers-1.0.0-build-3` (`82c949b8`, above all unpushed). Owner: a Claude session on 20 December. Not moved.
+- **Dirty worktrees (27 with changes):** most untracked files are docs, drafts or design artefacts. Some are substantial: `feat/ios-system-actions` (47 changes), `claude/native-account-pages` (44), `codex/mobile-foundation` (78), `wip/prelaunch-mobile-privacy` (28), `codex/institution-brand-logos` (29). Not read or touched; owners must decide.
+- **Untracked, relevant to iOS 1.0:** `docs/policy-compliance/ios-1.0-build-qualification.md` (in `oneledger-ios-testflight-614314`), `docs/policy-compliance/drafts/oneledger-legal-review-brief.docx` (in `oneledger-app-store-audit-951302`). Neither is in the RC.
+- **Stashes (3):** `stash@{0}` on `codex/phase1-foundation` (83 files); `stash@{1}` `temp-revert-for-browser-verification`; `stash@{2}` concurrent Spaces pay work. Not read.
+
+### Open source blockers
+
+1. The owner has not chosen the commercial model (#494 versus the RC's Personal/VIP/Business) or whether #487 is in 1.0.
+2. The owner has not decided whether 1.0 is the RC alone or RC plus #499, #484, #488 and the open iOS PRs above.
+3. Build 3 (`85e207ce`) is local-only. Its source must be pushed, or replaced by a pushed RC build, before a TestFlight baseline exists.
+4. The RC has not been run against the 11 main-only commits, and the open iOS PRs have not been tested together.
+
+### Test status
+
+No integration was performed, so no new suite was run for this baseline. Existing CI is green on the RC and on `main` (above). The 17 December engineering results in "Tests on `89618dd6`" and "Tests after the last changes" still describe the RC's content; they do not cover #494, #499, #484 or #488.
+
 ## Candidate
 
 | Item | Value |
@@ -172,7 +261,7 @@ Integrations have a Space allowlist in production, so the features below are not
 | In-app support | SHIPPING, server | Both switches on in production. Request tested locally only |
 | Account deletion | PARTIAL | Fails for people who paired a phone until `20270314000000`. Never run for real |
 | Privacy and security controls, MFA, Face ID and app lock | SHIPPING | |
-| Subscriptions; Personal, VIP, Business | BLOCKED | `BILLING_APPLE_ENABLED` unset, database switches off, migrations missing |
+| Subscriptions; Personal, VIP, Business (17 December; the second build uses the four plans of #494) | BLOCKED | `BILLING_APPLE_ENABLED` unset, database switches off, migrations missing |
 | Free access given by staff | BLOCKED | Needs `20270316000000` |
 | Referral rewards | DARK | `REFERRALS_ENABLED` unset |
 | Account recovery | PARTIAL | Password reset and recovery codes open the website |
@@ -181,7 +270,7 @@ Integrations have a Space allowlist in production, so the features below are not
 | Exports | SHIPPING | |
 | Household and shared Spaces | SHIPPING, server | `SPACES_ENABLED` set |
 | Sponsored offers | DARK | The only approved offer ended 14 December |
-| Siri actions, widgets | NOT SHIPPING | |
+| Siri actions, widgets | IN THE SECOND BUILD | Not in the RC as of 17 December. Turned on for build 3 by the owner, 20 December. Not tested on a device |
 
 ### Classic and Express, and the #464 polish
 
