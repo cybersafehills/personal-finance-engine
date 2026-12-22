@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { isSignInHeld } from "../../../../../lib/prelaunch";
 import { passwordSignIn } from "../../../../../lib/auth/password-sign-in";
+import { clientIp } from "../../../../../lib/client-ip";
+import { allowRequest } from "../../../../../lib/rate-limit-db";
 import { supabaseServer } from "../../../../../lib/supabase-server";
 import {
   allowedCorsOrigin,
@@ -57,9 +59,10 @@ export async function POST(request: NextRequest) {
     return json(request, { ok: false, error: "not_found" }, 404);
   }
 
-  const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0]
-    .trim() || "unknown";
-  if (mobileAuthRateLimited(ip)) {
+  const ip = clientIp(request.headers);
+  // The first limit is this instance's own; the second is counted in the database
+  // for every instance, in the same bucket as the web login.
+  if (mobileAuthRateLimited(ip) || !(await allowRequest("login-ip", ip, 200, 300))) {
     return json(request, {
       ok: false,
       error: "rate_limited",
