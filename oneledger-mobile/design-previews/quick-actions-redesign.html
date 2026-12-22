@@ -39,12 +39,24 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .note{font-size:14px;color:var(--mut);margin:22px 0 0}
 @media(max-width:860px){.icons{grid-template-columns:1fr 1fr}.ba,.two{grid-template-columns:minmax(0,1fr)}.states{grid-template-columns:1fr 1fr}}
 @media(max-width:430px){.icons div{padding:14px}.icons .n svg{width:42px;height:42px}.states{gap:20px 12px}.k{width:52px;height:52px}}
+
+/* small widget options */
+.sm{width:154px;height:154px;border-radius:24px;overflow:hidden;position:relative;background:#111;color:#fff;font-weight:600;font-size:16px;line-height:1.1}.light .sm{background:#fff;color:#111}
+.sm>svg{position:absolute;inset:0;width:100%;height:100%;stroke-width:0}.sm .q{position:absolute;display:grid;place-items:center}.sm .q svg{width:28px;height:28px}.sm em{position:absolute;font-style:normal}
+.pairs .q{width:72px;height:72px;border-radius:50%}.pairs .q1{left:12px;top:12px;background:#bed742;color:#111}.pairs .q2{right:12px;bottom:12px;background:#33352f;color:#bed742}.light .pairs .q2{background:#111}.pairs .e1{left:92px;top:30px}.pairs .e2{right:92px;bottom:30px;text-align:right}
+.pairs .rg{stroke:#24261f;stroke-width:20}.light .pairs .rg{stroke:#eef3d6}
+.fly{background:#bed742!important;color:#111!important}.fly em{left:15px;bottom:14px;font-size:18px}
+.cut .tri{fill:#bed742}.cut .q1{left:16px;top:16px;color:#111}.cut .e1{left:16px;top:50px;color:#111}.cut .q2{right:16px;bottom:38px;color:#bed742}.light .cut .q2{color:#384717}.cut .e2{right:16px;bottom:16px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:26px}.opts .wall{padding:24px 10px;margin-bottom:14px}.opts p{font-size:15px;color:var(--mut)}.opts h3{margin:0 0 4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:700px){.opts{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <section class="band lime"><div class="in"><h1>Shortcuts that look like OneLedger</h1><p>The new icons come from inside the app, so an action looks the same on the Home Screen as it does once you open it.</p><div class="icons" id="ic"></div></div></section>
 
 <section class="band"><div class="in"><h2>Widgets</h2><p>Icons and text line up, and the buttons fill the widget. The action you choose comes first, in lime. Buy airtime replaces Review bills in the large size.</p>
 <div class="sw" role="group" aria-label="Widget appearance"><button id="dk" aria-pressed="true">Dark</button><button id="lt" aria-pressed="false">Light</button></div>
 <div class="ba"><div><h3><span class="tag">Before</span></h3><div class="wall" id="wb"></div></div><div><h3><span class="tag new">After</span></h3><div class="wall" id="wa"></div></div></div></div></section>
+
+<section class="band" style="padding-top:0"><div class="in"><h2>The small widget, three ways</h2><p>The Dark and Light switch above changes these too.</p><div class="opts" id="op"></div></div></section>
 
 <section class="band can"><div class="in"><h2>Control Center</h2><p>Scan no longer looks like Apple’s Code Scanner, and its name fits.</p>
 <div class="ba"><div><h3><span class="tag">Before</span></h3><div class="cc" id="cb"></div></div><div><h3><span class="tag new">After</span></h3><div class="cc" id="ca"></div></div></div></div></section>
@@ -69,7 +81,11 @@ put('ic',A.map((a,i)=>`<div><div class="pair">${old[i]?`<span class="o">${I(old[
 const bg=n=>`<div class="g">${B.slice(0,n).map(a=>`<span class="${a[2]?'t':''}">${I(a[0])}${a[1]}</span>`).join('')}</div>`;
 put('wb',`<div class="w b s"><small>OneLedger</small>${I('arrow')}<b>Send money</b></div><div class="w b m"><small>OneLedger</small>${bg(4)}</div><div class="w b l"><small>OneLedger</small>${bg(8)}</div>`);
 const ag=n=>`<div class="g">${A.slice(0,n).map((a,i)=>`<span class="${i?'':'p'}">${I(a[0])}${a[1]}</span>`).join('')}</div>`;
-put('wa',`<div class="w a s"><div class="c">${I('send')}</div><b>Send money</b></div><div class="w a m">${ag(4)}</div><div class="w a l">${ag(8)}</div>`);
+const pair=(i,l1,l2)=>`<div class="sm pairs"><svg viewBox="0 0 154 154" aria-hidden="true"><circle class="rg" cx="154" cy="0" r="56"/><circle class="rg" cx="0" cy="154" r="56"/></svg><span class="q q1">${I('send')}</span><em class="e1">${l1}</em><span class="q q2">${I(i)}</span><em class="e2">${l2}</em></div>`;
+const fly=`<div class="sm fly"><svg viewBox="0 0 154 154" aria-hidden="true"><circle cx="118" cy="44" r="74" fill="#cfe465"/><circle cx="118" cy="44" r="46" fill="#dcec8c"/><path d="M-6 112C26 116 52 104 70 84" stroke="#111" stroke-width="2.5" stroke-dasharray="1 8"/><g transform="translate(62 6) scale(3.700)"><path d="M22 2 2 9l9 4z" fill="#111"/><path d="M22 2 11 13l4 9z" fill="#384717"/></g></svg><em>Send money</em></div>`;
+const cut=`<div class="sm cut"><svg viewBox="0 0 154 154" aria-hidden="true"><path class="tri" d="M0 0H154L0 154z"/></svg><span class="q q1">${I('send')}</span><em class="e1">Send</em><span class="q q2">${I('scan')}</span><em class="e2">Scan</em></div>`;
+put('op',[['Two buttons, diagonal','My pick. Send is the main action and you choose the second: Scan or Quick USSD. The rings echo the O in your logo.',pair('scan','Send','Scan')+pair('hash','Send','USSD'),1],['One button, with a picture','The whole widget is one big button. The bold choice, best for someone who only sends money.',fly],['Split in half','Also two actions, but the colours compete and it is easier to tap the wrong half.',cut]].map(o=>`<div><div class="wall" style="min-height:404px;align-content:center">${o[2]}</div><h3>${o[0]}${o[3]?'<span class="tag new">Recommended</span>':''}</h3><p>${o[1]}</p></div>`).join(''));
+put('wa',`${pair('scan','Send','Scan')}<div class="w a m">${ag(4)}</div><div class="w a l">${ag(8)}</div>`);
 const cc=(L,i)=>`<div class="h"><span class="ol"></span>OneLedger</div><div class="r">${L.slice(0,4).map(a=>`<div><div class="k">${I(a[0])}</div>${a[1]=='Scan a payment code'?'Scan a payment co…':a[1]}</div>`).join('')}</div><div class="same"><div><div class="k">${I(i)}</div>OneLedger</div><div><div class="k green">${I('qr')}</div>Apple’s scanner</div></div>`;
 put('cb',cc(B,'qr'));put('ca',cc(A,'scan'));
 const lk=i=>`Tuesday 22 December<b>9:41</b><span class="k">${I('torch')}</span><span class="k">${I(i)}</span>`;put('lb',lk('arrow'));put('la',lk('send'));
