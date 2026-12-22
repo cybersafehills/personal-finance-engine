@@ -35,6 +35,7 @@ export interface BillingStore {
   audit(entry: AuditEntry): Promise<void>;
   /** Keeps a verified-but-unapplied payload so a valid paid transaction is never discarded. */
   park(p: ParkedEvent): Promise<void>;
+  /** Open payloads that are still worth trying, least-tried first, so old ones never block new ones. */
   openParked(limit: number): Promise<(ParkedEvent & { id: number })[]>;
   resolveParked(id: number, resolution: "applied" | "stale" | "duplicate"): Promise<void>;
   noteParkedAttempt(id: number, reason: string): Promise<void>;
@@ -54,6 +55,9 @@ const PERMANENT = new Set([
   "purchase_intent_expired_or_mismatched", "unknown_product", "invalid_event", "missing_period",
   "sandbox_space_not_allowed", "sandbox_disabled", "environment_mismatch",
 ]);
+
+/** Postgres invalid_text_representation, e.g. an account token that is not a uuid. */
+const INVALID_TEXT = "22P02";
 
 /** A verification that failed for a transient reason (e.g. revocation service unreachable) must be retried, not rejected. */
 function checked<T>(r: JwsResult<unknown>, label: string): { ok: true; payload: T } | { ok: false; result: ProcessResult } {
@@ -210,6 +214,10 @@ async function applyNormalized(
       // refused and audited. Parking would keep a test payload that must never be applied, so it is
       // deliberately not parked or flagged.
       return skip(msg, { environment: event.environment });
+    } else if ((e as StoreError).code === INVALID_TEXT) {
+      // The token is not one OneLedger made (it is not a uuid), so no purchase intent can match it. A retry
+      // would fail the same way: keep the payload for a person instead of asking Apple to send it again.
+      return skip("unknown_purchase_intent", { needs_review: true, environment: event.environment });
     } else if (PERMANENT.has(msg)) {
       return skip(msg, { needs_review: true, environment: event.environment });
     } else {
@@ -233,17 +241,23 @@ const ledgerRow = (event: BillingEvent, tx: AppleTransaction): LedgerRow => ({
 /**
  * Re-applies parked payloads, e.g. after an operator fixed the cause. It re-verifies each
  * payload (a stored payload is not trusted), uses the same pipeline and never edits state
- * directly. Payloads that still cannot be applied stay parked with their attempt noted.
+ * directly. Payloads that still cannot be applied stay parked with their attempt noted; the audit
+ * log (append-only) already holds the reason they were parked, so it is not written again each run.
  */
 export async function reprocessParked(d: { verify: AppleVerifier; store: BillingStore; expectedBundleId: string; limit?: number }): Promise<{ resolved: number; stillOpen: number }> {
   let resolved = 0, stillOpen = 0;
   for (const p of await d.store.openParked(d.limit ?? 25)) {
     let r: ProcessResult;
+    const store: BillingStore = {
+      ...d.store,
+      audit: async (e) => { if (e.action !== `skipped:${p.reason}`) await d.store.audit(e); },
+      park: async () => {}, // it is parked already
+    };
     try {
-      if (p.kind === "notification") r = await processAppleNotification(p.signedPayload, d);
+      if (p.kind === "notification") r = await processAppleNotification(p.signedPayload, { ...d, store });
       else {
         const owner = await ownerOfClientPayload(p.signedPayload, d);
-        r = owner ? await processAppleClientTransaction(p.signedPayload, { ...d, userId: owner }) : { status: "rejected", reason: "owner_unknown" };
+        r = owner ? await processAppleClientTransaction(p.signedPayload, { ...d, store, userId: owner }) : { status: "rejected", reason: "owner_unknown" };
       }
     } catch (e) {
       await d.store.noteParkedAttempt(p.id, `error:${(e as Error).message}`.slice(0, 200));

@@ -17,6 +17,10 @@ Guarantees (each tested in `supabase/migrations/tests/billing_engine.sh`):
 - The windows have floors: the flag window is at least 7 days and the review window is longer than the flag window.
 - Both functions are service-role only. The console reads the state masked and read-only.
 
+How often it is retried: the worker takes the least-tried payloads first, so one that can never be applied does not hold back a new one. After 1,000 tries (about a week) it is left for a person. It stays open and is still escalated. Each run adds to `attempts`, not to the audit log. After fixing the cause of an old one, set its `attempts` back to 0 (service role) and the next run tries it again.
+
+A purchase that arrives without OneLedger's token (for example one made from the App Store page) and matches no subscription on record is parked with the reason `no_account_token`. It grants nothing and Apple gets a normal 200 answer. In the app, Restore says the payment is recorded and asks the person to contact support.
+
 How it runs: the escalation call is made at the end of `POST /api/cron/billing-reprocess`, which is already gated by `BILLING_REPROCESS_ENABLED` and the cron secret. **No new worker or schedule was added**, and nothing runs until the owner activates the existing reprocess worker.
 
 Open owner decisions: who performs the 90-day review and where they record it today (there is no console write action yet; the interface contract is in `console-contract.md`), and the legal retention period for paid-transaction evidence in Rwanda (not verified; counsel).
